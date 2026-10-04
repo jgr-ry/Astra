@@ -3,7 +3,9 @@
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 Set-Location $root
 $log = Join-Path $root '.astra-dev\sync.log'
-$bundle = Join-Path $root '.astra-dev\astra.bundle'
+# The newest prepared bundle (each transfer gets a unique name).
+$bundle = Get-ChildItem (Join-Path $root '.astra-dev') -Filter 'astra*.bundle' -ErrorAction SilentlyContinue |
+  Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
 $remoteUrl = 'https://github.com/jgr-ry/Astra.git'
 "== ASTRA sync $(Get-Date -Format s) ==" | Out-File $log -Encoding utf8
 function Run([string]$what, [scriptblock]$cmd) {
@@ -17,14 +19,15 @@ function Run([string]$what, [scriptblock]$cmd) {
 }
 function Fail($msg) { "`nRESULT: FAILED: $msg" | Out-File $log -Append -Encoding utf8; Write-Host $msg -ForegroundColor Red; exit 1 }
 
-if (-not (Test-Path $bundle)) { Fail 'no bundle' }
+if (-not $bundle) { Fail 'no bundle' }
+"bundle: $bundle" | Out-File $log -Append -Encoding utf8
 if (-not (Test-Path (Join-Path $root '.git'))) {
   if ((Run 'git init' { git init -b main }) -ne 0) { Fail 'git init' }
   Run 'remote add' { git remote add origin $remoteUrl } | Out-Null
 } else {
   # An earlier sync stopped half-way through a merge: start that merge over.
-  # (Harmless when there is no merge in progress.)
-  Run 'merge abort (if any)' { git merge --abort } | Out-Null
+  git rev-parse -q --verify MERGE_HEAD *> $null
+  if ($LASTEXITCODE -eq 0) { Run 'merge abort' { git merge --abort } | Out-Null }
   # tools\dev is refreshed from outside the repo before a sync; anything else
   # modified locally must never be thrown away.
   $dirty = git status --porcelain --untracked-files=no | Where-Object { $_ -notmatch 'tools/dev/' }
@@ -39,9 +42,11 @@ $remoteMain = git ls-remote --heads origin main
 if ($remoteMain) {
   git merge-base --is-ancestor origin/main HEAD
   if ($LASTEXITCODE -ne 0) {
-    if ((Run 'merge remote main' { git merge origin/main --allow-unrelated-histories -X ours --no-edit -m 'Merge remote main (initial GitHub files)' }) -ne 0) { Fail 'merge' }
+    if ((Run 'merge remote main' { git merge origin/main --allow-unrelated-histories -X ours --no-edit -m 'Merge origin/main' }) -ne 0) { Fail 'merge' }
   }
 }
 if ((Run 'push' { git push -u origin main }) -ne 0) { Fail 'push' }
 Run 'log' { git log --oneline -n 30 } | Out-Null
+# Hand the published history back, so the next changes start from exactly it.
+Run 'export' { git bundle create (Join-Path $root '.astra-dev\from-pc.bundle') main } | Out-Null
 "`nRESULT: OK" | Out-File $log -Append -Encoding utf8
