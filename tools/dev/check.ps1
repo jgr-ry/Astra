@@ -15,6 +15,8 @@ function Step($name, [scriptblock]$cmd) {
   if ($code -ne 0) { $script:failed += $name; Write-Host "    FALLO ($code)" -ForegroundColor Red } else { Write-Host "    ok ($secs s)" -ForegroundColor Green }
 }
 $env:CARGO_TERM_COLOR = 'never'
+# A running ASTRA locks target\release\astra.exe: stop it before building.
+Get-Process astra -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Step 'npm ci' { npm ci --no-audit --no-fund }
 Step 'typecheck' { npm run typecheck }
 Step 'ui tests' { npm test }
