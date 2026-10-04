@@ -2,7 +2,7 @@
 
 Una capa inteligente para Windows. *No mostrar información: hacer que la información aparezca.*
 
-> Estado: **M1 — Bubble vertical slice** (ver [`docs/dev/M1.md`](docs/dev/M1.md)). Arquitectura completa en [`ASTRA_ARCHITECTURE.md`](ASTRA_ARCHITECTURE.md).
+> Estado: **M1 — Bubble vertical slice**: una gota negra que sale del borde superior al acercar el ratón y se abre como un notch (ver [`docs/dev/M1.md`](docs/dev/M1.md)). Arquitectura completa en [`ASTRA_ARCHITECTURE.md`](ASTRA_ARCHITECTURE.md).
 
 ## Requisitos
 
