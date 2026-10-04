@@ -1,0 +1,42 @@
+# ASTRA - brings in the commits prepared in .astra-dev\astra.bundle and pushes
+# them to GitHub. Refuses to run over uncommitted local changes.
+$root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
+Set-Location $root
+$log = Join-Path $root '.astra-dev\sync.log'
+$bundle = Join-Path $root '.astra-dev\astra.bundle'
+$remoteUrl = 'https://github.com/jgr-ry/Astra.git'
+"== ASTRA sync $(Get-Date -Format s) ==" | Out-File $log -Encoding utf8
+function Run([string]$what, [scriptblock]$cmd) {
+  "`n> $what" | Out-File $log -Append -Encoding utf8
+  $out = & $cmd 2>&1 | ForEach-Object { "$_" }
+  $code = $LASTEXITCODE
+  $out | Out-File $log -Append -Encoding utf8
+  "(exit $code)" | Out-File $log -Append -Encoding utf8
+  Write-Host "$what -> $code"
+  return $code
+}
+function Fail($msg) { "`nRESULT: FAILED: $msg" | Out-File $log -Append -Encoding utf8; Write-Host $msg -ForegroundColor Red; exit 1 }
+
+if (-not (Test-Path $bundle)) { Fail 'no bundle' }
+if (-not (Test-Path (Join-Path $root '.git'))) {
+  if ((Run 'git init' { git init -b main }) -ne 0) { Fail 'git init' }
+  Run 'remote add' { git remote add origin $remoteUrl } | Out-Null
+} else {
+  $dirty = git status --porcelain --untracked-files=no
+  if ($dirty) { Fail "local changes present: $dirty" }
+}
+if ((Run 'bundle verify' { git bundle verify $bundle }) -ne 0) { Fail 'bad bundle' }
+if ((Run 'fetch bundle' { git fetch $bundle '+main:refs/astra/incoming' }) -ne 0) { Fail 'fetch bundle' }
+if ((Run 'reset to bundle' { git reset --hard refs/astra/incoming }) -ne 0) { Fail 'reset' }
+
+Run 'fetch origin' { git fetch origin } | Out-Null
+$remoteMain = git ls-remote --heads origin main
+if ($remoteMain) {
+  git merge-base --is-ancestor origin/main HEAD
+  if ($LASTEXITCODE -ne 0) {
+    if ((Run 'merge remote main' { git merge origin/main --allow-unrelated-histories --no-edit -m 'Merge remote main' }) -ne 0) { Fail 'merge' }
+  }
+}
+if ((Run 'push' { git push -u origin main }) -ne 0) { Fail 'push' }
+Run 'log' { git log --oneline -n 30 } | Out-Null
+"`nRESULT: OK" | Out-File $log -Append -Encoding utf8
