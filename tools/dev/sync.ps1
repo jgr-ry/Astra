@@ -22,14 +22,16 @@ if (-not (Test-Path (Join-Path $root '.git'))) {
   if ((Run 'git init' { git init -b main }) -ne 0) { Fail 'git init' }
   Run 'remote add' { git remote add origin $remoteUrl } | Out-Null
 } else {
-  $dirty = git status --porcelain --untracked-files=no
+  # tools\dev is refreshed from outside the repo before a sync; anything else
+  # modified locally must never be thrown away.
+  $dirty = git status --porcelain --untracked-files=no | Where-Object { $_ -notmatch 'tools/dev/' }
   if ($dirty) { Fail "local changes present: $dirty" }
 }
 if ((Run 'bundle verify' { git bundle verify $bundle }) -ne 0) { Fail 'bad bundle' }
 if ((Run 'fetch bundle' { git fetch $bundle '+main:refs/astra/incoming' }) -ne 0) { Fail 'fetch bundle' }
 if ((Run 'reset to bundle' { git reset --hard refs/astra/incoming }) -ne 0) { Fail 'reset' }
 
-Run 'fetch origin' { git fetch origin } | Out-Null
+if ((Run 'fetch origin' { git fetch origin }) -ne 0) { Fail 'cannot reach GitHub (sign-in needed?) - commits are applied locally, nothing pushed' }
 $remoteMain = git ls-remote --heads origin main
 if ($remoteMain) {
   git merge-base --is-ancestor origin/main HEAD
