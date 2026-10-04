@@ -1,0 +1,25 @@
+{
+  "$language": "Español",
+  "app": {
+    "name": "ASTRA"
+  },
+  "tray": {
+    "tooltip": "ASTRA",
+    "showBubble": "Mostrar Bubble",
+    "resetBubble": "Restablecer posición del Bubble",
+    "quit": "Salir de ASTRA"
+  },
+  "bubble": {
+    "a11y": {
+      "label": "Bubble de ASTRA",
+      "expand": "Abrir",
+      "collapse": "Cerrar"
+    },
+    "clock": {
+      "label": "Ahora"
+    }
+  },
+  "notice": {
+    "configRecovered": "No se pudo leer un archivo de ajustes. Se ha guardado como {file} y ASTRA ha arrancado con valores seguros."
+  }
+}

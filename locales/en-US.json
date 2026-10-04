@@ -1,0 +1,25 @@
+{
+  "$language": "English",
+  "app": {
+    "name": "ASTRA"
+  },
+  "tray": {
+    "tooltip": "ASTRA",
+    "showBubble": "Show Bubble",
+    "resetBubble": "Reset Bubble position",
+    "quit": "Quit ASTRA"
+  },
+  "bubble": {
+    "a11y": {
+      "label": "ASTRA Bubble",
+      "expand": "Open",
+      "collapse": "Close"
+    },
+    "clock": {
+      "label": "Now"
+    }
+  },
+  "notice": {
+    "configRecovered": "A settings file could not be read. It was kept as {file} and ASTRA started with safe values."
+  }
+}
