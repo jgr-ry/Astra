@@ -22,15 +22,14 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
 use windows::Win32::UI::Shell::{
-    DefSubclassProc, SHQueryUserNotificationState, SetWindowSubclass, QUNS_BUSY, QUNS_PRESENTATION_MODE,
-    QUNS_RUNNING_D3D_FULL_SCREEN,
+    DefSubclassProc, SHQueryUserNotificationState, SetWindowSubclass, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     GetClassNameW, GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetWindowLongPtrW, GetWindowRect,
-    GetWindowThreadProcessId, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync, SystemParametersInfoW, GWL_EXSTYLE,
-    MONITORINFOF_PRIMARY, SM_SWAPBUTTON, SPI_GETCLIENTAREAANIMATION, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE,
+    GetWindowThreadProcessId, IsZoomed, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync, SystemParametersInfoW, GWL_EXSTYLE,
+    GWL_STYLE, MONITORINFOF_PRIMARY, SM_SWAPBUTTON, SPI_GETCLIENTAREAANIMATION, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE,
     SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_DISPLAYCHANGE, WM_DPICHANGED,
-    WM_SETTINGCHANGE, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    WM_SETTINGCHANGE, WS_CAPTION, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
 };
 
 use crate::RawWindow;
@@ -254,8 +253,11 @@ pub fn fullscreen_on(monitor: Rect, own_window: RawWindow) -> bool {
         if !on_this_monitor {
             return false;
         }
+        // Exclusive-mode games and presentation mode, as the shell sees them.
+        // (QUNS_BUSY is not used: the shell also reports it for ordinary
+        // maximised windows when the taskbar auto-hides.)
         if let Ok(state) = SHQueryUserNotificationState() {
-            if state == QUNS_RUNNING_D3D_FULL_SCREEN || state == QUNS_PRESENTATION_MODE || state == QUNS_BUSY {
+            if state == QUNS_RUNNING_D3D_FULL_SCREEN || state == QUNS_PRESENTATION_MODE {
                 return true;
             }
         }
@@ -264,7 +266,16 @@ pub fn fullscreen_on(monitor: Rect, own_window: RawWindow) -> bool {
             return false;
         }
         let r = rect(r);
-        r.left() <= monitor.left() && r.top() <= monitor.top() && r.right() >= monitor.right() && r.bottom() >= monitor.bottom()
+        let covers = r.left() <= monitor.left()
+            && r.top() <= monitor.top()
+            && r.right() >= monitor.right()
+            && r.bottom() >= monitor.bottom();
+        // With an auto-hiding taskbar a maximised window covers the whole monitor
+        // too. A maximised window that still has a title bar is not full screen;
+        // borderless games and F11 browsers drop the caption.
+        let style = GetWindowLongPtrW(fg, GWL_STYLE) as u32;
+        let maximised_with_caption = IsZoomed(fg).as_bool() && style & WS_CAPTION.0 == WS_CAPTION.0;
+        covers && !maximised_with_caption
     }
 }
 
