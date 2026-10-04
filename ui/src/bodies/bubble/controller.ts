@@ -186,6 +186,7 @@ export class BubbleController {
       this.ticker = null;
     }
     if (this.els.debug) this.els.debug.textContent = p;
+    void bridge.log("info", `bubble ${p}`);
     this.retarget();
   }
 
@@ -293,11 +294,17 @@ export class BubbleController {
 
     const morph = clamp((w - B.hoverDiameter) / (P.width - B.hoverDiameter), 0, 1);
 
-    // A soft highlight inside the drop, so it reads as liquid. Gone as it opens.
+    // Gloss: the drop is black liquid, so it carries a reflection and a lit rim
+    // (visible even on a black wallpaper). It sits exactly over the drop's body,
+    // slightly inset so it never spills past the goo edge, and fades as it opens.
     const visible = clamp((top + h) / (h || 1), 0, 1);
     const s = clamp(this.shine.value, 0, 1) * visible * (1 - morph) * (1 - morph);
-    shine.style.opacity = `${s * 0.9}`;
-    shine.style.transform = `translate3d(${cx - w * 0.28}px, ${top + h * 0.2}px, 0) scale(${w / D}, ${h / D})`;
+    const inset = 1.5;
+    shine.style.opacity = `${s}`;
+    shine.style.width = `${Math.max(0, w - inset * 2)}px`;
+    shine.style.height = `${Math.max(0, h - inset * 2)}px`;
+    shine.style.borderRadius = `${rt}px ${rt}px ${rb}px ${rb}px`;
+    shine.style.transform = `translate3d(${cx - w / 2 + inset}px, ${top + inset}px, 0)`;
 
     // The panel's content appears once there is room for it, and is clipped to
     // the body so nothing ever shows outside the black shape while it morphs.

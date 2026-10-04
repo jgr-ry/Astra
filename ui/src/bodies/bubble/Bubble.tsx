@@ -104,10 +104,16 @@ export function Bubble(props: Props): JSX.Element {
           <filter id="astra-goo" x="-20%" y="-20%" width="140%" height="160%" color-interpolation-filters="sRGB">
             <feGaussianBlur in="SourceGraphic" stdDeviation={physics.bubble.goo} result="blur" />
             <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" result="goo" />
+            {/* A lit edge and a faint aura, so the black shape reads on black. */}
             <feMorphology in="goo" operator="dilate" radius="1" result="grown" />
-            <feFlood flood-color="#ffffff" flood-opacity="0.13" result="rimColor" />
+            <feFlood flood-color="#ffffff" flood-opacity="0.22" result="rimColor" />
             <feComposite in="rimColor" in2="grown" operator="in" result="rim" />
+            <feMorphology in="goo" operator="dilate" radius="2" result="wide" />
+            <feGaussianBlur in="wide" stdDeviation="3" result="soft" />
+            <feFlood flood-color="#aab8ff" flood-opacity="0.10" result="auraColor" />
+            <feComposite in="auraColor" in2="soft" operator="in" result="aura" />
             <feMerge>
+              <feMergeNode in="aura" />
               <feMergeNode in="rim" />
               <feMergeNode in="goo" />
             </feMerge>

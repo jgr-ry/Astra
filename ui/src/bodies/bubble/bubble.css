@@ -42,18 +42,22 @@
   cursor: default;
 }
 
-/* A soft specular highlight that makes the drop read as liquid. */
+/* Gloss over the drop: a specular highlight up-left, a faint reflected light
+   along the bottom and a lit rim. This is what makes black liquid readable on
+   any background, a black one included. */
 .shine {
   position: absolute;
   left: 0;
   top: 0;
-  width: 14px;
-  height: 8px;
-  border-radius: 50%;
-  transform-origin: 0 0;
-  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 70%);
   pointer-events: none;
   opacity: 0;
+  background:
+    radial-gradient(ellipse 34% 24% at 34% 26%, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 100%),
+    radial-gradient(ellipse 70% 40% at 50% 100%, rgba(150, 170, 255, 0.14), rgba(150, 170, 255, 0) 100%),
+    radial-gradient(circle at 40% 30%, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 62%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.10);
 }
 
 .content {
