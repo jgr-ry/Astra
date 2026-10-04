@@ -6,7 +6,9 @@
 //! directly, only through the app's commands and presentation events.
 
 pub mod bubble;
+pub mod bus;
 pub mod config;
 pub mod geometry;
 pub mod motion;
+pub mod state;
 pub mod tokens;
