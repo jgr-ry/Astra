@@ -1,0 +1,6 @@
+.astra-dev/
+node_modules/
+dist/
+target/
+*.tsbuildinfo
+crates/astra-app/gen/
