@@ -105,6 +105,8 @@ impl ConfigDomain for MotionConfig {
 pub struct DeveloperConfig {
     /// Outline the surface window and show the body's state, to debug placement.
     pub outline: bool,
+    /// Debug-level logs (cursor zone, presses, releases…).
+    pub verbose: bool,
 }
 
 impl ConfigDomain for DeveloperConfig {

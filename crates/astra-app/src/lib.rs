@@ -92,7 +92,9 @@ fn load_domain<T: ConfigDomain>(dir: &Path, bus: &Bus, catalog: &Catalog) -> T {
 pub fn run() {
     let paths = Paths::resolve();
     paths.ensure();
-    let _log_guard = logging::init(&paths.logs);
+    // Read before logging starts: it decides the log level.
+    let developer = config::load::<DeveloperConfig>(&paths.config).value;
+    let _log_guard = logging::init(&paths.logs, developer.verbose);
     tracing::info!(target: "core", version = env!("CARGO_PKG_VERSION"), root = %paths.root.display(), "ASTRA starting");
 
     let bus = Bus::default();
@@ -106,7 +108,6 @@ pub fn run() {
     let general = load_domain::<GeneralConfig>(&paths.config, &bus, &catalog);
     let appearance = load_domain::<AppearanceConfig>(&paths.config, &bus, &catalog);
     let motion = load_domain::<MotionConfig>(&paths.config, &bus, &catalog);
-    let developer = config::load::<DeveloperConfig>(&paths.config).value;
     let system_reduced_motion = !astra_platform::animations_enabled();
 
     let core = Arc::new(AppCore {

@@ -1,6 +1,6 @@
 import { createSignal, onCleanup, onMount, type JSX } from "solid-js";
 import physics from "../../shared/tokens/physics.json";
-import { IS_TAURI, on, type CursorEvent, type DragEvent, type Placement } from "../../shared/bridge";
+import { bridge, IS_TAURI, on, type CursorEvent, type DragEvent, type Placement } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import { BubbleController } from "./controller";
 import type { Presence } from "./presence";
@@ -82,9 +82,10 @@ export function Bubble(props: Props): JSX.Element {
       };
     }
 
-    const down = (e: PointerEvent) => {
-      if (e.button === 0 && IS_TAURI) ctl.press();
-    };
+    // Presses on the drop are detected by Rust, in the same tick as the cursor
+    // read (a DOM event could race the window's click-through flag). The DOM
+    // event is only logged, to check input reaches the page.
+    const down = (e: PointerEvent) => void bridge.log("debug", `pointerdown button=${e.button}`);
     drop.addEventListener("pointerdown", down);
 
     onCleanup(() => {

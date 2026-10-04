@@ -171,7 +171,7 @@ pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>, reduced_motion: bool) {
     astra_platform::make_non_activating(raw);
     astra_platform::watch_display_changes(raw, on_display_change);
     // Nothing is drawn yet: nothing may take the mouse.
-    let _ = win.set_ignore_cursor_events(true);
+    astra_platform::set_click_through(raw, true);
 
     let surface = Arc::new(Surface {
         req: Mutex::new(Requests {
@@ -339,7 +339,7 @@ impl Driver {
     fn set_ignore(&mut self, ignore: bool) {
         if self.ignoring != ignore {
             self.ignoring = ignore;
-            let _ = self.win.set_ignore_cursor_events(ignore);
+            astra_platform::set_click_through(self.raw, ignore);
         }
     }
 
@@ -507,8 +507,9 @@ impl Driver {
         let t = physics();
         let Some(cursor) = astra_platform::cursor() else { return };
         let scale = self.scale();
-        let down = astra_platform::primary_button_down();
-        let pressed_now = down && !self.button_was_down;
+        let (down, pressed_since) = astra_platform::primary_button();
+        // A press since the last tick, even one shorter than the tick itself.
+        let pressed_now = (down && !self.button_was_down) || (pressed_since && !self.button_was_down);
         self.button_was_down = down;
 
         let phase = std::mem::replace(&mut self.phase, Phase::Idle);
@@ -676,8 +677,21 @@ impl Driver {
                     !self.was_near,
                 );
             }
-            if expanded && pressed_now && !self.inside_shape(local) {
-                let _ = self.win.emit("astra://outside-press", ());
+            if pressed_now {
+                if !self.inside_shape(local) {
+                    if expanded {
+                        let _ = self.win.emit("astra://outside-press", ());
+                    }
+                } else if !expanded {
+                    // A press on the drop: the next ticks decide tap or drag. The
+                    // panel's own content handles clicks once it is open.
+                    tracing::debug!(target: "ui", "press on the drop");
+                    self.was_near = true;
+                    return Phase::Pressed {
+                        start_cursor: cursor,
+                        start_x: self.placement.x,
+                    };
+                }
             }
         } else if self.was_near {
             self.last_cursor = None;

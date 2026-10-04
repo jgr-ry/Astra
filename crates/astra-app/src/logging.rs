@@ -10,9 +10,9 @@ use tracing_appender::rolling::{Builder, Rotation};
 use tracing_subscriber::fmt::writer::MakeWriterExt;
 use tracing_subscriber::EnvFilter;
 
-pub fn init(dir: &Path) -> Option<WorkerGuard> {
-    let default = if cfg!(debug_assertions) {
-        "debug,tao=info,wry=info"
+pub fn init(dir: &Path, verbose: bool) -> Option<WorkerGuard> {
+    let default = if cfg!(debug_assertions) || verbose {
+        "debug,tao=info,wry=info,tauri=info"
     } else {
         "info"
     };
