@@ -1,0 +1,162 @@
+//! ASTRA for Windows — process wiring.
+//!
+//! Boot order (ASTRA_ARCHITECTURE.md §5.4.1): paths + logging → single instance →
+//! configuration → bus/state → language → surface (Bubble) → tray.
+
+mod commands;
+mod logging;
+mod paths;
+mod surface;
+mod tray;
+
+use std::path::Path;
+use std::sync::Arc;
+
+use astra_core::bus::topics;
+use astra_core::config::{self, AppearanceConfig, ConfigDomain, GeneralConfig, LoadOutcome, MotionConfig, MotionPreset};
+use astra_core::i18n::{self, Catalog, ResolvedLanguage};
+use astra_core::{Bus, Source, StateStore};
+use parking_lot::Mutex;
+use serde_json::json;
+use tauri::Manager;
+
+pub use paths::Paths;
+
+/// Everything the commands and the driver share.
+pub struct AppCore {
+    pub paths: Paths,
+    pub bus: Bus,
+    pub state: StateStore,
+    pub general: Mutex<GeneralConfig>,
+    pub appearance: Mutex<AppearanceConfig>,
+    pub motion: Mutex<MotionConfig>,
+    pub language: ResolvedLanguage,
+    pub catalog: Catalog,
+    pub system_reduced_motion: bool,
+}
+
+impl AppCore {
+    /// Reduced motion is on when the user picked it, or when Windows' animation
+    /// effects are off and the user lets ASTRA follow the system (the default).
+    pub fn reduced_motion(&self) -> bool {
+        let m = self.motion.lock();
+        m.preset == MotionPreset::Reduced || (m.follow_system && self.system_reduced_motion)
+    }
+}
+
+/// Loads one config domain, reports anything unusual, and writes the file back
+/// when that is safe and useful (first run, after a migration or a recovery).
+fn load_domain<T: ConfigDomain>(dir: &Path, bus: &Bus, catalog: &Catalog) -> T {
+    let loaded = config::load::<T>(dir);
+    let write_back = match &loaded.outcome {
+        LoadOutcome::Fresh => true,
+        LoadOutcome::Loaded => false,
+        LoadOutcome::Migrated { from } => {
+            tracing::info!(target: "core", file = T::FILE, from, to = T::VERSION, "config migrated");
+            true
+        }
+        LoadOutcome::FromFuture { version } => {
+            tracing::warn!(target: "core", file = T::FILE, version, "config written by a newer ASTRA — read only this session");
+            false
+        }
+        LoadOutcome::Recovered {
+            reason,
+            quarantined,
+            from_backup,
+        } => {
+            let kept = quarantined
+                .as_ref()
+                .and_then(|p| p.file_name())
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default();
+            tracing::warn!(target: "core", file = T::FILE, reason, kept, from_backup, "config recovered");
+            bus.publish(
+                topics::CONFIG_RECOVERED,
+                Source::Core,
+                json!({ "file": T::FILE, "kept": kept, "message": catalog.t("notice.configRecovered", &[("file", &kept)]) }),
+            );
+            quarantined.is_some()
+        }
+    };
+    if write_back && loaded.writable() {
+        if let Err(e) = config::save(dir, &loaded.value) {
+            tracing::warn!(target: "core", file = T::FILE, "cannot write config: {e}");
+        }
+    }
+    loaded.value
+}
+
+pub fn run() {
+    let paths = Paths::resolve();
+    paths.ensure();
+    let _log_guard = logging::init(&paths.logs);
+    tracing::info!(target: "core", version = env!("CARGO_PKG_VERSION"), root = %paths.root.display(), "ASTRA starting");
+
+    let bus = Bus::default();
+    // The language comes first so a recovery notice can already be localised.
+    let general_peek = config::load::<GeneralConfig>(&paths.config).value;
+    let system_languages = astra_platform::ui_languages();
+    let language = i18n::resolve(&general_peek.language, &system_languages, &i18n::supported());
+    let catalog = Catalog::bundled(&language.tag);
+    tracing::info!(target: "core", ?system_languages, ?language, "language");
+
+    let general = load_domain::<GeneralConfig>(&paths.config, &bus, &catalog);
+    let appearance = load_domain::<AppearanceConfig>(&paths.config, &bus, &catalog);
+    let motion = load_domain::<MotionConfig>(&paths.config, &bus, &catalog);
+    let system_reduced_motion = !astra_platform::animations_enabled();
+
+    let core = Arc::new(AppCore {
+        paths,
+        bus,
+        state: StateStore::default(),
+        general: Mutex::new(general),
+        appearance: Mutex::new(appearance),
+        motion: Mutex::new(motion),
+        language,
+        catalog,
+        system_reduced_motion,
+    });
+
+    let setup_core = core.clone();
+    let result = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|_app, _argv, _cwd| {
+            // A second launch shows the Bubble instead of starting another ASTRA.
+            if let Some(s) = surface::surface() {
+                s.reveal();
+            }
+        }))
+        .manage(core.clone())
+        .invoke_handler(tauri::generate_handler![
+            commands::surface_boot,
+            commands::surface_set_shape,
+            commands::bubble_press,
+            commands::bubble_set_expanded,
+            commands::ui_log,
+        ])
+        .setup(move |app| {
+            let handle = app.handle().clone();
+            let reduced = setup_core.reduced_motion();
+            surface::start(&handle, setup_core.clone(), reduced);
+            tray::build(&handle, &setup_core.catalog)?;
+            if app.get_webview_window(surface::LABEL).is_none() {
+                tracing::error!(target: "ui", "no surface window: running without UI");
+            }
+            Ok(())
+        })
+        .build(tauri::generate_context!());
+
+    match result {
+        Ok(app) => app.run(move |_app, event| {
+            if let tauri::RunEvent::ExitRequested { api, code, .. } = event {
+                // Closing a window never stops ASTRA; only an explicit Quit (code set) does.
+                if code.is_none() {
+                    api.prevent_exit();
+                } else {
+                    core.bus.publish(topics::APP_STOPPING, Source::Core, json!({}));
+                    tracing::info!(target: "core", "ASTRA stopping");
+                }
+            }
+        }),
+        Err(e) => tracing::error!(target: "core", "ASTRA could not start: {e}"),
+    }
+}
