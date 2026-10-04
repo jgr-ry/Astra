@@ -1,0 +1,40 @@
+//! Inert stand-ins for non-Windows builds (type-checking only).
+
+use astra_core::bubble::Monitor;
+use astra_core::geometry::{Point, Rect};
+
+use crate::RawWindow;
+
+pub fn monitors() -> Vec<Monitor> {
+    vec![Monitor {
+        device_path: None,
+        gdi_name: "stub".into(),
+        primary: true,
+        bounds: Rect::new(0.0, 0.0, 1920.0, 1080.0),
+        work: Rect::new(0.0, 0.0, 1920.0, 1040.0),
+        scale: 1.0,
+    }]
+}
+pub fn cursor() -> Option<Point> {
+    None
+}
+pub fn primary_button_down() -> bool {
+    false
+}
+pub fn make_non_activating(_w: RawWindow) {}
+pub fn move_window(_w: RawWindow, _x: i32, _y: i32) {}
+pub fn show_window(_w: RawWindow) {}
+pub fn hide_window(_w: RawWindow) {}
+pub fn wait_for_vblank() -> bool {
+    false
+}
+pub fn fullscreen_on(_monitor: Rect, _own_window: RawWindow) -> bool {
+    false
+}
+pub fn ui_languages() -> Vec<String> {
+    Vec::new()
+}
+pub fn animations_enabled() -> bool {
+    true
+}
+pub fn watch_display_changes(_w: RawWindow, _on_change: fn()) {}

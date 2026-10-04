@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/astra-core"]
+members = ["crates/astra-core", "crates/astra-platform"]
 resolver = "2"
 
 [workspace.package]
