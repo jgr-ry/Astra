@@ -1,0 +1,80 @@
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  overflow: hidden;
+  will-change: transform, width, height;
+  transform-origin: 50% 50%;
+  background: linear-gradient(180deg, var(--astra-glass-top), var(--astra-glass-bottom));
+  box-shadow:
+    inset 0 1px 0 var(--astra-highlight),
+    inset 0 0 0 1px var(--astra-edge),
+    0 12px 30px -6px var(--astra-shadow),
+    0 2px 6px var(--astra-shadow);
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* The presence: one small point of light. It fades as the body opens. */
+.core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--astra-core);
+  box-shadow: 0 0 10px 3px var(--astra-core-glow);
+  pointer-events: none;
+}
+
+.card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 304px; /* physics.json bubble.card.width: the content never reflows while the body morphs */
+  height: 148px;
+  box-sizing: border-box;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  opacity: 0;
+  color: var(--astra-text);
+  font-family: var(--astra-font);
+}
+
+.card .label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--astra-text-2);
+}
+
+.card .time {
+  font-family: var(--astra-font-display);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.card .date {
+  font-size: 13px;
+  color: var(--astra-text-2);
+}
+
+.card .date::first-letter {
+  text-transform: uppercase;
+}
