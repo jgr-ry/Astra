@@ -22,6 +22,9 @@ if (-not (Test-Path (Join-Path $root '.git'))) {
   if ((Run 'git init' { git init -b main }) -ne 0) { Fail 'git init' }
   Run 'remote add' { git remote add origin $remoteUrl } | Out-Null
 } else {
+  # An earlier sync stopped half-way through a merge: start that merge over.
+  # (Harmless when there is no merge in progress.)
+  Run 'merge abort (if any)' { git merge --abort } | Out-Null
   # tools\dev is refreshed from outside the repo before a sync; anything else
   # modified locally must never be thrown away.
   $dirty = git status --porcelain --untracked-files=no | Where-Object { $_ -notmatch 'tools/dev/' }
@@ -36,7 +39,7 @@ $remoteMain = git ls-remote --heads origin main
 if ($remoteMain) {
   git merge-base --is-ancestor origin/main HEAD
   if ($LASTEXITCODE -ne 0) {
-    if ((Run 'merge remote main' { git merge origin/main --allow-unrelated-histories --no-edit -m 'Merge remote main' }) -ne 0) { Fail 'merge' }
+    if ((Run 'merge remote main' { git merge origin/main --allow-unrelated-histories -X ours --no-edit -m 'Merge remote main (initial GitHub files)' }) -ne 0) { Fail 'merge' }
   }
 }
 if ((Run 'push' { git push -u origin main }) -ne 0) { Fail 'push' }
