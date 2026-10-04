@@ -29,7 +29,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetWindowThreadProcessId, IsZoomed, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync, SystemParametersInfoW, GWL_EXSTYLE,
     GWL_STYLE, MONITORINFOF_PRIMARY, SM_SWAPBUTTON, SPI_GETCLIENTAREAANIMATION, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE,
     SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_DISPLAYCHANGE, WM_DPICHANGED,
-    WM_SETTINGCHANGE, WS_CAPTION, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    WM_SETTINGCHANGE, WS_CAPTION, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
 };
 
 use crate::RawWindow;
@@ -158,25 +158,61 @@ pub fn cursor() -> Option<Point> {
 /// True while the *primary* button is held. GetAsyncKeyState reads physical
 /// buttons, so left-handed setups (swapped buttons) need the right one.
 pub fn primary_button_down() -> bool {
+    primary_button().0
+}
+
+/// The primary button: (held now, pressed at some point since the last call).
+///
+/// The second half catches clicks shorter than the polling period: Windows sets
+/// the low bit of GetAsyncKeyState when the key went down since the previous
+/// query made by this process. GetAsyncKeyState reads physical buttons, so
+/// left-handed setups (swapped buttons) need the right one.
+pub fn primary_button() -> (bool, bool) {
     unsafe {
         let vk = if GetSystemMetrics(SM_SWAPBUTTON) != 0 {
             VK_RBUTTON
         } else {
             VK_LBUTTON
         };
-        (GetAsyncKeyState(vk.0 as i32) as u16 & 0x8000) != 0
+        let state = GetAsyncKeyState(vk.0 as i32) as u16;
+        (state & 0x8000 != 0, state & 0x0001 != 0)
     }
 }
 
 // ── Windows ──────────────────────────────────────────────────────────────────
 
 /// Clicks never take focus away from the user's app (WS_EX_NOACTIVATE) and the
-/// window stays out of Alt-Tab and the taskbar (WS_EX_TOOLWINDOW).
+/// window stays out of Alt-Tab and the taskbar (WS_EX_TOOLWINDOW). The window is
+/// also made layered once and for all, so toggling click-through below never
+/// changes how it is composited.
 pub fn make_non_activating(w: RawWindow) {
     unsafe {
         let h = hwnd(w);
         let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
-        SetWindowLongPtrW(h, GWL_EXSTYLE, ex | WS_EX_NOACTIVATE.0 as isize | WS_EX_TOOLWINDOW.0 as isize);
+        let want = ex | WS_EX_NOACTIVATE.0 as isize | WS_EX_TOOLWINDOW.0 as isize | WS_EX_LAYERED.0 as isize;
+        SetWindowLongPtrW(h, GWL_EXSTYLE, want);
+    }
+}
+
+/// Lets the mouse pass through the window (`true`) or not, touching only
+/// WS_EX_TRANSPARENT.
+///
+/// Tauri's `set_ignore_cursor_events` is deliberately not used: tao rebuilds the
+/// whole extended style from its own flags, which drops WS_EX_NOACTIVATE and
+/// WS_EX_TOOLWINDOW and toggles WS_EX_LAYERED on every call.
+pub fn set_click_through(w: RawWindow, through: bool) {
+    unsafe {
+        let h = hwnd(w);
+        let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
+        let base = ex | WS_EX_NOACTIVATE.0 as isize | WS_EX_TOOLWINDOW.0 as isize | WS_EX_LAYERED.0 as isize;
+        let want = if through {
+            base | WS_EX_TRANSPARENT.0 as isize
+        } else {
+            base & !(WS_EX_TRANSPARENT.0 as isize)
+        };
+        if want != ex {
+            SetWindowLongPtrW(h, GWL_EXSTYLE, want);
+        }
     }
 }
 

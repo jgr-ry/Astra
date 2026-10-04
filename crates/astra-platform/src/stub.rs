@@ -21,6 +21,10 @@ pub fn cursor() -> Option<Point> {
 pub fn primary_button_down() -> bool {
     false
 }
+pub fn primary_button() -> (bool, bool) {
+    (false, false)
+}
+pub fn set_click_through(_w: RawWindow, _through: bool) {}
 pub fn make_non_activating(_w: RawWindow) {}
 pub fn move_window(_w: RawWindow, _x: i32, _y: i32) {}
 pub fn show_window(_w: RawWindow) {}
