@@ -23,8 +23,8 @@ if (-not (Test-Path (Join-Path $root '.git'))) {
   Run 'remote add' { git remote add origin $remoteUrl } | Out-Null
 } else {
   # An earlier sync stopped half-way through a merge: start that merge over.
-  git rev-parse -q --verify MERGE_HEAD *> $null
-  if ($LASTEXITCODE -eq 0) { Run 'merge abort' { git merge --abort } | Out-Null }
+  # (Harmless when there is no merge in progress.)
+  Run 'merge abort (if any)' { git merge --abort } | Out-Null
   # tools\dev is refreshed from outside the repo before a sync; anything else
   # modified locally must never be thrown away.
   $dirty = git status --porcelain --untracked-files=no | Where-Object { $_ -notmatch 'tools/dev/' }
