@@ -121,7 +121,35 @@ pub struct SurfaceState {
 
 impl ConfigDomain for SurfaceState {
     const FILE: &'static str = "surface.json";
-    const VERSION: u32 = 1;
+    const VERSION: u32 = 2;
+
+    /// v1 placed the Bubble on any edge (`dock`, `fx`, `fy`). v2 hangs it from the
+    /// top edge (ADR 0003): a top-docked v1 position keeps its horizontal place,
+    /// anything else starts again from the default (top centre).
+    fn migrate(from: u32, mut value: serde_json::Value) -> Result<serde_json::Value, super::MigrationError> {
+        match from {
+            1 => {
+                let map = value
+                    .as_object_mut()
+                    .ok_or(super::MigrationError::Invalid("not an object".into()))?;
+                let keep = map
+                    .get("bubble")
+                    .and_then(|b| b.get("dock"))
+                    .and_then(|d| d.as_str())
+                    .is_some_and(|d| d.starts_with("top"));
+                if keep {
+                    if let Some(b) = map.get_mut("bubble").and_then(|b| b.as_object_mut()) {
+                        b.remove("dock");
+                        b.remove("fy");
+                    }
+                } else {
+                    map.insert("bubble".into(), serde_json::Value::Null);
+                }
+                Ok(value)
+            }
+            other => Err(super::MigrationError::Unsupported(other)),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -135,6 +163,23 @@ mod tests {
             serde_json::to_string(&LanguagePref::Manual("es-ES".into())).unwrap(),
             r#"{"mode":"manual","tag":"es-ES"}"#
         );
+    }
+
+    #[test]
+    fn surface_v1_side_dock_is_dropped_top_dock_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let write = |text: &str| std::fs::write(dir.path().join("surface.json"), text).unwrap();
+
+        write(r#"{"schemaVersion":1,"bubble":{"devicePath":"p","gdiName":"n","dock":"right","fx":1.0,"fy":0.4}}"#);
+        let l = crate::config::load::<SurfaceState>(dir.path());
+        assert_eq!(l.outcome, crate::config::LoadOutcome::Migrated { from: 1 });
+        assert_eq!(l.value.bubble, None);
+
+        write(r#"{"schemaVersion":1,"bubble":{"devicePath":"p","gdiName":"n","dock":"top-left","fx":0.25,"fy":0.0}}"#);
+        let l = crate::config::load::<SurfaceState>(dir.path());
+        let b = l.value.bubble.expect("top dock survives");
+        assert_eq!(b.fx, 0.25);
+        assert_eq!(b.device_path.as_deref(), Some("p"));
     }
 
     #[test]
