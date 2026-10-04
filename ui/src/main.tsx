@@ -10,17 +10,14 @@ import "./global.css";
 window.addEventListener("error", (e) => void bridge.log("error", `${e.message} @ ${e.filename}:${e.lineno}`));
 window.addEventListener("unhandledrejection", (e) => void bridge.log("error", `unhandled: ${String(e.reason)}`));
 
-/** Stand-in placement for `npm run dev` in a browser: docked right in a square page. */
+/** Stand-in placement for `npm run dev` in a browser: the page is the window. */
 function browserPlacement(): Placement {
-  const size = physics.bubble.windowSize;
-  const inset = physics.bubble.diameter / 2 + physics.bubble.edgeMargin;
-  const right = size / 2 + inset;
+  const { windowWidth, windowHeight } = physics.bubble;
   return {
-    dock: "right",
-    work: { x: right - 900, y: 0, width: 900, height: size },
-    bounds: { x: right - 900, y: 0, width: 900, height: size },
+    bounds: { x: -400, y: 0, width: windowWidth + 800, height: 1080 },
     scale: 1,
-    windowSize: size,
+    windowWidth,
+    windowHeight,
     moving: false,
   };
 }
@@ -33,7 +30,17 @@ async function main() {
   const placement = boot?.placement ?? browserPlacement();
   const root = document.getElementById("root");
   if (!root) return;
-  render(() => <Bubble catalog={catalog} placement={placement} reducedMotion={boot?.reducedMotion ?? false} />, root);
+  render(
+    () => (
+      <Bubble
+        catalog={catalog}
+        placement={placement}
+        reducedMotion={boot?.reducedMotion ?? false}
+        outline={boot?.outline ?? new URLSearchParams(location.search).has("outline")}
+      />
+    ),
+    root,
+  );
   void bridge.log("info", `surface ready (${catalog.tag})`);
 }
 

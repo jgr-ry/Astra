@@ -9,10 +9,6 @@ import { listen } from "@tauri-apps/api/event";
 
 export const IS_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
-export type Dock =
-  | "free" | "left" | "right" | "top" | "bottom"
-  | "top-left" | "top-right" | "bottom-left" | "bottom-right";
-
 export interface Rect {
   x: number;
   y: number;
@@ -20,13 +16,14 @@ export interface Rect {
   height: number;
 }
 
+/** Where the surface window sits: hanging from the top edge, centred on the drop. */
 export interface Placement {
-  dock: Dock;
-  /** Monitor work area / bounds in window-logical pixels. */
-  work: Rect;
+  /** The monitor's bounds in window-logical pixels (anything outside is clipped). */
   bounds: Rect;
   scale: number;
-  windowSize: number;
+  windowWidth: number;
+  windowHeight: number;
+  /** The window is being dragged or is gliding. */
   moving: boolean;
 }
 
@@ -41,6 +38,8 @@ export interface BootInfo {
   language: ResolvedLanguage;
   theme: "dark" | "light";
   reducedMotion: boolean;
+  /** Developer Mode: outline the window and show the body's state. */
+  outline: boolean;
   placement: Placement | null;
 }
 
@@ -51,9 +50,12 @@ export interface CursorEvent {
 }
 
 export interface DragEvent {
-  phase: "start" | "move" | "release" | "snap" | "settled";
+  phase: "start" | "move" | "release" | "glide" | "settled";
+  /** Logical px/s. */
   vx: number;
   vy: number;
+  /** How far below the press point the pointer is (logical px). */
+  pull: number;
 }
 
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T | null> {

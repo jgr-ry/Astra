@@ -13,7 +13,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use astra_core::bus::topics;
-use astra_core::config::{self, AppearanceConfig, ConfigDomain, GeneralConfig, LoadOutcome, MotionConfig, MotionPreset};
+use astra_core::config::{
+    self, AppearanceConfig, ConfigDomain, DeveloperConfig, GeneralConfig, LoadOutcome, MotionConfig, MotionPreset,
+};
 use astra_core::i18n::{self, Catalog, ResolvedLanguage};
 use astra_core::{Bus, Source, StateStore};
 use parking_lot::Mutex;
@@ -30,6 +32,7 @@ pub struct AppCore {
     pub general: Mutex<GeneralConfig>,
     pub appearance: Mutex<AppearanceConfig>,
     pub motion: Mutex<MotionConfig>,
+    pub developer: DeveloperConfig,
     pub language: ResolvedLanguage,
     pub catalog: Catalog,
     pub system_reduced_motion: bool,
@@ -103,6 +106,7 @@ pub fn run() {
     let general = load_domain::<GeneralConfig>(&paths.config, &bus, &catalog);
     let appearance = load_domain::<AppearanceConfig>(&paths.config, &bus, &catalog);
     let motion = load_domain::<MotionConfig>(&paths.config, &bus, &catalog);
+    let developer = config::load::<DeveloperConfig>(&paths.config).value;
     let system_reduced_motion = !astra_platform::animations_enabled();
 
     let core = Arc::new(AppCore {
@@ -112,6 +116,7 @@ pub fn run() {
         general: Mutex::new(general),
         appearance: Mutex::new(appearance),
         motion: Mutex::new(motion),
+        developer,
         language,
         catalog,
         system_reduced_motion,

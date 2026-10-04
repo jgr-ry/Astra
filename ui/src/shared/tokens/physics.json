@@ -3,23 +3,28 @@
   "springs": {
     "snappy": { "response": 0.30, "damping": 0.84 },
     "gentle": { "response": 0.50, "damping": 0.88 },
-    "morph": { "response": 0.42, "damping": 0.82 },
+    "morph": { "response": 0.46, "damping": 0.78 },
+    "liquid": { "response": 0.42, "damping": 0.58 },
     "snap": { "response": 0.40, "damping": 0.76 },
     "reduced": { "response": 0.20, "damping": 1.0 }
   },
   "drag": {
     "threshold": 4,
     "velocityWindow": 0.08,
-    "inertia": 0.14,
+    "inertia": 0.16,
     "maxReleaseSpeed": 5000
   },
   "bubble": {
-    "diameter": 52,
-    "edgeMargin": 14,
-    "snapDistance": 120,
-    "proximityRadius": 160,
-    "windowSize": 720,
-    "hitMargin": 10,
-    "card": { "width": 304, "height": 148, "radius": 26 }
+    "diameter": 46,
+    "hoverDiameter": 54,
+    "windowWidth": 720,
+    "windowHeight": 340,
+    "sideMargin": 64,
+    "centerSnap": 90,
+    "proximityWidth": 240,
+    "proximityDepth": 150,
+    "hitMargin": 8,
+    "goo": 9,
+    "panel": { "width": 420, "height": 152, "radius": 30 }
   }
 }

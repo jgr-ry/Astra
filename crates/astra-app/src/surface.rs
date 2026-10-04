@@ -1,38 +1,38 @@
 //! The surface window and the Bubble's motion driver.
 //!
-//! One thread owns everything time-critical about the Bubble, so no decision ever
-//! waits on an IPC round trip:
+//! The Bubble is a drop hanging from the top edge of a monitor (ADR 0003). One
+//! thread owns everything time-critical about it, so no decision ever waits on an
+//! IPC round trip:
 //! * reading the cursor and deciding click-through in the same tick (the pattern
 //!   comes from Coucou's `island.rs`, MIT, © 2026 Louis Raillé);
-//! * dragging: the window follows the cursor, moved straight from this thread;
-//! * release: velocity → inertia → snap target (astra-core) → spring, stepped at
-//!   the display's refresh rate;
+//! * dragging along the top edge: the window follows the cursor, moved straight
+//!   from this thread at the display's refresh rate;
+//! * release: velocity → inertia → settle point (astra-core) → spring;
 //! * hiding while something full-screen is in front.
 //!
 //! The UI only renders and animates the body. It receives placement, cursor, drag
 //! and tap events and reports the body's shape for hit-testing.
 //!
-//! The window is a square of `bubble.windowSize` logical pixels centred on the
-//! anchor, so the anchor's position inside the window never changes and the body
-//! never has to be re-positioned while the window moves.
+//! The window hangs from the top edge, horizontally centred on the anchor, so the
+//! anchor is always at the top-centre of the page and never moves inside it.
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
-use astra_core::bubble::{self, Dock, Monitor, Placement};
+use astra_core::bubble::{self, Monitor, Placement};
 use astra_core::bus::topics;
 use astra_core::config::{self, SurfaceState};
 use astra_core::geometry::{Point, Rect};
-use astra_core::motion::Spring2;
+use astra_core::motion::Spring;
 use astra_core::tokens::physics;
 use astra_core::Source;
 use astra_platform::RawWindow;
 use parking_lot::{Condvar, Mutex};
 use serde::Serialize;
 use serde_json::json;
-use tauri::{AppHandle, Emitter, Manager, PhysicalSize, WebviewWindow};
+use tauri::{Emitter, Manager, PhysicalSize, WebviewWindow};
 
 use crate::AppCore;
 
@@ -40,14 +40,14 @@ pub const LABEL: &str = "surface";
 
 /// Idle: the cursor is far away. A cheap position check ~12 times a second.
 const IDLE_PERIOD: Duration = Duration::from_millis(80);
-/// Near / hovering / expanded: follow the cursor smoothly.
+/// Near / hovering / open: follow the cursor smoothly.
 const NEAR_PERIOD: Duration = Duration::from_millis(8);
 /// How often full-screen apps are checked for.
 const FULLSCREEN_EVERY: Duration = Duration::from_millis(1000);
 /// Minimum spacing of UI events while dragging (the window itself moves at vsync).
 const UI_EVENT_SPACING: Duration = Duration::from_millis(12);
-/// Cursor events are sent while within this many proximity radii.
-const NEAR_FACTOR: f64 = 1.6;
+/// Cursor events are sent while within this many approach zones.
+const NEAR_FACTOR: f64 = 1.4;
 
 /// The body's shape in window-logical pixels, pushed by the UI.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -61,13 +61,12 @@ pub struct Shape {
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlacementPayload {
-    pub dock: Dock,
-    /// Monitor work area and full bounds, in window-logical pixels.
-    pub work: Rect,
+    /// The monitor's bounds in window-logical pixels (the window is clipped to it).
     pub bounds: Rect,
     pub scale: f64,
-    pub window_size: f64,
-    /// True while the window is moving (drag or snap): the UI must not clip.
+    pub window_width: f64,
+    pub window_height: f64,
+    /// True while the window is moving (drag or glide).
     pub moving: bool,
 }
 
@@ -86,6 +85,8 @@ struct DragPayload {
     /// Logical px/s.
     vx: f64,
     vy: f64,
+    /// How far below the press point the pointer is (logical px): the drop stretches.
+    pull: f64,
 }
 
 #[derive(Default)]
@@ -158,7 +159,7 @@ fn raw_window(win: &WebviewWindow) -> Option<RawWindow> {
 }
 
 /// Prepares the window and starts the driver. Runs on the main thread (setup).
-pub fn start(app: &AppHandle, core: Arc<AppCore>, reduced_motion: bool) {
+pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>, reduced_motion: bool) {
     let Some(win) = app.get_webview_window(LABEL) else {
         tracing::error!(target: "ui", "surface window missing");
         return;
@@ -195,14 +196,15 @@ enum Phase {
     Near,
     Pressed {
         start_cursor: Point,
-        start_anchor: Point,
+        start_x: f64,
     },
     Dragging {
-        offset: Point,
+        offset_x: f64,
+        press_y: f64,
         history: VecDeque<(Instant, Point)>,
     },
-    Snapping {
-        spring: Spring2,
+    Gliding {
+        spring: Spring,
         target: Placement,
     },
 }
@@ -215,7 +217,7 @@ struct Driver {
     monitors: Vec<Monitor>,
     placement: Placement,
     phase: Phase,
-    applied_size: i32,
+    applied_size: (i32, i32),
     ignoring: bool,
     button_was_down: bool,
     last_cursor: Option<Point>,
@@ -233,8 +235,7 @@ impl Driver {
         let saved = config::load::<SurfaceState>(&core.paths.state).value.bubble;
         let placement = bubble::restore(&monitors, saved.as_ref(), t).unwrap_or(Placement {
             monitor_index: 0,
-            anchor: Point::new(400.0, 400.0),
-            dock: Dock::Free,
+            x: 960.0,
         });
         tracing::info!(target: "windows", monitors = monitors.len(), ?placement, "bubble placed");
         let now = Instant::now();
@@ -246,7 +247,7 @@ impl Driver {
             monitors,
             placement,
             phase: Phase::Idle,
-            applied_size: 0,
+            applied_size: (0, 0),
             ignoring: true,
             button_was_down: false,
             last_cursor: None,
@@ -266,48 +267,53 @@ impl Driver {
         self.monitor().map(|m| m.scale).unwrap_or(1.0)
     }
 
-    fn window_px(&self) -> i32 {
-        (physics().bubble.window_size * self.scale()).round() as i32
+    fn anchor(&self) -> Point {
+        self.placement.anchor(&self.monitors)
     }
 
-    fn origin_for(&self, anchor: Point) -> (i32, i32) {
-        let half = self.window_px() as f64 / 2.0;
-        ((anchor.x - half).round() as i32, (anchor.y - half).round() as i32)
+    fn window_px(&self) -> (i32, i32) {
+        let b = &physics().bubble;
+        let s = self.scale();
+        ((b.window_width * s).round() as i32, (b.window_height * s).round() as i32)
+    }
+
+    fn origin(&self) -> (i32, i32) {
+        let a = self.anchor();
+        let (w, _) = self.window_px();
+        ((a.x - w as f64 / 2.0).round() as i32, a.y.round() as i32)
     }
 
     /// Physical screen point → window-logical point.
-    fn to_window(&self, p: Point, anchor: Point) -> Point {
-        let (ox, oy) = self.origin_for(anchor);
+    fn to_window(&self, p: Point) -> Point {
+        let (ox, oy) = self.origin();
         let s = self.scale();
         Point::new((p.x - ox as f64) / s, (p.y - oy as f64) / s)
     }
 
-    fn rect_to_window(&self, r: Rect, anchor: Point) -> Rect {
-        let tl = self.to_window(Point::new(r.x, r.y), anchor);
+    fn rect_to_window(&self, r: Rect) -> Rect {
+        let tl = self.to_window(Point::new(r.x, r.y));
         let s = self.scale();
         Rect::new(tl.x, tl.y, r.width / s, r.height / s)
     }
 
-    fn move_to(&mut self, anchor: Point) {
+    fn place_window(&mut self) {
         let size = self.window_px();
         if size != self.applied_size {
-            let _ = self.win.set_size(PhysicalSize::new(size as u32, size as u32));
+            let _ = self.win.set_size(PhysicalSize::new(size.0 as u32, size.1 as u32));
             self.applied_size = size;
         }
-        let (x, y) = self.origin_for(anchor);
+        let (x, y) = self.origin();
         astra_platform::move_window(self.raw, x, y);
     }
 
     fn publish_placement(&mut self, moving: bool) {
-        let Some(m) = self.monitor().cloned() else {
-            return;
-        };
+        let Some(m) = self.monitor().cloned() else { return };
+        let b = &physics().bubble;
         let payload = PlacementPayload {
-            dock: self.placement.dock,
-            work: self.rect_to_window(m.work, self.placement.anchor),
-            bounds: self.rect_to_window(m.bounds, self.placement.anchor),
+            bounds: self.rect_to_window(m.bounds),
             scale: m.scale,
-            window_size: physics().bubble.window_size,
+            window_width: b.window_width,
+            window_height: b.window_height,
             moving,
         };
         self.surface.req.lock().placement = Some(payload.clone());
@@ -326,7 +332,7 @@ impl Driver {
         self.core.bus.publish(
             topics::BUBBLE_PLACED,
             Source::Ui(LABEL.into()),
-            json!({ "dock": self.placement.dock, "monitor": self.placement.monitor_index }),
+            json!({ "monitor": self.placement.monitor_index, "x": self.placement.x }),
         );
     }
 
@@ -342,7 +348,7 @@ impl Driver {
     }
 
     fn run(&mut self) {
-        self.move_to(self.placement.anchor);
+        self.place_window();
         self.publish_placement(false);
         astra_platform::show_window(self.raw);
         self.core
@@ -372,13 +378,13 @@ impl Driver {
     }
 
     fn moving(&self) -> bool {
-        matches!(self.phase, Phase::Dragging { .. } | Phase::Snapping { .. })
+        matches!(self.phase, Phase::Dragging { .. } | Phase::Gliding { .. })
     }
 
     /// Sleeps until the next tick. Moving: one tick per display refresh.
     fn wait(&self) {
         match self.phase {
-            Phase::Dragging { .. } | Phase::Snapping { .. } => {
+            Phase::Dragging { .. } | Phase::Gliding { .. } => {
                 let started = Instant::now();
                 if !astra_platform::wait_for_vblank() || started.elapsed() < Duration::from_millis(1) {
                     std::thread::sleep(Duration::from_millis(4));
@@ -405,16 +411,16 @@ impl Driver {
         };
         if reset {
             self.monitors = astra_platform::monitors();
-            if let Some(i) = self
+            let primary = self
                 .monitors
                 .iter()
                 .position(|m| m.primary)
-                .or(Some(0))
-                .filter(|_| !self.monitors.is_empty())
-            {
+                .or(if self.monitors.is_empty() { None } else { Some(0) });
+            if let Some(i) = primary {
                 self.placement = bubble::default_placement(&self.monitors, i, physics());
                 self.phase = Phase::Idle;
-                self.move_to(self.placement.anchor);
+                self.applied_size = (0, 0);
+                self.place_window();
                 self.publish_placement(false);
                 self.persist();
             }
@@ -423,18 +429,15 @@ impl Driver {
             let _ = self.win.emit("astra://reveal", ());
         }
         if press {
-            let cursor = astra_platform::cursor();
-            match (cursor, astra_platform::primary_button_down()) {
+            match (astra_platform::cursor(), astra_platform::primary_button_down()) {
                 (Some(c), true) => {
-                    // A press interrupts a snap in flight: the Bubble is caught mid-air.
-                    let anchor = match &self.phase {
-                        Phase::Snapping { spring, .. } => spring.value(),
-                        _ => self.placement.anchor,
-                    };
-                    self.placement.anchor = anchor;
+                    // A press interrupts a glide in flight: the drop is caught mid-way.
+                    if let Phase::Gliding { spring, .. } = &self.phase {
+                        self.placement.x = spring.value;
+                    }
                     self.phase = Phase::Pressed {
                         start_cursor: c,
-                        start_anchor: anchor,
+                        start_x: self.placement.x,
                     };
                 }
                 // Released before we looked: it was a quick click.
@@ -459,8 +462,8 @@ impl Driver {
             self.placement = p;
         }
         self.phase = Phase::Idle;
-        self.applied_size = 0; // the scale may have changed
-        self.move_to(self.placement.anchor);
+        self.applied_size = (0, 0); // the scale may have changed
+        self.place_window();
         self.publish_placement(false);
         self.core.bus.publish(
             topics::DISPLAY_CHANGED,
@@ -502,9 +505,7 @@ impl Driver {
 
     fn tick(&mut self, now: Instant, dt: f64) {
         let t = physics();
-        let Some(cursor) = astra_platform::cursor() else {
-            return;
-        };
+        let Some(cursor) = astra_platform::cursor() else { return };
         let scale = self.scale();
         let down = astra_platform::primary_button_down();
         let pressed_now = down && !self.button_was_down;
@@ -512,15 +513,11 @@ impl Driver {
 
         let phase = std::mem::replace(&mut self.phase, Phase::Idle);
         self.phase = match phase {
-            Phase::Pressed {
-                start_cursor,
-                start_anchor,
-            } => {
+            Phase::Pressed { start_cursor, start_x } => {
                 if !down {
                     let _ = self.win.emit("astra://tap", ());
                     Phase::Near
                 } else if cursor.distance(start_cursor) / scale >= t.drag.threshold {
-                    let offset = Point::new(start_anchor.x - start_cursor.x, start_anchor.y - start_cursor.y);
                     let mut history = VecDeque::new();
                     history.push_back((now, cursor));
                     self.publish_placement(true);
@@ -530,6 +527,7 @@ impl Driver {
                             phase: "start",
                             vx: 0.0,
                             vy: 0.0,
+                            pull: 0.0,
                         },
                         now,
                         true,
@@ -537,55 +535,65 @@ impl Driver {
                     self.core
                         .bus
                         .publish(topics::BUBBLE_DRAG_STARTED, Source::Ui(LABEL.into()), json!({}));
-                    Phase::Dragging { offset, history }
-                } else {
-                    Phase::Pressed {
-                        start_cursor,
-                        start_anchor,
+                    Phase::Dragging {
+                        offset_x: start_x - start_cursor.x,
+                        press_y: start_cursor.y,
+                        history,
                     }
+                } else {
+                    Phase::Pressed { start_cursor, start_x }
                 }
             }
-            Phase::Dragging { offset, mut history } => {
-                let anchor = Point::new(cursor.x + offset.x, cursor.y + offset.y);
+            Phase::Dragging {
+                offset_x,
+                press_y,
+                mut history,
+            } => {
                 history.push_back((now, cursor));
                 while history.len() > 2 && now.duration_since(history[0].0).as_secs_f64() > t.drag.velocity_window {
                     history.pop_front();
                 }
                 let velocity = velocity_of(&history);
-                self.placement.anchor = anchor;
-                // Keep the monitor (and so the scale) in step with where the Bubble is.
-                if let Some(i) = bubble::monitor_for(&self.monitors, anchor) {
-                    self.placement.monitor_index = i;
+                // The drop rides the top edge of whichever monitor the pointer is on.
+                if let Some(i) = bubble::monitor_for(&self.monitors, cursor) {
+                    let (l, r) = bubble::track(&self.monitors[i], t);
+                    self.placement = Placement {
+                        monitor_index: i,
+                        x: (cursor.x + offset_x).clamp(l, r),
+                    };
                 }
-                self.move_to(anchor);
+                self.place_window();
                 let s = self.scale();
                 if down {
+                    let pull = ((cursor.y - press_y) / s).max(0.0);
                     self.emit_ui(
                         "astra://drag",
                         DragPayload {
                             phase: "move",
                             vx: velocity.x / s,
                             vy: velocity.y / s,
+                            pull,
                         },
                         now,
                         false,
                     );
-                    Phase::Dragging { offset, history }
+                    Phase::Dragging {
+                        offset_x,
+                        press_y,
+                        history,
+                    }
                 } else {
-                    self.release(anchor, velocity, now)
+                    self.release(velocity, now)
                 }
             }
-            Phase::Snapping { mut spring, target } => {
+            Phase::Gliding { mut spring, target } => {
                 spring.step(dt);
                 let done = spring.settled(0.5 * scale);
-                if done {
-                    spring.finish();
-                }
-                self.placement.anchor = spring.value();
-                self.move_to(spring.value());
+                self.placement.x = if done { target.x } else { spring.value };
+                self.place_window();
                 if done {
                     self.placement = target;
-                    self.move_to(self.placement.anchor);
+                    self.place_window();
                     self.publish_placement(false);
                     self.emit_ui(
                         "astra://drag",
@@ -593,6 +601,7 @@ impl Driver {
                             phase: "settled",
                             vx: 0.0,
                             vy: 0.0,
+                            pull: 0.0,
                         },
                         now,
                         true,
@@ -600,26 +609,27 @@ impl Driver {
                     self.persist();
                     Phase::Near
                 } else {
-                    let v = spring.velocity();
+                    let v = spring.velocity / scale;
                     self.emit_ui(
                         "astra://drag",
                         DragPayload {
-                            phase: "snap",
-                            vx: v.x / scale,
-                            vy: v.y / scale,
+                            phase: "glide",
+                            vx: v,
+                            vy: 0.0,
+                            pull: 0.0,
                         },
                         now,
                         false,
                     );
-                    Phase::Snapping { spring, target }
+                    Phase::Gliding { spring, target }
                 }
             }
             Phase::Idle | Phase::Near => self.hover_tick(cursor, pressed_now, now),
         };
 
         // Click-through: the window takes the mouse only over the body (or while
-        // the Bubble is held). Decided here, in the same tick as the cursor read.
-        let local = self.to_window(cursor, self.placement.anchor);
+        // the drop is held). Decided here, in the same tick as the cursor read.
+        let local = self.to_window(cursor);
         let inside = self.inside_shape(local);
         let held = matches!(self.phase, Phase::Pressed { .. } | Phase::Dragging { .. });
         self.set_ignore(!(inside || held));
@@ -631,13 +641,25 @@ impl Driver {
         s.w > 0.0 && local.x >= s.x - m && local.x <= s.x + s.w + m && local.y >= s.y - m && local.y <= s.y + s.h + m
     }
 
+    /// True when the cursor is in (a generous version of) the approach zone below
+    /// the anchor, on the same monitor.
+    fn in_zone(&self, cursor: Point) -> bool {
+        let b = &physics().bubble;
+        let Some(m) = self.monitor() else { return false };
+        if !m.bounds.contains(cursor) {
+            return false;
+        }
+        let a = self.anchor();
+        let s = self.scale();
+        let dx = (cursor.x - a.x).abs() / s;
+        let dy = (cursor.y - a.y) / s;
+        dx < b.proximity_width * NEAR_FACTOR && dy < b.proximity_depth * NEAR_FACTOR
+    }
+
     fn hover_tick(&mut self, cursor: Point, pressed_now: bool, now: Instant) -> Phase {
-        let t = physics();
-        let scale = self.scale();
         let expanded = self.surface.req.lock().expanded;
-        let distance = cursor.distance(self.placement.anchor) / scale;
-        let near = expanded || distance < t.bubble.proximity_radius * NEAR_FACTOR;
-        let local = self.to_window(cursor, self.placement.anchor);
+        let near = expanded || self.in_zone(cursor);
+        let local = self.to_window(cursor);
 
         if near {
             let moved = self.last_cursor.is_none_or(|p| p.distance(cursor) >= 1.0);
@@ -670,6 +692,9 @@ impl Driver {
                 true,
             );
         }
+        if near != self.was_near {
+            tracing::debug!(target: "ui", near, "cursor zone");
+        }
         self.was_near = near;
         if near {
             Phase::Near
@@ -678,29 +703,33 @@ impl Driver {
         }
     }
 
-    fn release(&mut self, anchor: Point, velocity: Point, now: Instant) -> Phase {
+    fn release(&mut self, velocity: Point, now: Instant) -> Phase {
         let t = physics();
         let reduced = self.reduced();
-        let velocity = if reduced { Point::default() } else { velocity };
-        let Some(target) = bubble::snap_target(&self.monitors, anchor, velocity, t) else {
+        let vx = if reduced { 0.0 } else { velocity.x };
+        let Some(target) = bubble::snap_target(&self.monitors, self.placement.monitor_index, self.placement.x, vx, t) else {
             return Phase::Near;
         };
+        let s = self.scale();
         let token = if reduced { t.springs.reduced } else { t.springs.snap };
-        let capped = bubble::cap_velocity(velocity, t.drag.max_release_speed * self.scale());
-        let spring = Spring2::new(anchor, capped, target.anchor, token);
+        let mut spring = Spring::new(self.placement.x, token);
+        spring.velocity = bubble::cap_speed(vx, t.drag.max_release_speed * s);
+        spring.target = target.x;
+        // Crossing to another monitor: the glide happens on the target's top edge.
         self.placement.monitor_index = target.monitor_index;
         self.emit_ui(
             "astra://drag",
             DragPayload {
                 phase: "release",
-                vx: capped.x / self.scale(),
-                vy: capped.y / self.scale(),
+                vx: spring.velocity / s,
+                vy: 0.0,
+                pull: 0.0,
             },
             now,
             true,
         );
         tracing::debug!(target: "ui", ?target, "bubble released");
-        Phase::Snapping { spring, target }
+        Phase::Gliding { spring, target }
     }
 }
 

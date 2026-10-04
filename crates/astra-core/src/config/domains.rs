@@ -98,6 +98,20 @@ impl ConfigDomain for MotionConfig {
     const VERSION: u32 = 1;
 }
 
+/// Developer Mode switches (spec §75). Off by default; edited by hand or, later,
+/// from Settings → Developer.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct DeveloperConfig {
+    /// Outline the surface window and show the body's state, to debug placement.
+    pub outline: bool,
+}
+
+impl ConfigDomain for DeveloperConfig {
+    const FILE: &'static str = "developer.json";
+    const VERSION: u32 = 1;
+}
+
 /// Volatile UI state (kept in `state\`, not `config\`).
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]

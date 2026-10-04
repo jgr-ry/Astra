@@ -1,37 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { cardCenter, tuckDirection } from "./layout";
+import { approach, panelCenterX, rubber } from "./layout";
 
-const work = { x: 0, y: 0, width: 1000, height: 800 };
-const card = { width: 300, height: 150 };
-
-describe("cardCenter", () => {
-  it("grows inwards from a right-docked bubble", () => {
-    const c = cardCenter({ x: 960, y: 400 }, "right", work, card, 52);
-    expect(c.x + card.width / 2).toBeCloseTo(960 + 26);
-    expect(c.y).toBe(400);
+describe("approach", () => {
+  const a = { x: 360, y: 0 };
+  it("is 0 at the anchor and 1 at the edge of the zone", () => {
+    expect(approach({ x: 360, y: 0 }, a, 240, 150)).toBe(0);
+    expect(approach({ x: 600, y: 0 }, a, 240, 150)).toBeCloseTo(1);
+    expect(approach({ x: 360, y: 150 }, a, 240, 150)).toBeCloseTo(1);
   });
-
-  it("stays on screen near a corner", () => {
-    const c = cardCenter({ x: 40, y: 40 }, "top-left", work, card, 52);
-    expect(c.x - card.width / 2).toBeGreaterThanOrEqual(8);
-    expect(c.y - card.height / 2).toBeGreaterThanOrEqual(8);
-  });
-
-  it("free bubble grows towards the larger side", () => {
-    const c = cardCenter({ x: 800, y: 400 }, "free", work, card, 52);
-    expect(c.x).toBeLessThan(800);
-  });
-
-  it("clamps vertically inside the work area", () => {
-    const c = cardCenter({ x: 960, y: 10 }, "right", work, card, 52);
-    expect(c.y - card.height / 2).toBe(8);
+  it("is infinite above the top edge", () => {
+    expect(approach({ x: 360, y: -10 }, a, 240, 150)).toBe(Infinity);
   });
 });
 
-describe("tuckDirection", () => {
-  it("points off screen", () => {
-    expect(tuckDirection("right")).toEqual({ x: 1, y: 0 });
-    expect(tuckDirection("top-left")).toEqual({ x: -1, y: -1 });
-    expect(tuckDirection("free")).toEqual({ x: 0, y: 0 });
+describe("panelCenterX", () => {
+  const bounds = { x: -1000, y: 0, width: 1400, height: 800 };
+  it("stays under the drop when there is room", () => {
+    expect(panelCenterX(0, 420, bounds)).toBe(0);
+  });
+  it("is pushed back inside near the monitor's edge", () => {
+    expect(panelCenterX(380, 420, bounds)).toBe(400 - 10 - 210);
+  });
+});
+
+describe("rubber", () => {
+  it("gives less and less", () => {
+    expect(rubber(0, 40, 60)).toBe(0);
+    expect(rubber(60, 40, 60)).toBeCloseTo(20);
+    expect(rubber(10000, 40, 60)).toBeLessThan(40);
   });
 });

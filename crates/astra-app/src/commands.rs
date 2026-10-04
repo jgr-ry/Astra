@@ -18,6 +18,8 @@ pub struct BootInfo {
     language: ResolvedLanguage,
     theme: Theme,
     reduced_motion: bool,
+    /// Developer Mode: outline the window and show the body's state.
+    outline: bool,
     placement: Option<PlacementPayload>,
 }
 
@@ -28,6 +30,7 @@ pub fn surface_boot(core: State<'_, Arc<AppCore>>) -> BootInfo {
         language: core.language.clone(),
         theme: core.appearance.lock().theme,
         reduced_motion: core.reduced_motion(),
+        outline: core.developer.outline,
         placement: surface::surface().and_then(|s| s.placement()),
     }
 }
@@ -68,6 +71,7 @@ pub fn bubble_set_expanded(expanded: bool) {
 /// The UI writes to the same log as the core.
 #[tauri::command]
 pub fn ui_log(level: String, message: String) {
+    // Presence changes and errors are worth a line; the UI never logs per frame.
     let message: String = message.chars().take(2000).collect();
     match level.as_str() {
         "error" => tracing::error!(target: "ui", "{message}"),

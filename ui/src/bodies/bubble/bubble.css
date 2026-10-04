@@ -3,78 +3,122 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  font-family: var(--astra-font);
 }
 
-.body {
+.stage[data-outline] {
+  outline: 1px dashed rgba(255, 70, 70, 0.7);
+  outline-offset: -1px;
+}
+
+.defs {
+  position: absolute;
+}
+
+/* The liquid: everything inside is blurred and re-thresholded together, so the
+   lip and the drop melt into one shape. Only black shapes live here. */
+.goo {
+  position: absolute;
+  inset: 0;
+  filter: url(#astra-goo);
+}
+
+.lip,
+.drop {
   position: absolute;
   left: 0;
   top: 0;
-  pointer-events: auto;
-  overflow: hidden;
+  background: #000;
   will-change: transform, width, height;
-  transform-origin: 50% 50%;
-  background: linear-gradient(180deg, var(--astra-glass-top), var(--astra-glass-bottom));
-  box-shadow:
-    inset 0 1px 0 var(--astra-highlight),
-    inset 0 0 0 1px var(--astra-edge),
-    0 12px 30px -6px var(--astra-shadow),
-    0 2px 6px var(--astra-shadow);
+}
+
+.lip {
+  height: 5px;
+  border-radius: 0 0 3px 3px;
+}
+
+.drop {
+  pointer-events: auto;
   cursor: default;
+}
+
+/* A soft specular highlight that makes the drop read as liquid. */
+.shine {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 14px;
+  height: 8px;
+  border-radius: 50%;
+  transform-origin: 0 0;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.content {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 420px; /* physics.json bubble.panel: the content never reflows while the body morphs */
+  height: 152px;
+  box-sizing: border-box;
+  padding: 26px 34px 24px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  color: rgba(255, 255, 255, 0.96);
+  opacity: 0;
+  pointer-events: none;
   -webkit-user-select: none;
   user-select: none;
 }
 
-/* The presence: one small point of light. It fades as the body opens. */
-.core {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  margin: -3.5px 0 0 -3.5px;
-  border-radius: 50%;
-  background: var(--astra-core);
-  box-shadow: 0 0 10px 3px var(--astra-core-glow);
-  pointer-events: none;
-}
-
-.card {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 304px; /* physics.json bubble.card.width: the content never reflows while the body morphs */
-  height: 148px;
-  box-sizing: border-box;
-  padding: 20px 24px;
+.content .now,
+.content .day {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   gap: 2px;
-  opacity: 0;
-  color: var(--astra-text);
-  font-family: var(--astra-font);
 }
 
-.card .label {
+.content .day {
+  align-items: flex-end;
+  padding-bottom: 6px;
+}
+
+.content .label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--astra-text-2);
+  color: rgba(255, 255, 255, 0.5);
 }
 
-.card .time {
+.content .time {
   font-family: var(--astra-font-display);
-  font-size: 40px;
+  font-size: 44px;
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1.05;
   letter-spacing: -0.5px;
   font-variant-numeric: tabular-nums;
 }
 
-.card .date {
-  font-size: 13px;
-  color: var(--astra-text-2);
+.content .weekday {
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.card .date::first-letter {
+.content .weekday::first-letter {
   text-transform: uppercase;
+}
+
+.content .date {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.debug {
+  position: absolute;
+  left: 6px;
+  bottom: 4px;
+  font: 11px/1 ui-monospace, monospace;
+  color: rgba(255, 90, 90, 0.9);
 }

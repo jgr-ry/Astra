@@ -22,6 +22,7 @@ pub struct Springs {
     pub snappy: SpringToken,
     pub gentle: SpringToken,
     pub morph: SpringToken,
+    pub liquid: SpringToken,
     pub snap: SpringToken,
     pub reduced: SpringToken,
 }
@@ -40,22 +41,32 @@ pub struct DragTokens {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct CardTokens {
+pub struct PanelTokens {
     pub width: f64,
     pub height: f64,
     pub radius: f64,
 }
 
+/// The Bubble: a drop that lives on the top edge of a monitor.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BubbleTokens {
     pub diameter: f64,
-    pub edge_margin: f64,
-    pub snap_distance: f64,
-    pub proximity_radius: f64,
-    pub window_size: f64,
+    pub hover_diameter: f64,
+    /// The surface window, anchored at the top edge and centred on the drop.
+    pub window_width: f64,
+    pub window_height: f64,
+    /// Closest the drop may sit to a monitor's left or right edge.
+    pub side_margin: f64,
+    /// Released this close to the centre of the top edge, it settles on the centre.
+    pub center_snap: f64,
+    /// The approach zone: half its width, and its depth from the top edge.
+    pub proximity_width: f64,
+    pub proximity_depth: f64,
     pub hit_margin: f64,
-    pub card: CardTokens,
+    /// Blur radius of the liquid (goo) effect.
+    pub goo: f64,
+    pub panel: PanelTokens,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -80,9 +91,10 @@ mod tests {
         assert!(t.springs.snap.response > 0.0 && t.springs.snap.damping > 0.0);
         assert!(t.springs.reduced.damping >= 1.0, "reduced motion never overshoots");
         assert!(
-            t.bubble.window_size >= t.bubble.card.width * 2.0,
-            "the card must fit on either side of the anchor"
+            t.bubble.window_width >= t.bubble.panel.width + 6.0 * t.bubble.goo,
+            "the open panel fits in the window"
         );
-        assert!(t.bubble.window_size >= t.bubble.card.height * 2.0);
+        assert!(t.bubble.window_height >= t.bubble.panel.height + 40.0);
+        assert!(t.bubble.side_margin * 2.0 < t.bubble.window_width);
     }
 }

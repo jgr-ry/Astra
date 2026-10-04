@@ -1,56 +1,34 @@
-// Where the expanded card goes: it grows out of the bubble towards the inside of
-// the screen, and is kept within the monitor's work area.
+// Pure geometry of the drop: how far it has emerged, where the open panel goes.
 
-import type { Dock, Rect } from "../../shared/bridge";
-
-export interface Size {
-  width: number;
-  height: number;
-}
+import type { Rect } from "../../shared/bridge";
 
 export interface Point {
   x: number;
   y: number;
 }
 
-const clamp = (v: number, lo: number, hi: number) => (hi < lo ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
+export const clamp = (v: number, lo: number, hi: number) => (hi < lo ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export const easeOut = (t: number) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 
-/** Card centre for a bubble of `diameter` at `anchor`. */
-export function cardCenter(anchor: Point, dock: Dock, work: Rect, card: Size, diameter: number, margin = 8): Point {
-  const r = diameter / 2;
-  const halfW = card.width / 2;
-  const halfH = card.height / 2;
-  let x = anchor.x;
-  let y = anchor.y;
-
-  const left = dock === "left" || dock === "top-left" || dock === "bottom-left";
-  const right = dock === "right" || dock === "top-right" || dock === "bottom-right";
-  const top = dock === "top" || dock === "top-left" || dock === "top-right";
-  const bottom = dock === "bottom" || dock === "bottom-left" || dock === "bottom-right";
-
-  // Keep the edge that touches the screen edge where the bubble's edge is.
-  if (left) x = anchor.x - r + halfW;
-  if (right) x = anchor.x + r - halfW;
-  if (top) y = anchor.y - r + halfH;
-  if (bottom) y = anchor.y + r - halfH;
-
-  if (dock === "free") {
-    // Grow towards the side with more room, so the card never covers the bubble's
-    // neighbourhood more than needed.
-    const roomRight = work.x + work.width - anchor.x;
-    const roomLeft = anchor.x - work.x;
-    x = roomRight >= roomLeft ? anchor.x - r + halfW : anchor.x + r - halfW;
-  }
-
-  return {
-    x: clamp(x, work.x + margin + halfW, work.x + work.width - margin - halfW),
-    y: clamp(y, work.y + margin + halfH, work.y + work.height - margin - halfH),
-  };
+/**
+ * Distance of the cursor to the anchor in "approach zones": 0 at the anchor,
+ * 1 at the edge of the zone. The zone is an ellipse hanging below the top edge.
+ */
+export function approach(cursor: Point, anchor: Point, width: number, depth: number): number {
+  if (cursor.y < anchor.y - 2) return Infinity;
+  const nx = (cursor.x - anchor.x) / width;
+  const ny = (cursor.y - anchor.y) / depth;
+  return Math.hypot(nx, ny);
 }
 
-/** Direction a docked bubble tucks away when hidden (unit-ish vector). */
-export function tuckDirection(dock: Dock): Point {
-  const x = dock.includes("left") ? -1 : dock.includes("right") ? 1 : 0;
-  const y = dock.includes("top") ? -1 : dock.includes("bottom") ? 1 : 0;
-  return { x, y };
+/** Horizontal centre of the open panel: under the drop, but never off the monitor. */
+export function panelCenterX(anchorX: number, panelWidth: number, bounds: Rect, margin = 10): number {
+  return clamp(anchorX, bounds.x + margin + panelWidth / 2, bounds.x + bounds.width - margin - panelWidth / 2);
+}
+
+/** Rubber band: the further the pull, the less it gives. */
+export function rubber(pull: number, max: number, softness: number): number {
+  if (pull <= 0) return 0;
+  return max * (1 - 1 / (1 + pull / softness));
 }
