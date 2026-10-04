@@ -1,0 +1,32 @@
+[workspace]
+members = ["crates/astra-core"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "UNLICENSED"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+tracing = "0.1"
+parking_lot = "0.12"
+tokio = { version = "1", features = ["sync", "rt", "time", "macros"] }
+
+# The core keeps running when one of its parts fails: a panic must unwind into the
+# supervisor that owns the task, not abort the whole process (unlike Coucou).
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "unwind"
+
+[profile.dev]
+# Tauri + WebView2 are heavy in debug; optimise dependencies so `tauri dev` stays smooth.
+[profile.dev.package."*"]
+opt-level = 2

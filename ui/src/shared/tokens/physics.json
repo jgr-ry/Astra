@@ -1,0 +1,25 @@
+{
+  "$comment": "Single source for motion and Bubble metrics. Read by the UI (TypeScript) and by the core (Rust, include_str!) so that a window moved by Rust feels exactly like an element animated by the UI. Lengths are logical pixels, times are seconds.",
+  "springs": {
+    "snappy": { "response": 0.30, "damping": 0.84 },
+    "gentle": { "response": 0.50, "damping": 0.88 },
+    "morph": { "response": 0.42, "damping": 0.82 },
+    "snap": { "response": 0.40, "damping": 0.76 },
+    "reduced": { "response": 0.20, "damping": 1.0 }
+  },
+  "drag": {
+    "threshold": 4,
+    "velocityWindow": 0.08,
+    "inertia": 0.14,
+    "maxReleaseSpeed": 5000
+  },
+  "bubble": {
+    "diameter": 52,
+    "edgeMargin": 14,
+    "snapDistance": 120,
+    "proximityRadius": 160,
+    "windowSize": 720,
+    "hitMargin": 10,
+    "card": { "width": 304, "height": 148, "radius": 26 }
+  }
+}
