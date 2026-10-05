@@ -28,6 +28,12 @@ export interface ChatStore {
 }
 
 let ids = 1;
+let lastTurn = 0;
+/** A turn number no earlier question has used (Rust keys the reply by it). */
+function nextTurn(): number {
+  lastTurn = Math.max(Date.now(), lastTurn + 1);
+  return lastTurn;
+}
 
 export function createChatStore(): ChatStore {
   const [messages, setMessages] = createSignal<ChatMessage[]>([]);
@@ -88,9 +94,11 @@ export function createChatStore(): ChatStore {
         updateLast((m) => ({ ...m, status: "done" }));
         setBusy(false);
       });
-      const r = await chatBridge.send(q, context);
-      if (r.ok) turn = r.value;
-      else {
+      // The turn is set before asking, so even an error that comes back
+      // before the reply to this call is recognised as ours.
+      turn = nextTurn();
+      const r = await chatBridge.send(q, context, turn);
+      if (!r.ok) {
         if (r.error === "no-key") setKeyPresent(false);
         updateLast((m) => ({ ...m, status: "error", error: r.error }));
         setBusy(false);

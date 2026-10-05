@@ -5,14 +5,14 @@
   },
   "tray": {
     "tooltip": "ASTRA",
-    "showBubble": "Show Bubble",
+    "showBubble": "Show ASTRA",
     "quit": "Quit ASTRA",
     "pause": "Do not disturb",
     "settings": "Settings…"
   },
   "bubble": {
     "a11y": {
-      "label": "ASTRA Bubble",
+      "label": "ASTRA drop",
       "expand": "Open",
       "collapse": "Close"
     },
@@ -36,6 +36,18 @@
     "notice": {
       "more": "and {count} more",
       "dismiss": "Dismiss"
+    },
+    "view": {
+      "approval": "Permission",
+      "notice": "Note",
+      "notifications": "Notifications",
+      "agent": "Claude Code",
+      "media": "Music",
+      "integrations": "Integrations",
+      "clock": "Clock",
+      "system": "System",
+      "chat": "Chat",
+      "palette": "Commands"
     }
   },
   "agent": {
@@ -76,7 +88,10 @@
     "approval": {
       "needs": "asks for permission",
       "allow": "Allow",
-      "deny": "Deny"
+      "deny": "Deny",
+      "target": "What it asks to do",
+      "truncated": "It's too long to show in full here: answer it in the terminal.",
+      "inTerminal": "Answer in the terminal"
     },
     "openEditor": "Open the project in VS Code"
   },
@@ -95,7 +110,11 @@
       "dnd": "Do not disturb",
       "dndHint": "Nothing opens by itself and agents ask in their terminal.",
       "fullscreen": "Hide in full screen",
-      "fullscreenHint": "Games, videos and presentations come first."
+      "fullscreenHint": "Games, videos and presentations come first.",
+      "quit": "Quit ASTRA",
+      "quitHint": "Closes ASTRA until you open it again or sign in.",
+      "quitButton": "Quit",
+      "keywords": "language startup windows sign in quit exit"
     },
     "appearance": {
       "title": "Appearance",
@@ -104,7 +123,8 @@
       "system": "System",
       "light": "Light",
       "dark": "Dark",
-      "dropNote": "The drop and its panel are always black, like a notch: they melt into the edge of the screen."
+      "dropNote": "The drop and its panel are always black, like a notch: they melt into the edge of the screen.",
+      "keywords": "theme dark light colours colors"
     },
     "motion": {
       "title": "Motion",
@@ -122,7 +142,8 @@
         "balanced": "Just as fluid, with less bounce.",
         "minimal": "Quick, direct transitions without bounce.",
         "reduced": "Only what is needed: gentle changes without movement."
-      }
+      },
+      "keywords": "animation motion springs reduce"
     },
     "drop": {
       "title": "Drop",
@@ -135,19 +156,72 @@
       "how2": "Click it to open it right there. Click outside to close it.",
       "how3": "With several views (music, Claude Code, clock), use the dots or the mouse wheel to switch.",
       "notchHow1": "The notch lives at the top centre of your main screen. While music plays or Claude Code works, it widens to show it, small.",
-      "notchHow2": "Hover over it to wake it and click to open it. Click outside to close it."
+      "notchHow2": "Hover over it to wake it and click to open it. Click outside to close it.",
+      "screen": "Screen",
+      "screenHint": "With several screens, where the notch lives.",
+      "screenPrimary": "Main",
+      "screenCursor": "Where the pointer is",
+      "autoClose": "Close by itself",
+      "autoCloseHint": "Open with the pointer away, the drop closes after this long.",
+      "seconds": {
+        "one": "{count} second",
+        "other": "{count} seconds"
+      },
+      "notchHow1Cursor": "The notch appears at the top centre of whichever screen the pointer is on. While music plays or an agent works, it peeks out a little to tell you.",
+      "keywords": "drop notch shape screen close automatically"
     },
     "notifications": {
       "title": "Alerts",
       "agentFinished": "Open when an agent finishes",
       "agentFinishedHint": "Claude Code finished or stopped on an error.",
-      "approvalNote": "Permission requests and questions always open the panel, except in Do not disturb."
+      "approvalNote": "Permission requests and questions always open the panel, except in Do not disturb.",
+      "subtitle": "When ASTRA lets you know, and how it sounds.",
+      "soundsTitle": "Sounds",
+      "sounds": "Sounds",
+      "soundsHint": "A soft tone when something needs you, finishes or fails.",
+      "volume": "Volume",
+      "test": "Play",
+      "quietTitle": "Quiet",
+      "quietNote": "When it's quiet, ASTRA keeps what arrives without opening or making a sound. Permission requests still wait in the drop.",
+      "followWindows": "Respect Windows' quiet",
+      "followWindowsHint": "Do not disturb, quiet hours, a presentation or a full-screen app.",
+      "quietNow": {
+        "doNotDisturb": "Windows is in Do not disturb right now.",
+        "quietTime": "Windows is in quiet hours right now.",
+        "presenting": "You're presenting or using a full-screen app right now."
+      },
+      "windowsTitle": "Windows notifications",
+      "windowsNote": "ASTRA reads them on your PC with your permission; they never leave it. You can take the permission back at any time in Windows Settings › Privacy.",
+      "access": "Windows permission",
+      "accessHint": {
+        "allowed": "ASTRA can read your notifications.",
+        "denied": "You took the permission back. Give it again in Windows Settings.",
+        "unspecified": "Windows will ask you once whether ASTRA may read them.",
+        "unavailable": "This version of Windows doesn't allow reading notifications."
+      },
+      "accessState": {
+        "allowed": "Allowed",
+        "denied": "Denied",
+        "unspecified": "Not asked yet",
+        "unavailable": "Unavailable"
+      },
+      "allow": "Allow…",
+      "openWindows": "Open Windows Settings",
+      "hideBanners": "Hide Windows banners",
+      "hideBannersHint": "Apps ASTRA shows you stop popping up their banner in the corner, so you don't see them twice.",
+      "bannersNote": "They stay in Windows' notification centre. When you turn this off, turn notifications off or quit ASTRA, each app goes back to how you had it.",
+      "appsTitle": "Apps",
+      "appsNone": "They'll appear here when their first notification arrives.",
+      "appsNote": "Turn an app off to keep it out of ASTRA (it still notifies in Windows).",
+      "showApp": "Show {app} in ASTRA",
+      "keywords": "alerts notifications sounds volume quiet do not disturb banners windows"
     },
     "media": {
       "title": "Media",
       "show": "Show what is playing",
       "showHint": "Spotify, browsers, Media Player…",
-      "note": "ASTRA reads Windows' media session; it never touches your accounts."
+      "note": "ASTRA reads Windows' media session; it never touches your accounts.",
+      "keywords": "music media spotify now playing song"
     },
     "claude": {
       "title": "Claude Code",
@@ -177,7 +251,10 @@
       "howTitle": "What it does",
       "how1": "Adds one hook per event to ~/.claude/settings.json that calls ASTRA's relay. Your other hooks and settings are left alone.",
       "how2": "If ASTRA is closed, the relay exits at once and Claude Code carries on as usual.",
-      "how3": "Permission requests wait for your Allow or Deny in the drop; if you do not answer, Claude Code asks in the terminal."
+      "how3": "Permission requests wait for your Allow or Deny in the drop; if you do not answer, Claude Code asks in the terminal.",
+      "unreadable": "Your Claude Code settings can't be read. ASTRA won't touch them until they can.",
+      "writeFailed": "Claude Code's settings couldn't be written. Nothing was changed.",
+      "keywords": "claude code agents hooks terminal permissions"
     },
     "ai": {
       "title": "Artificial intelligence",
@@ -198,7 +275,12 @@
       "model": "Model",
       "modelHint": "Opus answers best; Haiku, fastest.",
       "webSearch": "Search the web",
-      "webSearchHint": "Claude can search when a question needs it (billed separately on your Anthropic account)."
+      "webSearchHint": "Claude can search when a question needs it (billed separately on your Anthropic account).",
+      "sentTitle": "What is sent",
+      "sent1": "Only what you type and send, and the file you drag onto the drop to ask about. Nothing is sent on its own.",
+      "sent2": "It goes straight from your PC to Anthropic with your key. ASTRA has no servers.",
+      "sent3": "The conversation lives in memory and is gone when you close it or quit ASTRA.",
+      "keywords": "ai claude chat api key model web search"
     },
     "automations": {
       "title": "Automations",
@@ -257,7 +339,7 @@
         "fullscreenEntered": "When something goes full screen",
         "fullscreenLeft": "When full screen ends",
         "batteryBelow": "When the battery drops below…",
-        "batteryText": "When the battery drops below {percent}%",
+        "batteryText": "When the battery drops below {percent}",
         "integration": "When something happens in an integration",
         "integrationText": "When something happens in {provider}"
       },
@@ -331,11 +413,13 @@
         "game": "Play without music",
         "battery": "Low battery",
         "batteryText": "Battery at 20%. Plug in the laptop."
-      }
+      },
+      "keywords": "automations rules when if then"
     },
     "plugins": {
       "title": "Plugins",
-      "soon": "Extensions with explicit permissions, isolated from the core."
+      "soon": "Extensions with explicit permissions, isolated from the core.",
+      "keywords": "plugins extensions sdk"
     },
     "shortcuts": {
       "title": "Keyboard shortcuts",
@@ -347,7 +431,8 @@
       "mediaHint": "For whatever is playing.",
       "note": "If another app already uses a shortcut, Windows will not register it: pick another.",
       "taken": "Another app is using {combo}: pick another one.",
-      "fallback": "Another app is using {combo}, so ASTRA uses {active}."
+      "fallback": "Another app is using {combo}, so ASTRA uses {active}.",
+      "keywords": "keyboard shortcuts hotkeys keys"
     },
     "clipboard": {
       "title": "Clipboard",
@@ -356,7 +441,8 @@
       "historyHint": "The last 30 texts copied.",
       "note": "In memory only: never written to disk and gone when ASTRA quits. What apps mark as private (password managers) is never kept.",
       "clear": "Clear history",
-      "cleared": "Cleared"
+      "cleared": "Cleared",
+      "keywords": "clipboard copy paste history"
     },
     "system": {
       "title": "System",
@@ -364,14 +450,44 @@
       "gameMode": "Game mode",
       "gameModeHint": "With a game or a full-screen app in front, ASTRA stays out of the way: Claude Code requests go back to the terminal and notices wait until you leave.",
       "view": "Swipe in the open panel to the System view to see processor, memory, disk and battery.",
-      "note": "Read on your PC once a second, and only while that view is open. Nothing leaves the computer."
+      "note": "Read on your PC once a second, and only while that view is open. Nothing leaves the computer.",
+      "batteryTitle": "Battery",
+      "batterySaver": "Battery saver",
+      "batterySaverAuto": "Automatic",
+      "batterySaverOnBattery": "On battery",
+      "batterySaverOff": "Never",
+      "batterySaverHint": {
+        "auto": "When Windows saves energy or the battery drops below 20%.",
+        "onBattery": "Whenever the laptop is unplugged.",
+        "off": "ASTRA changes nothing on battery."
+      },
+      "batteryNote": "While saving: simpler animations, and connected services are checked less often. Everything keeps working.",
+      "batteryNow": "Now",
+      "charging": "charging",
+      "onBattery": "on battery",
+      "pluggedIn": "plugged in",
+      "windowsSaver": "Windows energy saver",
+      "saving": "Saving",
+      "notSaving": "Normal",
+      "keywords": "system cpu processor memory ram disk battery saver gaming performance laptop"
     },
     "privacy": {
       "title": "Privacy & security",
       "local": "ASTRA runs on your PC. Your data stays in your local folder and is not sent anywhere.",
       "telemetry": "No telemetry, no analytics.",
       "agents": "Only your Windows account can open the channel with Claude Code.",
-      "openData": "Open data folder"
+      "openData": "Open data folder",
+      "subtitle": "What stays on your PC and what leaves it, with no small print.",
+      "staysTitle": "Stays on your PC",
+      "secrets": "Your keys and tokens are kept in Windows Credential Manager, encrypted with your account. Never in text files or in backups.",
+      "notifications": "Windows notifications (if you turn them on) are read on your PC and never saved to disk.",
+      "clipboard": "Clipboard history lives in memory and is cleared when you quit. What apps mark as private (passwords) is left out.",
+      "leavesTitle": "Leaves your PC",
+      "leavesNote": "Each one only if you turn it on, and straight to the service, through no one else.",
+      "chat": "Chat: what you ask (and the file you attach) goes to Anthropic with your key.",
+      "integrations": "Integrations: ASTRA checks each service you connect with your token, as you would on its website.",
+      "logs": "Logs stay on your PC and hide keys and tokens.",
+      "keywords": "privacy security data telemetry keys"
     },
     "backups": {
       "title": "Backups",
@@ -401,15 +517,40 @@
       "holds": "Holds:",
       "empty": "nothing",
       "cancel": "Cancel",
-      "restoreNow": "Restore and restart"
+      "restoreNow": "Restore and restart",
+      "autoLabel": "Automatic copy before restoring",
+      "dialogSave": "Save ASTRA backup",
+      "dialogOpen": "Restore ASTRA backup",
+      "dialogFilter": "ASTRA backup",
+      "error": {
+        "generic": "something went wrong",
+        "invalid": "the name isn't valid",
+        "disk": "the disk couldn't be read or written",
+        "tooLarge": "it's too large to be an ASTRA backup",
+        "notABackup": "it isn't an ASTRA backup",
+        "fromFuture": "it's from a newer version of ASTRA",
+        "badFile": "it's damaged",
+        "nothing": "no backup was chosen"
+      },
+      "keywords": "backup restore export import"
     },
     "developer": {
       "title": "Developer",
       "outline": "Window outline",
       "outlineHint": "Draws the drop window's bounds and its state.",
       "verbose": "Verbose logging",
-      "verboseHint": "More detail in the logs. Applies when ASTRA restarts.",
-      "openLogs": "Open logs"
+      "verboseHint": "More detail in the logs, straight away.",
+      "openLogs": "Open logs",
+      "subtitle": "To see what ASTRA does inside.",
+      "logsTitle": "Log",
+      "logsNote": "The latest lines, live while this page is open. Keys and tokens are hidden.",
+      "eventsTitle": "Events",
+      "eventsNote": "The latest things that went through ASTRA's internal bus.",
+      "empty": "Nothing yet.",
+      "pause": "Pause",
+      "resume": "Resume",
+      "copy": "Copy",
+      "keywords": "developer logs events debug"
     },
     "about": {
       "title": "About",
@@ -443,7 +584,53 @@
         "n8n": "n8n API key",
         "resend": "Resend API key (re_…)",
         "notion": "Notion integration token"
-      }
+      },
+      "keywords": "stripe github vercel n8n resend notion cal.com tokens"
+    },
+    "close": "Close",
+    "readOnly": "Some settings ({list}) were saved by a newer version of ASTRA. They are in use, but can't be changed here until you update ASTRA.",
+    "keys": {
+      "ctrl": "Ctrl",
+      "alt": "Alt",
+      "shift": "Shift",
+      "space": "Space",
+      "win": "Win"
+    },
+    "errors": {
+      "generic": "The change couldn't be saved. Please try again.",
+      "invalid": "That value isn't valid. Nothing was changed.",
+      "invalidShortcut": "That shortcut can't be used.",
+      "unknownModel": "That model is no longer available. Choose another one.",
+      "readOnly": "This setting was saved by a newer version of ASTRA and can't be changed here.",
+      "disk": "ASTRA couldn't write to its folder. Check that the disk has free space.",
+      "autostart": "Windows didn't allow changing the startup setting.",
+      "keyStore": "Windows Credential Manager didn't respond. The key wasn't saved."
+    },
+    "features": {
+      "title": "Features",
+      "subtitle": "Turn on only what you use. What you turn off is fully off.",
+      "note": "A feature that is off reads nothing, doesn't go online and doesn't work in the background. Its settings are kept for when you turn it back on.",
+      "offBanner": "{name} is off.",
+      "turnOn": "Turn on",
+      "media": "Music",
+      "mediaHint": "What's playing in Spotify, your browser or Media Player, with its controls.",
+      "agents": "Claude Code",
+      "agentsHint": "Your Claude Code sessions and their permissions, in the drop.",
+      "chat": "Chat with Claude",
+      "chatHint": "Ask Claude from the drop, including about a file you drag onto it.",
+      "integrations": "Integrations",
+      "integrationsHint": "Stripe, GitHub, Vercel and the other services you connect.",
+      "notifications": "Windows notifications",
+      "notificationsHint": "Your apps' notifications, in the drop too.",
+      "clipboard": "Clipboard history",
+      "clipboardHint": "What you copied last, at hand in the palette. Memory only.",
+      "palette": "Command palette",
+      "paletteHint": "Quick actions with a keyboard shortcut.",
+      "system": "System",
+      "systemHint": "Processor, memory, disk and battery in the drop, and game mode.",
+      "automations": "Automations",
+      "automationsHint": "Your “when… then…” rules.",
+      "keywords": "features turn on off enable disable modules"
     }
   },
   "chat": {
@@ -458,14 +645,21 @@
     "noKey": "To talk to Claude, add your Anthropic API key in Settings. It is kept in Windows Credential Manager.",
     "openSettings": "Open Settings",
     "error": {
-      "generic": "Could not answer.",
+      "generic": "Couldn't answer.",
       "noKey": "The API key is missing.",
-      "refusal": "Claude can't help with this one.",
+      "refusal": "Claude can't help with this.",
       "tooLarge": "The file is too large.",
       "unsupported": "That kind of file can't be read.",
-      "network": "Can't reach Anthropic.",
-      "badKey": "The API key is not valid.",
-      "notDropped": "That file can only be attached by dropping it on the drop."
+      "unreadable": "The file couldn't be read.",
+      "network": "No connection to Anthropic.",
+      "badKey": "The API key isn't valid.",
+      "notDropped": "A file can only be attached by dropping it on the drop.",
+      "rateLimited": "Too many requests in a row. Try again in a moment.",
+      "overloaded": "Claude is overloaded right now. Try again in a moment.",
+      "billing": "Your Anthropic account is out of credit.",
+      "tooLong": "The conversation is too long: start a new one.",
+      "empty": "Claude returned no answer.",
+      "disabled": "Chat is turned off in Settings › Features."
     },
     "dropHere": "Drop the file to ask Claude about it"
   },
@@ -476,7 +670,10 @@
     "deployed": "Deployed",
     "deployFailed": "Failed",
     "deployCanceled": "Canceled",
-    "repos": "{n} repositories",
+    "repos": {
+      "one": "{count} repository",
+      "other": "{count} repositories"
+    },
     "noBookings": "No upcoming meetings",
     "meeting": "Meeting",
     "noRuns": "No runs",
@@ -496,7 +693,26 @@
       "bad-response": "Unexpected response",
       "no-url": "n8n URL missing",
       "bad-url": "Invalid n8n URL",
-      "error": "Error"
+      "error": "Error",
+      "no-key": "Falta la clave · toca para añadirla"
+    },
+    "stars": {
+      "one": "{count} star",
+      "other": "{count} stars"
+    },
+    "refresh": "Refresh",
+    "emailEvent": {
+      "sent": "sent",
+      "delivered": "delivered",
+      "delivery_delayed": "delayed",
+      "complained": "marked as spam",
+      "bounced": "bounced",
+      "opened": "opened",
+      "clicked": "clicked",
+      "scheduled": "scheduled",
+      "queued": "queued",
+      "failed": "failed",
+      "canceled": "canceled"
     }
   },
   "palette": {
@@ -516,7 +732,19 @@
       "settings": "Open Settings",
       "integrations": "Integration settings",
       "clipClear": "Clear clipboard history",
-      "editor": "Open the project in VS Code"
+      "editor": "Open the project in VS Code",
+      "quit": "Quit ASTRA"
+    },
+    "keywords": {
+      "media": "music song play pause next previous spotify",
+      "terminal": "claude code terminal console",
+      "editor": "vs code visual studio code editor project",
+      "dnd": "do not disturb silence focus quiet",
+      "chat": "claude chat conversation ask ai",
+      "settings": "settings preferences options",
+      "integrations": "integrations stripe github vercel n8n resend notion cal.com",
+      "clipboard": "clipboard copy clear history",
+      "quit": "quit exit close"
     }
   },
   "system": {
@@ -524,8 +752,18 @@
     "memory": "Memory",
     "disk": "System disk",
     "battery": "Battery",
-    "charging": "charging",
-    "of": "{a} of {b} GB",
-    "free": "{a} GB free"
+    "of": "{a} of {b}",
+    "free": "{a} free",
+    "batteryCharging": "{level}, charging"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "count": {
+      "one": "{count} notification",
+      "other": "{count} notifications"
+    },
+    "clearAll": "Clear all",
+    "dismiss": "Dismiss",
+    "unknownApp": "App"
   }
 }

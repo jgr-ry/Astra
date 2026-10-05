@@ -1,9 +1,9 @@
 // Integrations in the panel: one small tile per connected service — balance and
 // last payment, last deploy, next booking, last workflow run…
 
-import { createMemo, For, Show, type JSX } from "solid-js";
-import { integrationsBridge, type IntegrationCard, type ProviderId } from "../../shared/bridge";
-import type { Catalog } from "../../shared/i18n";
+import { createMemo, createSignal, For, Show, type JSX } from "solid-js";
+import { integrationsBridge, settingsBridge, type IntegrationCard, type ProviderId } from "../../shared/bridge";
+import type { Args, Catalog } from "../../shared/i18n";
 import type { IntegrationsStore } from "../../state/integrations";
 import type { ViewSpec } from "../Panel";
 import "./integrations.css";
@@ -11,6 +11,8 @@ import "./integrations.css";
 const ORDER: ProviderId[] = ["stripe", "vercel", "github", "calcom", "n8n", "resend", "notion"];
 const WIDTH = 480;
 const TILE = 84;
+/** Within the surface window, with room for the page dots. */
+const MAX_HEIGHT = 440;
 
 const LOOK: Record<ProviderId, { color: string; icon: string }> = {
   stripe: { color: "#7a73ff", icon: "M3.5 7.5h17v10h-17ZM3.5 10.5h17M7 15h3" },
@@ -38,117 +40,149 @@ export function integrationsView(catalog: Catalog, store: IntegrationsStore): Vi
     id: "integrations",
     get size() {
       const rows = Math.max(1, Math.ceil(count() / 2));
-      return { width: WIDTH, height: 24 + rows * TILE + (rows - 1) * 8 + 30 };
+      return { width: WIDTH, height: Math.min(MAX_HEIGHT, 24 + rows * TILE + (rows - 1) * 8 + 30) };
     },
     render: () => <Integrations catalog={catalog} store={store} />,
   };
 }
 
-function money(catalog: Catalog, cents: number, currency: string): string {
+/** Amounts arrive in the currency's smallest unit (cents; yen have none). */
+function money(catalog: Catalog, minor: number, currency: string): string {
   try {
-    return new Intl.NumberFormat(catalog.tag, { style: "currency", currency: currency.toUpperCase() }).format(cents / 100);
+    const code = currency.toUpperCase();
+    const digits = new Intl.NumberFormat(catalog.tag, { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits ?? 2;
+    return catalog.number(minor / 10 ** digits, { style: "currency", currency: code });
   } catch {
-    return `${(cents / 100).toFixed(2)} ${currency.toUpperCase()}`;
+    return `${catalog.number(minor / 100)} ${currency.toUpperCase()}`;
   }
 }
 
-function ago(catalog: Catalog, ms: number): string {
-  const rtf = new Intl.RelativeTimeFormat(catalog.tag, { numeric: "auto", style: "short" });
-  const s = Math.round((ms - Date.now()) / 1000);
-  const abs = Math.abs(s);
-  if (abs < 60) return rtf.format(Math.round(s), "second");
-  if (abs < 3600) return rtf.format(Math.round(s / 60), "minute");
-  if (abs < 86400) return rtf.format(Math.round(s / 3600), "hour");
-  return rtf.format(Math.round(s / 86400), "day");
+/** A booking's time: the weekday and time this week, the date beyond. */
+function when(catalog: Catalog, iso: string): string {
+  const d = new Date(iso);
+  const soon = d.getTime() - Date.now() < 6 * 86_400_000;
+  return soon
+    ? catalog.date(d, { weekday: "short", hour: "numeric", minute: "2-digit" })
+    : catalog.date(d, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }
 
-type Line = { main: string; sub?: string; state?: "ok" | "bad" | "neutral"; url?: string };
+type Line = { main: string; sub?: string; state?: "ok" | "bad" | "neutral"; open?: () => void };
 
 function describe(catalog: Catalog, id: ProviderId, card: IntegrationCard): Line {
-  const t = (k: string, a?: Record<string, string>) => catalog.t(`integrations.${k}`, a);
+  const t = (k: string, a?: Args) => catalog.t(`integrations.${k}`, a);
   const d = (card.data ?? {}) as Record<string, any>;
+  const url = (u: string) => () => void integrationsBridge.openUrl(u);
+  const sep = (...parts: (string | undefined | null | false)[]) => parts.filter(Boolean).join(" · ");
   switch (id) {
     case "stripe": {
       const last = d.payments?.[0];
       return {
         main: money(catalog, d.balance ?? 0, d.currency ?? "eur"),
-        sub: last ? `${last.description ?? t("payment")} · ${money(catalog, last.amount, last.currency)}` : t("noPayments"),
+        sub: last ? sep(last.description || t("payment"), money(catalog, last.amount, last.currency)) : t("noPayments"),
         state: last && last.status !== "succeeded" ? "bad" : "neutral",
-        url: "https://dashboard.stripe.com/payments",
+        open: url("https://dashboard.stripe.com/payments"),
       };
     }
     case "vercel": {
       const last = d.deployments?.[0];
-      if (!last) return { main: t("noDeploys"), url: "https://vercel.com/dashboard" };
+      if (!last) return { main: t("noDeploys"), open: url("https://vercel.com/dashboard") };
+      const state = last.state === "READY" ? t("deployed") : last.state === "ERROR" ? t("deployFailed") : t("deployCanceled");
       return {
         main: last.project,
-        sub: `${last.state === "READY" ? t("deployed") : last.state === "ERROR" ? t("deployFailed") : t("deployCanceled")}${last.branch ? ` · ${last.branch}` : ""} · ${ago(catalog, last.createdAtMs)}`,
+        sub: sep(state, last.branch, catalog.ago(last.createdAtMs, Date.now(), "short")),
         state: last.state === "READY" ? "ok" : last.state === "ERROR" ? "bad" : "neutral",
-        url: last.url ? `https://${last.url}` : "https://vercel.com/dashboard",
+        open: url(last.url ? `https://${last.url}` : "https://vercel.com/dashboard"),
       };
     }
     case "github":
       return {
-        main: t("repos", { n: String(d.repos ?? 0) }),
-        sub: `★ ${d.stars ?? 0}${d.login ? ` · ${d.login}` : ""}`,
-        url: d.login ? `https://github.com/${d.login}` : "https://github.com",
+        main: t("repos", { count: Number(d.repos ?? 0) }),
+        sub: sep(t("stars", { count: Number(d.stars ?? 0) }), d.login),
+        open: url(d.login ? `https://github.com/${d.login}` : "https://github.com"),
       };
     case "calcom": {
-      const next = d.bookings?.[0];
-      if (!next) return { main: t("noBookings"), url: "https://app.cal.com/bookings/upcoming" };
-      const when = new Intl.DateTimeFormat(catalog.tag, { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(next.start));
-      return { main: next.title || t("meeting"), sub: `${when}${next.attendee ? ` · ${next.attendee}` : ""}`, url: "https://app.cal.com/bookings/upcoming" };
+      // The next one, whatever order the service sent them in.
+      const next = [...(d.bookings ?? [])]
+        .filter((b: any) => Date.parse(b.start) >= Date.now() - 3600_000)
+        .sort((a: any, b: any) => Date.parse(a.start) - Date.parse(b.start))[0];
+      if (!next) return { main: t("noBookings"), open: url("https://app.cal.com/bookings/upcoming") };
+      return { main: next.title || t("meeting"), sub: sep(when(catalog, next.start), next.attendee), open: url("https://app.cal.com/bookings/upcoming") };
     }
     case "n8n":
-      if (!d.workflow) return { main: t("noRuns") };
+      if (!d.workflow) return { main: t("noRuns"), open: () => void integrationsBridge.openN8n() };
       return {
         main: d.workflow,
         sub: d.detail ?? (d.status === "success" ? t("runOk") : t("runFailed")),
         state: d.status === "success" ? "ok" : "bad",
+        open: () => void integrationsBridge.openN8n(),
       };
     case "resend": {
       const last = d.emails?.[0];
-      if (!last) return { main: t("noEmails"), url: "https://resend.com/emails" };
-      return { main: last.subject || t("email"), sub: `${last.to?.[0] ?? ""}${last.lastEvent ? ` · ${last.lastEvent}` : ""}`, url: "https://resend.com/emails" };
+      if (!last) return { main: t("noEmails"), open: url("https://resend.com/emails") };
+      const key = `emailEvent.${last.lastEvent}`;
+      const event = last.lastEvent ? (catalog.has(`integrations.${key}`) ? t(key) : last.lastEvent) : null;
+      return { main: last.subject || t("email"), sub: sep(last.to?.[0], event), open: url("https://resend.com/emails") };
     }
     case "notion": {
       const page = d.pages?.[0];
-      if (!page) return { main: t("noPages"), url: "https://www.notion.so" };
-      return { main: `${page.emoji ? `${page.emoji} ` : ""}${page.title || t("untitled")}`, sub: ago(catalog, Date.parse(page.lastEditedAt)), url: page.url };
+      if (!page) return { main: t("noPages"), open: url("https://www.notion.so") };
+      return {
+        main: `${page.emoji ? `${page.emoji} ` : ""}${page.title || t("untitled")}`,
+        sub: catalog.ago(Date.parse(page.lastEditedAt), Date.now(), "short"),
+        open: page.url ? url(page.url) : undefined,
+      };
     }
   }
 }
 
 function Integrations(props: { catalog: Catalog; store: IntegrationsStore }): JSX.Element {
   const t = (k: string) => props.catalog.t(`integrations.${k}`);
-  const tiles = createMemo(() => ORDER.filter((id) => props.store.cards()[id]).map((id) => ({ id, card: props.store.cards()[id]! })));
+  // Keyed by provider: a new poll updates a tile in place, it never rebuilds it.
+  const ids = createMemo(() => ORDER.filter((id) => props.store.cards()[id]), undefined, {
+    equals: (a, b) => a.length === b.length && a.every((x, i) => x === b[i]),
+  });
+  const [spinning, setSpinning] = createSignal(false);
   return (
     <div class="ints">
-      <For each={tiles()}>
-        {(tile) => {
-          const line = () => describe(props.catalog, tile.id, tile.card);
-          const fresh = () => props.store.happening()?.provider === tile.id;
+      <button
+        class="int-refresh icon-button"
+        data-spin={spinning() ? "" : undefined}
+        aria-label={t("refresh")}
+        title={t("refresh")}
+        onClick={() => {
+          setSpinning(true);
+          window.setTimeout(() => setSpinning(false), 900);
+          void integrationsBridge.refresh();
+        }}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19 12a7 7 0 1 1-2.05-4.95M19 4.5V8h-3.5" />
+        </svg>
+      </button>
+      <For each={ids()}>
+        {(id) => {
+          const card = () => props.store.cards()[id]!;
+          const line = () => describe(props.catalog, id, card());
+          const fresh = () => props.store.happening()?.provider === id;
+          const noKey = () => card().error === "no-key";
           return (
             <button
               class="int"
-              data-state={tile.card.error ? "bad" : line().state ?? "neutral"}
+              data-state={card().error ? "bad" : (line().state ?? "neutral")}
               data-fresh={fresh() ? "" : undefined}
-              disabled={!line().url}
-              onClick={() => {
-                const url = line().url;
-                if (url) void integrationsBridge.openUrl(url);
-              }}
+              disabled={!noKey() && !line().open}
+              onClick={() => (noKey() ? void settingsBridge.open("integrations") : line().open?.())}
             >
               <div class="int-head">
-                <span class="int-icon" style={{ color: LOOK[tile.id].color }}>
+                <span class="int-icon" style={{ color: LOOK[id].color }}>
                   <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d={LOOK[tile.id].icon} />
+                    <path d={LOOK[id].icon} />
                   </svg>
                 </span>
-                <span class="int-name">{NAMES[tile.id]}</span>
+                <span class="int-name">{NAMES[id]}</span>
                 <span class="int-dot" />
               </div>
-              <Show when={!tile.card.error} fallback={<div class="int-error">{t(`error.${tile.card.error}`)}</div>}>
+              <Show when={!card().error} fallback={<div class="int-error">{t(`error.${card().error}`)}</div>}>
                 <div class="int-main">{line().main}</div>
                 <div class="int-sub">{line().sub ?? ""}</div>
               </Show>

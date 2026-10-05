@@ -145,6 +145,11 @@ export class BubbleController {
     this.machine.stay = stay;
   }
 
+  /** How long an open panel waits for the pointer before closing. */
+  setAutoClose(seconds: number): void {
+    this.machine.collapseAfter = Math.max(1, seconds) * 1000;
+  }
+
   setPinned(pinned: boolean): void {
     this.machine.pinned = pinned;
   }

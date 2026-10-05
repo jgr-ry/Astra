@@ -34,7 +34,7 @@
     }
   },
   "drop": {
-    "windowHeight": 360,
+    "windowHeight": 480,
     "zoneDepth": 64,
     "wakeDepth": 96,
     "edgeMargin": 30,

@@ -4,7 +4,17 @@
 // unless the user picked another one with the page dots while it was open. A
 // permission request takes the panel to itself until it is answered.
 
-export type ViewId = "approval" | "notice" | "agent" | "media" | "integrations" | "clock" | "system" | "chat" | "palette";
+export type ViewId =
+  | "approval"
+  | "notice"
+  | "notifications"
+  | "agent"
+  | "media"
+  | "integrations"
+  | "clock"
+  | "system"
+  | "chat"
+  | "palette";
 
 export interface Availability {
   /** A coding agent is waiting for a yes or a no. */
@@ -17,16 +27,24 @@ export interface Availability {
   integrations?: boolean;
   /** An automation left a note. */
   notice?: boolean;
+  /** Windows notifications are waiting (the Notifications feature). */
+  notifications?: boolean;
+  /** Features switched off leave the drop (both on unless said otherwise). */
+  system?: boolean;
+  chat?: boolean;
 }
 
 export function availableViews(a: Availability): ViewId[] {
   if (a.approval) return ["approval"];
   const views: ViewId[] = [];
   if (a.notice) views.push("notice");
+  if (a.notifications) views.push("notifications");
   if (a.agent) views.push("agent");
   if (a.media) views.push("media");
   if (a.integrations) views.push("integrations");
-  views.push("clock", "system", "chat");
+  views.push("clock");
+  if (a.system !== false) views.push("system");
+  if (a.chat !== false) views.push("chat");
   return views;
 }
 

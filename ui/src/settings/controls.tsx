@@ -114,6 +114,46 @@ export function Select<T extends string>(props: { value: T; options: Option<T>[]
   );
 }
 
+/** A slider that saves when let go (and with the keyboard, on each step). */
+export function Slider(props: {
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  label: string;
+  /** The value as words ("40 %"), shown beside it and read out. */
+  format: (v: number) => string;
+  disabled?: boolean;
+  onCommit: (v: number) => void;
+}): JSX.Element {
+  const [live, setLive] = createSignal<number | null>(null);
+  const value = () => live() ?? props.value;
+  const fill = () => ((value() - props.min) / (props.max - props.min)) * 100;
+  return (
+    <div class="slider" data-disabled={props.disabled ? "" : undefined}>
+      <input
+        type="range"
+        min={props.min}
+        max={props.max}
+        step={props.step}
+        value={value()}
+        disabled={props.disabled}
+        aria-label={props.label}
+        aria-valuetext={props.format(value())}
+        style={{ "--fill": `${fill()}%` }}
+        onInput={(e) => setLive(Number(e.currentTarget.value))}
+        onChange={(e) => {
+          setLive(null);
+          props.onCommit(Number(e.currentTarget.value));
+        }}
+      />
+      <span class="slider-value" aria-hidden="true">
+        {props.format(value())}
+      </span>
+    </div>
+  );
+}
+
 export function Button(props: { onClick: () => void; children: JSX.Element; kind?: "primary" | "plain" | "danger"; disabled?: boolean }): JSX.Element {
   return (
     <button class="button" data-kind={props.kind ?? "plain"} disabled={props.disabled} onClick={() => props.onClick()}>

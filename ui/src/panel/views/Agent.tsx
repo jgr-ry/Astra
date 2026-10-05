@@ -1,15 +1,15 @@
 // Claude Code in the panel: what the session is doing (a live list of its last
 // steps) and, when it asks, the permission card with Deny / Allow.
 
-import { createEffect, createMemo, For, on, Show, type JSX } from "solid-js";
-import type { AgentSession, AgentState, AgentStep } from "../../shared/bridge";
+import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, type JSX } from "solid-js";
+import { chatBridge, type AgentSession, type AgentState, type AgentStep } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import type { AgentsStore } from "../../state/agents";
 import type { ViewSpec } from "../Panel";
 import "./agent.css";
 
 export const AGENT_SIZE = { width: 440, height: 150 };
-export const APPROVAL_SIZE = { width: 470, height: 168 };
+export const APPROVAL_SIZE = { width: 470, height: 192 };
 /** Steps on show; older ones fade out above. */
 const VISIBLE_STEPS = 3;
 const ROW = 22;
@@ -172,6 +172,8 @@ function AgentOverview(props: { catalog: Catalog; agents: AgentsStore }): JSX.El
 function ApprovalCard(props: { catalog: Catalog; agents: AgentsStore; close: () => void }): JSX.Element {
   const t = (k: string, a?: Record<string, string>) => props.catalog.t(k, a);
   const a = () => props.agents.approval();
+  const [keys, setKeys] = createSignal(false);
+  let card!: HTMLDivElement;
 
   // Tell Rust the card is on screen: only then does Claude Code wait for us.
   createEffect(
@@ -182,31 +184,80 @@ function ApprovalCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
       },
     ),
   );
+  onCleanup(() => keys() && void chatBridge.setFocusable(false));
 
-  const decide = (d: "allow" | "deny") => {
-    props.agents.decide(d);
+  const done = () => {
+    if (keys()) void chatBridge.setFocusable(false);
     window.setTimeout(props.close, 220);
+  };
+  const decide = (d: "allow" | "deny") => {
+    // Never allow what is not shown in full.
+    if (d === "allow" && a()?.truncated) return;
+    props.agents.decide(d);
+    done();
+  };
+  const inTerminal = () => {
+    const s = a()?.sessionId;
+    props.agents.decline();
+    if (s) props.agents.openTerminal(s);
+    done();
+  };
+
+  // The keyboard only after a click on the card: a "y" typed in another app
+  // while the pointer passes over must never answer anything.
+  const takeKeys = (e: PointerEvent) => {
+    if ((e.target as Element).closest("button")) return;
+    setKeys(true);
+    void chatBridge.setFocusable(true);
+    requestAnimationFrame(() => card.focus());
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (!keys()) return;
+    const k = e.key.toLowerCase();
+    if (k === "y" && !a()?.truncated) decide("allow");
+    else if (k === "n") decide("deny");
+    else if (k === "escape") inTerminal();
+    else return;
+    e.preventDefault();
   };
 
   return (
-    <div class="ap">
+    <div class="ap" ref={card} tabIndex={-1} onPointerDown={takeKeys} onKeyDown={onKey} aria-live="assertive">
       <div class="ap-head">
         <StateDot state="approval" />
         <span class="ag-project">{a()?.project || t("agent.claudeCode")}</span>
         <span class="ag-agent">{t("agent.approval.needs")}</span>
         <span class="ag-grow" />
-        <span class="ap-tool">{a()?.tool}</span>
+        <span class="ap-tool">{toolLabel(props.catalog, a()?.tool ?? null)}</span>
       </div>
-      <div class="ap-target" title={a()?.target}>
-        {a()?.target || a()?.tool || "…"}
+      <div class="ap-target scrolls" tabIndex={0} aria-label={t("agent.approval.target")}>
+        {a()?.target || toolLabel(props.catalog, a()?.tool ?? null) || "…"}
       </div>
+      <Show when={a()?.truncated}>
+        <div class="ap-note">{t("agent.approval.truncated")}</div>
+      </Show>
       <div class="ap-actions">
-        <button class="pill" onClick={() => decide("deny")}>
-          {t("agent.approval.deny")}
-        </button>
-        <button class="pill primary" onClick={() => decide("allow")}>
-          {t("agent.approval.allow")}
-        </button>
+        <Show
+          when={!a()?.truncated}
+          fallback={
+            <button class="pill primary" onClick={inTerminal}>
+              {t("agent.approval.inTerminal")}
+            </button>
+          }
+        >
+          <button class="pill" onClick={() => decide("deny")} aria-keyshortcuts={keys() ? "N" : undefined}>
+            {t("agent.approval.deny")}
+            <Show when={keys()}>
+              <kbd>N</kbd>
+            </Show>
+          </button>
+          <button class="pill primary" onClick={() => decide("allow")} aria-keyshortcuts={keys() ? "Y" : undefined}>
+            {t("agent.approval.allow")}
+            <Show when={keys()}>
+              <kbd>Y</kbd>
+            </Show>
+          </button>
+        </Show>
       </div>
     </div>
   );

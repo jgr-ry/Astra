@@ -38,7 +38,9 @@ export interface Pager {
   count: number;
   index: number;
   select: (index: number) => void;
-  label: string;
+  /** Each dot's name for screen readers ("Music", "Clock"…). */
+  label: (index: number) => string;
+  groupLabel: string;
 }
 
 const LEAVE_MS = 170;
@@ -70,6 +72,9 @@ export function Panel(props: { view: ViewSpec; pager?: Pager }): JSX.Element {
   const onWheel = (e: WheelEvent) => {
     const p = props.pager;
     if (!p || p.count < 2) return;
+    // A list that scrolls (the chat, notifications) keeps the wheel for itself.
+    const list = (e.target as Element | null)?.closest?.(".scrolls");
+    if (list && list.scrollHeight > list.clientHeight + 1) return;
     const now = performance.now();
     if (now < wheelLockedUntil) return;
     wheel += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
@@ -91,13 +96,15 @@ export function Panel(props: { view: ViewSpec; pager?: Pager }): JSX.Element {
       </For>
       <Show when={props.pager && props.pager.count > 1 ? props.pager : null}>
         {(p) => (
-          <div class="pager" role="tablist" aria-label={p().label}>
+          <div class="pager" role="tablist" aria-label={p().groupLabel}>
             <For each={Array.from({ length: p().count }, (_, i) => i)}>
               {(i) => (
                 <button
                   class="pager-dot"
                   role="tab"
                   aria-selected={i === p().index}
+                  aria-label={p().label(i)}
+                  title={p().label(i)}
                   data-on={i === p().index ? "" : undefined}
                   onClick={() => p().select(i)}
                 />

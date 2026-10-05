@@ -27,6 +27,8 @@ export class PresenceMachine {
   pinned = false;
   /** The user is typing (palette, chat): no closing on a timer; a click outside still closes. */
   stay = false;
+  /** Open with the pointer away: closes after this many ms (Settings › Drop). */
+  collapseAfter = PRESENCE_TIMING.collapseAfter;
   private awaySince: number | null = null;
   private lingerUntil = 0;
 
@@ -64,7 +66,7 @@ export class PresenceMachine {
           this.go("interactive");
         } else if (this.awaySince === null) {
           this.awaySince = now;
-        } else if (!this.pinned && !this.stay && now - this.awaySince >= PRESENCE_TIMING.collapseAfter) {
+        } else if (!this.pinned && !this.stay && now - this.awaySince >= this.collapseAfter) {
           this.collapse(now, input);
         }
         break;

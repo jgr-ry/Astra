@@ -1,5 +1,6 @@
 // The machine at a glance: CPU (with its last minute), memory, battery, disk.
-// Sampled once a second, only while this view is on screen.
+// Sampled once a second (every 3 s while saving battery), only while this view
+// is on screen.
 
 import { createEffect, createSignal, For, onCleanup, Show, type Accessor, type JSX } from "solid-js";
 import { IS_TAURI, systemBridge, type SystemSample } from "../../shared/bridge";
@@ -9,12 +10,12 @@ import "./system.css";
 
 const HISTORY = 40;
 
-export function systemView(catalog: Catalog, open: Accessor<boolean>): ViewSpec {
-  return { id: "system", size: { width: 440, height: 150 }, render: () => <SystemPanel catalog={catalog} open={open} /> };
-}
-
-function gb(bytes: number): string {
-  return (bytes / 1024 ** 3).toFixed(bytes > 100 * 1024 ** 3 ? 0 : 1);
+export function systemView(catalog: Catalog, open: Accessor<boolean>, saving: Accessor<boolean>): ViewSpec {
+  return {
+    id: "system",
+    size: { width: 440, height: 150 },
+    render: () => <SystemPanel catalog={catalog} open={open} saving={saving} />,
+  };
 }
 
 function demo(prev: SystemSample | null): SystemSample {
@@ -22,8 +23,9 @@ function demo(prev: SystemSample | null): SystemSample {
   return { cpu, memoryUsed: 11.2 * 1024 ** 3, memoryTotal: 32 * 1024 ** 3, battery: 76, charging: true, diskFree: 312 * 1024 ** 3, diskTotal: 931 * 1024 ** 3 };
 }
 
-function SystemPanel(props: { catalog: Catalog; open: Accessor<boolean> }): JSX.Element {
-  const t = (k: string, a?: Record<string, string>) => props.catalog.t(`system.${k}`, a);
+function SystemPanel(props: { catalog: Catalog; open: Accessor<boolean>; saving: Accessor<boolean> }): JSX.Element {
+  const c = props.catalog;
+  const t = (k: string, a?: Record<string, string>) => c.t(`system.${k}`, a);
   const [sample, setSample] = createSignal<SystemSample | null>(null);
   const [cpu, setCpu] = createSignal<number[]>([]);
 
@@ -37,7 +39,7 @@ function SystemPanel(props: { catalog: Catalog; open: Accessor<boolean> }): JSX.
   createEffect(() => {
     if (!props.open()) return;
     void take();
-    const timer = window.setInterval(() => void take(), 1000);
+    const timer = window.setInterval(() => void take(), props.saving() ? 3000 : 1000);
     onCleanup(() => window.clearInterval(timer));
   });
 
@@ -62,7 +64,7 @@ function SystemPanel(props: { catalog: Catalog; open: Accessor<boolean> }): JSX.
     <div class="sys">
       <div class="sys-cpu">
         <div class="sys-label">{t("cpu")}</div>
-        <div class="sys-big">{sample()?.cpu != null ? `${Math.round(sample()!.cpu!)}%` : "—"}</div>
+        <div class="sys-big" aria-live="off">{sample()?.cpu != null ? c.percent(sample()!.cpu!) : "—"}</div>
         <svg class="sys-spark" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
           <path d={spark()} />
         </svg>
@@ -70,8 +72,8 @@ function SystemPanel(props: { catalog: Catalog; open: Accessor<boolean> }): JSX.
       <div class="sys-rows">
         <For
           each={[
-            { k: "memory", v: mem, text: () => (sample() ? t("of", { a: gb(sample()!.memoryUsed), b: gb(sample()!.memoryTotal) }) : "—") },
-            { k: "disk", v: disk, text: () => (sample() ? t("free", { a: gb(sample()!.diskFree) }) : "—") },
+            { k: "memory", v: mem, text: () => (sample() ? t("of", { a: c.bytes(sample()!.memoryUsed), b: c.bytes(sample()!.memoryTotal) }) : "—") },
+            { k: "disk", v: disk, text: () => (sample() ? t("free", { a: c.bytes(sample()!.diskFree) }) : "—") },
           ]}
         >
           {(r) => (
@@ -91,7 +93,7 @@ function SystemPanel(props: { catalog: Catalog; open: Accessor<boolean> }): JSX.
             <div class="sys-row-head">
               <span class="sys-label">{t("battery")}</span>
               <span class="sys-value">
-                {sample()!.battery}%{sample()!.charging ? ` · ${t("charging")}` : ""}
+                {sample()!.charging ? t("batteryCharging", { level: c.percent(sample()!.battery!) }) : c.percent(sample()!.battery!)}
               </span>
             </div>
             <div class="sys-bar" data-low={sample()!.battery! < 20 ? "" : undefined}>

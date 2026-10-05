@@ -1,10 +1,14 @@
+import { createRoot, createEffect } from "solid-js";
 import { describe, expect, it } from "vitest";
+import en from "../../../locales/en-US.json";
+import es from "../../../locales/es-ES.json";
 import { Catalog, matchTag } from "./i18n";
 
 describe("i18n", () => {
   it("matches tags like the Rust side", () => {
     expect(matchTag("es-ES")).toBe("es-ES");
     expect(matchTag("es-MX")).toBe("es-ES");
+    expect(matchTag("es_419")).toBe("es-ES");
     expect(matchTag("en-GB")).toBe("en-US");
     expect(matchTag("ja-JP")).toBeNull();
   });
@@ -15,5 +19,62 @@ describe("i18n", () => {
     expect(es.t("tray.quit")).toBe("Salir de ASTRA");
     expect(es.t("missing.key")).toBe("missing.key");
     expect(es.t("notice.configRecovered", { file: "x.json" })).toContain("x.json");
+  });
+
+  it("picks the plural form for a count", () => {
+    const es = new Catalog("es-ES");
+    const en = new Catalog("en-US");
+    expect(es.t("integrations.repos", { count: 1 })).toBe("1 repositorio");
+    expect(es.t("integrations.repos", { count: 3 })).toBe("3 repositorios");
+    expect(en.t("integrations.repos", { count: 1 })).toBe("1 repository");
+    expect(en.t("integrations.repos", { count: 1200 })).toBe("1,200 repositories");
+  });
+
+  it("formats numbers, percentages and sizes the language's way", () => {
+    const es = new Catalog("es-ES");
+    const en = new Catalog("en-US");
+    expect(es.percent(76)).toMatch(/^76\s%$/);
+    expect(en.percent(76)).toBe("76%");
+    expect(es.bytes(11.2 * 1024 ** 3)).toMatch(/^11,2\sGB$/);
+    expect(en.bytes(11.2 * 1024 ** 3)).toBe("11.2 GB");
+  });
+
+  it("uses the region's clock", () => {
+    const h24 = new Catalog("en-US", "es-ES");
+    const h12 = new Catalog("en-US", "en-US");
+    expect(h24.clock("23:05")).toBe("23:05");
+    expect(h12.clock("23:05")).toMatch(/11:05\sPM/);
+  });
+
+  it("switches language live", () => {
+    const c = new Catalog("en-US");
+    const seen: string[] = [];
+    createRoot((dispose) => {
+      createEffect(() => seen.push(c.t("tray.quit")));
+      c.setTag("es-ES");
+      dispose();
+    });
+    expect(c.tag).toBe("es-ES");
+    expect(c.t("tray.quit")).toBe("Salir de ASTRA");
+  });
+
+  it("both catalogues have the same keys and placeholders", () => {
+    type T = { [k: string]: string | T };
+    const flat = (t: T, p = "", out: Record<string, string> = {}) => {
+      for (const [k, v] of Object.entries(t)) {
+        if (typeof v === "string") out[p + k] = v;
+        else flat(v, `${p}${k}.`, out);
+      }
+      return out;
+    };
+    const a = flat(en as T);
+    const b = flat(es as T);
+    // Plural forms may differ per language (e.g. "many"); the base keys may not.
+    const base = (k: string) => k.replace(/\.(zero|one|two|few|many|other)$/, "");
+    expect([...new Set(Object.keys(a).map(base))].sort()).toEqual([...new Set(Object.keys(b).map(base))].sort());
+    const holes = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
+    for (const k of Object.keys(a)) {
+      if (k in b && k !== "$language") expect(holes(b[k]), k).toBe(holes(a[k]));
+    }
   });
 });

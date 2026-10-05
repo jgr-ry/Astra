@@ -1,7 +1,7 @@
 // Ask Claude from the drop: a question field and the conversation, the answer
 // written in as it streams. The panel grows with the text, up to a limit.
 
-import { createEffect, createSignal, For, on, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
+import { createEffect, createSignal, Index, on, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
 import { chatBridge, settingsBridge } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import type { ChatStore } from "../../state/chat";
@@ -100,17 +100,24 @@ function ChatPanel(props: {
     }
   };
 
-  const errorText = (e?: string) => {
-    if (!e) return t("chat.error.generic");
-    if (e === "no-key") return t("chat.error.noKey");
-    if (e === "refusal") return t("chat.error.refusal");
-    if (e === "too-large") return t("chat.error.tooLarge");
-    if (e === "unsupported") return t("chat.error.unsupported");
-    if (e === "not-dropped") return t("chat.error.notDropped");
-    if (e.startsWith("network")) return t("chat.error.network");
-    if (e.startsWith("401")) return t("chat.error.badKey");
-    return e;
+  // Rust answers with short codes; anything unknown reads as a generic failure.
+  const ERRORS: Record<string, string> = {
+    "no-key": "noKey",
+    refusal: "refusal",
+    "too-large": "tooLarge",
+    unsupported: "unsupported",
+    unreadable: "unreadable",
+    "not-dropped": "notDropped",
+    network: "network",
+    unauthorized: "badKey",
+    rateLimited: "rateLimited",
+    overloaded: "overloaded",
+    billing: "billing",
+    tooLong: "tooLong",
+    empty: "empty",
+    disabled: "disabled",
   };
+  const errorText = (e?: string) => t(`chat.error.${(e && ERRORS[e]) || "generic"}`);
 
   return (
     <div class="chat" data-dragging={props.dragging() ? "" : undefined}>
@@ -176,7 +183,7 @@ function ChatPanel(props: {
           )}
         </Show>
 
-        <div class="chat-scroll" ref={scroller}>
+        <div class="chat-scroll scrolls" ref={scroller} aria-live="polite">
           <div
             class="chat-thread"
             ref={(el) => {
@@ -184,26 +191,31 @@ function ChatPanel(props: {
               ro.observe(el);
             }}
           >
-            <For each={props.chat.messages()}>
+            {/* Index, not For: a streamed reply updates one row in place
+                instead of rebuilding it on every word (no flicker, the
+                selection survives). */}
+            <Index each={props.chat.messages()}>
               {(m) => (
-                <div class="chat-msg" data-role={m.role} data-status={m.status}>
-                  <Show when={m.status === "searching" && !m.text}>
+                <div class="chat-msg" data-role={m().role} data-status={m().status}>
+                  <Show when={m().status === "searching" && !m().text}>
                     <span class="chat-searching">{t("chat.searching")}</span>
                   </Show>
-                  <Show when={m.status === "streaming" && !m.text}>
-                    <span class="chat-dots" aria-label={t("chat.thinking")}>
+                  <Show when={m().status === "streaming" && !m().text}>
+                    <span class="chat-dots" role="status" aria-label={t("chat.thinking")}>
                       <i />
                       <i />
                       <i />
                     </span>
                   </Show>
-                  {m.text}
-                  <Show when={m.status === "error"}>
-                    <span class="chat-error">{errorText(m.error)}</span>
+                  {m().text}
+                  <Show when={m().status === "error"}>
+                    <span class="chat-error" role="alert">
+                      {errorText(m().error)}
+                    </span>
                   </Show>
                 </div>
               )}
-            </For>
+            </Index>
           </div>
         </div>
 

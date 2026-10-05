@@ -3,7 +3,7 @@
 // question for Claude.
 
 import { createMemo, createSignal, For, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
-import { chatBridge, clipboardBridge, settingsBridge, type ClipItem } from "../../shared/bridge";
+import { chatBridge, clipboardBridge, settingsBridge, type ClipItem, type FeaturesConfig } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import { rank } from "../palette";
 import type { ViewSpec } from "../Panel";
@@ -59,7 +59,9 @@ function Palette(props: {
   const results = createMemo<Result[]>(() => {
     const q = query();
     const acts = rank(q, props.actions(), (a) => `${a.label} ${a.keywords ?? ""}`).slice(0, q ? 5 : 6);
-    const cl = q ? rank(q, clips(), (c) => c.text).slice(0, 3) : clips().slice(0, 2);
+    // Copied text only shows when searched for: a password copied a minute
+    // ago never appears just by opening the palette.
+    const cl = q ? rank(q, clips(), (c) => c.text).slice(0, 3) : [];
     const out: Result[] = [...acts.map((action) => ({ kind: "action" as const, action })), ...cl.map((clip) => ({ kind: "clip" as const, clip }))];
     if (q.trim()) out.push({ kind: "ask", text: q.trim() });
     props.onRows(Math.min(MAX_ROWS, out.length));
@@ -102,6 +104,12 @@ function Palette(props: {
         <input
           ref={input}
           class="pal-input"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="pal-results"
+          aria-autocomplete="list"
+          aria-activedescendant={results().length ? `pal-opt-${selected()}` : undefined}
+          aria-label={t("palette.placeholder")}
           placeholder={t("palette.placeholder")}
           value={query()}
           onInput={(e) => {
@@ -112,11 +120,13 @@ function Palette(props: {
           onPointerDown={() => void chatBridge.setFocusable(true)}
         />
       </div>
-      <div class="pal-results" role="listbox">
+      <div class="pal-results" role="listbox" id="pal-results">
         <For each={results()}>
           {(r, i) => (
             <button
               class="pal-row"
+              id={`pal-opt-${i()}`}
+              tabIndex={-1}
               role="option"
               aria-selected={i() === selected()}
               data-on={i() === selected() ? "" : undefined}
@@ -156,10 +166,12 @@ function Palette(props: {
   );
 }
 
-/** The actions the palette offers, given what is going on. */
+/** The actions the palette offers, given what is going on. Search words come
+ *  from the catalogue (`palette.keywords.<id>`), so each language finds its own. */
 export function buildActions(
   catalog: Catalog,
   ctx: {
+    features: FeaturesConfig;
     hasMedia: boolean;
     playing: boolean;
     media: (a: "toggle" | "next" | "previous") => void;
@@ -170,48 +182,66 @@ export function buildActions(
     openTerminal: (id: string) => void;
     /** Set when VS Code is installed. */
     openEditor?: (id: string) => void;
+    quit: () => void;
     close: () => void;
   },
 ): PaletteAction[] {
   const t = (k: string) => catalog.t(`palette.actions.${k}`);
+  const words = (k: string) => catalog.t(`palette.keywords.${k}`);
   const after = (f: () => void) => () => {
     f();
     ctx.close();
   };
+  const f = ctx.features;
   const list: PaletteAction[] = [];
-  if (ctx.hasMedia) {
+  if (f.media && ctx.hasMedia) {
     list.push(
       {
         id: "media-toggle",
         label: ctx.playing ? t("pause") : t("play"),
-        keywords: "music música spotify",
+        keywords: words("media"),
         icon: ctx.playing ? "M8 5h3v14H8ZM13 5h3v14h-3Z" : "M8 5.5v13l10-6.5Z",
         run: () => ctx.media("toggle"),
       },
-      { id: "media-next", label: t("next"), keywords: "music música siguiente skip", icon: "M6 6l8 6-8 6ZM16 6h2v12h-2Z", run: () => ctx.media("next") },
-      { id: "media-prev", label: t("previous"), keywords: "music música anterior back", icon: "M18 6l-8 6 8 6ZM6 6h2v12H6Z", run: () => ctx.media("previous") },
+      { id: "media-next", label: t("next"), keywords: words("media"), icon: "M6 6l8 6-8 6ZM16 6h2v12h-2Z", run: () => ctx.media("next") },
+      { id: "media-prev", label: t("previous"), keywords: words("media"), icon: "M18 6l-8 6 8 6ZM6 6h2v12H6Z", run: () => ctx.media("previous") },
     );
   }
-  if (ctx.agentSession) {
+  if (f.agents && ctx.agentSession) {
     const id = ctx.agentSession;
-    list.push({ id: "agent-terminal", label: t("terminal"), keywords: "claude code terminal", icon: "M5 7l4 5-4 5M11 17h8", run: after(() => ctx.openTerminal(id)) });
+    list.push({ id: "agent-terminal", label: t("terminal"), keywords: words("terminal"), icon: "M5 7l4 5-4 5M11 17h8", run: after(() => ctx.openTerminal(id)) });
     const openEditor = ctx.openEditor;
     if (openEditor) {
-      list.push({ id: "agent-editor", label: t("editor"), keywords: "vscode visual studio code editor proyecto project", icon: "M9 7 4 12l5 5M15 7l5 5-5 5", run: after(() => openEditor(id)) });
+      list.push({ id: "agent-editor", label: t("editor"), keywords: words("editor"), icon: "M9 7 4 12l5 5M15 7l5 5-5 5", run: after(() => openEditor(id)) });
     }
   }
-  list.push(
-    {
-      id: "dnd",
-      label: ctx.dnd ? t("dndOff") : t("dndOn"),
-      keywords: "do not disturb no molestar silencio focus",
-      icon: "M15 3.5a8.5 8.5 0 1 0 5.5 15A7 7 0 0 1 15 3.5Z",
-      run: after(() => ctx.setDnd(!ctx.dnd)),
-    },
-    { id: "new-chat", label: t("newChat"), keywords: "claude chat conversación", icon: "M12 5v14M5 12h14", run: ctx.newChat },
-    { id: "settings", label: t("settings"), keywords: "settings ajustes preferencias", icon: "M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Z", run: after(() => void settingsBridge.open()) },
-    { id: "integrations", label: t("integrations"), keywords: "stripe github vercel n8n", icon: "M9.5 14.5l5-5M8 11l-2 2a3.2 3.2 0 0 0 4.5 4.5l2-2M16 13l2-2a3.2 3.2 0 0 0-4.5-4.5l-2 2", run: after(() => void settingsBridge.open("integrations")) },
-    { id: "clip-clear", label: t("clipClear"), keywords: "clipboard portapapeles borrar", icon: "M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12", run: after(() => void clipboardBridge.clear()) },
-  );
+  list.push({
+    id: "dnd",
+    label: ctx.dnd ? t("dndOff") : t("dndOn"),
+    keywords: words("dnd"),
+    icon: "M15 3.5a8.5 8.5 0 1 0 5.5 15A7 7 0 0 1 15 3.5Z",
+    run: after(() => ctx.setDnd(!ctx.dnd)),
+  });
+  if (f.chat) list.push({ id: "new-chat", label: t("newChat"), keywords: words("chat"), icon: "M12 5v14M5 12h14", run: ctx.newChat });
+  list.push({
+    id: "settings",
+    label: t("settings"),
+    keywords: words("settings"),
+    icon: "M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Z",
+    run: after(() => void settingsBridge.open()),
+  });
+  if (f.integrations) {
+    list.push({
+      id: "integrations",
+      label: t("integrations"),
+      keywords: words("integrations"),
+      icon: "M9.5 14.5l5-5M8 11l-2 2a3.2 3.2 0 0 0 4.5 4.5l2-2M16 13l2-2a3.2 3.2 0 0 0-4.5-4.5l-2 2",
+      run: after(() => void settingsBridge.open("integrations")),
+    });
+  }
+  if (f.clipboard) {
+    list.push({ id: "clip-clear", label: t("clipClear"), keywords: words("clipboard"), icon: "M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12", run: after(() => void clipboardBridge.clear()) });
+  }
+  list.push({ id: "quit", label: t("quit"), keywords: words("quit"), icon: "M12 4v8M7.8 6.8a7 7 0 1 0 8.4 0", run: after(ctx.quit) });
   return list;
 }

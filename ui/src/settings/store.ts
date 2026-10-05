@@ -2,13 +2,17 @@
 // (or rolled back) by the reply. Every window hears `astra://settings-changed`.
 
 import { createSignal, type Accessor } from "solid-js";
-import { IS_TAURI, on, settingsBridge, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
+import { IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
 import { Catalog } from "../shared/i18n";
 
 export interface SettingsStore {
   snap: Accessor<SettingsSnapshot | null>;
   catalog: Accessor<Catalog>;
+  /** The last error, already in the user's language. */
   error: Accessor<string | null>;
+  clearError(): void;
+  /** An error code from Rust in the user's words (never the raw code). */
+  describe(code: string): string;
   update<D extends SettingsDomain>(domain: D, patch: Partial<SettingsSnapshot[D]>): Promise<void>;
   setAutostart(on: boolean): Promise<void>;
   refresh(): Promise<void>;
@@ -16,12 +20,26 @@ export interface SettingsStore {
 
 export function createSettingsStore(initial: SettingsSnapshot | null, fallbackTag: string): SettingsStore {
   const [snap, setSnap] = createSignal<SettingsSnapshot | null>(initial);
-  const [catalog, setCatalog] = createSignal(new Catalog(initial?.language.tag ?? fallbackTag));
-  const [error, setError] = createSignal<string | null>(null);
+  // One catalogue, switched in place: every text redraws in the new language.
+  const cat = new Catalog(initial?.language.tag ?? fallbackTag, initial?.regionLocale || undefined);
+  const catalog = () => cat;
+  const [errorCode, setError] = createSignal<string | null>(null);
+  // Rust answers with short codes (`settings.errors.<code>`); anything else is
+  // shown as a generic failure, never raw.
+  const describe = (code: string) => {
+    const key = `settings.errors.${code}`;
+    return cat.has(key) ? cat.t(key) : cat.t("settings.errors.generic");
+  };
+  const error = () => {
+    const code = errorCode();
+    if (!code || code === NOT_IN_ASTRA) return null;
+    return describe(code);
+  };
 
   const apply = (s: SettingsSnapshot) => {
     setSnap(s);
-    if (s.language.tag !== catalog().tag) setCatalog(new Catalog(s.language.tag));
+    cat.setTag(s.language.tag, s.regionLocale || undefined);
+    document.documentElement.lang = cat.tag;
   };
 
   const refresh = async () => {
@@ -35,6 +53,8 @@ export function createSettingsStore(initial: SettingsSnapshot | null, fallbackTa
     snap,
     catalog,
     error,
+    describe,
+    clearError: () => setError(null),
     refresh,
     async update(domain, patch) {
       const before = snap();
@@ -87,10 +107,33 @@ export function demoSnapshot(): SettingsSnapshot {
       hideInFullscreen: true,
       doNotDisturb: false,
       announceAgentFinished: true,
-      showMedia: true,
-      clipboardHistory: true,
       gameMode: true,
+      sounds: true,
+      soundVolume: 40,
+      autoCloseSecs: 5,
+      notchScreen: "primary",
+      batterySaver: "auto",
+      followWindowsQuiet: true,
     },
+    features: {
+      media: true,
+      agents: true,
+      chat: true,
+      integrations: true,
+      clipboard: true,
+      palette: true,
+      system: true,
+      automations: true,
+      notifications: false,
+    },
+    notifications: { hideWindowsBanners: false, muted: [] },
+    regionLocale: navigator.language,
+    device: {
+      kind: new URLSearchParams(location.search).has("desktop") ? "desktop" : "portable",
+      power: { battery: 64, onBattery: true, charging: false, saver: false },
+      saving: false,
+    },
+    readOnly: [],
     appearance: { theme: "system" },
     motion: { preset: "full", followSystem: true },
     developer: { outline: false, verbose: false },

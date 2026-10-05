@@ -12,7 +12,7 @@ export interface IntegrationsStore {
   dispose(): void;
 }
 
-export function createIntegrationsStore(onHappening: (p: ProviderId) => void): IntegrationsStore {
+export function createIntegrationsStore(onHappening: (p: ProviderId, what: Happening) => void): IntegrationsStore {
   const [cards, setCards] = createSignal<IntegrationsPayload["cards"]>({});
   const [happening, setHappening] = createSignal<{ provider: ProviderId; what: Happening; at: number } | null>(null);
   let clear = 0;
@@ -24,7 +24,7 @@ export function createIntegrationsStore(onHappening: (p: ProviderId) => void): I
       setHappening({ provider, what, at: Date.now() });
       window.clearTimeout(clear);
       clear = window.setTimeout(() => setHappening(null), 60_000);
-      onHappening(provider);
+      onHappening(provider, what);
     }
   };
 

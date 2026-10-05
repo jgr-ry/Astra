@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import en from "../../../locales/en-US.json";
+import es from "../../../locales/es-ES.json";
+import type { ViewId } from "../panel/router";
+import { BACKUP_ERRORS, ERROR_CODES, FEATURES, PAGES } from "./meta";
+
+type T = { [k: string]: string | T };
+const flat = (t: T, p = "", out: Set<string> = new Set()) => {
+  for (const [k, v] of Object.entries(t)) {
+    if (typeof v === "string") out.add(p + k);
+    else flat(v, `${p}${k}.`, out);
+  }
+  return out;
+};
+const VIEWS: ViewId[] = ["approval", "notice", "notifications", "agent", "media", "integrations", "clock", "system", "chat", "palette"];
+
+// Keys built at run time (`settings.${page}.title`…) can't be found by reading
+// the code, so every family is listed here and checked in both languages.
+describe.each([
+  ["en-US", en],
+  ["es-ES", es],
+])("%s has words for", (_, catalogue) => {
+  const keys = flat(catalogue as T);
+  const has = (k: string) => keys.has(k) || keys.has(`${k}.other`);
+
+  it("every Settings page (title and search words)", () => {
+    for (const p of [...PAGES, "about"]) expect(has(`settings.${p}.title`), p).toBe(true);
+    for (const p of PAGES) expect(has(`settings.${p}.keywords`), p).toBe(true);
+  });
+
+  it("every feature switch", () => {
+    for (const f of FEATURES) {
+      expect(has(`settings.features.${f}`), f).toBe(true);
+      expect(has(`settings.features.${f}Hint`), f).toBe(true);
+    }
+  });
+
+  it("every error Rust can answer with", () => {
+    expect(has("settings.errors.generic")).toBe(true);
+    for (const c of ERROR_CODES) expect(has(`settings.errors.${c}`), c).toBe(true);
+    for (const c of [...BACKUP_ERRORS, "generic"]) expect(has(`settings.backups.error.${c}`), c).toBe(true);
+  });
+
+  it("every view of the drop (page dots)", () => {
+    for (const v of VIEWS) expect(has(`panel.view.${v}`), v).toBe(true);
+  });
+
+  it("every state shown with a built key", () => {
+    for (const a of ["allowed", "denied", "unspecified", "unavailable"]) {
+      expect(has(`settings.notifications.accessHint.${a}`), a).toBe(true);
+      expect(has(`settings.notifications.accessState.${a}`), a).toBe(true);
+    }
+    for (const q of ["doNotDisturb", "quietTime", "presenting"]) expect(has(`settings.notifications.quietNow.${q}`), q).toBe(true);
+    for (const b of ["auto", "onBattery", "off"]) expect(has(`settings.system.batterySaverHint.${b}`), b).toBe(true);
+    for (const k of ["ctrl", "alt", "shift", "space"]) expect(has(`settings.keys.${k}`), k).toBe(true);
+    for (const m of ["full", "balanced", "minimal", "reduced"]) expect(has(`settings.motion.note.${m}`), m).toBe(true);
+    for (const s of ["on", "off", "stale", "problem", "unknown"]) expect(has(`settings.claude.state.${s}`), s).toBe(true);
+  });
+});

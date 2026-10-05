@@ -6,6 +6,7 @@ import { createSignal, For, Index, onCleanup, onMount, Show, type JSX } from "so
 import { automationsBridge, on, type Condition, type Rule, type RuleAction, type Trigger } from "../shared/bridge";
 import type { SettingsStore } from "./store";
 import { Button, Group, Page, Row, Select, Toggle } from "./controls";
+import { FeatureOff } from "./pages";
 import {
   ACTIONS,
   actionText,
@@ -20,15 +21,19 @@ import {
   ruleText,
   templates,
   TRIGGERS,
+  usesBattery,
   VIEWS,
   weekdayNames,
+  type Fmt,
 } from "./rules";
 
 type P = { store: SettingsStore };
 
 export function AutomationsPage(props: P): JSX.Element {
   const t = (k: string, a?: Record<string, string>) => props.store.catalog().t(`settings.${k}`, a);
-  const locale = () => props.store.catalog().tag;
+  const fmt = () => props.store.catalog();
+  // A desktop PC has no battery: its rules and templates aren't offered there.
+  const portable = () => props.store.snap()?.device.kind !== "desktop";
   const [rules, setRules] = createSignal<Rule[]>([]);
   const [lastRuns, setLastRuns] = createSignal<Record<string, number>>({});
   const [editing, setEditing] = createSignal<Rule | null>(null);
@@ -60,20 +65,14 @@ export function AutomationsPage(props: P): JSX.Element {
     return r.error === "not in ASTRA";
   };
 
-  const ago = (ms: number | undefined) => {
-    if (!ms) return null;
-    const f = new Intl.RelativeTimeFormat(locale(), { numeric: "auto" });
-    const s = Math.round((ms - Date.now()) / 1000);
-    if (Math.abs(s) < 60) return f.format(s, "second");
-    if (Math.abs(s) < 3600) return f.format(Math.round(s / 60), "minute");
-    return f.format(Math.round(s / 3600), "hour");
-  };
+  const ago = (ms: number | undefined) => (ms ? props.store.catalog().ago(ms) : null);
 
   return (
     <Show
       when={editing()}
       fallback={
         <Page title={t("automations.title")} subtitle={t("automations.subtitle")}>
+          <FeatureOff store={props.store} feature="automations" />
           <Show when={error()}>
             <div class="banner" data-kind="error">
               {error()}
@@ -86,7 +85,7 @@ export function AutomationsPage(props: P): JSX.Element {
                   <div class="row rule-row">
                     <button class="rule-open" onClick={() => setEditing(structuredClone(r))}>
                       <span class="row-label">{r.name}</span>
-                      <span class="row-description">{ruleText(r, t, locale())}</span>
+                      <span class="row-description">{ruleText(r, t, fmt())}</span>
                       <Show when={ago(lastRuns()[r.id])}>
                         {(when) => <span class="rule-last">{t("automations.lastRun", { when: when() })}</span>}
                       </Show>
@@ -112,12 +111,12 @@ export function AutomationsPage(props: P): JSX.Element {
             </Button>
           </div>
           <Group title={t("automations.startFrom")}>
-            <For each={templates(t)}>
+            <For each={templates(t).filter((r) => portable() || !usesBattery(r))}>
               {(tpl) => (
                 <div class="row rule-row">
                   <div class="row-text">
                     <div class="row-label">{tpl.name}</div>
-                    <div class="row-description">{ruleText(tpl, t, locale())}</div>
+                    <div class="row-description">{ruleText(tpl, t, fmt())}</div>
                   </div>
                   <Button onClick={() => void save([...rules(), { ...tpl, id: newId() }])}>{t("automations.add")}</Button>
                 </div>
@@ -131,9 +130,10 @@ export function AutomationsPage(props: P): JSX.Element {
       {(rule) => (
         <Editor
           t={t}
-          locale={locale()}
+          fmt={fmt()}
           rule={rule()}
           isNew={!rules().some((r) => r.id === rule().id)}
+          portable={portable()}
           onCancel={() => {
             setEditing(null);
             setError(null);
@@ -162,9 +162,10 @@ type Tr = (k: string, a?: Record<string, string>) => string;
 
 function Editor(props: {
   t: Tr;
-  locale: string;
+  fmt: Fmt;
   rule: Rule;
   isNew: boolean;
+  portable: boolean;
   error: string | null;
   onCancel: () => void;
   onSave: (r: Rule) => Promise<boolean>;
@@ -201,11 +202,14 @@ function Editor(props: {
           <Select
             label={t("automations.whenLabel")}
             value={rule().when.kind}
-            options={TRIGGERS.map((k) => ({ value: k, label: t(`automations.when.${k}`) }))}
+            options={TRIGGERS.filter((k) => props.portable || k !== "batteryBelow" || rule().when.kind === k).map((k) => ({
+              value: k,
+              label: t(`automations.when.${k}`),
+            }))}
             onChange={(k) => patch({ when: defaultTrigger(k) })}
           />
         </Row>
-        <TriggerParams t={t} locale={props.locale} when={rule().when} set={(w) => patch({ when: w })} />
+        <TriggerParams t={t} fmt={props.fmt} when={rule().when} set={(w) => patch({ when: w })} />
       </Group>
 
       <Group title={t("automations.ifTitle")} note={rule().if.length === 0 ? t("automations.ifNone") : undefined}>
@@ -218,12 +222,15 @@ function Editor(props: {
                 <Select
                   label={t("automations.ifTitle")}
                   value={c().kind}
-                  options={CONDITIONS.map((k) => ({ value: k, label: t(`automations.if.${k}.label`) }))}
+                  options={CONDITIONS.filter((k) => props.portable || k !== "charging" || c().kind === k).map((k) => ({
+                    value: k,
+                    label: t(`automations.if.${k}.label`),
+                  }))}
                   onChange={(k) => patch({ if: rule().if.map((x, j) => (j === i ? defaultCondition(k) : x)) })}
                 />
               }
             >
-              <ConditionParams t={t} locale={props.locale} c={c()} set={(n) => patch({ if: rule().if.map((x, j) => (j === i ? n : x)) })} />
+              <ConditionParams t={t} fmt={props.fmt} c={c()} set={(n) => patch({ if: rule().if.map((x, j) => (j === i ? n : x)) })} />
             </Step>
           )}
         </Index>
@@ -260,7 +267,7 @@ function Editor(props: {
         </Show>
       </Group>
 
-      <div class="rule-preview">{ruleText(rule(), t, props.locale)}</div>
+      <div class="rule-preview">{ruleText(rule(), t, props.fmt)}</div>
 
       <div class="page-actions">
         <Show when={!props.isNew}>
@@ -303,15 +310,20 @@ function Step(props: { t: Tr; select: JSX.Element; children: JSX.Element; onRemo
   );
 }
 
-function Days(props: { locale: string; days: number[]; set: (d: number[]) => void }): JSX.Element {
-  const names = () => weekdayNames(props.locale, "narrow");
+function Days(props: { fmt: Fmt; days: number[]; set: (d: number[]) => void }): JSX.Element {
+  const names = () => weekdayNames(props.fmt.tag, "narrow");
+  const full = () => weekdayNames(props.fmt.tag, "long");
   const toggle = (d: number) =>
     props.set(props.days.includes(d) ? props.days.filter((x) => x !== d) : [...props.days, d].sort((a, b) => a - b));
   return (
     <div class="days">
       <For each={[1, 2, 3, 4, 5, 6, 7]}>
         {(d) => (
-          <button class="day" data-on={props.days.includes(d) ? "" : undefined} aria-pressed={props.days.includes(d)} onClick={() => toggle(d)}>
+          <button class="day" data-on={props.days.includes(d) ? "" : undefined} aria-pressed={props.days.includes(d)}
+            aria-label={full()[d - 1]}
+            title={full()[d - 1]}
+            onClick={() => toggle(d)}
+          >
             {names()[d - 1]}
           </button>
         )}
@@ -324,7 +336,7 @@ function Time(props: { value: string; label: string; set: (v: string) => void })
   return <input class="field field-time" type="time" aria-label={props.label} value={props.value} onInput={(e) => props.set(e.currentTarget.value)} />;
 }
 
-function TriggerParams(props: { t: Tr; locale: string; when: Trigger; set: (w: Trigger) => void }): JSX.Element {
+function TriggerParams(props: { t: Tr; fmt: Fmt; when: Trigger; set: (w: Trigger) => void }): JSX.Element {
   const t = props.t;
   return (
     <>
@@ -335,7 +347,7 @@ function TriggerParams(props: { t: Tr; locale: string; when: Trigger; set: (w: T
               <Time label={t("automations.timeLabel")} value={w().time} set={(time) => props.set({ ...w(), time })} />
             </Row>
             <Row label={t("automations.daysLabel")} description={t("automations.daysHint")}>
-              <Days locale={props.locale} days={w().days} set={(days) => props.set({ ...w(), days })} />
+              <Days fmt={props.fmt} days={w().days} set={(days) => props.set({ ...w(), days })} />
             </Row>
           </>
         )}
@@ -346,7 +358,7 @@ function TriggerParams(props: { t: Tr; locale: string; when: Trigger; set: (w: T
             <Select
               label={t("automations.percentLabel")}
               value={String(w().percent)}
-              options={["10", "15", "20", "30", "40", "50"].map((v) => ({ value: v, label: `${v} %` }))}
+              options={["10", "15", "20", "30", "40", "50"].map((v) => ({ value: v, label: props.fmt.percent(Number(v)) }))}
               onChange={(v) => props.set({ ...w(), percent: Number(v) })}
             />
           </Row>
@@ -368,7 +380,7 @@ function TriggerParams(props: { t: Tr; locale: string; when: Trigger; set: (w: T
   );
 }
 
-function ConditionParams(props: { t: Tr; locale: string; c: Condition; set: (c: Condition) => void }): JSX.Element {
+function ConditionParams(props: { t: Tr; fmt: Fmt; c: Condition; set: (c: Condition) => void }): JSX.Element {
   const t = props.t;
   const c = () => props.c;
   return (
@@ -376,7 +388,7 @@ function ConditionParams(props: { t: Tr; locale: string; c: Condition; set: (c: 
       when={c().kind === "between" || c().kind === "days"}
       fallback={
         <Select
-          label={conditionText(c(), t, props.locale)}
+          label={conditionText(c(), t, props.fmt)}
           value={"on" in c() && (c() as { on: boolean }).on ? "on" : "off"}
           options={[
             { value: "on", label: t(`automations.if.${c().kind}.on`) },
@@ -390,7 +402,7 @@ function ConditionParams(props: { t: Tr; locale: string; c: Condition; set: (c: 
         when={c().kind === "between" && (c() as Extract<Condition, { kind: "between" }>)}
         fallback={
           <Days
-            locale={props.locale}
+            fmt={props.fmt}
             days={(c() as Extract<Condition, { kind: "days" }>).days ?? []}
             set={(days) => props.set({ kind: "days", days })}
           />

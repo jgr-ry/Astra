@@ -15,6 +15,8 @@ export interface AgentsStore {
   active: Accessor<boolean>;
   setFocus(id: string): void;
   decide(decision: "allow" | "deny"): void;
+  /** Answer it in the terminal instead. */
+  decline(): void;
   /** The permission card is on screen. */
   ack(requestId: string): void;
   openTerminal(sessionId: string): void;
@@ -54,6 +56,12 @@ export function createAgentsStore(): AgentsStore {
       setPayload((p) => ({ ...p, approval: null }));
       void bridge.agentDecide(a.requestId, decision);
     },
+    decline() {
+      const a = payload().approval;
+      if (!a) return;
+      setPayload((p) => ({ ...p, approval: null }));
+      void bridge.agentDecline(a.requestId);
+    },
     ack: (requestId) => void bridge.agentAck(requestId),
     openTerminal: (sessionId) => void bridge.agentFocusTerminal(sessionId),
     editor,
@@ -90,6 +98,7 @@ function demo(set: (p: AgentsPayload) => void): void {
           sessionId: "demo",
           project: "astra",
           tool: "Bash",
+          truncated: false,
           target: "git push --force-with-lease origin main",
           receivedAtMs: now,
         }

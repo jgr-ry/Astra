@@ -38,4 +38,9 @@ describe("view router", () => {
     expect(availableViews({ approval: false, agent: true, media: true, notice: true })[0]).toBe("notice");
     expect(availableViews({ approval: true, agent: false, media: false, notice: true })).toEqual(["approval"]);
   });
+
+  it("features switched off leave the drop; the clock always stays", () => {
+    expect(availableViews({ ...none, system: false, chat: false })).toEqual(["clock"]);
+    expect(availableViews({ ...none, notifications: true })).toEqual(["notifications", "clock", "system", "chat"]);
+  });
 });

@@ -107,3 +107,49 @@
   color: #ff8a93;
   white-space: normal;
 }
+
+/* Refresh: a small round button in the panel's top-right corner, inside the
+   ears; the grid starts below it. */
+.ints {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.int-refresh {
+  position: absolute;
+  top: 2px;
+  right: 22px;
+  width: 22px;
+  height: 22px;
+  z-index: 1;
+  opacity: 0.55;
+}
+
+.int-refresh:hover {
+  opacity: 1;
+}
+
+.int-refresh svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.int-refresh[data-spin] svg {
+  animation: int-spin 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes int-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+:root[data-reduced] .int-refresh[data-spin] svg {
+  animation: none;
+}

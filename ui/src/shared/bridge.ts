@@ -37,15 +37,15 @@ export type DisplayMode = "bubble" | "notch";
 
 export interface BootInfo {
   version: string;
-  language: ResolvedLanguage;
-  theme: ThemePref;
+  /** Reduced motion as it applies now (ASTRA's preset or Windows' switch). */
   reducedMotion: boolean;
-  motionPreset: MotionPreset;
-  showMedia: boolean;
-  displayMode: DisplayMode;
   /** Developer Mode: outline the window and show the body's state. */
   outline: boolean;
   placement: Placement | null;
+  /** The same snapshot Settings receives. */
+  settings: SettingsSnapshot;
+  /** Notes from start-up (a settings file that had to be reset). */
+  notices: { id: string; title: string; text: string }[];
 }
 
 export interface CursorEvent {
@@ -115,6 +115,8 @@ export interface AgentApproval {
   tool: string;
   /** What exactly would be allowed: the command, the file, the URL… */
   target: string;
+  /** Too long to be forwarded in full: answer it in the terminal. */
+  truncated: boolean;
   receivedAtMs: number;
 }
 
@@ -145,10 +147,17 @@ export const bridge = {
   agentsSnapshot: () => call<AgentsPayload>("agents_snapshot"),
   agentAck: (requestId: string) => call<void>("agent_ack", { requestId }),
   agentDecide: (requestId: string, decision: "allow" | "deny") => call<void>("agent_decide", { requestId, decision }),
+  /** Hand the request back to the terminal without answering it. */
+  agentDecline: (requestId: string) => call<void>("agent_decline", { requestId }),
   agentFocusTerminal: (sessionId: string) => call<boolean>("agent_focus_terminal", { sessionId }),
   agentOpenEditor: (sessionId: string) => call<boolean>("agent_open_editor", { sessionId }),
   agentEditorAvailable: () => call<boolean>("agent_editor_available"),
+  /** Why Windows wants quiet now, if it does. */
+  quiet: () => call<"doNotDisturb" | "quietTime" | "presenting" | null>("system_quiet"),
 };
+
+export type BatterySaver = "auto" | "onBattery" | "off";
+export type NotchScreen = "primary" | "cursor";
 
 export interface GeneralConfig {
   language: { mode: "auto" } | { mode: "manual"; tag: string };
@@ -156,9 +165,49 @@ export interface GeneralConfig {
   hideInFullscreen: boolean;
   doNotDisturb: boolean;
   announceAgentFinished: boolean;
-  showMedia: boolean;
-  clipboardHistory: boolean;
   gameMode: boolean;
+  sounds: boolean;
+  /** 0–100. */
+  soundVolume: number;
+  /** An open panel with the pointer away closes after this many seconds. */
+  autoCloseSecs: number;
+  notchScreen: NotchScreen;
+  batterySaver: BatterySaver;
+  /** Windows' Do not disturb / Focus also quiets ASTRA. */
+  followWindowsQuiet: boolean;
+}
+
+/** What ASTRA does at all; off = fully off (crates/astra-core/src/config/domains.rs). */
+export interface FeaturesConfig {
+  media: boolean;
+  agents: boolean;
+  chat: boolean;
+  integrations: boolean;
+  clipboard: boolean;
+  palette: boolean;
+  system: boolean;
+  automations: boolean;
+  notifications: boolean;
+}
+export type FeatureId = keyof FeaturesConfig;
+
+export interface NotificationsConfig {
+  hideWindowsBanners: boolean;
+  muted: string[];
+}
+
+export interface PowerState {
+  battery: number | null;
+  onBattery: boolean;
+  charging: boolean;
+  saver: boolean;
+}
+
+export interface DeviceStatus {
+  kind: "portable" | "desktop";
+  power: PowerState;
+  /** ASTRA is saving battery right now. */
+  saving: boolean;
 }
 
 export interface AiConfig {
@@ -198,17 +247,33 @@ export interface SettingsSnapshot {
   n8nUrlPresent: boolean;
   models: { tag: string; name: string }[];
   general: GeneralConfig;
+  features: FeaturesConfig;
+  notifications: NotificationsConfig;
   appearance: { theme: ThemePref };
   motion: { preset: MotionPreset; followSystem: boolean };
   developer: { outline: boolean; verbose: boolean };
   language: ResolvedLanguage;
   languages: { tag: string; name: string }[];
+  /** Windows' regional format ("es-ES"): the 12/24-hour clock comes from here. */
+  regionLocale: string;
   systemReducedMotion: boolean;
   autostart: boolean;
+  device: DeviceStatus;
+  /** Settings files written by a newer ASTRA (read only). */
+  readOnly: string[];
   paths: { data: string; logs: string };
 }
 
-export type SettingsDomain = "general" | "appearance" | "motion" | "developer" | "ai" | "integrations" | "shortcuts";
+export type SettingsDomain =
+  | "general"
+  | "appearance"
+  | "motion"
+  | "developer"
+  | "ai"
+  | "integrations"
+  | "shortcuts"
+  | "features"
+  | "notifications";
 
 /** Something the user attached to a question. */
 export type ChatContext = { kind: "file"; path: string };
@@ -237,8 +302,11 @@ export interface HookPreview {
   fingerprint: string;
 }
 
+/** The error every `attempt` gives in a plain browser (no Rust behind it). */
+export const NOT_IN_ASTRA = "not in ASTRA";
+
 async function attempt<T>(cmd: string, args?: Record<string, unknown>): Promise<{ ok: true; value: T } | { ok: false; error: string }> {
-  if (!IS_TAURI) return { ok: false, error: "not in ASTRA" };
+  if (!IS_TAURI) return { ok: false, error: NOT_IN_ASTRA };
   try {
     return { ok: true, value: await invoke<T>(cmd, args) };
   } catch (err) {
@@ -353,6 +421,21 @@ export interface SystemSample {
 
 export const systemBridge = {
   sample: () => call<SystemSample>("system_sample"),
+  quit: () => call<void>("app_quit"),
+};
+
+/** A bus event as Developer Mode shows it (crates/astra-core/src/bus.rs). */
+export interface BusEvent {
+  id: number;
+  ts: number;
+  topic: string;
+  source: { kind: string; id?: string };
+  payload: unknown;
+}
+
+export const devBridge = {
+  logs: () => call<string[]>("dev_logs"),
+  events: () => call<BusEvent[]>("dev_events"),
 };
 
 export const clipboardBridge = {
@@ -364,11 +447,47 @@ export const clipboardBridge = {
 export const integrationsBridge = {
   snapshot: () => call<IntegrationsPayload>("integrations_snapshot"),
   openUrl: (url: string) => call<void>("open_url", { url }),
+  /** Ask every switched-on service now. */
+  refresh: () => call<void>("integrations_refresh"),
+  /** The user's own n8n (its address is a stored secret, opened by Rust). */
+  openN8n: () => call<void>("integration_open_n8n"),
+};
+
+// ── Windows notifications (crates/astra-app/src/notifications.rs) ────────────
+
+export type NotificationAccess = "allowed" | "denied" | "unspecified" | "unavailable";
+
+export interface WinNotification {
+  id: number;
+  appId: string;
+  app: string;
+  title: string;
+  body: string;
+  createdAtMs: number;
+}
+
+export interface NotificationsPayload {
+  access: NotificationAccess;
+  items: WinNotification[];
+  /** App id → logo (`data:` URL); only new ones (all in a snapshot). */
+  icons: Record<string, string>;
+  /** Ids that just arrived. */
+  fresh: number[];
+  /** Every app seen this session (id → name), muted ones too. */
+  apps: Record<string, string>;
+}
+
+export const notificationsBridge = {
+  snapshot: () => call<NotificationsPayload>("notifications_snapshot"),
+  requestAccess: () => call<NotificationAccess>("notifications_request_access"),
+  openPrivacy: () => call<void>("notifications_open_privacy"),
+  dismiss: (ids: number[]) => call<void>("notifications_dismiss", { ids }),
 };
 
 export const chatBridge = {
   keyPresent: () => call<boolean>("ai_key_present"),
-  send: (text: string, context: ChatContext | null) => attempt<number>("chat_send", { text, context }),
+  /** `turn` is chosen here, so no reply event can arrive before the UI knows it. */
+  send: (text: string, context: ChatContext | null, turn: number) => attempt<number>("chat_send", { text, context, turn }),
   cancel: () => call<void>("chat_cancel"),
   reset: () => call<void>("chat_reset"),
   /** The drop takes the keyboard (to type) or gives it back. */
@@ -390,7 +509,8 @@ export type EventName =
   | "astra://hotkey"
   | "astra://notice"
   | "astra://show-view"
-  | "astra://automations-ran";
+  | "astra://automations-ran"
+  | "astra://notifications";
 
 export async function on<T>(name: EventName, handler: (payload: T) => void): Promise<() => void> {
   if (!IS_TAURI) return () => {};

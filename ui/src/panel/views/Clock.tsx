@@ -1,21 +1,24 @@
-import { createSignal, onCleanup, type JSX } from "solid-js";
+import { createEffect, createSignal, onCleanup, type Accessor, type JSX } from "solid-js";
 import { settingsBridge } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import type { ViewSpec } from "../Panel";
 import "./clock.css";
 
 /** Nothing else to show: the time, quietly. */
-export function clockView(catalog: Catalog, ask: () => void): ViewSpec {
-  return { id: "clock", size: { width: 360, height: 118 }, render: () => <Clock catalog={catalog} ask={ask} /> };
+export function clockView(catalog: Catalog, open: Accessor<boolean>, ask: () => void): ViewSpec {
+  return { id: "clock", size: { width: 360, height: 118 }, render: () => <Clock catalog={catalog} open={open} ask={ask} /> };
 }
 
-function Clock(props: { catalog: Catalog; ask: () => void }): JSX.Element {
+function Clock(props: { catalog: Catalog; open: Accessor<boolean>; ask: () => void }): JSX.Element {
   const [now, setNow] = createSignal(new Date());
-  const timer = window.setInterval(() => setNow(new Date()), 10_000);
-  onCleanup(() => window.clearInterval(timer));
-  const time = new Intl.DateTimeFormat(props.catalog.tag, { hour: "2-digit", minute: "2-digit" });
-  const day = new Intl.DateTimeFormat(props.catalog.tag, { weekday: "long" });
-  const date = new Intl.DateTimeFormat(props.catalog.tag, { day: "numeric", month: "long" });
+  // Ticks only while the panel is open: a hidden clock costs nothing.
+  createEffect(() => {
+    if (!props.open()) return;
+    setNow(new Date());
+    const timer = window.setInterval(() => setNow(new Date()), 10_000);
+    onCleanup(() => window.clearInterval(timer));
+  });
+  const c = props.catalog;
   return (
     <div class="clock">
       <div class="clock-actions">
@@ -30,10 +33,10 @@ function Clock(props: { catalog: Catalog; ask: () => void }): JSX.Element {
           </svg>
         </button>
       </div>
-      <span class="clock-time">{time.format(now())}</span>
+      <span class="clock-time">{c.time(now())}</span>
       <span class="clock-day">
-        <span class="clock-weekday">{day.format(now())}</span>
-        <span class="clock-date">{date.format(now())}</span>
+        <span class="clock-weekday">{c.date(now(), { weekday: "long" })}</span>
+        <span class="clock-date">{c.date(now(), { day: "numeric", month: "long" })}</span>
       </span>
     </div>
   );

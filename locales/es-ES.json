@@ -5,14 +5,14 @@
   },
   "tray": {
     "tooltip": "ASTRA",
-    "showBubble": "Mostrar Bubble",
+    "showBubble": "Mostrar ASTRA",
     "quit": "Salir de ASTRA",
     "pause": "No molestar",
     "settings": "Ajustes…"
   },
   "bubble": {
     "a11y": {
-      "label": "Bubble de ASTRA",
+      "label": "Gota de ASTRA",
       "expand": "Abrir",
       "collapse": "Cerrar"
     },
@@ -36,6 +36,18 @@
     "notice": {
       "more": "y {count} más",
       "dismiss": "Descartar"
+    },
+    "view": {
+      "approval": "Permiso",
+      "notice": "Aviso",
+      "notifications": "Notificaciones",
+      "agent": "Claude Code",
+      "media": "Música",
+      "integrations": "Integraciones",
+      "clock": "Reloj",
+      "system": "Sistema",
+      "chat": "Chat",
+      "palette": "Comandos"
     }
   },
   "agent": {
@@ -76,7 +88,10 @@
     "approval": {
       "needs": "pide permiso",
       "allow": "Permitir",
-      "deny": "Denegar"
+      "deny": "Denegar",
+      "target": "Lo que pide hacer",
+      "truncated": "Es demasiado largo para verlo entero aquí: respóndelo en la terminal.",
+      "inTerminal": "Responder en la terminal"
     },
     "openEditor": "Abrir el proyecto en VS Code"
   },
@@ -95,7 +110,11 @@
       "dnd": "No molestar",
       "dndHint": "Nada se abre solo y los agentes preguntan en su terminal.",
       "fullscreen": "Ocultar en pantalla completa",
-      "fullscreenHint": "Juegos, vídeos y presentaciones van primero."
+      "fullscreenHint": "Juegos, vídeos y presentaciones van primero.",
+      "quit": "Salir de ASTRA",
+      "quitHint": "Cierra ASTRA hasta que lo vuelvas a abrir o inicies sesión.",
+      "quitButton": "Salir",
+      "keywords": "idioma language inicio windows arranque salir cerrar"
     },
     "appearance": {
       "title": "Apariencia",
@@ -104,7 +123,8 @@
       "system": "Sistema",
       "light": "Claro",
       "dark": "Oscuro",
-      "dropNote": "La gota y su panel son siempre negros, como un notch: se funden con el borde de la pantalla."
+      "dropNote": "La gota y su panel son siempre negros, como un notch: se funden con el borde de la pantalla.",
+      "keywords": "tema oscuro claro theme colores"
     },
     "motion": {
       "title": "Movimiento",
@@ -122,7 +142,8 @@
         "balanced": "Igual de fluido, con menos rebote.",
         "minimal": "Transiciones rápidas y directas, sin rebote.",
         "reduced": "Solo lo imprescindible: cambios suaves sin desplazamientos."
-      }
+      },
+      "keywords": "animaciones movimiento muelles reducir"
     },
     "drop": {
       "title": "Gota",
@@ -135,19 +156,72 @@
       "how2": "Haz clic en ella para abrirla justo ahí. Clic fuera para cerrarla.",
       "how3": "Con varias vistas (música, Claude Code, reloj), usa los puntos o la rueda del ratón para cambiar.",
       "notchHow1": "El notch vive arriba en el centro de tu pantalla principal. Mientras suena música o trabaja Claude Code, se ensancha y lo muestra en pequeño.",
-      "notchHow2": "Pasa el ratón por encima para despertarlo y haz clic para abrirlo. Clic fuera para cerrarlo."
+      "notchHow2": "Pasa el ratón por encima para despertarlo y haz clic para abrirlo. Clic fuera para cerrarlo.",
+      "screen": "Pantalla",
+      "screenHint": "Con varias pantallas, dónde vive el notch.",
+      "screenPrimary": "Principal",
+      "screenCursor": "La del ratón",
+      "autoClose": "Cerrar sola",
+      "autoCloseHint": "Abierta y con el ratón fuera, la gota se cierra tras este tiempo.",
+      "seconds": {
+        "one": "{count} segundo",
+        "other": "{count} segundos"
+      },
+      "notchHow1Cursor": "El notch aparece arriba en el centro de la pantalla donde esté el ratón. Mientras suena música o trabaja un agente, se asoma un poco para decírtelo.",
+      "keywords": "gota notch forma pantalla cerrar sola"
     },
     "notifications": {
       "title": "Avisos",
       "agentFinished": "Abrir cuando un agente termina",
       "agentFinishedHint": "Claude Code terminó o se detuvo con un error.",
-      "approvalNote": "Las peticiones de permiso y las preguntas abren siempre el panel, salvo con No molestar."
+      "approvalNote": "Las peticiones de permiso y las preguntas abren siempre el panel, salvo con No molestar.",
+      "subtitle": "Cuándo te avisa ASTRA y cómo suena.",
+      "soundsTitle": "Sonidos",
+      "sounds": "Sonidos",
+      "soundsHint": "Un tono suave cuando algo te necesita, termina o falla.",
+      "volume": "Volumen",
+      "test": "Probar",
+      "quietTitle": "Silencio",
+      "quietNote": "En silencio, ASTRA guarda lo que llega sin abrirse ni sonar. Las peticiones de permiso esperan en la gota igualmente.",
+      "followWindows": "Respetar el silencio de Windows",
+      "followWindowsHint": "No molestar, las horas de silencio, una presentación o una app a pantalla completa.",
+      "quietNow": {
+        "doNotDisturb": "Ahora mismo Windows está en No molestar.",
+        "quietTime": "Ahora mismo Windows está en horas de silencio.",
+        "presenting": "Ahora mismo estás presentando o con una app a pantalla completa."
+      },
+      "windowsTitle": "Notificaciones de Windows",
+      "windowsNote": "ASTRA las lee en tu PC con tu permiso; no salen de él. Puedes retirar el permiso cuando quieras en Configuración de Windows › Privacidad.",
+      "access": "Permiso de Windows",
+      "accessHint": {
+        "allowed": "ASTRA puede leer tus notificaciones.",
+        "denied": "Retiraste el permiso. Vuelve a darlo en Configuración de Windows.",
+        "unspecified": "Windows te preguntará una vez si ASTRA puede leerlas.",
+        "unavailable": "Esta versión de Windows no deja leer las notificaciones."
+      },
+      "accessState": {
+        "allowed": "Permitido",
+        "denied": "Denegado",
+        "unspecified": "Sin pedir",
+        "unavailable": "No disponible"
+      },
+      "allow": "Permitir…",
+      "openWindows": "Abrir Configuración de Windows",
+      "hideBanners": "Ocultar los banners de Windows",
+      "hideBannersHint": "Las apps que ASTRA te muestra dejan de sacar su banner en la esquina, para no verlas dos veces.",
+      "bannersNote": "Siguen en el centro de notificaciones de Windows. Al apagar esta opción, apagar las notificaciones o salir de ASTRA, cada app vuelve a como la tenías.",
+      "appsTitle": "Apps",
+      "appsNone": "Aparecerán aquí cuando llegue su primera notificación.",
+      "appsNote": "Apaga una app para que no aparezca en ASTRA (sigue avisando en Windows).",
+      "showApp": "Mostrar {app} en ASTRA",
+      "keywords": "avisos notificaciones sonidos volumen silencio no molestar banners windows"
     },
     "media": {
       "title": "Multimedia",
       "show": "Mostrar lo que suena",
       "showHint": "Spotify, navegadores, Reproductor multimedia…",
-      "note": "ASTRA lee la sesión multimedia de Windows; no toca tus cuentas."
+      "note": "ASTRA lee la sesión multimedia de Windows; no toca tus cuentas.",
+      "keywords": "música multimedia spotify reproduciendo canción"
     },
     "claude": {
       "title": "Claude Code",
@@ -177,7 +251,10 @@
       "howTitle": "Qué hace",
       "how1": "Añade un hook por evento en ~/.claude/settings.json que llama al relé de ASTRA. Tus otros hooks y ajustes no se tocan.",
       "how2": "Si ASTRA está cerrado, el relé sale al instante y Claude Code sigue como siempre.",
-      "how3": "Los permisos esperan tu Permitir o Denegar en la gota; si no respondes, Claude Code pregunta en la terminal."
+      "how3": "Los permisos esperan tu Permitir o Denegar en la gota; si no respondes, Claude Code pregunta en la terminal.",
+      "unreadable": "No se puede leer tu configuración de Claude Code. ASTRA no la tocará hasta que se pueda leer.",
+      "writeFailed": "No se pudo escribir la configuración de Claude Code. No se ha cambiado nada.",
+      "keywords": "claude code agentes hooks terminal permisos"
     },
     "ai": {
       "title": "Inteligencia artificial",
@@ -198,7 +275,12 @@
       "model": "Modelo",
       "modelHint": "Opus responde mejor; Haiku, más rápido.",
       "webSearch": "Buscar en la web",
-      "webSearchHint": "Claude puede buscar cuando la pregunta lo necesita (se cobra aparte en tu cuenta de Anthropic)."
+      "webSearchHint": "Claude puede buscar cuando la pregunta lo necesita (se cobra aparte en tu cuenta de Anthropic).",
+      "sentTitle": "Qué se envía",
+      "sent1": "Solo lo que escribes y envías, y el archivo que arrastras a la gota para preguntar por él. Nada se manda solo.",
+      "sent2": "Va directo de tu PC a Anthropic con tu clave. ASTRA no tiene servidores.",
+      "sent3": "La conversación vive en memoria y se borra al cerrarla o salir de ASTRA.",
+      "keywords": "ia claude chat clave api modelo búsqueda web"
     },
     "automations": {
       "title": "Automatizaciones",
@@ -257,7 +339,7 @@
         "fullscreenEntered": "Al entrar en pantalla completa",
         "fullscreenLeft": "Al salir de pantalla completa",
         "batteryBelow": "Cuando la batería baja de…",
-        "batteryText": "Cuando la batería baja del {percent} %",
+        "batteryText": "Cuando la batería baja del {percent}",
         "integration": "Cuando pasa algo en una integración",
         "integrationText": "Cuando pasa algo en {provider}"
       },
@@ -331,11 +413,13 @@
         "game": "Jugar sin música",
         "battery": "Batería baja",
         "batteryText": "Batería al 20 %. Enchufa el portátil."
-      }
+      },
+      "keywords": "automatizaciones reglas cuando si entonces"
     },
     "plugins": {
       "title": "Plugins",
-      "soon": "Extensiones con permisos explícitos, aisladas del núcleo."
+      "soon": "Extensiones con permisos explícitos, aisladas del núcleo.",
+      "keywords": "complementos extensiones sdk"
     },
     "shortcuts": {
       "title": "Atajos de teclado",
@@ -347,7 +431,8 @@
       "mediaHint": "Para lo que esté sonando.",
       "note": "Si otra app ya usa un atajo, Windows no deja registrarlo: elige otro.",
       "taken": "{combo} lo está usando otra app: elige otro.",
-      "fallback": "{combo} lo está usando otra app, así que ASTRA usa {active}."
+      "fallback": "{combo} lo está usando otra app, así que ASTRA usa {active}.",
+      "keywords": "atajos teclado combinación tecla"
     },
     "clipboard": {
       "title": "Portapapeles",
@@ -356,7 +441,8 @@
       "historyHint": "Los últimos 30 textos copiados.",
       "note": "Solo en memoria: no se guarda en disco y se borra al salir de ASTRA. Lo que las apps marcan como privado (gestores de contraseñas) nunca se guarda.",
       "clear": "Borrar historial",
-      "cleared": "Borrado"
+      "cleared": "Borrado",
+      "keywords": "portapapeles copiar pegar historial"
     },
     "system": {
       "title": "Sistema",
@@ -364,14 +450,44 @@
       "gameMode": "Modo juego",
       "gameModeHint": "Con un juego o una app a pantalla completa delante, ASTRA no se asoma: las peticiones de Claude Code vuelven a la terminal y los avisos esperan a que salgas.",
       "view": "Desliza en el panel abierto hasta la vista Sistema para ver procesador, memoria, disco y batería.",
-      "note": "Se lee en tu PC una vez por segundo y solo mientras esa vista está abierta. Nada sale del equipo."
+      "note": "Se lee en tu PC una vez por segundo y solo mientras esa vista está abierta. Nada sale del equipo.",
+      "batteryTitle": "Batería",
+      "batterySaver": "Ahorro de batería",
+      "batterySaverAuto": "Automático",
+      "batterySaverOnBattery": "Con batería",
+      "batterySaverOff": "Nunca",
+      "batterySaverHint": {
+        "auto": "Cuando Windows ahorra energía o la batería baja del 20 %.",
+        "onBattery": "Siempre que el portátil está desenchufado.",
+        "off": "ASTRA no cambia nada con la batería."
+      },
+      "batteryNote": "Ahorrando: animaciones más sencillas y los servicios conectados se consultan con menos frecuencia. Todo sigue funcionando.",
+      "batteryNow": "Ahora",
+      "charging": "cargando",
+      "onBattery": "con batería",
+      "pluggedIn": "enchufado",
+      "windowsSaver": "ahorro de energía de Windows",
+      "saving": "Ahorrando",
+      "notSaving": "Normal",
+      "keywords": "sistema cpu procesador memoria ram disco batería ahorro juego rendimiento portátil"
     },
     "privacy": {
       "title": "Privacidad y seguridad",
       "local": "ASTRA funciona en tu PC. Tus datos se guardan en tu carpeta local y no se envían a ningún sitio.",
       "telemetry": "Sin telemetría ni analíticas.",
       "agents": "El canal con Claude Code solo lo puede abrir tu usuario de Windows.",
-      "openData": "Abrir carpeta de datos"
+      "openData": "Abrir carpeta de datos",
+      "subtitle": "Qué se queda en tu PC y qué sale de él, sin letra pequeña.",
+      "staysTitle": "Se queda en tu PC",
+      "secrets": "Tus claves y tokens se guardan en el Administrador de credenciales de Windows, cifrados con tu cuenta. Nunca en archivos de texto ni en las copias de seguridad.",
+      "notifications": "Las notificaciones de Windows (si las enciendes) se leen en tu PC y no se guardan en disco.",
+      "clipboard": "El historial del portapapeles vive en memoria y se borra al salir. Lo que las apps marcan como privado (contraseñas) no entra.",
+      "leavesTitle": "Sale de tu PC",
+      "leavesNote": "Cada cosa solo si la enciendes, y directamente al servicio, sin pasar por nadie más.",
+      "chat": "Chat: lo que preguntas (y el archivo que adjuntas) va a Anthropic con tu clave.",
+      "integrations": "Integraciones: ASTRA consulta cada servicio que conectas con tu token, como lo harías tú en su web.",
+      "logs": "Los registros se quedan en tu PC y ocultan claves y tokens.",
+      "keywords": "privacidad seguridad datos telemetría claves"
     },
     "backups": {
       "title": "Copias de seguridad",
@@ -401,15 +517,40 @@
       "holds": "Contiene:",
       "empty": "nada",
       "cancel": "Cancelar",
-      "restoreNow": "Restaurar y reiniciar"
+      "restoreNow": "Restaurar y reiniciar",
+      "autoLabel": "Copia automática antes de restaurar",
+      "dialogSave": "Guardar copia de seguridad de ASTRA",
+      "dialogOpen": "Restaurar copia de seguridad de ASTRA",
+      "dialogFilter": "Copia de seguridad de ASTRA",
+      "error": {
+        "generic": "algo salió mal",
+        "invalid": "el nombre no es válido",
+        "disk": "no se pudo leer o escribir en el disco",
+        "tooLarge": "es demasiado grande para ser una copia de ASTRA",
+        "notABackup": "no es una copia de seguridad de ASTRA",
+        "fromFuture": "es de una versión más nueva de ASTRA",
+        "badFile": "está dañada",
+        "nothing": "no hay ninguna copia elegida"
+      },
+      "keywords": "copias seguridad restaurar exportar importar"
     },
     "developer": {
       "title": "Desarrollador",
       "outline": "Contorno de la ventana",
       "outlineHint": "Dibuja los límites de la ventana de la gota y su estado.",
       "verbose": "Registro detallado",
-      "verboseHint": "Más detalle en los registros. Se aplica al reiniciar ASTRA.",
-      "openLogs": "Abrir registros"
+      "verboseHint": "Más detalle en los registros, al momento.",
+      "openLogs": "Abrir registros",
+      "subtitle": "Para ver qué hace ASTRA por dentro.",
+      "logsTitle": "Registro",
+      "logsNote": "Las últimas líneas, en vivo mientras esta página está abierta. Las claves y tokens aparecen ocultos.",
+      "eventsTitle": "Eventos",
+      "eventsNote": "Lo último que ha pasado por el bus interno de ASTRA.",
+      "empty": "Nada todavía.",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "copy": "Copiar",
+      "keywords": "desarrollador registros logs eventos depurar"
     },
     "about": {
       "title": "Acerca de",
@@ -443,7 +584,53 @@
         "n8n": "Clave de API de n8n",
         "resend": "Clave de API de Resend (re_…)",
         "notion": "Token de integración de Notion"
-      }
+      },
+      "keywords": "integraciones stripe github vercel n8n resend notion cal.com tokens"
+    },
+    "close": "Cerrar",
+    "readOnly": "Algunos ajustes ({list}) los guardó una versión más nueva de ASTRA. Se usan, pero no se pueden cambiar aquí hasta que actualices ASTRA.",
+    "keys": {
+      "ctrl": "Ctrl",
+      "alt": "Alt",
+      "shift": "Mayús",
+      "space": "Espacio",
+      "win": "Win"
+    },
+    "errors": {
+      "generic": "No se pudo guardar el cambio. Inténtalo de nuevo.",
+      "invalid": "Ese valor no es válido. No se ha cambiado nada.",
+      "invalidShortcut": "Ese atajo no se puede usar.",
+      "unknownModel": "Ese modelo ya no está disponible. Elige otro.",
+      "readOnly": "Este ajuste lo guardó una versión más nueva de ASTRA y no se puede cambiar desde aquí.",
+      "disk": "No se pudo escribir en la carpeta de ASTRA. Comprueba que hay espacio en el disco.",
+      "autostart": "Windows no dejó cambiar el inicio automático.",
+      "keyStore": "El Administrador de credenciales de Windows no respondió. La clave no se ha guardado."
+    },
+    "features": {
+      "title": "Funciones",
+      "subtitle": "Enciende solo lo que usas. Lo que apagas se apaga del todo.",
+      "note": "Una función apagada no lee nada, no se conecta a internet y no trabaja en segundo plano. Sus ajustes se conservan para cuando la vuelvas a encender.",
+      "offBanner": "{name} está apagado.",
+      "turnOn": "Encender",
+      "media": "Música",
+      "mediaHint": "Lo que suena en Spotify, el navegador o el Reproductor multimedia, con sus controles.",
+      "agents": "Claude Code",
+      "agentsHint": "Tus sesiones de Claude Code y sus permisos, en la gota.",
+      "chat": "Chat con Claude",
+      "chatHint": "Preguntas a Claude desde la gota, también sobre un archivo que arrastres.",
+      "integrations": "Integraciones",
+      "integrationsHint": "Stripe, GitHub, Vercel y el resto de servicios que conectes.",
+      "notifications": "Notificaciones de Windows",
+      "notificationsHint": "Las notificaciones de tus apps, también en la gota.",
+      "clipboard": "Historial del portapapeles",
+      "clipboardHint": "Lo último que copiaste, a mano en la paleta. Solo en memoria.",
+      "palette": "Paleta de comandos",
+      "paletteHint": "Acciones rápidas con un atajo de teclado.",
+      "system": "Sistema",
+      "systemHint": "Procesador, memoria, disco y batería en la gota, y el modo juego.",
+      "automations": "Automatizaciones",
+      "automationsHint": "Tus reglas «cuando… entonces…».",
+      "keywords": "funciones activar desactivar apagar módulos encender"
     }
   },
   "chat": {
@@ -463,9 +650,16 @@
       "refusal": "Claude no puede ayudar con esto.",
       "tooLarge": "El archivo es demasiado grande.",
       "unsupported": "Ese tipo de archivo no se puede leer.",
+      "unreadable": "No se pudo leer el archivo.",
       "network": "Sin conexión con Anthropic.",
       "badKey": "La clave de API no es válida.",
-      "notDropped": "Ese archivo solo se puede adjuntar soltándolo sobre la gota."
+      "notDropped": "Ese archivo solo se puede adjuntar soltándolo sobre la gota.",
+      "rateLimited": "Demasiadas peticiones seguidas. Prueba de nuevo en un momento.",
+      "overloaded": "Claude está saturado ahora mismo. Prueba de nuevo en un momento.",
+      "billing": "Tu cuenta de Anthropic no tiene saldo.",
+      "tooLong": "La conversación es demasiado larga: empieza una nueva.",
+      "empty": "Claude no devolvió ninguna respuesta.",
+      "disabled": "El chat está apagado en Ajustes › Funciones."
     },
     "dropHere": "Suelta el archivo para preguntarle a Claude"
   },
@@ -476,11 +670,14 @@
     "deployed": "Desplegado",
     "deployFailed": "Falló",
     "deployCanceled": "Cancelado",
-    "repos": "{n} repositorios",
+    "repos": {
+      "one": "{count} repositorio",
+      "other": "{count} repositorios"
+    },
     "noBookings": "Sin reuniones próximas",
     "meeting": "Reunión",
     "noRuns": "Sin ejecuciones",
-    "runOk": "Completado",
+    "runOk": "Completada",
     "runFailed": "Falló",
     "noEmails": "Sin correos",
     "email": "Correo",
@@ -496,7 +693,26 @@
       "bad-response": "Respuesta inesperada",
       "no-url": "Falta la URL de n8n",
       "bad-url": "URL de n8n no válida",
-      "error": "Error"
+      "error": "Error",
+      "no-key": "Falta la clave · toca para añadirla"
+    },
+    "stars": {
+      "one": "{count} estrella",
+      "other": "{count} estrellas"
+    },
+    "refresh": "Actualizar",
+    "emailEvent": {
+      "sent": "enviado",
+      "delivered": "entregado",
+      "delivery_delayed": "con retraso",
+      "complained": "marcado como spam",
+      "bounced": "rebotado",
+      "opened": "abierto",
+      "clicked": "con clic",
+      "scheduled": "programado",
+      "queued": "en cola",
+      "failed": "fallido",
+      "canceled": "cancelado"
     }
   },
   "palette": {
@@ -516,7 +732,19 @@
       "settings": "Abrir Ajustes",
       "integrations": "Ajustes de integraciones",
       "clipClear": "Borrar el historial del portapapeles",
-      "editor": "Abrir el proyecto en VS Code"
+      "editor": "Abrir el proyecto en VS Code",
+      "quit": "Salir de ASTRA"
+    },
+    "keywords": {
+      "media": "música canción reproducir pausa siguiente anterior spotify",
+      "terminal": "claude code terminal consola",
+      "editor": "vs code visual studio code editor proyecto",
+      "dnd": "no molestar silencio concentración foco",
+      "chat": "claude chat conversación preguntar ia",
+      "settings": "ajustes preferencias configuración opciones",
+      "integrations": "integraciones stripe github vercel n8n resend notion cal.com",
+      "clipboard": "portapapeles copiar borrar historial",
+      "quit": "salir cerrar apagar"
     }
   },
   "system": {
@@ -524,8 +752,18 @@
     "memory": "Memoria",
     "disk": "Disco del sistema",
     "battery": "Batería",
-    "charging": "cargando",
-    "of": "{a} de {b} GB",
-    "free": "{a} GB libres"
+    "of": "{a} de {b}",
+    "free": "{a} libres",
+    "batteryCharging": "{level}, cargando"
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "count": {
+      "one": "{count} notificación",
+      "other": "{count} notificaciones"
+    },
+    "clearAll": "Borrar todo",
+    "dismiss": "Descartar",
+    "unknownApp": "Aplicación"
   }
 }

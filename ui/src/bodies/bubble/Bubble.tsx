@@ -1,4 +1,4 @@
-import { createEffect, onCleanup, onMount, type JSX } from "solid-js";
+import { createEffect, createSignal, onCleanup, onMount, type JSX } from "solid-js";
 import { bridge, IS_TAURI, on, type AtX, type CursorEvent, type DisplayMode, type MotionPreset, type Placement } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import { Panel, type Pager, type ViewSpec } from "../../panel/Panel";
@@ -16,6 +16,8 @@ interface Props {
   mode?: DisplayMode;
   /** Notch mode: what is going on, shown small in the closed notch. */
   activity?: Activity | null;
+  /** An open panel with the pointer away closes after this many seconds. */
+  autoCloseSecs?: number;
   outline: boolean;
   /** What the open panel shows. */
   view: ViewSpec;
@@ -35,12 +37,16 @@ export function Bubble(props: Props): JSX.Element {
   let compact!: HTMLDivElement;
   let debug: HTMLDivElement | undefined;
   let ctl!: BubbleController;
+  const [expanded, setExpanded] = createSignal(false);
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
   const onMedia = () => ctl?.setReducedMotion(props.reducedMotion || media.matches);
 
   onMount(() => {
     ctl = new BubbleController({ stage, drop, content, compact, debug: debug ?? null }, props.placement, props.reducedMotion);
-    ctl.onPresence = (p) => props.onPresence?.(p);
+    ctl.onPresence = (p) => {
+      setExpanded(p === "expanded" || p === "interactive");
+      props.onPresence?.(p);
+    };
     props.bindClose?.(() => ctl.close());
     props.bindReveal?.((x) => ctl.reveal(x ?? ctl.cursorX()));
 
@@ -102,6 +108,10 @@ export function Bubble(props: Props): JSX.Element {
     const on = !!props.activity;
     if (ctl) ctl.setActivity(on);
   });
+  createEffect(() => {
+    const secs = props.autoCloseSecs ?? 5;
+    if (ctl) ctl.setAutoClose(secs);
+  });
 
   // The panel takes the size of whatever view is on show.
   createEffect(() => {
@@ -121,6 +131,7 @@ export function Bubble(props: Props): JSX.Element {
           class="drop"
           role="button"
           aria-label={props.catalog.t("bubble.a11y.label")}
+          aria-expanded={expanded()}
           shape-rendering="geometricPrecision"
         />
       </svg>

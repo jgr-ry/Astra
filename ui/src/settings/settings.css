@@ -795,3 +795,146 @@ select {
 .backup-summary strong {
   font-weight: 600;
 }
+
+/* ── Slider ───────────────────────────────────────────────────────────── */
+
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.slider input {
+  appearance: none;
+  width: 160px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--fill), var(--track) var(--fill));
+  outline: none;
+}
+
+.slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--thumb);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+  transition: transform 160ms var(--spring);
+}
+
+.slider input:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.slider[data-disabled] {
+  opacity: 0.45;
+}
+
+.slider-value {
+  min-width: 42px;
+  text-align: right;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Banners with an action, details ──────────────────────────────────── */
+
+.banner[data-kind="info"] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.banner-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.banner-close {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  font-size: 15px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 5px;
+}
+
+.banner-close:hover {
+  opacity: 1;
+  background: var(--hover);
+}
+
+.row-detail {
+  display: block;
+  margin-top: 4px;
+  font: 11.5px/1.4 var(--mono);
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+
+/* ── Developer ────────────────────────────────────────────────────────── */
+
+.dev-log {
+  max-height: 280px;
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 11px;
+}
+
+.dev-events {
+  max-height: 240px;
+  overflow: auto;
+  padding: 6px 0;
+}
+
+.dev-event {
+  display: grid;
+  grid-template-columns: 76px 1fr auto;
+  gap: 10px;
+  padding: 3px 14px;
+  font: 11.5px/1.5 var(--mono);
+}
+
+.dev-time,
+.dev-source {
+  color: var(--text-3);
+}
+
+/* ── Keyboard focus and high contrast ─────────────────────────────────── */
+
+:is(.cat, .button, .toggle, .segmented button, .day, .rule-open, .banner-close, .slider input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .toggle,
+  .segmented,
+  .button,
+  .group,
+  .banner,
+  .field,
+  .select select {
+    border: 1px solid CanvasText;
+  }
+  .toggle[data-on] {
+    background: Highlight;
+  }
+  .toggle-thumb {
+    background: CanvasText;
+  }
+  .segmented button[data-on] {
+    background: Highlight;
+    color: HighlightText;
+  }
+  .cat[data-on] {
+    outline: 1px solid Highlight;
+  }
+  .cat-icon {
+    forced-color-adjust: none;
+  }
+}

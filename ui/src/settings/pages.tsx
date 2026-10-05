@@ -1,25 +1,91 @@
 // The pages of ASTRA Settings. Each one reads the snapshot and writes through
 // the store; nothing here talks to Windows directly.
 
-import { createResource, createSignal, For, onMount, Show, type JSX } from "solid-js";
+import { createResource, createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
 import {
   backupBridge,
+  bridge,
   clipboardBridge,
+  devBridge,
   IS_TAURI,
+  NOT_IN_ASTRA,
+  notificationsBridge,
   settingsBridge,
+  systemBridge,
   type BackupFile,
   type BackupSummary,
+  type BatterySaver,
+  type BusEvent,
+  type FeatureId,
+  type FeaturesConfig,
   type HookPreview,
   type MotionPreset,
+  type NotchScreen,
+  type NotificationAccess,
+  type NotificationsPayload,
   type ProviderId,
   type ThemePref,
 } from "../shared/bridge";
+import type { Args } from "../shared/i18n";
+import { Sounds } from "../shared/sound";
+import { FEATURES } from "./meta";
 import type { SettingsStore } from "./store";
-import { Button, ComingSoon, Group, Page, Row, Segmented, Select, Toggle } from "./controls";
+import { Button, ComingSoon, Group, Page, Row, Segmented, Select, Slider, Toggle } from "./controls";
 
 type P = { store: SettingsStore };
 
-const tr = (p: P) => (k: string, a?: Record<string, string>) => p.store.catalog().t(`settings.${k}`, a);
+const tr = (p: P) => (k: string, a?: Args) => p.store.catalog().t(`settings.${k}`, a);
+
+/** "Ctrl+Alt+Space" in the user's words ("Ctrl+Alt+Espacio"). */
+export function keyLabel(combo: string, t: (k: string) => string): string {
+  return combo
+    .split("+")
+    .map((part) => {
+      const key = `keys.${part.toLowerCase()}`;
+      const name = t(key);
+      return name === `settings.${key}` ? part : name;
+    })
+    .join("+");
+}
+
+/** A feature that is off says so at the top of its page, with a way back on. */
+export function FeatureOff(props: P & { feature: FeatureId }): JSX.Element {
+  const t = tr(props);
+  return (
+    <Show when={!props.store.snap()!.features[props.feature]}>
+      <div class="banner banner-action" data-kind="info" role="status">
+        <span>{t("features.offBanner", { name: t(`features.${props.feature}`) })}</span>
+        <Button kind="primary" onClick={() => void props.store.update("features", { [props.feature]: true } as Partial<FeaturesConfig>)}>
+          {t("features.turnOn")}
+        </Button>
+      </div>
+    </Show>
+  );
+}
+
+
+export function FeaturesPage(props: P): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  const set = (id: FeatureId, on: boolean) => {
+    void props.store.update("features", { [id]: on } as Partial<FeaturesConfig>);
+    // Windows asks the user once before ASTRA may read notifications.
+    if (id === "notifications" && on) void notificationsBridge.requestAccess();
+  };
+  return (
+    <Page title={t("features.title")} subtitle={t("features.subtitle")}>
+      <Group note={t("features.note")}>
+        <For each={FEATURES}>
+          {(id) => (
+            <Row label={t(`features.${id}`)} description={t(`features.${id}Hint`)}>
+              <Toggle label={t(`features.${id}`)} checked={s().features[id]} onChange={(v) => set(id, v)} />
+            </Row>
+          )}
+        </For>
+      </Group>
+    </Page>
+  );
+}
 
 export function GeneralPage(props: P): JSX.Element {
   const t = tr(props);
@@ -57,6 +123,13 @@ export function GeneralPage(props: P): JSX.Element {
             checked={s().general.hideInFullscreen}
             onChange={(v) => void props.store.update("general", { hideInFullscreen: v })}
           />
+        </Row>
+      </Group>
+      <Group>
+        <Row label={t("general.quit")} description={t("general.quitHint")}>
+          <Button kind="danger" onClick={() => void systemBridge.quit()}>
+            {t("general.quitButton")}
+          </Button>
         </Row>
       </Group>
     </Page>
@@ -119,6 +192,8 @@ export function MotionPage(props: P): JSX.Element {
   );
 }
 
+const AUTO_CLOSE = [3, 5, 8, 10, 15, 30, 60];
+
 export function DropPage(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
@@ -136,6 +211,29 @@ export function DropPage(props: P): JSX.Element {
             onChange={(v) => void props.store.update("general", { displayMode: v })}
           />
         </Row>
+        <Show when={s().general.displayMode === "notch"}>
+          <Row label={t("drop.screen")} description={t("drop.screenHint")}>
+            <Segmented<NotchScreen>
+              label={t("drop.screen")}
+              value={s().general.notchScreen}
+              options={[
+                { value: "primary", label: t("drop.screenPrimary") },
+                { value: "cursor", label: t("drop.screenCursor") },
+              ]}
+              onChange={(v) => void props.store.update("general", { notchScreen: v })}
+            />
+          </Row>
+        </Show>
+        <Row label={t("drop.autoClose")} description={t("drop.autoCloseHint")}>
+          <Select
+            label={t("drop.autoClose")}
+            value={String(s().general.autoCloseSecs)}
+            options={[...new Set([...AUTO_CLOSE, s().general.autoCloseSecs])]
+              .sort((a, b) => a - b)
+              .map((n) => ({ value: String(n), label: t("drop.seconds", { count: n }) }))}
+            onChange={(v) => void props.store.update("general", { autoCloseSecs: Number(v) })}
+          />
+        </Row>
       </Group>
       <Group title={t("drop.howTitle")}>
         <Show
@@ -149,7 +247,7 @@ export function DropPage(props: P): JSX.Element {
           }
         >
           <div class="howto">
-            <p>{t("drop.notchHow1")}</p>
+            <p>{s().general.notchScreen === "cursor" ? t("drop.notchHow1Cursor") : t("drop.notchHow1")}</p>
             <p>{t("drop.notchHow2")}</p>
             <p>{t("drop.how3")}</p>
           </div>
@@ -159,11 +257,54 @@ export function DropPage(props: P): JSX.Element {
   );
 }
 
+const EMPTY_NOTIFICATIONS: NotificationsPayload = { access: "unspecified", items: [], icons: {}, fresh: [], apps: {} };
+
 export function NotificationsPage(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
+  const sounds = new Sounds();
+  const [win, setWin] = createSignal<NotificationsPayload>(EMPTY_NOTIFICATIONS);
+  const [quiet, setQuiet] = createSignal<string | null>(null);
+  const load = async () => {
+    const [n, q] = await Promise.all([notificationsBridge.snapshot(), bridge.quiet()]);
+    if (n) setWin(n);
+    setQuiet(q ?? null);
+  };
+  onMount(() => void load());
+  // Access is granted in Windows' own window: look again while this page is open.
+  const timer = setInterval(() => void load(), 4000);
+  onCleanup(() => clearInterval(timer));
+
+  const on = () => s().features.notifications;
+  const setFeature = (v: boolean) => {
+    void props.store.update("features", { notifications: v });
+    if (v) void ask();
+  };
+  const ask = async () => {
+    const a = await notificationsBridge.requestAccess();
+    if (a) setWin((w) => ({ ...w, access: a }));
+    void load();
+  };
+  const test = () => {
+    sounds.enabled = true;
+    sounds.volume = s().general.soundVolume;
+    sounds.play("notification");
+  };
+  // Apps seen this session plus any muted earlier (named by id if not seen).
+  const apps = () => {
+    const known = win().apps;
+    const ids = [...new Set([...Object.keys(known), ...s().notifications.muted])];
+    return ids.map((id) => ({ id, name: known[id] ?? id })).sort((a, b) => a.name.localeCompare(b.name, props.store.catalog().tag));
+  };
+  const muted = (id: string) => s().notifications.muted.includes(id);
+  const setShown = (id: string, shown: boolean) => {
+    const rest = s().notifications.muted.filter((m) => m !== id);
+    void props.store.update("notifications", { muted: shown ? rest : [...rest, id] });
+  };
+  const access = (): NotificationAccess => win().access;
+
   return (
-    <Page title={t("notifications.title")}>
+    <Page title={t("notifications.title")} subtitle={t("notifications.subtitle")}>
       <Group note={t("notifications.approvalNote")}>
         <Row label={t("notifications.agentFinished")} description={t("notifications.agentFinishedHint")}>
           <Toggle
@@ -173,6 +314,85 @@ export function NotificationsPage(props: P): JSX.Element {
           />
         </Row>
       </Group>
+
+      <Group title={t("notifications.soundsTitle")}>
+        <Row label={t("notifications.sounds")} description={t("notifications.soundsHint")}>
+          <Toggle label={t("notifications.sounds")} checked={s().general.sounds} onChange={(v) => void props.store.update("general", { sounds: v })} />
+        </Row>
+        <Row label={t("notifications.volume")} disabled={!s().general.sounds}>
+          <Slider
+            label={t("notifications.volume")}
+            value={s().general.soundVolume}
+            min={0}
+            max={100}
+            step={5}
+            disabled={!s().general.sounds}
+            format={(v) => props.store.catalog().percent(v)}
+            onCommit={(v) => void props.store.update("general", { soundVolume: v })}
+          />
+          <span class="row-gap" />
+          <Button disabled={!s().general.sounds || s().general.soundVolume === 0} onClick={test}>
+            {t("notifications.test")}
+          </Button>
+        </Row>
+      </Group>
+
+      <Group title={t("notifications.quietTitle")} note={t("notifications.quietNote")}>
+        <Row
+          label={t("notifications.followWindows")}
+          description={quiet() ? t(`notifications.quietNow.${quiet()}`) : t("notifications.followWindowsHint")}
+        >
+          <Toggle
+            label={t("notifications.followWindows")}
+            checked={s().general.followWindowsQuiet}
+            onChange={(v) => void props.store.update("general", { followWindowsQuiet: v })}
+          />
+        </Row>
+      </Group>
+
+      <Group title={t("notifications.windowsTitle")} note={t("notifications.windowsNote")}>
+        <Row label={t("features.notifications")} description={t("features.notificationsHint")}>
+          <Toggle label={t("features.notifications")} checked={on()} onChange={setFeature} />
+        </Row>
+        <Show when={on()}>
+          <Row label={t("notifications.access")} description={t(`notifications.accessHint.${access()}`)}>
+            <span class="status" data-state={access() === "allowed" ? "on" : access() === "denied" ? "problem" : "off"}>
+              {t(`notifications.accessState.${access()}`)}
+            </span>
+          </Row>
+          <Show when={access() !== "allowed" && access() !== "unavailable"}>
+            <div class="row row-actions">
+              <Show when={access() === "unspecified"}>
+                <Button kind="primary" onClick={() => void ask()}>
+                  {t("notifications.allow")}
+                </Button>
+              </Show>
+              <Button onClick={() => void notificationsBridge.openPrivacy()}>{t("notifications.openWindows")}</Button>
+            </div>
+          </Show>
+        </Show>
+      </Group>
+
+      <Show when={on() && access() === "allowed"}>
+        <Group note={t("notifications.bannersNote")}>
+          <Row label={t("notifications.hideBanners")} description={t("notifications.hideBannersHint")}>
+            <Toggle
+              label={t("notifications.hideBanners")}
+              checked={s().notifications.hideWindowsBanners}
+              onChange={(v) => void props.store.update("notifications", { hideWindowsBanners: v })}
+            />
+          </Row>
+        </Group>
+        <Group title={t("notifications.appsTitle")} note={apps().length === 0 ? t("notifications.appsNone") : t("notifications.appsNote")}>
+          <For each={apps()}>
+            {(a) => (
+              <Row label={a.name}>
+                <Toggle label={t("notifications.showApp", { app: a.name })} checked={!muted(a.id)} onChange={(v) => setShown(a.id, v)} />
+              </Row>
+            )}
+          </For>
+        </Group>
+      </Show>
     </Page>
   );
 }
@@ -184,7 +404,7 @@ export function MediaPage(props: P): JSX.Element {
     <Page title={t("media.title")}>
       <Group note={t("media.note")}>
         <Row label={t("media.show")} description={t("media.showHint")}>
-          <Toggle label={t("media.show")} checked={s().general.showMedia} onChange={(v) => void props.store.update("general", { showMedia: v })} />
+          <Toggle label={t("media.show")} checked={s().features.media} onChange={(v) => void props.store.update("features", { media: v })} />
         </Row>
       </Group>
     </Page>
@@ -206,7 +426,7 @@ export function ClaudeCodePage(props: P): JSX.Element {
     setMessage(null);
     const r = await settingsBridge.hooksPreview(install);
     if (r.ok) setPreview(r.value);
-    else setMessage({ kind: "error", text: r.error });
+    else if (r.error !== NOT_IN_ASTRA) setMessage({ kind: "error", text: t("claude.unreadable") });
   };
 
   const apply = async () => {
@@ -217,7 +437,7 @@ export function ClaudeCodePage(props: P): JSX.Element {
     setBusy(false);
     setPreview(null);
     if (r.ok) setMessage({ kind: "ok", text: r.value ? t("claude.doneBackup", { path: r.value }) : t("claude.done") });
-    else setMessage({ kind: "error", text: r.error === "changed" ? t("claude.changed") : r.error });
+    else setMessage({ kind: "error", text: r.error === "changed" ? t("claude.changed") : t("claude.writeFailed") });
     void refetch();
   };
 
@@ -231,6 +451,7 @@ export function ClaudeCodePage(props: P): JSX.Element {
 
   return (
     <Page title={t("claude.title")} subtitle={t("claude.subtitle")}>
+      <FeatureOff store={props.store} feature="agents" />
       <Group>
         <Row label={t("claude.connection")} description={status()?.settingsPath}>
           <span class="status" data-state={state()}>
@@ -244,7 +465,8 @@ export function ClaudeCodePage(props: P): JSX.Element {
         </Row>
         <Show when={status()?.problem}>
           <div class="row-message" data-kind="error">
-            {status()!.problem}
+            {t("claude.unreadable")}
+            <code class="row-detail">{status()!.problem}</code>
           </div>
         </Show>
         <div class="row row-actions">
@@ -310,12 +532,13 @@ export function AiPage(props: P): JSX.Element {
     const r = await settingsBridge.aiKeySet(value);
     setKey("");
     if (r.ok) setMessage({ kind: "ok", text: r.value ? t("ai.saved") : t("ai.removed") });
-    else setMessage({ kind: "error", text: r.error === "invalid" ? t("ai.invalid") : r.error });
+    else if (r.error !== NOT_IN_ASTRA) setMessage({ kind: "error", text: r.error === "invalid" ? t("ai.invalid") : props.store.describe(r.error) });
     await props.store.refresh();
   };
 
   return (
     <Page title={t("ai.title")} subtitle={t("ai.subtitle")}>
+      <FeatureOff store={props.store} feature="chat" />
       <Group title={t("ai.anthropic")} note={t("ai.keyNote")}>
         <Row label={t("ai.key")} description={s().aiKeyPresent ? t("ai.keyStored") : t("ai.keyMissing")}>
           <span class="status" data-state={s().aiKeyPresent ? "on" : "off"}>
@@ -362,6 +585,13 @@ export function AiPage(props: P): JSX.Element {
         <Row label={t("ai.webSearch")} description={t("ai.webSearchHint")}>
           <Toggle label={t("ai.webSearch")} checked={s().ai.webSearch} onChange={(v) => void props.store.update("ai", { webSearch: v })} />
         </Row>
+      </Group>
+      <Group title={t("ai.sentTitle")}>
+        <div class="howto">
+          <p>{t("ai.sent1")}</p>
+          <p>{t("ai.sent2")}</p>
+          <p>{t("ai.sent3")}</p>
+        </div>
       </Group>
     </Page>
   );
@@ -418,11 +648,12 @@ export function IntegrationsPage(props: P): JSX.Element {
   };
   const saveKey = async (id: ProviderId | "n8n-url", v: string) => {
     const r = await settingsBridge.integrationKeySet(id, v);
-    setError(r.ok ? null : r.error === "bad-url" ? t("integrations.badUrl") : r.error);
+    setError(r.ok || r.error === NOT_IN_ASTRA ? null : r.error === "bad-url" ? t("integrations.badUrl") : props.store.describe(r.error));
     await props.store.refresh();
   };
   return (
     <Page title={t("integrations.title")} subtitle={t("integrations.subtitle")}>
+      <FeatureOff store={props.store} feature="integrations" />
       <Group note={t("integrations.keysNote")}>
         <Row label={t("integrations.announce")} description={t("integrations.announceHint")}>
           <Toggle
@@ -472,13 +703,14 @@ const MEDIA_KEYS = ["Ctrl+Alt+P", "Ctrl+Alt+M", "Ctrl+Shift+F9"];
 export function ShortcutsPage(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
-  const options = (keys: string[]) => [{ value: "off", label: t("shortcuts.off") }, ...keys.map((k) => ({ value: k, label: k }))];
+  const key = (combo: string) => keyLabel(combo, t);
+  const options = (keys: string[]) => [{ value: "off", label: t("shortcuts.off") }, ...keys.map((k) => ({ value: k, label: key(k) }))];
   // Another app may have the shortcut: say so, and which one ASTRA uses instead.
   const hotkeyNote = (which: "palette" | "media") => {
     const st = s().shortcutStatus?.[which];
     if (!st?.requested) return null;
-    if (!st.active) return t("shortcuts.taken", { combo: st.requested });
-    if (st.active !== st.requested) return t("shortcuts.fallback", { combo: st.requested, active: st.active });
+    if (!st.active) return t("shortcuts.taken", { combo: key(st.requested) });
+    if (st.active !== st.requested) return t("shortcuts.fallback", { combo: key(st.requested), active: key(st.active) });
     return null;
   };
   return (
@@ -513,11 +745,7 @@ export function ClipboardPage(props: P): JSX.Element {
     <Page title={t("clipboard.title")} subtitle={t("clipboard.subtitle")}>
       <Group note={t("clipboard.note")}>
         <Row label={t("clipboard.history")} description={t("clipboard.historyHint")}>
-          <Toggle
-            label={t("clipboard.history")}
-            checked={s().general.clipboardHistory}
-            onChange={(v) => void props.store.update("general", { clipboardHistory: v })}
-          />
+          <Toggle label={t("clipboard.history")} checked={s().features.clipboard} onChange={(v) => void props.store.update("features", { clipboard: v })} />
         </Row>
         <div class="row row-actions">
           <Button
@@ -537,13 +765,46 @@ export function ClipboardPage(props: P): JSX.Element {
 export function SystemPage(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
+  const power = () => s().device.power;
+  // Only a laptop (or tablet) gets battery saving; a desktop never sees it.
+  const portable = () => s().device.kind === "portable";
+  const now = () => {
+    const parts: string[] = [];
+    const p = power();
+    if (p.battery !== null) parts.push(props.store.catalog().percent(p.battery));
+    parts.push(t(p.charging ? "system.charging" : p.onBattery ? "system.onBattery" : "system.pluggedIn"));
+    if (p.saver) parts.push(t("system.windowsSaver"));
+    return parts.join(" · ");
+  };
   return (
     <Page title={t("system.title")} subtitle={t("system.subtitle")}>
+      <FeatureOff store={props.store} feature="system" />
       <Group>
         <Row label={t("system.gameMode")} description={t("system.gameModeHint")}>
           <Toggle label={t("system.gameMode")} checked={s().general.gameMode} onChange={(v) => void props.store.update("general", { gameMode: v })} />
         </Row>
       </Group>
+      <Show when={portable()}>
+        <Group title={t("system.batteryTitle")} note={t("system.batteryNote")}>
+          <Row label={t("system.batterySaver")} description={t(`system.batterySaverHint.${s().general.batterySaver}`)}>
+            <Segmented<BatterySaver>
+              label={t("system.batterySaver")}
+              value={s().general.batterySaver}
+              options={[
+                { value: "auto", label: t("system.batterySaverAuto") },
+                { value: "onBattery", label: t("system.batterySaverOnBattery") },
+                { value: "off", label: t("system.batterySaverOff") },
+              ]}
+              onChange={(v) => void props.store.update("general", { batterySaver: v })}
+            />
+          </Row>
+          <Row label={t("system.batteryNow")} description={now()}>
+            <span class="status" data-state={s().device.saving ? "stale" : "off"}>
+              {s().device.saving ? t("system.saving") : t("system.notSaving")}
+            </span>
+          </Row>
+        </Group>
+      </Show>
       <Group note={t("system.note")}>
         <div class="howto">
           <p>{t("system.view")}</p>
@@ -555,15 +816,15 @@ export function SystemPage(props: P): JSX.Element {
 
 export function BackupsPage(props: P): JSX.Element {
   const t = tr(props);
-  const locale = () => props.store.catalog().tag;
   const [files, setFiles] = createSignal<BackupFile[]>([]);
   const [pending, setPending] = createSignal<BackupSummary | null>(null);
   const [message, setMessage] = createSignal<{ kind: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = createSignal(false);
   onMount(() => void backupBridge.list().then((l) => setFiles(l ?? [])));
 
-  const date = (ms: number) => new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeStyle: "short" }).format(ms);
-  const fail = (error: string) => error !== "not in ASTRA" && setMessage({ kind: "error", text: t("backups.failed", { reason: error }) });
+  const date = (ms: number) => props.store.catalog().date(ms, { dateStyle: "medium", timeStyle: "short" });
+  const reason = (code: string) => t(`backups.error.${props.store.catalog().has(`settings.backups.error.${code}`) ? code : "generic"}`);
+  const fail = (error: string) => error !== NOT_IN_ASTRA && setMessage({ kind: "error", text: t("backups.failed", { reason: reason(error) }) });
   const create = async () => {
     const r = await backupBridge.create();
     if (r.ok) {
@@ -580,7 +841,7 @@ export function BackupsPage(props: P): JSX.Element {
     setMessage(null);
     const r = await backupBridge.inspect(name);
     if (r.ok && r.value) setPending(r.value);
-    else if (!r.ok && r.error !== "not in ASTRA") setMessage({ kind: "error", text: t("backups.invalid", { reason: r.error }) });
+    else if (!r.ok && r.error !== NOT_IN_ASTRA) setMessage({ kind: "error", text: t("backups.invalid", { reason: reason(r.error) }) });
   };
   const restore = async () => {
     setBusy(true);
@@ -621,7 +882,7 @@ export function BackupsPage(props: P): JSX.Element {
             <Group title={t("backups.local")} note={files().length === 0 ? t("backups.none") : t("backups.keep")}>
               <For each={files()}>
                 {(f) => (
-                  <Row label={date(f.modifiedMs)} description={f.name}>
+                  <Row label={date(f.modifiedMs)} description={/ auto\.astra-backup$/.test(f.name) ? t("backups.autoLabel") : f.name}>
                     <Button onClick={() => void inspect(f.name)}>{t("backups.restore")}</Button>
                   </Row>
                 )}
@@ -638,7 +899,7 @@ export function BackupsPage(props: P): JSX.Element {
             <div class="backup-summary">
               <p>{t("backups.from", { date: date(s().createdAtMs), version: s().appVersion })}</p>
               <p>
-                <strong>{t("backups.holds")}</strong> {s().parts.map((p) => t(`${p}.title`)).join(", ") || t("backups.empty")}
+                <strong>{t("backups.holds")}</strong> {props.store.catalog().list(s().parts.map((p) => t(`${p}.title`))) || t("backups.empty")}
               </p>
             </div>
             <div class="row row-actions">
@@ -664,12 +925,22 @@ export function BackupsPage(props: P): JSX.Element {
 export function PrivacyPage(props: P): JSX.Element {
   const t = tr(props);
   return (
-    <Page title={t("privacy.title")}>
-      <Group>
+    <Page title={t("privacy.title")} subtitle={t("privacy.subtitle")}>
+      <Group title={t("privacy.staysTitle")}>
         <div class="howto">
           <p>{t("privacy.local")}</p>
           <p>{t("privacy.telemetry")}</p>
+          <p>{t("privacy.secrets")}</p>
           <p>{t("privacy.agents")}</p>
+          <p>{t("privacy.notifications")}</p>
+          <p>{t("privacy.clipboard")}</p>
+        </div>
+      </Group>
+      <Group title={t("privacy.leavesTitle")} note={t("privacy.leavesNote")}>
+        <div class="howto">
+          <p>{t("privacy.chat")}</p>
+          <p>{t("privacy.integrations")}</p>
+          <p>{t("privacy.logs")}</p>
         </div>
         <div class="row row-actions">
           <Button onClick={() => void settingsBridge.openFolder("data")}>{t("privacy.openData")}</Button>
@@ -682,8 +953,27 @@ export function PrivacyPage(props: P): JSX.Element {
 export function DeveloperPage(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
+  const [logs, setLogs] = createSignal<string[]>([]);
+  const [events, setEvents] = createSignal<BusEvent[]>([]);
+  const [paused, setPaused] = createSignal(false);
+  let box: HTMLPreElement | undefined;
+  const load = async () => {
+    if (paused()) return;
+    const [l, e] = await Promise.all([devBridge.logs(), devBridge.events()]);
+    if (l) {
+      const stick = !box || box.scrollTop + box.clientHeight >= box.scrollHeight - 8;
+      setLogs(l.slice(-300));
+      if (stick && box) queueMicrotask(() => box && (box.scrollTop = box.scrollHeight));
+    }
+    if (e) setEvents(e.slice(-40).reverse());
+  };
+  onMount(() => void load());
+  // Live while this page is open; nothing runs once you leave it.
+  const timer = setInterval(() => void load(), 2000);
+  onCleanup(() => clearInterval(timer));
+  const source = (e: BusEvent) => (e.source.id ? `${e.source.kind}:${e.source.id}` : e.source.kind);
   return (
-    <Page title={t("developer.title")}>
+    <Page title={t("developer.title")} subtitle={t("developer.subtitle")}>
       <Group>
         <Row label={t("developer.outline")} description={t("developer.outlineHint")}>
           <Toggle label={t("developer.outline")} checked={s().developer.outline} onChange={(v) => void props.store.update("developer", { outline: v })} />
@@ -691,9 +981,31 @@ export function DeveloperPage(props: P): JSX.Element {
         <Row label={t("developer.verbose")} description={t("developer.verboseHint")}>
           <Toggle label={t("developer.verbose")} checked={s().developer.verbose} onChange={(v) => void props.store.update("developer", { verbose: v })} />
         </Row>
+      </Group>
+      <Group title={t("developer.logsTitle")} note={t("developer.logsNote")}>
+        <pre class="notices dev-log" ref={box} tabindex="0" aria-label={t("developer.logsTitle")}>
+          {logs().join("\n") || t("developer.empty")}
+        </pre>
         <div class="row row-actions">
+          <Button onClick={() => setPaused(!paused())}>{paused() ? t("developer.resume") : t("developer.pause")}</Button>
+          <Button onClick={() => void navigator.clipboard?.writeText(logs().join("\n"))}>{t("developer.copy")}</Button>
           <Button onClick={() => void settingsBridge.openFolder("logs")}>{t("developer.openLogs")}</Button>
         </div>
+      </Group>
+      <Group title={t("developer.eventsTitle")} note={t("developer.eventsNote")}>
+        <Show when={events().length > 0} fallback={<div class="howto"><p>{t("developer.empty")}</p></div>}>
+          <div class="dev-events" role="list">
+            <For each={events()}>
+              {(e) => (
+                <div class="dev-event" role="listitem">
+                  <span class="dev-time">{props.store.catalog().date(e.ts, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
+                  <span class="dev-topic">{e.topic}</span>
+                  <span class="dev-source">{source(e)}</span>
+                </div>
+              )}
+            </For>
+          </div>
+        </Show>
       </Group>
     </Page>
   );

@@ -76,28 +76,42 @@ export function defaultAction(kind: RuleAction["kind"]): RuleAction {
 }
 
 /** Short weekday names for ISO days 1–7 (Monday first) in `locale`. */
-export function weekdayNames(locale: string, width: "short" | "narrow" = "short"): string[] {
+export function weekdayNames(locale: string, width: "short" | "narrow" | "long" = "short"): string[] {
   const f = new Intl.DateTimeFormat(locale, { weekday: width, timeZone: "UTC" });
   // 2024-01-01 was a Monday.
   return [1, 2, 3, 4, 5, 6, 7].map((d) => f.format(new Date(Date.UTC(2024, 0, d))));
 }
 
+/** Whether a rule needs a battery (hidden on a desktop PC unless already in use). */
+export function usesBattery(r: Rule): boolean {
+  return r.when.kind === "batteryBelow" || r.if.some((c) => c.kind === "charging");
+}
+
+/** What rule texts need to write times, percentages and lists the user's way
+ *  (the i18n Catalog fits). */
+export interface Fmt {
+  readonly tag: string;
+  clock(hhmm: string): string;
+  percent(value: number): string;
+  list(items: string[]): string;
+}
+
 /** "every day", "weekdays", "weekends" or the list of days. */
-export function daysText(days: number[], t: T, locale: string): string {
+export function daysText(days: number[], t: T, fmt: Fmt): string {
   const set = [...new Set(days)].sort((a, b) => a - b);
   if (set.length === 0 || set.length === 7) return t("automations.days.every");
   if (set.join() === "1,2,3,4,5") return t("automations.days.weekdays");
   if (set.join() === "6,7") return t("automations.days.weekends");
-  const names = weekdayNames(locale);
-  return set.map((d) => names[d - 1]).join(", ");
+  const names = weekdayNames(fmt.tag);
+  return fmt.list(set.map((d) => names[d - 1]));
 }
 
-export function triggerText(w: Trigger, t: T, locale: string): string {
+export function triggerText(w: Trigger, t: T, fmt: Fmt): string {
   switch (w.kind) {
     case "at":
-      return t("automations.when.atText", { time: w.time, days: daysText(w.days, t, locale) });
+      return t("automations.when.atText", { time: fmt.clock(w.time), days: daysText(w.days, t, fmt) });
     case "batteryBelow":
-      return t("automations.when.batteryText", { percent: String(w.percent) });
+      return t("automations.when.batteryText", { percent: fmt.percent(w.percent) });
     case "integration":
       return w.provider ? t("automations.when.integrationText", { provider: PROVIDERS[w.provider] ?? w.provider }) : t("automations.when.integration");
     default:
@@ -105,12 +119,12 @@ export function triggerText(w: Trigger, t: T, locale: string): string {
   }
 }
 
-export function conditionText(c: Condition, t: T, locale: string): string {
+export function conditionText(c: Condition, t: T, fmt: Fmt): string {
   switch (c.kind) {
     case "between":
-      return t("automations.if.betweenText", { from: c.from, to: c.to });
+      return t("automations.if.betweenText", { from: fmt.clock(c.from), to: fmt.clock(c.to) });
     case "days":
-      return daysText(c.days, t, locale);
+      return daysText(c.days, t, fmt);
     default:
       return t(`automations.if.${c.kind}.${c.on ? "on" : "off"}`);
   }
@@ -136,9 +150,9 @@ export function actionText(a: RuleAction, t: T): string {
 }
 
 /** The whole rule as one line: "At 23:00 every day · if … → Turn on Do not disturb". */
-export function ruleText(r: Rule, t: T, locale: string): string {
-  const when = triggerText(r.when, t, locale);
-  const conds = r.if.map((c) => conditionText(c, t, locale));
+export function ruleText(r: Rule, t: T, fmt: Fmt): string {
+  const when = triggerText(r.when, t, fmt);
+  const conds = r.if.map((c) => conditionText(c, t, fmt));
   const then = r.then.map((a) => actionText(a, t)).join(", ");
   return conds.length ? `${when}, ${conds.join(", ")} → ${then}` : `${when} → ${then}`;
 }
