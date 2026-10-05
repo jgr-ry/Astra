@@ -8,6 +8,7 @@
 pub mod agents;
 pub mod bubble;
 pub mod bus;
+pub mod claude_hooks;
 pub mod config;
 pub mod geometry;
 pub mod i18n;

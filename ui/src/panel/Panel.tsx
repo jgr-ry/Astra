@@ -7,7 +7,7 @@ import type { Size } from "../bodies/bubble/layout";
 import "./panel.css";
 
 export interface ViewSpec {
-  /** Changing the id swaps views; the same id with new data updates in place. */
+  /** Changing the id swaps views. A view keeps itself current (its own signals). */
   id: string;
   size: Size;
   /** Needs an answer (approval, question): the panel does not close on its own. */
@@ -15,10 +15,20 @@ export interface ViewSpec {
   render: () => JSX.Element;
 }
 
+type Phase = "enter" | "shown" | "leave";
+
+/** One view on stage. Stable for its whole life: only its phase changes, so its
+ *  DOM (and any state inside it) is never rebuilt by a transition. */
 interface Layer {
   key: number;
   spec: ViewSpec;
-  phase: "enter" | "shown" | "leave";
+  phase: () => Phase;
+  setPhase: (p: Phase) => void;
+}
+
+function layer(key: number, spec: ViewSpec, phase: Phase): Layer {
+  const [get, set] = createSignal<Phase>(phase);
+  return { key, spec, phase: get, setPhase: set };
 }
 
 /** Page dots under the view, when there is more than one to choose from. */
@@ -34,22 +44,19 @@ const ENTER_DELAY_MS = 120;
 
 export function Panel(props: { view: ViewSpec; pager?: Pager }): JSX.Element {
   let next = 0;
-  const [layers, setLayers] = createSignal<Layer[]>([{ key: next++, spec: props.view, phase: "shown" }]);
+  const [layers, setLayers] = createSignal<Layer[]>([layer(next++, props.view, "shown")]);
 
   createEffect(
     on(
       () => props.view,
       (view) => {
-        const current = layers().find((l) => l.phase !== "leave");
-        if (current && current.spec.id === view.id) {
-          // Same view, new data: update in place, no transition.
-          setLayers((ls) => ls.map((l) => (l === current ? { ...l, spec: view } : l)));
-          return;
-        }
-        const key = next++;
-        setLayers((ls) => [...ls.map((l) => (l.phase === "leave" ? l : { ...l, phase: "leave" as const })), { key, spec: view, phase: "enter" }]);
-        window.setTimeout(() => setLayers((ls) => ls.filter((l) => l.phase !== "leave" || l.key > key)), LEAVE_MS);
-        window.setTimeout(() => setLayers((ls) => ls.map((l) => (l.key === key ? { ...l, phase: "shown" } : l))), ENTER_DELAY_MS);
+        const current = layers().find((l) => l.phase() !== "leave");
+        if (current && current.spec.id === view.id) return;
+        const entering = layer(next++, view, "enter");
+        for (const l of layers()) l.setPhase("leave");
+        setLayers((ls) => [...ls, entering]);
+        window.setTimeout(() => setLayers((ls) => ls.filter((l) => l.phase() !== "leave" || l.key > entering.key)), LEAVE_MS);
+        window.setTimeout(() => entering.phase() === "enter" && entering.setPhase("shown"), ENTER_DELAY_MS);
       },
       { defer: true },
     ),
@@ -75,7 +82,7 @@ export function Panel(props: { view: ViewSpec; pager?: Pager }): JSX.Element {
     <div class="panel" onWheel={onWheel}>
       <For each={layers()}>
         {(layer) => (
-          <div class="view" data-phase={layer.phase} style={{ width: `${layer.spec.size.width}px`, height: `${layer.spec.size.height}px` }}>
+          <div class="view" data-phase={layer.phase()} style={{ width: `${layer.spec.size.width}px`, height: `${layer.spec.size.height}px` }}>
             {layer.spec.render()}
           </div>
         )}

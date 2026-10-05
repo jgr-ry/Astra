@@ -29,6 +29,12 @@ pub struct GeneralConfig {
     pub display_mode: DisplayMode,
     /// Hide the Bubble while a full-screen app (game, video, presentation) is in front.
     pub hide_in_fullscreen: bool,
+    /// Nothing opens by itself and agents ask in their own terminal.
+    pub do_not_disturb: bool,
+    /// Open the panel when a coding agent finishes or stops on an error.
+    pub announce_agent_finished: bool,
+    /// Show what is playing (Now Playing) in the panel.
+    pub show_media: bool,
 }
 
 impl Default for GeneralConfig {
@@ -37,6 +43,9 @@ impl Default for GeneralConfig {
             language: LanguagePref::Auto,
             display_mode: DisplayMode::Bubble,
             hide_in_fullscreen: true,
+            do_not_disturb: false,
+            announce_agent_finished: true,
+            show_media: true,
         }
     }
 }
@@ -49,7 +58,9 @@ impl ConfigDomain for GeneralConfig {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Theme {
+    /// Follow Windows (light or dark apps).
     #[default]
+    System,
     Dark,
     Light,
 }

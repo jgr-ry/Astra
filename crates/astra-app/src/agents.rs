@@ -355,21 +355,27 @@ mod server {
             }
         }
         let mut probe = [0u8; 1];
-        tokio::select! {
-            r = tokio::time::timeout(DECISION_TIMEOUT, rx.recv()) => match r {
-                Ok(Some(Reply::Decision(d))) => {
-                    tracing::info!(target: "agents", id, decision = d, "permission answered");
-                    Some(d)
-                }
-                Ok(Some(Reply::Decline)) => None,
-                _ => {
+        let deadline = tokio::time::sleep(DECISION_TIMEOUT);
+        tokio::pin!(deadline);
+        loop {
+            tokio::select! {
+                r = rx.recv() => match r {
+                    Some(Reply::Decision(d)) => {
+                        tracing::info!(target: "agents", id, decision = d, "permission answered");
+                        return Some(d);
+                    }
+                    // The card was redrawn and confirmed again: still waiting.
+                    Some(Reply::Ack) => continue,
+                    Some(Reply::Decline) | None => return None,
+                },
+                _ = &mut deadline => {
                     tracing::info!(target: "agents", id, "no answer in time: the terminal takes over");
-                    None
+                    return None;
                 }
-            },
-            _ = pipe.read(&mut probe) => {
-                tracing::info!(target: "agents", id, "relay gone: answered in the terminal");
-                None
+                _ = pipe.read(&mut probe) => {
+                    tracing::info!(target: "agents", id, "relay gone: answered in the terminal");
+                    return None;
+                }
             }
         }
     }

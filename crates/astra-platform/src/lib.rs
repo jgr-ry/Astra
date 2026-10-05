@@ -5,6 +5,7 @@
 //! stand-ins so the workspace still type-checks on other CI machines.
 
 pub mod agents;
+pub mod autostart;
 pub mod media;
 
 /// A raw window handle passed between threads (`HWND` as an integer).
