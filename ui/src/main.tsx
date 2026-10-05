@@ -307,6 +307,7 @@ async function main() {
             setDnd,
             newChat: () => {
               chat.reset();
+              chat.requestFocus();
               setChosen("chat");
             },
             agentSession: agents.focused()?.id ?? null,

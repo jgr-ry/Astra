@@ -30,6 +30,10 @@ export interface ChatStore {
   /** What is typed in the field and not sent yet (kept across view changes). */
   draft: Accessor<string>;
   setDraft(text: string): void;
+  /** The chat was opened from the keyboard: its field should take it. */
+  focusRequested: Accessor<boolean>;
+  requestFocus(): void;
+  focusHandled(): void;
   /**
    * Sends a question. The attached file goes with the first one only when
    * `withAttachment` (the chat's own field, where it is shown); a question
@@ -56,6 +60,7 @@ export function createChatStore(): ChatStore {
   const [keyPresent, setKeyPresent] = createSignal<boolean | null>(null);
   const [attachment, setAttachment] = createSignal<string | null>(null);
   const [draft, setDraft] = createSignal("");
+  const [focusRequested, setFocusRequested] = createSignal(false);
   let turn = 0;
 
   const refreshKey = () => {
@@ -104,6 +109,9 @@ export function createChatStore(): ChatStore {
     attach: setAttachment,
     draft,
     setDraft,
+    focusRequested,
+    requestFocus: () => setFocusRequested(true),
+    focusHandled: () => setFocusRequested(false),
     async send(text, withAttachment = true) {
       const q = text.trim();
       if (!q || busy()) return;

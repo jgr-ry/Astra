@@ -768,7 +768,9 @@
     "aiNoKey": "Falta la clave",
     "aiSettings": "Ajustes de IA…",
     "answeredBy": "Respondió {name}",
+    "tried": "Lo intentó {name}",
     "switched": "{from} no pudo; respondió {to}",
+    "switchedFailed": "{from} no pudo; {to} tampoco",
     "reason": {
       "billing": "sin saldo",
       "rateLimited": "límite de uso",
@@ -867,7 +869,7 @@
       "dndOff": "Desactivar No molestar",
       "newChat": "Nueva conversación con Claude",
       "settings": "Abrir Ajustes",
-      "integrations": "Ajustes de integraciones",
+      "integrations": "Abrir Ajustes de integraciones",
       "clipClear": "Borrar el historial del portapapeles",
       "editor": "Abrir el proyecto en VS Code",
       "quit": "Salir de ASTRA"

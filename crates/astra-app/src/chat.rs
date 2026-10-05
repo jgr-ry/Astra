@@ -241,9 +241,14 @@ pub async fn chat_send(app: AppHandle, text: String, context: Option<ChatContext
             return Err("not-dropped".into());
         }
     }
+    // Which keys are stored (cached; read off the async workers if not yet).
+    let keys = tauri::async_runtime::spawn_blocking(crate::settings::ai_keys)
+        .await
+        .unwrap_or_default();
     let (order, claude_model, web_search) = {
         let ai = core.ai.lock();
-        (ai.order(), ai.model.clone(), ai.web_search)
+        let order = ai.fallback_order(|p| keys.get(p.id()).copied().unwrap_or(false));
+        (order, ai.model.clone(), ai.web_search)
     };
     if order.is_empty() {
         return Err("no-key".into());

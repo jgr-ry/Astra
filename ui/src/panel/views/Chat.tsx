@@ -39,9 +39,10 @@ export function chatView(
     get size() {
       return { width: WIDTH, height: height() };
     },
-    // Typing or waiting for an answer: the mouse may be anywhere.
+    // Typing (even the first question) or waiting for an answer: the mouse
+    // may be anywhere.
     get stay() {
-      return chat.busy() || chat.messages().length > 0;
+      return chat.busy() || chat.messages().length > 0 || chat.draft().trim().length > 0;
     },
     render: () => <ChatPanel catalog={catalog} chat={chat} open={open} close={close} onHeight={setHeight} dragging={dragging} ai={ai} />,
   };
@@ -93,16 +94,34 @@ function ChatPanel(props: {
     }),
   );
   onCleanup(() => kb.release());
+  // Opened from the keyboard (the palette's "New conversation"): ready to type.
+  createEffect(() => {
+    if (props.chat.focusRequested()) {
+      props.chat.focusHandled();
+      // Without an AI there is no field: nothing to type into.
+      if (props.chat.keyPresent() !== false) takeKeyboard();
+    }
+  });
 
   // The panel follows the conversation's height; the newest text stays in view.
   // The thread only exists once a key is set, so it is observed when it appears.
+  // Measured on the next frame: resizing the panel from inside the observer's
+  // own callback would trigger it again in the same frame ("ResizeObserver
+  // loop completed with undelivered notifications").
+  let frame = 0;
   const ro = new ResizeObserver(() => {
-    if (!inner?.isConnected) return;
-    const content = inner.scrollHeight;
-    props.onHeight(Math.round(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, content + CHROME))));
-    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      if (!inner?.isConnected) return;
+      const content = inner.scrollHeight;
+      props.onHeight(Math.round(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, content + CHROME))));
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    });
   });
-  onCleanup(() => ro.disconnect());
+  onCleanup(() => {
+    ro.disconnect();
+    cancelAnimationFrame(frame);
+  });
   onMount(() => props.chat.refreshKey());
 
   const send = () => {
@@ -279,12 +298,15 @@ function ChatPanel(props: {
                   {m().text}
                   <Show when={m().role === "assistant" && m().provider && (m().switched?.length || m().provider !== active())}>
                     <span class="chat-by">
+                      {/* "Answered by" only when it did: a last AI that failed too is "tried". */}
                       {m().switched?.length
-                        ? t("chat.switched", {
+                        ? t(m().status === "error" ? "chat.switchedFailed" : "chat.switched", {
                             from: m().switched!.map((s) => `${AI_NAMES[s.from]} (${t(`chat.reason.${s.reason}`)})`).join(", "),
                             to: aiLabel(m().provider!, m().model, props.ai.models()),
                           })
-                        : t("chat.answeredBy", { name: aiLabel(m().provider!, m().model, props.ai.models()) })}
+                        : t(m().status === "error" ? "chat.tried" : "chat.answeredBy", {
+                            name: aiLabel(m().provider!, m().model, props.ai.models()),
+                          })}
                     </span>
                   </Show>
                   <Show when={m().cut}>

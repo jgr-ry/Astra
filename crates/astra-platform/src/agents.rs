@@ -240,17 +240,20 @@ mod imp {
                     .map(|(pid, _)| *pid),
             );
         }
-        for p in chain {
+        for &p in &chain {
             if let Some(hwnd) = window_of(p) {
                 // SAFETY: a live top-level window found just now.
-                unsafe {
+                let ok = unsafe {
                     if IsIconic(hwnd).as_bool() {
                         let _ = ShowWindow(hwnd, SW_RESTORE);
                     }
-                    return SetForegroundWindow(hwnd).as_bool();
-                }
+                    SetForegroundWindow(hwnd).as_bool()
+                };
+                tracing::debug!(target: "agents", ?chain, pid = p, ok, "terminal brought forward");
+                return ok;
             }
         }
+        tracing::debug!(target: "agents", ?chain, "no terminal window among the session's processes");
         false
     }
 }

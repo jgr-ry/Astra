@@ -291,6 +291,20 @@ impl AiConfig {
         out
     }
 
+    /// The order the chat asks in: the chosen AI first (even without its key,
+    /// so the answer says what is missing), then — with fallback on — the
+    /// others switched on that can answer at all: local ones, and cloud ones
+    /// with a key. One without its key would only replace a useful error
+    /// ("choose a model") with "no key".
+    pub fn fallback_order(&self, has_key: impl Fn(crate::ai_providers::AiProvider) -> bool) -> Vec<AiProviderSetting> {
+        self.order()
+            .into_iter()
+            .enumerate()
+            .filter(|(i, p)| *i == 0 || p.id.key_name().is_none() || has_key(p.id))
+            .map(|(_, p)| p)
+            .collect()
+    }
+
     /// The model a provider is asked with.
     pub fn model_for(&self, p: &AiProviderSetting) -> String {
         if p.id == crate::ai_providers::AiProvider::Anthropic {
@@ -417,6 +431,19 @@ mod tests {
         let mut solo = ai.clone();
         solo.fallback = false;
         assert_eq!(solo.order().len(), 1);
+
+        // Asking: the chosen one first even without its key; after it, a
+        // cloud AI without a key is skipped, a local one always stays.
+        let asked =
+            |has: &[AiProvider]| -> Vec<AiProvider> { ai.fallback_order(|p| has.contains(&p)).iter().map(|p| p.id).collect() };
+        assert_eq!(asked(&[]), vec![AiProvider::Openai, AiProvider::Ollama]);
+        assert_eq!(
+            asked(&[AiProvider::Anthropic]),
+            vec![AiProvider::Openai, AiProvider::Anthropic, AiProvider::Ollama]
+        );
+        let mut local = ai.clone();
+        local.active = AiProvider::Lmstudio;
+        assert_eq!(local.fallback_order(|_| false)[0].id, AiProvider::Lmstudio);
     }
 
     #[test]

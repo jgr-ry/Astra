@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FeaturesConfig } from "../shared/bridge";
 import { Catalog } from "../shared/i18n";
 import { buildActions } from "./actions";
+import { rank } from "./palette";
 
 const ALL: FeaturesConfig = {
   media: true,
@@ -68,5 +69,25 @@ describe("palette actions", () => {
     quiet.run();
     expect(dnd).toBe(false);
     expect(closed).toBe(1);
+  });
+
+  it("typing the word for Settings finds Settings first, in each language", () => {
+    for (const [tag, word] of [["es-ES", "ajustes"], ["en-US", "settings"]] as const) {
+      const cat = new Catalog(tag);
+      const list = buildActions(cat, {
+        features: ALL,
+        hasMedia: false,
+        playing: false,
+        media: () => {},
+        dnd: false,
+        setDnd: () => {},
+        newChat: () => {},
+        agentSession: null,
+        quit: () => {},
+        close: () => {},
+      });
+      const found = rank(word, list, (a) => `${a.label} ${a.keywords ?? ""}`);
+      expect(found[0]?.id, tag).toBe("settings");
+    }
   });
 });
