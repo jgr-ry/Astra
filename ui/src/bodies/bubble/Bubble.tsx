@@ -1,7 +1,7 @@
 import { createEffect, onCleanup, onMount, type JSX } from "solid-js";
 import { bridge, IS_TAURI, on, type AtX, type CursorEvent, type Placement } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
-import { Panel, type ViewSpec } from "../../panel/Panel";
+import { Panel, type Pager, type ViewSpec } from "../../panel/Panel";
 import { BubbleController } from "./controller";
 import type { Presence } from "./presence";
 import "./bubble.css";
@@ -13,6 +13,8 @@ interface Props {
   outline: boolean;
   /** What the open panel shows. */
   view: ViewSpec;
+  /** Page dots when several views are available. */
+  pager?: Pager;
   onPresence?: (p: Presence) => void;
   /** Lets the views close the panel (an answered alert, a button). */
   bindClose?: (close: () => void) => void;
@@ -103,7 +105,7 @@ export function Bubble(props: Props): JSX.Element {
       </svg>
 
       <div class="content" ref={content}>
-        <Panel view={props.view} />
+        <Panel view={props.view} pager={props.pager} />
       </div>
 
       {props.outline && (

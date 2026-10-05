@@ -1,7 +1,7 @@
 // Typed bridge to the Rust side. In a plain browser (`npm run dev`) every call is
 // a no-op, so the bodies can be iterated on without building the app.
 //
-// Types mirror crates/astra-app/src/{commands,surface}.rs. They are written by
+// Types mirror crates/astra-app/src/{commands,surface,media}.rs. They are written by
 // hand for M1; generating them from Rust (ts-rs) is tracked in docs/dev/M1.md.
 
 import { invoke } from "@tauri-apps/api/core";
@@ -52,6 +52,33 @@ export interface AtX {
   x: number;
 }
 
+/** The system's current media session (crates/astra-core/src/media.rs). */
+export interface MediaInfo {
+  appId: string;
+  app: string;
+  title: string;
+  artist: string;
+  album: string;
+  playing: boolean;
+  canToggle: boolean;
+  canNext: boolean;
+  canPrevious: boolean;
+  positionMs: number | null;
+  durationMs: number | null;
+  /** When the player reported `positionMs` (Unix ms). */
+  updatedAtMs: number | null;
+  /** Changes when the cover art does; 0 = none. */
+  artworkId: number;
+}
+
+export interface MediaPayload {
+  info: MediaInfo | null;
+  /** `data:` URL, only when the art changed (or in a snapshot). */
+  artwork: string | null;
+}
+
+export type MediaAction = "toggle" | "next" | "previous";
+
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T | null> {
   if (!IS_TAURI) return null;
   try {
@@ -68,6 +95,8 @@ export const bridge = {
     call<void>("surface_set_shape", { x, y, width, height }),
   setExpanded: (expanded: boolean) => call<void>("bubble_set_expanded", { expanded }),
   log: (level: "error" | "warn" | "info" | "debug", message: string) => call<void>("ui_log", { level, message }),
+  mediaSnapshot: () => call<MediaPayload>("media_snapshot"),
+  mediaCommand: (action: MediaAction) => call<void>("media_command", { action }),
 };
 
 export type EventName =
@@ -75,7 +104,8 @@ export type EventName =
   | "astra://cursor"
   | "astra://tap"
   | "astra://outside-press"
-  | "astra://reveal";
+  | "astra://reveal"
+  | "astra://media";
 
 export async function on<T>(name: EventName, handler: (payload: T) => void): Promise<() => void> {
   if (!IS_TAURI) return () => {};

@@ -20,5 +20,14 @@
   },
   "notice": {
     "configRecovered": "A settings file could not be read. It was kept as {file} and ASTRA started with safe values."
+  },
+  "media": {
+    "play": "Play",
+    "pause": "Pause",
+    "next": "Next",
+    "previous": "Previous"
+  },
+  "panel": {
+    "pages": "Views"
   }
 }

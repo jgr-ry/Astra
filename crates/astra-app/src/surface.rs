@@ -116,7 +116,8 @@ impl Surface {
         self.notify();
     }
 
-    /// Tray "Show" or a second launch: open the panel on the primary monitor.
+    /// Tray "Show", a second launch or an alert: open the panel, centred on the
+    /// monitor under the pointer.
     pub fn reveal(&self) {
         self.req.lock().reveal = true;
         self.notify();
@@ -304,13 +305,16 @@ impl Driver {
     fn handle_requests(&mut self) {
         let reveal = std::mem::take(&mut self.surface.req.lock().reveal);
         if reveal {
-            if let Some(i) = self
-                .monitors
-                .iter()
-                .position(|m| m.primary)
-                .or((!self.monitors.is_empty()).then_some(0))
-            {
-                self.activate(i);
+            // Where the user is looking: the monitor under the pointer, else the primary.
+            let target = astra_platform::cursor()
+                .and_then(|p| bubble::monitor_for(&self.monitors, p))
+                .or_else(|| self.monitors.iter().position(|m| m.primary))
+                .or((!self.monitors.is_empty()).then_some(0));
+            if let Some(i) = target {
+                if self.active != Some(i) || !self.visible {
+                    self.hide();
+                    self.activate(i);
+                }
                 self.show();
                 let x = self.monitors[i].bounds.width / self.monitors[i].scale / 2.0;
                 let _ = self.win.emit("astra://reveal", json!({ "x": x }));

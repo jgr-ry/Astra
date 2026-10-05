@@ -1,10 +1,11 @@
 //! ASTRA for Windows — process wiring.
 //!
 //! Boot order (ASTRA_ARCHITECTURE.md §5.4.1): paths + logging → single instance →
-//! configuration → bus/state → language → surface (Bubble) → tray.
+//! configuration → bus/state → language → surface (Bubble) → services → tray.
 
 mod commands;
 mod logging;
+mod media;
 mod paths;
 mod surface;
 mod tray;
@@ -137,10 +138,13 @@ pub fn run() {
             commands::surface_set_shape,
             commands::bubble_set_expanded,
             commands::ui_log,
+            commands::media_snapshot,
+            commands::media_command,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
             surface::start(&handle, setup_core.clone());
+            media::start(&handle, setup_core.clone());
             tray::build(&handle, &setup_core.catalog)?;
             if app.get_webview_window(surface::LABEL).is_none() {
                 tracing::error!(target: "ui", "no surface window: running without UI");

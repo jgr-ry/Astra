@@ -1,7 +1,13 @@
 // Surface window entry: boot from Rust, then mount the active body.
+import { createMemo, createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import { Bubble } from "./bodies/bubble/Bubble";
+import type { Presence } from "./bodies/bubble/presence";
+import { availableViews, chooseView, type ViewId } from "./panel/router";
 import { clockView } from "./panel/views/Clock";
+import { mediaView } from "./panel/views/Media";
+import type { ViewSpec } from "./panel/Panel";
+import { createMediaStore } from "./state/media";
 import physics from "./shared/tokens/physics.json";
 import { bridge, type BootInfo, type Placement } from "./shared/bridge";
 import { Catalog } from "./shared/i18n";
@@ -29,18 +35,38 @@ async function main() {
   const placement = boot?.placement ?? browserPlacement();
   const root = document.getElementById("root");
   if (!root) return;
-  render(
-    () => (
+  render(() => {
+    const media = createMediaStore();
+    const [presence, setPresence] = createSignal<Presence>("hidden");
+    const open = () => presence() === "expanded" || presence() === "interactive";
+    // The view picked with the page dots, until the drop goes away.
+    const [chosen, setChosen] = createSignal<ViewId | null>(null);
+    const available = createMemo(() => availableViews({ media: media.info() !== null }));
+    const current = createMemo(() => chooseView(available(), chosen()));
+    const views: Record<ViewId, ViewSpec> = {
+      clock: clockView(catalog),
+      media: mediaView(catalog, media, open),
+    };
+    return (
       <Bubble
         catalog={catalog}
         placement={placement}
         reducedMotion={boot?.reducedMotion ?? false}
         outline={boot?.outline ?? new URLSearchParams(location.search).has("outline")}
-        view={clockView(catalog)}
+        view={views[current()]}
+        pager={{
+          count: available().length,
+          index: available().indexOf(current()),
+          select: (i) => setChosen(available()[i] ?? null),
+          label: catalog.t("panel.pages"),
+        }}
+        onPresence={(p) => {
+          setPresence(p);
+          if (p === "hidden") setChosen(null);
+        }}
       />
-    ),
-    root,
-  );
+    );
+  }, root);
   void bridge.log("info", `surface ready (${catalog.tag})`);
 }
 

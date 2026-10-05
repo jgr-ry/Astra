@@ -26,6 +26,7 @@ pub mod topics {
     pub const DISPLAY_CHANGED: &str = "display.changed";
     pub const FULLSCREEN_CHANGED: &str = "fullscreen.changed";
     pub const LOCALE_CHANGED: &str = "locale.changed";
+    pub const MEDIA_CHANGED: &str = "media.changed";
     pub const UI_ERROR: &str = "ui.error";
 }
 

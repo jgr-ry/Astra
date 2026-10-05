@@ -10,6 +10,7 @@ pub mod bus;
 pub mod config;
 pub mod geometry;
 pub mod i18n;
+pub mod media;
 pub mod motion;
 pub mod state;
 pub mod tokens;

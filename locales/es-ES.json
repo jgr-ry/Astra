@@ -20,5 +20,14 @@
   },
   "notice": {
     "configRecovered": "No se pudo leer un archivo de ajustes. Se ha guardado como {file} y ASTRA ha arrancado con valores seguros."
+  },
+  "media": {
+    "play": "Reproducir",
+    "pause": "Pausar",
+    "next": "Siguiente",
+    "previous": "Anterior"
+  },
+  "panel": {
+    "pages": "Vistas"
   }
 }

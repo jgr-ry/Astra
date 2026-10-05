@@ -8,6 +8,9 @@ use astra_core::i18n::ResolvedLanguage;
 use serde::Serialize;
 use tauri::State;
 
+use astra_core::media::MediaCommand;
+
+use crate::media::{self, MediaPayload};
 use crate::surface::{self, PlacementPayload, Shape};
 use crate::AppCore;
 
@@ -70,5 +73,20 @@ pub fn ui_log(level: String, message: String) {
         "warn" => tracing::warn!(target: "ui", "{message}"),
         "debug" => tracing::debug!(target: "ui", "{message}"),
         _ => tracing::info!(target: "ui", "{message}"),
+    }
+}
+
+/// What is playing right now, cover art included (for a UI that just loaded).
+#[tauri::command]
+pub fn media_snapshot() -> MediaPayload {
+    media::snapshot()
+}
+
+/// Play/pause, next, previous on the current player.
+#[tauri::command]
+pub fn media_command(action: String) {
+    match MediaCommand::parse(&action) {
+        Some(c) => media::command(c),
+        None => tracing::warn!(target: "ui", action, "unknown media command"),
     }
 }
