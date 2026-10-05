@@ -48,5 +48,14 @@
     "panelRadius": 30,
     "panelEar": 12,
     "hideAfter": 0.7
+  },
+  "notch": {
+    "width": 168,
+    "height": 28,
+    "activityWidth": 232,
+    "radius": 12,
+    "ear": 6,
+    "hoverGrow": 9,
+    "hoverDrop": 3
   }
 }

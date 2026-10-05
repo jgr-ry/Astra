@@ -82,6 +82,8 @@ export interface DropState {
   /** Open panel's centre and size. */
   px: number;
   panel: Size;
+  /** Notch mode: the closed shape is a notch at `px` instead of a drop. */
+  notch?: NotchState;
 }
 
 /** The outline's parameters. */
@@ -101,7 +103,24 @@ export interface Shape {
   dy: number;
 }
 
-export function dropShape(s: DropState, t: DropTokens): Shape {
+/** The resting notch (Notch mode): its size, and how far the pointer has woken it. */
+export interface NotchState {
+  width: number;
+  height: number;
+  /** 0 at rest, 1 under the pointer (springs past it). */
+  hover: number;
+}
+
+export interface NotchTokens {
+  radius: number;
+  ear: number;
+  /** Extra half-width and height under the pointer. */
+  hoverGrow: number;
+  hoverDrop: number;
+}
+
+/** The closed drop: neck under the pointer, bulb trailing it. */
+function closedDrop(s: DropState, t: DropTokens): Shape {
   const e = Math.max(0, s.e);
   const rise = smooth(e / RISE);
   // Unclamped above: an overshooting `e` stretches the neck a little further.
@@ -123,22 +142,65 @@ export function dropShape(s: DropState, t: DropTokens): Shape {
   const a = lerp(rx * 0.72, t.neck, smooth(g)) * (1 - pull * 0.15);
   const cy = f + ry * lerp(1, t.reach, grow) + pull * s.r * 0.4;
   const dropBottom = cy + ry;
-  const dyDrop = -(1 - rise) * (dropBottom + 3);
+  return {
+    ax: s.nx,
+    a,
+    f,
+    cx: s.nx + lean,
+    w: rx,
+    yb: dropBottom,
+    rbx: rx,
+    rby: ry,
+    dy: -(1 - rise) * (dropBottom + 3),
+  };
+}
 
+/**
+ * The closed notch: a short black tab hanging from the edge at `px`. It comes
+ * out of the edge with `e` — an overshooting `e` stretches it down and narrows
+ * it a touch, so it lands with a little bounce — and swells under the pointer.
+ */
+function closedNotch(s: DropState, n: NotchState, t: NotchTokens): Shape {
+  const e = Math.max(0, s.e);
+  const over = clamp(e - 1, -0.3, 0.3);
+  const hover = Math.max(-0.2, n.hover);
+  const hw = (n.width / 2 + hover * t.hoverGrow) * (1 - over * 0.12);
+  const h = (n.height + hover * t.hoverDrop) * (1 + Math.max(0, over) * 0.5);
+  const r = clamp(t.radius + hover * 1.5, 0, Math.min(hw, h - 1));
+  return {
+    ax: s.px,
+    a: hw,
+    f: t.ear,
+    cx: s.px,
+    w: hw,
+    yb: h,
+    rbx: r,
+    rby: r,
+    dy: -(1 - smooth(e)) * (h + 3),
+  };
+}
+
+/**
+ * The outline for a moment of the animation: the closed drop (or notch),
+ * opened towards the panel by `ox` (horizontal measures) and `oy` (vertical).
+ */
+export function dropShape(s: DropState, t: DropTokens, nt?: NotchTokens): Shape {
+  const c = s.notch && nt ? closedNotch(s, s.notch, nt) : closedDrop(s, t);
   const ox = clamp(s.ox, 0, 1.08);
   const oy = clamp(s.oy, 0, 1.08);
   const hw = s.panel.width / 2;
   const pr = t.panelRadius;
   return {
-    ax: lerp(s.nx, s.px, ox),
-    a: lerp(a, hw, ox),
-    f: lerp(f, t.panelEar, oy),
-    cx: lerp(s.nx + lean, s.px, ox),
-    w: lerp(rx, hw, ox),
-    yb: lerp(dropBottom, s.panel.height, oy),
-    rbx: lerp(rx, pr, ox),
-    rby: lerp(ry, pr, oy),
-    dy: dyDrop * (1 - clamp(oy, 0, 1)) + 0, // + 0: never -0
+    ax: lerp(c.ax, s.px, ox),
+    a: lerp(c.a, hw, ox),
+    f: lerp(c.f, t.panelEar, oy),
+    cx: lerp(c.cx, s.px, ox),
+    w: lerp(c.w, hw, ox),
+    yb: lerp(c.yb, s.panel.height, oy),
+    rbx: lerp(c.rbx, pr, ox),
+    rby: lerp(c.rby, pr, oy),
+    // Opening pins it to the edge, even from hidden (an alert).
+    dy: c.dy * (1 - clamp(oy, 0, 1)) + 0, // + 0: never -0
   };
 }
 

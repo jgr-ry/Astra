@@ -120,18 +120,29 @@ export function DropPage(props: P): JSX.Element {
             value={s().general.displayMode}
             options={[
               { value: "bubble", label: t("drop.bubble") },
-              { value: "notch", label: t("drop.notch"), disabled: true },
+              { value: "notch", label: t("drop.notch") },
             ]}
             onChange={(v) => void props.store.update("general", { displayMode: v })}
           />
         </Row>
       </Group>
       <Group title={t("drop.howTitle")}>
-        <div class="howto">
-          <p>{t("drop.how1")}</p>
-          <p>{t("drop.how2")}</p>
-          <p>{t("drop.how3")}</p>
-        </div>
+        <Show
+          when={s().general.displayMode === "notch"}
+          fallback={
+            <div class="howto">
+              <p>{t("drop.how1")}</p>
+              <p>{t("drop.how2")}</p>
+              <p>{t("drop.how3")}</p>
+            </div>
+          }
+        >
+          <div class="howto">
+            <p>{t("drop.notchHow1")}</p>
+            <p>{t("drop.notchHow2")}</p>
+            <p>{t("drop.how3")}</p>
+          </div>
+        </Show>
       </Group>
     </Page>
   );

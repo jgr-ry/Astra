@@ -73,3 +73,40 @@ describe("dropShape", () => {
     }
   });
 });
+
+describe("notch", () => {
+  const N = physics.notch;
+  const notch = (o: Partial<DropState> & { hover?: number } = {}) =>
+    dropShape(at({ px: 960, notch: { width: N.width, height: N.height, hover: o.hover ?? 0 }, ...o }), T, N);
+
+  it("rests as a short tab centred at px, attached to the edge", () => {
+    const s = notch();
+    expect(s).toEqual({ ax: 960, a: N.width / 2, f: N.ear, cx: 960, w: N.width / 2, yb: N.height, rbx: N.radius, rby: N.radius, dy: 0 });
+  });
+  it("swells under the pointer", () => {
+    const rest = notch();
+    const woken = notch({ hover: 1 });
+    expect(woken.w).toBe(rest.w + N.hoverGrow);
+    expect(woken.yb).toBe(rest.yb + N.hoverDrop);
+  });
+  it("is tucked into the edge at e = 0 and stretches on the bounce", () => {
+    const hidden = notch({ e: 0 });
+    expect(shapeBounds(hidden)).toBeNull();
+    const bounce = notch({ e: 1.15 });
+    expect(bounce.yb).toBeGreaterThan(N.height);
+    expect(bounce.w).toBeLessThan(N.width / 2);
+  });
+  it("opens into the same panel as the drop", () => {
+    const fromNotch = notch({ ox: 1, oy: 1 });
+    const fromDrop = dropShape(at({ ox: 1, oy: 1, px: 960 }), T);
+    expect(fromNotch).toEqual(fromDrop);
+  });
+  it("draws finite outlines all the way", () => {
+    for (const o of [0, 0.4, 1, 1.05]) {
+      for (const hover of [-0.2, 0, 1, 1.2]) {
+        const d = shapePath(notch({ ox: o, oy: o * 0.7, hover, e: 1.1 }));
+        expect(d).not.toMatch(/NaN|Infinity/);
+      }
+    }
+  });
+});

@@ -1,7 +1,8 @@
 import { createEffect, onCleanup, onMount, type JSX } from "solid-js";
-import { bridge, IS_TAURI, on, type AtX, type CursorEvent, type MotionPreset, type Placement } from "../../shared/bridge";
+import { bridge, IS_TAURI, on, type AtX, type CursorEvent, type DisplayMode, type MotionPreset, type Placement } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import { Panel, type Pager, type ViewSpec } from "../../panel/Panel";
+import { ActivityGlyphs, type Activity } from "./Activity";
 import { BubbleController } from "./controller";
 import type { Presence } from "./presence";
 import "./bubble.css";
@@ -11,6 +12,10 @@ interface Props {
   placement: Placement;
   reducedMotion: boolean;
   motionPreset?: MotionPreset;
+  /** Bubble: follows the pointer along the top edge. Notch: rests at the top centre. */
+  mode?: DisplayMode;
+  /** Notch mode: what is going on, shown small in the closed notch. */
+  activity?: Activity | null;
   outline: boolean;
   /** What the open panel shows. */
   view: ViewSpec;
@@ -27,13 +32,14 @@ export function Bubble(props: Props): JSX.Element {
   let stage!: HTMLDivElement;
   let drop!: SVGPathElement;
   let content!: HTMLDivElement;
+  let compact!: HTMLDivElement;
   let debug: HTMLDivElement | undefined;
   let ctl!: BubbleController;
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
   const onMedia = () => ctl?.setReducedMotion(props.reducedMotion || media.matches);
 
   onMount(() => {
-    ctl = new BubbleController({ stage, drop, content, debug: debug ?? null }, props.placement, props.reducedMotion);
+    ctl = new BubbleController({ stage, drop, content, compact, debug: debug ?? null }, props.placement, props.reducedMotion);
     ctl.onPresence = (p) => props.onPresence?.(p);
     props.bindClose?.(() => ctl.close());
     props.bindReveal?.((x) => ctl.reveal(x ?? ctl.cursorX()));
@@ -88,6 +94,14 @@ export function Bubble(props: Props): JSX.Element {
     void props.reducedMotion;
     onMedia();
   });
+  createEffect(() => {
+    const mode = props.mode ?? "bubble";
+    if (ctl) ctl.setMode(mode);
+  });
+  createEffect(() => {
+    const on = !!props.activity;
+    if (ctl) ctl.setActivity(on);
+  });
 
   // The panel takes the size of whatever view is on show.
   createEffect(() => {
@@ -109,6 +123,10 @@ export function Bubble(props: Props): JSX.Element {
           shape-rendering="geometricPrecision"
         />
       </svg>
+
+      <div class="compact" ref={compact} aria-hidden="true">
+        <ActivityGlyphs activity={props.mode === "notch" ? (props.activity ?? null) : null} />
+      </div>
 
       <div class="content" ref={content}>
         <Panel view={props.view} pager={props.pager} />

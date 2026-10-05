@@ -8,6 +8,10 @@
 //! altogether: at rest ASTRA has no window on screen at all, so nothing is
 //! composited over games or video.
 //!
+//! In Notch mode the same window rests on the main monitor instead, with the
+//! notch always drawn at its top centre (hidden only under a full-screen app);
+//! the cursor is then only watched closely while it is near the top edge.
+//!
 //! One thread owns everything time-critical, so no decision waits on IPC:
 //! reading the cursor, deciding click-through in the same tick (pattern from
 //! Coucou's `island.rs`, MIT, © 2026 Louis Raillé), detecting presses (raw input),
@@ -19,6 +23,7 @@ use std::time::{Duration, Instant};
 
 use astra_core::bubble::{self, Monitor};
 use astra_core::bus::topics;
+use astra_core::config::DisplayMode;
 use astra_core::geometry::{Point, Rect};
 use astra_core::tokens::physics;
 use astra_core::Source;
@@ -219,6 +224,8 @@ struct Driver {
     /// Set when the panel was opened by itself: until the UI reports it open,
     /// a full-screen app in front must not hide it again.
     revealed_at: Option<Instant>,
+    /// Notch mode: the window stays on the main monitor, always shown.
+    notch: bool,
 }
 
 impl Driver {
@@ -243,7 +250,16 @@ impl Driver {
             fullscreen: false,
             last_fullscreen_check: Instant::now() - FULLSCREEN_EVERY,
             revealed_at: None,
+            notch: false,
         }
+    }
+
+    /// The main monitor (where the notch lives).
+    fn home(&self) -> Option<usize> {
+        self.monitors
+            .iter()
+            .position(|m| m.primary)
+            .or((!self.monitors.is_empty()).then_some(0))
     }
 
     fn monitor(&self) -> Option<&Monitor> {
@@ -281,7 +297,6 @@ impl Driver {
         if !self.visible {
             self.visible = true;
             astra_platform::show_window(self.raw);
-            self.set_button_events(true);
         }
     }
 
@@ -328,7 +343,8 @@ impl Driver {
     }
 
     fn wait(&self) {
-        if self.visible {
+        // The resting notch needs no close watch until the pointer comes near.
+        if self.visible && (self.near || !self.notch) {
             std::thread::sleep(ACTIVE_PERIOD);
         } else {
             let mut req = self.surface.req.lock();
@@ -341,11 +357,15 @@ impl Driver {
     fn handle_requests(&mut self) {
         let reveal = self.surface.req.lock().reveal.take();
         let Some(urgent) = reveal else { return };
-        // Where the user is looking: the monitor under the pointer, else the primary.
-        let target = astra_platform::cursor()
-            .and_then(|p| bubble::monitor_for(&self.monitors, p))
-            .or_else(|| self.monitors.iter().position(|m| m.primary))
-            .or((!self.monitors.is_empty()).then_some(0));
+        // Where the user is looking: the monitor under the pointer, else the
+        // primary. The notch opens where it lives.
+        let target = if self.notch {
+            self.home()
+        } else {
+            astra_platform::cursor()
+                .and_then(|p| bubble::monitor_for(&self.monitors, p))
+                .or_else(|| self.home())
+        };
         let Some(i) = target else { return };
         if !urgent
             && self.core.general.lock().hide_in_fullscreen
@@ -408,12 +428,17 @@ impl Driver {
         let t = &physics().drop_;
         let now = Instant::now();
         let Some(cursor) = astra_platform::cursor() else { return };
+        let notch = self.core.general.lock().display_mode == DisplayMode::Notch;
+        if notch != self.notch {
+            tracing::info!(target: "ui", notch, "display mode");
+            self.notch = notch;
+        }
 
         // Presses: raw input counts every one (touchpad taps included); polling
         // the button is the fallback. A counted press is "down" until the poll
         // has seen it released, so the same press is never counted twice.
         let (down, pressed_since) = astra_platform::primary_button();
-        if down && !self.button_was_down && self.visible {
+        if down && !self.button_was_down && self.visible && (self.near || !notch) {
             // A drag may be starting: make sure WebView2 is not swallowing drops.
             let raw = self.raw;
             let _ = self
@@ -432,8 +457,16 @@ impl Driver {
         };
 
         // Which top edge is the pointer near? While open, the surface stays put.
+        // The notch always lives on the main monitor.
         let zone = bubble::top_zone(&self.monitors, cursor, t.wake_depth);
-        if !expanded {
+        if notch {
+            if let Some(h) = self.home() {
+                if self.active != Some(h) {
+                    self.hide();
+                    self.activate(h);
+                }
+            }
+        } else if !expanded {
             if let Some(i) = zone {
                 if self.active != Some(i) {
                     // Moving to another monitor: only while nothing is drawn there.
@@ -447,13 +480,15 @@ impl Driver {
 
         let in_zone = zone.is_some() && zone == self.active;
         let full = match self.active {
-            Some(i) if in_zone || self.visible => self.fullscreen_on(i, now),
+            Some(i) if notch || in_zone || self.visible => self.fullscreen_on(i, now),
             _ => false,
         };
         let near = !full && (expanded || in_zone);
-        if near {
+        if near || (notch && !full) {
             self.show();
         }
+        // Raw input reports every mouse movement: only while it can matter.
+        self.set_button_events(self.visible && (near || !notch));
 
         if self.visible {
             if let Some(local) = self.to_window(cursor) {
@@ -507,7 +542,7 @@ impl Driver {
                 .is_some_and(|t| now.duration_since(t) < Duration::from_secs(1));
             if full && !expanded && !just_revealed {
                 self.hide();
-            } else if !near && shape_empty {
+            } else if !notch && !near && shape_empty {
                 let since = *self.empty_since.get_or_insert(now);
                 if now.duration_since(since).as_secs_f64() >= t.hide_after {
                     self.hide();

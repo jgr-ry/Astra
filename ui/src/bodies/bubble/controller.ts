@@ -11,22 +11,29 @@
 // moves the horizontal and vertical measures on slightly different springs, so
 // the drop spreads along the edge and then pours down into the panel.
 //
+// Notch mode is the same body at rest in one place: a short black tab at the
+// top centre of the main screen that swells under the pointer and opens into
+// the same panel, with the same springs.
+//
 // Every spring is written to the DOM once per frame; when all of them settle,
 // no frame runs at all.
 
 import physics from "../../shared/tokens/physics.json";
-import { bridge, type MotionPreset, type Placement } from "../../shared/bridge";
+import { bridge, type DisplayMode, type MotionPreset, type Placement } from "../../shared/bridge";
 import { frames } from "../../shared/motion/frames";
 import { Spring, springs, type SpringToken } from "../../shared/motion/spring";
 import { clamp, dropShape, emergence, followX, panelCenterX, shapeBounds, shapePath, type Shape, type Size } from "./layout";
 import { PresenceMachine, type Presence, type PresenceInput } from "./presence";
 
 const T = physics.drop;
+const N = physics.notch;
 
 export interface BubbleElements {
   stage: HTMLElement;
   drop: SVGPathElement;
   content: HTMLElement;
+  /** Notch mode: what is going on, shown small inside the closed notch. */
+  compact: HTMLElement | null;
   debug: HTMLElement | null;
 }
 
@@ -36,6 +43,8 @@ export class BubbleController {
   private placement: Placement;
   private reduced: boolean;
   private preset: MotionPreset = "full";
+  private mode: DisplayMode = "bubble";
+  private activity = false;
   private cursor = { x: 0, y: 0, far: true };
   private panel: Size = { width: 360, height: 118 };
 
@@ -48,6 +57,9 @@ export class BubbleController {
   private px = new Spring(0, springs.morph);
   private pw = new Spring(360, springs.morph);
   private ph = new Spring(118, springs.unfold);
+  /** Notch mode: woken by the pointer (0–1), and the resting width. */
+  private hv = new Spring(0, springs.drip);
+  private nw = new Spring(N.width, springs.morph);
 
   private shape: Shape;
   private pushed = { x: -1, y: -1, w: -1, h: -1 };
@@ -79,17 +91,47 @@ export class BubbleController {
     this.placement = p;
     // A new monitor: the drop starts from wherever the pointer is, out of sight.
     if (this.machine.state === "hidden") this.e.jump(0);
+    if (this.mode === "notch") this.px.jump(p.windowWidth / 2);
+    this.retarget();
+  }
+
+  /** Bubble (follows the pointer) or Notch (rests at the top centre). */
+  setMode(mode: DisplayMode): void {
+    if (mode === this.mode) return;
+    this.mode = mode;
+    this.els.stage.dataset.mode = mode;
+    if (mode === "notch" && !this.machine.expanded) {
+      // The notch comes out of the edge at the centre, with a bounce.
+      this.px.jump(this.placement.windowWidth / 2);
+      this.e.jump(0);
+    }
+    this.machine.update(this.input(), performance.now());
+    this.retarget();
+  }
+
+  /** Notch mode: something is going on (music, an agent) — the notch widens for it. */
+  setActivity(on: boolean): void {
+    if (on === this.activity) return;
+    this.activity = on;
     this.retarget();
   }
 
   setReducedMotion(on: boolean): void {
     this.reduced = on;
+    this.markReduced();
     this.retarget();
+  }
+
+  private markReduced(): void {
+    const still = this.reduced || this.preset === "reduced";
+    if (still) this.els.stage.dataset.reduced = "";
+    else delete this.els.stage.dataset.reduced;
   }
 
   /** Full: as designed. Balanced: less bounce. Minimal: no bounce at all. */
   setMotionPreset(preset: MotionPreset): void {
     this.preset = preset;
+    this.markReduced();
     this.retarget();
   }
 
@@ -108,7 +150,7 @@ export class BubbleController {
     this.cursor = { x, y, far };
     // Coming back from hidden: the drop starts right under the pointer instead
     // of sliding over from where it last was.
-    if (wasHidden && !far && this.e.value < 0.05) {
+    if (this.mode === "bubble" && wasHidden && !far && this.e.value < 0.05) {
       const fx = followX(x, this.placement.windowWidth, T.edgeMargin);
       this.nx.jump(fx);
       this.bx.jump(fx);
@@ -126,9 +168,10 @@ export class BubbleController {
 
   tap(x: number): void {
     if (!this.machine.expanded) {
-      this.px.jump(panelCenterX(clamp(x, 0, this.placement.windowWidth), this.panel.width, this.placement.windowWidth));
+      this.px.jump(panelCenterX(this.anchorX(x), this.panel.width, this.placement.windowWidth));
       // A small press: the drop gives a little before it opens.
-      this.e.velocity -= 2.5;
+      if (this.mode === "notch") this.hv.velocity -= 6;
+      else this.e.velocity -= 2.5;
     }
     this.machine.tap(performance.now(), this.input());
   }
@@ -142,12 +185,18 @@ export class BubbleController {
     return this.cursor.far ? this.placement.windowWidth / 2 : this.cursor.x;
   }
 
+  /** Where the panel opens for a click at `x`: there, or the notch's place. */
+  private anchorX(x: number): number {
+    const W = this.placement.windowWidth;
+    return this.mode === "notch" ? W / 2 : clamp(x, 0, W);
+  }
+
   /** Open on its own at `x` (an alert, the tray's "Show"). */
   reveal(x: number): void {
     if (!this.machine.expanded) {
       const fx = followX(x, this.placement.windowWidth, T.edgeMargin);
       for (const s of [this.nx, this.bx]) s.jump(fx);
-      this.px.jump(panelCenterX(x, this.panel.width, this.placement.windowWidth));
+      this.px.jump(panelCenterX(this.anchorX(x), this.panel.width, this.placement.windowWidth));
     }
     this.machine.reveal(performance.now());
   }
@@ -160,8 +209,11 @@ export class BubbleController {
   // ── Presence → targets ────────────────────────────────────────────────────
 
   private input(): PresenceInput {
+    const inside = !this.cursor.far && this.contains(this.cursor.x, this.cursor.y);
+    // The notch is always out: only the pointer on it wakes it (no peek).
+    if (this.mode === "notch") return { proximity: inside ? 0 : Infinity, inside };
     const proximity = this.cursor.far || this.cursor.y < -2 ? Infinity : Math.max(0, this.cursor.y) / T.zoneDepth;
-    return { proximity, inside: !this.cursor.far && this.contains(this.cursor.x, this.cursor.y) };
+    return { proximity, inside };
   }
 
   private computeShape(): Shape {
@@ -176,8 +228,10 @@ export class BubbleController {
         oy: this.oy.value,
         px: this.px.value,
         panel: { width: this.pw.value, height: this.ph.value },
+        notch: this.mode === "notch" ? { width: this.nw.value, height: N.height, hover: this.hv.value } : undefined,
       },
       T,
+      N,
     );
   }
 
@@ -212,18 +266,22 @@ export class BubbleController {
     const open = s === "expanded" || s === "interactive";
     // The neck follows the pointer along the edge, only while the pointer is up
     // there: leaving downwards, the drop goes back in where it is.
-    const following = !open && !this.cursor.far && this.cursor.y <= T.wakeDepth;
+    const following = this.mode === "bubble" && !open && !this.cursor.far && this.cursor.y <= T.wakeDepth;
     if (following) this.nx.to(followX(this.cursor.x, W, T.edgeMargin), this.token(springs.follow));
 
     let e = 0;
     let r = T.radius;
-    if (s === "peek") {
+    if (this.mode === "notch") {
+      e = 1;
+      this.hv.to(s === "hover" ? 1 : 0, this.token(springs.drip));
+      this.nw.to(this.activity ? N.activityWidth : N.width, this.token(springs.drip));
+    } else if (s === "peek") {
       e = emergence(Math.max(0, this.cursor.y), T.zoneDepth);
     } else if (s === "hover" || open) {
       e = 1;
       r = T.hoverRadius;
     }
-    this.e.to(e, this.token(s === "hidden" ? springs.snappy : springs.drip));
+    this.e.to(e, this.token(s === "hidden" && this.mode === "bubble" ? springs.snappy : springs.drip));
     this.r.to(r, this.token(springs.drip));
     // Opening: spreads along the edge first, then pours down. Closing: the
     // other way round, so it gathers back into the drop before letting go.
@@ -242,8 +300,8 @@ export class BubbleController {
     this.bx.target = this.nx.value;
     this.bx.configure(this.token(springs.swing));
     let busy = false;
-    for (const s of [this.nx, this.bx, this.px, this.pw, this.ph]) busy = s.advance(dt, 0.05) || busy;
-    for (const s of [this.e, this.r, this.ox, this.oy]) busy = s.advance(dt, 0.002) || busy;
+    for (const s of [this.nx, this.bx, this.px, this.pw, this.ph, this.nw]) busy = s.advance(dt, 0.05) || busy;
+    for (const s of [this.e, this.r, this.ox, this.oy, this.hv]) busy = s.advance(dt, 0.002) || busy;
     this.draw();
     return busy;
   };
@@ -263,6 +321,20 @@ export class BubbleController {
     if (open > 0.01) content.style.clipPath = `path("${shapePath(s, left)}")`;
     content.style.opacity = `${clamp((open - 0.5) / 0.45, 0, 1)}`;
     content.style.pointerEvents = open > 0.9 ? "auto" : "none";
+
+    // Notch mode: the activity sits inside the closed notch and fades as it opens.
+    const compact = this.els.compact;
+    if (compact) {
+      const shown = this.mode === "notch" ? clamp(1 - Math.max(this.ox.value, this.oy.value) * 3, 0, 1) * clamp(this.e.value, 0, 1) : 0;
+      compact.style.opacity = `${shown}`;
+      if (shown > 0) {
+        const w = s.w * 2;
+        const h = s.dy + s.yb;
+        compact.style.transform = `translate3d(${s.cx - s.w}px, 0, 0)`;
+        compact.style.width = `${w}px`;
+        compact.style.height = `${Math.max(0, h)}px`;
+      }
+    }
 
     this.pushShape(s);
   }

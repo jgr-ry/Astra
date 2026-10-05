@@ -121,14 +121,16 @@
     },
     "drop": {
       "title": "Drop",
-      "subtitle": "ASTRA's body: a black drop on the top edge of the screen.",
+      "subtitle": "ASTRA's body: a black drop on the top edge, or a notch that stays at the top centre.",
       "mode": "Shape",
       "bubble": "Drop",
-      "notch": "Notch (soon)",
+      "notch": "Notch",
       "howTitle": "How to use it",
       "how1": "Move the pointer to the top edge of any screen: the drop comes out and follows you.",
       "how2": "Click it to open it right there. Click outside to close it.",
-      "how3": "With several views (music, Claude Code, clock), use the dots or the mouse wheel to switch."
+      "how3": "With several views (music, Claude Code, clock), use the dots or the mouse wheel to switch.",
+      "notchHow1": "The notch lives at the top centre of your main screen. While music plays or Claude Code works, it widens to show it, small.",
+      "notchHow2": "Hover over it to wake it and click to open it. Click outside to close it."
     },
     "notifications": {
       "title": "Alerts",

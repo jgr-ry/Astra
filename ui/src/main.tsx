@@ -2,6 +2,7 @@
 import { createMemo, createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import type { Activity } from "./bodies/bubble/Activity";
 import { Bubble } from "./bodies/bubble/Bubble";
 import type { Presence } from "./bodies/bubble/presence";
 import { availableViews, chooseView, type ViewId } from "./panel/router";
@@ -18,7 +19,17 @@ import { createChatStore } from "./state/chat";
 import { createIntegrationsStore } from "./state/integrations";
 import { createMediaStore } from "./state/media";
 import physics from "./shared/tokens/physics.json";
-import { bridge, IS_TAURI, on, settingsBridge, type BootInfo, type MotionPreset, type Placement, type SettingsSnapshot } from "./shared/bridge";
+import {
+  bridge,
+  IS_TAURI,
+  on,
+  settingsBridge,
+  type BootInfo,
+  type DisplayMode,
+  type MotionPreset,
+  type Placement,
+  type SettingsSnapshot,
+} from "./shared/bridge";
 import { Catalog } from "./shared/i18n";
 import { applyTheme } from "./shared/theme";
 import "./global.css";
@@ -54,6 +65,8 @@ async function main() {
     const [reduced, setReduced] = createSignal(boot?.reducedMotion ?? false);
     const [preset, setPreset] = createSignal<MotionPreset>(boot?.motionPreset ?? "full");
     const [showMedia, setShowMedia] = createSignal(boot?.showMedia ?? true);
+    const query = new URLSearchParams(location.search);
+    const [mode, setMode] = createSignal<DisplayMode>(boot?.displayMode ?? (query.has("notch") ? "notch" : "bubble"));
     const [dnd, setDnd] = createSignal(false);
     void settingsBridge.get().then((s) => s && setDnd(s.general.doNotDisturb));
     const outline = boot?.outline ?? new URLSearchParams(location.search).has("outline");
@@ -66,6 +79,7 @@ async function main() {
       setPreset(snap.motion.preset);
       setReduced(snap.motion.preset === "reduced" || (snap.motion.followSystem && snap.systemReducedMotion));
       setShowMedia(snap.general.showMedia);
+      setMode(snap.general.displayMode);
       setDnd(snap.general.doNotDisturb);
     });
     // Browser preview: Ctrl+K stands in for the global shortcut.
@@ -119,6 +133,18 @@ async function main() {
       }),
     );
     const current = createMemo(() => chooseView(available(), chosen()));
+    // Notch mode: what the closed notch shows. The most pressing thing wins.
+    const activity = createMemo<Activity | null>(() => {
+      if (agents.approval()) return { kind: "agent", state: "attention" };
+      const states = agents.sessions().map((s) => s.state);
+      if (states.some((s) => s === "question" || s === "approval")) return { kind: "agent", state: "attention" };
+      if (states.some((s) => s === "working" || s === "thinking")) return { kind: "agent", state: "working" };
+      if (states.some((s) => s === "error")) return { kind: "agent", state: "error" };
+      if (states.some((s) => s === "finished")) return { kind: "agent", state: "done" };
+      const m = media.info();
+      if (showMedia() && m?.playing) return { kind: "media", artwork: media.artwork(), playing: true, accent: media.accent() };
+      return null;
+    });
     const views: Record<ViewId, ViewSpec> = {
       approval: approvalView(catalog, agents, () => closePanel()),
       agent: agentView(catalog, agents),
@@ -161,6 +187,8 @@ async function main() {
         placement={placement}
         reducedMotion={reduced()}
         motionPreset={preset()}
+        mode={mode()}
+        activity={activity()}
         outline={outline}
         view={views[current()]}
         pager={{

@@ -33,6 +33,7 @@ export interface ResolvedLanguage {
 
 export type ThemePref = "system" | "dark" | "light";
 export type MotionPreset = "full" | "balanced" | "minimal" | "reduced";
+export type DisplayMode = "bubble" | "notch";
 
 export interface BootInfo {
   version: string;
@@ -41,6 +42,7 @@ export interface BootInfo {
   reducedMotion: boolean;
   motionPreset: MotionPreset;
   showMedia: boolean;
+  displayMode: DisplayMode;
   /** Developer Mode: outline the window and show the body's state. */
   outline: boolean;
   placement: Placement | null;
@@ -148,7 +150,7 @@ export const bridge = {
 
 export interface GeneralConfig {
   language: { mode: "auto" } | { mode: "manual"; tag: string };
-  displayMode: "bubble" | "notch";
+  displayMode: DisplayMode;
   hideInFullscreen: boolean;
   doNotDisturb: boolean;
   announceAgentFinished: boolean;
