@@ -51,7 +51,7 @@ pub fn shrink(src: &Rgb, max: u32) -> Rgb {
             let mut sum = [0u32; 3];
             for row in y0..y1 {
                 let line = &src.data[(row * sw + x0) * 3..(row * sw + x1) * 3];
-                for px in line.chunks_exact(3) {
+                for px in line.as_chunks::<3>().0 {
                     sum[0] += u32::from(px[0]);
                     sum[1] += u32::from(px[1]);
                     sum[2] += u32::from(px[2]);

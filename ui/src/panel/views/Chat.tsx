@@ -48,6 +48,10 @@ export function chatView(
     get stay() {
       return chat.busy() || chat.picking() || chat.messages().length > 0 || chat.attachments().length > 0 || chat.draft().trim().length > 0;
     },
+    // The Open dialog is up: a click in it is not a click away from the drop.
+    get pinned() {
+      return chat.picking();
+    },
     render: () => (
       <ChatPanel
         catalog={catalog}

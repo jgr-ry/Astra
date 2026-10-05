@@ -172,7 +172,7 @@ mod imp {
             }
         }
         let mut data = Vec::with_capacity(width as usize * height as usize * 3);
-        for px in bgra.chunks_exact(4) {
+        for px in bgra.as_chunks::<4>().0 {
             data.extend([px[2], px[1], px[0]]);
         }
         Ok(Rgb { width, height, data })
@@ -230,7 +230,7 @@ mod imp {
             return Err("capture".into());
         }
         let mut data = Vec::with_capacity(n * 3);
-        for px in image.data.chunks_exact(4).take(n) {
+        for px in image.data.as_chunks::<4>().0.iter().take(n) {
             data.extend([px[2], px[1], px[0]]);
         }
         tracing::info!(target: "windows", width, height, "screen captured");

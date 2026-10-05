@@ -19,17 +19,18 @@ It runs on **Windows 11** and, as a **beta, on Linux**. It is built with [Tauri 
 | Area | What it does |
 |---|---|
 | **Drop and notch** | A drop on the top edge of any monitor that follows the pointer, swings and stretches with springs, and opens where you click. Closed, it only takes the click in the top 6 px, so tabs and title bars below stay clickable, and it never covers a maximised window's minimise/maximise/close buttons. Or a **notch**: a black tab fixed at the top centre that shows a tiny view of what is going on. |
-| **Panel** | Views with page dots: permission requests and questions first, then notes, notifications, coding agents, music, integrations, clock, system and chat. |
+| **Panel** | Views with page dots: permission requests and questions always first, then the pages you choose, in your order (notifications, coding agents, music, integrations, clock, system, chat). The closed notch shows what you choose too (alerts, agents, music, the time). The drop can float a few pixels below the top edge. |
 | **Music** | What is playing (Windows media sessions / Linux MPRIS): title, artist, cover, progress, play/pause/next/previous, colour taken from the cover. |
 | **Coding agents** | **Claude Code**, **Codex** and **Cursor** through one small relay (`astra-hook`): sessions and steps, live diffs per file (`+N −M`), permission requests you answer from the drop (Allow / Deny), Claude's multiple-choice questions answered from the drop, and a button to bring the session's terminal or open the project in VS Code. If ASTRA is closed or doesn't answer, the agent asks in the terminal exactly as it would without ASTRA. Hooks are never written without a preview, a fingerprint check and a backup. |
-| **AI chat** | Ask from the drop, or drop a file on it to ask about it. **Claude**, **OpenAI**, **Google Gemini**, **OpenRouter**, **Ollama** and **LM Studio** (local, no key). You pick the AI in Settings or in the chat; if it can't answer (no credit, rate limit, network, no key…), the next one in your order answers and the chat says so. |
+| **AI chat** | Ask from the drop. Attach files (paperclip or drop them on it, up to 5 per question, in any turn) or **a screenshot of the drop's screen** (without ASTRA in it, previewed before sending). **Claude**, **OpenAI**, **Google Gemini**, **OpenRouter**, **Ollama** and **LM Studio** (local, no key). You pick the AI in Settings or in the chat; if it can't answer (no credit, rate limit, network, no key…), the next one in your order answers and the chat says so. The conversation is kept, even across restarts, until you end it or leave it unused for the time you choose (30 min by default). |
 | **Integrations** | Stripe, Vercel, GitHub (your open PRs with their CI, review requests, an alert when CI finishes), Cal.com, n8n, Resend and Notion: small tiles in the drop and an alert when something happens. Switched off or without a key, nothing is requested. |
 | **Command palette** | A global shortcut (default **Ctrl+Alt+Space**; if another app owns it, **Alt+Shift+Space**, and Settings tells you) opens the drop with a search box: actions, clipboard history (in memory only, shown only when you search) or a question for the AI. *(Windows)* |
 | **Windows notifications** | Optional, with Windows' permission: they appear in the drop; ASTRA can hide Windows' own banners for those apps and puts them back when you switch it off or quit. *(Windows)* |
 | **System and game mode** | CPU, memory, disk and battery (read only while the view is open). With a full-screen app, agent requests go back to the terminal and alerts wait. |
 | **Automations** | WHEN / IF / THEN rules: time and days, music, coding agents, full screen, battery, integrations → Do not disturb, music, open the drop on a view, a note, open an https link. Templates and "Try it now". |
 | **Backups** | `.astra-backup` files (readable JSON) with all settings and **no secrets**; restore with a preview; the current settings are saved first. |
-| **Settings** | General, Features (anything you switch off is fully off), Appearance, Motion, Drop, Alerts, Media, Coding agents, Artificial intelligence, Integrations, Automations, Keyboard shortcuts, Clipboard, System, Privacy & security, Backups, Developer, About. English and Spanish, switched live. *Plugins* are planned, not available yet. |
+| **Updates** | *Settings › Updates*: check, download with progress, verify the signature and install (Windows installer, Linux AppImage); a note in the drop when there is a new version. Every package is signed and nothing unsigned is installed. Needs a release server set up ([`tools/release/README.md`](tools/release/README.md)). |
+| **Settings** | General, Features (anything you switch off is fully off), Appearance, Motion, Drop, Alerts, Media, Coding agents, Artificial intelligence, Integrations, Automations, Keyboard shortcuts, Clipboard, System, Privacy & security, Backups, Updates, Developer, About. English and Spanish, switched live. *Plugins* are planned, not available yet. |
 | **Laptops** | Battery saver (fewer animation frames) only on portable PCs, following Windows' energy saver or low battery. |
 
 #### Linux (beta)
@@ -47,7 +48,7 @@ Music via MPRIS, keys in the Secret Service (GNOME Keyring, KWallet), battery fr
 
 - Everything stays on your computer: settings in `%LOCALAPPDATA%\ASTRA\` (Windows) or `~/.local/share/astra/` (Linux, folder `0700`).
 - API keys and tokens go to the system's secret store (Windows Credential Manager, Linux Secret Service), never to a file, and are masked in logs.
-- Nothing is sent to an AI without you asking: a file goes only if you dropped it on the drop, with the first question in the chat.
+- Nothing is sent to an AI without you asking: only what you type, the files you attach and the screenshot you take with its button (shown before it goes). The conversation is kept on this computer (`state/chat.json`, not in backups) until you end it or the time you chose passes; screenshots are deleted once sent.
 - The agents' pipe (Windows) or socket (Linux) is per user; the relay checks the other end is you and never lets it act as you.
 - Each window gets only the commands it needs; of the settings, the drop can only change Do not disturb and the chat's AI.
 
@@ -155,6 +156,7 @@ ui/src                  SolidJS: drop/notch body, panel views, state stores, Set
 locales/                texts shared by Rust and the UI (en-US, es-ES)
 docs/                   decisions (adr/) and status, measurements and QA (dev/)
 tools/dev/              Windows helper scripts
+tools/release/          update signing key (made on your PC) and the update manifest
 ```
 
 ### Troubleshooting
@@ -186,17 +188,18 @@ Funciona en **Windows 11** y, en **beta, en Linux**. Está hecho con [Tauri 2](h
 | Área | Qué hace |
 |---|---|
 | **Gota y notch** | Una gota en el borde superior de cualquier monitor que sigue al puntero, se balancea y se estira con muelles, y se abre donde haces clic. Cerrada, solo toma el clic en los 6 px de arriba, así que las pestañas y barras de título de debajo siguen respondiendo, y nunca tapa los botones minimizar/maximizar/cerrar de una ventana maximizada. O un **notch**: una pestaña negra fija arriba en el centro que muestra en pequeño lo que está pasando. |
-| **Panel** | Vistas con puntos de página: primero los permisos y preguntas, después notas, notificaciones, agentes de código, música, integraciones, reloj, sistema y chat. |
+| **Panel** | Vistas con puntos de página: los permisos y preguntas siempre primero, después las páginas que elijas, en tu orden (notificaciones, agentes de código, música, integraciones, reloj, sistema, chat). El notch cerrado también enseña lo que elijas (avisos, agentes, música, la hora). La gota puede flotar unos píxeles por debajo del borde. |
 | **Música** | Lo que suena (sesiones multimedia de Windows / MPRIS en Linux): título, artista, carátula, progreso, reproducir/pausa/siguiente/anterior, color tomado de la carátula. |
 | **Agentes de código** | **Claude Code**, **Codex** y **Cursor** a través de un único relé pequeño (`astra-hook`): sesiones y pasos, diffs en vivo por archivo (`+N −M`), permisos que respondes desde la gota (Permitir / Denegar), preguntas de opción múltiple de Claude respondidas desde la gota, y un botón para traer la terminal de la sesión o abrir el proyecto en VS Code. Si ASTRA está cerrado o no responde, el agente pregunta en la terminal igual que sin ASTRA. Los hooks nunca se escriben sin vista previa, comprobación de huella y copia de seguridad. |
-| **Chat con IA** | Pregunta desde la gota, o suelta un archivo en ella para preguntar sobre él. **Claude**, **OpenAI**, **Google Gemini**, **OpenRouter**, **Ollama** y **LM Studio** (locales, sin clave). Eliges la IA en Ajustes o en el propio chat; si no puede responder (sin saldo, límite, red, sin clave…), responde la siguiente de tu orden y el chat lo dice. |
+| **Chat con IA** | Pregunta desde la gota. Adjunta archivos (con el clip o soltándolos en ella, hasta 5 por pregunta, en cualquier turno) o **una captura de la pantalla de la gota** (sin ASTRA, la ves antes de enviarla). **Claude**, **OpenAI**, **Google Gemini**, **OpenRouter**, **Ollama** y **LM Studio** (locales, sin clave). Eliges la IA en Ajustes o en el propio chat; si no puede responder (sin saldo, límite, red, sin clave…), responde la siguiente de tu orden y el chat lo dice. La conversación se guarda, también al cerrar ASTRA, hasta que la terminas o pasa el tiempo que elijas sin usarla (30 min por defecto). |
 | **Integraciones** | Stripe, Vercel, GitHub (tus PRs abiertas con su CI, revisiones pedidas, aviso cuando termina un CI), Cal.com, n8n, Resend y Notion: pequeñas fichas en la gota y un aviso cuando pasa algo. Apagadas o sin clave, no se hace ninguna petición. |
 | **Paleta de comandos** | Un atajo global (por defecto **Ctrl+Alt+Espacio**; si otra app lo tiene, **Alt+Mayús+Espacio**, y Ajustes lo dice) abre la gota con un buscador: acciones, historial del portapapeles (solo en memoria y solo al buscar) o una pregunta a la IA. *(Windows)* |
 | **Notificaciones de Windows** | Opcionales, con el permiso de Windows: aparecen en la gota; ASTRA puede ocultar los banners de Windows de esas apps y los devuelve al apagarlo o al salir. *(Windows)* |
 | **Sistema y modo juego** | CPU, memoria, disco y batería (solo se leen con la vista abierta). Con una app a pantalla completa, las peticiones de los agentes vuelven a la terminal y los avisos esperan. |
 | **Automatizaciones** | Reglas CUANDO / SI / ENTONCES: hora y días, música, agentes de código, pantalla completa, batería, integraciones → No molestar, música, abrir la gota en una vista, una nota, abrir un enlace https. Plantillas y "Probar ahora". |
 | **Copias de seguridad** | Archivos `.astra-backup` (JSON legible) con todos los ajustes y **sin secretos**; restaurar con vista previa; antes se guarda una copia de lo actual. |
-| **Ajustes** | General, Funciones (lo que apagas queda apagado del todo), Apariencia, Movimiento, Gota, Avisos, Multimedia, Agentes de código, Inteligencia artificial, Integraciones, Automatizaciones, Atajos de teclado, Portapapeles, Sistema, Privacidad y seguridad, Copias de seguridad, Desarrollador, Acerca de. En español e inglés, con cambio en vivo. Los *plugins* están previstos, todavía no disponibles. |
+| **Actualizaciones** | *Ajustes › Actualizaciones*: buscar, descargar con progreso, verificar la firma e instalar (instalador de Windows, AppImage en Linux); aviso en la gota si hay versión nueva. Cada paquete va firmado y nada sin firma se instala. Necesita un servidor de versiones configurado ([`tools/release/README.md`](tools/release/README.md)). |
+| **Ajustes** | General, Funciones (lo que apagas queda apagado del todo), Apariencia, Movimiento, Gota, Avisos, Multimedia, Agentes de código, Inteligencia artificial, Integraciones, Automatizaciones, Atajos de teclado, Portapapeles, Sistema, Privacidad y seguridad, Copias de seguridad, Actualizaciones, Desarrollador, Acerca de. En español e inglés, con cambio en vivo. Los *plugins* están previstos, todavía no disponibles. |
 | **Portátiles** | Ahorro de batería (menos fotogramas de animación) solo en equipos portátiles, siguiendo el ahorro de energía de Windows o la batería baja. |
 
 #### Linux (beta)
@@ -214,7 +217,7 @@ Música por MPRIS, claves en el Secret Service (GNOME Keyring, KWallet), baterí
 
 - Todo se queda en tu equipo: los ajustes en `%LOCALAPPDATA%\ASTRA\` (Windows) o `~/.local/share/astra/` (Linux, carpeta `0700`).
 - Las claves de API y los tokens van al almacén de secretos del sistema (Administrador de credenciales de Windows, Secret Service en Linux), nunca a un archivo, y se ocultan en los registros.
-- Nada se envía a una IA sin que lo pidas: un archivo solo va si lo soltaste en la gota, con la primera pregunta del chat.
+- Nada se envía a una IA sin que lo pidas: solo lo que escribes, los archivos que adjuntas y la captura que haces con su botón (la ves antes de que vaya). La conversación se guarda en este equipo (`state/chat.json`, fuera de las copias de seguridad) hasta que la terminas o pasa el tiempo elegido; las capturas se borran al enviarse.
 - La tubería (Windows) o el socket (Linux) de los agentes es por usuario; el relé comprueba que al otro lado estás tú y nunca le deja actuar en tu nombre.
 - Cada ventana tiene solo los comandos que necesita; de los ajustes, la gota solo puede cambiar el No molestar y la IA del chat.
 
@@ -322,6 +325,7 @@ ui/src                  SolidJS: cuerpo de la gota/notch, vistas del panel, stor
 locales/                textos compartidos por Rust y la UI (en-US, es-ES)
 docs/                   decisiones (adr/) y estado, mediciones y QA (dev/)
 tools/dev/              scripts de ayuda para Windows
+tools/release/          clave que firma las actualizaciones (se crea en tu PC) y el manifiesto de versiones
 ```
 
 ### Solución de problemas
