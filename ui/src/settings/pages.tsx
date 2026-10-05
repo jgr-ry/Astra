@@ -2,7 +2,7 @@
 // the store; nothing here talks to Windows directly.
 
 import { createResource, createSignal, For, Show, type JSX } from "solid-js";
-import { IS_TAURI, settingsBridge, type HookPreview, type MotionPreset, type ThemePref } from "../shared/bridge";
+import { IS_TAURI, settingsBridge, type HookPreview, type MotionPreset, type ProviderId, type ThemePref } from "../shared/bridge";
 import type { SettingsStore } from "./store";
 import { Button, ComingSoon, Group, Page, Row, Segmented, Select, Toggle } from "./controls";
 
@@ -341,6 +341,105 @@ export function AiPage(props: P): JSX.Element {
           <Toggle label={t("ai.webSearch")} checked={s().ai.webSearch} onChange={(v) => void props.store.update("ai", { webSearch: v })} />
         </Row>
       </Group>
+    </Page>
+  );
+}
+
+const PROVIDERS: { id: ProviderId; name: string }[] = [
+  { id: "stripe", name: "Stripe" },
+  { id: "vercel", name: "Vercel" },
+  { id: "github", name: "GitHub" },
+  { id: "calcom", name: "Cal.com" },
+  { id: "n8n", name: "n8n" },
+  { id: "resend", name: "Resend" },
+  { id: "notion", name: "Notion" },
+];
+
+function SecretField(props: { placeholder: string; present: boolean; onSave: (v: string) => Promise<void>; t: (k: string) => string; plain?: boolean }): JSX.Element {
+  const [value, setValue] = createSignal("");
+  const save = async (v: string) => {
+    await props.onSave(v);
+    setValue("");
+  };
+  return (
+    <div class="row">
+      <input
+        class="field"
+        type={props.plain ? "url" : "password"}
+        autocomplete="off"
+        spellcheck={false}
+        placeholder={props.present ? props.t("integrations.replace") : props.placeholder}
+        value={value()}
+        onInput={(e) => setValue(e.currentTarget.value)}
+        onKeyDown={(e) => e.key === "Enter" && value().trim() && void save(value())}
+      />
+      <Button kind="primary" disabled={!value().trim()} onClick={() => void save(value())}>
+        {props.t("ai.save")}
+      </Button>
+      <Show when={props.present}>
+        <Button kind="danger" onClick={() => void save("")}>
+          {props.t("ai.remove")}
+        </Button>
+      </Show>
+    </div>
+  );
+}
+
+export function IntegrationsPage(props: P): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  const [error, setError] = createSignal<string | null>(null);
+  const enabled = (id: ProviderId) => s().integrations.enabled.includes(id);
+  const toggle = (id: ProviderId, on: boolean) => {
+    const list = s().integrations.enabled.filter((x) => x !== id);
+    void props.store.update("integrations", { enabled: on ? [...list, id] : list });
+  };
+  const saveKey = async (id: ProviderId | "n8n-url", v: string) => {
+    const r = await settingsBridge.integrationKeySet(id, v);
+    setError(r.ok ? null : r.error === "bad-url" ? t("integrations.badUrl") : r.error);
+    await props.store.refresh();
+  };
+  return (
+    <Page title={t("integrations.title")} subtitle={t("integrations.subtitle")}>
+      <Group note={t("integrations.keysNote")}>
+        <Row label={t("integrations.announce")} description={t("integrations.announceHint")}>
+          <Toggle
+            label={t("integrations.announce")}
+            checked={s().integrations.announce}
+            onChange={(v) => void props.store.update("integrations", { announce: v })}
+          />
+        </Row>
+      </Group>
+      <Show when={error()}>
+        <div class="banner" data-kind="error">
+          {error()}
+        </div>
+      </Show>
+      <For each={PROVIDERS}>
+        {(p) => (
+          <Group>
+            <Row label={p.name} description={t(`integrations.about.${p.id}`)}>
+              <span class="status" data-state={s().integrationKeys[p.id] ? "on" : "off"}>
+                {s().integrationKeys[p.id] ? t("integrations.keyStored") : t("integrations.noKey")}
+              </span>
+              <span class="row-gap" />
+              <Toggle label={p.name} checked={enabled(p.id)} onChange={(v) => toggle(p.id, v)} />
+            </Row>
+            <Show when={enabled(p.id)}>
+              <Show when={p.id === "n8n"}>
+                <SecretField
+                  t={t}
+                  plain
+                  placeholder="https://n8n.example.com"
+                  present={s().n8nUrlPresent}
+                  onSave={(v) => saveKey("n8n-url", v)}
+                />
+              </Show>
+              <SecretField t={t} placeholder={t(`integrations.keyHint.${p.id}`)} present={s().integrationKeys[p.id]} onSave={(v) => saveKey(p.id, v)} />
+            </Show>
+          </Group>
+        )}
+      </For>
     </Page>
   );
 }

@@ -6,6 +6,7 @@
 mod agents;
 mod chat;
 mod commands;
+mod integrations;
 mod logging;
 mod media;
 mod paths;
@@ -18,7 +19,8 @@ use std::sync::Arc;
 
 use astra_core::bus::topics;
 use astra_core::config::{
-    self, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, GeneralConfig, LoadOutcome, MotionConfig, MotionPreset,
+    self, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, GeneralConfig, IntegrationsConfig, LoadOutcome,
+    MotionConfig, MotionPreset,
 };
 use astra_core::i18n::{self, Catalog, ResolvedLanguage};
 use astra_core::{Bus, Source, StateStore};
@@ -37,6 +39,7 @@ pub struct AppCore {
     pub appearance: Mutex<AppearanceConfig>,
     pub motion: Mutex<MotionConfig>,
     pub ai: Mutex<AiConfig>,
+    pub integrations: Mutex<IntegrationsConfig>,
     pub developer: Mutex<DeveloperConfig>,
     pub language: Mutex<ResolvedLanguage>,
     pub catalog: Mutex<Catalog>,
@@ -114,6 +117,7 @@ pub fn run() {
     let appearance = load_domain::<AppearanceConfig>(&paths.config, &bus, &catalog);
     let motion = load_domain::<MotionConfig>(&paths.config, &bus, &catalog);
     let ai = load_domain::<AiConfig>(&paths.config, &bus, &catalog);
+    let integrations = load_domain::<IntegrationsConfig>(&paths.config, &bus, &catalog);
     let system_reduced_motion = !astra_platform::animations_enabled();
 
     let core = Arc::new(AppCore {
@@ -124,6 +128,7 @@ pub fn run() {
         appearance: Mutex::new(appearance),
         motion: Mutex::new(motion),
         ai: Mutex::new(ai),
+        integrations: Mutex::new(integrations),
         developer: Mutex::new(developer),
         language: Mutex::new(language),
         catalog: Mutex::new(catalog),
@@ -169,12 +174,16 @@ pub fn run() {
             chat::chat_cancel,
             chat::chat_reset,
             chat::surface_set_focusable,
+            commands::integrations_snapshot,
+            commands::integration_key_set,
+            commands::open_url,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
             surface::start(&handle, setup_core.clone());
             media::start(&handle, setup_core.clone());
             agents::start(&handle, setup_core.clone());
+            integrations::start(&handle, setup_core.clone());
             let dnd = setup_core.general.lock().do_not_disturb;
             tray::build(&handle, &setup_core.catalog.lock(), dnd)?;
             if std::env::args().any(|a| a == "--settings") {

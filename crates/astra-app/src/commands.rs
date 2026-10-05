@@ -131,3 +131,62 @@ pub fn agent_focus_terminal(session_id: String) -> bool {
 pub fn open_settings(app: tauri::AppHandle, page: Option<String>) {
     crate::settings::open(&app, page.as_deref());
 }
+
+/// The integration cards (for a UI that just loaded).
+#[tauri::command]
+pub fn integrations_snapshot() -> crate::integrations::IntegrationsPayload {
+    crate::integrations::snapshot()
+}
+
+/// Stores (or, empty, removes) an integration's key — or n8n's URL — in
+/// Credential Manager, then polls it. Returns whether one is now stored.
+#[tauri::command]
+pub fn integration_key_set(provider: String, value: String) -> Result<bool, String> {
+    use astra_core::integrations::{Provider, N8N_URL};
+    let value = value.trim();
+    let (name, p) = if provider == "n8n-url" {
+        (N8N_URL, Provider::N8n)
+    } else {
+        let p = Provider::from_id(&provider).ok_or("unknown provider")?;
+        (p.secret(), p)
+    };
+    if value.is_empty() {
+        astra_platform::secrets::delete_secret(name)?;
+    } else {
+        if name == N8N_URL && !(value.starts_with("https://") || value.starts_with("http://")) {
+            return Err("bad-url".into());
+        }
+        astra_platform::secrets::write_secret(name, value)?;
+    }
+    tracing::info!(target: "integrations", provider = p.id(), stored = !value.is_empty(), "integration key");
+    crate::integrations::refresh(p);
+    Ok(!value.is_empty())
+}
+
+/// Opens a link from a card in the default browser: https only, and only to
+/// the services ASTRA integrates with.
+#[tauri::command]
+pub fn open_url(url: String) -> Result<(), String> {
+    const HOSTS: &[&str] = &[
+        "dashboard.stripe.com",
+        "github.com",
+        "vercel.com",
+        "resend.com",
+        "www.notion.so",
+        "notion.so",
+        "app.cal.com",
+        "cal.com",
+    ];
+    let rest = url.strip_prefix("https://").ok_or("https only")?;
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let ok = HOSTS.contains(&host) || host.ends_with(".vercel.app") || host.ends_with(".notion.site");
+    if !ok || url.chars().any(|c| c.is_whitespace() || c == '"') {
+        return Err("not allowed".into());
+    }
+    // rundll32 url.dll hands the URL to the default browser without a shell.
+    std::process::Command::new("rundll32.exe")
+        .args(["url.dll,FileProtocolHandler", &url])
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}

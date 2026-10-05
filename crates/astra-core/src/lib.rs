@@ -13,6 +13,7 @@ pub mod claude_hooks;
 pub mod config;
 pub mod geometry;
 pub mod i18n;
+pub mod integrations;
 pub mod media;
 pub mod motion;
 pub mod state;

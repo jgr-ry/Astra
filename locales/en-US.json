@@ -236,6 +236,35 @@
       "title": "About",
       "version": "Version {version}",
       "licenses": "Third-party licences"
+    },
+    "integrations": {
+      "title": "Integrations",
+      "subtitle": "Small views of your services in the drop: balance, deployments, meetings, workflow runs…",
+      "announce": "Announce news",
+      "announceHint": "A payment, a finished deployment or a failed workflow opens the drop.",
+      "keysNote": "Keys are kept in Windows Credential Manager. Only what you switch on is checked.",
+      "keyStored": "Key stored",
+      "noKey": "No key",
+      "replace": "Paste a new key to replace it",
+      "badUrl": "The n8n URL must start with https://",
+      "about": {
+        "stripe": "Balance and latest payments.",
+        "vercel": "Latest deployment and its state.",
+        "github": "Repositories and stars.",
+        "calcom": "Next meeting.",
+        "n8n": "Latest workflow run (self-hosted or cloud).",
+        "resend": "Latest emails sent.",
+        "notion": "Last edited page."
+      },
+      "keyHint": {
+        "stripe": "Secret or restricted key (sk_… / rk_…)",
+        "vercel": "Vercel token",
+        "github": "GitHub personal token",
+        "calcom": "Cal.com API key",
+        "n8n": "n8n API key",
+        "resend": "Resend API key (re_…)",
+        "notion": "Notion integration token"
+      }
     }
   },
   "chat": {
@@ -260,5 +289,35 @@
       "notDropped": "That file can only be attached by dropping it on the drop."
     },
     "dropHere": "Drop the file to ask Claude about it"
+  },
+  "integrations": {
+    "payment": "Payment",
+    "noPayments": "No recent payments",
+    "noDeploys": "No deployments",
+    "deployed": "Deployed",
+    "deployFailed": "Failed",
+    "deployCanceled": "Canceled",
+    "repos": "{n} repositories",
+    "noBookings": "No upcoming meetings",
+    "meeting": "Meeting",
+    "noRuns": "No runs",
+    "runOk": "Succeeded",
+    "runFailed": "Failed",
+    "noEmails": "No emails",
+    "email": "Email",
+    "noPages": "No pages",
+    "untitled": "Untitled",
+    "error": {
+      "unauthorized": "Invalid key",
+      "forbidden": "The key lacks access",
+      "not-found": "Not found",
+      "rate-limited": "Too many requests; retrying",
+      "service-down": "The service is not answering",
+      "network": "No connection",
+      "bad-response": "Unexpected response",
+      "no-url": "n8n URL missing",
+      "bad-url": "Invalid n8n URL",
+      "error": "Error"
+    }
   }
 }

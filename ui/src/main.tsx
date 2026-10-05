@@ -7,11 +7,13 @@ import type { Presence } from "./bodies/bubble/presence";
 import { availableViews, chooseView, type ViewId } from "./panel/router";
 import { agentView, approvalView } from "./panel/views/Agent";
 import { chatView } from "./panel/views/Chat";
+import { integrationsView } from "./panel/views/Integrations";
 import { clockView } from "./panel/views/Clock";
 import { mediaView } from "./panel/views/Media";
 import type { ViewSpec } from "./panel/Panel";
 import { createAgentsStore } from "./state/agents";
 import { createChatStore } from "./state/chat";
+import { createIntegrationsStore } from "./state/integrations";
 import { createMediaStore } from "./state/media";
 import physics from "./shared/tokens/physics.json";
 import { bridge, IS_TAURI, on, type BootInfo, type MotionPreset, type Placement, type SettingsSnapshot } from "./shared/bridge";
@@ -44,6 +46,8 @@ async function main() {
     const media = createMediaStore();
     const agents = createAgentsStore();
     const chat = createChatStore();
+    // Something happened in an integration: its tiles come first when the drop opens.
+    const integrations = createIntegrationsStore(() => setChosen("integrations"));
     // Settings apply live; a new language or the outline switch reloads the page.
     const [reduced, setReduced] = createSignal(boot?.reducedMotion ?? false);
     const [preset, setPreset] = createSignal<MotionPreset>(boot?.motionPreset ?? "full");
@@ -88,13 +92,19 @@ async function main() {
     // The view picked with the page dots, until the drop goes away.
     const [chosen, setChosen] = createSignal<ViewId | null>(null);
     const available = createMemo(() =>
-      availableViews({ approval: agents.approval() !== null, agent: agents.active(), media: showMedia() && media.info() !== null }),
+      availableViews({
+        approval: agents.approval() !== null,
+        agent: agents.active(),
+        media: showMedia() && media.info() !== null,
+        integrations: integrations.any(),
+      }),
     );
     const current = createMemo(() => chooseView(available(), chosen()));
     const views: Record<ViewId, ViewSpec> = {
       approval: approvalView(catalog, agents, () => closePanel()),
       agent: agentView(catalog, agents),
       media: mediaView(catalog, media, open),
+      integrations: integrationsView(catalog, integrations),
       clock: clockView(catalog, () => setChosen("chat")),
       chat: chatView(catalog, chat, open, () => closePanel(), dragging),
     };

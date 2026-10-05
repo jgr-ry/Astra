@@ -634,3 +634,7 @@ select {
   color: var(--text-3);
   font-family: var(--font);
 }
+
+.row-gap {
+  width: 14px;
+}

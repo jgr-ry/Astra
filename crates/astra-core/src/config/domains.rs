@@ -132,6 +132,30 @@ impl ConfigDomain for AiConfig {
     const VERSION: u32 = 1;
 }
 
+/// Which integrations are switched on. Their keys live in Credential Manager.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct IntegrationsConfig {
+    /// Provider ids (`stripe`, `github`…).
+    pub enabled: Vec<String>,
+    /// Open the panel when something happens (a payment, a deploy…).
+    pub announce: bool,
+}
+
+impl Default for IntegrationsConfig {
+    fn default() -> Self {
+        Self {
+            enabled: Vec::new(),
+            announce: true,
+        }
+    }
+}
+
+impl ConfigDomain for IntegrationsConfig {
+    const FILE: &'static str = "integrations.json";
+    const VERSION: u32 = 1;
+}
+
 /// Developer Mode switches (spec §75). Off by default; edited by hand or, later,
 /// from Settings → Developer.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]

@@ -13,7 +13,9 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use astra_core::claude_hooks::{self, HookPreview, HookStatus};
-use astra_core::config::{self, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, GeneralConfig, MotionConfig};
+use astra_core::config::{
+    self, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, GeneralConfig, IntegrationsConfig, MotionConfig,
+};
 use astra_core::i18n::{self, Catalog, ResolvedLanguage};
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -26,7 +28,7 @@ pub const LABEL: &str = "settings";
 const AUTOSTART_NAME: &str = "ASTRA";
 
 /// Pages the panel may open Settings on.
-const PAGES: &[&str] = &["general", "ai", "claude", "media", "notifications", "about"];
+const PAGES: &[&str] = &["general", "ai", "claude", "media", "notifications", "integrations", "about"];
 
 pub fn open(app: &AppHandle, page: Option<&str>) {
     let page = page.filter(|p| PAGES.contains(p));
@@ -82,6 +84,9 @@ pub struct SettingsSnapshot {
     developer: DeveloperConfig,
     ai: AiConfig,
     ai_key_present: bool,
+    integrations: IntegrationsConfig,
+    integration_keys: std::collections::BTreeMap<&'static str, bool>,
+    n8n_url_present: bool,
     models: Vec<LanguageOption>,
     language: ResolvedLanguage,
     languages: Vec<LanguageOption>,
@@ -99,6 +104,9 @@ fn snapshot(core: &AppCore) -> SettingsSnapshot {
         developer: core.developer.lock().clone(),
         ai: core.ai.lock().clone(),
         ai_key_present: crate::chat::ai_key_present(),
+        integrations: core.integrations.lock().clone(),
+        integration_keys: crate::integrations::keys_present(),
+        n8n_url_present: astra_platform::secrets::read_secret(astra_core::integrations::N8N_URL).is_some(),
         models: astra_core::ai::MODELS
             .iter()
             .map(|(tag, name)| LanguageOption {
@@ -169,6 +177,14 @@ pub fn settings_set(
             let next: DeveloperConfig = parse(value)?;
             save(&dir, &next)?;
             *core.developer.lock() = next;
+        }
+        "integrations" => {
+            let next: IntegrationsConfig = parse(value)?;
+            save(&dir, &next)?;
+            *core.integrations.lock() = next;
+            for p in astra_core::integrations::Provider::ALL {
+                crate::integrations::refresh(p);
+            }
         }
         "ai" => {
             let next: AiConfig = parse(value)?;

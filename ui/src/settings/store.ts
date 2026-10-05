@@ -71,6 +71,9 @@ export function demoSnapshot(): SettingsSnapshot {
     version: "0.1.0",
     ai: { model: "claude-opus-5-5", webSearch: true },
     aiKeyPresent: false,
+    integrations: { enabled: ["github", "vercel"], announce: true },
+    integrationKeys: { stripe: false, github: true, vercel: false, resend: false, notion: false, calcom: false, n8n: false },
+    n8nUrlPresent: false,
     models: [
       { tag: "claude-opus-5-5", name: "Claude Opus 5.5" },
       { tag: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },

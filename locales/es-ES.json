@@ -236,6 +236,35 @@
       "title": "Acerca de",
       "version": "Versión {version}",
       "licenses": "Licencias de terceros"
+    },
+    "integrations": {
+      "title": "Integraciones",
+      "subtitle": "Pequeñas vistas de tus servicios en la gota: saldo, despliegues, reuniones, ejecuciones…",
+      "announce": "Avisar de novedades",
+      "announceHint": "Un pago, un despliegue terminado o un workflow fallido abren la gota.",
+      "keysNote": "Las claves se guardan en el Administrador de credenciales de Windows. Solo se consulta lo que activas.",
+      "keyStored": "Clave guardada",
+      "noKey": "Sin clave",
+      "replace": "Pega una clave nueva para sustituirla",
+      "badUrl": "La URL de n8n debe empezar por https://",
+      "about": {
+        "stripe": "Saldo y últimos pagos.",
+        "vercel": "Último despliegue y su estado.",
+        "github": "Repositorios y estrellas.",
+        "calcom": "Próxima reunión.",
+        "n8n": "Última ejecución de workflow (instancia propia o cloud).",
+        "resend": "Últimos correos enviados.",
+        "notion": "Última página editada."
+      },
+      "keyHint": {
+        "stripe": "Clave secreta o restringida (sk_… / rk_…)",
+        "vercel": "Token de Vercel",
+        "github": "Token personal de GitHub",
+        "calcom": "Clave de API de Cal.com",
+        "n8n": "Clave de API de n8n",
+        "resend": "Clave de API de Resend (re_…)",
+        "notion": "Token de integración de Notion"
+      }
     }
   },
   "chat": {
@@ -260,5 +289,35 @@
       "notDropped": "Ese archivo solo se puede adjuntar soltándolo sobre la gota."
     },
     "dropHere": "Suelta el archivo para preguntarle a Claude"
+  },
+  "integrations": {
+    "payment": "Pago",
+    "noPayments": "Sin pagos recientes",
+    "noDeploys": "Sin despliegues",
+    "deployed": "Desplegado",
+    "deployFailed": "Falló",
+    "deployCanceled": "Cancelado",
+    "repos": "{n} repositorios",
+    "noBookings": "Sin reuniones próximas",
+    "meeting": "Reunión",
+    "noRuns": "Sin ejecuciones",
+    "runOk": "Completado",
+    "runFailed": "Falló",
+    "noEmails": "Sin correos",
+    "email": "Correo",
+    "noPages": "Sin páginas",
+    "untitled": "Sin título",
+    "error": {
+      "unauthorized": "Clave no válida",
+      "forbidden": "La clave no tiene permiso",
+      "not-found": "No encontrado",
+      "rate-limited": "Demasiadas peticiones; reintentando",
+      "service-down": "El servicio no responde",
+      "network": "Sin conexión",
+      "bad-response": "Respuesta inesperada",
+      "no-url": "Falta la URL de n8n",
+      "bad-url": "URL de n8n no válida",
+      "error": "Error"
+    }
   }
 }

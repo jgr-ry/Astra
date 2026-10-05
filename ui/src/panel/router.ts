@@ -4,7 +4,7 @@
 // unless the user picked another one with the page dots while it was open. A
 // permission request takes the panel to itself until it is answered.
 
-export type ViewId = "approval" | "agent" | "media" | "clock" | "chat";
+export type ViewId = "approval" | "agent" | "media" | "integrations" | "clock" | "chat";
 
 export interface Availability {
   /** A coding agent is waiting for a yes or a no. */
@@ -13,6 +13,8 @@ export interface Availability {
   agent: boolean;
   /** Something is playing (or paused) in a media session. */
   media: boolean;
+  /** At least one integration is connected. */
+  integrations?: boolean;
 }
 
 export function availableViews(a: Availability): ViewId[] {
@@ -20,6 +22,7 @@ export function availableViews(a: Availability): ViewId[] {
   const views: ViewId[] = [];
   if (a.agent) views.push("agent");
   if (a.media) views.push("media");
+  if (a.integrations) views.push("integrations");
   views.push("clock", "chat");
   return views;
 }

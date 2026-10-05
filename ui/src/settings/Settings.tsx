@@ -6,6 +6,7 @@ import type { SettingsStore } from "./store";
 import {
   AboutPage,
   AiPage,
+  IntegrationsPage,
   AppearancePage,
   ClaudeCodePage,
   DeveloperPage,
@@ -35,6 +36,7 @@ const CATEGORIES: Category[] = [
   { id: "notifications", color: "#ff453a", icon: "M12 4a5 5 0 0 0-5 5v3.5L5.5 15h13L17 12.5V9a5 5 0 0 0-5-5Zm-2 13a2 2 0 0 0 4 0", keywords: "alerts avisos" },
   { id: "media", color: "#ff375f", icon: "M15 4v10.5a2.5 2.5 0 1 1-1.6-2.33V7.2L9.6 8v7.5A2.5 2.5 0 1 1 8 13.17V6.4Z", keywords: "music música spotify now playing" },
   { id: "claude", color: "#ff9f0a", icon: "M5 7l4 5-4 5M11 17h8", keywords: "agents agentes hooks terminal code" },
+  { id: "integrations", color: "#30b0c7", icon: "M9.5 14.5l5-5M8 11l-2 2a3.2 3.2 0 0 0 4.5 4.5l2-2M16 13l2-2a3.2 3.2 0 0 0-4.5-4.5l-2 2", keywords: "stripe github vercel n8n resend notion cal.com tokens" },
   { id: "ai", color: "#5e5ce6", icon: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8ZM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z", keywords: "ia api keys claves claude openai chat" },
   { id: "automations", color: "#30d158", icon: "M13 3 5 13.5h6L10 21l8-10.5h-6Z", keywords: "when if then cuando reglas" },
   { id: "plugins", color: "#64d2ff", icon: "M9 4h4v3a1.5 1.5 0 0 0 3 0V4h3v6h-3a1.5 1.5 0 0 0 0 3h3v7H5v-7h3a1.5 1.5 0 0 0 0-3H5V4Z", keywords: "extensions extensiones sdk" },
@@ -133,6 +135,9 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
             </Match>
             <Match when={current() === "claude"}>
               <ClaudeCodePage store={props.store} />
+            </Match>
+            <Match when={current() === "integrations"}>
+              <IntegrationsPage store={props.store} />
             </Match>
             <Match when={current() === "ai"}>
               <AiPage store={props.store} />

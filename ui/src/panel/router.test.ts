@@ -9,6 +9,9 @@ describe("view router", () => {
     expect(availableViews({ ...none, media: true })).toEqual(["media", "clock", "chat"]);
     expect(availableViews(none)).toEqual(["clock", "chat"]);
   });
+  it("shows connected integrations after what is playing", () => {
+    expect(availableViews({ ...none, media: true, integrations: true })).toEqual(["media", "integrations", "clock", "chat"]);
+  });
   it("gives a permission request the whole panel", () => {
     const v = availableViews({ approval: true, agent: true, media: true });
     expect(v).toEqual(["approval"]);

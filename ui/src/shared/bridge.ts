@@ -160,10 +160,33 @@ export interface AiConfig {
   webSearch: boolean;
 }
 
+export type ProviderId = "stripe" | "github" | "vercel" | "resend" | "notion" | "calcom" | "n8n";
+
+export interface IntegrationCard {
+  data: Record<string, unknown> | null;
+  error: string | null;
+  updatedAtMs: number;
+}
+
+export interface Happening {
+  success: boolean;
+  label: string;
+  detail: string | null;
+}
+
+export interface IntegrationsPayload {
+  cards: Partial<Record<ProviderId, IntegrationCard>>;
+  /** [provider, what happened] — once. */
+  happening: [ProviderId, Happening] | null;
+}
+
 export interface SettingsSnapshot {
   version: string;
   ai: AiConfig;
   aiKeyPresent: boolean;
+  integrations: { enabled: ProviderId[]; announce: boolean };
+  integrationKeys: Record<ProviderId, boolean>;
+  n8nUrlPresent: boolean;
   models: { tag: string; name: string }[];
   general: GeneralConfig;
   appearance: { theme: ThemePref };
@@ -176,7 +199,7 @@ export interface SettingsSnapshot {
   paths: { data: string; logs: string };
 }
 
-export type SettingsDomain = "general" | "appearance" | "motion" | "developer" | "ai";
+export type SettingsDomain = "general" | "appearance" | "motion" | "developer" | "ai" | "integrations";
 
 /** Something the user attached to a question. */
 export type ChatContext = { kind: "file"; path: string };
@@ -225,6 +248,12 @@ export const settingsBridge = {
   hooksApply: (install: boolean, fingerprint: string) => attempt<string>("claude_hooks_apply", { install, fingerprint }),
   open: (page?: string) => call<void>("open_settings", { page: page ?? null }),
   aiKeySet: (key: string) => attempt<boolean>("ai_key_set", { key }),
+  integrationKeySet: (provider: ProviderId | "n8n-url", value: string) => attempt<boolean>("integration_key_set", { provider, value }),
+};
+
+export const integrationsBridge = {
+  snapshot: () => call<IntegrationsPayload>("integrations_snapshot"),
+  openUrl: (url: string) => call<void>("open_url", { url }),
 };
 
 export const chatBridge = {
@@ -246,7 +275,8 @@ export type EventName =
   | "astra://agents"
   | "astra://settings-changed"
   | "astra://settings-page"
-  | "astra://chat";
+  | "astra://chat"
+  | "astra://integrations";
 
 export async function on<T>(name: EventName, handler: (payload: T) => void): Promise<() => void> {
   if (!IS_TAURI) return () => {};
