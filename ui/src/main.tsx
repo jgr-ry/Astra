@@ -12,7 +12,8 @@ import { availableViews, chooseView, type ViewId } from "./panel/router";
 import { agentView, approvalView } from "./panel/views/Agent";
 import { chatView } from "./panel/views/Chat";
 import { integrationsView } from "./panel/views/Integrations";
-import { buildActions, paletteView } from "./panel/views/Palette";
+import { buildActions } from "./panel/actions";
+import { paletteView } from "./panel/views/Palette";
 import { systemView } from "./panel/views/System";
 import { clockView } from "./panel/views/Clock";
 import { mediaView } from "./panel/views/Media";
@@ -114,7 +115,9 @@ async function main() {
     const saving = () => snap()?.device.saving ?? false;
     const reduced = () => {
       const s = snap();
-      return s ? s.motion.preset === "reduced" || (s.motion.followSystem && s.systemReducedMotion) : (boot?.reducedMotion ?? false);
+      if (s) return s.motion.preset === "reduced" || (s.motion.followSystem && s.systemReducedMotion);
+      // Browser preview (no Rust): the browser's own setting.
+      return boot?.reducedMotion ?? window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     };
     // Saving battery: no bounce (fewer frames), unless motion is reduced anyway.
     const preset = (): MotionPreset => {
@@ -145,17 +148,28 @@ async function main() {
     // The view picked with the page dots (or by what just happened), until the
     // drop goes away. Declared before the stores: they may pick one at once.
     const [chosen, setChosen] = createSignal<ViewId | null>((boot?.notices.length ?? 0) > 0 ? "notice" : null);
+    const [presence, setPresence] = createSignal<Presence>("hidden");
+    const open = () => presence() === "expanded" || presence() === "interactive";
+    // Something happened in the background: its view comes first the next
+    // time the drop opens. While the panel is open the user is looking at, or
+    // typing in, something else: that is never pulled away (the text would be
+    // lost and the keystrokes would land in another app).
+    let pendingView: ViewId | null = null;
+    const suggest = (view: ViewId) => {
+      if (open()) pendingView = view;
+      else setChosen(view);
+    };
 
     const media = createMediaStore();
     const agents = createAgentsStore(() => snap()?.platform?.terminal !== false);
     const chat = createChatStore();
     const notifications = createNotificationsStore(catalog, () => {
-      setChosen("notifications");
+      suggest("notifications");
       void cue("notification");
     });
     // Something happened in an integration: its tiles come first when the drop opens.
     const integrations = createIntegrationsStore((_, what) => {
-      setChosen("integrations");
+      suggest("integrations");
       void cue(what.success ? "success" : "error");
     });
 
@@ -194,7 +208,7 @@ async function main() {
     const [notices, setNotices] = createSignal<Notice[]>(boot?.notices ?? []);
     void on<Notice>("astra://notice", (n) => {
       setNotices((l) => [n, ...l].slice(0, 5));
-      setChosen("notice");
+      suggest("notice");
       void cue("notice");
     });
     void on<{ view: ViewId }>("astra://show-view", (e) => setChosen(e.view));
@@ -228,8 +242,6 @@ async function main() {
         }
       });
     }
-    const [presence, setPresence] = createSignal<Presence>("hidden");
-    const open = () => presence() === "expanded" || presence() === "interactive";
     const available = createMemo(() =>
       availableViews({
         approval: features().agents && agents.approval() !== null,
@@ -307,7 +319,9 @@ async function main() {
         (text) => {
           if (!features().chat) return;
           setChosen("chat");
-          void chat.send(text);
+          // An answer still coming: the question waits in the chat's field.
+          if (chat.busy()) chat.setDraft(text);
+          else void chat.send(text, false);
         },
         () => closePanel(),
       ),
@@ -337,7 +351,13 @@ async function main() {
           setPresence(p);
           const isOpen = p === "expanded" || p === "interactive";
           if (isOpen && current() === "notifications") notifications.markRead();
-          if (p === "hidden" || (!isOpen && chosen() === "palette")) setChosen(null);
+          if (!isOpen && pendingView) {
+            setChosen(pendingView);
+            pendingView = null;
+          } else if (p === "hidden" || (!isOpen && chosen() === "palette")) setChosen(null);
+          // A file dropped and then left without a question is not kept for
+          // a later one (it would be sent without being shown).
+          if (p === "hidden" && chat.messages().length === 0) chat.attach(null);
         }}
       />
     );

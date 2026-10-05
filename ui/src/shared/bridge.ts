@@ -98,6 +98,8 @@ export interface FileChange {
   removed: number;
   /** A whole file written (what was there before is not known). */
   written: boolean;
+  /** The file was deleted. */
+  deleted?: boolean;
   lines: { kind: "add" | "del" | "context" | "gap"; text: string }[];
   truncated: boolean;
 }
@@ -356,7 +358,7 @@ export type ChatEvent =
   | { kind: "switched"; turn: number; from: AiProviderId; reason: string }
   | { kind: "delta"; turn: number; text: string }
   | { kind: "searching"; turn: number }
-  | { kind: "done"; turn: number }
+  | { kind: "done"; turn: number; cut?: boolean }
   | { kind: "error"; turn: number; message: string };
 
 /** Coding agents whose hooks ASTRA installs (crates/astra-core/src/agent_hooks.rs). */

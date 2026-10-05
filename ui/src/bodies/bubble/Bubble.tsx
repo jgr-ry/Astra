@@ -41,8 +41,10 @@ export function Bubble(props: Props): JSX.Element {
   let debug: HTMLDivElement | undefined;
   let ctl!: BubbleController;
   const [expanded, setExpanded] = createSignal(false);
-  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const onMedia = () => ctl?.setReducedMotion(props.reducedMotion || media.matches);
+  // Reduced motion comes resolved from Settings (the user's preset, and
+  // Windows' animations only when "follow the system" is on): the system
+  // setting is never added here on its own.
+  const applyReduced = () => ctl?.setReducedMotion(props.reducedMotion);
 
   onMount(() => {
     ctl = new BubbleController({ stage, drop, content, compact, debug: debug ?? null }, props.placement, props.reducedMotion);
@@ -60,8 +62,7 @@ export function Bubble(props: Props): JSX.Element {
       on<AtX>("astra://reveal", (r) => ctl.reveal(r.x)),
     ];
 
-    media.addEventListener("change", onMedia);
-    onMedia();
+    applyReduced();
 
     // In a plain browser (`npm run dev`), and where no app may read the pointer
     // (Wayland: the window only gets the mouse over its own shape), the page
@@ -90,7 +91,6 @@ export function Bubble(props: Props): JSX.Element {
 
     onCleanup(() => {
       ctl.dispose();
-      media.removeEventListener("change", onMedia);
       cleanupDev();
       unlisten.forEach((p) => void p.then((f) => f()));
     });
@@ -107,7 +107,7 @@ export function Bubble(props: Props): JSX.Element {
   });
   createEffect(() => {
     void props.reducedMotion;
-    onMedia();
+    applyReduced();
   });
   createEffect(() => {
     const mode = props.mode ?? "bubble";

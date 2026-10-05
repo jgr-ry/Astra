@@ -87,4 +87,36 @@ describe("PresenceMachine", () => {
     m.outsidePress(60_100, { proximity: Infinity, inside: false });
     expect(m.expanded).toBe(false);
   });
+
+  it("revealing an open panel keeps it as it is (the pointer may be on it)", () => {
+    const m = new PresenceMachine();
+    m.update(over, 0);
+    m.tap(1, over);
+    expect(m.state).toBe("interactive");
+    m.reveal(2);
+    expect(m.state).toBe("interactive");
+  });
+
+  it("when a hold ends, the away time starts again instead of collapsing at once", () => {
+    const m = new PresenceMachine();
+    m.reveal(0);
+    m.pinned = true;
+    m.tick(far, 10);
+    m.tick(far, T.collapseAfter * 5);
+    expect(m.state).toBe("expanded");
+    // Answered in the terminal: the next content gets the full time.
+    m.pinned = false;
+    m.tick(far, T.collapseAfter * 5 + 1);
+    expect(m.state).toBe("expanded");
+    m.tick(far, T.collapseAfter * 6 + 2);
+    expect(m.state).toBe("hidden");
+    // The same for typing (stay).
+    m.reveal(0);
+    m.stay = true;
+    m.tick(far, 1);
+    m.tick(far, T.collapseAfter * 3);
+    m.stay = false;
+    m.tick(far, T.collapseAfter * 3 + 1);
+    expect(m.state).toBe("expanded");
+  });
 });

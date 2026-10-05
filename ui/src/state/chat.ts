@@ -16,6 +16,8 @@ export interface ChatMessage {
   model?: string;
   /** AIs that could not answer first, and why ("billing"…). */
   switched?: { from: AiProviderId; reason: string }[];
+  /** The reply was cut short by the model's length limit. */
+  cut?: boolean;
 }
 
 export interface ChatStore {
@@ -25,7 +27,15 @@ export interface ChatStore {
   /** A file to send with the next (first) question. */
   attachment: Accessor<string | null>;
   attach(path: string | null): void;
-  send(text: string): Promise<void>;
+  /** What is typed in the field and not sent yet (kept across view changes). */
+  draft: Accessor<string>;
+  setDraft(text: string): void;
+  /**
+   * Sends a question. The attached file goes with the first one only when
+   * `withAttachment` (the chat's own field, where it is shown); a question
+   * from the palette never carries a file the user did not see there.
+   */
+  send(text: string, withAttachment?: boolean): Promise<void>;
   cancel(): void;
   reset(): void;
   refreshKey(): void;
@@ -45,6 +55,7 @@ export function createChatStore(): ChatStore {
   const [busy, setBusy] = createSignal(false);
   const [keyPresent, setKeyPresent] = createSignal<boolean | null>(null);
   const [attachment, setAttachment] = createSignal<string | null>(null);
+  const [draft, setDraft] = createSignal("");
   let turn = 0;
 
   const refreshKey = () => {
@@ -75,7 +86,7 @@ export function createChatStore(): ChatStore {
         updateLast((m) => ({ ...m, status: "searching" }));
         break;
       case "done":
-        updateLast((m) => ({ ...m, status: "done" }));
+        updateLast((m) => ({ ...m, status: "done", cut: !!e.cut }));
         setBusy(false);
         break;
       case "error":
@@ -91,10 +102,13 @@ export function createChatStore(): ChatStore {
     keyPresent,
     attachment,
     attach: setAttachment,
-    async send(text) {
+    draft,
+    setDraft,
+    async send(text, withAttachment = true) {
       const q = text.trim();
       if (!q || busy()) return;
-      const context: ChatContext | null = messages().length === 0 && attachment() ? { kind: "file", path: attachment()! } : null;
+      const file = withAttachment && messages().length === 0 ? attachment() : null;
+      const context: ChatContext | null = file ? { kind: "file", path: file } : null;
       setMessages((ms) => [
         ...ms,
         { id: ids++, role: "user", text: q, status: "done" },
@@ -124,6 +138,7 @@ export function createChatStore(): ChatStore {
       void chatBridge.reset();
       setMessages([]);
       setAttachment(null);
+      setDraft("");
       setBusy(false);
       turn = 0;
     },

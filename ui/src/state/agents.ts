@@ -16,15 +16,19 @@ export interface AgentsStore {
   /** Anything worth a view. */
   active: Accessor<boolean>;
   setFocus(id: string): void;
-  decide(decision: "allow" | "deny"): void;
+  /**
+   * Decides the request the user saw (`requestId`); a different one — it
+   * arrived while the answered card was leaving — is left alone.
+   */
+  decide(requestId: string, decision: "allow" | "deny"): void;
   /** Answer it in the terminal instead. */
-  decline(): void;
+  decline(requestId: string): void;
   /** The permission (or question) card is on screen. */
   ack(requestId: string): void;
   /** Answers: per question, the chosen option numbers or the user's own words. */
-  answer(picks: number[][], other: (string | null)[]): void;
+  answer(requestId: string, picks: number[][], other: (string | null)[]): void;
   /** Answer the question in the terminal instead. */
-  declineQuestion(): void;
+  declineQuestion(requestId: string): void;
   openTerminal(sessionId: string): void;
   /** The system lets ASTRA bring a session's terminal to the front. */
   terminal: Accessor<boolean>;
@@ -32,6 +36,17 @@ export interface AgentsStore {
   editor: Accessor<boolean>;
   openEditor(sessionId: string): void;
   dispose(): void;
+}
+
+/**
+ * The session the panel shows: the one asking (a permission, then a question),
+ * else the user's pick, else the one Rust ranks first, else the first. A pick
+ * that is gone falls back the same way.
+ */
+export function focusedSession(p: AgentsPayload, picked: string | null): AgentSession | null {
+  const all = p.sessions;
+  const want = p.approval?.sessionId ?? p.question?.sessionId ?? picked ?? p.focus;
+  return all.find((s) => s.id === want) ?? all.find((s) => s.id === p.focus) ?? all[0] ?? null;
 }
 
 export function createAgentsStore(terminal: Accessor<boolean> = () => true): AgentsStore {
@@ -45,11 +60,7 @@ export function createAgentsStore(terminal: Accessor<boolean> = () => true): Age
   if (!IS_TAURI) demo(setPayload);
 
   const sessions = () => payload().sessions;
-  const focused = createMemo(() => {
-    const all = sessions();
-    const want = payload().approval?.sessionId ?? payload().question?.sessionId ?? picked() ?? payload().focus;
-    return all.find((s) => s.id === want) ?? all.find((s) => s.id === payload().focus) ?? all[0] ?? null;
-  });
+  const focused = createMemo(() => focusedSession(payload(), picked()));
 
   return {
     sessions,
@@ -59,29 +70,29 @@ export function createAgentsStore(terminal: Accessor<boolean> = () => true): Age
     active: () =>
       payload().approval !== null || payload().question !== null || sessions().some((s) => s.state !== "idle" || s.steps.length > 0),
     setFocus: setPicked,
-    decide(decision) {
+    decide(requestId, decision) {
       const a = payload().approval;
-      if (!a) return;
+      if (a?.requestId !== requestId) return;
       // The card goes at once; Rust confirms with the next update.
       setPayload((p) => ({ ...p, approval: null }));
       void bridge.agentDecide(a.requestId, decision);
     },
-    decline() {
+    decline(requestId) {
       const a = payload().approval;
-      if (!a) return;
+      if (a?.requestId !== requestId) return;
       setPayload((p) => ({ ...p, approval: null }));
       void bridge.agentDecline(a.requestId);
     },
     ack: (requestId) => void bridge.agentAck(requestId),
-    answer(picks, other) {
+    answer(requestId, picks, other) {
       const q = payload().question;
-      if (!q) return;
+      if (q?.requestId !== requestId) return;
       setPayload((p) => ({ ...p, question: null }));
       void bridge.agentAnswer(q.requestId, picks, other);
     },
-    declineQuestion() {
+    declineQuestion(requestId) {
       const q = payload().question;
-      if (!q) return;
+      if (q?.requestId !== requestId) return;
       setPayload((p) => ({ ...p, question: null }));
       void bridge.agentDecline(q.requestId);
     },

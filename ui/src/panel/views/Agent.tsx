@@ -3,7 +3,9 @@
 // the diff a tap away) and, when it asks, the permission card with Deny / Allow.
 
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, type JSX } from "solid-js";
-import { chatBridge, type AgentState, type AgentStep, type FileChange } from "../../shared/bridge";
+import { type AgentState, type AgentStep, type FileChange } from "../../shared/bridge";
+import { keyboard } from "../../shared/keyboard";
+import { stepRows, type StepRow } from "./agentRows";
 import type { Catalog } from "../../shared/i18n";
 import type { AgentsStore } from "../../state/agents";
 import type { ViewSpec } from "../Panel";
@@ -97,6 +99,9 @@ function DiffSheet(props: { catalog: Catalog; change: FileChange; back: () => vo
         <span class="ag-diff-file" title={props.change.path}>
           {props.change.file}
         </span>
+        <Show when={props.change.deleted}>
+          <span class="ag-agent">{t("agent.diff.deleted")}</span>
+        </Show>
         <Show when={props.change.written}>
           <span class="ag-agent">{t("agent.diff.written")}</span>
         </Show>
@@ -126,10 +131,6 @@ function StateDot(props: { state: AgentState | undefined }): JSX.Element {
   return <span class="ag-dot" data-state={props.state ?? "idle"} />;
 }
 
-interface Row {
-  key: number;
-  step: AgentStep;
-}
 
 function AgentOverview(props: {
   catalog: Catalog;
@@ -141,28 +142,19 @@ function AgentOverview(props: {
   const s = () => props.agents.focused();
 
   // Rows keep their identity across updates, so a new step slides in and the
-  // others move up instead of the whole list being redrawn.
-  let cache = new Map<number, Row>();
+  // others move up instead of the whole list being redrawn (see agentRows).
+  let cache = new Map<number, StepRow>();
   let cachedFor = "";
-  const rows = createMemo<Row[]>(() => {
+  const rows = createMemo<StepRow[]>(() => {
     const session = s();
     if (!session) return [];
     if (session.id !== cachedFor) {
       cache = new Map();
       cachedFor = session.id;
     }
-    const first = session.stepCount - session.steps.length;
-    const shown = session.steps.slice(-VISIBLE_STEPS);
-    const offset = session.steps.length - shown.length;
-    const next = new Map<number, Row>();
-    const list = shown.map((step, i) => {
-      const key = first + offset + i;
-      const row = cache.get(key) ?? { key, step };
-      next.set(key, row);
-      return row;
-    });
-    cache = next;
-    return list;
+    const next = stepRows(cache, session, VISIBLE_STEPS);
+    cache = next.cache;
+    return next.rows;
   });
 
   const others = () => props.agents.sessions().filter((x) => x.id !== s()?.id).slice(0, 3);
@@ -222,16 +214,16 @@ function AgentOverview(props: {
         <For each={rows()}>
           {(row) => {
             const age = () => rows().length - 1 - rows().indexOf(row);
-            const text = stepText(props.catalog, row.step);
+            const text = () => stepText(props.catalog, row.step());
             return (
               <div class="ag-step" data-age={age()} style={{ "--y": `${(VISIBLE_STEPS - 1 - age()) * ROW}px` }}>
-                <Show when={text.label}>
-                  <span class="ag-step-label">{text.label}</span>
+                <Show when={text().label}>
+                  <span class="ag-step-label">{text().label}</span>
                 </Show>
-                <span class="ag-step-detail" data-kind={row.step.kind}>
-                  {text.detail}
+                <span class="ag-step-detail" data-kind={row.step().kind}>
+                  {text().detail}
                 </span>
-                <Show when={row.step.change}>
+                <Show when={row.step().change}>
                   {(c) => (
                     <button
                       class="ag-change"
@@ -271,46 +263,57 @@ function ApprovalCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
   const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(k, a);
   const a = () => props.agents.approval();
   const [keys, setKeys] = createSignal(false);
+  const kb = keyboard.owner("approval");
+  // Answered: this card takes no more input, even while it is still leaving
+  // (an auto-repeated "y" must not answer the next request).
+  let settled = false;
   let card!: HTMLDivElement;
 
   // Tell Rust the card is on screen: only then does Claude Code wait for us.
+  // A new request on the same card needs its own click before keys count.
   createEffect(
     on(
       () => a()?.requestId,
       (id) => {
+        settled = false;
+        setKeys(false);
+        kb.release();
         if (id) props.agents.ack(id);
       },
     ),
   );
-  onCleanup(() => keys() && void chatBridge.setFocusable(false));
+  onCleanup(() => kb.release());
 
   const done = () => {
-    if (keys()) void chatBridge.setFocusable(false);
+    settled = true;
+    kb.release();
     window.setTimeout(props.close, 220);
   };
   const decide = (d: "allow" | "deny") => {
+    const shown = a();
     // Never allow what is not shown in full.
-    if (d === "allow" && a()?.truncated) return;
-    props.agents.decide(d);
+    if (settled || !shown || (d === "allow" && shown.truncated)) return;
+    props.agents.decide(shown.requestId, d);
     done();
   };
   const inTerminal = () => {
-    const s = a()?.sessionId;
-    props.agents.decline();
-    if (s) props.agents.openTerminal(s);
+    const shown = a();
+    if (settled || !shown) return;
+    props.agents.decline(shown.requestId);
+    if (shown.sessionId) props.agents.openTerminal(shown.sessionId);
     done();
   };
 
   // The keyboard only after a click on the card: a "y" typed in another app
   // while the pointer passes over must never answer anything.
   const takeKeys = (e: PointerEvent) => {
-    if ((e.target as Element).closest("button")) return;
+    if (settled || (e.target as Element).closest("button")) return;
     setKeys(true);
-    void chatBridge.setFocusable(true);
+    kb.claim();
     requestAnimationFrame(() => card.focus());
   };
   const onKey = (e: KeyboardEvent) => {
-    if (!keys()) return;
+    if (!keys() || settled) return;
     const k = e.key.toLowerCase();
     if (k === "y" && !a()?.truncated) decide("allow");
     else if (k === "n") decide("deny");

@@ -2,10 +2,11 @@
 // last payment, last deploy, next booking, last workflow run…
 
 import { createMemo, createSignal, For, Show, type JSX } from "solid-js";
-import { integrationsBridge, settingsBridge, type IntegrationCard, type ProviderId } from "../../shared/bridge";
-import type { Args, Catalog } from "../../shared/i18n";
+import { integrationsBridge, settingsBridge, type ProviderId } from "../../shared/bridge";
+import type { Catalog } from "../../shared/i18n";
 import type { IntegrationsStore } from "../../state/integrations";
 import type { ViewSpec } from "../Panel";
+import { describe } from "./integrationLines";
 import "./integrations.css";
 
 const ORDER: ProviderId[] = ["stripe", "vercel", "github", "calcom", "n8n", "resend", "notion"];
@@ -44,118 +45,6 @@ export function integrationsView(catalog: Catalog, store: IntegrationsStore): Vi
     },
     render: () => <Integrations catalog={catalog} store={store} />,
   };
-}
-
-/** Amounts arrive in the currency's smallest unit (cents; yen have none). */
-function money(catalog: Catalog, minor: number, currency: string): string {
-  try {
-    const code = currency.toUpperCase();
-    const digits = new Intl.NumberFormat(catalog.tag, { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits ?? 2;
-    return catalog.number(minor / 10 ** digits, { style: "currency", currency: code });
-  } catch {
-    return `${catalog.number(minor / 100)} ${currency.toUpperCase()}`;
-  }
-}
-
-/** A booking's time: the weekday and time this week, the date beyond. */
-function when(catalog: Catalog, iso: string): string {
-  const d = new Date(iso);
-  const soon = d.getTime() - Date.now() < 6 * 86_400_000;
-  return soon
-    ? catalog.date(d, { weekday: "short", hour: "numeric", minute: "2-digit" })
-    : catalog.date(d, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-}
-
-type Line = { main: string; sub?: string; state?: "ok" | "bad" | "neutral"; open?: () => void };
-
-function describe(catalog: Catalog, id: ProviderId, card: IntegrationCard): Line {
-  const t = (k: string, a?: Args) => catalog.t(`integrations.${k}`, a);
-  const d = (card.data ?? {}) as Record<string, any>;
-  const url = (u: string) => () => void integrationsBridge.openUrl(u);
-  const sep = (...parts: (string | undefined | null | false)[]) => parts.filter(Boolean).join(" · ");
-  switch (id) {
-    case "stripe": {
-      const last = d.payments?.[0];
-      return {
-        main: money(catalog, d.balance ?? 0, d.currency ?? "eur"),
-        sub: last ? sep(last.description || t("payment"), money(catalog, last.amount, last.currency)) : t("noPayments"),
-        state: last && last.status !== "succeeded" ? "bad" : "neutral",
-        open: url("https://dashboard.stripe.com/payments"),
-      };
-    }
-    case "vercel": {
-      const last = d.deployments?.[0];
-      if (!last) return { main: t("noDeploys"), open: url("https://vercel.com/dashboard") };
-      const state = last.state === "READY" ? t("deployed") : last.state === "ERROR" ? t("deployFailed") : t("deployCanceled");
-      return {
-        main: last.project,
-        sub: sep(state, last.branch, catalog.ago(last.createdAtMs, Date.now(), "short")),
-        state: last.state === "READY" ? "ok" : last.state === "ERROR" ? "bad" : "neutral",
-        open: url(last.url ? `https://${last.url}` : "https://vercel.com/dashboard"),
-      };
-    }
-    case "github": {
-      const prs: { title: string; url: string; ci: "pending" | "success" | "failure" | null }[] = d.prs ?? [];
-      const reviews: { title: string; url: string }[] = d.reviews ?? [];
-      const failing = prs.find((p) => p.ci === "failure");
-      const running = prs.filter((p) => p.ci === "pending").length;
-      const passing = prs.filter((p) => p.ci === "success").length;
-      // What needs the user first: a review, then a red CI; else how CI is going.
-      if (reviews.length > 0)
-        return {
-          main: t("reviews", { count: reviews.length }),
-          sub: reviews[0].title,
-          state: "neutral",
-          open: url("https://github.com/pulls/review-requested"),
-        };
-      if (prs.length > 0)
-        return {
-          main: failing ? failing.title : t("prs", { count: prs.length }),
-          sub: failing
-            ? t("ciFailed")
-            : sep(running > 0 && t("ciRunning", { count: running }), passing > 0 && t("ciPassed", { count: passing })) || d.login,
-          state: failing ? "bad" : running > 0 ? "neutral" : passing > 0 ? "ok" : "neutral",
-          open: url(failing?.url || "https://github.com/pulls"),
-        };
-      return {
-        main: t("repos", { count: Number(d.repos ?? 0) }),
-        sub: sep(t("stars", { count: Number(d.stars ?? 0) }), d.login),
-        open: url(d.login ? `https://github.com/${d.login}` : "https://github.com"),
-      };
-    }
-    case "calcom": {
-      // The next one, whatever order the service sent them in.
-      const next = [...(d.bookings ?? [])]
-        .filter((b: any) => Date.parse(b.start) >= Date.now() - 3600_000)
-        .sort((a: any, b: any) => Date.parse(a.start) - Date.parse(b.start))[0];
-      if (!next) return { main: t("noBookings"), open: url("https://app.cal.com/bookings/upcoming") };
-      return { main: next.title || t("meeting"), sub: sep(when(catalog, next.start), next.attendee), open: url("https://app.cal.com/bookings/upcoming") };
-    }
-    case "n8n":
-      if (!d.workflow) return { main: t("noRuns"), open: () => void integrationsBridge.openN8n() };
-      return {
-        main: d.workflow,
-        sub: d.detail ?? (d.status === "success" ? t("runOk") : t("runFailed")),
-        state: d.status === "success" ? "ok" : "bad",
-        open: () => void integrationsBridge.openN8n(),
-      };
-    case "resend": {
-      const last = d.emails?.[0];
-      if (!last) return { main: t("noEmails"), open: url("https://resend.com/emails") };
-      const key = `emailEvent.${last.lastEvent}`;
-      const event = last.lastEvent ? (catalog.has(`integrations.${key}`) ? t(key) : last.lastEvent) : null;
-      return { main: last.subject || t("email"), sub: sep(last.to?.[0], event), open: url("https://resend.com/emails") };
-    }
-    case "notion": {
-      const page = d.pages?.[0];
-      if (!page) return { main: t("noPages"), open: url("https://www.notion.so") };
-      return {
-        main: `${page.emoji ? `${page.emoji} ` : ""}${page.title || t("untitled")}`,
-        sub: catalog.ago(Date.parse(page.lastEditedAt), Date.now(), "short"),
-        open: page.url ? url(page.url) : undefined,
-      };
-    }
-  }
 }
 
 function Integrations(props: { catalog: Catalog; store: IntegrationsStore }): JSX.Element {

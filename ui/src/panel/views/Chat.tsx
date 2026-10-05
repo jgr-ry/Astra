@@ -4,7 +4,8 @@
 // which AI could not (out of credit…) when another one stepped in.
 
 import { createEffect, createSignal, Index, on, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
-import { chatBridge, settingsBridge, type AiConfig, type AiProviderId } from "../../shared/bridge";
+import { settingsBridge, type AiConfig, type AiProviderId } from "../../shared/bridge";
+import { keyboard } from "../../shared/keyboard";
 import { AI_NAMES, aiLabel, isLocal } from "../../shared/ai";
 import type { Catalog } from "../../shared/i18n";
 import type { ChatStore } from "../../state/chat";
@@ -74,27 +75,24 @@ function ChatPanel(props: {
   let input!: HTMLTextAreaElement;
   let scroller: HTMLDivElement | undefined;
   let inner: HTMLDivElement | undefined;
-  const [draft, setDraft] = createSignal("");
-  let focusable = false;
-
-  const setFocusable = (on: boolean) => {
-    if (focusable === on) return;
-    focusable = on;
-    void chatBridge.setFocusable(on);
-  };
+  // The draft lives in the store: the view can be swapped out (a permission
+  // request takes the panel) and back without losing what was typed.
+  const draft = props.chat.draft;
+  const setDraft = props.chat.setDraft;
+  const kb = keyboard.owner("chat");
 
   // Typing needs the keyboard: the drop takes it only while the user is in the field.
   const takeKeyboard = () => {
-    setFocusable(true);
+    if (!kb.held()) kb.claim();
     requestAnimationFrame(() => input?.focus());
   };
 
   createEffect(
     on(props.open, (o) => {
-      if (!o) setFocusable(false);
+      if (!o) kb.release();
     }),
   );
-  onCleanup(() => setFocusable(false));
+  onCleanup(() => kb.release());
 
   // The panel follows the conversation's height; the newest text stays in view.
   // The thread only exists once a key is set, so it is observed when it appears.
@@ -109,7 +107,9 @@ function ChatPanel(props: {
 
   const send = () => {
     const q = draft();
-    if (!q.trim()) return;
+    // While an answer is coming the question stays in the field (Enter
+    // would otherwise clear it and the store would drop it).
+    if (!q.trim() || props.chat.busy()) return;
     setDraft("");
     input.style.height = "";
     void props.chat.send(q);
@@ -123,7 +123,7 @@ function ChatPanel(props: {
       e.preventDefault();
       if (props.chat.busy()) props.chat.cancel();
       else {
-        setFocusable(false);
+        kb.release();
         props.close();
       }
     }
@@ -286,6 +286,9 @@ function ChatPanel(props: {
                           })
                         : t("chat.answeredBy", { name: aiLabel(m().provider!, m().model, props.ai.models()) })}
                     </span>
+                  </Show>
+                  <Show when={m().cut}>
+                    <span class="chat-by">{t("chat.cut")}</span>
                   </Show>
                   <Show when={m().status === "error"}>
                     <span class="chat-error" role="alert">

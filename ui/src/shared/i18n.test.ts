@@ -67,6 +67,22 @@ describe("i18n", () => {
     expect(new Catalog("en-US").t("settings.general.autostart")).toBe("Start with Windows");
   });
 
+  it("relative times: each boundary, the future, and a malformed date", () => {
+    const c = new Catalog("en-US");
+    const now = Date.UTC(2026, 9, 5, 12, 0, 0);
+    expect(c.ago(now - 44_000, now)).toBe("now");
+    expect(c.ago(now - 46_000, now)).toBe("1 minute ago");
+    expect(c.ago(now - 59 * 60_000, now)).toBe("59 minutes ago");
+    expect(c.ago(now - 3 * 3_600_000, now)).toBe("3 hours ago");
+    expect(c.ago(now - 86_400_000, now)).toBe("yesterday");
+    expect(c.ago(now + 2 * 3_600_000, now)).toBe("in 2 hours");
+    // Older than 30 days: a date instead.
+    expect(c.ago(now - 40 * 86_400_000, now)).toMatch(/Aug/);
+    // Notion's lastEditedAt malformed: nothing, and no RangeError.
+    expect(c.ago(Date.parse("not a date"), now)).toBe("");
+    expect(c.ago(Number.NaN)).toBe("");
+  });
+
   it("both catalogues have the same keys and placeholders", () => {
     type T = { [k: string]: string | T };
     const flat = (t: T, p = "", out: Record<string, string> = {}) => {

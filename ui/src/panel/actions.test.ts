@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import type { FeaturesConfig } from "../shared/bridge";
+import { Catalog } from "../shared/i18n";
+import { buildActions } from "./actions";
+
+const ALL: FeaturesConfig = {
+  media: true,
+  agents: true,
+  chat: true,
+  integrations: true,
+  clipboard: true,
+  palette: true,
+  system: true,
+  automations: true,
+  notifications: true,
+};
+const c = new Catalog("en-US");
+const ids = (over: Partial<Parameters<typeof buildActions>[1]> = {}) =>
+  buildActions(c, {
+    features: ALL,
+    hasMedia: true,
+    playing: false,
+    media: () => {},
+    dnd: false,
+    setDnd: () => {},
+    newChat: () => {},
+    agentSession: "s",
+    openTerminal: () => {},
+    openEditor: () => {},
+    quit: () => {},
+    close: () => {},
+    ...over,
+  }).map((a) => a.id);
+
+describe("palette actions", () => {
+  it("each action shows only when it can do something", () => {
+    expect(ids()).toEqual(["media-toggle", "media-next", "media-prev", "agent-terminal", "agent-editor", "dnd", "new-chat", "settings", "integrations", "clip-clear", "quit"]);
+    // Nothing playing: no media controls.
+    expect(ids({ hasMedia: false })).not.toContain("media-toggle");
+    // No session, or no way to bring its terminal / editor forward.
+    expect(ids({ agentSession: null })).not.toContain("agent-terminal");
+    expect(ids({ openTerminal: undefined })).not.toContain("agent-terminal");
+    expect(ids({ openEditor: undefined })).not.toContain("agent-editor");
+    // Features switched off take their actions with them.
+    const off = ids({ features: { ...ALL, chat: false, media: false, agents: false, integrations: false, clipboard: false } });
+    expect(off).toEqual(["dnd", "settings", "quit"]);
+  });
+
+  it("the labels follow the state, and running one closes the palette", () => {
+    let closed = 0;
+    let dnd: boolean | null = null;
+    const list = buildActions(c, {
+      features: ALL,
+      hasMedia: true,
+      playing: true,
+      media: () => {},
+      dnd: true,
+      setDnd: (on) => (dnd = on),
+      newChat: () => {},
+      agentSession: null,
+      quit: () => {},
+      close: () => closed++,
+    });
+    const toggle = list.find((a) => a.id === "media-toggle")!;
+    expect(toggle.label).toBe(c.t("palette.actions.pause"));
+    const quiet = list.find((a) => a.id === "dnd")!;
+    expect(quiet.label).toBe(c.t("palette.actions.dndOff"));
+    quiet.run();
+    expect(dnd).toBe(false);
+    expect(closed).toBe(1);
+  });
+});

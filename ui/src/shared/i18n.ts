@@ -172,6 +172,9 @@ export class Catalog {
   /** How long ago `ms` was: "now", "3 min ago", "yesterday", "2 days ago". */
   ago(ms: number, now = Date.now(), style: Intl.RelativeTimeFormatStyle = "long"): string {
     this.version();
+    // A date a service sent malformed (Date.parse → NaN) says nothing, rather
+    // than throwing a RangeError from Intl and taking the view down with it.
+    if (!Number.isFinite(ms) || !Number.isFinite(now)) return "";
     const f = new Intl.RelativeTimeFormat(this.state.tag, { numeric: "auto", style });
     const s = Math.round((ms - now) / 1000);
     const a = Math.abs(s);

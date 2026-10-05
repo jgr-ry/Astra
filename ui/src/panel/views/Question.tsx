@@ -3,7 +3,7 @@
 // or the user's own words; "Answer in the terminal" hands it back.
 
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, type JSX } from "solid-js";
-import { chatBridge } from "../../shared/bridge";
+import { keyboard } from "../../shared/keyboard";
 import type { Catalog } from "../../shared/i18n";
 import type { AgentsStore } from "../../state/agents";
 import type { ViewSpec } from "../Panel";
@@ -28,6 +28,9 @@ function QuestionCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
   const [picks, setPicks] = createSignal<number[][]>([]);
   const [other, setOther] = createSignal<(string | null)[]>([]);
   const [writing, setWriting] = createSignal(false);
+  const kb = keyboard.owner("question");
+  // Answered: this card takes no more input, even while it is still leaving.
+  let settled = false;
   let input: HTMLInputElement | undefined;
 
   // A new question set starts over, and Rust hears that it is on screen.
@@ -40,11 +43,15 @@ function QuestionCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
         setPicks(Array.from({ length: n }, () => []));
         setOther(Array.from({ length: n }, () => null));
         setWriting(false);
+        settled = false;
+        kb.release();
         if (id) props.agents.ack(id);
       },
     ),
   );
-  onCleanup(() => writing() && void chatBridge.setFocusable(false));
+  // The keyboard is held apart from `writing`: leaving the field (Enter, Escape,
+  // Back) stops writing but the keyboard must still be given back.
+  onCleanup(() => kb.release());
 
   const item = createMemo(() => q()?.questions[index()] ?? null);
   const count = () => q()?.questions.length ?? 0;
@@ -54,19 +61,26 @@ function QuestionCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
   const answered = (n: number) => (picks()[n]?.length ?? 0) > 0 || (other()[n] ?? "").trim().length > 0;
 
   const done = () => {
-    if (writing()) void chatBridge.setFocusable(false);
+    settled = true;
+    kb.release();
     window.setTimeout(props.close, 220);
   };
   const send = () => {
-    if (!q() || ![...Array(count()).keys()].every(answered)) return;
-    props.agents.answer(picks(), other());
+    const shown = q();
+    if (settled || !shown || ![...Array(count()).keys()].every(answered)) return;
+    props.agents.answer(shown.requestId, picks(), other());
     done();
+  };
+  // Stop writing: back to the options, and the keyboard back to the app it came from.
+  const stopWriting = () => {
+    setWriting(false);
+    kb.release();
   };
   const next = () => {
     if (!answered(index())) return;
     if (last()) send();
     else {
-      setWriting(false);
+      stopWriting();
       setIndex(index() + 1);
     }
   };
@@ -85,14 +99,16 @@ function QuestionCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
     if (!it.multiSelect) window.setTimeout(next, 160);
   };
   const write = () => {
+    if (settled) return;
     setWriting(true);
-    void chatBridge.setFocusable(true);
+    kb.claim();
     requestAnimationFrame(() => input?.focus());
   };
   const inTerminal = () => {
-    const s = q()?.sessionId;
-    props.agents.declineQuestion();
-    if (s) props.agents.openTerminal(s);
+    const shown = q();
+    if (settled || !shown) return;
+    props.agents.declineQuestion(shown.requestId);
+    if (shown.sessionId) props.agents.openTerminal(shown.sessionId);
     done();
   };
 
@@ -159,7 +175,7 @@ function QuestionCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
                   }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") next();
-                    else if (e.key === "Escape") setWriting(false);
+                    else if (e.key === "Escape") stopWriting();
                   }}
                 />
               </Show>
@@ -173,7 +189,13 @@ function QuestionCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
         </button>
         <span class="ag-grow" />
         <Show when={index() > 0}>
-          <button class="pill" onClick={() => setIndex(index() - 1)}>
+          <button
+            class="pill"
+            onClick={() => {
+              stopWriting();
+              setIndex(index() - 1);
+            }}
+          >
             {t("agent.question.back")}
           </button>
         </Show>

@@ -1,0 +1,97 @@
+// The command palette's actions: pure (no JSX), so which ones show is tested.
+
+import { clipboardBridge, settingsBridge, type FeaturesConfig } from "../shared/bridge";
+import type { Catalog } from "../shared/i18n";
+
+export interface PaletteAction {
+  id: string;
+  label: string;
+  /** Extra words that find it. */
+  keywords?: string;
+  icon: string;
+  run: () => void;
+}
+
+/** The actions the palette offers, given what is going on. Search words come
+ *  from the catalogue (`palette.keywords.<id>`), so each language finds its own. */
+export function buildActions(
+  catalog: Catalog,
+  ctx: {
+    features: FeaturesConfig;
+    hasMedia: boolean;
+    playing: boolean;
+    media: (a: "toggle" | "next" | "previous") => void;
+    dnd: boolean;
+    setDnd: (on: boolean) => void;
+    newChat: () => void;
+    agentSession: string | null;
+    /** Set when the system lets ASTRA bring a terminal to the front. */
+    openTerminal?: (id: string) => void;
+    /** Set when VS Code is installed. */
+    openEditor?: (id: string) => void;
+    quit: () => void;
+    close: () => void;
+  },
+): PaletteAction[] {
+  const t = (k: string) => catalog.t(`palette.actions.${k}`);
+  const words = (k: string) => catalog.t(`palette.keywords.${k}`);
+  const after = (f: () => void) => () => {
+    f();
+    ctx.close();
+  };
+  const f = ctx.features;
+  const list: PaletteAction[] = [];
+  if (f.media && ctx.hasMedia) {
+    list.push(
+      {
+        id: "media-toggle",
+        label: ctx.playing ? t("pause") : t("play"),
+        keywords: words("media"),
+        icon: ctx.playing ? "M8 5h3v14H8ZM13 5h3v14h-3Z" : "M8 5.5v13l10-6.5Z",
+        run: () => ctx.media("toggle"),
+      },
+      { id: "media-next", label: t("next"), keywords: words("media"), icon: "M6 6l8 6-8 6ZM16 6h2v12h-2Z", run: () => ctx.media("next") },
+      { id: "media-prev", label: t("previous"), keywords: words("media"), icon: "M18 6l-8 6 8 6ZM6 6h2v12H6Z", run: () => ctx.media("previous") },
+    );
+  }
+  if (f.agents && ctx.agentSession) {
+    const id = ctx.agentSession;
+    const openTerminal = ctx.openTerminal;
+    if (openTerminal) {
+      list.push({ id: "agent-terminal", label: t("terminal"), keywords: words("terminal"), icon: "M5 7l4 5-4 5M11 17h8", run: after(() => openTerminal(id)) });
+    }
+    const openEditor = ctx.openEditor;
+    if (openEditor) {
+      list.push({ id: "agent-editor", label: t("editor"), keywords: words("editor"), icon: "M9 7 4 12l5 5M15 7l5 5-5 5", run: after(() => openEditor(id)) });
+    }
+  }
+  list.push({
+    id: "dnd",
+    label: ctx.dnd ? t("dndOff") : t("dndOn"),
+    keywords: words("dnd"),
+    icon: "M15 3.5a8.5 8.5 0 1 0 5.5 15A7 7 0 0 1 15 3.5Z",
+    run: after(() => ctx.setDnd(!ctx.dnd)),
+  });
+  if (f.chat) list.push({ id: "new-chat", label: t("newChat"), keywords: words("chat"), icon: "M12 5v14M5 12h14", run: ctx.newChat });
+  list.push({
+    id: "settings",
+    label: t("settings"),
+    keywords: words("settings"),
+    icon: "M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Z",
+    run: after(() => void settingsBridge.open()),
+  });
+  if (f.integrations) {
+    list.push({
+      id: "integrations",
+      label: t("integrations"),
+      keywords: words("integrations"),
+      icon: "M9.5 14.5l5-5M8 11l-2 2a3.2 3.2 0 0 0 4.5 4.5l2-2M16 13l2-2a3.2 3.2 0 0 0-4.5-4.5l-2 2",
+      run: after(() => void settingsBridge.open("integrations")),
+    });
+  }
+  if (f.clipboard) {
+    list.push({ id: "clip-clear", label: t("clipClear"), keywords: words("clipboard"), icon: "M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12", run: after(() => void clipboardBridge.clear()) });
+  }
+  list.push({ id: "quit", label: t("quit"), keywords: words("quit"), icon: "M12 4v8M7.8 6.8a7 7 0 1 0 8.4 0", run: after(ctx.quit) });
+  return list;
+}

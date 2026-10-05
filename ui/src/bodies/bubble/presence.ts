@@ -23,14 +23,39 @@ export const PRESENCE_TIMING = {
 
 export class PresenceMachine {
   state: Presence = "hidden";
-  /** Something on the panel needs an answer (an approval): no auto-collapse. */
-  pinned = false;
-  /** The user is typing (palette, chat): no closing on a timer; a click outside still closes. */
-  stay = false;
   /** Open with the pointer away: closes after this many ms (Settings › Drop). */
   collapseAfter = PRESENCE_TIMING.collapseAfter;
   private awaySince: number | null = null;
   private lingerUntil = 0;
+  private holdPinned = false;
+  private holdStay = false;
+
+  /** Something on the panel needs an answer (an approval): no auto-collapse. */
+  get pinned(): boolean {
+    return this.holdPinned;
+  }
+  set pinned(on: boolean) {
+    if (this.holdPinned && !on) this.restartAway();
+    this.holdPinned = on;
+  }
+
+  /** The user is typing (palette, chat): no closing on a timer; a click outside still closes. */
+  get stay(): boolean {
+    return this.holdStay;
+  }
+  set stay(on: boolean) {
+    if (this.holdStay && !on) this.restartAway();
+    this.holdStay = on;
+  }
+
+  /**
+   * A hold just ended (the approval was answered in the terminal): the away
+   * time counts from now, not from when the pointer left long ago — otherwise
+   * whatever the panel shows next would vanish at once.
+   */
+  private restartAway(): void {
+    if (this.awaySince !== null) this.awaySince = null;
+  }
 
   onChange: ((from: Presence, to: Presence) => void) | null = null;
 
@@ -95,8 +120,9 @@ export class PresenceMachine {
     if (this.expanded && !this.pinned) this.collapse(now, input);
   }
 
-  /** Open on its own (an alert, the tray's "Show"). */
+  /** Open on its own (an alert, the tray's "Show"). Already open: stays as it is. */
   reveal(now: number): void {
+    if (this.expanded) return;
     this.awaySince = now;
     this.go("expanded");
   }
