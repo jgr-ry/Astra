@@ -118,18 +118,15 @@ impl Service {
     }
 
     fn apply(&self, ev: &HookEvent) -> astra_core::agents::Outcome {
-        // Game mode: a full-screen game in front counts as do not disturb; so
-        // does Windows' own Do not disturb when ASTRA follows it.
-        let quiet = self.paused.load(Ordering::Relaxed)
-            || (ev.request_id.is_some() && {
-                let (game, follow) = {
-                    let g = self.core.general.lock();
-                    (g.game_mode, g.follow_windows_quiet)
-                };
-                (game && surface::fullscreen_in_front())
-                    || (follow && astra_platform::power::quiet() == Some(astra_platform::power::Quiet::DoNotDisturb))
-            });
-        let out = self.agents.lock().apply(ev, now_ms(), quiet);
+        let paused = self.paused.load(Ordering::Relaxed);
+        let (game, follow) = {
+            let g = self.core.general.lock();
+            (g.game_mode, g.follow_windows_quiet)
+        };
+        // Game mode: with a full-screen game in front a request goes back to
+        // the terminal at once, like ASTRA's own Do not disturb.
+        let away = paused || (ev.request_id.is_some() && game && surface::fullscreen_in_front());
+        let out = self.agents.lock().apply(ev, now_ms(), away);
         tracing::debug!(target: "agents", event = %ev.name, changed = out.changed, alert = ?out.alert, "hook");
         if out.changed {
             self.publish();
@@ -150,11 +147,15 @@ impl Service {
             Alert::Finished | Alert::Error => self.core.general.lock().announce_agent_finished,
             Alert::Approval | Alert::Question => true,
         };
-        if let Some(alert) = out.alert.filter(|a| !self.paused.load(Ordering::Relaxed) && announce(*a)) {
+        if let Some(alert) = out.alert.filter(|a| !paused && announce(*a)) {
+            // Windows' Do not disturb (when ASTRA follows it) only keeps things
+            // quiet: a request still waits in the drop, which just does not
+            // open by itself (as Settings › Notifications says).
+            let windows_quiet = follow && astra_platform::power::quiet() == Some(astra_platform::power::Quiet::DoNotDisturb);
             // A question or a permission request needs the user, whatever they
             // are doing; "finished" is news and waits out a full-screen game.
             let urgent = matches!(alert, Alert::Approval | Alert::Question);
-            if let Some(s) = surface::surface() {
+            if let (false, Some(s)) = (windows_quiet, surface::surface()) {
                 s.alert(urgent);
             }
         }

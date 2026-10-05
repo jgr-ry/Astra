@@ -105,7 +105,15 @@ export function Select<T extends string>(props: { value: T; options: Option<T>[]
   return (
     <div class="select">
       <select aria-label={props.label} value={props.value} onChange={(e) => props.onChange(e.currentTarget.value as T)}>
-        <For each={props.options}>{(o) => <option value={o.value}>{o.label}</option>}</For>
+        {/* `selected` on each option too: when the options are rebuilt (a new
+            snapshot), fresh <option>s would otherwise show the first one. */}
+        <For each={props.options}>
+          {(o) => (
+            <option value={o.value} selected={o.value === props.value}>
+              {o.label}
+            </option>
+          )}
+        </For>
       </select>
       <svg viewBox="0 0 12 12" aria-hidden="true">
         <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />

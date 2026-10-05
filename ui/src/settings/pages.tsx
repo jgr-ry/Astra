@@ -442,6 +442,8 @@ const AGENT_TOOLS: AgentTool[] = ["claude", "codex", "cursor"];
 function HooksSection(props: P & { tool: AgentTool }): JSX.Element {
   const t = tr(props);
   const tool = props.tool;
+  // The agent's name and its settings file, for messages that name them.
+  const named = () => ({ name: t(`claude.tool.${tool}`), file: (status()?.settingsPath ?? "").split(/[\\/]/).pop() || "settings.json" });
   const [status, { refetch }] = createResource(async () => {
     if (!IS_TAURI) return null;
     const r = await settingsBridge.hooksStatus(tool);
@@ -455,7 +457,7 @@ function HooksSection(props: P & { tool: AgentTool }): JSX.Element {
     setMessage(null);
     const r = await settingsBridge.hooksPreview(tool, install);
     if (r.ok) setPreview(r.value);
-    else if (r.error !== NOT_IN_ASTRA) setMessage({ kind: "error", text: t("claude.unreadable") });
+    else if (r.error !== NOT_IN_ASTRA) setMessage({ kind: "error", text: t("claude.unreadable", named()) });
   };
 
   const apply = async () => {
@@ -468,7 +470,7 @@ function HooksSection(props: P & { tool: AgentTool }): JSX.Element {
     if (r.ok) {
       const done = r.value ? t("claude.doneBackup", { path: r.value }) : t("claude.done");
       setMessage({ kind: "ok", text: tool === "codex" && p.install ? `${done} ${t("claude.codexTrust")}` : done });
-    } else setMessage({ kind: "error", text: r.error === "changed" ? t("claude.changed") : t("claude.writeFailed") });
+    } else setMessage({ kind: "error", text: r.error === "changed" ? t("claude.changed") : t("claude.writeFailed", named()) });
     void refetch();
   };
 
@@ -497,7 +499,7 @@ function HooksSection(props: P & { tool: AgentTool }): JSX.Element {
         </Show>
         <Show when={status()?.problem}>
           <div class="row-message" data-kind="error">
-            {t("claude.unreadable")}
+            {t("claude.unreadable", named())}
             <code class="row-detail">{status()!.problem}</code>
           </div>
         </Show>
@@ -506,7 +508,7 @@ function HooksSection(props: P & { tool: AgentTool }): JSX.Element {
             when={state() === "on"}
             fallback={
               <Button kind="primary" disabled={!status() || !!status()?.problem || !status()?.hookReady} onClick={() => void plan(true)}>
-                {state() === "stale" ? t("claude.update") : t("claude.connect")}
+                {state() === "stale" ? t("claude.update") : t("claude.connect", named())}
               </Button>
             }
           >
@@ -519,7 +521,7 @@ function HooksSection(props: P & { tool: AgentTool }): JSX.Element {
 
       <Show when={preview()}>
         {(p) => (
-          <Group title={p().install ? t("claude.previewInstall") : t("claude.previewRemove")} note={t("claude.backupNote", { path: p().backup })}>
+          <Group title={p().install ? t("claude.previewInstall", named()) : t("claude.previewRemove")} note={t("claude.backupNote", { path: p().backup })}>
             <pre class="diff">
               <For each={p().diff.split("\n").filter((l) => l.length > 0)}>
                 {(line) => <span data-kind={line[0] === "+" ? "add" : line[0] === "-" ? "del" : "ctx"}>{line + "\n"}</span>}

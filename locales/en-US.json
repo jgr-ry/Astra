@@ -272,10 +272,10 @@
         "problem": "Cannot be read",
         "unknown": "Checking…"
       },
-      "connect": "Connect Claude Code…",
+      "connect": "Connect {name}…",
       "update": "Update connection…",
       "disconnect": "Disconnect…",
-      "previewInstall": "Changes to settings.json",
+      "previewInstall": "Changes to {file}",
       "previewRemove": "ASTRA's entries will be removed",
       "backupNote": "A copy is saved to {path} before writing. Nothing else is touched.",
       "cancel": "Cancel",
@@ -287,8 +287,8 @@
       "how1": "Adds a hook per event to each agent's settings that calls ASTRA's relay. Their other hooks and settings are left alone, and you see the exact change before anything is written.",
       "how2": "If ASTRA is closed, the relay exits at once and the agent carries on as usual.",
       "how3": "Permissions and questions wait for your answer in the drop; if you don't answer in time, the agent asks in its terminal.",
-      "unreadable": "Your Claude Code settings can't be read. ASTRA won't touch them until they can.",
-      "writeFailed": "Claude Code's settings couldn't be written. Nothing was changed.",
+      "unreadable": "Your {name} settings can't be read. ASTRA won't touch them until they can.",
+      "writeFailed": "{name}'s settings couldn't be written. Nothing was changed.",
       "keywords": "agents claude code codex cursor hooks terminal permissions diff questions",
       "tool": {
         "claude": "Claude Code",

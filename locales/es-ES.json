@@ -272,10 +272,10 @@
         "problem": "No se puede leer",
         "unknown": "Comprobando…"
       },
-      "connect": "Conectar Claude Code…",
+      "connect": "Conectar {name}…",
       "update": "Actualizar conexión…",
       "disconnect": "Desconectar…",
-      "previewInstall": "Cambios en settings.json",
+      "previewInstall": "Cambios en {file}",
       "previewRemove": "Se quitarán las entradas de ASTRA",
       "backupNote": "Antes de escribir se guarda una copia en {path}. No se toca nada más.",
       "cancel": "Cancelar",
@@ -287,8 +287,8 @@
       "how1": "Añade a la configuración de cada agente un hook por evento que llama al relé de ASTRA. Sus otros hooks y ajustes no se tocan, y antes de escribir ves el cambio exacto.",
       "how2": "Si ASTRA está cerrado, el relé sale al instante y el agente sigue como siempre.",
       "how3": "Los permisos y las preguntas esperan tu respuesta en la gota; si no respondes a tiempo, el agente pregunta en su terminal.",
-      "unreadable": "No se puede leer tu configuración de Claude Code. ASTRA no la tocará hasta que se pueda leer.",
-      "writeFailed": "No se pudo escribir la configuración de Claude Code. No se ha cambiado nada.",
+      "unreadable": "No se puede leer tu configuración de {name}. ASTRA no la tocará hasta que se pueda leer.",
+      "writeFailed": "No se pudo escribir la configuración de {name}. No se ha cambiado nada.",
       "keywords": "agentes claude code codex cursor hooks terminal permisos diff preguntas",
       "tool": {
         "claude": "Claude Code",
