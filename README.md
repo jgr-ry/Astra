@@ -1,46 +1,337 @@
 # ASTRA
 
-Una capa inteligente para Windows (y Linux en beta). *No mostrar información: hacer que la información aparezca.*
+**[English](#english) · [Español](#español)**
 
-> Estado: **M2** — gota o notch en el borde superior con música, agentes de código (Claude Code, Codex, Cursor), chat con la IA que elijas, integraciones, automatizaciones y Ajustes completos (ver [`docs/dev/M2.md`](docs/dev/M2.md)). Arquitectura en [`ASTRA_ARCHITECTURE.md`](ASTRA_ARCHITECTURE.md); decisiones en [`docs/adr/`](docs/adr/).
+---
 
-## Requisitos
+## English
 
-- **Windows 11**: Rust (toolchain MSVC) · Node 20+ · Visual Studio Build Tools con "Desarrollo para el escritorio con C++" · WebView2 (incluido en Windows 11).
-- **Linux (beta)**: Rust · Node 20+ · `libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libdbus-1-dev libxdo-dev`. Opcional: `libgtk-layer-shell0` (notch como capa en Wayland). Qué funciona y qué no: [`docs/adr/0009-linux-beta.md`](docs/adr/0009-linux-beta.md).
+*Don't show information: make information appear.*
 
-## Desarrollo
+ASTRA is a small, always-there layer for the desktop. It lives on the top edge of the screen as a black **drop** that follows the pointer (or as a fixed **notch** at the top centre) and opens into a panel when something needs you or when you ask for it: the music that is playing, what your coding agents are doing and asking, your services, a chat with the AI you prefer, a command palette, your system's load. When nothing is going on, it stays out of the way and lets clicks through.
 
-```powershell
-npm install
-npm run tauri dev        # app con recarga en caliente
-npm run dev              # solo la UI en el navegador (sin Rust): para iterar el aspecto
-npm test                 # tests de la UI (vitest)
-cargo test --workspace   # tests de Rust
-npm run tauri build -- --config crates/astra-app/bundle/windows.json   # instalador NSIS
-npm run tauri build -- --config crates/astra-app/bundle/linux.json     # AppImage, .deb y .rpm
+It runs on **Windows 11** and, as a **beta, on Linux**. It is built with [Tauri 2](https://tauri.app), Rust and SolidJS. No account, no cloud, no telemetry.
+
+> Status: **M2**. What was measured and how: [`docs/dev/M2.md`](docs/dev/M2.md). Latest full review and tests: [`docs/dev/QA.md`](docs/dev/QA.md). Architecture: [`ASTRA_ARCHITECTURE.md`](ASTRA_ARCHITECTURE.md). Decisions: [`docs/adr/`](docs/adr/).
+
+### Features
+
+| Area | What it does |
+|---|---|
+| **Drop and notch** | A drop on the top edge of any monitor that follows the pointer, swings and stretches with springs, and opens where you click. Closed, it only takes the click in the top 6 px, so tabs and title bars below stay clickable, and it never covers a maximised window's minimise/maximise/close buttons. Or a **notch**: a black tab fixed at the top centre that shows a tiny view of what is going on. |
+| **Panel** | Views with page dots: permission requests and questions first, then notes, notifications, coding agents, music, integrations, clock, system and chat. |
+| **Music** | What is playing (Windows media sessions / Linux MPRIS): title, artist, cover, progress, play/pause/next/previous, colour taken from the cover. |
+| **Coding agents** | **Claude Code**, **Codex** and **Cursor** through one small relay (`astra-hook`): sessions and steps, live diffs per file (`+N −M`), permission requests you answer from the drop (Allow / Deny), Claude's multiple-choice questions answered from the drop, and a button to bring the session's terminal or open the project in VS Code. If ASTRA is closed or doesn't answer, the agent asks in the terminal exactly as it would without ASTRA. Hooks are never written without a preview, a fingerprint check and a backup. |
+| **AI chat** | Ask from the drop, or drop a file on it to ask about it. **Claude**, **OpenAI**, **Google Gemini**, **OpenRouter**, **Ollama** and **LM Studio** (local, no key). You pick the AI in Settings or in the chat; if it can't answer (no credit, rate limit, network, no key…), the next one in your order answers and the chat says so. |
+| **Integrations** | Stripe, Vercel, GitHub (your open PRs with their CI, review requests, an alert when CI finishes), Cal.com, n8n, Resend and Notion: small tiles in the drop and an alert when something happens. Switched off or without a key, nothing is requested. |
+| **Command palette** | A global shortcut (default **Ctrl+Alt+Space**; if another app owns it, **Alt+Shift+Space**, and Settings tells you) opens the drop with a search box: actions, clipboard history (in memory only, shown only when you search) or a question for the AI. *(Windows)* |
+| **Windows notifications** | Optional, with Windows' permission: they appear in the drop; ASTRA can hide Windows' own banners for those apps and puts them back when you switch it off or quit. *(Windows)* |
+| **System and game mode** | CPU, memory, disk and battery (read only while the view is open). With a full-screen app, agent requests go back to the terminal and alerts wait. |
+| **Automations** | WHEN / IF / THEN rules: time and days, music, coding agents, full screen, battery, integrations → Do not disturb, music, open the drop on a view, a note, open an https link. Templates and "Try it now". |
+| **Backups** | `.astra-backup` files (readable JSON) with all settings and **no secrets**; restore with a preview; the current settings are saved first. |
+| **Settings** | General, Features (anything you switch off is fully off), Appearance, Motion, Drop, Alerts, Media, Coding agents, Artificial intelligence, Integrations, Automations, Keyboard shortcuts, Clipboard, System, Privacy & security, Backups, Developer, About. English and Spanish, switched live. *Plugins* are planned, not available yet. |
+| **Laptops** | Battery saver (fewer animation frames) only on portable PCs, following Windows' energy saver or low battery. |
+
+#### Linux (beta)
+
+| | X11 | Wayland (KDE, wlroots, COSMIC) | Wayland on GNOME |
+|---|---|---|---|
+| Drop that follows the pointer | yes | no (notch only) | no (notch only) |
+| Notch | yes | layer-shell, anchored at the top | through XWayland |
+| Click-through outside the shape | yes | yes | yes |
+| Full-screen detection | yes | no | no |
+
+Music via MPRIS, keys in the Secret Service (GNOME Keyring, KWallet), battery from `/sys`, start with the session via `~/.config/autostart`. Not available yet on Linux: notifications, global shortcuts, clipboard history, bringing a session's terminal forward. Details: [`docs/adr/0009-linux-beta.md`](docs/adr/0009-linux-beta.md).
+
+### Privacy and security
+
+- Everything stays on your computer: settings in `%LOCALAPPDATA%\ASTRA\` (Windows) or `~/.local/share/astra/` (Linux, folder `0700`).
+- API keys and tokens go to the system's secret store (Windows Credential Manager, Linux Secret Service), never to a file, and are masked in logs.
+- Nothing is sent to an AI without you asking: a file goes only if you dropped it on the drop, with the first question in the chat.
+- The agents' pipe (Windows) or socket (Linux) is per user; the relay checks the other end is you and never lets it act as you.
+- Each window gets only the commands it needs; of the settings, the drop can only change Do not disturb and the chat's AI.
+
+### Requirements
+
+**Windows 11**
+
+1. [Rust](https://rustup.rs) 1.85 or newer, MSVC toolchain (the `rustup` default on Windows).
+2. [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**.
+3. [Node.js](https://nodejs.org) 20 or newer (CI uses 22).
+4. WebView2 (comes with Windows 11).
+5. Git.
+
+**Linux (beta)** — Ubuntu 22.04 or newer, or the equivalent packages:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+  librsvg2-dev libssl-dev libdbus-1-dev libxdo-dev build-essential curl git
+# optional: the notch as a real top layer on Wayland (KDE, wlroots, COSMIC)
+sudo apt-get install -y libgtk-layer-shell0
 ```
 
-Los instaladores de las dos plataformas también salen de GitHub Actions (`Installers`, al publicar una etiqueta `v*` o a mano).
+Plus Rust (`curl https://sh.rustup.rs -sSf | sh`) and Node.js 20 or newer.
 
-Atajos en `tools/dev/` (doble clic): `check.cmd` (formato, lint, tests y build de release → `.astra-dev\check.log`), `run.cmd` (lanza el build de release), `sync.cmd` (publica en GitHub).
+### Install and run locally
 
-## Estructura
+1. **Get the code**
+
+   ```bash
+   git clone https://github.com/jgr-ry/Astra.git
+   cd Astra
+   ```
+
+2. **Install the UI dependencies**
+
+   ```bash
+   npm ci
+   ```
+
+3. **Build the agents' relay** (needed for Claude Code, Codex and Cursor; ASTRA copies it to its own folder at start)
+
+   ```bash
+   cargo build -p astra-hook
+   ```
+
+4. **Run ASTRA in development** (hot reload for the UI, Rust rebuilt on change)
+
+   ```bash
+   npm run tauri dev
+   ```
+
+   The drop appears on the top edge of the screen and an ASTRA icon in the tray (right-click it for Settings and Quit). The first build takes a few minutes.
+
+5. **Or build a release and run it**
+
+   ```bash
+   npx tauri build --no-bundle
+   # Windows: target\release\astra.exe     Linux: target/release/astra
+   ```
+
+6. **Build an installer** (optional)
+
+   ```bash
+   npm run tauri build -- --config crates/astra-app/bundle/windows.json   # Windows: NSIS installer
+   npm run tauri build -- --config crates/astra-app/bundle/linux.json     # Linux: AppImage, .deb and .rpm
+   ```
+
+   Output in `target/release/bundle/`. GitHub Actions builds both (workflow `Installers`, on a `v*` tag or by hand).
+
+On Windows, `tools\dev\` has double-click shortcuts: `check.cmd` (format, lint, tests and release build, log in `.astra-dev\check.log`), `run.cmd` (start the release build), `settings.cmd` (open Settings) and `sim-claude.cmd` (a simulated Claude Code session through the real relay).
+
+To iterate on the look only, `npm run dev` serves the UI in a browser without Rust (`?agent`, `?approval`, `?question`, `?notifications` fake some states).
+
+### First steps
+
+1. **Settings**: tray icon → *Settings*, or run `astra --settings`. Pick the drop or the notch in *Drop*, and switch off in *Features* whatever you don't use.
+2. **Coding agents**: *Settings › Coding agents* → *Connect Claude Code…* (or Codex, or Cursor). You see the exact change to `~/.claude/settings.json`, `~/.codex/hooks.json` or `~/.cursor/hooks.json` before anything is written; a backup is kept. Codex asks you to trust new hooks with `/hooks`.
+3. **AI chat**: *Settings › Artificial intelligence* → add a key for the AIs you use (or point Ollama / LM Studio at your local server) and set their order.
+4. **Integrations**: *Settings › Integrations* → switch one on and paste its key or token.
+5. **Palette**: press **Ctrl+Alt+Space** from any app.
+
+### Tests
+
+```bash
+cargo test --workspace     # Rust: core, platform, and the relay as a real process
+npm test                   # UI (vitest)
+npx tsc --noEmit           # UI types
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+CI (`.github/workflows/ci.yml`) runs all of them on Windows and Ubuntu 22.04 on every push.
+
+### Project layout
 
 ```text
-crates/astra-core       config versionada, event bus, estado, i18n, física y colocación del Bubble (sin Tauri ni Win32)
-crates/astra-platform   Win32 (y Linux: X11, D-Bus, /sys): monitores, DPI, ventanas, cursor, pantalla completa, música, energía, secretos
-crates/astra-hook       relé de los agentes de código (Claude Code, Codex, Cursor)
-crates/astra-app        binario astra (Tauri 2): arranque, bandeja, ventana surface (host.rs), driver del Bubble, servicios
-ui/src/shared           bridge IPC, i18n, tema, motion (muelles + bucle de frames), tokens
-ui/src/bodies/bubble    máquina de presencia, layout y render del Bubble (SolidJS)
-locales/                textos (compartidos por Rust y TS)
+crates/astra-core       pure logic: versioned settings, event bus, agents, AI streams, diffs, automations,
+                        backups, integrations parsing, i18n, drop physics (no Tauri, no OS calls)
+crates/astra-platform   Windows (Win32/WinRT) and Linux (X11, D-Bus, /sys): monitors, cursor, windows,
+                        media, notifications, power, secrets, autostart
+crates/astra-hook       the coding agents' relay (stdin → pipe/socket → stdout)
+crates/astra-app        the astra binary (Tauri 2): start-up, tray, windows, services, commands
+ui/src                  SolidJS: drop/notch body, panel views, state stores, Settings, i18n
+locales/                texts shared by Rust and the UI (en-US, es-ES)
+docs/                   decisions (adr/) and status, measurements and QA (dev/)
+tools/dev/              Windows helper scripts
 ```
 
-## Datos
+### Troubleshooting
 
-Todo en `%LOCALAPPDATA%\ASTRA\` (Windows) o `~/.local/share/astra/` (Linux): `config`, `state`, `logs`. Claves en el almacén de secretos del sistema. Sin cuenta, sin nube, sin telemetría.
+- **The palette shortcut does nothing**: another app owns it; *Settings › Keyboard shortcuts* shows what was registered and lets you change it.
+- **Coding agents don't show up**: check *Settings › Coding agents* says *Connected*, and that `astra-hook` was built (step 3) when running from source.
+- **Linux, Wayland**: the drop can't follow the pointer there (Wayland doesn't allow it); the notch is used. Without `libgtk-layer-shell0`, it is a normal always-on-top window. `ASTRA_LAYER_SHELL=0` turns layer-shell off.
+- **Linux, keys**: a locked keyring may ask to be unlocked the first time ASTRA reads a key.
+- Logs: `%LOCALAPPDATA%\ASTRA\logs` or `~/.local/share/astra/logs` (*Settings › Developer* for more detail).
 
-## Licencias
+### Licence
 
-Partes adaptadas de [Coucou](https://github.com/Louis-CFM/coucou) (MIT) — ver [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+MIT, see [`LICENSE`](LICENSE). Parts are adapted from [Coucou](https://github.com/Louis-CFM/coucou) (MIT); see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). No Coucou name, character, icon, sound or artwork is used.
+
+---
+
+## Español
+
+*No mostrar información: hacer que la información aparezca.*
+
+ASTRA es una capa pequeña y siempre presente en el escritorio. Vive en el borde superior de la pantalla como una **gota** negra que sigue al puntero (o como un **notch** fijo arriba en el centro) y se abre en un panel cuando algo te necesita o cuando tú lo pides: la música que suena, lo que hacen y preguntan tus agentes de código, tus servicios, un chat con la IA que prefieras, una paleta de comandos, la carga del sistema. Cuando no pasa nada, no estorba y deja pasar los clics.
+
+Funciona en **Windows 11** y, en **beta, en Linux**. Está hecho con [Tauri 2](https://tauri.app), Rust y SolidJS. Sin cuenta, sin nube, sin telemetría.
+
+> Estado: **M2**. Qué se midió y cómo: [`docs/dev/M2.md`](docs/dev/M2.md). Última revisión completa y pruebas: [`docs/dev/QA.md`](docs/dev/QA.md). Arquitectura: [`ASTRA_ARCHITECTURE.md`](ASTRA_ARCHITECTURE.md). Decisiones: [`docs/adr/`](docs/adr/).
+
+### Funcionalidades
+
+| Área | Qué hace |
+|---|---|
+| **Gota y notch** | Una gota en el borde superior de cualquier monitor que sigue al puntero, se balancea y se estira con muelles, y se abre donde haces clic. Cerrada, solo toma el clic en los 6 px de arriba, así que las pestañas y barras de título de debajo siguen respondiendo, y nunca tapa los botones minimizar/maximizar/cerrar de una ventana maximizada. O un **notch**: una pestaña negra fija arriba en el centro que muestra en pequeño lo que está pasando. |
+| **Panel** | Vistas con puntos de página: primero los permisos y preguntas, después notas, notificaciones, agentes de código, música, integraciones, reloj, sistema y chat. |
+| **Música** | Lo que suena (sesiones multimedia de Windows / MPRIS en Linux): título, artista, carátula, progreso, reproducir/pausa/siguiente/anterior, color tomado de la carátula. |
+| **Agentes de código** | **Claude Code**, **Codex** y **Cursor** a través de un único relé pequeño (`astra-hook`): sesiones y pasos, diffs en vivo por archivo (`+N −M`), permisos que respondes desde la gota (Permitir / Denegar), preguntas de opción múltiple de Claude respondidas desde la gota, y un botón para traer la terminal de la sesión o abrir el proyecto en VS Code. Si ASTRA está cerrado o no responde, el agente pregunta en la terminal igual que sin ASTRA. Los hooks nunca se escriben sin vista previa, comprobación de huella y copia de seguridad. |
+| **Chat con IA** | Pregunta desde la gota, o suelta un archivo en ella para preguntar sobre él. **Claude**, **OpenAI**, **Google Gemini**, **OpenRouter**, **Ollama** y **LM Studio** (locales, sin clave). Eliges la IA en Ajustes o en el propio chat; si no puede responder (sin saldo, límite, red, sin clave…), responde la siguiente de tu orden y el chat lo dice. |
+| **Integraciones** | Stripe, Vercel, GitHub (tus PRs abiertas con su CI, revisiones pedidas, aviso cuando termina un CI), Cal.com, n8n, Resend y Notion: pequeñas fichas en la gota y un aviso cuando pasa algo. Apagadas o sin clave, no se hace ninguna petición. |
+| **Paleta de comandos** | Un atajo global (por defecto **Ctrl+Alt+Espacio**; si otra app lo tiene, **Alt+Mayús+Espacio**, y Ajustes lo dice) abre la gota con un buscador: acciones, historial del portapapeles (solo en memoria y solo al buscar) o una pregunta a la IA. *(Windows)* |
+| **Notificaciones de Windows** | Opcionales, con el permiso de Windows: aparecen en la gota; ASTRA puede ocultar los banners de Windows de esas apps y los devuelve al apagarlo o al salir. *(Windows)* |
+| **Sistema y modo juego** | CPU, memoria, disco y batería (solo se leen con la vista abierta). Con una app a pantalla completa, las peticiones de los agentes vuelven a la terminal y los avisos esperan. |
+| **Automatizaciones** | Reglas CUANDO / SI / ENTONCES: hora y días, música, agentes de código, pantalla completa, batería, integraciones → No molestar, música, abrir la gota en una vista, una nota, abrir un enlace https. Plantillas y "Probar ahora". |
+| **Copias de seguridad** | Archivos `.astra-backup` (JSON legible) con todos los ajustes y **sin secretos**; restaurar con vista previa; antes se guarda una copia de lo actual. |
+| **Ajustes** | General, Funciones (lo que apagas queda apagado del todo), Apariencia, Movimiento, Gota, Avisos, Multimedia, Agentes de código, Inteligencia artificial, Integraciones, Automatizaciones, Atajos de teclado, Portapapeles, Sistema, Privacidad y seguridad, Copias de seguridad, Desarrollador, Acerca de. En español e inglés, con cambio en vivo. Los *plugins* están previstos, todavía no disponibles. |
+| **Portátiles** | Ahorro de batería (menos fotogramas de animación) solo en equipos portátiles, siguiendo el ahorro de energía de Windows o la batería baja. |
+
+#### Linux (beta)
+
+| | X11 | Wayland (KDE, wlroots, COSMIC) | Wayland en GNOME |
+|---|---|---|---|
+| Gota que sigue al puntero | sí | no (solo notch) | no (solo notch) |
+| Notch | sí | layer-shell, anclado arriba | por XWayland |
+| Clic a través fuera de la forma | sí | sí | sí |
+| Detección de pantalla completa | sí | no | no |
+
+Música por MPRIS, claves en el Secret Service (GNOME Keyring, KWallet), batería desde `/sys`, inicio con la sesión en `~/.config/autostart`. Aún no hay en Linux: notificaciones, atajos globales, historial del portapapeles, traer al frente la terminal de una sesión. Detalles: [`docs/adr/0009-linux-beta.md`](docs/adr/0009-linux-beta.md).
+
+### Privacidad y seguridad
+
+- Todo se queda en tu equipo: los ajustes en `%LOCALAPPDATA%\ASTRA\` (Windows) o `~/.local/share/astra/` (Linux, carpeta `0700`).
+- Las claves de API y los tokens van al almacén de secretos del sistema (Administrador de credenciales de Windows, Secret Service en Linux), nunca a un archivo, y se ocultan en los registros.
+- Nada se envía a una IA sin que lo pidas: un archivo solo va si lo soltaste en la gota, con la primera pregunta del chat.
+- La tubería (Windows) o el socket (Linux) de los agentes es por usuario; el relé comprueba que al otro lado estás tú y nunca le deja actuar en tu nombre.
+- Cada ventana tiene solo los comandos que necesita; de los ajustes, la gota solo puede cambiar el No molestar y la IA del chat.
+
+### Requisitos
+
+**Windows 11**
+
+1. [Rust](https://rustup.rs) 1.85 o posterior, toolchain MSVC (la de `rustup` por defecto en Windows).
+2. [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) con **Desarrollo para el escritorio con C++**.
+3. [Node.js](https://nodejs.org) 20 o posterior (la CI usa 22).
+4. WebView2 (viene con Windows 11).
+5. Git.
+
+**Linux (beta)** — Ubuntu 22.04 o posterior, o los paquetes equivalentes:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+  librsvg2-dev libssl-dev libdbus-1-dev libxdo-dev build-essential curl git
+# opcional: el notch como capa superior real en Wayland (KDE, wlroots, COSMIC)
+sudo apt-get install -y libgtk-layer-shell0
+```
+
+Además, Rust (`curl https://sh.rustup.rs -sSf | sh`) y Node.js 20 o posterior.
+
+### Instalar y ejecutar en local
+
+1. **Descarga el código**
+
+   ```bash
+   git clone https://github.com/jgr-ry/Astra.git
+   cd Astra
+   ```
+
+2. **Instala las dependencias de la UI**
+
+   ```bash
+   npm ci
+   ```
+
+3. **Compila el relé de los agentes** (necesario para Claude Code, Codex y Cursor; ASTRA lo copia a su carpeta al arrancar)
+
+   ```bash
+   cargo build -p astra-hook
+   ```
+
+4. **Ejecuta ASTRA en desarrollo** (recarga en caliente de la UI; Rust se recompila al cambiar)
+
+   ```bash
+   npm run tauri dev
+   ```
+
+   La gota aparece en el borde superior de la pantalla y el icono de ASTRA en la bandeja (clic derecho para Ajustes y Salir). La primera compilación tarda unos minutos.
+
+5. **O compila una versión de release y ejecútala**
+
+   ```bash
+   npx tauri build --no-bundle
+   # Windows: target\release\astra.exe     Linux: target/release/astra
+   ```
+
+6. **Genera un instalador** (opcional)
+
+   ```bash
+   npm run tauri build -- --config crates/astra-app/bundle/windows.json   # Windows: instalador NSIS
+   npm run tauri build -- --config crates/astra-app/bundle/linux.json     # Linux: AppImage, .deb y .rpm
+   ```
+
+   El resultado queda en `target/release/bundle/`. GitHub Actions genera los dos (flujo `Installers`, con una etiqueta `v*` o a mano).
+
+En Windows, `tools\dev\` tiene atajos de doble clic: `check.cmd` (formato, lint, tests y build de release, informe en `.astra-dev\check.log`), `run.cmd` (lanza el build de release), `settings.cmd` (abre Ajustes) y `sim-claude.cmd` (una sesión simulada de Claude Code por el relé real).
+
+Para iterar solo el aspecto, `npm run dev` sirve la UI en el navegador sin Rust (`?agent`, `?approval`, `?question`, `?notifications` simulan algunos estados).
+
+### Primeros pasos
+
+1. **Ajustes**: icono de la bandeja → *Ajustes*, o `astra --settings`. Elige gota o notch en *Gota*, y apaga en *Funciones* lo que no uses.
+2. **Agentes de código**: *Ajustes › Agentes de código* → *Conectar Claude Code…* (o Codex, o Cursor). Ves el cambio exacto en `~/.claude/settings.json`, `~/.codex/hooks.json` o `~/.cursor/hooks.json` antes de que se escriba nada, y se guarda una copia. Codex pide confiar en los hooks nuevos con `/hooks`.
+3. **Chat con IA**: *Ajustes › Inteligencia artificial* → añade la clave de las IAs que uses (o apunta Ollama / LM Studio a tu servidor local) y ordénalas.
+4. **Integraciones**: *Ajustes › Integraciones* → activa una y pega su clave o token.
+5. **Paleta**: pulsa **Ctrl+Alt+Espacio** desde cualquier app.
+
+### Pruebas
+
+```bash
+cargo test --workspace     # Rust: núcleo, plataforma y el relé como proceso real
+npm test                   # UI (vitest)
+npx tsc --noEmit           # tipos de la UI
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+La CI (`.github/workflows/ci.yml`) las ejecuta todas en Windows y en Ubuntu 22.04 en cada push.
+
+### Estructura del proyecto
+
+```text
+crates/astra-core       lógica pura: ajustes versionados, bus de eventos, agentes, streams de IA, diffs,
+                        automatizaciones, copias, lectura de integraciones, i18n, física de la gota (sin Tauri ni SO)
+crates/astra-platform   Windows (Win32/WinRT) y Linux (X11, D-Bus, /sys): monitores, cursor, ventanas,
+                        multimedia, notificaciones, energía, secretos, inicio automático
+crates/astra-hook       el relé de los agentes de código (stdin → tubería/socket → stdout)
+crates/astra-app        el binario astra (Tauri 2): arranque, bandeja, ventanas, servicios, comandos
+ui/src                  SolidJS: cuerpo de la gota/notch, vistas del panel, stores, Ajustes, i18n
+locales/                textos compartidos por Rust y la UI (en-US, es-ES)
+docs/                   decisiones (adr/) y estado, mediciones y QA (dev/)
+tools/dev/              scripts de ayuda para Windows
+```
+
+### Solución de problemas
+
+- **El atajo de la paleta no hace nada**: otra app lo tiene; *Ajustes › Atajos de teclado* muestra qué se registró y deja cambiarlo.
+- **Los agentes de código no aparecen**: comprueba que *Ajustes › Agentes de código* dice *Conectado* y, si lo ejecutas desde el código, que compilaste `astra-hook` (paso 3).
+- **Linux, Wayland**: la gota no puede seguir al puntero (Wayland no lo permite); se usa el notch. Sin `libgtk-layer-shell0` es una ventana normal siempre encima. `ASTRA_LAYER_SHELL=0` desactiva layer-shell.
+- **Linux, claves**: un llavero bloqueado puede pedir desbloquearse la primera vez que ASTRA lee una clave.
+- Registros: `%LOCALAPPDATA%\ASTRA\logs` o `~/.local/share/astra/logs` (*Ajustes › Desarrollador* para más detalle).
+
+### Licencia
+
+MIT, ver [`LICENSE`](LICENSE). Hay partes adaptadas de [Coucou](https://github.com/Louis-CFM/coucou) (MIT); ver [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). No se usa ningún nombre, personaje, icono, sonido ni ilustración de Coucou.
