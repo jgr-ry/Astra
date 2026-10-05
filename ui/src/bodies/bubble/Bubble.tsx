@@ -54,7 +54,6 @@ export function Bubble(props: Props): JSX.Element {
     props.bindReveal?.((x) => ctl.reveal(x ?? ctl.cursorX()));
 
     const unlisten: Array<Promise<() => void>> = [
-      on<Placement>("astra://placement", (p) => ctl.setPlacement(p)),
       on<CursorEvent>("astra://cursor", (c) => ctl.setCursor(c.x, c.y, c.far)),
       on<AtX>("astra://tap", (t) => ctl.tap(t.x)),
       on<null>("astra://outside-press", () => ctl.outsidePress()),
@@ -97,6 +96,11 @@ export function Bubble(props: Props): JSX.Element {
     });
   });
 
+  // Where the window is (main.tsx listens from before boot, so none is missed).
+  createEffect(() => {
+    const p = props.placement;
+    if (ctl) ctl.setPlacement(p);
+  });
   createEffect(() => {
     const preset = props.motionPreset ?? "full";
     if (ctl) ctl.setMotionPreset(preset);

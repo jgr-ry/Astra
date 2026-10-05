@@ -73,17 +73,30 @@ const ALL_ON: FeaturesConfig = {
 let revealOnStart: (() => void) | null = null;
 
 async function main() {
+  // Listen for the window's placement *before* asking for the boot info: the
+  // drop's driver may place the window in between (at start-up it usually
+  // does), and an event sent before anyone listens is lost — the notch would
+  // then be drawn for the window's initial size, off centre and deaf to the
+  // pointer.
+  let latest: Placement | null = null;
+  let follow: ((p: Placement) => void) | null = null;
+  await on<Placement>("astra://placement", (p) => {
+    latest = p;
+    follow?.(p);
+  });
   const boot: BootInfo | null = await bridge.boot();
   const first = boot?.settings ?? null;
   const catalog = new Catalog(first?.language.tag ?? navigator.language, first?.regionLocale || undefined);
   document.documentElement.lang = catalog.tag;
   applyTheme(first?.appearance.theme ?? "dark");
-  const placement = boot?.placement ?? browserPlacement();
+  const initialPlacement: Placement = latest ?? boot?.placement ?? browserPlacement();
   const query = new URLSearchParams(location.search);
   const outline = boot?.outline ?? query.has("outline");
   const root = document.getElementById("root");
   if (!root) return;
   render(() => {
+    const [placement, setPlacement] = createSignal<Placement>(initialPlacement);
+    follow = setPlacement;
     const [snap, setSnap] = createSignal<SettingsSnapshot | null>(first);
     void on<SettingsSnapshot | null>("astra://settings-changed", (s) => {
       if (!s) return;
@@ -302,7 +315,7 @@ async function main() {
     return (
       <Bubble
         catalog={catalog}
-        placement={placement}
+        placement={placement()}
         reducedMotion={reduced()}
         motionPreset={preset()}
         mode={mode()}
