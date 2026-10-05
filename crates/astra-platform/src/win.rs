@@ -163,6 +163,9 @@ pub fn cursor() -> Option<Point> {
     Some(Point::new(p.x as f64, p.y as f64))
 }
 
+/// The window that last answered `over_caption_button` (for the log).
+static LAST_HIT_WINDOW: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+
 /// Whether the point (physical screen pixels) is over a caption button —
 /// minimise, maximise/restore, close or help — of the window the user sees
 /// there. A maximised window keeps those at the very top of the screen, where
@@ -203,7 +206,22 @@ pub fn over_caption_button(own_window: RawWindow, p: Point) -> bool {
                     let lp = (pt.x as i16 as u16 as u32 | ((pt.y as i16 as u16 as u32) << 16)) as isize;
                     let mut hit = 0usize;
                     let ok = SendMessageTimeoutW(h, WM_NCHITTEST, WPARAM(0), LPARAM(lp), SMTO_ABORTIFHUNG, 40, Some(&mut hit));
-                    return ok.0 != 0 && matches!(hit as u32, HTMINBUTTON | HTMAXBUTTON | HTCLOSE | HTHELP);
+                    if ok.0 == 0 {
+                        return false;
+                    }
+                    let hit = hit as isize as i32;
+                    // HTTRANSPARENT (-1) and HTNOWHERE (0): this window lets the
+                    // click through to the one below, so keep looking.
+                    if hit == -1 || hit == 0 {
+                        h = GetWindow(h, GW_HWNDNEXT).unwrap_or_default();
+                        continue;
+                    }
+                    if LAST_HIT_WINDOW.swap(h.0 as isize, Ordering::Relaxed) != h.0 as isize {
+                        let mut class = [0u16; 64];
+                        let len = GetClassNameW(h, &mut class).max(0) as usize;
+                        tracing::debug!(target: "windows", class = %String::from_utf16_lossy(&class[..len]), hit, "window under the top edge");
+                    }
+                    return matches!(hit as u32, HTMINBUTTON | HTMAXBUTTON | HTCLOSE | HTHELP);
                 }
             }
             h = GetWindow(h, GW_HWNDNEXT).unwrap_or_default();
