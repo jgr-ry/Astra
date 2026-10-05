@@ -6,7 +6,9 @@ import { Match, Show, Switch, type JSX } from "solid-js";
 
 export type Activity =
   | { kind: "media"; artwork: string | null; playing: boolean; accent: string }
-  | { kind: "agent"; state: "working" | "attention" | "done" | "error" };
+  | { kind: "agent"; state: "working" | "attention" | "done" | "error" }
+  /** A note from an automation is waiting. */
+  | { kind: "notice" };
 
 export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Element {
   return (
@@ -34,6 +36,11 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
                   <path class="act-stroke" d="M5 7l4 5-4 5M11 17h8" />
                 </svg>
               </Match>
+              <Match when={a().kind === "notice"}>
+                <svg class="act-glyph act-notice" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z" />
+                </svg>
+              </Match>
             </Switch>
           </span>
           <span class="act-slot">
@@ -50,6 +57,9 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
               </Match>
               <Match when={a().kind === "agent" && (a() as Extract<Activity, { kind: "agent" }>)}>
                 {(g) => <span class="act-status" data-state={g().state} />}
+              </Match>
+              <Match when={a().kind === "notice"}>
+                <span class="act-status" data-state="done" />
               </Match>
             </Switch>
           </span>

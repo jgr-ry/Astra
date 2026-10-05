@@ -84,6 +84,10 @@
   fill: rgba(255, 255, 255, 0.86);
 }
 
+.act-glyph.act-notice {
+  fill: #30d158;
+}
+
 .act-glyph .act-stroke {
   fill: none;
   stroke: rgba(255, 255, 255, 0.86);

@@ -218,6 +218,12 @@ pub fn run() {
             if std::env::args().any(|a| a == "--settings") {
                 settings::open(&handle, None);
             }
+            // Restarted after restoring a backup: back where the user was.
+            let marker = setup_core.paths.state.join(backup::REOPEN_MARKER);
+            if let Ok(page) = std::fs::read_to_string(&marker) {
+                let _ = std::fs::remove_file(&marker);
+                settings::open(&handle, Some(page.trim()));
+            }
             if app.get_webview_window(surface::LABEL).is_none() {
                 tracing::error!(target: "ui", "no surface window: running without UI");
             }

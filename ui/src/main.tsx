@@ -148,6 +148,7 @@ async function main() {
       if (agents.approval()) return { kind: "agent", state: "attention" };
       const states = agents.sessions().map((s) => s.state);
       if (states.some((s) => s === "question" || s === "approval")) return { kind: "agent", state: "attention" };
+      if (notices().length > 0) return { kind: "notice" };
       if (states.some((s) => s === "working" || s === "thinking")) return { kind: "agent", state: "working" };
       if (states.some((s) => s === "error")) return { kind: "agent", state: "error" };
       if (states.some((s) => s === "finished")) return { kind: "agent", state: "done" };

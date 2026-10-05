@@ -18,6 +18,9 @@ use tauri_plugin_dialog::DialogExt;
 
 use crate::AppCore;
 
+/// Left in `state\` before restarting: the new ASTRA reopens Settings on Backups.
+pub const REOPEN_MARKER: &str = "reopen-settings";
+
 /// The backup that was inspected and is waiting for "Restore".
 static PENDING: Mutex<Option<Backup>> = Mutex::new(None);
 
@@ -162,6 +165,7 @@ pub fn backup_restore(app: AppHandle, core: State<'_, Arc<AppCore>>) -> Result<(
     make(&core, Some("before restore"))?;
     backup::restore(&core.paths.config, &b).map_err(|e| e.to_string())?;
     tracing::info!(target: "backup", parts = b.config.len(), "backup restored; restarting");
+    let _ = std::fs::write(core.paths.state.join(REOPEN_MARKER), "backups");
     app.restart();
 }
 
