@@ -1036,6 +1036,6 @@
   },
   "updates": {
     "noticeTitle": "Actualización disponible",
-    "noticeText": "ASTRA {version} está lista para instalar desde Ajustes › Actualizaciones."
+    "noticeText": "ASTRA {version} está lista para instalar."
   }
 }

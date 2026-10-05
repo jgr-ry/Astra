@@ -488,3 +488,11 @@
   height: 13px;
   flex: none;
 }
+
+.chat-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}

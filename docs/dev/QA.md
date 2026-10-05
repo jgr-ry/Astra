@@ -84,6 +84,12 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 54 | Paleta | Baja | **Encontrado en vivo.** Buscar "ajustes" abría Ajustes › Integraciones: la etiqueta "Ajustes de integraciones" empezaba por la palabra buscada y ganaba a "Abrir Ajustes". | Etiqueta "Abrir Ajustes de integraciones". | `typing the word for Settings finds Settings first, in each language` |
 | 55 | Chat (UI) | Baja | **Encontrado en vivo.** Escribiendo la primera pregunta con el ratón lejos, el panel se cerraba a los 5 s (solo se mantenía con mensajes); abierto con "Nueva conversación" desde la paleta, el campo no tenía el teclado. | El panel se mantiene mientras hay borrador; desde la paleta el campo toma el teclado. | código + prueba en vivo |
 | 56 | Chat (UI) | Baja | **Encontrado en vivo.** El registro mostraba `ResizeObserver loop completed with undelivered notifications` al crecer la conversación (el panel se redimensionaba dentro del propio aviso del observador). | La medida se aplica en el siguiente fotograma. | registro limpio en vivo |
+| 57 | Ajustes › IA | Alta | **Encontrado en vivo (ronda de ADR 0010).** La página IA no se abría: la lista de "Borrar el chat tras" pasaba `catalog().t` sin su objeto (`this` indefinido) y la página fallaba al dibujarse. | Se pasa una función que llama a `catalog().t`. | prueba en vivo |
+| 58 | Ajustes (Linux) | Media | **Encontrado en vivo.** Con compositor, la ventana de Ajustes era transparente en Linux (Mica solo existe en Windows): se veía el escritorio detrás de la barra lateral. | Fuera de Windows la ventana es opaca y la página pinta su fondo (`data-os`). | prueba en vivo |
+| 59 | Ajustes (abrir en una página) | Baja | La lista de páginas que la gota puede abrir no tenía "Funciones" (ni la nueva "Actualizaciones"): el botón "Ver" del aviso abría General. | Añadidas, y una prueba compara la lista de Rust con la de la UI. | `every page can be opened from the drop` |
+| 60 | Chat (UI) | Baja | **Encontrado en vivo.** Con archivos o una captura en el campo, el panel no crecía y la conversación quedaba aplastada bajo los botones de página. | El alto cuenta la cabecera entera (campo, archivos, avisos, lista de IAs). | prueba en vivo |
+| 61 | Gota | Baja | **Encontrado en vivo.** Con la separación del borde, la gota conservaba las "orejas" del menisco y parecía un matraz. | Separada del borde no tiene orejas y su parte de arriba es redonda (gota o panel flotante). | `floating below the edge … has no ears and a rounded top` |
+| 62 | Actualizaciones | Baja | **Encontrado en vivo.** Un binario sin empaquetar solo busca `linux-x86_64` en `latest.json`; la AppImage empaquetada busca antes `linux-x86_64-appimage`. | `latest.json` ofrece la clave con el tipo de paquete (los .deb/.rpm no la toman); documentado. | prueba en vivo con servidor local |
 
 ## Lo que se revisó y está bien
 
@@ -92,7 +98,7 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 - La pipe de agentes: DACL `D:P(A;;GA;;;SID)` + `first_pipe_instance` + `reject_remote_clients`, y el relé comprueba el SID del servidor.
 - Plazos encadenados del relé (108 s + 0,8 s < 110 s < 120 s del hook).
 - Los 60 comandos del puente de la UI están registrados en Rust con los mismos argumentos; los catálogos `es-ES` y `en-US` tienen las mismas claves y marcadores.
-- CSP estricta, sin `innerHTML`; `open_url` solo abre https de los servicios integrados; los archivos del chat solo si se soltaron en la gota.
+- CSP estricta, sin `innerHTML`; `open_url` solo abre https de los servicios integrados; el chat solo lee archivos que el usuario dio (soltados, elegidos en el diálogo o capturas propias).
 
 ## Límites conocidos
 
@@ -137,3 +143,20 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | Respaldo a Ollama con un stream cortado a mitad de "ó" y de "😀" y sin `[DONE]` ni línea final | ✅ "Hola desde Ollama: canción ñandú 😀." completo; "LM Studio (límite de uso) no pudo; respondió Ollama · ollama-model-b" |
 | Las dos fallan | ✅ "LM Studio (límite de uso) no pudo; Ollama tampoco" y "El servidor local no responde. ¿Está abierto Ollama o LM Studio?" |
 | Solo se intentan las IAs que pueden responder | ✅ `providers=2` (las de la nube sin clave no se intentan) |
+
+### Ronda de ADR 0010 en Linux (Xvfb + openbox + xcompmgr, X11)
+
+| Prueba | Resultado |
+|---|---|
+| Separación del borde (3 px): la gota flota con la parte de arriba redonda; el panel abierto, con las esquinas de arriba redondeadas | ✅ (tras el defecto 61) |
+| Páginas del panel: ocultar "Hora" y subir "Chat" en Ajustes › Gota | ✅ `general.json` cambia; la gota abre en el chat con dos páginas |
+| Mirar la pantalla: captura sin ASTRA, 1568×882 px, vista previa en el campo | ✅ (la página se oculta un instante en X11) |
+| Enviar con la captura | ✅ La IA recibe `image_url`; el PNG se borra al enviarse |
+| Quitar una captura del campo | ✅ Se borra el archivo |
+| Adjuntar con el clip (diálogo GTK "Adjuntar al chat") y preguntar en un turno posterior | ✅ El texto del archivo va en ese mensaje |
+| Salir de ASTRA y volver a abrirlo | ✅ "chat restored lines=2": la conversación sigue |
+| Borrar tras 2 min sin uso | ✅ "chat forgotten after its time without use"; `chat.json` borrado; lo adjuntado y no enviado se queda |
+| `chat.json` y capturas solo para el usuario | ✅ 0600 / 0700 |
+| Ajustes › Actualizaciones sin servidor | ✅ Lo dice y no se conecta a nada |
+| Actualizaciones con un servidor HTTPS local y una clave de prueba desechable (borradas al terminar, igual que la CA de prueba) | ✅ Encuentra 0.2.0; con una firma que no corresponde: "La descarga no lleva una firma válida de ASTRA: no se ha instalado" y el archivo no cambia; con la buena: se descarga, se verifica, se sustituye la AppImage y ASTRA se reinicia |
+| Buscar al iniciar | ✅ A los 45 s, aviso "Actualización disponible" en la gota con "Ver" (abre Ajustes › Actualizaciones tras el defecto 59) |

@@ -34,6 +34,7 @@ const AUTOSTART_NAME: &str = "ASTRA";
 /// Pages the panel may open Settings on.
 const PAGES: &[&str] = &[
     "general",
+    "features",
     "appearance",
     "motion",
     "drop",
@@ -49,6 +50,7 @@ const PAGES: &[&str] = &[
     "system",
     "privacy",
     "backups",
+    "updates",
     "developer",
     "about",
 ];
@@ -76,9 +78,15 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
             .inner_size(920.0, 640.0)
             .min_inner_size(760.0, 520.0)
             .center()
-            .transparent(true)
+            // Windows 11's Mica behind the page; elsewhere an opaque window
+            // (the page paints its own background: settings.css, data-os).
+            .transparent(cfg!(windows))
             .effects(EffectsBuilder::new().effect(Effect::Mica).build())
-            .background_color(Color(0, 0, 0, 0))
+            .background_color(if cfg!(windows) {
+                Color(0, 0, 0, 0)
+            } else {
+                Color(31, 31, 35, 255)
+            })
             .theme(None)
             .focused(true)
             // Every WebView2 in the process must be created with the same

@@ -25,6 +25,9 @@ import { Spring, springs, type SpringToken } from "../../shared/motion/spring";
 import { clamp, dropShape, emergence, followX, panelCenterX, shapeBounds, shapePath, type Shape, type Size } from "./layout";
 import { PresenceMachine, type Presence, type PresenceInput } from "./presence";
 
+/** Top corner radius of the drop or panel floating below the edge (Settings › Drop › gap). */
+const FLOAT_RADIUS = 16;
+
 const T = physics.drop;
 const N = physics.notch;
 
@@ -261,7 +264,10 @@ export class BubbleController {
       T,
       N,
     );
-    shape.dy += this.lift();
+    const lift = this.lift();
+    shape.dy += lift;
+    // Off the edge: a drop (or panel) of its own, top corners rounded.
+    if (lift >= 1) shape.rt = Math.min(shape.a, FLOAT_RADIUS);
     return shape;
   }
 

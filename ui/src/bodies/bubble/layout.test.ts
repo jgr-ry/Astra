@@ -72,6 +72,24 @@ describe("dropShape", () => {
       }
     }
   });
+  it("floating below the edge (the gap), it has no ears and a rounded top", () => {
+    for (const o of [0, 0.5, 1]) {
+      const s = dropShape(at({ e: 0.8, ox: o, oy: o, bx: 470 }), T);
+      s.dy += 3;
+      s.rt = Math.min(s.a, 16);
+      const d = shapePath(s);
+      // Starts on the top edge, inside the neck, and turns down with an arc.
+      expect(d).toMatch(new RegExp(`^M${(s.ax - s.a + s.rt).toFixed(2).replace(/\.?0+$/, "")} ${s.dy.toFixed(2).replace(/\.?0+$/, "")}A`));
+      expect(d.endsWith("Z")).toBe(true);
+      expect(d).not.toMatch(/NaN|Infinity/);
+      // Nothing above its own top: the gap stays clear.
+      const ys = [...d.matchAll(/[MLCA][^MLCAZ]*/g)].flatMap((seg) => {
+        const nums = seg[0].slice(1).trim().split(/[ ,]+/).map(Number);
+        return seg[0][0] === "A" ? [nums[6]] : nums.filter((_, i) => i % 2 === 1);
+      });
+      expect(Math.min(...ys)).toBeGreaterThanOrEqual(s.dy - 0.01);
+    }
+  });
 });
 
 describe("notch", () => {

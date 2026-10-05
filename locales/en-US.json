@@ -1036,6 +1036,6 @@
   },
   "updates": {
     "noticeTitle": "Update available",
-    "noticeText": "ASTRA {version} is ready to install from Settings › Updates."
+    "noticeText": "ASTRA {version} is ready to install."
   }
 }

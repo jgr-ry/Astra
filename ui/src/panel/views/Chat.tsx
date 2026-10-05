@@ -15,8 +15,10 @@ import "./chat.css";
 const WIDTH = 540;
 const MIN_HEIGHT = 112;
 const MAX_HEIGHT = 400;
-/** Space above and below the scrolling conversation. */
-const CHROME = 112;
+/** Space above and below the scrolling conversation, besides the field and what hangs under it. */
+const CHROME = 66;
+/** The field alone (one line). */
+const FIELD = 46;
 
 /** What the chat needs to know about the AIs (from the settings snapshot). */
 export interface AiChoice {
@@ -44,16 +46,19 @@ export function chatView(
     // Typing (even the first question), files waiting, the Open dialog up or
     // an answer coming: the mouse may be anywhere.
     get stay() {
-      return (
-        chat.busy() ||
-        chat.picking() ||
-        chat.messages().length > 0 ||
-        chat.attachments().length > 0 ||
-        chat.draft().trim().length > 0
-      );
+      return chat.busy() || chat.picking() || chat.messages().length > 0 || chat.attachments().length > 0 || chat.draft().trim().length > 0;
     },
     render: () => (
-      <ChatPanel catalog={catalog} chat={chat} open={open} close={close} onHeight={setHeight} dragging={dragging} ai={ai} capture={capture} />
+      <ChatPanel
+        catalog={catalog}
+        chat={chat}
+        open={open}
+        close={close}
+        onHeight={setHeight}
+        dragging={dragging}
+        ai={ai}
+        capture={capture}
+      />
     ),
   };
 }
@@ -82,6 +87,7 @@ function ChatPanel(props: {
   };
   let input!: HTMLTextAreaElement;
   let scroller: HTMLDivElement | undefined;
+  let head: HTMLDivElement | undefined;
   let inner: HTMLDivElement | undefined;
   // The draft lives in the store: the view can be swapped out (a permission
   // request takes the panel) and back without losing what was typed.
@@ -121,7 +127,9 @@ function ChatPanel(props: {
     frame = requestAnimationFrame(() => {
       if (!inner?.isConnected) return;
       const content = inner.scrollHeight;
-      props.onHeight(Math.round(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, content + CHROME))));
+      // The field with its files, notes and the AI list grows the panel too.
+      const top = head?.isConnected ? head.offsetHeight : FIELD;
+      props.onHeight(Math.round(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, content + CHROME + top))));
       if (scroller) scroller.scrollTop = scroller.scrollHeight;
     });
   });
@@ -206,131 +214,141 @@ function ChatPanel(props: {
           </div>
         }
       >
-        <div class="chat-ask">
-          <button
-            class="chat-ai"
-            aria-haspopup="listbox"
-            aria-expanded={choosing()}
-            aria-label={t("chat.chooseAi", { name: AI_NAMES[active()] })}
-            title={t("chat.chooseAi", { name: AI_NAMES[active()] })}
-            onClick={() => setChoosing(!choosing())}
-          >
-            <svg class="chat-spark" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7Z" />
-            </svg>
-            <span>{AI_NAMES[active()]}</span>
-          </button>
-          <textarea
-            ref={input}
-            rows={1}
-            class="chat-input"
-            placeholder={placeholder()}
-            value={draft()}
-            onPointerDown={takeKeyboard}
-            onFocus={takeKeyboard}
-            onInput={(e) => {
-              setDraft(e.currentTarget.value);
-              e.currentTarget.style.height = "";
-              e.currentTarget.style.height = `${Math.min(66, e.currentTarget.scrollHeight)}px`;
-            }}
-            onKeyDown={onKey}
-          />
-          <button
-            class="chat-tool"
-            aria-label={t("chat.attach")}
-            title={t("chat.attach")}
-            disabled={full()}
-            onClick={() => void props.chat.pickFiles()}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20.5 11.2l-8.1 8.1a5.2 5.2 0 0 1-7.4-7.4l8.4-8.4a3.4 3.4 0 0 1 4.9 4.9l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7" />
-            </svg>
-          </button>
-          <Show when={props.capture()}>
+        <div
+          class="chat-head"
+          ref={(el) => {
+            head = el;
+            ro.observe(el);
+          }}
+        >
+          <div class="chat-ask">
+            <button
+              class="chat-ai"
+              aria-haspopup="listbox"
+              aria-expanded={choosing()}
+              aria-label={t("chat.chooseAi", { name: AI_NAMES[active()] })}
+              title={t("chat.chooseAi", { name: AI_NAMES[active()] })}
+              onClick={() => setChoosing(!choosing())}
+            >
+              <svg class="chat-spark" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7Z" />
+              </svg>
+              <span>{AI_NAMES[active()]}</span>
+            </button>
+            <textarea
+              ref={input}
+              rows={1}
+              class="chat-input"
+              placeholder={placeholder()}
+              value={draft()}
+              onPointerDown={takeKeyboard}
+              onFocus={takeKeyboard}
+              onInput={(e) => {
+                setDraft(e.currentTarget.value);
+                e.currentTarget.style.height = "";
+                e.currentTarget.style.height = `${Math.min(66, e.currentTarget.scrollHeight)}px`;
+              }}
+              onKeyDown={onKey}
+            />
             <button
               class="chat-tool"
-              aria-label={t("chat.capture")}
-              title={t("chat.captureHint")}
+              aria-label={t("chat.attach")}
+              title={t("chat.attach")}
               disabled={full()}
-              onClick={() => void props.chat.capture(props.capture() === "hide")}
+              onClick={() => void props.chat.pickFiles()}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="12.5" rx="2.2" />
-                <path d="M8.5 20.5h7M12 16.5v4" />
+                <path d="M20.5 11.2l-8.1 8.1a5.2 5.2 0 0 1-7.4-7.4l8.4-8.4a3.4 3.4 0 0 1 4.9 4.9l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7" />
               </svg>
             </button>
-          </Show>
-          <Show
-            when={props.chat.busy()}
-            fallback={
-              <button class="chat-send" aria-label={t("chat.send")} disabled={!draft().trim()} onClick={send}>
-                <svg viewBox="0 0 24 24">
-                  <path d="M12 19V5M6 11l6-6 6 6" />
+            <Show when={props.capture()}>
+              <button
+                class="chat-tool"
+                aria-label={t("chat.capture")}
+                title={t("chat.captureHint")}
+                disabled={full()}
+                onClick={() => void props.chat.capture(props.capture() === "hide")}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="12.5" rx="2.2" />
+                  <path d="M8.5 20.5h7M12 16.5v4" />
                 </svg>
               </button>
-            }
-          >
-            <button class="chat-send chat-stop" aria-label={t("chat.stop")} onClick={() => props.chat.cancel()}>
-              <svg viewBox="0 0 24 24">
-                <rect x="7" y="7" width="10" height="10" rx="2" />
-              </svg>
-            </button>
+            </Show>
+            <Show
+              when={props.chat.busy()}
+              fallback={
+                <button class="chat-send" aria-label={t("chat.send")} disabled={!draft().trim()} onClick={send}>
+                  <svg viewBox="0 0 24 24">
+                    <path d="M12 19V5M6 11l6-6 6 6" />
+                  </svg>
+                </button>
+              }
+            >
+              <button class="chat-send chat-stop" aria-label={t("chat.stop")} onClick={() => props.chat.cancel()}>
+                <svg viewBox="0 0 24 24">
+                  <rect x="7" y="7" width="10" height="10" rx="2" />
+                </svg>
+              </button>
+            </Show>
+          </div>
+
+          <Show when={choosing()}>
+            <div class="chat-ais" role="listbox" aria-label={t("chat.ais")}>
+              <Index each={choices()}>
+                {(p) => (
+                  <button
+                    class="chat-ai-option"
+                    role="option"
+                    aria-selected={p().id === active()}
+                    data-on={p().id === active() ? "" : undefined}
+                    disabled={!ready(p().id)}
+                    onClick={() => pick(p().id)}
+                  >
+                    <span>{AI_NAMES[p().id]}</span>
+                    <span class="chat-ai-model">
+                      {ready(p().id)
+                        ? aiLabel(p().id, p().id === "anthropic" ? props.ai.config()?.model : p().model, props.ai.models())
+                        : t("chat.aiNoKey")}
+                    </span>
+                  </button>
+                )}
+              </Index>
+              <button class="chat-ai-option chat-ai-settings" onClick={() => void settingsBridge.open("ai")}>
+                {t("chat.aiSettings")}
+              </button>
+            </div>
+          </Show>
+
+          <Show when={props.chat.attachments().length > 0}>
+            <div class="chat-files">
+              <For each={props.chat.attachments()}>
+                {(f) => (
+                  <div class="chat-file" data-shot={f.preview ? "" : undefined} title={f.preview ? t("chat.screen") : f.name}>
+                    <Show when={f.preview} fallback={<span>{f.name}</span>}>
+                      {(src) => (
+                        <>
+                          <img src={src()} alt={t("chat.screen")} />
+                          <span>{t("chat.screen")}</span>
+                        </>
+                      )}
+                    </Show>
+                    <button aria-label={t("chat.removeFile")} onClick={() => props.chat.detach(f.path)}>
+                      ×
+                    </button>
+                  </div>
+                )}
+              </For>
+            </div>
+          </Show>
+          <Show when={props.chat.fieldError()}>
+            {(e) => (
+              <span class="chat-field-error" role="alert">
+                {errorText(e())}
+              </span>
+            )}
           </Show>
         </div>
-
-        <Show when={choosing()}>
-          <div class="chat-ais" role="listbox" aria-label={t("chat.ais")}>
-            <Index each={choices()}>
-              {(p) => (
-                <button
-                  class="chat-ai-option"
-                  role="option"
-                  aria-selected={p().id === active()}
-                  data-on={p().id === active() ? "" : undefined}
-                  disabled={!ready(p().id)}
-                  onClick={() => pick(p().id)}
-                >
-                  <span>{AI_NAMES[p().id]}</span>
-                  <span class="chat-ai-model">
-                    {ready(p().id) ? aiLabel(p().id, p().id === "anthropic" ? props.ai.config()?.model : p().model, props.ai.models()) : t("chat.aiNoKey")}
-                  </span>
-                </button>
-              )}
-            </Index>
-            <button class="chat-ai-option chat-ai-settings" onClick={() => void settingsBridge.open("ai")}>
-              {t("chat.aiSettings")}
-            </button>
-          </div>
-        </Show>
-
-        <Show when={props.chat.attachments().length > 0}>
-          <div class="chat-files">
-            <For each={props.chat.attachments()}>
-              {(f) => (
-                <div class="chat-file" data-shot={f.preview ? "" : undefined} title={f.preview ? t("chat.screen") : f.name}>
-                  <Show when={f.preview} fallback={<span>{f.name}</span>}>
-                    {(src) => (
-                      <>
-                        <img src={src()} alt={t("chat.screen")} />
-                        <span>{t("chat.screen")}</span>
-                      </>
-                    )}
-                  </Show>
-                  <button aria-label={t("chat.removeFile")} onClick={() => props.chat.detach(f.path)}>
-                    ×
-                  </button>
-                </div>
-              )}
-            </For>
-          </div>
-        </Show>
-        <Show when={props.chat.fieldError()}>
-          {(e) => (
-            <span class="chat-field-error" role="alert">
-              {errorText(e())}
-            </span>
-          )}
-        </Show>
 
         <div class="chat-scroll scrolls" ref={scroller} aria-live="polite">
           <div
@@ -370,7 +388,9 @@ function ChatPanel(props: {
                       {/* "Answered by" only when it did: a last AI that failed too is "tried". */}
                       {m().switched?.length
                         ? t(m().status === "error" ? "chat.switchedFailed" : "chat.switched", {
-                            from: m().switched!.map((s) => `${AI_NAMES[s.from]} (${t(`chat.reason.${s.reason}`)})`).join(", "),
+                            from: m()
+                              .switched!.map((s) => `${AI_NAMES[s.from]} (${t(`chat.reason.${s.reason}`)})`)
+                              .join(", "),
                             to: aiLabel(m().provider!, m().model, props.ai.models()),
                           })
                         : t(m().status === "error" ? "chat.tried" : "chat.answeredBy", {

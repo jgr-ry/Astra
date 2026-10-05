@@ -84,3 +84,15 @@ describe("command permissions", () => {
     }
   });
 });
+
+describe("Settings pages", () => {
+  it("every page can be opened from the drop (Rust's list of pages)", () => {
+    const rust = read("crates/astra-app/src/settings.rs");
+    const list = rust.slice(rust.indexOf("const PAGES: &[&str] = &["), rust.indexOf("];", rust.indexOf("const PAGES")));
+    const allowed = [...list.matchAll(/"(\w+)"/g)].map((m) => m[1]);
+    const ui = read("ui/src/settings/meta.ts");
+    const pages = [...ui.slice(ui.indexOf("export const PAGES"), ui.indexOf("] as const")).matchAll(/"(\w+)"/g)].map((m) => m[1]);
+    expect(pages.length).toBeGreaterThan(10);
+    for (const p of [...pages, "about"]) expect(allowed, p).toContain(p);
+  });
+});

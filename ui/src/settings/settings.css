@@ -63,6 +63,15 @@ body.settings-body {
   height: 100%;
 }
 
+/* No Mica outside Windows: an opaque window in the theme's colours. */
+:root[data-os="linux"][data-theme="dark"] body.settings-body {
+  background: #1f1f23;
+}
+
+:root[data-os="linux"][data-theme="light"] body.settings-body {
+  background: #ececef;
+}
+
 button,
 input,
 select {

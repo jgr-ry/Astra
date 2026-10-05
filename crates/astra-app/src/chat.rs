@@ -155,6 +155,17 @@ fn emit(app: &AppHandle, e: ChatEvent) {
     let _ = app.emit_to(surface::LABEL, "astra://chat", e);
 }
 
+/// This user's business only (Linux; on Windows the folder already is).
+fn private(path: &Path, mode: u32) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode));
+    }
+    #[cfg(not(unix))]
+    let _ = (path, mode);
+}
+
 fn chat_file() -> Option<&'static Path> {
     FILES.get().map(|(f, _)| f.as_path())
 }
@@ -187,7 +198,8 @@ fn save() {
         }
         let r = serde_json::to_vec(&s)
             .map_err(std::io::Error::other)
-            .and_then(|bytes| astra_core::backup::write_atomic(path, &bytes));
+            .and_then(|bytes| astra_core::backup::write_atomic(path, &bytes))
+            .map(|()| private(path, 0o600));
         if let Err(e) = r {
             tracing::warn!(target: "ai", "chat not saved: {e}");
         }
@@ -597,9 +609,11 @@ pub async fn chat_capture(app: AppHandle) -> Result<Attached, String> {
         let image = screenshot::png(&screenshot::shrink(&shot, screenshot::MAX_EDGE))?;
         let small = screenshot::png(&screenshot::shrink(&shot, screenshot::PREVIEW_EDGE))?;
         std::fs::create_dir_all(&dir).map_err(|_| "capture".to_string())?;
+        private(&dir, 0o700);
         let stamp = chrono::Local::now().format("%Y-%m-%d %H.%M.%S");
         let path = dir.join(format!("screenshot {stamp}.png"));
         astra_core::backup::write_atomic(&path, &image).map_err(|_| "capture".to_string())?;
+        private(&path, 0o600);
         let preview = format!(
             "data:image/png;base64,{}",
             base64::engine::general_purpose::STANDARD.encode(small)

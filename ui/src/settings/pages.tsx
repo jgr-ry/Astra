@@ -802,7 +802,7 @@ export function AiPage(props: P): JSX.Element {
   const keepOptions = () => {
     const now = s().ai.keepChatMinutes;
     const list = KEEP_CHAT_MINUTES.includes(now) ? KEEP_CHAT_MINUTES : [...KEEP_CHAT_MINUTES.slice(0, -1), now, 0].sort((a, b) => (a || Infinity) - (b || Infinity));
-    return list.map((m) => ({ value: String(m), label: keepLabel(props.store.catalog().t, m) }));
+    return list.map((m) => ({ value: String(m), label: keepLabel((k, a) => props.store.catalog().t(k, a), m) }));
   };
 
   return (

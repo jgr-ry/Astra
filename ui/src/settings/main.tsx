@@ -23,6 +23,8 @@ async function main() {
     media.addEventListener("change", () => (document.documentElement.dataset.theme = theme()));
     createEffect(() => {
       document.documentElement.dataset.theme = theme();
+      // Mica is Windows' own material; elsewhere the window paints its own background.
+      document.documentElement.dataset.os = store.snap()?.platform?.os ?? "windows";
       document.documentElement.lang = store.catalog().tag;
       document.title = store.catalog().t("settings.title");
     });
