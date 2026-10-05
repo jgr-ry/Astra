@@ -10,6 +10,7 @@
     "allow-surface-set-focusable",
     "allow-media-snapshot",
     "allow-media-command",
+    "allow-media-seek",
     "allow-agents-snapshot",
     "allow-agent-ack",
     "allow-agent-decide",

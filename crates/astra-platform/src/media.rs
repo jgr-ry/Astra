@@ -278,6 +278,7 @@ mod imp {
             can_toggle: can(&|c| c.IsPlayPauseToggleEnabled()),
             can_next: can(&|c| c.IsNextEnabled()),
             can_previous: can(&|c| c.IsPreviousEnabled()),
+            can_seek: duration_ms.is_some() && can(&|c| c.IsPlaybackPositionEnabled()),
             position_ms,
             duration_ms,
             updated_at_ms,
@@ -315,6 +316,24 @@ mod imp {
             MediaCommand::TogglePlayPause => s.TryTogglePlayPauseAsync(),
             MediaCommand::Next => s.TrySkipNextAsync(),
             MediaCommand::Previous => s.TrySkipPreviousAsync(),
+            MediaCommand::Seek(ms) => {
+                // The timeline may not start at 0; positions are 100 ns ticks.
+                let timeline = s.GetTimelineProperties().ok();
+                let start = timeline
+                    .as_ref()
+                    .and_then(|t| t.StartTime().ok())
+                    .map(|v| v.Duration)
+                    .unwrap_or(0);
+                let end = timeline
+                    .as_ref()
+                    .and_then(|t| t.EndTime().ok())
+                    .map(|v| v.Duration)
+                    .unwrap_or(0);
+                let Some(ms) = astra_core::media::seek_target(ms, span_to_ms(end - start)) else {
+                    return;
+                };
+                s.TryChangePlaybackPositionAsync(start + ms as i64 * 10_000)
+            }
         };
         match op.and_then(|op| join_within(op, PLAYER_LIMIT)) {
             Ok(true) => {}
@@ -421,6 +440,14 @@ mod imp {
                 g.store(!ok, Ordering::Relaxed);
                 ok
             });
+            // `Position` changes without a PropertiesChanged; a jump comes as `Seeked`.
+            let seeked = MatchRule::new_signal(PLAYER, "Seeked").with_path(PATH);
+            let (t, g) = (tx.clone(), gone.clone());
+            let c = conn.add_match(seeked, move |(_,): (i64,), _, _| {
+                let ok = t.send(Msg::Changed).is_ok();
+                g.store(!ok, Ordering::Relaxed);
+                ok
+            });
             let owners = MatchRule::new_signal("org.freedesktop.DBus", "NameOwnerChanged");
             let (t, g) = (tx, gone.clone());
             let b = conn.add_match(owners, move |(name,): (String,), _, _| {
@@ -431,7 +458,7 @@ mod imp {
                 g.store(!ok, Ordering::Relaxed);
                 ok
             });
-            if a.is_err() || b.is_err() {
+            if a.is_err() || b.is_err() || c.is_err() {
                 tracing::warn!(target: "media", "cannot listen to MPRIS players");
                 return;
             }
@@ -480,14 +507,42 @@ mod imp {
     }
 
     fn command(conn: &Connection, name: &str, c: MediaCommand) {
-        let method = match c {
-            MediaCommand::TogglePlayPause => "PlayPause",
-            MediaCommand::Next => "Next",
-            MediaCommand::Previous => "Previous",
+        let proxy = conn.with_proxy(name, PATH, TIMEOUT);
+        let r: Result<(), dbus::Error> = match c {
+            MediaCommand::TogglePlayPause => proxy.method_call(PLAYER, "PlayPause", ()),
+            MediaCommand::Next => proxy.method_call(PLAYER, "Next", ()),
+            MediaCommand::Previous => proxy.method_call(PLAYER, "Previous", ()),
+            MediaCommand::Seek(ms) => seek(&proxy, ms),
         };
-        let r: Result<(), _> = conn.with_proxy(name, PATH, TIMEOUT).method_call(PLAYER, method, ());
         if let Err(err) = r {
             tracing::debug!(target: "media", ?c, %err, "media command failed");
+        }
+    }
+
+    /// MPRIS `SetPosition` (µs) for the current track; players without a
+    /// track id get a relative `Seek` from where they are.
+    fn seek(proxy: &dbus::blocking::Proxy<'_, &Connection>, ms: u64) -> Result<(), dbus::Error> {
+        let meta = proxy.get::<PropMap>(PLAYER, "Metadata").unwrap_or_default();
+        let length = meta
+            .get("mpris:length")
+            .and_then(|v| v.0.as_i64().or_else(|| v.0.as_u64().map(|u| u as i64)))
+            .filter(|us| *us > 0)
+            .map(|us| us as u64 / 1000);
+        let Some(ms) = astra_core::media::seek_target(ms, length) else {
+            return Ok(());
+        };
+        let target = ms as i64 * 1000;
+        let track = meta
+            .get("mpris:trackid")
+            .and_then(|v| v.0.as_str())
+            .filter(|t| !t.ends_with("/NoTrack"))
+            .and_then(|t| dbus::Path::new(t.to_string()).ok());
+        match track {
+            Some(track) => proxy.method_call(PLAYER, "SetPosition", (track, target)),
+            None => {
+                let now = proxy.get::<i64>(PLAYER, "Position")?;
+                proxy.method_call(PLAYER, "Seek", (target - now,))
+            }
         }
     }
 
@@ -556,6 +611,7 @@ mod imp {
             can_toggle: flag("CanPause") || flag("CanPlay"),
             can_next: flag("CanGoNext"),
             can_previous: flag("CanGoPrevious"),
+            can_seek: duration_ms.is_some() && flag("CanSeek"),
             position_ms: position_ms.filter(|_| duration_ms.is_some()),
             duration_ms,
             updated_at_ms: now,

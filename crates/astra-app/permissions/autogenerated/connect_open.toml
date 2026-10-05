@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-connect-open"
+description = "Enables the connect_open command without any pre-configured scope."
+commands.allow = ["connect_open"]
+
+[[permission]]
+identifier = "deny-connect-open"
+description = "Denies the connect_open command without any pre-configured scope."
+commands.deny = ["connect_open"]

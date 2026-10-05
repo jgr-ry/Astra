@@ -15,6 +15,7 @@ pub mod bubble;
 pub mod bus;
 pub mod chat;
 pub mod config;
+pub mod connect;
 pub mod diff;
 pub mod geometry;
 pub mod i18n;

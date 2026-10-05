@@ -72,6 +72,8 @@ export interface MediaInfo {
   canToggle: boolean;
   canNext: boolean;
   canPrevious: boolean;
+  /** The player lets ASTRA move to another point of the track. */
+  canSeek: boolean;
   positionMs: number | null;
   durationMs: number | null;
   /** When the player reported `positionMs` (Unix ms). */
@@ -181,6 +183,7 @@ export const bridge = {
   log: (level: "error" | "warn" | "info" | "debug", message: string) => call<void>("ui_log", { level, message }),
   mediaSnapshot: () => call<MediaPayload>("media_snapshot"),
   mediaCommand: (action: MediaAction) => call<void>("media_command", { action }),
+  mediaSeek: (positionMs: number) => call<void>("media_seek", { positionMs }),
   agentsSnapshot: () => call<AgentsPayload>("agents_snapshot"),
   agentAck: (requestId: string) => call<void>("agent_ack", { requestId }),
   agentDecide: (requestId: string, decision: "allow" | "deny") => call<void>("agent_decide", { requestId, decision }),
@@ -221,6 +224,8 @@ export interface GeneralConfig {
   notchItems: NotchItemSetting[];
   /** Space between the top of the screen and the drop, in px (drop mode). */
   dropGap: number;
+  /** How far below the top edge a click opens the closed drop, in px (drop mode). */
+  grabDepth: number;
   /** Look for a newer ASTRA a little after start (with a release server). */
   checkUpdates: boolean;
 }
@@ -450,7 +455,27 @@ export const settingsBridge = {
   /** The models a provider offers (asked live). */
   aiModels: (provider: AiProviderId) => attempt<string[]>("ai_models", { provider }),
   integrationKeySet: (provider: ProviderId | "n8n-url", value: string) => attempt<boolean>("integration_key_set", { provider, value }),
+  // Connecting without copying keys around (crates/astra-app/src/connect.rs).
+  // Keys never come back here: only a masked hint ("sk-ant-…a1b2").
+  connectOpen: (accountId: AccountId) => attempt<void>("connect_open", { accountId }),
+  connectClipboard: (accountId: AccountId) => attempt<string | null>("connect_clipboard", { accountId }),
+  connectDetect: () => attempt<ConnectFound>("connect_detect"),
+  connectImport: (accountId: AccountId, source: "clipboard" | "env" | "gh") => attempt<string>("connect_import", { accountId, source }),
+  connectOpenrouter: () => attempt<string>("connect_openrouter"),
+  connectCancel: () => attempt<void>("connect_cancel"),
 };
+
+/** Something that takes a key: a cloud AI or an integration. */
+export type AccountId = Exclude<AiProviderId, "ollama" | "lmstudio"> | ProviderId;
+
+/** What this computer already has (crates/astra-app/src/connect.rs `Found`). */
+export interface ConnectFound {
+  env: { account: AccountId; var: string; hint: string }[];
+  /** The GitHub CLI is installed. */
+  gh: boolean;
+  /** The clipboard can be read here (Windows). */
+  clipboard: boolean;
+}
 
 // ── Automations (crates/astra-core/src/automations.rs) ───────────────────────
 

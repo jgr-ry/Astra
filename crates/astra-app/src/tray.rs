@@ -66,9 +66,9 @@ pub fn build(app: &AppHandle, catalog: &Catalog, do_not_disturb: bool) -> tauri:
             }
             _ => {}
         });
-    if let Some(icon) = app.default_window_icon().cloned() {
-        builder = builder.icon(icon);
-    }
+    // Its own small picture, drawn for 16–32 px (a bigger star, a lighter
+    // square): the app icon scaled down was a dark blur on a dark taskbar.
+    builder = builder.icon(tauri::include_image!("icons/tray.png"));
     builder.build(app)?;
     Ok(())
 }

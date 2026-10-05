@@ -1,7 +1,7 @@
 // The pages of ASTRA Settings. Each one reads the snapshot and writes through
 // the store; nothing here talks to Windows directly.
 
-import { createResource, createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
+import { createResource, createSignal, For, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
 import {
   backupBridge,
   bridge,
@@ -16,6 +16,8 @@ import {
   type BackupSummary,
   type BatterySaver,
   type BusEvent,
+  type ConnectFound,
+  type AccountId,
   type AgentTool,
   type AiProviderId,
   type AiProviderSetting,
@@ -40,6 +42,7 @@ import { FEATURES } from "./meta";
 import type { SettingsStore } from "./store";
 import logoUrl from "../assets/astra-logo.svg";
 import { Button, Group, Page, Row, Segmented, Select, Slider, Toggle } from "./controls";
+import { ConnectRow, FoundOnThisPc, importFound, useFound, type FoundItem } from "./connect";
 
 type P = { store: SettingsStore };
 
@@ -192,6 +195,12 @@ export function AppearancePage(props: P): JSX.Element {
 
 const AUTO_CLOSE = [3, 5, 8, 10, 15, 30, 60];
 const DROP_GAPS = [0, 1, 2, 3, 4, 6, 8];
+/** Fine, normal, wide (crates/astra-core GeneralConfig::GRAB_DEPTHS). */
+const GRAB_DEPTHS: [number, string][] = [
+  [6, "fine"],
+  [14, "normal"],
+  [22, "wide"],
+];
 
 /** Which feature switches a panel page off (the clock has none). */
 const PAGE_FEATURE: Partial<Record<PageId, FeatureId>> = {
@@ -279,6 +288,19 @@ export function DropPage(props: P): JSX.Element {
           />
         </Row>
         <Show when={mode() === "bubble"}>
+          <Row label={t("drop.grab")} description={t("drop.grabHint")}>
+            <Select
+              label={t("drop.grab")}
+              value={String(s().general.grabDepth)}
+              options={[
+                ...GRAB_DEPTHS.map(([n, id]) => ({ value: String(n), label: t(`drop.grabSize.${id}`, { count: n }) })),
+                ...(GRAB_DEPTHS.some(([n]) => n === s().general.grabDepth)
+                  ? []
+                  : [{ value: String(s().general.grabDepth), label: t("drop.px", { count: s().general.grabDepth }) }]),
+              ]}
+              onChange={(v) => void props.store.update("general", { grabDepth: Number(v) })}
+            />
+          </Row>
           <Row label={t("drop.gap")} description={t("drop.gapHint")}>
             <Select
               label={t("drop.gap")}
@@ -645,7 +667,9 @@ export function ClaudeCodePage(props: P): JSX.Element {
 
 /** One AI in Settings: on/off, its place in the order, its key or server,
  *  and its model (listed live from the provider). */
-function AiProviderGroup(props: P & { id: AiProviderId; index: number; count: number; move: (from: number, to: number) => void }): JSX.Element {
+function AiProviderGroup(
+  props: P & { id: AiProviderId; index: number; count: number; move: (from: number, to: number) => void; found: Accessor<ConnectFound | null> },
+): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
   const setting = () => s().ai.providers.find((p) => p.id === props.id)!;
@@ -709,6 +733,15 @@ function AiProviderGroup(props: P & { id: AiProviderId; index: number; count: nu
         />
       </Row>
       <Show when={setting().enabled}>
+        <Show when={!local && !keyStored()}>
+          <ConnectRow
+            store={props.store}
+            account={props.id as AccountId}
+            name={AI_NAMES[props.id]}
+            found={props.found}
+            onConnected={() => props.store.refresh()}
+          />
+        </Show>
         <Show when={!local}>
           <SecretField
             t={t}
@@ -797,6 +830,45 @@ export function AiPage(props: P): JSX.Element {
     void props.store.update("ai", { providers: list });
   };
   const usable = () => s().ai.providers.filter((p) => p.enabled);
+  const enable = (id: AiProviderId) =>
+    props.store.update("ai", { providers: s().ai.providers.map((p) => (p.id === id ? { ...p, enabled: true } : p)) });
+
+  // Already on this PC: keys in environment variables, Ollama or LM Studio running.
+  const found = useFound();
+  const [running, setRunning] = createSignal<AiProviderId[]>([]);
+  onMount(() => {
+    for (const p of s().ai.providers) {
+      if (!isLocal(p.id) || p.enabled) continue;
+      void settingsBridge.aiModels(p.id).then((r) => r.ok && setRunning((l) => [...l, p.id]));
+    }
+  });
+  const foundItems = (): FoundItem[] => [
+    ...(found()?.env ?? [])
+      .filter((e) => e.account in AI_NAMES && !s().aiKeys[e.account])
+      .map((e) => {
+        const id = e.account as AiProviderId;
+        return {
+          key: `env-${id}`,
+          text: t("connect.foundEnv", { name: AI_NAMES[id], var: e.var, hint: e.hint }),
+          use: async () => {
+            const error = await importFound(props.store, e.account, AI_NAMES[id], "env");
+            if (!error) await enable(id);
+            await props.store.refresh();
+            return error;
+          },
+        };
+      }),
+    ...running()
+      .filter((id) => !s().ai.providers.find((p) => p.id === id)?.enabled)
+      .map((id) => ({
+        key: `local-${id}`,
+        text: t("connect.foundLocal", { name: AI_NAMES[id] }),
+        use: async () => {
+          await enable(id);
+          return null;
+        },
+      })),
+  ];
   const keepOptions = () => {
     const now = s().ai.keepChatMinutes;
     const list = KEEP_CHAT_MINUTES.includes(now) ? KEEP_CHAT_MINUTES : [...KEEP_CHAT_MINUTES.slice(0, -1), now, 0].sort((a, b) => (a || Infinity) - (b || Infinity));
@@ -806,6 +878,7 @@ export function AiPage(props: P): JSX.Element {
   return (
     <Page title={t("ai.title")} subtitle={t("ai.subtitle")}>
       <FeatureOff store={props.store} feature="chat" />
+      <FoundOnThisPc store={props.store} items={foundItems()} />
       <Group note={t("ai.fallbackNote")}>
         <Row label={t("ai.active")} description={t("ai.activeHint")}>
           <Select
@@ -830,7 +903,7 @@ export function AiPage(props: P): JSX.Element {
         </Row>
       </Group>
       <For each={ids()}>
-        {(id, i) => <AiProviderGroup store={props.store} id={id} index={i()} count={ids().length} move={move} />}
+        {(id, i) => <AiProviderGroup store={props.store} id={id} index={i()} count={ids().length} move={move} found={found} />}
       </For>
       <Group title={t("ai.sentTitle")}>
         <div class="howto">
@@ -893,6 +966,27 @@ export function IntegrationsPage(props: P): JSX.Element {
     const list = s().integrations.enabled.filter((x) => x !== id);
     void props.store.update("integrations", { enabled: on ? [...list, id] : list });
   };
+  const found = useFound();
+  const name = (id: ProviderId) => PROVIDERS.find((p) => p.id === id)?.name ?? id;
+  const foundItems = (): FoundItem[] => {
+    const take = (id: ProviderId, source: "env" | "gh") => async () => {
+      const error = await importFound(props.store, id, name(id), source);
+      if (!error && !enabled(id)) toggle(id, true);
+      await props.store.refresh();
+      return error;
+    };
+    const items: FoundItem[] = (found()?.env ?? [])
+      .filter((e) => PROVIDERS.some((p) => p.id === e.account) && !s().integrationKeys[e.account as ProviderId])
+      .map((e) => ({
+        key: `env-${e.account}`,
+        text: t("connect.foundEnv", { name: name(e.account as ProviderId), var: e.var, hint: e.hint }),
+        use: take(e.account as ProviderId, "env"),
+      }));
+    if (found()?.gh && !s().integrationKeys.github && !items.some((i) => i.key === "env-github")) {
+      items.push({ key: "gh", text: t("connect.foundGh"), use: take("github", "gh") });
+    }
+    return items;
+  };
   const saveKey = async (id: ProviderId | "n8n-url", v: string) => {
     const r = await settingsBridge.integrationKeySet(id, v);
     setError(r.ok || r.error === NOT_IN_ASTRA ? null : r.error === "bad-url" ? t("integrations.badUrl") : props.store.describe(r.error));
@@ -901,6 +995,7 @@ export function IntegrationsPage(props: P): JSX.Element {
   return (
     <Page title={t("integrations.title")} subtitle={t("integrations.subtitle")}>
       <FeatureOff store={props.store} feature="integrations" />
+      <FoundOnThisPc store={props.store} items={foundItems()} />
       <Group note={t("integrations.keysNote")}>
         <Row label={t("integrations.announce")} description={t("integrations.announceHint")}>
           <Toggle
@@ -934,6 +1029,9 @@ export function IntegrationsPage(props: P): JSX.Element {
                   present={s().n8nUrlPresent}
                   onSave={(v) => saveKey("n8n-url", v)}
                 />
+              </Show>
+              <Show when={!s().integrationKeys[p.id]}>
+                <ConnectRow store={props.store} account={p.id} name={p.name} found={found} onConnected={() => props.store.refresh()} />
               </Show>
               <SecretField t={t} placeholder={t(`integrations.keyHint.${p.id}`)} present={s().integrationKeys[p.id]} onSave={(v) => saveKey(p.id, v)} />
             </Show>

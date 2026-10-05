@@ -11,6 +11,7 @@ const COMMANDS: &[&str] = &[
     "surface_set_focusable",
     "media_snapshot",
     "media_command",
+    "media_seek",
     "agents_snapshot",
     "agent_ack",
     "agent_decide",
@@ -55,6 +56,12 @@ const COMMANDS: &[&str] = &[
     "ai_provider_key_set",
     "ai_models",
     "integration_key_set",
+    "connect_open",
+    "connect_clipboard",
+    "connect_detect",
+    "connect_import",
+    "connect_openrouter",
+    "connect_cancel",
     "dev_logs",
     "dev_events",
     "notifications_request_access",
@@ -73,6 +80,9 @@ const COMMANDS: &[&str] = &[
 ];
 
 fn main() {
+    // The exe's icon is embedded here (Windows resource): rebuild it when the
+    // pictures change, not only when the config does.
+    println!("cargo:rerun-if-changed=icons");
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)))
         .expect("tauri build");
 }

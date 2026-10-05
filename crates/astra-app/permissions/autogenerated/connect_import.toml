@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-connect-import"
+description = "Enables the connect_import command without any pre-configured scope."
+commands.allow = ["connect_import"]
+
+[[permission]]
+identifier = "deny-connect-import"
+description = "Denies the connect_import command without any pre-configured scope."
+commands.deny = ["connect_import"]

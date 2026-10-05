@@ -994,3 +994,64 @@ select {
   background: var(--accent);
   transition: width 200ms linear;
 }
+
+/* Connecting an account (connect.tsx): buttons first, then what was found
+   and what happened. */
+.connect {
+  padding: 9px 14px;
+  border-top: 1px solid var(--separator);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.connect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.connect-wait {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.connect-found {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.connect-found > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.connect-found-row {
+  margin: 8px 14px;
+}
+
+.connect-hint,
+.connect-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.connect-note[data-kind="ok"] {
+  color: var(--ok);
+}
+
+.connect-note[data-kind="error"] {
+  color: var(--bad);
+}
+
+.group .connect-note[data-kind="error"] {
+  padding: 0 14px 10px;
+}

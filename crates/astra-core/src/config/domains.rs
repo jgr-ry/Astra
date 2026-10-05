@@ -157,6 +157,10 @@ pub struct GeneralConfig {
     pub notch_items: Vec<Shown<NotchItem>>,
     /// Space between the top of the screen and the drop, in px (drop mode only).
     pub drop_gap: u8,
+    /// How far below the top edge a click still opens the closed drop, in px
+    /// (drop mode). Lower down, clicks reach the window underneath — a
+    /// maximised window's tabs and title bar (ADR 0008, ADR 0012).
+    pub grab_depth: u8,
     /// Look for a newer ASTRA a little after start (only with a release server).
     pub check_updates: bool,
 }
@@ -164,6 +168,9 @@ pub struct GeneralConfig {
 impl GeneralConfig {
     pub const AUTO_CLOSE_RANGE: std::ops::RangeInclusive<u32> = 3..=60;
     pub const MAX_DROP_GAP: u8 = 8;
+    /// Fine, normal and wide (Settings › Drop); a hand-edited value is kept in this range.
+    pub const GRAB_DEPTHS: [u8; 3] = [6, 14, 22];
+    pub const GRAB_RANGE: std::ops::RangeInclusive<u8> = 4..=24;
 
     /// Out-of-range values (a hand-edited file) brought back in range, and the
     /// page lists completed (every page and notch item exactly once).
@@ -173,6 +180,7 @@ impl GeneralConfig {
             .auto_close_secs
             .clamp(*Self::AUTO_CLOSE_RANGE.start(), *Self::AUTO_CLOSE_RANGE.end());
         self.drop_gap = self.drop_gap.min(Self::MAX_DROP_GAP);
+        self.grab_depth = self.grab_depth.clamp(*Self::GRAB_RANGE.start(), *Self::GRAB_RANGE.end());
         complete(&mut self.pages, &PanelPage::ALL, |_| true);
         complete(&mut self.notch_items, &NotchItem::ALL, NotchItem::shown_by_default);
         self
@@ -203,6 +211,7 @@ impl Default for GeneralConfig {
                 })
                 .collect(),
             drop_gap: 3,
+            grab_depth: 14,
             check_updates: true,
         }
     }
@@ -576,6 +585,7 @@ mod tests {
         let clock = g.notch_items.iter().find(|n| n.id == NotchItem::Clock).unwrap();
         assert!(!clock.visible);
         assert_eq!(g.drop_gap, 3);
+        assert_eq!(g.grab_depth, 14);
 
         // The user's order and choices stay; duplicates, unknown entries (a
         // newer version's) and an out-of-range gap are cleaned; missing
@@ -584,7 +594,7 @@ mod tests {
             r#"{"pages":[{"id":"chat","visible":true},{"id":"media","visible":false},{"id":"chat","visible":false},
                         {"id":"weather","visible":true}],
                "notchItems":[{"id":"clock","visible":true},{"id":"media","visible":true}],
-               "dropGap":200}"#,
+               "dropGap":200, "grabDepth":90}"#,
         )
         .unwrap();
         let g = g.sanitized();
@@ -612,6 +622,7 @@ mod tests {
         );
         assert_eq!(g.notch_items.len(), NotchItem::ALL.len());
         assert_eq!(g.drop_gap, GeneralConfig::MAX_DROP_GAP);
+        assert_eq!(g.grab_depth, *GeneralConfig::GRAB_RANGE.end());
         // Written back the way the UI reads it.
         let v = serde_json::to_value(&g).unwrap();
         assert_eq!(v["pages"][0], serde_json::json!({ "id": "chat", "visible": true }));

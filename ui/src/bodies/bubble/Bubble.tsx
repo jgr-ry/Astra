@@ -21,6 +21,8 @@ interface Props {
   activity?: Activity | null;
   /** Drop mode: px between the top of the screen and the drop. */
   gap?: number;
+  /** Drop mode: how far below the edge a click opens the closed drop. */
+  grab?: number;
   /** An open panel with the pointer away closes after this many seconds. */
   autoCloseSecs?: number;
   outline: boolean;
@@ -126,6 +128,10 @@ export function Bubble(props: Props): JSX.Element {
   createEffect(() => {
     const gap = props.gap ?? 0;
     if (ctl) ctl.setGap(gap);
+  });
+  createEffect(() => {
+    const grab = props.grab ?? 14;
+    if (ctl) ctl.setGrab(grab);
   });
 
   // The panel takes the size of whatever view is on show.

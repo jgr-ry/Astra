@@ -4,6 +4,7 @@
 
 import { createEffect, For, Show, createSignal, on, type JSX } from "solid-js";
 import type { Size } from "../bodies/bubble/layout";
+import { wheelMayPage, type WheelGesture } from "./wheel";
 import "./panel.css";
 
 export interface ViewSpec {
@@ -67,15 +68,20 @@ export function Panel(props: { view: ViewSpec; pager?: Pager }): JSX.Element {
   );
 
   // A wheel or two-finger swipe pages through the views, one step per gesture.
+  // A list that scrolls (the chat, notifications) keeps the wheel until its
+  // end; a new gesture there pages (panel/wheel.ts).
   let wheel = 0;
   let wheelLockedUntil = 0;
+  const gesture: WheelGesture = { startedAtEnd: true, lastAt: -1e9 };
   const onWheel = (e: WheelEvent) => {
     const p = props.pager;
     if (!p || p.count < 2) return;
-    // A list that scrolls (the chat, notifications) keeps the wheel for itself.
-    const list = (e.target as Element | null)?.closest?.(".scrolls");
-    if (list && list.scrollHeight > list.clientHeight + 1) return;
     const now = performance.now();
+    const list = (e.target as Element | null)?.closest?.(".scrolls") ?? null;
+    if (!wheelMayPage(gesture, now, e.deltaX, e.deltaY, list)) {
+      wheel = 0;
+      return;
+    }
     if (now < wheelLockedUntil) return;
     wheel += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
     if (Math.abs(wheel) < 40) return;

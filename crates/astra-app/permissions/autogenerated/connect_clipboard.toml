@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-connect-clipboard"
+description = "Enables the connect_clipboard command without any pre-configured scope."
+commands.allow = ["connect_clipboard"]
+
+[[permission]]
+identifier = "deny-connect-clipboard"
+description = "Denies the connect_clipboard command without any pre-configured scope."
+commands.deny = ["connect_clipboard"]

@@ -73,3 +73,6 @@ pub fn unwatch_clipboard(_w: RawWindow) {}
 pub fn write_clipboard(_w: RawWindow, _text: &str) -> bool {
     false
 }
+pub fn clipboard_text() -> Option<String> {
+    None
+}

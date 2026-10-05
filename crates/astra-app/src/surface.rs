@@ -572,7 +572,10 @@ impl Driver {
         let t = &physics().drop_;
         let now = Instant::now();
         let Some(cursor) = astra_platform::cursor() else { return };
-        let notch = self.core.general.lock().display_mode == DisplayMode::Notch;
+        let (notch, grab_depth) = {
+            let g = self.core.general.lock();
+            (g.display_mode == DisplayMode::Notch, f64::from(g.grab_depth))
+        };
         if notch != self.notch {
             tracing::info!(target: "ui", notch, "display mode");
             self.notch = notch;
@@ -681,9 +684,9 @@ impl Driver {
                     );
                 }
 
-                // The closed drop only takes the pointer right at the edge: lower
-                // down, a maximised window's tabs and title bar get the click.
-                let at_edge = notch || expanded || local.y <= t.grab_depth;
+                // The closed drop only takes the pointer near the edge (Settings ›
+                // Drop): lower down, a maximised window's tabs and title bar get the click.
+                let at_edge = notch || expanded || local.y <= grab_depth;
                 let inside = !over_buttons && at_edge && self.inside_shape(local);
                 if pressed_now {
                     if inside && !expanded {

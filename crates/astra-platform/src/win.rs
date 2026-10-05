@@ -739,6 +739,12 @@ pub fn unwatch_clipboard(w: RawWindow) {
     }
 }
 
+/// The text on the clipboard right now (none if an app marked it private).
+/// Only on a user's request: Settings looking for a key they just copied.
+pub fn clipboard_text() -> Option<String> {
+    unsafe { read_clipboard_text(HWND::default()) }
+}
+
 unsafe fn read_clipboard_text(owner: HWND) -> Option<String> {
     use windows::core::w;
     use windows::Win32::Foundation::HGLOBAL;

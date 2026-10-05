@@ -123,6 +123,12 @@ pub fn media_command(action: String) {
     }
 }
 
+/// Go to a point of the current track (the progress bar).
+#[tauri::command]
+pub fn media_seek(position_ms: u64) {
+    media::command(MediaCommand::Seek(position_ms));
+}
+
 /// Agent sessions and the pending permission request (for a UI that just loaded).
 #[tauri::command]
 pub fn agents_snapshot() -> Option<AgentsPayload> {

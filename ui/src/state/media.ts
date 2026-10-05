@@ -5,7 +5,7 @@
 
 import { createSignal, type Accessor } from "solid-js";
 import { bridge, IS_TAURI, on, type MediaAction, type MediaInfo, type MediaPayload } from "../shared/bridge";
-import { accentFromPixels, positionAt } from "./mediaTime";
+import { accentFromPixels, keepSeek, positionAt, SEEK_GRACE_MS, type Seek } from "./mediaTime";
 
 export interface MediaStore {
   info: Accessor<MediaInfo | null>;
@@ -15,6 +15,8 @@ export interface MediaStore {
   /** Where the track is at `nowMs`. */
   position(nowMs: number): number | null;
   command(action: MediaAction): void;
+  /** Go to this point of the track (ms); the bar moves at once. */
+  seek(positionMs: number): void;
   dispose(): void;
 }
 
@@ -26,10 +28,13 @@ export function createMediaStore(): MediaStore {
   const [accent, setAccent] = createSignal(NEUTRAL);
   let receivedAt = Date.now();
   let artworkId = 0;
+  let lastSeek: Seek | null = null;
 
   const apply = (p: MediaPayload) => {
-    receivedAt = Date.now();
-    setInfo(p.info);
+    const now = Date.now();
+    receivedAt = now;
+    if (lastSeek && now - lastSeek.atMs > SEEK_GRACE_MS) lastSeek = null;
+    setInfo(p.info && keepSeek(p.info, lastSeek, now));
     const id = p.info?.artworkId ?? 0;
     if (p.artwork) {
       artworkId = id;
@@ -64,6 +69,16 @@ export function createMediaStore(): MediaStore {
         receivedAt = now;
       }
       void bridge.mediaCommand(action);
+    },
+    seek(positionMs) {
+      const i = info();
+      if (!i?.canSeek || i.durationMs === null) return;
+      const target = Math.round(Math.min(Math.max(0, positionMs), Math.max(0, i.durationMs - 1)));
+      const now = Date.now();
+      lastSeek = { positionMs: target, atMs: now };
+      setInfo({ ...i, positionMs: target, updatedAtMs: now });
+      receivedAt = now;
+      void bridge.mediaSeek(target);
     },
     dispose: () => void unlisten.then((f) => f()),
   };
@@ -110,6 +125,7 @@ async function demo(): Promise<MediaPayload> {
       canToggle: true,
       canNext: true,
       canPrevious: true,
+      canSeek: true,
       positionMs: 64_000,
       durationMs: 231_000,
       updatedAtMs: Date.now(),

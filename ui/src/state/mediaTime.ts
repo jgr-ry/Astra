@@ -16,6 +16,35 @@ export function positionAt(info: MediaInfo, receivedAtMs: number, nowMs: number)
   return info.durationMs !== null ? Math.min(pos, info.durationMs) : pos;
 }
 
+/** A jump made from the progress bar: where to and when. */
+export interface Seek {
+  positionMs: number;
+  atMs: number;
+}
+
+/** How long a jump outranks the player's reports that predate it. */
+export const SEEK_GRACE_MS = 3000;
+
+/**
+ * A report from the player right after a jump. Players often send one last
+ * report from before it (Windows' timeline is updated lazily): while that is
+ * so, the bar keeps the jump instead of springing back. A report made after
+ * the jump, or a later one, is the truth.
+ */
+export function keepSeek(info: MediaInfo, seek: Seek | null, nowMs: number): MediaInfo {
+  if (!seek || nowMs - seek.atMs > SEEK_GRACE_MS || info.positionMs === null) return info;
+  if (info.updatedAtMs !== null && info.updatedAtMs >= seek.atMs) return info;
+  const expected = seek.positionMs + (info.playing ? nowMs - seek.atMs : 0);
+  if (Math.abs(info.positionMs - expected) <= 2000) return info;
+  return { ...info, positionMs: expected, updatedAtMs: nowMs };
+}
+
+/** The point of the track under `x` on a bar from `left` to `left + width`. */
+export function seekFraction(x: number, left: number, width: number): number {
+  if (!(width > 0)) return 0;
+  return Math.min(1, Math.max(0, (x - left) / width));
+}
+
 /** 0:07 · 3:45 · 1:02:03 */
 export function formatTime(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));

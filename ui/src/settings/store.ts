@@ -134,6 +134,7 @@ export function demoSnapshot(): SettingsSnapshot {
       pages: DEFAULT_PAGES,
       notchItems: DEFAULT_NOTCH,
       dropGap: 3,
+      grabDepth: 14,
       checkUpdates: true,
     },
     features: {

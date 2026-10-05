@@ -8,6 +8,7 @@ mod automations;
 mod backup;
 mod chat;
 mod commands;
+mod connect;
 mod features;
 mod host;
 mod input;
@@ -268,6 +269,7 @@ pub fn run() {
             commands::ui_log,
             commands::media_snapshot,
             commands::media_command,
+            commands::media_seek,
             commands::agents_snapshot,
             commands::agent_ack,
             commands::agent_decide,
@@ -299,6 +301,12 @@ pub fn run() {
             chat::surface_set_focusable,
             commands::integrations_snapshot,
             commands::integration_key_set,
+            connect::connect_open,
+            connect::connect_clipboard,
+            connect::connect_detect,
+            connect::connect_import,
+            connect::connect_openrouter,
+            connect::connect_cancel,
             commands::open_url,
             commands::system_sample,
             input::clipboard_items,

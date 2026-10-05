@@ -56,6 +56,9 @@ export type PageId = (typeof PAGES)[number];
 export const FEATURES: FeatureId[] = ["media", "agents", "chat", "integrations", "notifications", "clipboard", "palette", "system", "automations"];
 
 /** Codes Rust answers Settings with (crates/astra-app/src/settings.rs and friends). */
+/** Errors from connecting an account (connect.rs) with words of their own; the rest are ERROR_CODES. */
+export const CONNECT_ERRORS = ["notFound", "ghSignedOut", "timeout", "denied", "network", "api", "open"] as const;
+
 export const ERROR_CODES = ["invalid", "invalidShortcut", "unknownModel", "readOnly", "disk", "autostart", "keyStore"];
 
 /** Why a backup can't be made or restored (crates/astra-core/src/backup.rs, astra-app/src/backup.rs). */

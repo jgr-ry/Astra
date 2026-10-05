@@ -1,17 +1,39 @@
-// Now Playing: cover, title, artist, a running progress bar and the three
-// controls, tinted with a colour taken from the cover.
+// Now Playing: cover, title, artist, a progress bar you can drag to another
+// point of the track, and the three controls, tinted with a colour taken from
+// the cover. A new track crossfades its cover and slides its title in; pausing
+// lets the level meter settle instead of stopping dead.
 
-import { createEffect, createSignal, onCleanup, Show, type Accessor, type JSX } from "solid-js";
+import { createEffect, createSignal, For, on, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
 import type { Catalog } from "../../shared/i18n";
 import type { MediaStore } from "../../state/media";
-import { formatTime } from "../../state/mediaTime";
+import { formatTime, seekFraction } from "../../state/mediaTime";
 import type { ViewSpec } from "../Panel";
 import "./media.css";
 
 export const MEDIA_SIZE = { width: 420, height: 178 };
 
+/** How long a cover takes to leave (media.css, `np-cover-out`). */
+const COVER_LEAVE_MS = 420;
+/** Arrow keys on the bar move this far. */
+const KEY_STEP_MS = 5000;
+
 export function mediaView(catalog: Catalog, media: MediaStore, open: Accessor<boolean>): ViewSpec {
   return { id: "media", size: MEDIA_SIZE, render: () => <NowPlaying catalog={catalog} media={media} open={open} /> };
+}
+
+/** One cover on stage; a new track's cover arrives over the old one, which fades away. */
+interface Cover {
+  key: number;
+  src: string | null;
+  /** Arrived after the view was shown (animates in). */
+  fresh: boolean;
+  leaving: Accessor<boolean>;
+  leave: () => void;
+}
+
+function cover(key: number, src: string | null, fresh: boolean): Cover {
+  const [leaving, setLeaving] = createSignal(false);
+  return { key, src, fresh, leaving, leave: () => setLeaving(true) };
 }
 
 function NowPlaying(props: { catalog: Catalog; media: MediaStore; open: Accessor<boolean> }): JSX.Element {
@@ -29,37 +51,156 @@ function NowPlaying(props: { catalog: Catalog; media: MediaStore; open: Accessor
 
   const position = () => props.media.position(now()) ?? 0;
   const duration = () => info()?.durationMs ?? null;
+  const canSeek = () => !!info()?.canSeek && (duration() ?? 0) > 0;
+
+  // Dragging on the bar: where the pointer is (0–1), until it lets go.
+  const [scrub, setScrub] = createSignal<number | null>(null);
+  const shown = () => {
+    const d = duration();
+    const s = scrub();
+    if (s !== null && d) return s * d;
+    return position();
+  };
   const progress = () => {
     const d = duration();
-    return d ? Math.min(1, position() / d) : 0;
+    return d ? Math.min(1, shown() / d) : 0;
   };
+
+  // The bar glides one second at a time; a jump (a new track, a seek) is instant.
+  const [instant, setInstant] = createSignal(false);
+  createEffect(
+    on(position, (pos, prev) => {
+      if (prev === undefined || (pos >= prev - 200 && pos <= prev + 2500)) return;
+      setInstant(true);
+      requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)));
+    }),
+  );
+
+  let bar: HTMLDivElement | undefined;
+  const at = (e: PointerEvent) => {
+    const r = bar!.getBoundingClientRect();
+    return seekFraction(e.clientX, r.left, r.width);
+  };
+  const press = (e: PointerEvent) => {
+    if (!canSeek() || e.button !== 0) return;
+    e.preventDefault();
+    bar!.setPointerCapture(e.pointerId);
+    setScrub(at(e));
+  };
+  const drag = (e: PointerEvent) => {
+    if (scrub() !== null) setScrub(at(e));
+  };
+  const release = (e: PointerEvent) => {
+    const s = scrub();
+    if (s === null) return;
+    setScrub(null);
+    if (bar!.hasPointerCapture(e.pointerId)) bar!.releasePointerCapture(e.pointerId);
+    const d = duration();
+    if (d) props.media.seek(s * d);
+  };
+  const cancel = () => setScrub(null);
+  const key = (e: KeyboardEvent) => {
+    const d = duration();
+    if (!canSeek() || !d) return;
+    const to =
+      e.key === "ArrowRight" ? position() + KEY_STEP_MS : e.key === "ArrowLeft" ? position() - KEY_STEP_MS : e.key === "Home" ? 0 : null;
+    if (to === null) return;
+    e.preventDefault();
+    props.media.seek(to);
+  };
+
+  // Covers: the first one is simply there; each new one crossfades in.
+  let next = 0;
+  let mounted = false;
+  onMount(() => queueMicrotask(() => (mounted = true)));
+  const [covers, setCovers] = createSignal<Cover[]>([cover(next++, props.media.artwork(), false)]);
+  createEffect(
+    on(
+      () => props.media.artwork(),
+      (src) => {
+        const current = covers().find((c) => !c.leaving());
+        if (current && current.src === src) return;
+        const entering = cover(next++, src, true);
+        for (const c of covers()) c.leave();
+        setCovers((cs) => [...cs, entering]);
+        window.setTimeout(() => setCovers((cs) => cs.filter((c) => !c.leaving() || c.key > entering.key)), COVER_LEAVE_MS);
+      },
+      { defer: true },
+    ),
+  );
+
+  // A new track slides its title in (not when the view first shows).
+  const track = () => `${info()?.title ?? ""}\u0001${info()?.artist ?? ""}\u0001${info()?.app ?? ""}`;
 
   return (
     <div class="np" style={{ "--accent": props.media.accent() }} data-playing={info()?.playing ? "" : undefined}>
       <div class="np-top">
         <div class="np-art">
-          <Show when={props.media.artwork()} fallback={<NoteGlyph />}>
-            {(src) => <img src={src()} alt="" draggable={false} />}
-          </Show>
+          <For each={covers()}>
+            {(c) => (
+              <div class="np-cover" data-fresh={c.fresh ? "" : undefined} data-leaving={c.leaving() ? "" : undefined}>
+                <Show when={c.src} fallback={<NoteGlyph />}>
+                  {(src) => <img src={src()} alt="" draggable={false} />}
+                </Show>
+              </div>
+            )}
+          </For>
         </div>
-        <div class="np-meta">
-          <div class="np-title">{info()?.title ?? ""}</div>
-          <div class="np-artist">{info()?.artist || info()?.app || ""}</div>
-        </div>
+        <Show keyed when={track()}>
+          {(_track) => (
+            <div class="np-meta" data-fresh={mounted ? "" : undefined}>
+              <div class="np-title">{info()?.title ?? ""}</div>
+              <div class="np-artist">{info()?.artist || info()?.app || ""}</div>
+            </div>
+          )}
+        </Show>
         <div class="np-eq" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-          <span />
+          <span>
+            <i />
+          </span>
+          <span>
+            <i />
+          </span>
+          <span>
+            <i />
+          </span>
+          <span>
+            <i />
+          </span>
         </div>
       </div>
 
       <div class="np-progress" data-unknown={duration() === null ? "" : undefined}>
-        <span class="np-time">{formatTime(position())}</span>
-        <div class="np-bar">
-          <div class="np-fill" style={{ transform: `scaleX(${progress()})` }} />
+        <span class="np-time">{formatTime(shown())}</span>
+        <div
+          ref={bar}
+          class="np-bar"
+          role="slider"
+          tabIndex={canSeek() ? 0 : -1}
+          aria-label={t("media.seek")}
+          aria-disabled={!canSeek()}
+          aria-valuemin={0}
+          aria-valuemax={Math.round((duration() ?? 0) / 1000)}
+          aria-valuenow={Math.round(shown() / 1000)}
+          aria-valuetext={formatTime(shown())}
+          data-seek={canSeek() ? "" : undefined}
+          data-scrub={scrub() !== null ? "" : undefined}
+          onPointerDown={press}
+          onPointerMove={drag}
+          onPointerUp={release}
+          onPointerCancel={cancel}
+          onLostPointerCapture={cancel}
+          onKeyDown={key}
+        >
+          <div class="np-track">
+            <div
+              class="np-fill"
+              data-instant={instant() || scrub() !== null ? "" : undefined}
+              style={{ transform: `scaleX(${progress()})` }}
+            />
+          </div>
         </div>
-        <span class="np-time">-{formatTime(Math.max(0, (duration() ?? 0) - position()))}</span>
+        <span class="np-time">-{formatTime(Math.max(0, (duration() ?? 0) - shown()))}</span>
       </div>
 
       <div class="np-controls">

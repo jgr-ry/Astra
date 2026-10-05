@@ -28,7 +28,8 @@
     "play": "Play",
     "pause": "Pause",
     "next": "Next",
-    "previous": "Previous"
+    "previous": "Previous",
+    "seek": "Position in the track"
   },
   "panel": {
     "pages": "Views",
@@ -191,7 +192,7 @@
       "notch": "Notch",
       "howTitle": "How to use it",
       "how1": "Move the pointer to the top edge of any screen: the drop comes out and follows you.",
-      "how2": "Click right at the top edge to open it there; lower down, the click goes to the window underneath (tabs, title bar). Click outside to close it.",
+      "how2": "Click the drop near the top edge to open it there (the zone is set below); lower down, the click goes to the window underneath (tabs, title bar). Click outside to close it.",
       "how3": "With several views (music, agents, clock…), use the dots or the mouse wheel to switch.",
       "notchHow1": "The notch lives at the top centre of your main screen. It shows, small, what you choose below (alerts, agents, music or the time).",
       "notchHow2": "Hover over it to wake it and click to open it. Click outside to close it.",
@@ -206,7 +207,7 @@
         "other": "{count} seconds"
       },
       "notchHow1Cursor": "The notch appears at the top centre of whichever screen the pointer is on. While music plays or an agent works, it peeks out a little to tell you.",
-      "keywords": "drop notch shape screen close pages order hide time gap",
+      "keywords": "drop notch shape screen close pages order hide time gap click zone",
       "pagesTitle": "Panel pages",
       "pagesNote": "Which pages show when the drop or the notch opens, and in which order. Agents' permission requests and questions, and notes from your automations, always come first.",
       "page": {
@@ -231,6 +232,13 @@
       "moveUp": "Move up",
       "moveDown": "Move down",
       "show": "Show: {name}",
+      "grab": "Click zone",
+      "grabHint": "From this distance below the top edge upwards, a click opens the drop. Lower down, the click reaches the window underneath (tabs, title bar).",
+      "grabSize": {
+        "fine": "Fine ({count} px)",
+        "normal": "Normal ({count} px)",
+        "wide": "Wide ({count} px)"
+      },
       "gap": "Gap from the edge",
       "gapHint": "A thin gap between the top of the screen and the drop.",
       "gapNone": "None",
@@ -337,7 +345,7 @@
       "anthropic": "Anthropic",
       "key": "API key",
       "keyStored": "Kept in Windows Credential Manager.",
-      "keyMissing": "Get one at console.anthropic.com → API keys.",
+      "keyMissing": "Get one at platform.claude.com → API keys.",
       "stored": "Stored",
       "none": "No key",
       "keyPlaceholder": "sk-ant-…",
@@ -379,7 +387,7 @@
         "openrouter": "OpenRouter key (sk-or-…)"
       },
       "about": {
-        "anthropic": "Claude, by Anthropic. Reads PDFs and images and can search the web. Key at console.anthropic.com.",
+        "anthropic": "Claude, by Anthropic. Reads PDFs and images and can search the web. Key at platform.claude.com.",
         "openai": "OpenAI's GPT models. Key at platform.openai.com → API keys.",
         "gemini": "Gemini, by Google. Key at aistudio.google.com → API keys.",
         "openrouter": "Hundreds of models (GPT, Gemini, Llama, Mistral, DeepSeek…) with a single openrouter.ai key.",
@@ -794,7 +802,43 @@
       "look": "The drop",
       "tools": "Tools",
       "pc": "Your PC"
+    },
+    "connect": {
+      "make": "Create a key",
+      "makeHint": "Copy it on that page and come back: ASTRA recognises it and you save it with one click.",
+      "makeHintPaste": "Copy it on that page, come back and paste it below.",
+      "githubHint": "On GitHub, choose which repositories it reaches (or “All repositories”) and press “Generate token”.",
+      "paste": "Paste the copied one",
+      "copied": "{name} key copied: {hint}",
+      "save": "Save",
+      "done": "Connected ({hint}).",
+      "env": "This PC has a key in {var}: {hint}",
+      "use": "Use",
+      "gh": "Use my GitHub CLI session",
+      "signIn": "Sign in with {name}",
+      "signInWaiting": "Accept in your browser…",
+      "cancel": "Cancel",
+      "foundTitle": "On this PC",
+      "foundNote": "ASTRA only uses it when you press “Use”. The key goes to the system's credential store.",
+      "foundEnv": "{name}: key in the {var} variable ({hint})",
+      "foundLocal": "{name} is running on this PC",
+      "foundGh": "GitHub: your GitHub CLI session",
+      "error": {
+        "notFound": "There is no {name} key on the clipboard.",
+        "ghSignedOut": "The GitHub CLI is not signed in. Run “gh auth login” and try again.",
+        "timeout": "The browser did not come back in time. Try again.",
+        "denied": "You cancelled on {name}: nothing was connected.",
+        "network": "Could not reach {name}. Check the connection.",
+        "api": "{name} did not hand over the key. Try again.",
+        "open": "Could not open the browser."
+      }
     }
+  },
+  "connect": {
+    "pageTitle": "ASTRA",
+    "pageDone": "Done: OpenRouter is connected. You can close this tab and go back to ASTRA.",
+    "pageFailed": "OpenRouter did not hand over the key. Go back to ASTRA and try again.",
+    "pageDenied": "Nothing was connected. You can close this tab."
   },
   "chat": {
     "placeholder": "Ask anything…",

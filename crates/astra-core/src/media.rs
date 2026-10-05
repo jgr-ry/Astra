@@ -19,6 +19,8 @@ pub struct MediaInfo {
     pub can_toggle: bool,
     pub can_next: bool,
     pub can_previous: bool,
+    /// The player lets ASTRA move to another point of the track.
+    pub can_seek: bool,
     /// Position when the player last reported it, and the track's length.
     pub position_ms: Option<u64>,
     pub duration_ms: Option<u64>,
@@ -55,6 +57,8 @@ pub enum MediaCommand {
     TogglePlayPause,
     Next,
     Previous,
+    /// Go to this point of the track (ms from its start).
+    Seek(u64),
 }
 
 impl MediaCommand {
@@ -66,6 +70,13 @@ impl MediaCommand {
             _ => None,
         }
     }
+}
+
+/// Where to seek for a request from the progress bar: inside the track (a
+/// player ignores a point past the end), or nothing when its length is unknown.
+pub fn seek_target(requested_ms: u64, duration_ms: Option<u64>) -> Option<u64> {
+    let d = duration_ms.filter(|d| *d > 0)?;
+    Some(requested_ms.min(d.saturating_sub(1)))
 }
 
 /// Windows FILETIME-style ticks (100 ns since 1601) → Unix milliseconds.
@@ -169,5 +180,14 @@ mod tests {
     fn commands_parse() {
         assert_eq!(MediaCommand::parse("toggle"), Some(MediaCommand::TogglePlayPause));
         assert_eq!(MediaCommand::parse("stop"), None);
+    }
+
+    #[test]
+    fn seeking_stays_inside_the_track() {
+        assert_eq!(seek_target(65_000, Some(200_000)), Some(65_000));
+        assert_eq!(seek_target(250_000, Some(200_000)), Some(199_999));
+        assert_eq!(seek_target(0, Some(200_000)), Some(0));
+        assert_eq!(seek_target(5_000, None), None);
+        assert_eq!(seek_target(5_000, Some(0)), None);
     }
 }

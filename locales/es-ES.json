@@ -28,7 +28,8 @@
     "play": "Reproducir",
     "pause": "Pausar",
     "next": "Siguiente",
-    "previous": "Anterior"
+    "previous": "Anterior",
+    "seek": "Posición en la canción"
   },
   "panel": {
     "pages": "Vistas",
@@ -191,7 +192,7 @@
       "notch": "Notch",
       "howTitle": "Cómo se usa",
       "how1": "Lleva el ratón al borde superior de cualquier pantalla: la gota sale y te sigue.",
-      "how2": "Haz clic arriba del todo, pegado al borde, para abrirla justo ahí; más abajo, el clic llega a la ventana que haya debajo (pestañas, barra de título). Clic fuera para cerrarla.",
+      "how2": "Haz clic en la gota, cerca del borde de arriba, para abrirla justo ahí (la zona se ajusta abajo); más abajo, el clic llega a la ventana que haya debajo (pestañas, barra de título). Clic fuera para cerrarla.",
       "how3": "Con varias vistas (música, agentes, reloj…), usa los puntos o la rueda del ratón para cambiar.",
       "notchHow1": "El notch vive arriba en el centro de tu pantalla principal. Enseña en pequeño lo que elijas abajo (avisos, agentes, música o la hora).",
       "notchHow2": "Pasa el ratón por encima para despertarlo y haz clic para abrirlo. Clic fuera para cerrarlo.",
@@ -206,7 +207,7 @@
         "other": "{count} segundos"
       },
       "notchHow1Cursor": "El notch aparece arriba en el centro de la pantalla donde esté el ratón. Mientras suena música o trabaja un agente, se asoma un poco para decírtelo.",
-      "keywords": "gota notch forma pantalla cerrar sola páginas orden ocultar hora separación hueco",
+      "keywords": "gota notch forma pantalla cerrar sola páginas orden ocultar hora separación hueco clic zona",
       "pagesTitle": "Páginas del panel",
       "pagesNote": "Qué páginas salen al abrir la gota o el notch, y en qué orden. Los permisos y las preguntas de los agentes, y las notas de tus automatizaciones, salen siempre primero.",
       "page": {
@@ -231,6 +232,13 @@
       "moveUp": "Subir",
       "moveDown": "Bajar",
       "show": "Mostrar: {name}",
+      "grab": "Zona de clic",
+      "grabHint": "Desde esta distancia del borde hacia arriba, un clic abre la gota. Más abajo, el clic llega a la ventana de debajo (pestañas, barra de título).",
+      "grabSize": {
+        "fine": "Fina ({count} px)",
+        "normal": "Normal ({count} px)",
+        "wide": "Amplia ({count} px)"
+      },
       "gap": "Separación del borde",
       "gapHint": "Un hueco fino entre el borde de arriba de la pantalla y la gota.",
       "gapNone": "Pegada",
@@ -337,7 +345,7 @@
       "anthropic": "Anthropic",
       "key": "Clave de API",
       "keyStored": "Guardada en el Administrador de credenciales de Windows.",
-      "keyMissing": "Consíguela en console.anthropic.com → API keys.",
+      "keyMissing": "Consíguela en platform.claude.com → API keys.",
       "stored": "Guardada",
       "none": "Sin clave",
       "keyPlaceholder": "sk-ant-…",
@@ -379,7 +387,7 @@
         "openrouter": "Clave de OpenRouter (sk-or-…)"
       },
       "about": {
-        "anthropic": "Claude, de Anthropic. Lee PDF e imágenes y puede buscar en la web. Clave en console.anthropic.com.",
+        "anthropic": "Claude, de Anthropic. Lee PDF e imágenes y puede buscar en la web. Clave en platform.claude.com.",
         "openai": "Los modelos GPT de OpenAI. Clave en platform.openai.com → API keys.",
         "gemini": "Gemini, de Google. Clave en aistudio.google.com → API keys.",
         "openrouter": "Cientos de modelos (GPT, Gemini, Llama, Mistral, DeepSeek…) con una sola clave de openrouter.ai.",
@@ -794,7 +802,43 @@
       "look": "La gota",
       "tools": "Herramientas",
       "pc": "Tu PC"
+    },
+    "connect": {
+      "make": "Crear clave",
+      "makeHint": "Cópiala en esa página y vuelve aquí: ASTRA la reconoce y la guardas con un clic.",
+      "makeHintPaste": "Cópiala en esa página, vuelve aquí y pégala abajo.",
+      "githubHint": "En GitHub elige a qué repositorios llega (o «All repositories») y pulsa «Generate token».",
+      "paste": "Pegar la copiada",
+      "copied": "Clave de {name} copiada: {hint}",
+      "save": "Guardar",
+      "done": "Conectado ({hint}).",
+      "env": "En este PC hay una clave en {var}: {hint}",
+      "use": "Usar",
+      "gh": "Usar mi sesión de GitHub CLI",
+      "signIn": "Iniciar sesión con {name}",
+      "signInWaiting": "Acepta en el navegador…",
+      "cancel": "Cancelar",
+      "foundTitle": "En este PC",
+      "foundNote": "ASTRA solo lo usa si pulsas «Usar». La clave se guarda en el almacén de credenciales del sistema.",
+      "foundEnv": "{name}: clave en la variable {var} ({hint})",
+      "foundLocal": "{name} está abierto en este PC",
+      "foundGh": "GitHub: tu sesión de GitHub CLI",
+      "error": {
+        "notFound": "No hay una clave de {name} en el portapapeles.",
+        "ghSignedOut": "La GitHub CLI no tiene sesión abierta. Ejecuta «gh auth login» y vuelve a probar.",
+        "timeout": "El navegador no volvió a tiempo. Prueba otra vez.",
+        "denied": "Has cancelado en {name}: no se ha conectado nada.",
+        "network": "No se pudo hablar con {name}. Revisa la conexión.",
+        "api": "{name} no ha entregado la clave. Prueba otra vez.",
+        "open": "No se pudo abrir el navegador."
+      }
     }
+  },
+  "connect": {
+    "pageTitle": "ASTRA",
+    "pageDone": "Listo: OpenRouter está conectado. Ya puedes cerrar esta pestaña y volver a ASTRA.",
+    "pageFailed": "OpenRouter no ha entregado la clave. Vuelve a ASTRA y prueba otra vez.",
+    "pageDenied": "No se ha conectado nada. Puedes cerrar esta pestaña."
   },
   "chat": {
     "placeholder": "Pregunta lo que quieras…",

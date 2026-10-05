@@ -10,7 +10,8 @@ import type { ViewSpec } from "../Panel";
 import "./notifications.css";
 
 const WIDTH = 440;
-const CARD = 64;
+/** A card with its two lines of text (notifications.css). */
+const CARD = 74;
 const MAX_HEIGHT = 420;
 
 export function notificationsView(catalog: Catalog, store: NotificationsStore, open: Accessor<boolean>): ViewSpec {

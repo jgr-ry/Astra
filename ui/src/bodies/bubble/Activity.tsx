@@ -23,6 +23,7 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
               <Match when={a().kind === "media" && (a() as Extract<Activity, { kind: "media" }>)}>
                 {(m) => (
                   <Show
+                    keyed
                     when={m().artwork}
                     fallback={
                       <svg class="act-glyph" viewBox="0 0 24 24" aria-hidden="true">
@@ -30,7 +31,7 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
                       </svg>
                     }
                   >
-                    {(src) => <img class="act-cover" src={src()} alt="" draggable={false} />}
+                    {(src) => <img class="act-cover" src={src} alt="" draggable={false} />}
                   </Show>
                 )}
               </Match>
@@ -56,10 +57,18 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
               <Match when={a().kind === "media" && (a() as Extract<Activity, { kind: "media" }>)}>
                 {(m) => (
                   <span class="act-bars" data-paused={m().playing ? undefined : ""} style={{ "--accent": m().accent }}>
-                    <i />
-                    <i />
-                    <i />
-                    <i />
+                    <i>
+                      <b />
+                    </i>
+                    <i>
+                      <b />
+                    </i>
+                    <i>
+                      <b />
+                    </i>
+                    <i>
+                      <b />
+                    </i>
                   </span>
                 )}
               </Match>

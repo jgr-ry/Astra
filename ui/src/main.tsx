@@ -355,6 +355,7 @@ async function main() {
         activity={activity()}
         autoCloseSecs={snap()?.general.autoCloseSecs ?? 5}
         gap={snap()?.general.dropGap ?? 3}
+        grab={snap()?.general.grabDepth ?? 14}
         outline={outline}
         view={views[current()]}
         pager={{
