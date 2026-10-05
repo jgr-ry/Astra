@@ -21,6 +21,9 @@ pub fn cursor() -> Option<Point> {
 pub fn primary_button_down() -> bool {
     false
 }
+pub fn over_caption_button(_own_window: RawWindow, _p: Point) -> bool {
+    false
+}
 pub fn primary_button() -> (bool, bool) {
     (false, false)
 }

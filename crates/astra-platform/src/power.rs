@@ -56,7 +56,7 @@ mod imp {
         POWER_PLATFORM_ROLE_V2, SYSTEM_POWER_CAPABILITIES, SYSTEM_POWER_STATUS,
     };
     use windows::Win32::UI::Shell::{
-        SHQueryUserNotificationState, QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_QUIET_TIME, QUNS_RUNNING_D3D_FULL_SCREEN,
+        SHQueryUserNotificationState, QUNS_PRESENTATION_MODE, QUNS_QUIET_TIME, QUNS_RUNNING_D3D_FULL_SCREEN,
     };
 
     use super::{DeviceKind, PowerState, Quiet};
@@ -114,7 +114,9 @@ mod imp {
         // SAFETY: returns a value; no pointers of ours are kept.
         match unsafe { SHQueryUserNotificationState() } {
             Ok(QUNS_QUIET_TIME) => Some(Quiet::QuietTime),
-            Ok(QUNS_PRESENTATION_MODE | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_BUSY) => Some(Quiet::Presenting),
+            // Not QUNS_BUSY: the shell also reports it for any maximised window
+            // while the taskbar hides itself, which is not a request for quiet.
+            Ok(QUNS_PRESENTATION_MODE | QUNS_RUNNING_D3D_FULL_SCREEN) => Some(Quiet::Presenting),
             _ => None,
         }
     }

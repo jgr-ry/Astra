@@ -16,7 +16,7 @@ use windows::Win32::Devices::Display::{
 };
 use windows::Win32::Foundation::{ERROR_SUCCESS, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
-use windows::Win32::Graphics::Dwm::DwmFlush;
+use windows::Win32::Graphics::Dwm::{DwmFlush, DwmGetWindowAttribute, DWMWA_CLOAKED};
 use windows::Win32::Graphics::Gdi::{
     EnumDisplayMonitors, GetMonitorInfoW, MonitorFromWindow, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW, MONITOR_DEFAULTTONULL,
 };
@@ -31,12 +31,13 @@ use windows::Win32::UI::Shell::{
     DefSubclassProc, SHQueryUserNotificationState, SetWindowSubclass, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumChildWindows, GetClassNameW, GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetWindowLongPtrW, GetWindowRect,
-    GetWindowThreadProcessId, IsZoomed, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync,
-    SystemParametersInfoW, GWL_EXSTYLE, GWL_STYLE, MONITORINFOF_PRIMARY, RI_MOUSE_LEFT_BUTTON_DOWN, RI_MOUSE_RIGHT_BUTTON_DOWN,
-    SM_SWAPBUTTON, SPI_GETCLIENTAREAANIMATION, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE,
-    SW_SHOWNOACTIVATE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_INPUT, WM_SETTINGCHANGE,
-    WS_CAPTION, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+    EnumChildWindows, GetClassNameW, GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetTopWindow, GetWindow,
+    GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, SendMessageTimeoutW,
+    SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync, SystemParametersInfoW, GWL_EXSTYLE, GWL_STYLE,
+    GW_HWNDNEXT, HTCLOSE, HTHELP, HTMAXBUTTON, HTMINBUTTON, MONITORINFOF_PRIMARY, RI_MOUSE_LEFT_BUTTON_DOWN,
+    RI_MOUSE_RIGHT_BUTTON_DOWN, SMTO_ABORTIFHUNG, SM_SWAPBUTTON, SPI_GETCLIENTAREAANIMATION, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE,
+    SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_DISPLAYCHANGE, WM_DPICHANGED,
+    WM_INPUT, WM_NCHITTEST, WM_SETTINGCHANGE, WS_CAPTION, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
 };
 
 use crate::RawWindow;
@@ -160,6 +161,55 @@ pub fn cursor() -> Option<Point> {
     let mut p = POINT::default();
     unsafe { GetCursorPos(&mut p).ok()? };
     Some(Point::new(p.x as f64, p.y as f64))
+}
+
+/// Whether the point (physical screen pixels) is over a caption button —
+/// minimise, maximise/restore, close or help — of the window the user sees
+/// there. A maximised window keeps those at the very top of the screen, where
+/// the drop lives: over them the drop stays away so they remain clickable.
+pub fn over_caption_button(own_window: RawWindow, p: Point) -> bool {
+    let pt = POINT {
+        x: p.x.round() as i32,
+        y: p.y.round() as i32,
+    };
+    let own = hwnd(own_window);
+    // SAFETY: read-only queries on window handles; the hit-test is a message
+    // with a short timeout, so a hung app cannot stall the drop.
+    unsafe {
+        let mut h = GetTopWindow(None).unwrap_or_default();
+        // The first visible, not click-through window under the point, in
+        // z-order (topmost first) — the one the user sees and would click.
+        for _ in 0..1024 {
+            if h.is_invalid() {
+                return false;
+            }
+            if h != own && IsWindowVisible(h).as_bool() && !IsIconic(h).as_bool() {
+                let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
+                let click_through = ex & WS_EX_TRANSPARENT.0 as isize != 0 && ex & WS_EX_LAYERED.0 as isize != 0;
+                let mut cloaked = 0u32;
+                let _ = DwmGetWindowAttribute(
+                    h,
+                    DWMWA_CLOAKED,
+                    &mut cloaked as *mut u32 as *mut _,
+                    std::mem::size_of::<u32>() as u32,
+                );
+                let mut r = RECT::default();
+                if !click_through
+                    && cloaked == 0
+                    && GetWindowRect(h, &mut r).is_ok()
+                    && (r.left..r.right).contains(&pt.x)
+                    && (r.top..r.bottom).contains(&pt.y)
+                {
+                    let lp = (pt.x as i16 as u16 as u32 | ((pt.y as i16 as u16 as u32) << 16)) as isize;
+                    let mut hit = 0usize;
+                    let ok = SendMessageTimeoutW(h, WM_NCHITTEST, WPARAM(0), LPARAM(lp), SMTO_ABORTIFHUNG, 40, Some(&mut hit));
+                    return ok.0 != 0 && matches!(hit as u32, HTMINBUTTON | HTMAXBUTTON | HTCLOSE | HTHELP);
+                }
+            }
+            h = GetWindow(h, GW_HWNDNEXT).unwrap_or_default();
+        }
+        false
+    }
 }
 
 /// True while the *primary* button is held. GetAsyncKeyState reads physical

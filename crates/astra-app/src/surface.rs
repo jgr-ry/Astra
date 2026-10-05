@@ -256,6 +256,8 @@ struct Driver {
     notch: bool,
     /// A non-urgent alert arrived over a full-screen app: it opens when that ends.
     held: bool,
+    /// Last caption-button check: where, when, and whether one was there.
+    caption: Option<(Point, Instant, bool)>,
 }
 
 impl Driver {
@@ -276,6 +278,7 @@ impl Driver {
             presses_seen: astra_platform::primary_presses(),
             button_events: false,
             near: false,
+            caption: None,
             last_cursor: None,
             empty_since: None,
             fullscreen: false,
@@ -494,6 +497,22 @@ impl Driver {
         full
     }
 
+    /// Over a window's minimise / maximise / close button? Asked again only
+    /// when the pointer moves or every 150 ms (it is a message to that app).
+    fn over_caption_button(&mut self, cursor: Point, now: Instant) -> bool {
+        if let Some((p, at, over)) = self.caption {
+            if p.distance(cursor) < 1.0 && now.duration_since(at) < Duration::from_millis(150) {
+                return over;
+            }
+        }
+        let over = astra_platform::over_caption_button(self.raw, cursor);
+        if self.caption.is_none_or(|(_, _, was)| was != over) {
+            tracing::debug!(target: "ui", over, "caption buttons under the pointer");
+        }
+        self.caption = Some((cursor, now, over));
+        over
+    }
+
     fn inside_shape(&self, local: Point) -> bool {
         let s = self.surface.req.lock().shape;
         let m = physics().drop_.hit_margin;
@@ -545,6 +564,10 @@ impl Driver {
         // Which top edge is the pointer near? While open, the surface stays put.
         // The notch always lives on the main monitor.
         let zone = bubble::top_zone(&self.monitors, cursor, t.wake_depth);
+        // A maximised window's caption buttons sit at the very top: over them
+        // the drop stays in, and clicks go to the button.
+        let over_buttons = !notch && !expanded && zone.is_some() && self.over_caption_button(cursor, now);
+        let zone = if over_buttons { None } else { zone };
         if notch {
             if let Some(h) = self.home() {
                 if self.active != Some(h) {
@@ -603,7 +626,7 @@ impl Driver {
                     );
                 }
 
-                let inside = self.inside_shape(local);
+                let inside = !over_buttons && self.inside_shape(local);
                 if pressed_now {
                     if inside && !expanded {
                         tracing::debug!(target: "ui", "tap on the drop");
