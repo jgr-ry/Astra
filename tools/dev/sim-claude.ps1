@@ -41,6 +41,7 @@ Send 'PermissionRequest' @{ tool_name = 'Bash'; tool_input = @{ command = 'npm t
 Send 'PreToolUse' @{ tool_name = 'Bash'; tool_input = @{ command = 'npm test -- --run' } }
 Start-Sleep -Milliseconds 1500
 Send 'Stop' @{}
-Start-Sleep -Seconds 8
+# Time to look at the finished session and its diff before it ends.
+Start-Sleep -Seconds 40
 Send 'SessionEnd' @{}
 "RESULT: done" | Out-File $log -Append -Encoding utf8
