@@ -30,7 +30,8 @@
     "previous": "Previous"
   },
   "panel": {
-    "pages": "Views"
+    "pages": "Views",
+    "settings": "Settings"
   },
   "agent": {
     "claudeCode": "Claude Code",

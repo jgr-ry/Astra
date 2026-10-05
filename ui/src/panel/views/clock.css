@@ -37,3 +37,27 @@
   font-size: 13px;
   color: rgba(255, 255, 255, 0.55);
 }
+
+.clock-actions {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  display: flex;
+  gap: 2px;
+  opacity: 0.55;
+  transition: opacity 200ms ease;
+}
+
+.clock:hover .clock-actions {
+  opacity: 1;
+}
+
+.clock-actions .icon-button {
+  width: 30px;
+  height: 30px;
+}
+
+.clock-actions .icon-button svg {
+  width: 17px;
+  height: 17px;
+}

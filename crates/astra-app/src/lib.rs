@@ -128,9 +128,12 @@ pub fn run() {
 
     let setup_core = core.clone();
     let result = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|_app, _argv, _cwd| {
-            // A second launch shows the Bubble instead of starting another ASTRA.
-            if let Some(s) = surface::surface() {
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            // A second launch talks to this one instead of starting another ASTRA:
+            // `--settings` opens Settings, anything else shows the drop.
+            if argv.iter().any(|a| a == "--settings") {
+                settings::open(app);
+            } else if let Some(s) = surface::surface() {
                 s.reveal();
             }
         }))
@@ -164,6 +167,9 @@ pub fn run() {
             agents::start(&handle, setup_core.clone());
             let dnd = setup_core.general.lock().do_not_disturb;
             tray::build(&handle, &setup_core.catalog.lock(), dnd)?;
+            if std::env::args().any(|a| a == "--settings") {
+                settings::open(&handle);
+            }
             if app.get_webview_window(surface::LABEL).is_none() {
                 tracing::error!(target: "ui", "no surface window: running without UI");
             }

@@ -30,7 +30,8 @@
     "previous": "Anterior"
   },
   "panel": {
-    "pages": "Vistas"
+    "pages": "Vistas",
+    "settings": "Ajustes"
   },
   "agent": {
     "claudeCode": "Claude Code",
