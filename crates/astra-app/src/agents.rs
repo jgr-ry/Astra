@@ -451,6 +451,32 @@ pub fn focus_terminal(session_id: &str) -> bool {
     }
 }
 
+/// Whether VS Code is installed (it registers the `vscode://` protocol).
+pub fn editor_available() -> bool {
+    static AVAILABLE: OnceLock<bool> = OnceLock::new();
+    *AVAILABLE.get_or_init(|| astra_platform::agents::scheme_registered("vscode"))
+}
+
+/// Opens the session's project folder in VS Code (as Coucou does).
+pub fn open_in_editor(session_id: &str) -> bool {
+    let Some(s) = service() else { return false };
+    let cwd = {
+        let agents = s.agents.lock();
+        agents.sessions.iter().find(|x| x.id == session_id).map(|x| x.cwd.clone())
+    };
+    let Some(cwd) = cwd.filter(|c| !c.is_empty() && std::path::Path::new(c).is_dir()) else {
+        return false;
+    };
+    if !editor_available() {
+        return false;
+    }
+    // rundll32 url.dll hands the URL to its registered handler, without a shell.
+    std::process::Command::new("rundll32.exe")
+        .args(["url.dll,FileProtocolHandler", &astra_platform::agents::vscode_url(&cwd)])
+        .spawn()
+        .is_ok()
+}
+
 /// Do not disturb: requests go straight back to the terminal, nothing opens by itself.
 pub fn set_paused(paused: bool) {
     if let Some(s) = service() {

@@ -77,7 +77,8 @@
       "needs": "asks for permission",
       "allow": "Allow",
       "deny": "Deny"
-    }
+    },
+    "openEditor": "Open the project in VS Code"
   },
   "settings": {
     "title": "ASTRA Settings",
@@ -514,7 +515,8 @@
       "newChat": "New conversation with Claude",
       "settings": "Open Settings",
       "integrations": "Integration settings",
-      "clipClear": "Clear clipboard history"
+      "clipClear": "Clear clipboard history",
+      "editor": "Open the project in VS Code"
     }
   },
   "system": {

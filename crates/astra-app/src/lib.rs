@@ -170,6 +170,8 @@ pub fn run() {
             commands::agent_decide,
             commands::agent_decline,
             commands::agent_focus_terminal,
+            commands::agent_open_editor,
+            commands::agent_editor_available,
             settings::settings_get,
             settings::settings_set,
             settings::autostart_set,

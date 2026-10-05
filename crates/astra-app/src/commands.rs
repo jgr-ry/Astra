@@ -134,6 +134,17 @@ pub fn agent_focus_terminal(session_id: String) -> bool {
     agents::focus_terminal(&session_id)
 }
 
+/// Opens the session's project in VS Code.
+#[tauri::command]
+pub fn agent_open_editor(session_id: String) -> bool {
+    agents::open_in_editor(&session_id)
+}
+
+#[tauri::command]
+pub fn agent_editor_available() -> bool {
+    agents::editor_available()
+}
+
 /// Opens ASTRA Settings (from the panel), optionally on one page.
 #[tauri::command]
 pub fn open_settings(app: tauri::AppHandle, page: Option<String>) {

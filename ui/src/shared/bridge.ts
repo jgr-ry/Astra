@@ -146,6 +146,8 @@ export const bridge = {
   agentAck: (requestId: string) => call<void>("agent_ack", { requestId }),
   agentDecide: (requestId: string, decision: "allow" | "deny") => call<void>("agent_decide", { requestId, decision }),
   agentFocusTerminal: (sessionId: string) => call<boolean>("agent_focus_terminal", { sessionId }),
+  agentOpenEditor: (sessionId: string) => call<boolean>("agent_open_editor", { sessionId }),
+  agentEditorAvailable: () => call<boolean>("agent_editor_available"),
 };
 
 export interface GeneralConfig {

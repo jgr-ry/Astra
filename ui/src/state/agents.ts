@@ -18,12 +18,17 @@ export interface AgentsStore {
   /** The permission card is on screen. */
   ack(requestId: string): void;
   openTerminal(sessionId: string): void;
+  /** VS Code is installed: a session's project can be opened in it. */
+  editor: Accessor<boolean>;
+  openEditor(sessionId: string): void;
   dispose(): void;
 }
 
 export function createAgentsStore(): AgentsStore {
   const [payload, setPayload] = createSignal<AgentsPayload>({ sessions: [], approval: null, focus: null });
   const [picked, setPicked] = createSignal<string | null>(null);
+  const [editor, setEditor] = createSignal(!IS_TAURI);
+  void bridge.agentEditorAvailable().then((v) => v !== null && setEditor(v));
 
   const unlisten = on<AgentsPayload>("astra://agents", setPayload);
   void bridge.agentsSnapshot().then((p) => p && setPayload(p));
@@ -51,6 +56,8 @@ export function createAgentsStore(): AgentsStore {
     },
     ack: (requestId) => void bridge.agentAck(requestId),
     openTerminal: (sessionId) => void bridge.agentFocusTerminal(sessionId),
+    editor,
+    openEditor: (sessionId) => void bridge.agentOpenEditor(sessionId),
     dispose: () => void unlisten.then((f) => f()),
   };
 }

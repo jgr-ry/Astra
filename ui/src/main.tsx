@@ -185,6 +185,7 @@ async function main() {
             },
             agentSession: agents.focused()?.id ?? null,
             openTerminal: (id) => agents.openTerminal(id),
+            openEditor: agents.editor() ? (id) => agents.openEditor(id) : undefined,
             close: () => closePanel(),
           }),
         ),

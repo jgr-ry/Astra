@@ -104,6 +104,21 @@ function AgentOverview(props: { catalog: Catalog; agents: AgentsStore }): JSX.El
         <span class="ag-agent">{agentName(props.catalog, s())}</span>
         <span class="ag-grow" />
         <span class="ag-state">{t(`agent.state.${s()?.state ?? "idle"}`)}</span>
+        <Show when={props.agents.editor() && s()?.cwd}>
+          <button
+            class="icon-button ag-open"
+            aria-label={t("agent.openEditor")}
+            title={t("agent.openEditor")}
+            onClick={() => {
+              const id = s()?.id;
+              if (id) props.agents.openEditor(id);
+            }}
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M9 7 4 12l5 5M15 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </Show>
         <button
           class="icon-button ag-open"
           aria-label={t("agent.openTerminal")}

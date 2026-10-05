@@ -10,7 +10,26 @@ pub fn agent_pipe_name() -> String {
     format!(r"\\.\pipe\astra-{key}")
 }
 
-pub use imp::{focus_terminal, PipeSecurity};
+pub use imp::{focus_terminal, scheme_registered, PipeSecurity};
+
+/// `vscode://file/<path>`: opens a folder in VS Code through its own URL
+/// handler (no shell, no PATH lookup). Spaces and URL-special characters are
+/// escaped; backslashes become slashes.
+pub fn vscode_url(path: &str) -> String {
+    let mut out = String::from("vscode://file/");
+    for c in path.trim_end_matches(['\\', '/']).chars() {
+        match c {
+            '\\' => out.push('/'),
+            ' ' => out.push_str("%20"),
+            '#' => out.push_str("%23"),
+            '%' => out.push_str("%25"),
+            '?' => out.push_str("%3F"),
+            '"' => out.push_str("%22"),
+            c => out.push(c),
+        }
+    }
+    out
+}
 
 #[cfg(windows)]
 mod imp {
@@ -162,6 +181,15 @@ mod imp {
     /// from the process that ran the relay until an ancestor owns a visible
     /// top-level window (Windows Terminal, VS Code, a console…). `extra` is
     /// tried first (VS Code's own pid, when the session runs inside it).
+    /// Whether an app registered the `scheme://` URL protocol (HKCR\\scheme has "URL Protocol").
+    pub fn scheme_registered(scheme: &str) -> bool {
+        use windows::Win32::Foundation::ERROR_SUCCESS;
+        use windows::Win32::System::Registry::{RegGetValueW, HKEY_CLASSES_ROOT, RRF_RT_ANY};
+        let (key, value) = (HSTRING::from(scheme), HSTRING::from("URL Protocol"));
+        // SAFETY: existence check only: no buffer is passed.
+        unsafe { RegGetValueW(HKEY_CLASSES_ROOT, &key, &value, RRF_RT_ANY, None, None, None) == ERROR_SUCCESS }
+    }
+
     pub fn focus_terminal(relay_ppid: Option<u32>, extra: Option<u32>) -> bool {
         let parents = parents();
         let mut chain: Vec<u32> = extra.into_iter().collect();
@@ -207,7 +235,20 @@ mod imp {
         }
     }
 
+    pub fn scheme_registered(_scheme: &str) -> bool {
+        false
+    }
+
     pub fn focus_terminal(_relay_ppid: Option<u32>, _extra: Option<u32>) -> bool {
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn vscode_urls_are_escaped() {
+        assert_eq!(super::vscode_url(r"C:\dev\my app\"), "vscode://file/C:/dev/my%20app");
+        assert_eq!(super::vscode_url(r"D:\a#b%c"), "vscode://file/D:/a%23b%25c");
     }
 }

@@ -168,6 +168,8 @@ export function buildActions(
     newChat: () => void;
     agentSession: string | null;
     openTerminal: (id: string) => void;
+    /** Set when VS Code is installed. */
+    openEditor?: (id: string) => void;
     close: () => void;
   },
 ): PaletteAction[] {
@@ -193,6 +195,10 @@ export function buildActions(
   if (ctx.agentSession) {
     const id = ctx.agentSession;
     list.push({ id: "agent-terminal", label: t("terminal"), keywords: "claude code terminal", icon: "M5 7l4 5-4 5M11 17h8", run: after(() => ctx.openTerminal(id)) });
+    const openEditor = ctx.openEditor;
+    if (openEditor) {
+      list.push({ id: "agent-editor", label: t("editor"), keywords: "vscode visual studio code editor proyecto project", icon: "M9 7 4 12l5 5M15 7l5 5-5 5", run: after(() => openEditor(id)) });
+    }
   }
   list.push(
     {

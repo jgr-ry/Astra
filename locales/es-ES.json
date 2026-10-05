@@ -77,7 +77,8 @@
       "needs": "pide permiso",
       "allow": "Permitir",
       "deny": "Denegar"
-    }
+    },
+    "openEditor": "Abrir el proyecto en VS Code"
   },
   "settings": {
     "title": "Ajustes de ASTRA",
@@ -514,7 +515,8 @@
       "newChat": "Nueva conversación con Claude",
       "settings": "Abrir Ajustes",
       "integrations": "Ajustes de integraciones",
-      "clipClear": "Borrar el historial del portapapeles"
+      "clipClear": "Borrar el historial del portapapeles",
+      "editor": "Abrir el proyecto en VS Code"
     }
   },
   "system": {
