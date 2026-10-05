@@ -60,6 +60,7 @@ mod imp {
     use std::time::{Duration, Instant};
 
     use astra_core::media::{app_name, span_to_ms, ticks_to_unix_ms, Artwork, MediaCommand, MediaInfo};
+    use windows::core::Interface;
     use windows::Foundation::TypedEventHandler;
     use windows::Media::Control::{
         GlobalSystemMediaTransportControlsSession as Session, GlobalSystemMediaTransportControlsSessionManager as Manager,
@@ -67,12 +68,17 @@ mod imp {
     };
     use windows::Storage::Streams::{DataReader, IRandomAccessStreamReference};
     use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
+    use windows_future::IAsyncOperation;
 
     use super::{MediaCallback, Msg};
+    use crate::winrt::join_within;
 
     /// Players fire several events per change (metadata, then artwork, then
     /// timeline); one read after they settle is enough.
     const DEBOUNCE: Duration = Duration::from_millis(90);
+    /// Longest wait on a player (its properties, its cover, a command): a
+    /// player that hangs must not stop this thread.
+    const PLAYER_LIMIT: Duration = Duration::from_secs(2);
     /// Cover art bigger than this is not worth carrying to the UI.
     const MAX_ARTWORK: u64 = 4 << 20;
 
@@ -203,7 +209,10 @@ mod imp {
             *last_artwork = ArtCache::default();
             return (None, None);
         };
-        let props = s.TryGetMediaPropertiesAsync().and_then(|op| op.join()).ok();
+        let props = s
+            .TryGetMediaPropertiesAsync()
+            .and_then(|op| join_within(op, PLAYER_LIMIT))
+            .ok();
         let text = |f: &dyn Fn(
             &windows::Media::Control::GlobalSystemMediaTransportControlsSessionMediaProperties,
         ) -> windows::core::Result<windows::core::HSTRING>| {
@@ -278,14 +287,15 @@ mod imp {
     }
 
     fn read_artwork(r: &IRandomAccessStreamReference) -> Option<Artwork> {
-        let stream = r.OpenReadAsync().ok()?.join().ok()?;
+        let stream = join_within(r.OpenReadAsync().ok()?, PLAYER_LIMIT).ok()?;
         let size = stream.Size().ok()?;
         if size == 0 || size > MAX_ARTWORK {
             return None;
         }
         let declared = stream.ContentType().map(|h| h.to_string()).unwrap_or_default();
         let reader = DataReader::CreateDataReader(&stream).ok()?;
-        let n = reader.LoadAsync(size as u32).ok()?.join().ok()?;
+        let load = reader.LoadAsync(size as u32).ok()?.cast::<IAsyncOperation<u32>>().ok()?;
+        let n = join_within(load, PLAYER_LIMIT).ok()?;
         let mut bytes = vec![0u8; n as usize];
         reader.ReadBytes(&mut bytes).ok()?;
         let mime = if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
@@ -306,7 +316,7 @@ mod imp {
             MediaCommand::Next => s.TrySkipNextAsync(),
             MediaCommand::Previous => s.TrySkipPreviousAsync(),
         };
-        match op.and_then(|op| op.join()) {
+        match op.and_then(|op| join_within(op, PLAYER_LIMIT)) {
             Ok(true) => {}
             Ok(false) => tracing::debug!(target: "media", ?c, "player refused the command"),
             Err(err) => tracing::debug!(target: "media", ?c, %err, "media command failed"),
@@ -372,7 +382,7 @@ mod imp {
                     dirty_since.get_or_insert_with(Instant::now);
                 }
                 Ok(Msg::Command(c)) => {
-                    if let Some(name) = current.clone().or_else(|| pick(&conn)) {
+                    if let Some(name) = current.clone().or_else(|| pick(&conn, None)) {
                         command(&conn, &name, c);
                     }
                 }
@@ -381,7 +391,7 @@ mod imp {
                     if dirty_since.take().is_none() {
                         continue;
                     }
-                    current = pick(&conn);
+                    current = pick(&conn, current.as_deref());
                     let (info, artwork) = match &current {
                         Some(name) => read(&conn, name, &mut art),
                         None => {
@@ -450,15 +460,23 @@ mod imp {
             .unwrap_or_default()
     }
 
-    /// The player playing, else a paused one.
-    fn pick(conn: &Connection) -> Option<String> {
-        let all = players(conn);
-        let statuses: Vec<(String, String)> = all.into_iter().map(|n| (status(conn, &n), n)).collect();
-        statuses
-            .iter()
-            .find(|(s, _)| s == "Playing")
-            .or_else(|| statuses.iter().find(|(s, _)| s == "Paused"))
-            .map(|(_, n)| n.clone())
+    /// The player playing, else a paused one; the one shown stays while it
+    /// still qualifies (D-Bus lists names in no set order, so with two players
+    /// playing the panel would otherwise jump between them).
+    fn pick(conn: &Connection, current: Option<&str>) -> Option<String> {
+        let statuses: Vec<(String, String)> = players(conn).into_iter().map(|n| (status(conn, &n), n)).collect();
+        choose(statuses, current)
+    }
+
+    /// `pick` without D-Bus: (status, name) pairs and the player shown now.
+    pub(super) fn choose(mut statuses: Vec<(String, String)>, current: Option<&str>) -> Option<String> {
+        statuses.sort_by(|a, b| a.1.cmp(&b.1));
+        let with = |wanted: &str| -> Option<String> {
+            let all: Vec<&String> = statuses.iter().filter(|(s, _)| s == wanted).map(|(_, n)| n).collect();
+            let kept = all.iter().copied().find(|n| current == Some(String::as_str(n)));
+            kept.or(all.first().copied()).cloned()
+        };
+        with("Playing").or_else(|| with("Paused"))
     }
 
     fn command(conn: &Connection, name: &str, c: MediaCommand) {
@@ -572,10 +590,13 @@ mod imp {
         let b = s.as_bytes();
         let mut out = Vec::with_capacity(b.len());
         let mut i = 0;
+        // On bytes: slicing the &str after a '%' could cut a character in two
+        // and panic (a player's art URL like "50%aé"), killing the media thread.
+        let hex = |c: u8| (c as char).to_digit(16);
         while i < b.len() {
             if b[i] == b'%' && i + 2 < b.len() {
-                if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                    out.push(v);
+                if let (Some(hi), Some(lo)) = (hex(b[i + 1]), hex(b[i + 2])) {
+                    out.push((hi * 16 + lo) as u8);
                     i += 3;
                     continue;
                 }
@@ -595,6 +616,43 @@ mod imp {
                 "/home/a/My Music/cá.png"
             );
             assert_eq!(super::percent_decode("/x/100%"), "/x/100%");
+        }
+
+        #[test]
+        fn the_player_shown_stays_while_it_still_plays() {
+            let st = |list: &[(&str, &str)]| -> Vec<(String, String)> {
+                list.iter().map(|(s, n)| (s.to_string(), n.to_string())).collect()
+            };
+            let two = st(&[
+                ("Playing", "org.mpris.MediaPlayer2.spotify"),
+                ("Playing", "org.mpris.MediaPlayer2.firefox"),
+            ]);
+            // Whatever order D-Bus lists them in, the one shown stays…
+            let shown = super::choose(two.clone(), Some("org.mpris.MediaPlayer2.spotify"));
+            assert_eq!(shown.as_deref(), Some("org.mpris.MediaPlayer2.spotify"));
+            let mut reversed = two.clone();
+            reversed.reverse();
+            assert_eq!(super::choose(reversed, shown.as_deref()), shown);
+            // …and with none shown yet, the choice does not depend on that order.
+            assert_eq!(super::choose(two, None).as_deref(), Some("org.mpris.MediaPlayer2.firefox"));
+            // Playing beats a paused one shown before; paused is the fallback.
+            let mixed = st(&[("Paused", "a"), ("Playing", "b"), ("Stopped", "c")]);
+            assert_eq!(super::choose(mixed, Some("a")).as_deref(), Some("b"));
+            let paused = st(&[("Paused", "a"), ("Paused", "b")]);
+            assert_eq!(super::choose(paused.clone(), Some("b")).as_deref(), Some("b"));
+            assert_eq!(super::choose(paused, Some("gone")).as_deref(), Some("a"));
+            assert_eq!(super::choose(st(&[("Stopped", "a")]), Some("a")), None);
+        }
+
+        #[test]
+        fn odd_escapes_never_panic_and_are_kept_as_written() {
+            // A '%' before a multi-byte character used to slice it in two.
+            assert_eq!(super::percent_decode("/m/50%aé.jpg"), "/m/50%aé.jpg");
+            assert_eq!(super::percent_decode("/m/é%"), "/m/é%");
+            assert_eq!(super::percent_decode("%zz%+1%-1"), "%zz%+1%-1");
+            assert_eq!(super::percent_decode("%%41"), "%A");
+            assert_eq!(super::percent_decode("%41"), "A");
+            assert_eq!(super::percent_decode("%"), "%");
         }
     }
 }

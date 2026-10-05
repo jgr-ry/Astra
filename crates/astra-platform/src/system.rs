@@ -27,7 +27,6 @@ mod imp {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::FILETIME;
     use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
-    use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
     use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
     use windows::Win32::System::Threading::GetSystemTimes;
 
@@ -40,16 +39,11 @@ mod imp {
         (u64::from(t.dwHighDateTime) << 32) | u64::from(t.dwLowDateTime)
     }
 
-    /// Battery percentage (None without a battery) and whether it is charging.
+    /// Battery percentage (None without a battery) and whether it is charging:
+    /// the same reading as the power module (plugged in at 100 % is not charging).
     pub fn power() -> (Option<u8>, bool) {
-        let mut power = SYSTEM_POWER_STATUS::default();
-        // SAFETY: out-parameter into a struct we own.
-        if unsafe { GetSystemPowerStatus(&mut power) }.is_ok() && power.BatteryFlag & 128 == 0 && power.BatteryLifePercent <= 100
-        {
-            (Some(power.BatteryLifePercent), power.ACLineStatus == 1)
-        } else {
-            (None, false)
-        }
+        let p = crate::power::power_state();
+        (p.battery, p.charging)
     }
 
     pub fn sample() -> SystemSample {

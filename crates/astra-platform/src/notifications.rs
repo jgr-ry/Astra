@@ -106,7 +106,10 @@ mod imp {
     use std::time::Duration;
 
     use astra_core::media::ticks_to_unix_ms;
-    use windows::core::HSTRING;
+    use windows::core::{Interface, HSTRING};
+    use windows_future::IAsyncOperation;
+
+    use crate::winrt::join_within;
     use windows::Foundation::Size;
     use windows::Storage::Streams::DataReader;
     use windows::Win32::Foundation::ERROR_SUCCESS;
@@ -124,6 +127,8 @@ mod imp {
     /// Checked this often while access is not allowed (the user may grant it).
     const IDLE: Duration = Duration::from_secs(10);
     const MAX_ICON: u64 = 256 * 1024;
+    /// Longest wait on Windows for the list or an app's logo.
+    const WINDOWS_LIMIT: Duration = Duration::from_secs(5);
 
     fn status(s: UserNotificationListenerAccessStatus) -> Access {
         match s {
@@ -216,13 +221,14 @@ mod imp {
                 Height: 48.0,
             })
             .ok()?;
-        let stream = logo.OpenReadAsync().ok()?.join().ok()?;
+        let stream = join_within(logo.OpenReadAsync().ok()?, WINDOWS_LIMIT).ok()?;
         let size = stream.Size().ok()?;
         if size == 0 || size > MAX_ICON {
             return None;
         }
         let reader = DataReader::CreateDataReader(&stream).ok()?;
-        let got = reader.LoadAsync(size as u32).ok()?.join().ok()?;
+        let load = reader.LoadAsync(size as u32).ok()?.cast::<IAsyncOperation<u32>>().ok()?;
+        let got = join_within(load, WINDOWS_LIMIT).ok()?;
         let mut bytes = vec![0u8; got as usize];
         reader.ReadBytes(&mut bytes).ok()?;
         let mime = if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
@@ -257,7 +263,7 @@ mod imp {
             if allowed {
                 let list = listener
                     .GetNotificationsAsync(NotificationKinds::Toast)
-                    .and_then(|op| op.join())
+                    .and_then(|op| join_within(op, WINDOWS_LIMIT))
                     .map(|v| v.into_iter().collect::<Vec<_>>());
                 match list {
                     Ok(raw) => {

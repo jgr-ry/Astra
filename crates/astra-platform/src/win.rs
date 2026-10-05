@@ -791,7 +791,7 @@ unsafe fn read_clipboard_text(owner: HWND) -> Option<String> {
 
 /// Puts `text` on the clipboard.
 pub fn write_clipboard(w: RawWindow, text: &str) -> bool {
-    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::Foundation::{GlobalFree, HANDLE};
     use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData};
     use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
     use windows::Win32::System::Ole::CF_UNICODETEXT;
@@ -806,12 +806,17 @@ pub fn write_clipboard(w: RawWindow, text: &str) -> bool {
             let global = GlobalAlloc(GMEM_MOVEABLE, wide.len() * 2).ok()?;
             let dst = GlobalLock(global) as *mut u16;
             if dst.is_null() {
+                let _ = GlobalFree(Some(global));
                 return None;
             }
             std::ptr::copy_nonoverlapping(wide.as_ptr(), dst, wide.len());
             let _ = GlobalUnlock(global);
-            // The clipboard owns the memory once SetClipboardData succeeds.
-            SetClipboardData(CF_UNICODETEXT.0 as u32, Some(HANDLE(global.0))).ok()?;
+            // The clipboard owns the memory once SetClipboardData succeeds;
+            // until then it is ours to free.
+            if SetClipboardData(CF_UNICODETEXT.0 as u32, Some(HANDLE(global.0))).is_err() {
+                let _ = GlobalFree(Some(global));
+                return None;
+            }
             Some(())
         })()
         .is_some();

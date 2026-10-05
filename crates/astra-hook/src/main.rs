@@ -44,6 +44,12 @@ const ASK_TOOL: &str = "AskUserQuestion";
 const DROPPED_FIELDS: &[&str] = &["tool_response", "transcript_path"];
 /// Longest string forwarded for any single field.
 const MAX_FIELD_LEN: usize = 2_000;
+/// Largest hook event read from stdin (a Write of a big file); beyond it the
+/// event is skipped, not read without end.
+const MAX_STDIN: u64 = 8 * 1024 * 1024;
+/// Reading stdin is a step like any other: an agent that never closes it must
+/// not hold the relay (agents write the event and close it at once).
+const STDIN_BUDGET: Duration = Duration::from_secs(2);
 
 #[cfg(windows)]
 mod win;
@@ -79,12 +85,20 @@ fn print(line: &str) {
 }
 
 fn main() {
-    let Some(ev) = read_event() else { std::process::exit(0) };
+    let args = Args::parse(std::env::args().skip(1));
+    let Some(ev) = read_stdin().and_then(|raw| read_event(raw, &args)) else {
+        // Cursor blocks a prompt whose hook says nothing valid, and an event
+        // that could not be read may have been that one: "go on".
+        if args.agent == "cursor" {
+            print(CONTINUE);
+        }
+        std::process::exit(0)
+    };
 
     // Cursor blocks a prompt whose hook says nothing valid: say "go on" first,
     // whatever happens next.
     if ev.agent == "cursor" && ev.event == "beforeSubmitPrompt" {
-        print(r#"{"continue":true}"#);
+        print(CONTINUE);
     }
 
     let waits_for_answer = ev.ask || (ev.event == "PermissionRequest" && ev.agent != "cursor");
@@ -200,12 +214,53 @@ fn decision_json(decision: &str) -> Option<String> {
     ))
 }
 
-/// Reads stdin and returns what to forward.
-fn read_event() -> Option<Event> {
-    let mut raw = Vec::new();
-    if std::io::stdin().read_to_end(&mut raw).is_err() || raw.is_empty() {
-        return None;
+/// Longest answer read back from ASTRA (a decision, or a question's picks).
+const MAX_ANSWER: usize = 64 * 1024;
+
+/// Cursor's "go on" for `beforeSubmitPrompt`.
+const CONTINUE: &str = r#"{"continue":true}"#;
+
+/// argv: "astra-hook [--agent <name>] [--ask] [<EventName>]". --agent tags
+/// the payload so ASTRA can tell other agents apart (ASTRA validates the
+/// name); --ask is the AskUserQuestion hook.
+#[derive(Debug, Default)]
+struct Args {
+    agent: String,
+    event: String,
+    ask: bool,
+}
+
+impl Args {
+    fn parse(mut it: impl Iterator<Item = String>) -> Self {
+        let mut args = Args::default();
+        while let Some(arg) = it.next() {
+            if arg == "--agent" {
+                args.agent = it.next().unwrap_or_default();
+            } else if arg == "--ask" {
+                args.ask = true;
+            } else if args.event.is_empty() {
+                args.event = arg;
+            }
+        }
+        args
     }
+}
+
+/// The event on stdin: at most `MAX_STDIN` bytes, within `STDIN_BUDGET`.
+/// None when empty, too big, unreadable or late.
+fn read_stdin() -> Option<Vec<u8>> {
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let mut raw = Vec::new();
+        let ok = std::io::stdin().take(MAX_STDIN + 1).read_to_end(&mut raw).is_ok();
+        let fits = !raw.is_empty() && raw.len() as u64 <= MAX_STDIN;
+        let _ = tx.send((ok && fits).then_some(raw));
+    });
+    rx.recv_timeout(STDIN_BUDGET).ok().flatten()
+}
+
+/// What to forward, from the raw event and the arguments.
+fn read_event(mut raw: Vec<u8>, args: &Args) -> Option<Event> {
     // Some shells hand us a UTF-8 BOM; serde_json would choke on it.
     if raw.starts_with(&[0xEF, 0xBB, 0xBF]) {
         raw.drain(..3);
@@ -214,24 +269,9 @@ fn read_event() -> Option<Event> {
     let mut payload = serde_json::from_slice::<serde_json::Value>(&raw).ok()?;
     let map = payload.as_object_mut()?;
 
-    // argv: "astra-hook [--agent <name>] [--ask] [<EventName>]". --agent tags
-    // the payload so ASTRA can tell other agents apart (ASTRA validates the
-    // name); --ask is the AskUserQuestion hook.
-    let mut agent = String::new();
-    let mut arg_event = String::new();
-    let mut ask = false;
-    {
-        let mut it = std::env::args().skip(1);
-        while let Some(arg) = it.next() {
-            if arg == "--agent" {
-                agent = it.next().unwrap_or_default();
-            } else if arg == "--ask" {
-                ask = true;
-            } else if arg_event.is_empty() {
-                arg_event = arg;
-            }
-        }
-    }
+    let agent = args.agent.clone();
+    let arg_event = args.event.clone();
+    let ask = args.ask;
     if ask {
         // Only Claude's questions; any other tool goes on untouched.
         if map.get("tool_name").and_then(|v| v.as_str()) != Some(ASK_TOOL) {
@@ -281,11 +321,21 @@ fn read_event() -> Option<Event> {
             map.insert(key.into(), serde_json::Value::String(value));
         }
     }
-    // The process that ran us belongs to the session: ASTRA can find its window.
+    // The process that ran us belongs to the session: ASTRA can find its window
+    // through it and its ancestors (with their start times, taken now while
+    // they all still exist).
+    let ancestors = ancestors();
     if !map.contains_key("relay_ppid") {
-        if let Some(ppid) = parent_pid() {
+        if let Some(ppid) = ancestors.first().map(|(pid, _)| *pid).or_else(parent_pid) {
             map.insert("relay_ppid".into(), serde_json::Value::from(ppid));
         }
+    }
+    if !ancestors.is_empty() {
+        let list = ancestors
+            .iter()
+            .map(|(pid, started)| serde_json::json!([pid, started]))
+            .collect();
+        map.insert("relay_ancestors".into(), serde_json::Value::Array(list));
     }
 
     // A field cut short is marked, so ASTRA never offers "Allow" on a command
@@ -313,6 +363,20 @@ fn parent_pid() -> Option<u32> {
 #[cfg(not(windows))]
 fn parent_pid() -> Option<u32> {
     None
+}
+
+/// At most this many ancestors are sent (shell, agent, shell, terminal… with room).
+const MAX_ANCESTORS: usize = 12;
+
+#[cfg(windows)]
+fn ancestors() -> Vec<(u32, u64)> {
+    win::ancestors(MAX_ANCESTORS)
+}
+
+#[cfg(not(windows))]
+fn ancestors() -> Vec<(u32, u64)> {
+    let _ = MAX_ANCESTORS;
+    Vec::new()
 }
 
 /// Caps every string in the payload (a single Write can carry a whole file).
@@ -371,7 +435,8 @@ fn talk(payload: &str, waits_for_answer: bool) -> Option<String> {
             Ok(0) => break,
             Ok(n) => {
                 buf.extend_from_slice(&chunk[..n]);
-                if buf.contains(&b'\n') {
+                // One short line is the whole answer; never more than that.
+                if buf.contains(&b'\n') || buf.len() > MAX_ANSWER {
                     break;
                 }
             }
@@ -396,6 +461,34 @@ mod tests {
             decision_json("deny").unwrap(),
             r#"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied from ASTRA"}}}"#
         );
+    }
+
+    #[test]
+    fn arguments_and_events_are_read_like_the_installed_hooks_write_them() {
+        let args = |list: &[&str]| Args::parse(list.iter().map(|s| s.to_string()));
+        let codex = args(&["--agent", "codex", "PermissionRequest"]);
+        assert_eq!(
+            (codex.agent.as_str(), codex.event.as_str(), codex.ask),
+            ("codex", "PermissionRequest", false)
+        );
+        let ask = args(&["--ask", "PreToolUse"]);
+        assert!(ask.ask && ask.agent.is_empty());
+
+        // Cursor's command names no event: it comes from the JSON.
+        let cursor = args(&["--agent", "cursor"]);
+        let ev = read_event(br#"{"hook_event_name":"beforeSubmitPrompt","prompt":"hi"}"#.to_vec(), &cursor).unwrap();
+        assert_eq!((ev.agent.as_str(), ev.event.as_str()), ("cursor", "beforeSubmitPrompt"));
+        assert!(ev.line.contains(r#""astra_agent":"cursor""#) && ev.line.ends_with('\n'));
+
+        // A BOM is tolerated; anything that is not a JSON object is not an event.
+        let bom = [&[0xEF, 0xBB, 0xBF][..], br#"{"hook_event_name":"Stop"}"#].concat();
+        assert_eq!(read_event(bom, &args(&[])).unwrap().event, "Stop");
+        assert!(read_event(b"not json".to_vec(), &cursor).is_none());
+        assert!(read_event(b"[1,2]".to_vec(), &cursor).is_none());
+
+        // --ask only takes Claude's question tool.
+        let other = br#"{"hook_event_name":"PreToolUse","tool_name":"Bash"}"#.to_vec();
+        assert!(read_event(other, &ask).is_none());
     }
 
     #[test]

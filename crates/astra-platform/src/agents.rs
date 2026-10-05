@@ -43,7 +43,7 @@ mod imp {
     use std::ffi::c_void;
 
     use windows::core::{BOOL, HSTRING, PWSTR};
-    use windows::Win32::Foundation::{CloseHandle, LocalFree, HANDLE, HLOCAL, HWND, LPARAM};
+    use windows::Win32::Foundation::{CloseHandle, LocalFree, FILETIME, HANDLE, HLOCAL, HWND, LPARAM};
     use windows::Win32::Security::Authorization::{
         ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
     };
@@ -53,7 +53,9 @@ mod imp {
     use windows::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
     };
-    use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+    use windows::Win32::System::Threading::{
+        GetCurrentProcess, GetProcessTimes, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
     use windows::Win32::UI::WindowsAndMessaging::{
         EnumWindows, GetWindow, GetWindowTextLengthW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, SetForegroundWindow,
         ShowWindow, GW_OWNER, SW_RESTORE,
@@ -70,7 +72,8 @@ mod imp {
                 let _ = CloseHandle(token);
                 return None;
             }
-            let mut buf = vec![0u8; needed as usize];
+            // u64s, not bytes: TOKEN_USER holds pointers and must be 8-byte aligned.
+            let mut buf = vec![0u64; (needed as usize).div_ceil(8)];
             let ok = GetTokenInformation(token, TokenUser, Some(buf.as_mut_ptr().cast()), needed, &mut needed).is_ok();
             let _ = CloseHandle(token);
             if !ok {
@@ -183,10 +186,6 @@ mod imp {
         search.found
     }
 
-    /// Brings forward the window of the terminal a session runs in: walks up
-    /// from the process that ran the relay until an ancestor owns a visible
-    /// top-level window (Windows Terminal, VS Code, a console…). `extra` is
-    /// tried first (VS Code's own pid, when the session runs inside it).
     /// Whether an app registered the `scheme://` URL protocol (HKCR\\scheme has "URL Protocol").
     pub fn scheme_registered(scheme: &str) -> bool {
         use windows::Win32::Foundation::ERROR_SUCCESS;
@@ -196,16 +195,50 @@ mod imp {
         unsafe { RegGetValueW(HKEY_CLASSES_ROOT, &key, &value, RRF_RT_ANY, None, None, None) == ERROR_SUCCESS }
     }
 
-    pub fn focus_terminal(relay_ppid: Option<u32>, extra: Option<u32>) -> bool {
-        let parents = parents();
+    /// When a process started (100 ns units since 1601); None if it is gone.
+    fn created(pid: u32) -> Option<u64> {
+        // SAFETY: the handle is closed before returning; the out-params are ours.
+        unsafe {
+            let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+            let (mut c, mut e, mut k, mut u) = (
+                FILETIME::default(),
+                FILETIME::default(),
+                FILETIME::default(),
+                FILETIME::default(),
+            );
+            let ok = GetProcessTimes(process, &mut c, &mut e, &mut k, &mut u).is_ok();
+            let _ = CloseHandle(process);
+            ok.then(|| (u64::from(c.dwHighDateTime) << 32) | u64::from(c.dwLowDateTime))
+        }
+    }
+
+    /// Brings forward the window of the terminal a session runs in: the first
+    /// process that owns a visible top-level window (Windows Terminal, VS Code,
+    /// a console…) among `extra` (VS Code's own pid, when the session runs
+    /// inside it) and the relay's ancestors as it recorded them — each only if
+    /// it is still the very process recorded (same start time), so a pid that
+    /// Windows has since given to another program never brings that one
+    /// forward. An older relay sends no ancestors: then the chain is walked up
+    /// from `relay_ppid`, as long as that process still exists.
+    pub fn focus_terminal(ancestors: &[(u32, u64)], relay_ppid: Option<u32>, extra: Option<u32>) -> bool {
         let mut chain: Vec<u32> = extra.into_iter().collect();
-        let mut pid = relay_ppid;
-        while let Some(p) = pid {
-            if p == 0 || chain.contains(&p) || chain.len() > 32 {
-                break;
+        if ancestors.is_empty() {
+            let parents = parents();
+            let mut pid = relay_ppid;
+            while let Some(p) = pid {
+                if p == 0 || chain.contains(&p) || chain.len() > 32 {
+                    break;
+                }
+                chain.push(p);
+                pid = parents.get(&p).copied();
             }
-            chain.push(p);
-            pid = parents.get(&p).copied();
+        } else {
+            chain.extend(
+                ancestors
+                    .iter()
+                    .filter(|(pid, started)| created(*pid) == Some(*started))
+                    .map(|(pid, _)| *pid),
+            );
         }
         for p in chain {
             if let Some(hwnd) = window_of(p) {
@@ -257,7 +290,7 @@ mod imp {
         false
     }
 
-    pub fn focus_terminal(_relay_ppid: Option<u32>, _extra: Option<u32>) -> bool {
+    pub fn focus_terminal(_ancestors: &[(u32, u64)], _relay_ppid: Option<u32>, _extra: Option<u32>) -> bool {
         false
     }
 }

@@ -45,6 +45,8 @@ pub enum Quiet {
     Presenting,
 }
 
+#[cfg(target_os = "linux")]
+pub use imp::refresh_saver;
 pub use imp::{device_kind, power_state, quiet};
 
 #[cfg(windows)]
@@ -128,6 +130,7 @@ mod imp {
 #[cfg(target_os = "linux")]
 mod imp {
     use std::path::Path;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::OnceLock;
     use std::time::Duration;
 
@@ -182,7 +185,22 @@ mod imp {
         })
     }
 
+    /// power-profiles-daemon's last answer: 0 no, 1 power-saver. Asked only by
+    /// the power watch thread (`refresh_saver`): a D-Bus call can take up to
+    /// its timeout (and connecting, longer), and Settings and the System view
+    /// read the power state on the UI thread.
+    static SAVER: AtomicBool = AtomicBool::new(false);
+
     fn saver() -> bool {
+        SAVER.load(Ordering::Relaxed)
+    }
+
+    /// Asks power-profiles-daemon again (the power watch thread, every 30 s).
+    pub fn refresh_saver() {
+        SAVER.store(ask_saver(), Ordering::Relaxed);
+    }
+
+    fn ask_saver() -> bool {
         use dbus::blocking::stdintf::org_freedesktop_dbus::Properties;
         let Ok(conn) = dbus::blocking::Connection::new_system() else {
             return false;

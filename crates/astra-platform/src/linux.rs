@@ -40,30 +40,55 @@ struct X11 {
     wm_pid: u32,
 }
 
-/// `None` inside: tried and failed (no X server), never retried.
-static X: Mutex<Option<Option<X11>>> = Mutex::new(None);
+enum Slot {
+    Untried,
+    Up(Box<X11>),
+    /// No X server, or the connection broke (the server restarted): tried
+    /// again after `X11_RETRY`, never in a busy loop.
+    Down(std::time::Instant),
+}
+
+static X: Mutex<Slot> = Mutex::new(Slot::Untried);
+const X11_RETRY: std::time::Duration = std::time::Duration::from_secs(5);
 
 fn with_x11<T>(f: impl FnOnce(&X11) -> Option<T>) -> Option<T> {
     if wayland_session() {
         return None;
     }
-    let mut slot = X.lock().ok()?;
-    if slot.is_none() {
-        *slot = Some(connect());
+    // A panic elsewhere while holding the lock must not cut ASTRA off X for good.
+    let mut slot = X.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    match &*slot {
+        Slot::Up(_) => {}
+        Slot::Down(since) if since.elapsed() < X11_RETRY => return None,
+        Slot::Untried => *slot = connect(true).map_or(Slot::Down(std::time::Instant::now()), |x| Slot::Up(Box::new(x))),
+        Slot::Down(_) => *slot = connect(false).map_or(Slot::Down(std::time::Instant::now()), |x| Slot::Up(Box::new(x))),
     }
-    let x = slot.as_ref()?.as_ref()?;
+    let Slot::Up(x) = &*slot else { return None };
     let out = f(x);
-    if out.is_none() && x.conn.setup().roots.is_empty() {
-        *slot = Some(None);
+    if out.is_none() && broken(&x.conn) {
+        tracing::info!(target: "windows", "X11 connection lost; reconnecting");
+        *slot = Slot::Down(std::time::Instant::now());
     }
     out
 }
 
-fn connect() -> Option<X11> {
+/// The connection itself is gone (not just one request that failed).
+fn broken(conn: &RustConnection) -> bool {
+    match conn.get_input_focus() {
+        Err(_) => true,
+        Ok(cookie) => matches!(cookie.reply(), Err(x11rb::errors::ReplyError::ConnectionError(_))),
+    }
+}
+
+/// `first`: the first attempt says why there is no global pointer; retries
+/// stay quiet.
+fn connect(first: bool) -> Option<X11> {
     let (conn, screen) = match RustConnection::connect(None) {
         Ok(c) => c,
         Err(err) => {
-            tracing::info!(target: "windows", %err, "no X server: no global pointer");
+            if first {
+                tracing::info!(target: "windows", %err, "no X server: no global pointer");
+            }
             return None;
         }
     };
@@ -206,17 +231,19 @@ pub fn region_locale() -> String {
 }
 
 /// Power changes: Linux sends ASTRA no message, so a thread looks every 30 s
-/// (two small files under /sys) and reports a change.
+/// (two small files under /sys, and power-profiles-daemon over D-Bus — only
+/// here, never on the UI thread) and reports a change.
 pub fn watch_system(_w: RawWindow, on_event: fn(crate::SystemEvent)) {
     let spawned = std::thread::Builder::new().name("astra-power".into()).spawn(move || {
         let mut last = crate::power::power_state();
         loop {
-            std::thread::sleep(std::time::Duration::from_secs(30));
+            crate::power::refresh_saver();
             let now = crate::power::power_state();
             if now != last {
                 last = now;
                 on_event(crate::SystemEvent::Power);
             }
+            std::thread::sleep(std::time::Duration::from_secs(30));
         }
     });
     if let Err(err) = spawned {

@@ -38,6 +38,8 @@ pub enum SystemEvent {
 mod win;
 #[cfg(windows)]
 pub use win::*;
+#[cfg(windows)]
+mod winrt;
 
 #[cfg(not(windows))]
 mod stub;

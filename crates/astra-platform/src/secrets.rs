@@ -29,7 +29,12 @@ mod imp {
         unsafe {
             CredReadW(&target, CRED_TYPE_GENERIC, None, &mut cred).ok()?;
             let c = &*cred;
-            let bytes = std::slice::from_raw_parts(c.CredentialBlob, c.CredentialBlobSize as usize).to_vec();
+            // An empty credential has no blob (a null pointer): not a slice.
+            let bytes = if c.CredentialBlob.is_null() || c.CredentialBlobSize == 0 {
+                Vec::new()
+            } else {
+                std::slice::from_raw_parts(c.CredentialBlob, c.CredentialBlobSize as usize).to_vec()
+            };
             CredFree(cred as *const _);
             String::from_utf8(bytes).ok().filter(|s| !s.is_empty())
         }
