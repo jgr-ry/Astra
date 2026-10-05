@@ -2,12 +2,13 @@
 //
 // Everything follows Settings live: language, features, motion, battery saver,
 // the drop's shape. Nothing reloads the page (only the developer outline does).
-import { createEffect, createMemo, createSignal, on as onChange } from "solid-js";
+import { createEffect, createMemo, createSignal, on as onChange, onCleanup } from "solid-js";
 import { render } from "solid-js/web";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { Activity } from "./bodies/bubble/Activity";
 import { Bubble } from "./bodies/bubble/Bubble";
 import type { Presence } from "./bodies/bubble/presence";
+import { DEFAULT_NOTCH, notchActivity } from "./panel/notch";
 import { availableViews, chooseView, type ViewId } from "./panel/router";
 import { agentView, approvalView } from "./panel/views/Agent";
 import { chatView } from "./panel/views/Chat";
@@ -243,7 +244,8 @@ async function main() {
       });
     }
     const available = createMemo(() =>
-      availableViews({
+      availableViews(
+        {
         approval: features().agents && agents.approval() !== null,
         question: features().agents && agents.question() !== null,
         agent: features().agents && agents.active(),
@@ -251,27 +253,45 @@ async function main() {
         integrations: features().integrations && integrations.any(),
         notice: notices().length > 0,
         notifications: features().notifications && notifications.items().length > 0,
-        system: features().system,
-        chat: features().chat,
-      }),
+          system: features().system,
+          chat: features().chat,
+        },
+        snap()?.general.pages,
+      ),
     );
     const current = createMemo(() => chooseView(available(), chosen()));
     // A chat switched off while it was on show: back to the first view.
     createEffect(onChange(features, (f) => !f.chat && chat.reset(), { defer: true }));
 
-    // Notch mode: what the closed notch shows. The most pressing thing wins.
+    // Notch mode: what the closed notch shows — an agent waiting for an
+    // answer first, then the user's items in the user's order (panel/notch.ts).
+    const notchItems = () => snap()?.general.notchItems ?? DEFAULT_NOTCH;
+    // The time for the notch, kept only while the clock is one of its items.
+    const [time, setTime] = createSignal("");
+    createEffect(() => {
+      if (mode() !== "notch" || !notchItems().some((i) => i.id === "clock" && i.visible)) return;
+      let timer = 0;
+      const tick = () => {
+        setTime(catalog.date(new Date(), { hour: "numeric", minute: "2-digit" }));
+        // Again just after the next minute starts.
+        timer = window.setTimeout(tick, 60_500 - (Date.now() % 60_000));
+      };
+      tick();
+      onCleanup(() => window.clearTimeout(timer));
+    });
     const activity = createMemo<Activity | null>(() => {
       const f = features();
-      if (f.agents && (agents.approval() || agents.question())) return { kind: "agent", state: "attention" };
-      const states = f.agents ? agents.sessions().map((s) => s.state) : [];
-      if (states.some((s) => s === "question" || s === "approval")) return { kind: "agent", state: "attention" };
-      if (notices().length > 0 || (f.notifications && notifications.unread() > 0)) return { kind: "notice" };
-      if (states.some((s) => s === "working" || s === "thinking")) return { kind: "agent", state: "working" };
-      if (states.some((s) => s === "error" || s === "rateLimited")) return { kind: "agent", state: "error" };
-      if (states.some((s) => s === "finished")) return { kind: "agent", state: "done" };
       const m = media.info();
-      if (f.media && m?.playing) return { kind: "media", artwork: media.artwork(), playing: true, accent: media.accent() };
-      return null;
+      return notchActivity(
+        {
+          attention: f.agents && (agents.approval() !== null || agents.question() !== null),
+          agents: f.agents ? agents.sessions().map((s) => s.state) : [],
+          notices: notices().length > 0 || (f.notifications && notifications.unread() > 0),
+          media: f.media && m?.playing ? { artwork: media.artwork(), accent: media.accent() } : null,
+          time: time(),
+        },
+        notchItems(),
+      );
     });
     const setDnd = (value: boolean) => {
       const s = snap();
@@ -337,6 +357,7 @@ async function main() {
         pagePointer={pagePointer()}
         activity={activity()}
         autoCloseSecs={snap()?.general.autoCloseSecs ?? 5}
+        gap={snap()?.general.dropGap ?? 3}
         outline={outline}
         view={views[current()]}
         pager={{

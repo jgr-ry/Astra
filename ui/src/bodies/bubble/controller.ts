@@ -45,6 +45,7 @@ export class BubbleController {
   private preset: MotionPreset = "full";
   private mode: DisplayMode = "bubble";
   private activity = false;
+  private gap = 0;
   private cursor = { x: 0, y: 0, far: true };
   private panel: Size = { width: 360, height: 118 };
 
@@ -230,8 +231,21 @@ export class BubbleController {
     return { proximity, inside };
   }
 
+  /** Drop mode: a thin gap between the top of the screen and the drop (Settings › Drop). */
+  setGap(px: number): void {
+    const gap = clamp(px, 0, 8);
+    if (gap === this.gap) return;
+    this.gap = gap;
+    frames.request();
+  }
+
+  /** How far the drop hangs below the edge right now (the gap, as it comes out). */
+  private lift(): number {
+    return this.mode === "bubble" ? this.gap * clamp(this.e.value, 0, 1) : 0;
+  }
+
   private computeShape(): Shape {
-    return dropShape(
+    const shape = dropShape(
       {
         e: this.e.value,
         ev: this.reduced || this.preset === "reduced" || this.preset === "minimal" ? 0 : this.e.velocity,
@@ -247,6 +261,8 @@ export class BubbleController {
       T,
       N,
     );
+    shape.dy += this.lift();
+    return shape;
   }
 
   private presenceChanged(p: Presence): void {
@@ -329,10 +345,12 @@ export class BubbleController {
     // so the shape reveals it as it grows and nothing ever reflows.
     const open = Math.min(this.ox.value, this.oy.value);
     const left = this.px.value - this.panel.width / 2;
-    content.style.transform = `translate3d(${left}px, 0, 0)`;
+    // Hanging below the edge (the gap): the content moves down with the shape.
+    const lift = this.lift();
+    content.style.transform = `translate3d(${left}px, ${lift}px, 0)`;
     content.style.width = `${this.panel.width}px`;
     content.style.height = `${this.panel.height}px`;
-    if (open > 0.01) content.style.clipPath = `path("${shapePath(s, left)}")`;
+    if (open > 0.01) content.style.clipPath = `path("${shapePath({ ...s, dy: s.dy - lift }, left)}")`;
     content.style.opacity = `${clamp((open - 0.5) / 0.45, 0, 1)}`;
     content.style.pointerEvents = open > 0.9 ? "auto" : "none";
 

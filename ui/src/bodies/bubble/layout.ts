@@ -272,8 +272,11 @@ export function shapePath(s: Shape, offsetX = 0): string {
   const arc = (span: number, ex: number, ey: number) =>
     rbx > 0 && rby > 0 ? `A${n(rbx)} ${n(rby)} 0 ${span > Math.PI ? 1 : 0} 0 ${x(ex)} ${n(ey)}` : `L${x(ex)} ${n(ey)}`;
 
+  // Joined to the edge, the outline starts a little above it so no seam shows;
+  // hanging below it (the gap), the top is the drop's own flat edge.
+  const lip = top > 0.5 ? 0 : 3;
   return [
-    `M${x(L - f)} ${n(top - 3)}`,
+    `M${x(L - f)} ${n(top - lip)}`,
     `L${x(L - f)} ${n(top)}`,
     `C${x(L - f + K * f)} ${n(top)} ${x(L - sl.dx * K * f)} ${n(neckY - sl.dy * K * f)} ${x(L)} ${n(neckY)}`,
     `C${x(L + sl.dx * sl.c1)} ${n(neckY + sl.dy * sl.c1)} ${x(jlx - sl.ux * sl.c2)} ${n(jly - sl.uy * sl.c2)} ${x(jlx)} ${n(jly)}`,
@@ -282,7 +285,7 @@ export function shapePath(s: Shape, offsetX = 0): string {
     arc(spanR, jrx, jry),
     `C${x(jrx - sr.ux * sr.c2)} ${n(jry - sr.uy * sr.c2)} ${x(R + sr.dx * sr.c1)} ${n(neckY + sr.dy * sr.c1)} ${x(R)} ${n(neckY)}`,
     `C${x(R - sr.dx * K * f)} ${n(neckY - sr.dy * K * f)} ${x(R + f - K * f)} ${n(top)} ${x(R + f)} ${n(top)}`,
-    `L${x(R + f)} ${n(top - 3)}Z`,
+    `L${x(R + f)} ${n(top - lip)}Z`,
   ].join("");
 }
 

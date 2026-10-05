@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableViews, chooseView, stepView } from "./router";
+import { availableViews, chooseView, DEFAULT_PAGES, stepView, type PageId, type PageSetting } from "./router";
 
 const none = { approval: false, agent: false, media: false };
 
@@ -48,5 +48,18 @@ describe("view router", () => {
   it("features switched off leave the drop; the clock always stays", () => {
     expect(availableViews({ ...none, system: false, chat: false })).toEqual(["clock"]);
     expect(availableViews({ ...none, notifications: true })).toEqual(["notifications", "clock", "system", "chat"]);
+  });
+
+  it("follows the user's order and leaves hidden pages out", () => {
+    const pages = (ids: [PageId, boolean][]): PageSetting[] => ids.map(([id, visible]) => ({ id, visible }));
+    const mine = pages([["chat", true], ["media", true], ["clock", false], ["agent", true], ["system", false], ["notifications", true], ["integrations", true]]);
+    expect(availableViews({ ...none, media: true, agent: true }, mine)).toEqual(["chat", "media", "agent"]);
+    // Notes and permission requests still come first, whatever the order.
+    expect(availableViews({ ...none, media: true, notice: true }, mine)[0]).toBe("notice");
+    expect(availableViews({ ...none, approval: true, media: true }, mine)).toEqual(["approval"]);
+    // Everything hidden or unavailable: the clock, so the panel is never empty.
+    const allHidden = DEFAULT_PAGES.map((p) => ({ ...p, visible: false }));
+    expect(availableViews({ ...none, media: true }, allHidden)).toEqual(["clock"]);
+    expect(availableViews({ ...none, notice: true }, allHidden)).toEqual(["notice"]);
   });
 });

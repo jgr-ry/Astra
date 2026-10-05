@@ -1,6 +1,7 @@
 // Notch mode: what is going on, in a few pixels inside the closed notch — the
 // cover and a level meter while music plays, a spinner while Claude Code works,
-// an orange dot when it needs you. Nothing to read: the panel has the details.
+// an orange dot when it needs you, or the time. What shows, and in which
+// order, is the user's choice (panel/notch.ts).
 
 import { Match, Show, Switch, type JSX } from "solid-js";
 
@@ -8,7 +9,9 @@ export type Activity =
   | { kind: "media"; artwork: string | null; playing: boolean; accent: string }
   | { kind: "agent"; state: "working" | "attention" | "done" | "error" }
   /** A note from an automation is waiting. */
-  | { kind: "notice" };
+  | { kind: "notice" }
+  /** The time (when the user put the clock in the notch). */
+  | { kind: "clock"; time: string };
 
 export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Element {
   return (
@@ -41,6 +44,11 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
                   <path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z" />
                 </svg>
               </Match>
+              <Match when={a().kind === "clock"}>
+                <svg class="act-glyph" viewBox="0 0 24 24" aria-hidden="true">
+                  <path class="act-stroke" d="M12 7v5l3 2M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z" />
+                </svg>
+              </Match>
             </Switch>
           </span>
           <span class="act-slot">
@@ -60,6 +68,9 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
               </Match>
               <Match when={a().kind === "notice"}>
                 <span class="act-status" data-state="done" />
+              </Match>
+              <Match when={a().kind === "clock" && (a() as Extract<Activity, { kind: "clock" }>)}>
+                {(c) => <span class="act-time">{c().time}</span>}
               </Match>
             </Switch>
           </span>

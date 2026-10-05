@@ -34,6 +34,8 @@ import {
 import { AI_NAMES, isLocal } from "../shared/ai";
 import type { Args } from "../shared/i18n";
 import { Sounds } from "../shared/sound";
+import type { NotchItemId } from "../panel/notch";
+import type { PageId } from "../panel/router";
 import { FEATURES } from "./meta";
 import type { SettingsStore } from "./store";
 import { Button, ComingSoon, Group, Page, Row, Segmented, Select, Slider, Toggle } from "./controls";
@@ -215,6 +217,50 @@ export function MotionPage(props: P): JSX.Element {
 }
 
 const AUTO_CLOSE = [3, 5, 8, 10, 15, 30, 60];
+const DROP_GAPS = [0, 1, 2, 3, 4, 6, 8];
+
+/** Which feature switches a panel page off (the clock has none). */
+const PAGE_FEATURE: Partial<Record<PageId, FeatureId>> = {
+  notifications: "notifications",
+  agent: "agents",
+  media: "media",
+  integrations: "integrations",
+  system: "system",
+  chat: "chat",
+};
+
+/** A list the user can reorder (↑ ↓) and switch on and off, one row each. */
+function OrderedList<T extends string>(props: {
+  items: { id: T; visible: boolean }[];
+  label: (id: T) => string;
+  description?: (id: T) => string | undefined;
+  t: (k: string, a?: Args) => string;
+  onChange: (items: { id: T; visible: boolean }[]) => void;
+}): JSX.Element {
+  const move = (from: number, to: number) => {
+    const list = [...props.items];
+    const [item] = list.splice(from, 1);
+    list.splice(to, 0, item);
+    props.onChange(list);
+  };
+  const toggle = (i: number, visible: boolean) => props.onChange(props.items.map((it, n) => (n === i ? { ...it, visible } : it)));
+  return (
+    <For each={props.items}>
+      {(item, i) => (
+        <Row label={props.label(item.id)} description={props.description?.(item.id)}>
+          <Button disabled={i() === 0} onClick={() => move(i(), i() - 1)}>
+            <span aria-label={props.t("drop.moveUp")}>↑</span>
+          </Button>
+          <Button disabled={i() === props.items.length - 1} onClick={() => move(i(), i() + 1)}>
+            <span aria-label={props.t("drop.moveDown")}>↓</span>
+          </Button>
+          <span class="row-gap" />
+          <Toggle label={props.t("drop.show", { name: props.label(item.id) })} checked={item.visible} onChange={(v) => toggle(i(), v)} />
+        </Row>
+      )}
+    </For>
+  );
+}
 
 export function DropPage(props: P): JSX.Element {
   const t = tr(props);
@@ -258,6 +304,38 @@ export function DropPage(props: P): JSX.Element {
             onChange={(v) => void props.store.update("general", { autoCloseSecs: Number(v) })}
           />
         </Row>
+        <Show when={mode() === "bubble"}>
+          <Row label={t("drop.gap")} description={t("drop.gapHint")}>
+            <Select
+              label={t("drop.gap")}
+              value={String(s().general.dropGap)}
+              options={[...new Set([...DROP_GAPS, s().general.dropGap])]
+                .sort((a, b) => a - b)
+                .map((n) => ({ value: String(n), label: n === 0 ? t("drop.gapNone") : t("drop.px", { count: n }) }))}
+              onChange={(v) => void props.store.update("general", { dropGap: Number(v) })}
+            />
+          </Row>
+        </Show>
+      </Group>
+      <Group title={t("drop.pagesTitle")} note={t("drop.pagesNote")}>
+        <OrderedList<PageId>
+          items={s().general.pages}
+          t={t}
+          label={(id) => t(`drop.page.${id}`)}
+          description={(id) => {
+            const f = PAGE_FEATURE[id];
+            return f && !s().features[f] ? t("drop.pageOff") : undefined;
+          }}
+          onChange={(pages) => void props.store.update("general", { pages })}
+        />
+      </Group>
+      <Group title={t("drop.notchTitle")} note={mode() === "notch" ? t("drop.notchNote") : `${t("drop.notchNote")} ${t("drop.notchOnly")}`}>
+        <OrderedList<NotchItemId>
+          items={s().general.notchItems}
+          t={t}
+          label={(id) => t(`drop.notchItem.${id}`)}
+          onChange={(notchItems) => void props.store.update("general", { notchItems })}
+        />
       </Group>
       <Group title={t("drop.howTitle")}>
         <Show

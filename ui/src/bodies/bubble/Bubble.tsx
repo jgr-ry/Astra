@@ -19,6 +19,8 @@ interface Props {
   pagePointer?: boolean;
   /** Notch mode: what is going on, shown small in the closed notch. */
   activity?: Activity | null;
+  /** Drop mode: px between the top of the screen and the drop. */
+  gap?: number;
   /** An open panel with the pointer away closes after this many seconds. */
   autoCloseSecs?: number;
   outline: boolean;
@@ -120,6 +122,10 @@ export function Bubble(props: Props): JSX.Element {
   createEffect(() => {
     const secs = props.autoCloseSecs ?? 5;
     if (ctl) ctl.setAutoClose(secs);
+  });
+  createEffect(() => {
+    const gap = props.gap ?? 0;
+    if (ctl) ctl.setGap(gap);
   });
 
   // The panel takes the size of whatever view is on show.

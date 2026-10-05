@@ -4,6 +4,8 @@
 // Types mirror crates/astra-app/src/{commands,surface,media,agents}.rs. They are written by
 // hand for M1; generating them from Rust (ts-rs) is tracked in docs/dev/M1.md.
 
+import type { PageSetting } from "../panel/router";
+import type { NotchItemSetting } from "../panel/notch";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
@@ -213,6 +215,12 @@ export interface GeneralConfig {
   batterySaver: BatterySaver;
   /** Windows' Do not disturb / Focus also quiets ASTRA. */
   followWindowsQuiet: boolean;
+  /** The panel's pages in the user's order, each shown or hidden. */
+  pages: PageSetting[];
+  /** What the closed notch may show, most important first. */
+  notchItems: NotchItemSetting[];
+  /** Space between the top of the screen and the drop, in px (drop mode). */
+  dropGap: number;
 }
 
 /** What ASTRA does at all; off = fully off (crates/astra-core/src/config/domains.rs). */

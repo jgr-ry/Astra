@@ -1,6 +1,8 @@
 // Settings state: one snapshot from Rust, edited optimistically and confirmed
 // (or rolled back) by the reply. Every window hears `astra://settings-changed`.
 
+import { DEFAULT_NOTCH } from "../panel/notch";
+import { DEFAULT_PAGES } from "../panel/router";
 import { createSignal, type Accessor } from "solid-js";
 import { IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
 import { Catalog } from "../shared/i18n";
@@ -128,6 +130,9 @@ export function demoSnapshot(): SettingsSnapshot {
       notchScreen: "primary",
       batterySaver: "auto",
       followWindowsQuiet: true,
+      pages: DEFAULT_PAGES,
+      notchItems: DEFAULT_NOTCH,
+      dropGap: 3,
     },
     features: {
       media: true,

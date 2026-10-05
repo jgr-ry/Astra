@@ -205,7 +205,35 @@
         "other": "{count} segundos"
       },
       "notchHow1Cursor": "El notch aparece arriba en el centro de la pantalla donde esté el ratón. Mientras suena música o trabaja un agente, se asoma un poco para decírtelo.",
-      "keywords": "gota notch forma pantalla cerrar sola"
+      "keywords": "gota notch forma pantalla cerrar sola páginas orden ocultar hora separación hueco",
+      "pagesTitle": "Páginas del panel",
+      "pagesNote": "Qué páginas salen al abrir la gota o el notch, y en qué orden. Los permisos y las preguntas de los agentes, y las notas de tus automatizaciones, salen siempre primero.",
+      "page": {
+        "notifications": "Notificaciones",
+        "agent": "Agentes de código",
+        "media": "Música",
+        "integrations": "Integraciones",
+        "clock": "Hora",
+        "system": "Sistema",
+        "chat": "Chat con IA"
+      },
+      "pageOff": "Apagada en Funciones",
+      "notchTitle": "Notch cerrado",
+      "notchNote": "Lo que el notch enseña en pequeño mientras está cerrado: lo primero de la lista que tenga algo que mostrar. Un agente esperando tu respuesta sale siempre.",
+      "notchOnly": "Se ve en el modo Notch.",
+      "notchItem": {
+        "notices": "Notas y notificaciones",
+        "agents": "Agentes trabajando o terminados",
+        "media": "Música sonando",
+        "clock": "Hora"
+      },
+      "moveUp": "Subir",
+      "moveDown": "Bajar",
+      "show": "Mostrar: {name}",
+      "gap": "Separación del borde",
+      "gapHint": "Un hueco fino entre el borde de arriba de la pantalla y la gota.",
+      "gapNone": "Pegada",
+      "px": "{count} px"
     },
     "notifications": {
       "title": "Avisos",

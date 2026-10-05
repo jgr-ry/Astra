@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import en from "../../../locales/en-US.json";
 import es from "../../../locales/es-ES.json";
-import type { ViewId } from "../panel/router";
+import { DEFAULT_NOTCH } from "../panel/notch";
+import { DEFAULT_PAGES, type ViewId } from "../panel/router";
 import { BACKUP_ERRORS, ERROR_CODES, FEATURES, PAGES } from "./meta";
 
 type T = { [k: string]: string | T };
@@ -60,6 +61,8 @@ describe.each([
     for (const r of ["billing", "rateLimited", "overloaded", "network", "offline", "noKey", "unauthorized", "model", "noModel", "fileUnsupported"]) {
       expect(has(`chat.reason.${r}`), r).toBe(true);
     }
+    for (const p of DEFAULT_PAGES) expect(has(`settings.drop.page.${p.id}`), p.id).toBe(true);
+    for (const n of DEFAULT_NOTCH) expect(has(`settings.drop.notchItem.${n.id}`), n.id).toBe(true);
     for (const tool of ["claude", "codex", "cursor"]) {
       expect(has(`settings.claude.tool.${tool}`), tool).toBe(true);
       expect(has(`settings.claude.toolNote.${tool}`), tool).toBe(true);

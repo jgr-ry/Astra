@@ -13,7 +13,8 @@ mod store;
 
 pub use domains::{
     AiConfig, AiProviderSetting, AppearanceConfig, BatterySaver, DeveloperConfig, DisplayMode, FeaturesConfig, GeneralConfig,
-    IntegrationsConfig, LanguagePref, MotionConfig, MotionPreset, NotchScreen, NotificationsConfig, ShortcutsConfig, Theme,
+    IntegrationsConfig, LanguagePref, MotionConfig, MotionPreset, NotchItem, NotchScreen, NotificationsConfig, PanelPage,
+    ShortcutsConfig, Shown, Theme,
 };
 pub use store::{check, load, peek, save, ConfigDomain, LoadOutcome, Loaded, MigrationError};
 

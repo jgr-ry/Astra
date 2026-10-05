@@ -46,6 +46,82 @@ pub enum BatterySaver {
     Off,
 }
 
+/// A page of the open panel the user can show, hide and put in order.
+/// Permission requests, Claude's questions and notes from automations are not
+/// here: they always come first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PanelPage {
+    Notifications,
+    Agent,
+    Media,
+    Integrations,
+    Clock,
+    System,
+    Chat,
+}
+
+impl PanelPage {
+    /// Every page, in the order they come by default.
+    pub const ALL: [PanelPage; 7] = [
+        PanelPage::Notifications,
+        PanelPage::Agent,
+        PanelPage::Media,
+        PanelPage::Integrations,
+        PanelPage::Clock,
+        PanelPage::System,
+        PanelPage::Chat,
+    ];
+}
+
+/// What the closed notch can show (the most important one that has something
+/// to show wins). An agent waiting for an answer always shows first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NotchItem {
+    /// Notes from automations and unread notifications.
+    Notices,
+    /// Coding agents working, done or failed.
+    Agents,
+    /// What is playing.
+    Media,
+    /// The time.
+    Clock,
+}
+
+impl NotchItem {
+    pub const ALL: [NotchItem; 4] = [NotchItem::Notices, NotchItem::Agents, NotchItem::Media, NotchItem::Clock];
+
+    /// Shown unless the user hides it (the clock is new: off until asked for).
+    pub fn shown_by_default(self) -> bool {
+        self != NotchItem::Clock
+    }
+}
+
+/// One entry of an ordered list the user can switch on and off.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Shown<T> {
+    pub id: T,
+    pub visible: bool,
+}
+
+/// Each known id exactly once, in the stored order; ids added by a newer
+/// version (or lost by hand) are appended with their default visibility.
+fn complete<T: Copy + PartialEq>(list: &mut Vec<Shown<T>>, all: &[T], default: impl Fn(T) -> bool) {
+    let mut seen: Vec<T> = Vec::new();
+    list.retain(|s| {
+        let fresh = !seen.contains(&s.id);
+        seen.push(s.id);
+        fresh
+    });
+    for &id in all {
+        if !list.iter().any(|s| s.id == id) {
+            list.push(Shown { id, visible: default(id) });
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct GeneralConfig {
@@ -70,17 +146,30 @@ pub struct GeneralConfig {
     pub battery_saver: BatterySaver,
     /// Windows' Do not disturb / Focus also quiets ASTRA.
     pub follow_windows_quiet: bool,
+    /// The panel's pages, in the user's order, each shown or hidden.
+    #[serde(deserialize_with = "lenient::shown")]
+    pub pages: Vec<Shown<PanelPage>>,
+    /// What the closed notch may show, most important first.
+    #[serde(deserialize_with = "lenient::shown")]
+    pub notch_items: Vec<Shown<NotchItem>>,
+    /// Space between the top of the screen and the drop, in px (drop mode only).
+    pub drop_gap: u8,
 }
 
 impl GeneralConfig {
     pub const AUTO_CLOSE_RANGE: std::ops::RangeInclusive<u32> = 3..=60;
+    pub const MAX_DROP_GAP: u8 = 8;
 
-    /// Out-of-range values (a hand-edited file) brought back in range.
+    /// Out-of-range values (a hand-edited file) brought back in range, and the
+    /// page lists completed (every page and notch item exactly once).
     pub fn sanitized(mut self) -> Self {
         self.sound_volume = self.sound_volume.min(100);
         self.auto_close_secs = self
             .auto_close_secs
             .clamp(*Self::AUTO_CLOSE_RANGE.start(), *Self::AUTO_CLOSE_RANGE.end());
+        self.drop_gap = self.drop_gap.min(Self::MAX_DROP_GAP);
+        complete(&mut self.pages, &PanelPage::ALL, |_| true);
+        complete(&mut self.notch_items, &NotchItem::ALL, NotchItem::shown_by_default);
         self
     }
 }
@@ -100,6 +189,15 @@ impl Default for GeneralConfig {
             notch_screen: NotchScreen::Primary,
             battery_saver: BatterySaver::Auto,
             follow_windows_quiet: true,
+            pages: PanelPage::ALL.iter().map(|&id| Shown { id, visible: true }).collect(),
+            notch_items: NotchItem::ALL
+                .iter()
+                .map(|&id| Shown {
+                    id,
+                    visible: id.shown_by_default(),
+                })
+                .collect(),
+            drop_gap: 3,
         }
     }
 }
@@ -239,6 +337,14 @@ mod lenient {
     }
 
     pub fn providers<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<AiProviderSetting>, D::Error> {
+        Ok(match Value::deserialize(d)? {
+            Value::Array(items) => items.into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect(),
+            _ => Vec::new(),
+        })
+    }
+
+    /// A shown/hidden list: entries this version does not know are skipped.
+    pub fn shown<'de, D: Deserializer<'de>, T: serde::de::DeserializeOwned>(d: D) -> Result<Vec<super::Shown<T>>, D::Error> {
         Ok(match Value::deserialize(d)? {
             Value::Array(items) => items.into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect(),
             _ => Vec::new(),
@@ -444,6 +550,40 @@ mod tests {
         let mut local = ai.clone();
         local.active = AiProvider::Lmstudio;
         assert_eq!(local.fallback_order(|_| false)[0].id, AiProvider::Lmstudio);
+    }
+
+    #[test]
+    fn page_lists_keep_the_users_order_and_gain_new_entries() {
+        // An older file: no lists at all → the defaults, clock off in the notch.
+        let g: GeneralConfig = serde_json::from_str(r#"{"displayMode":"notch"}"#).unwrap();
+        let g = g.sanitized();
+        assert_eq!(g.pages.len(), PanelPage::ALL.len());
+        assert!(g.pages.iter().all(|p| p.visible));
+        let clock = g.notch_items.iter().find(|n| n.id == NotchItem::Clock).unwrap();
+        assert!(!clock.visible);
+        assert_eq!(g.drop_gap, 3);
+
+        // The user's order and choices stay; duplicates, unknown entries (a
+        // newer version's) and an out-of-range gap are cleaned; missing
+        // pages come back at the end.
+        let g: GeneralConfig = serde_json::from_str(
+            r#"{"pages":[{"id":"chat","visible":true},{"id":"media","visible":false},{"id":"chat","visible":false},
+                        {"id":"weather","visible":true}],
+               "notchItems":[{"id":"clock","visible":true},{"id":"media","visible":true}],
+               "dropGap":200}"#,
+        )
+        .unwrap();
+        let g = g.sanitized();
+        assert_eq!(g.pages[0], Shown { id: PanelPage::Chat, visible: true });
+        assert_eq!(g.pages[1], Shown { id: PanelPage::Media, visible: false });
+        assert_eq!(g.pages.len(), PanelPage::ALL.len());
+        assert_eq!(g.notch_items[0], Shown { id: NotchItem::Clock, visible: true });
+        assert_eq!(g.notch_items.len(), NotchItem::ALL.len());
+        assert_eq!(g.drop_gap, GeneralConfig::MAX_DROP_GAP);
+        // Written back the way the UI reads it.
+        let v = serde_json::to_value(&g).unwrap();
+        assert_eq!(v["pages"][0], serde_json::json!({ "id": "chat", "visible": true }));
+        assert_eq!(v["notchItems"][0]["id"], "clock");
     }
 
     #[test]

@@ -205,7 +205,35 @@
         "other": "{count} seconds"
       },
       "notchHow1Cursor": "The notch appears at the top centre of whichever screen the pointer is on. While music plays or an agent works, it peeks out a little to tell you.",
-      "keywords": "drop notch shape screen close automatically"
+      "keywords": "drop notch shape screen close pages order hide time gap",
+      "pagesTitle": "Panel pages",
+      "pagesNote": "Which pages show when the drop or the notch opens, and in which order. Agents' permission requests and questions, and notes from your automations, always come first.",
+      "page": {
+        "notifications": "Notifications",
+        "agent": "Coding agents",
+        "media": "Music",
+        "integrations": "Integrations",
+        "clock": "Time",
+        "system": "System",
+        "chat": "AI chat"
+      },
+      "pageOff": "Off in Features",
+      "notchTitle": "Closed notch",
+      "notchNote": "What the notch shows in small while it is closed: the first item on the list that has something to show. An agent waiting for your answer always shows.",
+      "notchOnly": "Shows in Notch mode.",
+      "notchItem": {
+        "notices": "Notes and notifications",
+        "agents": "Agents working or done",
+        "media": "Music playing",
+        "clock": "Time"
+      },
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "show": "Show: {name}",
+      "gap": "Gap from the edge",
+      "gapHint": "A thin gap between the top of the screen and the drop.",
+      "gapNone": "None",
+      "px": "{count} px"
     },
     "notifications": {
       "title": "Alerts",

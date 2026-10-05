@@ -37,18 +37,42 @@ export interface Availability {
   chat?: boolean;
 }
 
-export function availableViews(a: Availability): ViewId[] {
+/** The panel's pages the user can show, hide and order (Settings › Drop). */
+export type PageId = "notifications" | "agent" | "media" | "integrations" | "clock" | "system" | "chat";
+export interface PageSetting {
+  id: PageId;
+  visible: boolean;
+}
+
+/** The default order (the same as Rust's `PanelPage::ALL`). */
+export const DEFAULT_PAGES: PageSetting[] = (["notifications", "agent", "media", "integrations", "clock", "system", "chat"] as PageId[]).map(
+  (id) => ({ id, visible: true }),
+);
+
+/**
+ * The views the panel can show now, in order. A permission request (then a
+ * question) takes the panel to itself; a note from an automation comes first;
+ * then the user's pages in the user's order, the hidden ones left out. With
+ * nothing to show, the clock (so the panel is never empty).
+ */
+export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_PAGES): ViewId[] {
   if (a.approval) return ["approval"];
   if (a.question) return ["question"];
+  const has: Record<PageId, boolean> = {
+    notifications: !!a.notifications,
+    agent: a.agent,
+    media: a.media,
+    integrations: !!a.integrations,
+    clock: true,
+    system: a.system !== false,
+    chat: a.chat !== false,
+  };
   const views: ViewId[] = [];
   if (a.notice) views.push("notice");
-  if (a.notifications) views.push("notifications");
-  if (a.agent) views.push("agent");
-  if (a.media) views.push("media");
-  if (a.integrations) views.push("integrations");
-  views.push("clock");
-  if (a.system !== false) views.push("system");
-  if (a.chat !== false) views.push("chat");
+  for (const p of pages) {
+    if (p.visible && has[p.id] && !views.includes(p.id)) views.push(p.id);
+  }
+  if (views.length === 0) views.push("clock");
   return views;
 }
 
