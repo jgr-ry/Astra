@@ -37,6 +37,43 @@ pub fn vscode_url(path: &str) -> String {
     out
 }
 
+/// Processes that start others but are never "the terminal": bringing one of
+/// them forward would show the desktop's file windows, not the session.
+const NOT_TERMINALS: &[&str] = &[
+    "explorer.exe",
+    "userinit.exe",
+    "sihost.exe",
+    "svchost.exe",
+    "services.exe",
+    "wininit.exe",
+    "winlogon.exe",
+];
+/// A classic console's window belongs to its host, a child of the first
+/// process in the console (cmd, pwsh…), not to that process itself.
+const CONSOLE_HOSTS: &[&str] = &["conhost.exe", "openconsole.exe"];
+
+/// Where to look for a session's window, nearest first: each process of the
+/// chain and the console hosts it started, up to (not including) the desktop
+/// shell. `procs`: pid → (parent pid, executable name).
+pub fn terminal_candidates(chain: &[u32], procs: &std::collections::HashMap<u32, (u32, String)>) -> Vec<u32> {
+    let exe = |pid: u32| procs.get(&pid).map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
+    let mut out = Vec::new();
+    for &pid in chain {
+        if NOT_TERMINALS.contains(&exe(pid).as_str()) {
+            break;
+        }
+        out.push(pid);
+        let mut hosts: Vec<u32> = procs
+            .iter()
+            .filter(|(_, (parent, e))| *parent == pid && CONSOLE_HOSTS.contains(&e.to_ascii_lowercase().as_str()))
+            .map(|(child, _)| *child)
+            .collect();
+        hosts.sort_unstable();
+        out.extend(hosts);
+    }
+    out
+}
+
 #[cfg(windows)]
 mod imp {
     use std::collections::HashMap;
@@ -135,8 +172,8 @@ mod imp {
         }
     }
 
-    /// pid → parent pid for every running process.
-    fn parents() -> HashMap<u32, u32> {
+    /// pid → (parent pid, executable name) for every running process.
+    fn processes() -> HashMap<u32, (u32, String)> {
         let mut map = HashMap::new();
         // SAFETY: plain snapshot walk; the handle is closed before returning.
         unsafe {
@@ -149,7 +186,9 @@ mod imp {
             };
             if Process32FirstW(snapshot, &mut entry).is_ok() {
                 loop {
-                    map.insert(entry.th32ProcessID, entry.th32ParentProcessID);
+                    let len = entry.szExeFile.iter().position(|c| *c == 0).unwrap_or(entry.szExeFile.len());
+                    let exe = String::from_utf16_lossy(&entry.szExeFile[..len]);
+                    map.insert(entry.th32ProcessID, (entry.th32ParentProcessID, exe));
                     if Process32NextW(snapshot, &mut entry).is_err() {
                         break;
                     }
@@ -221,16 +260,16 @@ mod imp {
     /// forward. An older relay sends no ancestors: then the chain is walked up
     /// from `relay_ppid`, as long as that process still exists.
     pub fn focus_terminal(ancestors: &[(u32, u64)], relay_ppid: Option<u32>, extra: Option<u32>) -> bool {
+        let procs = processes();
         let mut chain: Vec<u32> = extra.into_iter().collect();
         if ancestors.is_empty() {
-            let parents = parents();
             let mut pid = relay_ppid;
             while let Some(p) = pid {
                 if p == 0 || chain.contains(&p) || chain.len() > 32 {
                     break;
                 }
                 chain.push(p);
-                pid = parents.get(&p).copied();
+                pid = procs.get(&p).map(|(parent, _)| *parent);
             }
         } else {
             chain.extend(
@@ -240,6 +279,8 @@ mod imp {
                     .map(|(pid, _)| *pid),
             );
         }
+        // The console hosts of each process too; never the desktop shell.
+        let chain = super::terminal_candidates(&chain, &procs);
         for &p in &chain {
             if let Some(hwnd) = window_of(p) {
                 // SAFETY: a live top-level window found just now.
@@ -300,6 +341,30 @@ mod imp {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_terminal_is_looked_for_in_the_session_and_its_console_never_in_the_desktop() {
+        use std::collections::HashMap;
+        let procs: HashMap<u32, (u32, String)> = [
+            (10, (20, "pwsh.exe")), // ran the relay
+            (11, (10, "astra-hook.exe")),
+            (20, (30, "cmd.exe")),     // the session's shell
+            (21, (20, "conhost.exe")), // its console window's owner
+            (22, (20, "node.exe")),
+            (30, (40, "Explorer.EXE")), // started cmd: never "the terminal"
+            (31, (30, "conhost.exe")),  // someone else's console
+            (40, (1, "userinit.exe")),
+        ]
+        .into_iter()
+        .map(|(pid, (parent, exe))| (pid, (parent, exe.to_string())))
+        .collect();
+        assert_eq!(super::terminal_candidates(&[10, 20, 30, 40], &procs), vec![10, 20, 21]);
+        // Windows Terminal starts the shell itself: it is found by walking up.
+        let mut wt = procs.clone();
+        wt.insert(20, (50, "pwsh.exe".into()));
+        wt.insert(50, (30, "WindowsTerminal.exe".into()));
+        assert_eq!(super::terminal_candidates(&[10, 20, 50, 30], &wt), vec![10, 20, 21, 50]);
+    }
+
     #[test]
     fn vscode_urls_are_escaped() {
         assert_eq!(super::vscode_url(r"C:\dev\my app\"), "vscode://file/C:/dev/my%20app");
