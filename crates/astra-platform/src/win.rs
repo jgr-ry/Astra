@@ -3,6 +3,7 @@
 //! The window-style and cursor helpers are adapted from Coucou's
 //! `src-tauri/src/platform/windows.rs` (MIT, © 2026 Louis Raillé).
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::OnceLock;
 
 use astra_core::bubble::Monitor;
@@ -21,15 +22,20 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
+use windows::Win32::UI::Input::{
+    GetRawInputData, RegisterRawInputDevices, HRAWINPUT, RAWINPUT, RAWINPUTDEVICE, RAWINPUTHEADER, RIDEV_INPUTSINK, RIDEV_REMOVE,
+    RID_INPUT, RIM_TYPEMOUSE,
+};
 use windows::Win32::UI::Shell::{
     DefSubclassProc, SHQueryUserNotificationState, SetWindowSubclass, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     GetClassNameW, GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetWindowLongPtrW, GetWindowRect,
     GetWindowThreadProcessId, IsZoomed, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync, SystemParametersInfoW, GWL_EXSTYLE,
-    GWL_STYLE, MONITORINFOF_PRIMARY, SM_SWAPBUTTON, SPI_GETCLIENTAREAANIMATION, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE,
-    SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_DISPLAYCHANGE, WM_DPICHANGED,
-    WM_SETTINGCHANGE, WS_CAPTION, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+    GWL_STYLE, MONITORINFOF_PRIMARY, RI_MOUSE_LEFT_BUTTON_DOWN, RI_MOUSE_RIGHT_BUTTON_DOWN, SM_SWAPBUTTON,
+    SPI_GETCLIENTAREAANIMATION, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE,
+    SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_INPUT, WM_SETTINGCHANGE, WS_CAPTION, WS_EX_LAYERED,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
 };
 
 use crate::RawWindow;
@@ -350,8 +356,10 @@ pub fn animations_enabled() -> bool {
 // ── Display changes ──────────────────────────────────────────────────────────
 
 static DISPLAY_CALLBACK: OnceLock<fn()> = OnceLock::new();
+static PRESS_CALLBACK: OnceLock<fn()> = OnceLock::new();
+static PRIMARY_PRESSES: AtomicU64 = AtomicU64::new(0);
 
-unsafe extern "system" fn display_subclass(
+unsafe extern "system" fn window_subclass(
     h: HWND,
     msg: u32,
     wparam: WPARAM,
@@ -367,18 +375,76 @@ unsafe extern "system" fn display_subclass(
             cb();
         }
     }
+    if msg == WM_INPUT {
+        unsafe { on_raw_input(lparam) };
+    }
+    // WM_INPUT must reach DefWindowProc too, so the system can clean up.
     unsafe { DefSubclassProc(h, msg, wparam, lparam) }
 }
 
-/// Calls `on_change` whenever the display layout may have changed.
+unsafe fn on_raw_input(lparam: LPARAM) {
+    let mut raw = RAWINPUT::default();
+    let mut size = std::mem::size_of::<RAWINPUT>() as u32;
+    let read = unsafe {
+        GetRawInputData(
+            HRAWINPUT(lparam.0 as *mut core::ffi::c_void),
+            RID_INPUT,
+            Some(&mut raw as *mut RAWINPUT as *mut core::ffi::c_void),
+            &mut size,
+            std::mem::size_of::<RAWINPUTHEADER>() as u32,
+        )
+    };
+    if read == u32::MAX || raw.header.dwType != RIM_TYPEMOUSE.0 {
+        return;
+    }
+    // Raw input reports physical buttons; with swapped buttons the primary is the right one.
+    let primary = if unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0 {
+        RI_MOUSE_RIGHT_BUTTON_DOWN
+    } else {
+        RI_MOUSE_LEFT_BUTTON_DOWN
+    };
+    let flags = unsafe { raw.data.mouse.Anonymous.Anonymous.usButtonFlags } as u32;
+    if flags & primary != 0 {
+        PRIMARY_PRESSES.fetch_add(1, Ordering::Relaxed);
+        if let Some(cb) = PRESS_CALLBACK.get() {
+            cb();
+        }
+    }
+}
+
+/// Watches the window's messages: display-layout changes (`on_display_change`)
+/// and primary-button presses anywhere on screen (`on_press`, only while
+/// [`set_button_events`] is on).
 ///
 /// Must run on the thread that owns `w`. A real top-level window is required:
 /// broadcast messages such as WM_DISPLAYCHANGE never reach message-only windows.
-pub fn watch_display_changes(w: RawWindow, on_change: fn()) {
-    let _ = DISPLAY_CALLBACK.set(on_change);
+pub fn watch_window(w: RawWindow, on_display_change: fn(), on_press: fn()) {
+    let _ = DISPLAY_CALLBACK.set(on_display_change);
+    let _ = PRESS_CALLBACK.set(on_press);
     unsafe {
-        if !SetWindowSubclass(hwnd(w), Some(display_subclass), 0xA57A, 0).as_bool() {
-            tracing::warn!(target: "windows", "could not watch display changes");
+        if !SetWindowSubclass(hwnd(w), Some(window_subclass), 0xA57A, 0).as_bool() {
+            tracing::warn!(target: "windows", "could not watch window messages");
         }
     }
+}
+
+/// Primary-button presses seen so far (raw input, see [`set_button_events`]).
+///
+/// Unlike polling the button state, this never misses a click that is shorter
+/// than a poll — a touchpad tap, for instance.
+pub fn primary_presses() -> u64 {
+    PRIMARY_PRESSES.load(Ordering::Relaxed)
+}
+
+/// Turns raw mouse input on or off for `w`. Raw input arrives for every mouse
+/// movement while on, so it is only enabled while the Bubble is near the
+/// pointer or open. Returns false if Windows refused.
+pub fn set_button_events(w: RawWindow, on: bool) -> bool {
+    let device = RAWINPUTDEVICE {
+        usUsagePage: 0x01, // generic desktop
+        usUsage: 0x02,     // mouse
+        dwFlags: if on { RIDEV_INPUTSINK } else { RIDEV_REMOVE },
+        hwndTarget: if on { hwnd(w) } else { HWND::default() },
+    };
+    unsafe { RegisterRawInputDevices(&[device], std::mem::size_of::<RAWINPUTDEVICE>() as u32).is_ok() }
 }

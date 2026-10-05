@@ -108,6 +108,12 @@ pub struct Surface {
 static SURFACE: OnceLock<Arc<Surface>> = OnceLock::new();
 static DISPLAY_DIRTY: AtomicBool = AtomicBool::new(false);
 
+fn on_press() {
+    if let Some(s) = SURFACE.get() {
+        s.wake.notify_all();
+    }
+}
+
 fn on_display_change() {
     DISPLAY_DIRTY.store(true, Ordering::Relaxed);
     if let Some(s) = SURFACE.get() {
@@ -169,7 +175,7 @@ pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>, reduced_motion: bool) {
         return;
     };
     astra_platform::make_non_activating(raw);
-    astra_platform::watch_display_changes(raw, on_display_change);
+    astra_platform::watch_window(raw, on_display_change, on_press);
     // Nothing is drawn yet: nothing may take the mouse.
     astra_platform::set_click_through(raw, true);
 
@@ -220,6 +226,9 @@ struct Driver {
     applied_size: (i32, i32),
     ignoring: bool,
     button_was_down: bool,
+    /// Raw-input press counter seen so far, and whether raw input is on.
+    presses_seen: u64,
+    button_events: bool,
     last_cursor: Option<Point>,
     was_near: bool,
     hidden_fullscreen: bool,
@@ -250,6 +259,8 @@ impl Driver {
             applied_size: (0, 0),
             ignoring: true,
             button_was_down: false,
+            presses_seen: astra_platform::primary_presses(),
+            button_events: false,
             last_cursor: None,
             was_near: false,
             hidden_fullscreen: false,
@@ -343,6 +354,18 @@ impl Driver {
         }
     }
 
+    /// Raw mouse input only while the drop is near the pointer or open.
+    fn set_button_events(&mut self, on: bool) {
+        if self.button_events != on {
+            let ok = astra_platform::set_button_events(self.raw, on);
+            self.button_events = on && ok;
+            if on && !ok {
+                tracing::warn!(target: "windows", "raw mouse input unavailable; using polling only");
+            }
+            self.presses_seen = astra_platform::primary_presses();
+        }
+    }
+
     fn reduced(&self) -> bool {
         self.surface.req.lock().reduced_motion
     }
@@ -371,6 +394,7 @@ impl Driver {
             }
             if self.hidden_fullscreen {
                 self.phase = Phase::Idle;
+                self.set_button_events(false);
                 continue;
             }
             self.tick(now, dt);
@@ -508,9 +532,15 @@ impl Driver {
         let Some(cursor) = astra_platform::cursor() else { return };
         let scale = self.scale();
         let (down, pressed_since) = astra_platform::primary_button();
-        // A press since the last tick, even one shorter than the tick itself.
-        let pressed_now = (down && !self.button_was_down) || (pressed_since && !self.button_was_down);
-        self.button_was_down = down;
+        // A press since the last tick, even one shorter than the tick itself: raw
+        // input counts every press (touchpad taps included); polling is the fallback.
+        let presses = astra_platform::primary_presses();
+        let press_event = presses != self.presses_seen;
+        self.presses_seen = presses;
+        let pressed_now = press_event || (!self.button_was_down && (down || pressed_since));
+        // A counted press is "down" until the poll has seen it released, so the
+        // same press is never counted twice.
+        self.button_was_down = down || press_event;
 
         let phase = std::mem::replace(&mut self.phase, Phase::Idle);
         self.phase = match phase {
@@ -680,6 +710,7 @@ impl Driver {
             if pressed_now {
                 if !self.inside_shape(local) {
                     if expanded {
+                        tracing::debug!(target: "ui", "press outside the panel");
                         let _ = self.win.emit("astra://outside-press", ());
                     }
                 } else if !expanded {
@@ -709,6 +740,7 @@ impl Driver {
         if near != self.was_near {
             tracing::debug!(target: "ui", near, "cursor zone");
         }
+        self.set_button_events(near);
         self.was_near = near;
         if near {
             Phase::Near

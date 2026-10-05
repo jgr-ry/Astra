@@ -41,4 +41,10 @@ pub fn ui_languages() -> Vec<String> {
 pub fn animations_enabled() -> bool {
     true
 }
-pub fn watch_display_changes(_w: RawWindow, _on_change: fn()) {}
+pub fn watch_window(_w: RawWindow, _on_display_change: fn(), _on_press: fn()) {}
+pub fn primary_presses() -> u64 {
+    0
+}
+pub fn set_button_events(_w: RawWindow, _on: bool) -> bool {
+    false
+}
