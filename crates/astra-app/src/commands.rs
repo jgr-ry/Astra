@@ -10,6 +10,7 @@ use tauri::State;
 
 use astra_core::media::MediaCommand;
 
+use crate::agents::{self, AgentsPayload};
 use crate::media::{self, MediaPayload};
 use crate::surface::{self, PlacementPayload, Shape};
 use crate::AppCore;
@@ -89,4 +90,34 @@ pub fn media_command(action: String) {
         Some(c) => media::command(c),
         None => tracing::warn!(target: "ui", action, "unknown media command"),
     }
+}
+
+/// Agent sessions and the pending permission request (for a UI that just loaded).
+#[tauri::command]
+pub fn agents_snapshot() -> Option<AgentsPayload> {
+    agents::snapshot()
+}
+
+/// The permission card is on screen: the relay may wait for a human.
+#[tauri::command]
+pub fn agent_ack(request_id: String) {
+    agents::acknowledge(&request_id);
+}
+
+/// Allow or Deny from the panel.
+#[tauri::command]
+pub fn agent_decide(request_id: String, decision: String) {
+    agents::decide(&request_id, &decision);
+}
+
+/// Hand a request back to the terminal unanswered.
+#[tauri::command]
+pub fn agent_decline(request_id: String) {
+    agents::decline(&request_id);
+}
+
+/// Bring a session's terminal window to the front.
+#[tauri::command]
+pub fn agent_focus_terminal(session_id: String) -> bool {
+    agents::focus_terminal(&session_id)
 }

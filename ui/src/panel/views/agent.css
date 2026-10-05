@@ -1,0 +1,263 @@
+.ag,
+.ap {
+  position: absolute;
+  inset: 0;
+  padding: 22px 22px 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ag-head,
+.ap-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 26px;
+}
+
+.ag-project {
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+
+.ag-agent {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.45);
+  white-space: nowrap;
+}
+
+.ag-grow {
+  flex: 1;
+}
+
+.ag-state {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--state);
+  transition: color 300ms ease;
+}
+
+.ag-open {
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
+}
+
+.ag-open svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+}
+
+/* Status: a small light, breathing while the agent works. */
+.ag-dot {
+  --state: hsl(0 0% 60%);
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--state);
+  box-shadow: 0 0 8px var(--state);
+  transition:
+    background 300ms ease,
+    box-shadow 300ms ease;
+}
+
+[data-state="thinking"] {
+  --state: #b49cff;
+}
+[data-state="working"] {
+  --state: #6cb4ff;
+}
+[data-state="approval"] {
+  --state: #f5b03a;
+}
+[data-state="question"] {
+  --state: #3fd8ef;
+}
+[data-state="finished"] {
+  --state: #39d377;
+}
+[data-state="error"] {
+  --state: #ff5a68;
+}
+[data-state="rateLimited"] {
+  --state: #ff9a3d;
+}
+[data-state="idle"] {
+  --state: hsl(0 0% 62%);
+}
+
+.ag-dot[data-state="thinking"],
+.ag-dot[data-state="working"] {
+  animation: ag-breathe 1.6s ease-in-out infinite;
+}
+
+.stage:not([data-presence="expanded"]):not([data-presence="interactive"]) .ag-dot {
+  animation-play-state: paused;
+}
+
+@keyframes ag-breathe {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+
+/* The last steps, newest at the bottom; each new one slides in from below. */
+.ag-steps {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14px);
+}
+
+.ag-step {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  transform: translateY(var(--y));
+  transition:
+    transform 460ms cubic-bezier(0.2, 0.9, 0.25, 1.08),
+    opacity 360ms ease;
+}
+
+@starting-style {
+  .ag-step {
+    opacity: 0;
+    transform: translateY(calc(var(--y) + 16px));
+  }
+}
+
+.ag-step[data-age="1"] {
+  opacity: 0.55;
+}
+
+.ag-step[data-age="2"] {
+  opacity: 0.28;
+}
+
+.ag-step-label {
+  flex: none;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.ag-step-detail {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--astra-font-mono, ui-monospace, "Cascadia Code", Consolas, monospace);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.ag-step-detail[data-kind="prompt"],
+.ag-step-detail[data-kind="note"] {
+  font-family: var(--astra-font);
+  font-size: 13px;
+}
+
+.ag-others {
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.ag-chip {
+  appearance: none;
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.8);
+  font: 500 11.5px/1 var(--astra-font);
+  cursor: default;
+  transition: background 160ms ease;
+}
+
+.ag-chip:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.ag-chip .ag-dot {
+  width: 6px;
+  height: 6px;
+  box-shadow: none;
+}
+
+/* Permission card. */
+.ap-tool {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #f5b03a;
+  background: rgba(245, 176, 58, 0.14);
+  padding: 4px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.ap-target {
+  flex: none;
+  font-family: var(--astra-font-mono, ui-monospace, "Cascadia Code", Consolas, monospace);
+  font-size: 12.5px;
+  line-height: 18px;
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 11px;
+  padding: 9px 12px;
+  max-height: 36px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-all;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.ap-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.ap-actions .pill {
+  min-width: 92px;
+  padding: 9px 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-dot[data-state] {
+    animation: none;
+  }
+  .ag-step {
+    transition-duration: 1ms;
+  }
+}

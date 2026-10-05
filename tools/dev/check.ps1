@@ -24,5 +24,6 @@ Step 'cargo fmt' { cargo fmt --all --check }
 Step 'cargo clippy' { cargo clippy --workspace --all-targets -- -D warnings }
 Step 'cargo test' { cargo test --workspace }
 Step 'tauri build' { npx tauri build --no-bundle }
+Step 'relay present' { if (Test-Path target\release\astra-hook.exe) { $global:LASTEXITCODE = 0 } else { 'astra-hook.exe missing'; $global:LASTEXITCODE = 1 } }
 if ($failed.Count -eq 0) { "`nRESULT: OK" | Out-File $log -Append -Encoding utf8 }
 else { "`nRESULT: FAILED: $($failed -join ', ')" | Out-File $log -Append -Encoding utf8 }

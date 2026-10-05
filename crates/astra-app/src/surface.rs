@@ -76,7 +76,8 @@ struct CursorPayload {
 struct Requests {
     shape: Shape,
     expanded: bool,
-    reveal: bool,
+    /// Open the panel by itself; `Some(true)` even over a full-screen app.
+    reveal: Option<bool>,
     placement: Option<PlacementPayload>,
 }
 
@@ -119,7 +120,16 @@ impl Surface {
     /// Tray "Show", a second launch or an alert: open the panel, centred on the
     /// monitor under the pointer.
     pub fn reveal(&self) {
-        self.req.lock().reveal = true;
+        self.req.lock().reveal = Some(true);
+        self.notify();
+    }
+
+    /// An agent wants attention. `urgent` (a permission request, a question)
+    /// opens even over a full-screen app; news waits.
+    pub fn alert(&self, urgent: bool) {
+        let mut req = self.req.lock();
+        req.reveal = Some(req.reveal.unwrap_or(false) || urgent);
+        drop(req);
         self.notify();
     }
 
@@ -184,6 +194,9 @@ struct Driver {
     empty_since: Option<Instant>,
     fullscreen: bool,
     last_fullscreen_check: Instant,
+    /// Set when the panel was opened by itself: until the UI reports it open,
+    /// a full-screen app in front must not hide it again.
+    revealed_at: Option<Instant>,
 }
 
 impl Driver {
@@ -207,6 +220,7 @@ impl Driver {
             empty_since: None,
             fullscreen: false,
             last_fullscreen_check: Instant::now() - FULLSCREEN_EVERY,
+            revealed_at: None,
         }
     }
 
@@ -296,30 +310,36 @@ impl Driver {
             std::thread::sleep(ACTIVE_PERIOD);
         } else {
             let mut req = self.surface.req.lock();
-            if !req.reveal {
+            if req.reveal.is_none() {
                 let _ = self.surface.wake.wait_for(&mut req, IDLE_PERIOD);
             }
         }
     }
 
     fn handle_requests(&mut self) {
-        let reveal = std::mem::take(&mut self.surface.req.lock().reveal);
-        if reveal {
-            // Where the user is looking: the monitor under the pointer, else the primary.
-            let target = astra_platform::cursor()
-                .and_then(|p| bubble::monitor_for(&self.monitors, p))
-                .or_else(|| self.monitors.iter().position(|m| m.primary))
-                .or((!self.monitors.is_empty()).then_some(0));
-            if let Some(i) = target {
-                if self.active != Some(i) || !self.visible {
-                    self.hide();
-                    self.activate(i);
-                }
-                self.show();
-                let x = self.monitors[i].bounds.width / self.monitors[i].scale / 2.0;
-                let _ = self.win.emit("astra://reveal", json!({ "x": x }));
-            }
+        let reveal = self.surface.req.lock().reveal.take();
+        let Some(urgent) = reveal else { return };
+        // Where the user is looking: the monitor under the pointer, else the primary.
+        let target = astra_platform::cursor()
+            .and_then(|p| bubble::monitor_for(&self.monitors, p))
+            .or_else(|| self.monitors.iter().position(|m| m.primary))
+            .or((!self.monitors.is_empty()).then_some(0));
+        let Some(i) = target else { return };
+        if !urgent
+            && self.core.general.lock().hide_in_fullscreen
+            && astra_platform::fullscreen_on(self.monitors[i].bounds, self.raw)
+        {
+            tracing::debug!(target: "ui", "alert held: full-screen app in front");
+            return;
         }
+        if self.active != Some(i) || !self.visible {
+            self.hide();
+            self.activate(i);
+        }
+        self.show();
+        self.revealed_at = Some(Instant::now());
+        let x = self.monitors[i].bounds.width / self.monitors[i].scale / 2.0;
+        let _ = self.win.emit("astra://reveal", json!({ "x": x }));
     }
 
     fn relayout(&mut self) {
@@ -449,7 +469,10 @@ impl Driver {
 
             // Nothing drawn for a while and the pointer has gone: take the window
             // off the screen entirely. Full screen in front: hide at once.
-            if full && !expanded {
+            let just_revealed = self
+                .revealed_at
+                .is_some_and(|t| now.duration_since(t) < Duration::from_secs(1));
+            if full && !expanded && !just_revealed {
                 self.hide();
             } else if !near && shape_empty {
                 let since = *self.empty_since.get_or_insert(now);

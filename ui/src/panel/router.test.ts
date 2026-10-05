@@ -1,19 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { availableViews, chooseView, stepView } from "./router";
 
+const none = { approval: false, agent: false, media: false };
+
 describe("view router", () => {
-  it("puts what is playing first and always keeps the clock", () => {
-    expect(availableViews({ media: true })).toEqual(["media", "clock"]);
-    expect(availableViews({ media: false })).toEqual(["clock"]);
+  it("orders agent work, then what is playing, and always keeps the clock", () => {
+    expect(availableViews({ ...none, agent: true, media: true })).toEqual(["agent", "media", "clock"]);
+    expect(availableViews({ ...none, media: true })).toEqual(["media", "clock"]);
+    expect(availableViews(none)).toEqual(["clock"]);
+  });
+  it("gives a permission request the whole panel", () => {
+    const v = availableViews({ approval: true, agent: true, media: true });
+    expect(v).toEqual(["approval"]);
+    expect(chooseView(v, "media")).toBe("approval");
   });
   it("keeps the user's pick only while it exists", () => {
-    const both = availableViews({ media: true });
+    const both = availableViews({ ...none, media: true });
     expect(chooseView(both, null)).toBe("media");
     expect(chooseView(both, "clock")).toBe("clock");
-    expect(chooseView(availableViews({ media: false }), "media")).toBe("clock");
+    expect(chooseView(availableViews(none), "media")).toBe("clock");
   });
   it("pages within the ends", () => {
-    const both = availableViews({ media: true });
+    const both = availableViews({ ...none, media: true });
     expect(stepView(both, "media", 1)).toBe("clock");
     expect(stepView(both, "clock", 1)).toBe("clock");
     expect(stepView(both, "clock", -1)).toBe("media");

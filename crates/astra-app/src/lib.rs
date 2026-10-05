@@ -3,6 +3,7 @@
 //! Boot order (ASTRA_ARCHITECTURE.md §5.4.1): paths + logging → single instance →
 //! configuration → bus/state → language → surface (Bubble) → services → tray.
 
+mod agents;
 mod commands;
 mod logging;
 mod media;
@@ -140,11 +141,17 @@ pub fn run() {
             commands::ui_log,
             commands::media_snapshot,
             commands::media_command,
+            commands::agents_snapshot,
+            commands::agent_ack,
+            commands::agent_decide,
+            commands::agent_decline,
+            commands::agent_focus_terminal,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
             surface::start(&handle, setup_core.clone());
             media::start(&handle, setup_core.clone());
+            agents::start(&handle, setup_core.clone());
             tray::build(&handle, &setup_core.catalog)?;
             if app.get_webview_window(surface::LABEL).is_none() {
                 tracing::error!(target: "ui", "no surface window: running without UI");

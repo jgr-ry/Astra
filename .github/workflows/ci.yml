@@ -44,11 +44,13 @@ jobs:
       - name: Rust tests
         run: cargo test --workspace
 
-      - name: Build astra.exe
+      - name: Build astra.exe and astra-hook.exe
         run: npx tauri build --no-bundle
 
       - uses: actions/upload-artifact@v4
         with:
           name: astra-windows-${{ github.sha }}
-          path: target/release/astra.exe
+          path: |
+            target/release/astra.exe
+            target/release/astra-hook.exe
           retention-days: 7

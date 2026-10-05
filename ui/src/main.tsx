@@ -4,9 +4,11 @@ import { render } from "solid-js/web";
 import { Bubble } from "./bodies/bubble/Bubble";
 import type { Presence } from "./bodies/bubble/presence";
 import { availableViews, chooseView, type ViewId } from "./panel/router";
+import { agentView, approvalView } from "./panel/views/Agent";
 import { clockView } from "./panel/views/Clock";
 import { mediaView } from "./panel/views/Media";
 import type { ViewSpec } from "./panel/Panel";
+import { createAgentsStore } from "./state/agents";
 import { createMediaStore } from "./state/media";
 import physics from "./shared/tokens/physics.json";
 import { bridge, type BootInfo, type Placement } from "./shared/bridge";
@@ -37,15 +39,21 @@ async function main() {
   if (!root) return;
   render(() => {
     const media = createMediaStore();
+    const agents = createAgentsStore();
+    let closePanel = () => {};
     const [presence, setPresence] = createSignal<Presence>("hidden");
     const open = () => presence() === "expanded" || presence() === "interactive";
     // The view picked with the page dots, until the drop goes away.
     const [chosen, setChosen] = createSignal<ViewId | null>(null);
-    const available = createMemo(() => availableViews({ media: media.info() !== null }));
+    const available = createMemo(() =>
+      availableViews({ approval: agents.approval() !== null, agent: agents.active(), media: media.info() !== null }),
+    );
     const current = createMemo(() => chooseView(available(), chosen()));
     const views: Record<ViewId, ViewSpec> = {
-      clock: clockView(catalog),
+      approval: approvalView(catalog, agents, () => closePanel()),
+      agent: agentView(catalog, agents),
       media: mediaView(catalog, media, open),
+      clock: clockView(catalog),
     };
     return (
       <Bubble
@@ -60,6 +68,7 @@ async function main() {
           select: (i) => setChosen(available()[i] ?? null),
           label: catalog.t("panel.pages"),
         }}
+        bindClose={(close) => (closePanel = close)}
         onPresence={(p) => {
           setPresence(p);
           if (p === "hidden") setChosen(null);

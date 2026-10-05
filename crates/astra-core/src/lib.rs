@@ -5,6 +5,7 @@
 //! and the Windows platform layer sit on top of it; the UI never talks to it
 //! directly, only through the app's commands and presentation events.
 
+pub mod agents;
 pub mod bubble;
 pub mod bus;
 pub mod config;

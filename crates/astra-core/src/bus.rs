@@ -20,6 +20,7 @@ use tokio::sync::broadcast;
 
 /// Topics published today.
 pub mod topics {
+    pub const AGENTS_CHANGED: &str = "agents.changed";
     pub const APP_STARTED: &str = "app.started";
     pub const APP_STOPPING: &str = "app.stopping";
     pub const CONFIG_RECOVERED: &str = "config.recovered";

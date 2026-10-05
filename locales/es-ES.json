@@ -6,7 +6,8 @@
   "tray": {
     "tooltip": "ASTRA",
     "showBubble": "Mostrar Bubble",
-    "quit": "Salir de ASTRA"
+    "quit": "Salir de ASTRA",
+    "pause": "No molestar"
   },
   "bubble": {
     "a11y": {
@@ -29,5 +30,46 @@
   },
   "panel": {
     "pages": "Vistas"
+  },
+  "agent": {
+    "claudeCode": "Claude Code",
+    "openTerminal": "Abrir terminal",
+    "state": {
+      "idle": "En espera",
+      "thinking": "Pensando…",
+      "working": "Trabajando…",
+      "approval": "Necesita permiso",
+      "question": "Tiene una pregunta",
+      "finished": "Terminado",
+      "error": "Se detuvo con un error",
+      "rateLimited": "Límite de uso"
+    },
+    "step": {
+      "prompt": "Petición",
+      "failed": "{tool} falló",
+      "subagentStart": "Subagente en marcha",
+      "subagentStop": "Subagente terminado"
+    },
+    "tool": {
+      "Bash": "Ejecuta",
+      "PowerShell": "Ejecuta",
+      "Read": "Lee",
+      "Write": "Escribe",
+      "Edit": "Edita",
+      "MultiEdit": "Edita",
+      "NotebookEdit": "Edita notebook",
+      "Glob": "Busca archivos",
+      "Grep": "Busca",
+      "LS": "Lista",
+      "WebSearch": "Busca en la web",
+      "WebFetch": "Abre",
+      "TodoWrite": "Tareas",
+      "Task": "Agente"
+    },
+    "approval": {
+      "needs": "pide permiso",
+      "allow": "Permitir",
+      "deny": "Denegar"
+    }
   }
 }

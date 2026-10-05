@@ -61,6 +61,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-single-instance",
+ "tokio",
  "tracing",
  "tracing-appender",
  "tracing-subscriber",
@@ -77,6 +78,14 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tracing",
+]
+
+[[package]]
+name = "astra-hook"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "windows",
 ]
 
 [[package]]

@@ -1,17 +1,24 @@
 // Which view the open panel shows. Pure, so the rules are tested, not eyeballed.
 //
 // Order is priority: the first available view is what opening the drop shows,
-// unless the user picked another one with the pager while it was open.
+// unless the user picked another one with the page dots while it was open. A
+// permission request takes the panel to itself until it is answered.
 
-export type ViewId = "media" | "clock";
+export type ViewId = "approval" | "agent" | "media" | "clock";
 
 export interface Availability {
+  /** A coding agent is waiting for a yes or a no. */
+  approval: boolean;
+  /** A coding agent session is running or just finished. */
+  agent: boolean;
   /** Something is playing (or paused) in a media session. */
   media: boolean;
 }
 
 export function availableViews(a: Availability): ViewId[] {
+  if (a.approval) return ["approval"];
   const views: ViewId[] = [];
+  if (a.agent) views.push("agent");
   if (a.media) views.push("media");
   views.push("clock");
   return views;

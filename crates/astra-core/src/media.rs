@@ -80,7 +80,7 @@ pub fn span_to_ms(span: i64) -> Option<u64> {
     (span > 0).then_some((span / 10_000) as u64)
 }
 
-/// A short name for the player, from its AppUserModelID.
+/// A short name for the player, from its AppUserModelID (empty when there is none).
 pub fn app_name(app_id: &str) -> String {
     let known: &[(&str, &str)] = &[
         ("spotify", "Spotify"),
@@ -100,6 +100,11 @@ pub fn app_name(app_id: &str) -> String {
         ("foobar2000", "foobar2000"),
         ("musicbee", "MusicBee"),
     ];
+    // Firefox-family browsers register under a hash of their install path
+    // (`308046B0AF4A39CB`): no name worth showing.
+    if app_id.len() >= 12 && app_id.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return String::new();
+    }
     let lower = app_id.to_ascii_lowercase();
     if let Some((_, name)) = known.iter().find(|(k, _)| lower.contains(k)) {
         return (*name).to_string();
@@ -133,6 +138,7 @@ mod tests {
         assert_eq!(app_name("MSEdge"), "Edge");
         assert_eq!(app_name("Contoso.Player_abc!Player"), "Player");
         assert_eq!(app_name(r"C:\Tools\tuner.exe"), "tuner");
+        assert_eq!(app_name("F0DC299D809B9700"), "");
     }
 
     #[test]

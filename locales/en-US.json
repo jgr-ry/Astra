@@ -6,7 +6,8 @@
   "tray": {
     "tooltip": "ASTRA",
     "showBubble": "Show Bubble",
-    "quit": "Quit ASTRA"
+    "quit": "Quit ASTRA",
+    "pause": "Do not disturb"
   },
   "bubble": {
     "a11y": {
@@ -29,5 +30,46 @@
   },
   "panel": {
     "pages": "Views"
+  },
+  "agent": {
+    "claudeCode": "Claude Code",
+    "openTerminal": "Open terminal",
+    "state": {
+      "idle": "Idle",
+      "thinking": "Thinking…",
+      "working": "Working…",
+      "approval": "Needs permission",
+      "question": "Has a question",
+      "finished": "Done",
+      "error": "Stopped on an error",
+      "rateLimited": "Usage limit"
+    },
+    "step": {
+      "prompt": "Request",
+      "failed": "{tool} failed",
+      "subagentStart": "Subagent started",
+      "subagentStop": "Subagent done"
+    },
+    "tool": {
+      "Bash": "Runs",
+      "PowerShell": "Runs",
+      "Read": "Reads",
+      "Write": "Writes",
+      "Edit": "Edits",
+      "MultiEdit": "Edits",
+      "NotebookEdit": "Edits notebook",
+      "Glob": "Finds files",
+      "Grep": "Searches",
+      "LS": "Lists",
+      "WebSearch": "Searches the web",
+      "WebFetch": "Opens",
+      "TodoWrite": "Tasks",
+      "Task": "Agent"
+    },
+    "approval": {
+      "needs": "asks for permission",
+      "allow": "Allow",
+      "deny": "Deny"
+    }
   }
 }
