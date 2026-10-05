@@ -40,8 +40,17 @@ use tauri::Manager;
 pub use paths::Paths;
 
 /// Everything the commands and the driver share.
-/// Config files set aside at start (their copy's name), for the drop to tell.
-pub static RECOVERED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+/// A settings file that could not be used at start, for the drop to tell.
+pub struct RecoveredFile {
+    /// Its file name (`general.json`).
+    pub file: &'static str,
+    /// The name it was set aside under; empty when it was left in place
+    /// (locked or unreadable: read-only this session).
+    pub kept: String,
+}
+
+/// Config files set aside (or left unreadable) at start.
+pub static RECOVERED: Mutex<Vec<RecoveredFile>> = Mutex::new(Vec::new());
 
 pub struct AppCore {
     pub paths: Paths,
@@ -120,12 +129,23 @@ fn load_domain<T: ConfigDomain>(
                 .map(|n| n.to_string_lossy().to_string())
                 .unwrap_or_default();
             tracing::warn!(target: "core", file = T::FILE, reason, kept, from_backup, "config recovered");
+            let message = if quarantined.is_some() {
+                catalog.t("notice.configRecovered", &[("file", &kept)])
+            } else {
+                // Still there but unreadable (locked by another program): left
+                // alone, and not saved over this session.
+                read_only.insert(T::FILE);
+                catalog.t("notice.configLocked", &[("file", T::FILE)])
+            };
             // Told in the drop once it is up (nothing can show it this early).
-            RECOVERED.lock().push(kept.clone());
+            RECOVERED.lock().push(RecoveredFile {
+                file: T::FILE,
+                kept: kept.clone(),
+            });
             bus.publish(
                 topics::CONFIG_RECOVERED,
                 Source::Core,
-                json!({ "file": T::FILE, "kept": kept, "message": catalog.t("notice.configRecovered", &[("file", &kept)]) }),
+                json!({ "file": T::FILE, "kept": kept, "message": message }),
             );
             quarantined.is_some()
         }
@@ -171,25 +191,23 @@ pub fn run() {
     host::prepare_environment();
     let paths = Paths::resolve();
     paths.ensure();
-    // Read before logging starts: it decides the log level.
-    let developer_loaded = config::load::<DeveloperConfig>(&paths.config);
-    let developer_writable = developer_loaded.writable();
-    let developer = developer_loaded.value;
-    logging::init(&paths.logs, developer.verbose);
+    // Read before logging starts: it decides the log level. Only a peek: the
+    // real load (which may set a broken file aside, and says so) comes below.
+    let verbose = config::peek::<DeveloperConfig>(&paths.config).is_some_and(|d| d.verbose);
+    logging::init(&paths.logs, verbose);
     tracing::info!(target: "core", version = env!("CARGO_PKG_VERSION"), root = %paths.root.display(), "ASTRA starting");
 
     let bus = Bus::default();
     // The language comes first so a recovery notice can already be localised.
-    let general_peek = config::load::<GeneralConfig>(&paths.config).value;
+    // A peek, so a broken general.json is still recovered (and told) below.
+    let general_peek = config::peek::<GeneralConfig>(&paths.config).unwrap_or_default();
     let system_languages = astra_platform::ui_languages();
     let language = i18n::resolve(&general_peek.language, &system_languages, &i18n::supported());
     let catalog = Catalog::bundled(&language.tag);
     tracing::info!(target: "core", ?system_languages, ?language, "language");
 
     let mut read_only = std::collections::HashSet::new();
-    if !developer_writable {
-        read_only.insert(DeveloperConfig::FILE);
-    }
+    let developer = load_domain::<DeveloperConfig>(&paths.config, &bus, &catalog, &mut read_only);
     let general = load_domain::<GeneralConfig>(&paths.config, &bus, &catalog, &mut read_only);
     let appearance = load_domain::<AppearanceConfig>(&paths.config, &bus, &catalog, &mut read_only);
     let motion = load_domain::<MotionConfig>(&paths.config, &bus, &catalog, &mut read_only);
@@ -301,6 +319,7 @@ pub fn run() {
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
+            settings::warm_keys();
             power::init(&setup_core);
             // Automations listen first, so they hear the others start.
             automations::start(&handle, setup_core.clone());

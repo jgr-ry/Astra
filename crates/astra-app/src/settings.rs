@@ -193,12 +193,19 @@ struct KeysPresent {
     n8n_url: bool,
 }
 
-static KEYS: parking_lot::Mutex<Option<KeysPresent>> = parking_lot::Mutex::new(None);
+/// The cached answer and a generation: a key saved while the store was being
+/// read bumps it, so that (now stale) reading is not kept.
+static KEYS: parking_lot::Mutex<(u64, Option<KeysPresent>)> = parking_lot::Mutex::new((0, None));
 
 fn keys_present() -> KeysPresent {
-    if let Some(k) = KEYS.lock().clone() {
-        return k;
-    }
+    let generation = {
+        let cache = KEYS.lock();
+        if let Some(k) = &cache.1 {
+            return k.clone();
+        }
+        cache.0
+    };
+    // Read outside the lock: the secret store can be slow (a locked keyring).
     let ai_keys = crate::chat::keys_stored();
     let k = KeysPresent {
         ai: ai_keys.get("anthropic").copied().unwrap_or(false),
@@ -206,13 +213,34 @@ fn keys_present() -> KeysPresent {
         integrations: crate::integrations::keys_present(),
         n8n_url: astra_platform::secrets::read_secret(astra_core::integrations::N8N_URL).is_some(),
     };
-    *KEYS.lock() = Some(k.clone());
+    let mut cache = KEYS.lock();
+    if cache.0 == generation {
+        cache.1 = Some(k.clone());
+    }
     k
+}
+
+/// Which cloud AIs have a key stored (cached; never the keys).
+pub fn ai_keys() -> std::collections::BTreeMap<&'static str, bool> {
+    keys_present().ai_keys
 }
 
 /// A key was saved or removed: the next snapshot reads them again.
 pub fn keys_changed() {
-    KEYS.lock().take();
+    let mut cache = KEYS.lock();
+    cache.0 += 1;
+    cache.1 = None;
+}
+
+/// Reads which keys are stored on a thread of its own at start, so the first
+/// snapshot does not wait for the secret store.
+pub fn warm_keys() {
+    let spawned = std::thread::Builder::new().name("astra-keys".into()).spawn(|| {
+        keys_present();
+    });
+    if let Err(err) = spawned {
+        tracing::warn!(target: "core", %err, "cannot read keys ahead");
+    }
 }
 
 fn languages() -> &'static [LanguageOption] {
@@ -281,7 +309,8 @@ pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
     }
 }
 
-#[tauri::command]
+/// Off the main thread: a snapshot may have to wait for the secret store.
+#[tauri::command(async)]
 pub fn settings_get(core: State<'_, Arc<AppCore>>) -> SettingsSnapshot {
     snapshot(&core)
 }
@@ -301,19 +330,49 @@ fn parse<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, String> {
     serde_json::from_value(value).map_err(invalid)
 }
 
+/// Saves `next` and swaps it in under the domain's lock, so a change made at
+/// the same moment elsewhere (the tray, an automation) cannot leave the disk
+/// and memory disagreeing. Returns what it replaced.
+fn store<T: astra_core::config::ConfigDomain>(core: &AppCore, slot: &parking_lot::Mutex<T>, next: T) -> Result<T, String> {
+    let mut current = slot.lock();
+    core.save(&next)?;
+    Ok(std::mem::replace(&mut *current, next))
+}
+
+/// The drop may change only what its own controls change: Do not disturb and
+/// the chat's AI. Its value is laid over the current settings field by field,
+/// so it can neither touch anything else (a compromised page repointing the
+/// chat at another server) nor write back a stale copy of the rest.
+fn from_surface(core: &AppCore, domain: &str, value: &Value) -> Result<Value, String> {
+    let (mut current, field) = match domain {
+        "general" => (serde_json::to_value(&*core.general.lock()), "doNotDisturb"),
+        "ai" => (serde_json::to_value(&*core.ai.lock()), "active"),
+        _ => return Err("forbidden".into()),
+    };
+    let current = current.as_mut().map_err(|_| "invalid".to_string())?;
+    let wanted = value.get(field).cloned().ok_or_else(|| "invalid".to_string())?;
+    current[field] = wanted;
+    Ok(current.take())
+}
+
 /// Replaces one domain with `value`, saves it and applies it at once.
 #[tauri::command]
 pub fn settings_set(
     app: AppHandle,
+    window: tauri::WebviewWindow,
     core: State<'_, Arc<AppCore>>,
     domain: String,
     value: Value,
 ) -> Result<SettingsSnapshot, String> {
+    let value = if window.label() == LABEL {
+        value
+    } else {
+        from_surface(&core, &domain, &value)?
+    };
     match domain.as_str() {
         "general" => {
             let next = parse::<GeneralConfig>(value)?.sanitized();
-            core.save(&next)?;
-            let previous = std::mem::replace(&mut *core.general.lock(), next.clone());
+            let previous = store(&core, &core.general, next.clone())?;
             agents::set_paused(next.do_not_disturb);
             if previous.do_not_disturb != next.do_not_disturb || previous.language != next.language {
                 apply_language(&app, &core, &next);
@@ -323,20 +382,15 @@ pub fn settings_set(
             }
         }
         "appearance" => {
-            let next: AppearanceConfig = parse(value)?;
-            core.save(&next)?;
-            *core.appearance.lock() = next;
+            store(&core, &core.appearance, parse::<AppearanceConfig>(value)?)?;
         }
         "motion" => {
-            let next: MotionConfig = parse(value)?;
-            core.save(&next)?;
-            *core.motion.lock() = next;
+            store(&core, &core.motion, parse::<MotionConfig>(value)?)?;
         }
         "developer" => {
             let next: DeveloperConfig = parse(value)?;
-            core.save(&next)?;
             let verbose = next.verbose;
-            *core.developer.lock() = next;
+            store(&core, &core.developer, next)?;
             crate::logging::set_verbose(verbose);
         }
         "shortcuts" => {
@@ -346,14 +400,11 @@ pub fn settings_set(
                     return Err("invalidShortcut".into());
                 }
             }
-            core.save(&next)?;
-            *core.shortcuts.lock() = next;
+            store(&core, &core.shortcuts, next)?;
             crate::input::apply(&app, &core);
         }
         "integrations" => {
-            let next: IntegrationsConfig = parse(value)?;
-            core.save(&next)?;
-            *core.integrations.lock() = next;
+            store(&core, &core.integrations, parse::<IntegrationsConfig>(value)?)?;
             crate::integrations::refresh_all();
         }
         "ai" => {
@@ -361,19 +412,16 @@ pub fn settings_set(
             if !astra_core::ai::MODELS.iter().any(|(m, _)| *m == next.model) {
                 return Err("unknownModel".into());
             }
-            core.save(&next)?;
-            *core.ai.lock() = next;
+            store(&core, &core.ai, next)?;
         }
         "features" => {
             let next: FeaturesConfig = parse(value)?;
-            core.save(&next)?;
-            let previous = std::mem::replace(&mut *core.features.lock(), next.clone());
+            let previous = store(&core, &core.features, next.clone())?;
             crate::features::apply(&app, &core, &previous, &next);
         }
         "notifications" => {
             let next: NotificationsConfig = parse(value)?;
-            core.save(&next)?;
-            let previous = std::mem::replace(&mut *core.notifications.lock(), next.clone());
+            let previous = store(&core, &core.notifications, next.clone())?;
             crate::notifications::config_changed(&app, &core, &previous, &next);
         }
         _ => return Err("invalid".into()),

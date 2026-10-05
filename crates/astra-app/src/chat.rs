@@ -44,6 +44,8 @@ pub enum ChatEvent {
     },
     Done {
         turn: u64,
+        /// The reply was cut short (the model's length limit).
+        cut: bool,
     },
     Error {
         turn: u64,
@@ -75,6 +77,9 @@ static CHAT: OnceLock<Arc<Chat>> = OnceLock::new();
 /// Files the user really dropped on the drop. The UI names a file to attach;
 /// only one of these may be read, so the UI can never pick an arbitrary path.
 static DROPPED: Mutex<Vec<std::path::PathBuf>> = Mutex::new(Vec::new());
+/// One question is set up at a time: two quick sends must not both push a
+/// question and both start an answer.
+static SENDING: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
 
 pub fn allow_files(paths: &[std::path::PathBuf]) {
     let mut d = DROPPED.lock();
@@ -93,11 +98,13 @@ fn emit(app: &AppHandle, e: ChatEvent) {
 
 /// Whether the chat has an AI to ask: a key for a cloud one switched on, or a
 /// local server switched on (whether it is running is found out by asking).
-#[tauri::command]
+/// Off the main thread, and from the cached list of stored keys.
+#[tauri::command(async)]
 pub fn ai_key_present(core: tauri::State<'_, Arc<AppCore>>) -> bool {
     let order = core.ai.lock().order();
+    let keys = crate::settings::ai_keys();
     order.iter().any(|p| match p.id.key_name() {
-        Some(name) => astra_platform::secrets::read_secret(name).is_some(),
+        Some(_) => keys.get(p.id.id()).copied().unwrap_or(false),
         None => true,
     })
 }
@@ -114,7 +121,7 @@ pub fn keys_stored() -> std::collections::BTreeMap<&'static str, bool> {
 }
 
 /// Stores (or, when empty, removes) a cloud provider's API key.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn ai_provider_key_set(provider: String, key: String) -> Result<bool, String> {
     let p = AiProvider::parse(&provider).ok_or_else(|| "invalid".to_string())?;
     let name = p.key_name().ok_or_else(|| "invalid".to_string())?;
@@ -158,7 +165,11 @@ pub async fn ai_models(app: AppHandle, provider: String) -> Result<Vec<String>, 
         .unwrap_or_default();
     let mut req = client(Duration::from_secs(8))?.get(format!("{}/models", p.base_url(&url)));
     if let Some(name) = p.key_name() {
-        let key = astra_platform::secrets::read_secret(name).ok_or_else(|| "noKey".to_string())?;
+        let key = tauri::async_runtime::spawn_blocking(move || astra_platform::secrets::read_secret(name))
+            .await
+            .ok()
+            .flatten()
+            .ok_or_else(|| "noKey".to_string())?;
         req = req.bearer_auth(key);
     }
     let r = req
@@ -184,7 +195,7 @@ fn client(read: Duration) -> Result<reqwest::Client, String> {
 }
 
 /// Stores (or, when empty, removes) the API key in Credential Manager.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn ai_key_set(key: String) -> Result<bool, String> {
     let key = key.trim();
     let store = |r: Result<(), String>| {
@@ -237,6 +248,7 @@ pub async fn chat_send(app: AppHandle, text: String, context: Option<ChatContext
     if order.is_empty() {
         return Err("no-key".into());
     }
+    let _sending = SENDING.get_or_init(|| tokio::sync::Mutex::new(())).lock().await;
     let c = chat();
     let running = c.task.lock().take();
     if let Some((_, previous)) = running {
@@ -255,10 +267,10 @@ pub async fn chat_send(app: AppHandle, text: String, context: Option<ChatContext
         let result = answer(&app, &task_chat, turn, &order, &claude_model, web_search).await;
         let mut conv = task_chat.conversation.lock();
         match result {
-            Ok(reply) if !reply.trim().is_empty() => {
+            Ok(Reply { text: reply, cut }) if !reply.trim().is_empty() => {
                 conv.push_assistant(&reply);
                 drop(conv);
-                emit(&app, ChatEvent::Done { turn });
+                emit(&app, ChatEvent::Done { turn, cut });
             }
             Ok(_) => {
                 conv.pop_user();
@@ -308,7 +320,7 @@ async fn answer(
     order: &[AiProviderSetting],
     claude_model: &str,
     web_search: bool,
-) -> Result<String, String> {
+) -> Result<Reply, String> {
     let mut last = String::from("no-key");
     for (i, p) in order.iter().enumerate() {
         let model = if p.id == AiProvider::Anthropic {
@@ -349,6 +361,13 @@ async fn answer(
     Err(last)
 }
 
+/// A whole answer.
+struct Reply {
+    text: String,
+    /// Cut short by the model's length limit.
+    cut: bool,
+}
+
 /// One AI, one try.
 async fn attempt(
     app: &AppHandle,
@@ -357,9 +376,16 @@ async fn attempt(
     p: &AiProviderSetting,
     model: &str,
     web_search: bool,
-) -> Result<String, Failure> {
+) -> Result<Reply, Failure> {
     let key = match p.id.key_name() {
-        Some(name) => Some(astra_platform::secrets::read_secret(name).ok_or_else(|| "noKey".to_string())?),
+        // The secret store can be slow (a locked keyring): off the async workers.
+        Some(name) => Some(
+            tauri::async_runtime::spawn_blocking(move || astra_platform::secrets::read_secret(name))
+                .await
+                .ok()
+                .flatten()
+                .ok_or_else(|| "noKey".to_string())?,
+        ),
         None => None,
     };
     if model.is_empty() {
@@ -413,11 +439,15 @@ async fn attempt(
 /// Either stream format.
 trait Parser {
     fn feed(&mut self, chunk: &str) -> Vec<StreamEvent>;
+    fn end(&mut self) -> Vec<StreamEvent>;
 }
 
 impl Parser for SseParser {
     fn feed(&mut self, chunk: &str) -> Vec<StreamEvent> {
         self.push(chunk)
+    }
+    fn end(&mut self) -> Vec<StreamEvent> {
+        self.finish()
     }
 }
 
@@ -425,58 +455,51 @@ impl Parser for ChatSseParser {
     fn feed(&mut self, chunk: &str) -> Vec<StreamEvent> {
         self.push(chunk)
     }
+    fn end(&mut self) -> Vec<StreamEvent> {
+        self.finish()
+    }
 }
 
 /// Streams the reply, emitting text as it arrives. Returns the whole text.
-async fn stream<P: Parser>(
-    app: &AppHandle,
-    turn: u64,
-    mut response: reqwest::Response,
-    mut parser: P,
-) -> Result<String, Failure> {
+async fn stream<P: Parser>(app: &AppHandle, turn: u64, mut response: reqwest::Response, mut parser: P) -> Result<Reply, Failure> {
     let mut pending: Vec<u8> = Vec::new();
     let mut reply = String::new();
+    let mut ended = false;
     loop {
-        let chunk = match response.chunk().await {
-            Ok(Some(c)) => c,
-            Ok(None) => break,
-            Err(e) => {
-                tracing::warn!(target: "ai", "stream: {e}");
-                return Err(Failure {
-                    code: "network".into(),
-                    streamed: !reply.is_empty(),
-                });
+        let events = if ended {
+            parser.end()
+        } else {
+            match response.chunk().await {
+                Ok(Some(chunk)) => {
+                    pending.extend_from_slice(&chunk);
+                    let text = ai::take_utf8(&mut pending);
+                    parser.feed(&text)
+                }
+                Ok(None) => {
+                    // The server closed: a last frame without its blank line still counts.
+                    ended = true;
+                    continue;
+                }
+                Err(e) => {
+                    tracing::warn!(target: "ai", "stream: {e}");
+                    return Err(Failure {
+                        code: "network".into(),
+                        streamed: !reply.is_empty(),
+                    });
+                }
             }
         };
-        pending.extend_from_slice(&chunk);
-        // A chunk can end inside a UTF-8 character: decode only whole ones.
-        let valid = match std::str::from_utf8(&pending) {
-            Ok(s) => s.len(),
-            Err(e) => e.valid_up_to(),
-        };
-        let text = String::from_utf8_lossy(&pending[..valid]).into_owned();
-        pending.drain(..valid);
-        for event in parser.feed(&text) {
+        for event in events {
             match event {
                 StreamEvent::Text(t) => {
                     reply.push_str(&t);
                     emit(app, ChatEvent::Delta { turn, text: t });
                 }
                 StreamEvent::Searching => emit(app, ChatEvent::Searching { turn }),
-                StreamEvent::Error(m) => {
-                    tracing::warn!(target: "ai", "stream error: {m}");
-                    let lower = m.to_ascii_lowercase();
-                    let code = if lower.contains("overloaded") {
-                        "overloaded"
-                    } else if lower.contains("rate limit") {
-                        "rateLimited"
-                    } else if lower.contains("quota") || lower.contains("credit") {
-                        "billing"
-                    } else {
-                        "api"
-                    };
+                StreamEvent::Error { code, message } => {
+                    tracing::warn!(target: "ai", code, "stream error: {message}");
                     return Err(Failure {
-                        code: code.into(),
+                        code,
                         streamed: !reply.is_empty(),
                     });
                 }
@@ -487,12 +510,17 @@ async fn stream<P: Parser>(
                             streamed: !reply.is_empty(),
                         });
                     }
-                    return Ok(reply);
+                    return Ok(Reply {
+                        cut: ai::truncated(reason.as_deref()),
+                        text: reply,
+                    });
                 }
             }
         }
+        if ended {
+            return Ok(Reply { text: reply, cut: false });
+        }
     }
-    Ok(reply)
 }
 
 /// Stops the answer being written.
@@ -504,7 +532,7 @@ pub fn chat_cancel(app: AppHandle) {
         task.abort();
         c.conversation.lock().pop_user();
         tracing::info!(target: "ai", "chat cancelled");
-        emit(&app, ChatEvent::Done { turn: 0 });
+        emit(&app, ChatEvent::Done { turn: 0, cut: false });
     }
 }
 

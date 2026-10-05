@@ -30,7 +30,7 @@ pub struct BootInfo {
     notices: Vec<Value>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn surface_boot(core: State<'_, Arc<AppCore>>) -> BootInfo {
     // A (re)loaded page starts with nothing open: Rust forgets what the last
     // page reported, and the chat starts over (the page shows none).
@@ -47,11 +47,16 @@ pub fn surface_boot(core: State<'_, Arc<AppCore>>) -> BootInfo {
         recovered
             .iter()
             .enumerate()
-            .map(|(i, kept)| {
+            .map(|(i, r)| {
+                let text = if r.kept.is_empty() {
+                    c.t("notice.configLocked", &[("file", r.file)])
+                } else {
+                    c.t("notice.configRecovered", &[("file", &r.kept)])
+                };
                 json!({
                     "id": format!("recovered-{i}"),
                     "title": c.t("app.name", &[]),
-                    "text": c.t("notice.configRecovered", &[("file", kept)]),
+                    "text": text,
                 })
             })
             .collect()
@@ -181,7 +186,7 @@ pub fn integrations_snapshot() -> crate::integrations::IntegrationsPayload {
 
 /// Stores (or, empty, removes) an integration's key — or n8n's URL — in
 /// Credential Manager, then polls it. Returns whether one is now stored.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn integration_key_set(provider: String, value: String) -> Result<bool, String> {
     use astra_core::integrations::{Provider, N8N_URL};
     let value = value.trim();
@@ -286,7 +291,7 @@ pub fn integrations_refresh() {
 
 /// Opens the user's own n8n. Its address is a stored secret, so Rust opens it:
 /// the UI never sees it, and only an http(s) address is ever handed over.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn integration_open_n8n() -> Result<(), String> {
     let base = astra_platform::secrets::read_secret(astra_core::integrations::N8N_URL).ok_or("no-url")?;
     let ok = (base.starts_with("https://") || base.starts_with("http://"))

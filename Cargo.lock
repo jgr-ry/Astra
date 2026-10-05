@@ -103,6 +103,7 @@ version = "0.1.0"
 dependencies = [
  "libc",
  "serde_json",
+ "tempfile",
  "windows",
 ]
 
@@ -117,6 +118,7 @@ dependencies = [
  "serde",
  "tracing",
  "windows",
+ "windows-future",
  "x11rb",
 ]
 

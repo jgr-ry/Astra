@@ -86,6 +86,16 @@ struct Service {
 static SERVICE: OnceLock<Arc<Service>> = OnceLock::new();
 /// The relay pipe server, while the Claude Code feature is on.
 static SERVER: Mutex<Option<tauri::async_runtime::JoinHandle<()>>> = Mutex::new(None);
+/// The tasks serving one relay connection each: stopped with the server, so a
+/// connected pipe instance cannot outlive it (and block the next one).
+static CONNECTIONS: Mutex<Vec<tauri::async_runtime::JoinHandle<()>>> = Mutex::new(Vec::new());
+
+/// Keeps a connection's task, forgetting the ones already done.
+fn track(task: tauri::async_runtime::JoinHandle<()>) {
+    let mut all = CONNECTIONS.lock();
+    all.retain(|t| !t.inner().is_finished());
+    all.push(task);
+}
 static COUNTER: AtomicU64 = AtomicU64::new(1);
 
 fn now_ms() -> i64 {
@@ -258,6 +268,10 @@ pub fn start(app: &AppHandle, core: Arc<AppCore>) {
 pub fn set_enabled(on: bool) {
     let Some(svc) = service() else { return };
     let mut server = SERVER.lock();
+    // A server that stopped by itself (it could not open the pipe) is no server.
+    if server.as_ref().is_some_and(|t| t.inner().is_finished()) {
+        *server = None;
+    }
     if on && server.is_none() {
         *server = Some(tauri::async_runtime::spawn(server::serve(svc.clone())));
         tracing::info!(target: "agents", "Claude Code on");
@@ -267,6 +281,9 @@ pub fn set_enabled(on: bool) {
             tracing::info!(target: "agents", "Claude Code off");
         }
         drop(server);
+        for task in CONNECTIONS.lock().drain(..) {
+            task.abort();
+        }
         let pending: Vec<String> = svc.pending.lock().keys().cloned().collect();
         for id in pending {
             svc.send(&id, Reply::Decline, false);
@@ -438,11 +455,21 @@ mod server {
         if security.is_none() {
             tracing::warn!(target: "agents", "no per-user DACL for the relay pipe; using the default");
         }
-        let mut server = match create(&name, security.as_ref(), true) {
-            Ok(s) => s,
-            Err(err) => {
-                tracing::error!(target: "agents", %err, "cannot open the relay pipe: agent hooks are inactive");
-                return;
+        // Just switched back on, the last instances may still be closing: a
+        // few tries before concluding someone else owns the pipe.
+        let mut tries = 0;
+        let mut server = loop {
+            match create(&name, security.as_ref(), true) {
+                Ok(s) => break s,
+                Err(err) if tries < 15 => {
+                    tries += 1;
+                    tracing::debug!(target: "agents", %err, "relay pipe busy; retrying");
+                    tokio::time::sleep(Duration::from_millis(200)).await;
+                }
+                Err(err) => {
+                    tracing::error!(target: "agents", %err, "cannot open the relay pipe: agent hooks are inactive");
+                    return;
+                }
             }
         };
         tracing::info!(target: "agents", "relay pipe ready");
@@ -477,11 +504,11 @@ mod server {
             };
             let connected = std::mem::replace(&mut server, next);
             let svc = svc.clone();
-            tauri::async_runtime::spawn(async move {
+            track(tauri::async_runtime::spawn(async move {
                 let mut pipe = connected;
                 conn::handle(svc, &mut pipe).await;
                 let _ = pipe.disconnect();
-            });
+            }));
         }
     }
 }
@@ -521,9 +548,16 @@ mod server {
             return;
         };
         // A socket left by an ASTRA that crashed; a live one answers a connect.
-        if std::os::unix::net::UnixStream::connect(&path).is_ok() {
-            tracing::error!(target: "agents", "another ASTRA is serving the relay socket");
-            return;
+        // Just switched back on, our own last listener may still be closing: a
+        // few tries before concluding another ASTRA has it.
+        let mut tries = 0;
+        while std::os::unix::net::UnixStream::connect(&path).is_ok() {
+            if tries == 15 {
+                tracing::error!(target: "agents", "another ASTRA is serving the relay socket");
+                return;
+            }
+            tries += 1;
+            tokio::time::sleep(Duration::from_millis(200)).await;
         }
         let _ = std::fs::remove_file(&path);
         let listener = match UnixListener::bind(&path) {
@@ -538,7 +572,7 @@ mod server {
         loop {
             match listener.accept().await {
                 Ok((stream, _)) => {
-                    tauri::async_runtime::spawn(conn::handle(svc.clone(), stream));
+                    track(tauri::async_runtime::spawn(conn::handle(svc.clone(), stream)));
                 }
                 Err(err) => {
                     tracing::debug!(target: "agents", %err, "relay accept failed");
@@ -632,7 +666,7 @@ pub fn focus_terminal(session_id: &str) -> bool {
             .map(|x| x.terminal.clone())
     };
     match terminal {
-        Some(t) => astra_platform::agents::focus_terminal(t.relay_ppid, t.vscode_pid),
+        Some(t) => astra_platform::agents::focus_terminal(&t.ancestors, t.relay_ppid, t.vscode_pid),
         None => false,
     }
 }

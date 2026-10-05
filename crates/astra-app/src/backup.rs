@@ -25,8 +25,8 @@ pub const REOPEN_MARKER: &str = "reopen-settings";
 /// the user's language).
 pub const AUTO_LABEL: &str = "auto";
 
-/// The backup that was inspected and is waiting for "Restore".
-static PENDING: Mutex<Option<Backup>> = Mutex::new(None);
+/// The backup that was inspected and is waiting for "Restore", and its file.
+static PENDING: Mutex<Option<(Backup, PathBuf)>> = Mutex::new(None);
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -66,13 +66,14 @@ fn list(dir: &Path) -> Vec<BackupFile> {
         .collect()
 }
 
-/// Writes a backup of the current settings into ASTRA's folder.
-fn make(core: &AppCore, label: Option<&str>) -> Result<PathBuf, String> {
+/// Writes a backup of the current settings into ASTRA's folder. `spare`: the
+/// backup about to be restored, which pruning must not delete.
+fn make(core: &AppCore, label: Option<&str>, spare: Option<&Path>) -> Result<PathBuf, String> {
     let b = backup::create(&core.paths.config, env!("CARGO_PKG_VERSION"), now_ms());
     std::fs::create_dir_all(&core.paths.backups).map_err(|_| "disk".to_string())?;
     let path = core.paths.backups.join(backup::file_name(&stamp(), label));
     backup::write_atomic(&path, &backup::encode(&b)).map_err(|_| "disk".to_string())?;
-    backup::prune(&core.paths.backups, backup::KEEP);
+    backup::prune(&core.paths.backups, backup::KEEP, AUTO_LABEL, spare);
     tracing::info!(target: "backup", file = %path.display(), parts = b.config.len(), "backup made");
     Ok(path)
 }
@@ -100,7 +101,7 @@ pub fn backup_list(core: State<'_, Arc<AppCore>>) -> Vec<BackupFile> {
 
 #[tauri::command]
 pub fn backup_create(core: State<'_, Arc<AppCore>>) -> Result<Vec<BackupFile>, String> {
-    make(&core, None)?;
+    make(&core, None, None)?;
     Ok(list(&core.paths.backups))
 }
 
@@ -171,7 +172,7 @@ pub async fn backup_inspect(app: AppHandle, name: Option<String>) -> Result<Opti
         e.code().to_string()
     })?;
     let summary = backup::summary(&b);
-    *PENDING.lock() = Some(b);
+    *PENDING.lock() = Some((b, path));
     Ok(Some(summary))
 }
 
@@ -179,14 +180,24 @@ pub async fn backup_inspect(app: AppHandle, name: Option<String>) -> Result<Opti
 /// ASTRA restarts on the restored ones.
 #[tauri::command]
 pub fn backup_restore(app: AppHandle, core: State<'_, Arc<AppCore>>) -> Result<(), String> {
-    let Some(b) = PENDING.lock().take() else {
+    let Some((b, source)) = PENDING.lock().take() else {
         return Err("nothing".into());
     };
-    make(&core, Some(AUTO_LABEL))?;
-    backup::restore(&core.paths.config, &b).map_err(|e| {
+    make(&core, Some(AUTO_LABEL), Some(&source))?;
+    // From here to the restart nothing may save settings over the restored
+    // ones (an automation, the tray's Do not disturb).
+    let locked: Vec<&'static str> = {
+        let mut read_only = core.read_only.lock();
+        backup::files().filter(|f| read_only.insert(f)).collect()
+    };
+    if let Err(e) = backup::restore(&core.paths.config, &b) {
         tracing::warn!(target: "backup", "restore failed: {e}");
-        e.code().to_string()
-    })?;
+        let mut read_only = core.read_only.lock();
+        for f in locked {
+            read_only.remove(f);
+        }
+        return Err(e.code().to_string());
+    }
     tracing::info!(target: "backup", parts = b.config.len(), "backup restored; restarting");
     let _ = std::fs::write(core.paths.state.join(REOPEN_MARKER), "backups");
     // Through the normal exit (logs flushed, single-instance released), then a

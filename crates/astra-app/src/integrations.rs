@@ -164,7 +164,9 @@ async fn fetch(req: reqwest::RequestBuilder) -> Result<Value, String> {
 }
 
 async fn poll(svc: &Service, p: Provider) {
-    let Some(secret) = key(p) else {
+    // The secret store can block (a locked keyring): not on a runtime worker.
+    let secret = tauri::async_runtime::spawn_blocking(move || key(p)).await.ok().flatten();
+    let Some(secret) = secret else {
         // Switched on but no key yet: a tile that says so (and opens Settings).
         svc.set(p, Value::Null, Some("no-key".into()), None);
         return;
@@ -211,41 +213,49 @@ async fn poll(svc: &Service, p: Provider) {
                 .await
                 .unwrap_or(json!([]));
                 let mut summary = core_int::github(&user, &repos);
-                // Open pull requests: the user's own (with CI) and those waiting
-                // for their review. A failed search leaves the rest standing.
-                let search = |q: &str| {
-                    gh(&format!(
-                        "https://api.github.com/search/issues?q={q}&per_page=10&sort=updated"
-                    ))
-                };
-                if let Ok(mine) = fetch(search("is:pr+is:open+archived:false+author:@me")).await {
-                    summary.prs = core_int::github_prs(&mine, 6);
-                }
-                if let Ok(asked) = fetch(search("is:pr+is:open+archived:false+review-requested:@me")).await {
-                    summary.reviews = core_int::github_prs(&asked, 6);
-                }
-                for pr in summary.prs.iter_mut().take(4) {
-                    let base = format!("https://api.github.com/repos/{}", pr.repo);
-                    let Ok(detail) = fetch(gh(&format!("{base}/pulls/{}", pr.number))).await else {
-                        continue;
-                    };
-                    let Some(sha) = detail.pointer("/head/sha").and_then(Value::as_str) else {
-                        continue;
-                    };
-                    let runs = fetch(gh(&format!("{base}/commits/{sha}/check-runs?per_page=50")))
-                        .await
-                        .unwrap_or(Value::Null);
-                    let status = fetch(gh(&format!("{base}/commits/{sha}/status")))
-                        .await
-                        .unwrap_or(Value::Null);
-                    pr.ci = core_int::github_ci(&runs, &status);
-                }
                 let before: Option<core_int::GithubSummary> = svc
                     .cards
                     .lock()
                     .get(p.id())
                     .and_then(|c| serde_json::from_value::<GithubCard>(c.data.clone()).ok())
                     .map(|c| c.into_summary());
+                // Open pull requests: the user's own (with CI) and those waiting
+                // for their review. What fails to load keeps the last answer.
+                let search = |q: &str| {
+                    gh(&format!(
+                        "https://api.github.com/search/issues?q={q}&per_page=10&sort=updated"
+                    ))
+                };
+                let mut gaps = core_int::GithubGaps::default();
+                match fetch(search("is:pr+is:open+archived:false+author:@me")).await {
+                    Ok(mine) => summary.prs = core_int::github_prs(&mine, 6),
+                    Err(_) => gaps.prs = true,
+                }
+                match fetch(search("is:pr+is:open+archived:false+review-requested:@me")).await {
+                    Ok(asked) => summary.reviews = core_int::github_prs(&asked, 6),
+                    Err(_) => gaps.reviews = true,
+                }
+                core_int::github_carry_over(before.as_ref(), &mut summary, &gaps);
+                let mut unread = core_int::GithubGaps::default();
+                for pr in summary.prs.iter_mut().take(4) {
+                    let base = format!("https://api.github.com/repos/{}", pr.repo);
+                    let sha = fetch(gh(&format!("{base}/pulls/{}", pr.number)))
+                        .await
+                        .ok()
+                        .and_then(|d| d.pointer("/head/sha").and_then(Value::as_str).map(str::to_string));
+                    let Some(sha) = sha else {
+                        unread.ci.push(pr.id);
+                        continue;
+                    };
+                    let runs = fetch(gh(&format!("{base}/commits/{sha}/check-runs?per_page=50"))).await;
+                    let status = fetch(gh(&format!("{base}/commits/{sha}/status"))).await;
+                    if runs.is_err() && status.is_err() {
+                        unread.ci.push(pr.id);
+                        continue;
+                    }
+                    pr.ci = core_int::github_ci(&runs.unwrap_or(Value::Null), &status.unwrap_or(Value::Null));
+                }
+                core_int::github_carry_over(before.as_ref(), &mut summary, &unread);
                 let happening = core_int::github_news(before.as_ref(), &summary);
                 Ok((serde_json::to_value(summary).unwrap_or_default(), happening))
             }
@@ -293,7 +303,11 @@ async fn poll(svc: &Service, p: Provider) {
                 Ok((json!({ "bookings": core_int::calcom(&list) }), None))
             }
             Provider::N8n => {
-                let base = astra_platform::secrets::read_secret(core_int::N8N_URL).ok_or_else(|| "no-url".to_string())?;
+                let base = tauri::async_runtime::spawn_blocking(|| astra_platform::secrets::read_secret(core_int::N8N_URL))
+                    .await
+                    .ok()
+                    .flatten()
+                    .ok_or_else(|| "no-url".to_string())?;
                 let base = base.trim_end_matches('/');
                 if !(base.starts_with("https://") || base.starts_with("http://")) {
                     return Err("bad-url".into());

@@ -85,8 +85,19 @@ fn save_banners(core: &AppCore, map: &BTreeMap<String, Option<u32>>) {
     }
 }
 
+/// `banners.json` is read, changed and written back by the notifications
+/// thread (`silence`) and the main thread (`unsilence`): one at a time, or an
+/// app's saved setting can be lost and its banners stay off for good.
+static BANNERS: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
+/// ASTRA is quitting and has put the banners back: nothing is hidden again.
+static QUITTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Hides Windows' banner for these apps (keeping what each had before).
 fn silence(core: &AppCore, apps: &[String]) {
+    let _one_at_a_time = BANNERS.lock();
+    if QUITTING.load(std::sync::atomic::Ordering::Relaxed) {
+        return;
+    }
     let mut saved = load_banners(core);
     let mut changed = false;
     for app in apps {
@@ -107,6 +118,7 @@ fn silence(core: &AppCore, apps: &[String]) {
 
 /// Puts back the banner setting ASTRA changed: for these apps, or (None) all.
 fn unsilence(core: &AppCore, only: Option<&[String]>) {
+    let _one_at_a_time = BANNERS.lock();
     let saved = load_banners(core);
     if saved.is_empty() {
         return;
@@ -297,6 +309,9 @@ pub fn config_changed(app: &AppHandle, core: &Arc<AppCore>, previous: &Notificat
 
 /// ASTRA is quitting: Windows' banners come back while it is not running.
 pub fn restore_banners(_app: &AppHandle, core: &Arc<AppCore>) {
+    // A reading in flight on the notifications thread must not hide one again.
+    QUITTING.store(true, std::sync::atomic::Ordering::Relaxed);
+    STATE.lock().take();
     unsilence(core, None);
 }
 
