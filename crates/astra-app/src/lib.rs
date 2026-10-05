@@ -135,14 +135,12 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::surface_boot,
             commands::surface_set_shape,
-            commands::bubble_press,
             commands::bubble_set_expanded,
             commands::ui_log,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
-            let reduced = setup_core.reduced_motion();
-            surface::start(&handle, setup_core.clone(), reduced);
+            surface::start(&handle, setup_core.clone());
             tray::build(&handle, &setup_core.catalog)?;
             if app.get_webview_window(surface::LABEL).is_none() {
                 tracing::error!(target: "ui", "no surface window: running without UI");

@@ -11,7 +11,5 @@
 mod domains;
 mod store;
 
-pub use domains::{
-    AppearanceConfig, DeveloperConfig, GeneralConfig, LanguagePref, MotionConfig, MotionPreset, SurfaceState, Theme,
-};
+pub use domains::{AppearanceConfig, DeveloperConfig, GeneralConfig, LanguagePref, MotionConfig, MotionPreset, Theme};
 pub use store::{load, save, ConfigDomain, LoadOutcome, Loaded, MigrationError};

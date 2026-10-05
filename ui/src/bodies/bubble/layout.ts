@@ -1,34 +1,237 @@
-// Pure geometry of the drop: how far it has emerged, where the open panel goes.
-
-import type { Rect } from "../../shared/bridge";
+// Pure geometry of the drop and its panel. Window-logical pixels; the top edge
+// of the screen is y = 0 and the window spans the monitor's full width.
+//
+// The drop is ONE closed outline (ADR 0004), so it can lean, stretch and open
+// without ever tearing apart:
+//
+//      ear ╮   ╭ ear        ← the liquid clings to the edge (concave fillets)
+//           │ │             ← neck
+//          ╱   ╲            ← sides: nearly straight, tangent to the bulb
+//         (  ·  )
+//          ╲___╱            ← bottom: two elliptical corners — the bulb, or
+//                             the panel's rounded corners with a flat bottom
+//
+// The same outline with other numbers is the open panel: a notch with ears.
 
 export interface Point {
   x: number;
   y: number;
 }
 
+export interface Size {
+  width: number;
+  height: number;
+}
+
 export const clamp = (v: number, lo: number, hi: number) => (hi < lo ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-export const easeOut = (t: number) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+export const smooth = (t: number) => {
+  const x = clamp(t, 0, 1);
+  return x * x * (3 - 2 * x);
+};
+
+/** Where the drop hangs for a pointer at `x`: under it, never closer to a side than `margin`. */
+export function followX(x: number, width: number, margin: number): number {
+  return clamp(x, margin, width - margin);
+}
+
+/** Horizontal centre of the open panel: under the click, never off the monitor. */
+export function panelCenterX(x: number, panelWidth: number, width: number, margin = 10): number {
+  return clamp(x, margin + panelWidth / 2, width - margin - panelWidth / 2);
+}
+
+/** Below this emergence the drop is still rising out of the edge; above it, it stretches. */
+export const RISE = 0.4;
 
 /**
- * Distance of the cursor to the anchor in "approach zones": 0 at the anchor,
- * 1 at the edge of the zone. The zone is an ellipse hanging below the top edge.
+ * How far out of the edge the drop is (0 = inside the edge, RISE = just out,
+ * 1 = hanging) for a pointer `depth` pixels below the top edge, within a zone
+ * `zone` deep. Continuous: the closer to the edge, the more of the drop shows.
  */
-export function approach(cursor: Point, anchor: Point, width: number, depth: number): number {
-  if (cursor.y < anchor.y - 2) return Infinity;
-  const nx = (cursor.x - anchor.x) / width;
-  const ny = (cursor.y - anchor.y) / depth;
-  return Math.hypot(nx, ny);
+export function emergence(depth: number, zone: number): number {
+  if (!(depth >= 0) || depth > zone) return 0;
+  return lerp(0.24, 0.8, smooth(1 - depth / zone));
 }
 
-/** Horizontal centre of the open panel: under the drop, but never off the monitor. */
-export function panelCenterX(anchorX: number, panelWidth: number, bounds: Rect, margin = 10): number {
-  return clamp(anchorX, bounds.x + margin + panelWidth / 2, bounds.x + bounds.width - margin - panelWidth / 2);
+export interface DropTokens {
+  /** Half-width of the neck when hanging. */
+  neck: number;
+  /** Radius of the meniscus where the drop meets the edge. */
+  ear: number;
+  /** Distance from the neck to the bulb's centre when hanging, in bulb radii. */
+  reach: number;
+  /** Furthest the bulb can trail the neck, in bulb radii. */
+  maxLean: number;
+  panelRadius: number;
+  panelEar: number;
 }
 
-/** Rubber band: the further the pull, the less it gives. */
-export function rubber(pull: number, max: number, softness: number): number {
-  if (pull <= 0) return 0;
-  return max * (1 - 1 / (1 + pull / softness));
+export interface DropState {
+  /** Emergence (may overshoot 1 while it bounces). */
+  e: number;
+  /** Rate of change of `e` (1/s): stretches the bulb as it drops, squashes it as it pulls back. */
+  ev: number;
+  /** Bulb radius. */
+  r: number;
+  /** Neck (follows the pointer) and bulb (trails it) centres. */
+  nx: number;
+  bx: number;
+  /** Opening progress, horizontal and vertical (they move on different springs). */
+  ox: number;
+  oy: number;
+  /** Open panel's centre and size. */
+  px: number;
+  panel: Size;
+}
+
+/** The outline's parameters. */
+export interface Shape {
+  /** Neck: centre and half-width where it leaves the ears. */
+  ax: number;
+  a: number;
+  /** Ear radius. */
+  f: number;
+  /** Body: centre, half-width, bottom, bottom corner radii. */
+  cx: number;
+  w: number;
+  yb: number;
+  rbx: number;
+  rby: number;
+  /** Vertical shift: negative while the drop is still (partly) inside the edge. */
+  dy: number;
+}
+
+export function dropShape(s: DropState, t: DropTokens): Shape {
+  const e = Math.max(0, s.e);
+  const rise = smooth(e / RISE);
+  // Unclamped above: an overshooting `e` stretches the neck a little further.
+  const grow = Math.max(0, (e - RISE) / (1 - RISE));
+  const g = Math.min(1, grow);
+
+  // The bulb trails the neck, softly limited so it never swings off.
+  const maxLean = Math.max(1, t.maxLean * s.r);
+  const lean = maxLean * Math.tanh((s.bx - s.nx) / maxLean);
+  const pull = Math.abs(lean) / maxLean;
+  // Stretches while falling out, squashes while pulling back (volume roughly kept).
+  const jelly = clamp(s.ev * 0.05, -0.12, 0.16);
+
+  const size = s.r * lerp(0.8, 1, g);
+  const rx = size * (1 - jelly * 0.55 - pull * 0.07);
+  const ry = size * 0.94 * (1 + jelly + pull * 0.05);
+  const f = t.ear * lerp(0.55, 1, g);
+  // A wide bump while it comes out; the neck thins as the drop stretches.
+  const a = lerp(rx * 0.72, t.neck, smooth(g)) * (1 - pull * 0.15);
+  const cy = f + ry * lerp(1, t.reach, grow) + pull * s.r * 0.4;
+  const dropBottom = cy + ry;
+  const dyDrop = -(1 - rise) * (dropBottom + 3);
+
+  const ox = clamp(s.ox, 0, 1.08);
+  const oy = clamp(s.oy, 0, 1.08);
+  const hw = s.panel.width / 2;
+  const pr = t.panelRadius;
+  return {
+    ax: lerp(s.nx, s.px, ox),
+    a: lerp(a, hw, ox),
+    f: lerp(f, t.panelEar, oy),
+    cx: lerp(s.nx + lean, s.px, ox),
+    w: lerp(rx, hw, ox),
+    yb: lerp(dropBottom, s.panel.height, oy),
+    rbx: lerp(rx, pr, ox),
+    rby: lerp(ry, pr, oy),
+    dy: dyDrop * (1 - clamp(oy, 0, 1)) + 0, // + 0: never -0
+  };
+}
+
+const K = 0.5523; // cubic Bézier approximation of a quarter circle
+const n = (v: number) => (Math.round(v * 100) / 100).toString();
+
+/**
+ * Where the tangent from point (px, py) touches the ellipse centred at (cx, cy)
+ * with radii (rx, ry): the parameter t of the point (cx + rx·cos t, cy + ry·sin t).
+ * `side` −1 takes the tangent on the left, +1 on the right. A point inside the
+ * ellipse has no tangent: the side then meets it at its widest point.
+ */
+export function tangentAt(px: number, py: number, cx: number, cy: number, rx: number, ry: number, side: -1 | 1): number {
+  if (!(rx > 0 && ry > 0)) return side < 0 ? Math.PI : 0;
+  const ux = (px - cx) / rx;
+  const uy = (py - cy) / ry;
+  const d = Math.hypot(ux, uy);
+  if (d <= 1.0001) return side < 0 ? Math.PI : 0;
+  const phi = Math.atan2(uy, ux);
+  const alpha = Math.acos(1 / d);
+  return side < 0 ? phi - alpha : phi + alpha;
+}
+
+const TAU = Math.PI * 2;
+const wrap = (t: number, from: number) => from + ((((t - from) % TAU) + TAU) % TAU);
+
+/** The outline as SVG path data, shifted by `-offsetX` (for clipping content placed at `offsetX`). */
+export function shapePath(s: Shape, offsetX = 0): string {
+  const x = (v: number) => n(v - offsetX);
+  const top = s.dy;
+  const f = Math.max(0, s.f);
+  const a = Math.max(0, s.a);
+  const w = Math.max(0, s.w);
+  const rbx = clamp(s.rbx, 0, w);
+  const neckY = top + f;
+  const bottom = top + Math.max(s.yb, f + 0.5);
+  const rby = clamp(s.rby, 0, bottom - neckY);
+  const cyc = bottom - rby; // corner centres' y
+  const lc = s.cx - w + rbx; // left corner centre x
+  const rc = s.cx + w - rbx; // right corner centre x
+  const L = s.ax - a;
+  const R = s.ax + a;
+
+  // The sides leave the neck downwards and run straight into the corners, tangent to them.
+  const tl = tangentAt(L, neckY, lc, cyc, rbx, rby, -1);
+  const tr = tangentAt(R, neckY, rc, cyc, rbx, rby, 1);
+  const jlx = lc + rbx * Math.cos(tl);
+  const jly = cyc + rby * Math.sin(tl);
+  const jrx = rc + rbx * Math.cos(tr);
+  const jry = cyc + rby * Math.sin(tr);
+
+  // Each side leaves the neck halfway between straight down and its course, so
+  // the ear, the neck and the side flow into each other without a corner.
+  const side = (x0: number, y0: number, x1: number, y1: number) => {
+    const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+    const ux = (x1 - x0) / len;
+    const uy = (y1 - y0) / len;
+    const hx = ux * 0.5;
+    const hy = 0.5 + uy * 0.5;
+    const hl = Math.hypot(hx, hy) || 1;
+    return { ux, uy, dx: hx / hl, dy: hy / hl, c1: Math.min(len * 0.35, f * 1.5 + 2), c2: len * 0.3 };
+  };
+  const sl = side(L, neckY, jlx, jly);
+  const sr = side(R, neckY, jrx, jry);
+
+  // Corner arcs, counter-clockwise on screen (t decreasing): left join → bottom, bottom → right join.
+  const spanL = wrap(tl, Math.PI / 2) - Math.PI / 2;
+  const spanR = Math.PI / 2 - wrap(tr, Math.PI / 2 - TAU);
+  const arc = (span: number, ex: number, ey: number) =>
+    rbx > 0 && rby > 0 ? `A${n(rbx)} ${n(rby)} 0 ${span > Math.PI ? 1 : 0} 0 ${x(ex)} ${n(ey)}` : `L${x(ex)} ${n(ey)}`;
+
+  return [
+    `M${x(L - f)} ${n(top - 3)}`,
+    `L${x(L - f)} ${n(top)}`,
+    `C${x(L - f + K * f)} ${n(top)} ${x(L - sl.dx * K * f)} ${n(neckY - sl.dy * K * f)} ${x(L)} ${n(neckY)}`,
+    `C${x(L + sl.dx * sl.c1)} ${n(neckY + sl.dy * sl.c1)} ${x(jlx - sl.ux * sl.c2)} ${n(jly - sl.uy * sl.c2)} ${x(jlx)} ${n(jly)}`,
+    arc(spanL, lc, bottom),
+    `L${x(rc)} ${n(bottom)}`,
+    arc(spanR, jrx, jry),
+    `C${x(jrx - sr.ux * sr.c2)} ${n(jry - sr.uy * sr.c2)} ${x(R + sr.dx * sr.c1)} ${n(neckY + sr.dy * sr.c1)} ${x(R)} ${n(neckY)}`,
+    `C${x(R - sr.dx * K * f)} ${n(neckY - sr.dy * K * f)} ${x(R + f - K * f)} ${n(top)} ${x(R + f)} ${n(top)}`,
+    `L${x(R + f)} ${n(top - 3)}Z`,
+  ].join("");
+}
+
+/** What can be clicked: from the top edge to the bottom of the outline. Null while nothing shows. */
+export function shapeBounds(s: Shape): { x0: number; y0: number; x1: number; y1: number } | null {
+  const bottom = s.dy + s.yb;
+  if (bottom <= 1) return null;
+  return {
+    x0: Math.min(s.ax - s.a - s.f, s.cx - s.w),
+    y0: 0,
+    x1: Math.max(s.ax + s.a + s.f, s.cx + s.w),
+    y1: bottom,
+  };
 }

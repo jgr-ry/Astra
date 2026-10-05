@@ -13,16 +13,16 @@ describe("Spring", () => {
     expect(s.settled(0.5)).toBe(true);
   });
 
-  it("matches the Rust spring for the same token (snap)", () => {
-    // Same integrator as astra-core::motion; this pins the shared behaviour.
-    const s = new Spring(0, springs.snap).to(100);
+  it("an underdamped token (swing) overshoots and settles", () => {
+    const s = new Spring(0, springs.swing).to(100);
     let max = 0;
     for (let i = 0; i < 180; i++) {
       s.step(1 / 60);
       max = Math.max(max, s.value);
     }
     expect(max).toBeGreaterThan(100);
-    expect(max).toBeLessThan(110);
+    expect(max).toBeLessThan(130);
+    expect(s.settled(0.5)).toBe(true);
   });
 
   it("reduced token is critically damped", () => {

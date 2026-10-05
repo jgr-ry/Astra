@@ -11,112 +11,32 @@
   outline-offset: -1px;
 }
 
-.defs {
-  position: absolute;
-}
-
-/* The liquid: everything inside is blurred and re-thresholded together, so the
-   lip and the drop melt into one shape. Only black shapes live here. */
-.goo {
+/* The drop: one black outline (layout.ts). A hairline outside it, painted
+   under the fill, keeps it findable on a black wallpaper without making it
+   look like a bubble on any other. */
+.liquid {
   position: absolute;
   inset: 0;
-  filter: url(#astra-goo);
-}
-
-.lip,
-.drop {
-  position: absolute;
-  left: 0;
-  top: 0;
-  background: #000;
-  will-change: transform, width, height;
-}
-
-.lip {
-  height: 5px;
-  border-radius: 0 0 3px 3px;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
 .drop {
-  pointer-events: auto;
-  cursor: default;
-}
-
-/* Gloss over the drop: a specular highlight up-left, a faint reflected light
-   along the bottom and a lit rim. This is what makes black liquid readable on
-   any background, a black one included. */
-.shine {
-  position: absolute;
-  left: 0;
-  top: 0;
+  fill: #000;
+  stroke: rgba(255, 255, 255, 0.075);
+  stroke-width: 1.5px;
+  paint-order: stroke;
   pointer-events: none;
-  opacity: 0;
-  background:
-    radial-gradient(ellipse 34% 24% at 34% 26%, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 100%),
-    radial-gradient(ellipse 70% 40% at 50% 100%, rgba(150, 170, 255, 0.14), rgba(150, 170, 255, 0) 100%),
-    radial-gradient(circle at 40% 30%, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 62%);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.28),
-    inset 0 -1px 2px rgba(255, 255, 255, 0.10);
 }
 
 .content {
   position: absolute;
   left: 0;
   top: 0;
-  width: 420px; /* physics.json bubble.panel: the content never reflows while the body morphs */
-  height: 152px;
-  box-sizing: border-box;
-  padding: 26px 34px 24px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  color: rgba(255, 255, 255, 0.96);
+  overflow: visible;
   opacity: 0;
   pointer-events: none;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-.content .now,
-.content .day {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.content .day {
-  align-items: flex-end;
-  padding-bottom: 6px;
-}
-
-.content .label {
-  font-size: 12px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.content .time {
-  font-family: var(--astra-font-display);
-  font-size: 44px;
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.5px;
-  font-variant-numeric: tabular-nums;
-}
-
-.content .weekday {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.content .weekday::first-letter {
-  text-transform: uppercase;
-}
-
-.content .date {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.55);
 }
 
 .debug {

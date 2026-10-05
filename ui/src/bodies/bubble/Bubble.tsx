@@ -1,7 +1,7 @@
-import { createSignal, onCleanup, onMount, type JSX } from "solid-js";
-import physics from "../../shared/tokens/physics.json";
-import { bridge, IS_TAURI, on, type CursorEvent, type DragEvent, type Placement } from "../../shared/bridge";
+import { createEffect, onCleanup, onMount, type JSX } from "solid-js";
+import { bridge, IS_TAURI, on, type AtX, type CursorEvent, type Placement } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
+import { Panel, type ViewSpec } from "../../panel/Panel";
 import { BubbleController } from "./controller";
 import type { Presence } from "./presence";
 import "./bubble.css";
@@ -11,50 +11,38 @@ interface Props {
   placement: Placement;
   reducedMotion: boolean;
   outline: boolean;
+  /** What the open panel shows. */
+  view: ViewSpec;
+  onPresence?: (p: Presence) => void;
+  /** Lets the views close the panel (an answered alert, a button). */
+  bindClose?: (close: () => void) => void;
+  /** Lets the app open the panel by itself (alerts). */
+  bindReveal?: (reveal: (x?: number) => void) => void;
 }
 
 export function Bubble(props: Props): JSX.Element {
   let stage!: HTMLDivElement;
-  let drop!: HTMLDivElement;
-  let lip!: HTMLDivElement;
-  let shine!: HTMLDivElement;
+  let drop!: SVGPathElement;
   let content!: HTMLDivElement;
   let debug: HTMLDivElement | undefined;
-
-  const [presence, setPresence] = createSignal<Presence>("hidden");
-  const [now, setNow] = createSignal(new Date());
-  const t = (key: string) => props.catalog.t(key);
-  const timeFmt = new Intl.DateTimeFormat(props.catalog.tag, { hour: "2-digit", minute: "2-digit" });
-  const dayFmt = new Intl.DateTimeFormat(props.catalog.tag, { weekday: "long" });
-  const dateFmt = new Intl.DateTimeFormat(props.catalog.tag, { day: "numeric", month: "long" });
-  const expanded = () => presence() === "expanded" || presence() === "interactive";
+  let ctl!: BubbleController;
+  let placement = props.placement;
 
   onMount(() => {
-    const ctl = new BubbleController(
-      { stage, drop, lip, shine, content, debug: debug ?? null },
-      props.placement,
-      props.reducedMotion,
-    );
-    let clock: number | null = null;
-    ctl.onPresence = (p) => {
-      setPresence(p);
-      const open = p === "expanded" || p === "interactive";
-      if (open && clock === null) {
-        setNow(new Date());
-        clock = window.setInterval(() => setNow(new Date()), 10_000);
-      } else if (!open && clock !== null) {
-        window.clearInterval(clock);
-        clock = null;
-      }
-    };
+    ctl = new BubbleController({ stage, drop, content, debug: debug ?? null }, props.placement, props.reducedMotion);
+    ctl.onPresence = (p) => props.onPresence?.(p);
+    props.bindClose?.(() => ctl.close());
+    props.bindReveal?.((x) => ctl.reveal(x ?? placement.windowWidth / 2));
 
     const unlisten: Array<Promise<() => void>> = [
-      on<Placement>("astra://placement", (p) => ctl.setPlacement(p)),
+      on<Placement>("astra://placement", (p) => {
+        placement = p;
+        ctl.setPlacement(p);
+      }),
       on<CursorEvent>("astra://cursor", (c) => ctl.setCursor(c.x, c.y, c.far)),
-      on<DragEvent>("astra://drag", (d) => ctl.drag(d)),
-      on<null>("astra://tap", () => ctl.tap()),
+      on<AtX>("astra://tap", (t) => ctl.tap(t.x)),
       on<null>("astra://outside-press", () => ctl.outsidePress()),
-      on<null>("astra://reveal", () => ctl.reveal()),
+      on<AtX>("astra://reveal", (r) => ctl.reveal(r.x)),
     ];
 
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -63,13 +51,16 @@ export function Bubble(props: Props): JSX.Element {
     onMedia();
 
     // In a plain browser (`npm run dev`) the page stands in for Rust: the mouse
-    // is the cursor feed and a click is a tap. No dragging there.
+    // is the cursor feed and a click on the drop is a tap.
     let cleanupDev = () => {};
     if (!IS_TAURI) {
       const move = (e: MouseEvent) => ctl.setCursor(e.clientX, e.clientY, false);
-      const leave = () => ctl.setCursor(0, 0, true);
+      const leave = () => ctl.setCursor(0, 400, true);
       const click = (e: MouseEvent) => {
-        if (e.target === drop || drop.contains(e.target as Node)) ctl.tap();
+        // Same rule as Rust: a press on the drawn shape is a tap, anywhere else
+        // (outside the open panel's content) is an outside press.
+        if (content.contains(e.target as Node) && ctl.machine.expanded) return;
+        if (ctl.contains(e.clientX, e.clientY)) ctl.tap(e.clientX);
         else ctl.outsidePress();
       };
       document.addEventListener("mousemove", move);
@@ -82,70 +73,48 @@ export function Bubble(props: Props): JSX.Element {
       };
     }
 
-    // Presses on the drop are detected by Rust, in the same tick as the cursor
-    // read (a DOM event could race the window's click-through flag). The DOM
-    // event is only logged, to check input reaches the page.
-    const down = (e: PointerEvent) => void bridge.log("debug", `pointerdown button=${e.button}`);
-    drop.addEventListener("pointerdown", down);
-
     onCleanup(() => {
       ctl.dispose();
       media.removeEventListener("change", onMedia);
-      drop.removeEventListener("pointerdown", down);
       cleanupDev();
-      if (clock !== null) window.clearInterval(clock);
       unlisten.forEach((p) => void p.then((f) => f()));
     });
   });
 
+  // The panel takes the size of whatever view is on show.
+  createEffect(() => {
+    const v = props.view;
+    if (ctl) {
+      ctl.setPanelSize(v.size);
+      ctl.setPinned(!!v.pinned);
+    }
+  });
+
   return (
     <div class="stage" ref={stage} data-outline={props.outline ? "" : undefined} data-presence="hidden">
-      <svg class="defs" width="0" height="0" aria-hidden="true">
-        <defs>
-          <filter id="astra-goo" x="-20%" y="-20%" width="140%" height="160%" color-interpolation-filters="sRGB">
-            <feGaussianBlur in="SourceGraphic" stdDeviation={physics.bubble.goo} result="blur" />
-            <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" result="goo" />
-            {/* A lit edge and a faint aura, so the black shape reads on black. */}
-            <feMorphology in="goo" operator="dilate" radius="1" result="grown" />
-            <feFlood flood-color="#ffffff" flood-opacity="0.22" result="rimColor" />
-            <feComposite in="rimColor" in2="grown" operator="in" result="rim" />
-            <feMorphology in="goo" operator="dilate" radius="2" result="wide" />
-            <feGaussianBlur in="wide" stdDeviation="3" result="soft" />
-            <feFlood flood-color="#aab8ff" flood-opacity="0.10" result="auraColor" />
-            <feComposite in="auraColor" in2="soft" operator="in" result="aura" />
-            <feMerge>
-              <feMergeNode in="aura" />
-              <feMergeNode in="rim" />
-              <feMergeNode in="goo" />
-            </feMerge>
-          </filter>
-        </defs>
+      <svg class="liquid">
+        <path
+          ref={drop}
+          class="drop"
+          role="button"
+          aria-label={props.catalog.t("bubble.a11y.label")}
+          shape-rendering="geometricPrecision"
+        />
       </svg>
 
-      <div class="goo">
-        <div class="lip" ref={lip} />
-        <div
-          class="drop"
-          ref={drop}
-          role="button"
-          aria-label={t("bubble.a11y.label")}
-          aria-expanded={expanded()}
-        />
-      </div>
-      <div class="shine" ref={shine} />
-
-      <div class="content" ref={content} aria-hidden={!expanded()}>
-        <div class="now">
-          <span class="label">{t("bubble.clock.label")}</span>
-          <span class="time">{timeFmt.format(now())}</span>
-        </div>
-        <div class="day">
-          <span class="weekday">{dayFmt.format(now())}</span>
-          <span class="date">{dateFmt.format(now())}</span>
-        </div>
+      <div class="content" ref={content}>
+        <Panel view={props.view} />
       </div>
 
-      {props.outline && <div class="debug" ref={debug}>hidden</div>}
+      {props.outline && (
+        <div class="debug" ref={debug}>
+          hidden
+        </div>
+      )}
     </div>
   );
+}
+
+export function logBubbleError(err: unknown): void {
+  void bridge.log("error", `bubble: ${String(err)}`);
 }

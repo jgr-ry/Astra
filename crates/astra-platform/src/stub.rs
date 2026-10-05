@@ -27,6 +27,7 @@ pub fn primary_button() -> (bool, bool) {
 pub fn set_click_through(_w: RawWindow, _through: bool) {}
 pub fn make_non_activating(_w: RawWindow) {}
 pub fn move_window(_w: RawWindow, _x: i32, _y: i32) {}
+pub fn place_window(_w: RawWindow, _x: i32, _y: i32, _width: i32, _height: i32) {}
 pub fn show_window(_w: RawWindow) {}
 pub fn hide_window(_w: RawWindow) {}
 pub fn wait_for_vblank() -> bool {

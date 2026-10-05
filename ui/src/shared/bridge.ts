@@ -16,15 +16,13 @@ export interface Rect {
   height: number;
 }
 
-/** Where the surface window sits: hanging from the top edge, centred on the drop. */
+/** The surface window: the full width of a monitor, hanging from its top edge. */
 export interface Placement {
-  /** The monitor's bounds in window-logical pixels (anything outside is clipped). */
+  /** The monitor in window-logical pixels. */
   bounds: Rect;
   scale: number;
   windowWidth: number;
   windowHeight: number;
-  /** The window is being dragged or is gliding. */
-  moving: boolean;
 }
 
 export interface ResolvedLanguage {
@@ -49,13 +47,9 @@ export interface CursorEvent {
   far: boolean;
 }
 
-export interface DragEvent {
-  phase: "start" | "move" | "release" | "glide" | "settled";
-  /** Logical px/s. */
-  vx: number;
-  vy: number;
-  /** How far below the press point the pointer is (logical px). */
-  pull: number;
+/** A press on the drop (tap) or a request to open by itself (reveal), at `x`. */
+export interface AtX {
+  x: number;
 }
 
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T | null> {
@@ -72,7 +66,6 @@ export const bridge = {
   boot: () => call<BootInfo>("surface_boot"),
   setShape: (x: number, y: number, width: number, height: number) =>
     call<void>("surface_set_shape", { x, y, width, height }),
-  press: () => call<void>("bubble_press"),
   setExpanded: (expanded: boolean) => call<void>("bubble_set_expanded", { expanded }),
   log: (level: "error" | "warn" | "info" | "debug", message: string) => call<void>("ui_log", { level, message }),
 };
@@ -80,7 +73,6 @@ export const bridge = {
 export type EventName =
   | "astra://placement"
   | "astra://cursor"
-  | "astra://drag"
   | "astra://tap"
   | "astra://outside-press"
   | "astra://reveal";

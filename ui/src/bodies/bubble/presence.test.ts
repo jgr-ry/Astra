@@ -6,7 +6,7 @@ const near = { proximity: 0.6, inside: false };
 const over = { proximity: 0.1, inside: true };
 
 describe("PresenceMachine", () => {
-  it("hidden → peek → hover as the cursor approaches", () => {
+  it("hidden → peek → hover as the pointer reaches the top edge", () => {
     const m = new PresenceMachine();
     m.update(near, 0);
     expect(m.state).toBe("peek");
@@ -24,7 +24,7 @@ describe("PresenceMachine", () => {
     expect(m.state).toBe("hidden");
   });
 
-  it("tap expands, a second tap collapses", () => {
+  it("tap opens, a second tap closes", () => {
     const m = new PresenceMachine();
     m.update(over, 0);
     m.tap(1, over);
@@ -37,44 +37,35 @@ describe("PresenceMachine", () => {
     const m = new PresenceMachine();
     m.update(over, 0);
     m.tap(0, over);
-    m.update(near, 100); // leaves the card
+    m.update(far, 100);
     expect(m.state).toBe("expanded");
-    m.tick(near, 100 + T.collapseAfter - 1);
+    m.tick(far, 100 + T.collapseAfter - 1);
     expect(m.state).toBe("expanded");
-    m.tick(near, 100 + T.collapseAfter + 1);
-    expect(m.state).toBe("peek");
+    m.tick(far, 100 + T.collapseAfter + 1);
+    expect(m.state).toBe("hidden");
   });
 
-  it("coming back cancels the auto-collapse", () => {
-    const m = new PresenceMachine();
-    m.update(over, 0);
-    m.tap(0, over);
-    m.update(near, 100);
-    m.update(over, 1000);
-    expect(m.state).toBe("interactive");
-    m.tick(over, 100 + T.collapseAfter * 3);
-    expect(m.state).toBe("interactive");
-  });
-
-  it("an outside press collapses; it lingers instead of vanishing at once", () => {
+  it("a pinned panel (an approval) does not collapse on its own or on an outside press", () => {
     const m = new PresenceMachine();
     m.reveal(0);
-    m.outsidePress(10, far);
+    m.pinned = true;
+    m.tick(far, T.collapseAfter * 10);
+    m.outsidePress(T.collapseAfter * 10, far);
+    expect(m.state).toBe("expanded");
+    m.pinned = false;
+    m.close(T.collapseAfter * 11, far);
+    expect(m.state).toBe("hidden");
+  });
+
+  it("an outside press collapses; near the edge it lingers as a peek", () => {
+    const m = new PresenceMachine();
+    m.reveal(0);
+    m.outsidePress(10, near);
     expect(m.state).toBe("peek");
     m.update(far, 10 + T.lingerAfterCollapse - 1);
     expect(m.state).toBe("peek");
     m.update(far, 10 + T.lingerAfterCollapse + 1);
     expect(m.state).toBe("hidden");
-  });
-
-  it("drag ends in hover when the pointer is still on it", () => {
-    const m = new PresenceMachine();
-    m.update(over, 0);
-    m.dragStart();
-    m.update(far, 5); // ignored while dragging
-    expect(m.state).toBe("dragging");
-    m.dragEnd(10, over);
-    expect(m.state).toBe("hover");
   });
 
   it("reports transitions", () => {

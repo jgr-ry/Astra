@@ -22,58 +22,37 @@ pub struct Springs {
     pub snappy: SpringToken,
     pub gentle: SpringToken,
     pub morph: SpringToken,
-    pub liquid: SpringToken,
-    pub snap: SpringToken,
+    pub unfold: SpringToken,
+    pub follow: SpringToken,
+    pub swing: SpringToken,
+    pub drip: SpringToken,
     pub reduced: SpringToken,
 }
 
+/// The drop: a black liquid drop hanging from the top edge of the monitor the
+/// pointer is on (ADR 0004). Only what Rust needs; the shape itself is the UI's.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct DragTokens {
-    /// Logical px the pointer must travel before a press becomes a drag.
-    pub threshold: f64,
-    /// Seconds of pointer history used to estimate the release velocity.
-    pub velocity_window: f64,
-    /// Seconds of travel the release velocity is projected over (inertia).
-    pub inertia: f64,
-    /// Logical px/s cap on the release velocity.
-    pub max_release_speed: f64,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct PanelTokens {
-    pub width: f64,
-    pub height: f64,
-    pub radius: f64,
-}
-
-/// The Bubble: a drop that lives on the top edge of a monitor.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct BubbleTokens {
-    pub diameter: f64,
-    pub hover_diameter: f64,
-    /// The surface window, anchored at the top edge and centred on the drop.
-    pub window_width: f64,
+pub struct DropTokens {
+    /// Height of the surface window, which spans the monitor's full width.
     pub window_height: f64,
-    /// Closest the drop may sit to a monitor's left or right edge.
-    pub side_margin: f64,
-    /// Released this close to the centre of the top edge, it settles on the centre.
-    pub center_snap: f64,
-    /// The approach zone: half its width, and its depth from the top edge.
-    pub proximity_width: f64,
-    pub proximity_depth: f64,
+    /// The pointer within this distance of the top edge brings the drop out.
+    pub zone_depth: f64,
+    /// Within this distance the surface is shown and follows the pointer (≥ zone).
+    pub wake_depth: f64,
+    /// Closest the drop's centre may come to a monitor's side.
+    pub edge_margin: f64,
+    /// Extra margin around the drawn shape that still counts as "on the drop".
     pub hit_margin: f64,
-    /// Blur radius of the liquid (goo) effect.
-    pub goo: f64,
-    pub panel: PanelTokens,
+    /// Seconds without anything drawn before the window is hidden altogether.
+    pub hide_after: f64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct PhysicsTokens {
     pub springs: Springs,
-    pub drag: DragTokens,
-    pub bubble: BubbleTokens,
+    #[serde(rename = "drop")]
+    pub drop_: DropTokens,
 }
 
 /// The parsed tokens. The JSON ships inside the binary, so a parse failure is a
@@ -88,13 +67,9 @@ mod tests {
     #[test]
     fn physics_tokens_parse_and_are_sane() {
         let t = super::physics();
-        assert!(t.springs.snap.response > 0.0 && t.springs.snap.damping > 0.0);
+        assert!(t.springs.morph.response > 0.0 && t.springs.morph.damping > 0.0);
         assert!(t.springs.reduced.damping >= 1.0, "reduced motion never overshoots");
-        assert!(
-            t.bubble.window_width >= t.bubble.panel.width + 6.0 * t.bubble.goo,
-            "the open panel fits in the window"
-        );
-        assert!(t.bubble.window_height >= t.bubble.panel.height + 40.0);
-        assert!(t.bubble.side_margin * 2.0 < t.bubble.window_width);
+        assert!(t.drop_.wake_depth >= t.drop_.zone_depth);
+        assert!(t.drop_.window_height > t.drop_.zone_depth * 2.0);
     }
 }

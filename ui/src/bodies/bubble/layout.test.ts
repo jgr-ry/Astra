@@ -1,32 +1,75 @@
 import { describe, expect, it } from "vitest";
-import { approach, panelCenterX, rubber } from "./layout";
+import physics from "../../shared/tokens/physics.json";
+import { dropShape, emergence, followX, panelCenterX, RISE, shapeBounds, shapePath, type DropState } from "./layout";
 
-describe("approach", () => {
-  const a = { x: 360, y: 0 };
-  it("is 0 at the anchor and 1 at the edge of the zone", () => {
-    expect(approach({ x: 360, y: 0 }, a, 240, 150)).toBe(0);
-    expect(approach({ x: 600, y: 0 }, a, 240, 150)).toBeCloseTo(1);
-    expect(approach({ x: 360, y: 150 }, a, 240, 150)).toBeCloseTo(1);
-  });
-  it("is infinite above the top edge", () => {
-    expect(approach({ x: 360, y: -10 }, a, 240, 150)).toBe(Infinity);
+const panel = { width: 420, height: 150 };
+const T = physics.drop;
+const at = (o: Partial<DropState>): DropState => ({ e: 1, ev: 0, r: 16, nx: 500, bx: 500, ox: 0, oy: 0, px: 500, panel, ...o });
+
+describe("emergence", () => {
+  it("is 0 outside the zone and grows towards the edge", () => {
+    expect(emergence(80, 64)).toBe(0);
+    expect(emergence(-1, 64)).toBe(0);
+    const far = emergence(60, 64);
+    const near = emergence(2, 64);
+    expect(far).toBeGreaterThan(0);
+    expect(near).toBeGreaterThan(far);
+    expect(near).toBeLessThan(1);
+    expect(far).toBeLessThan(RISE + 0.1);
   });
 });
 
-describe("panelCenterX", () => {
-  const bounds = { x: -1000, y: 0, width: 1400, height: 800 };
-  it("stays under the drop when there is room", () => {
-    expect(panelCenterX(0, 420, bounds)).toBe(0);
+describe("follow and panel placement", () => {
+  it("follows the pointer but keeps off the sides", () => {
+    expect(followX(500, 2560, 34)).toBe(500);
+    expect(followX(5, 2560, 34)).toBe(34);
+    expect(followX(2559, 2560, 34)).toBe(2526);
   });
-  it("is pushed back inside near the monitor's edge", () => {
-    expect(panelCenterX(380, 420, bounds)).toBe(400 - 10 - 210);
+  it("opens under the click, inside the monitor", () => {
+    expect(panelCenterX(1000, 420, 2560)).toBe(1000);
+    expect(panelCenterX(30, 420, 2560)).toBe(220);
   });
 });
 
-describe("rubber", () => {
-  it("gives less and less", () => {
-    expect(rubber(0, 40, 60)).toBe(0);
-    expect(rubber(60, 40, 60)).toBeCloseTo(20);
-    expect(rubber(10000, 40, 60)).toBeLessThan(40);
+describe("dropShape", () => {
+  it("is entirely inside the edge at e = 0", () => {
+    const s = dropShape(at({ e: 0 }), T);
+    expect(s.dy + s.yb).toBeLessThan(0);
+    expect(shapeBounds(s)).toBeNull();
+  });
+  it("hangs below the edge at e = 1: a narrow neck and a round bulb", () => {
+    const s = dropShape(at({}), T);
+    expect(s.dy).toBe(0);
+    expect(s.a).toBeLessThan(s.w / 2);
+    expect(s.rbx).toBe(s.w);
+    expect(s.yb).toBeGreaterThan(2 * s.w);
+    expect(shapeBounds(s)!.y1).toBe(s.yb);
+  });
+  it("the bulb trails the neck but never further than maxLean radii", () => {
+    const s = dropShape(at({ bx: 300 }), T);
+    expect(s.ax).toBe(500);
+    expect(s.cx).toBeLessThan(500);
+    expect(500 - s.cx).toBeLessThanOrEqual(T.maxLean * 16);
+    // Leaning stretches the neck.
+    expect(s.yb).toBeGreaterThan(dropShape(at({}), T).yb);
+  });
+  it("becomes the panel, a notch with ears, at o = 1", () => {
+    const s = dropShape(at({ ox: 1, oy: 1, px: 700, bx: 520 }), T);
+    expect(s).toEqual({ ax: 700, a: 210, f: T.panelEar, cx: 700, w: 210, yb: 150, rbx: T.panelRadius, rby: T.panelRadius, dy: 0 });
+    expect(shapeBounds(s)).toEqual({ x0: 490 - T.panelEar, y0: 0, x1: 910 + T.panelEar, y1: 150 });
+  });
+  it("opens attached to the edge even from hidden (an alert)", () => {
+    const s = dropShape(at({ e: 0, ox: 1, oy: 1 }), T);
+    expect(s.dy).toBe(0);
+  });
+  it("draws one closed outline with finite numbers, at every stage", () => {
+    for (const o of [0, 0.3, 0.7, 1, 1.05]) {
+      for (const e of [0, 0.2, 0.5, 1, 1.15]) {
+        const d = shapePath(dropShape(at({ e, ox: o, oy: o * 0.8, bx: 470, ev: 3 }), T));
+        expect(d.startsWith("M")).toBe(true);
+        expect(d.endsWith("Z")).toBe(true);
+        expect(d).not.toMatch(/NaN|Infinity/);
+      }
+    }
   });
 });

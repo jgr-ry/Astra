@@ -25,8 +25,6 @@ pub mod topics {
     pub const CONFIG_RECOVERED: &str = "config.recovered";
     pub const DISPLAY_CHANGED: &str = "display.changed";
     pub const FULLSCREEN_CHANGED: &str = "fullscreen.changed";
-    pub const BUBBLE_PLACED: &str = "bubble.placed";
-    pub const BUBBLE_DRAG_STARTED: &str = "bubble.drag.started";
     pub const LOCALE_CHANGED: &str = "locale.changed";
     pub const UI_ERROR: &str = "ui.error";
 }

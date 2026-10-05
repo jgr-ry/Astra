@@ -1,13 +1,13 @@
-// The Bubble's presence: hidden → peek → hover → expanded ⇄ interactive → collapse.
+// The drop's presence: hidden → peek → hover → expanded ⇄ interactive → collapse.
 // Pure: no DOM, no Tauri, no timers of its own (the caller passes `now`), so every
 // rule is unit-tested.
 
-export type Presence = "hidden" | "peek" | "hover" | "dragging" | "expanded" | "interactive";
+export type Presence = "hidden" | "peek" | "hover" | "expanded" | "interactive";
 
 export interface PresenceInput {
-  /** Cursor distance to the anchor in proximity radii (Infinity when far). */
+  /** Pointer depth below the top edge in approach zones (Infinity when away). */
   proximity: number;
-  /** Cursor over the body's shape. */
+  /** Pointer over the drawn body. */
   inside: boolean;
 }
 
@@ -15,14 +15,16 @@ export const PRESENCE_TIMING = {
   /** Enter peek below this proximity, leave above `peekExit` (hysteresis). */
   peekEnter: 1.0,
   peekExit: 1.25,
-  /** Expanded with the pointer away: collapse after this many ms. */
-  collapseAfter: 2600,
-  /** After a collapse, stay at hover/peek briefly instead of hiding at once. */
-  lingerAfterCollapse: 900,
+  /** Open with the pointer away: collapse after this many ms (unless pinned). */
+  collapseAfter: 4000,
+  /** After a collapse, stay out briefly instead of vanishing at once. */
+  lingerAfterCollapse: 600,
 };
 
 export class PresenceMachine {
   state: Presence = "hidden";
+  /** Something on the panel needs an answer (an approval): no auto-collapse. */
+  pinned = false;
   private awaySince: number | null = null;
   private lingerUntil = 0;
 
@@ -39,7 +41,7 @@ export class PresenceMachine {
     return this.state === "expanded" || this.state === "interactive";
   }
 
-  /** Cursor moved (or time passed): apply proximity / hover rules. */
+  /** Pointer moved (or time passed): apply proximity / hover rules. */
   update(input: PresenceInput, now: number): void {
     const { proximity, inside } = input;
     switch (this.state) {
@@ -54,15 +56,13 @@ export class PresenceMachine {
       case "hover":
         if (!inside) this.go(proximity > PRESENCE_TIMING.peekExit && now >= this.lingerUntil ? "hidden" : "peek");
         break;
-      case "dragging":
-        break; // only drag events end a drag
       case "expanded":
         if (inside) {
           this.awaySince = null;
           this.go("interactive");
         } else if (this.awaySince === null) {
           this.awaySince = now;
-        } else if (now - this.awaySince >= PRESENCE_TIMING.collapseAfter) {
+        } else if (!this.pinned && now - this.awaySince >= PRESENCE_TIMING.collapseAfter) {
           this.collapse(now, input);
         }
         break;
@@ -75,7 +75,6 @@ export class PresenceMachine {
     }
   }
 
-  /** Time passing with no cursor change (auto-collapse, linger end). */
   tick(input: PresenceInput, now: number): void {
     this.update(input, now);
   }
@@ -89,29 +88,23 @@ export class PresenceMachine {
   }
 
   outsidePress(now: number, input: PresenceInput): void {
-    if (this.expanded) this.collapse(now, input);
+    if (this.expanded && !this.pinned) this.collapse(now, input);
   }
 
-  /** Tray "Show Bubble" or a second launch: open it where it is. */
+  /** Open on its own (an alert, the tray's "Show"). */
   reveal(now: number): void {
     this.awaySince = now;
     this.go("expanded");
   }
 
-  dragStart(): void {
-    this.awaySince = null;
-    this.go("dragging");
-  }
-
-  dragEnd(now: number, input: PresenceInput): void {
-    if (this.state !== "dragging") return;
-    this.lingerUntil = now + PRESENCE_TIMING.lingerAfterCollapse;
-    this.go(input.inside ? "hover" : "peek");
+  /** Close from the content (a button, an answered alert). */
+  close(now: number, input: PresenceInput): void {
+    if (this.expanded) this.collapse(now, input);
   }
 
   private collapse(now: number, input: PresenceInput): void {
     this.awaySince = null;
     this.lingerUntil = now + PRESENCE_TIMING.lingerAfterCollapse;
-    this.go(input.inside ? "hover" : "peek");
+    this.go(input.inside ? "hover" : input.proximity < PRESENCE_TIMING.peekExit ? "peek" : "hidden");
   }
 }

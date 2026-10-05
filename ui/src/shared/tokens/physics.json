@@ -1,30 +1,52 @@
 {
-  "$comment": "Single source for motion and Bubble metrics. Read by the UI (TypeScript) and by the core (Rust, include_str!) so that a window moved by Rust feels exactly like an element animated by the UI. Lengths are logical pixels, times are seconds.",
   "springs": {
-    "snappy": { "response": 0.30, "damping": 0.84 },
-    "gentle": { "response": 0.50, "damping": 0.88 },
-    "morph": { "response": 0.46, "damping": 0.78 },
-    "liquid": { "response": 0.42, "damping": 0.58 },
-    "snap": { "response": 0.40, "damping": 0.76 },
-    "reduced": { "response": 0.20, "damping": 1.0 }
+    "snappy": {
+      "response": 0.3,
+      "damping": 0.86
+    },
+    "gentle": {
+      "response": 0.5,
+      "damping": 0.9
+    },
+    "morph": {
+      "response": 0.44,
+      "damping": 0.78
+    },
+    "unfold": {
+      "response": 0.52,
+      "damping": 0.82
+    },
+    "follow": {
+      "response": 0.22,
+      "damping": 0.92
+    },
+    "swing": {
+      "response": 0.46,
+      "damping": 0.38
+    },
+    "drip": {
+      "response": 0.42,
+      "damping": 0.5
+    },
+    "reduced": {
+      "response": 0.2,
+      "damping": 1.0
+    }
   },
-  "drag": {
-    "threshold": 4,
-    "velocityWindow": 0.08,
-    "inertia": 0.16,
-    "maxReleaseSpeed": 5000
-  },
-  "bubble": {
-    "diameter": 46,
-    "hoverDiameter": 54,
-    "windowWidth": 720,
-    "windowHeight": 340,
-    "sideMargin": 64,
-    "centerSnap": 90,
-    "proximityWidth": 240,
-    "proximityDepth": 150,
+  "drop": {
+    "windowHeight": 360,
+    "zoneDepth": 64,
+    "wakeDepth": 96,
+    "edgeMargin": 30,
+    "radius": 11,
+    "hoverRadius": 13,
+    "neck": 2.5,
+    "ear": 3.5,
+    "reach": 1.85,
+    "maxLean": 1.4,
     "hitMargin": 8,
-    "goo": 9,
-    "panel": { "width": 420, "height": 152, "radius": 30 }
+    "panelRadius": 30,
+    "panelEar": 12,
+    "hideAfter": 0.7
   }
 }

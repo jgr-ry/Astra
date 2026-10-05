@@ -1,0 +1,14 @@
+# ADR 0004 — La gota sigue al cursor por todo el borde superior
+
+- Estado: aceptada (2026-10-05), decisión de producto de Jose. Sustituye los puntos 1–4 de ADR 0003 (ancla fija, arrastre, filtro *goo*).
+- Contexto: con la gota anclada en un punto había que ir a buscarla. Jose quiere que se pueda abrir **desde cualquier punto del borde superior**: al pasar el ratón por arriba del todo, la gota lo sigue y se abre donde se hace clic. Además debe parecer **literalmente una gota de agua**, más negra, nada de burbuja, y muy fluida.
+- Decisión:
+  1. **Sin ancla.** La gota no tiene posición guardada: aparece bajo el cursor cuando este se acerca al borde superior de *cualquier* monitor (`wakeDepth` = 96 px lógicos para despertar, `zoneDepth` = 64 para emerger) y lo sigue a lo largo del borde. El arrastre y `state/surface.json` desaparecen.
+  2. **Una ventana por borde, no por gota.** La ventana `surface` ocupa **todo el ancho** del monitor activo y 360 px lógicos de alto, pegada a su borde superior. Solo cambia de monitor cuando no hay nada dibujado. Es transparente al ratón salvo sobre la forma dibujada, y se **oculta del todo** a los 0,7 s sin nada dibujado (cero coste en reposo).
+  3. **La forma es un único contorno analítico** (`ui/src/bodies/bubble/layout.ts`), no un filtro: orejas cóncavas donde el líquido se pega al borde, cuello, lados rectos **tangentes** al bulbo y un bulbo elíptico. Con otros números, el mismo contorno es el panel abierto: un notch con orejas. Un único contorno no se puede romper (con el filtro *goo*, al moverse rápido el bulbo se separaba del cuello) y pintar un `path` es mucho más barato que desenfocar una región cada fotograma.
+  4. **Física.** El cuello sigue al cursor (`follow`); el bulbo persigue al cuello con un muelle poco amortiguado (`swing`), así que se inclina y se balancea como una gota colgando, con un límite suave (`tanh`, `maxLean` radios) para que nunca se descuelgue. La emergencia rebota al salir (`drip`) y su velocidad estira y aplasta el bulbo conservando más o menos el volumen. Al abrir, la medida horizontal (`morph`) va por delante de la vertical (`unfold`): primero se extiende por el borde y luego cae en forma de panel; al cerrar, al revés.
+  5. **Se abre donde se hace clic.** El panel se centra bajo el clic, sin salirse del monitor. Si el cursor se va hacia abajo, la gota vuelve a entrar en el borde donde estaba, sin perseguirlo.
+- Consecuencias:
+  - El modo Notch (fase 3) será este mismo cuerpo con presencia mínima permanente en el centro.
+  - El *hit-test* que usa Rust para el *click-through* es la caja del contorno; las orejas cuentan como parte de la gota.
+  - Sin `prefers-reduced-motion` ni "efectos de animación" de Windows, todos los muelles pasan a `reduced` (críticamente amortiguado, sin estirar ni balancear).

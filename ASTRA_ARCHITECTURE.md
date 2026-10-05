@@ -2,7 +2,7 @@
 
 > **Fase 0 · Investigación.** Documento vivo. Versión 0.1 — 5 de octubre de 2026.
 > Base analizada: [`Louis-CFM/coucou`](https://github.com/Louis-CFM/coucou), commit `7fc0fd8` (rama principal).
-> **Actualización (5 oct 2026):** M1 implementado y medido en Windows (ver `docs/dev/M1.md`). Decisión de producto posterior a este análisis: **el Bubble es una gota negra que cuelga del borde superior** y se abre como un notch (ADR 0003); donde este documento habla de bordes laterales y esquinas, manda el ADR.
+> **Actualización (5 oct 2026):** M1 implementado y medido en Windows (ver `docs/dev/M1.md`). Decisión de producto posterior a este análisis: **el Bubble es una gota de agua negra que sigue al cursor por el borde superior de cualquier monitor** y se abre donde se hace clic, como un notch (ADR 0003 y ADR 0004); donde este documento habla de bordes laterales, esquinas o posición guardada, mandan los ADR.
 
 ---
 
@@ -608,7 +608,7 @@ Resultado de cada spike: una ADR en `docs/adr/` con medidas, y el código del sp
 - Tokens (tema Dark) y paquete `motion` con presets Full/Reduced.
 - `platform`: monitores (identidad estable, cambios por mensaje), DPI, ventana no activable, click-through, entrada según S1/S2.
 - DisplayModeManager con un solo modo (Bubble) pero la interfaz preparada para dos.
-- **Bubble** (gota en el borde superior, ADR 0003): oculto → emerge con la proximidad → hover → clic → panel tipo notch → cierre; arrastre a lo largo del borde superior con inercia y atracción al centro; persistencia de monitor/posición; recuperación si el monitor desaparece; se oculta en pantalla completa.
+- **Bubble** (gota en el borde superior, ADR 0003/0004): oculto → emerge con la proximidad bajo el cursor → lo sigue por el borde de cualquier monitor → hover → clic → panel tipo notch donde se hizo clic → cierre; se oculta en pantalla completa.
 - Una Actividad de prueba (p. ej. "reloj" o *mock* de medios) para validar morphing de contenido — sin servicios reales todavía.
 - CI `windows-latest`: `cargo fmt --check`, `clippy -D warnings`, tests de `astra-core`, `tsc`, build.
 

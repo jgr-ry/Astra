@@ -6,7 +6,6 @@
   "tray": {
     "tooltip": "ASTRA",
     "showBubble": "Mostrar Bubble",
-    "resetBubble": "Restablecer posición del Bubble",
     "quit": "Salir de ASTRA"
   },
   "bubble": {

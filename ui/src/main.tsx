@@ -1,6 +1,7 @@
 // Surface window entry: boot from Rust, then mount the active body.
 import { render } from "solid-js/web";
 import { Bubble } from "./bodies/bubble/Bubble";
+import { clockView } from "./panel/views/Clock";
 import physics from "./shared/tokens/physics.json";
 import { bridge, type BootInfo, type Placement } from "./shared/bridge";
 import { Catalog } from "./shared/i18n";
@@ -12,13 +13,11 @@ window.addEventListener("unhandledrejection", (e) => void bridge.log("error", `u
 
 /** Stand-in placement for `npm run dev` in a browser: the page is the window. */
 function browserPlacement(): Placement {
-  const { windowWidth, windowHeight } = physics.bubble;
   return {
-    bounds: { x: -400, y: 0, width: windowWidth + 800, height: 1080 },
+    bounds: { x: 0, y: 0, width: window.innerWidth, height: 1080 },
     scale: 1,
-    windowWidth,
-    windowHeight,
-    moving: false,
+    windowWidth: window.innerWidth,
+    windowHeight: physics.drop.windowHeight,
   };
 }
 
@@ -37,6 +36,7 @@ async function main() {
         placement={placement}
         reducedMotion={boot?.reducedMotion ?? false}
         outline={boot?.outline ?? new URLSearchParams(location.search).has("outline")}
+        view={clockView(catalog)}
       />
     ),
     root,

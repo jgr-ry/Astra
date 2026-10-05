@@ -53,14 +53,6 @@ pub fn surface_set_shape(x: f64, y: f64, width: f64, height: f64) {
     }
 }
 
-/// Primary button pressed on the Bubble: the driver decides tap vs drag.
-#[tauri::command]
-pub fn bubble_press() {
-    if let Some(s) = surface::surface() {
-        s.press();
-    }
-}
-
 #[tauri::command]
 pub fn bubble_set_expanded(expanded: bool) {
     if let Some(s) = surface::surface() {

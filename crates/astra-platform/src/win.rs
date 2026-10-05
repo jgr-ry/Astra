@@ -238,6 +238,22 @@ pub fn move_window(w: RawWindow, x: i32, y: i32) {
     }
 }
 
+/// Moves and resizes a window in one go, without activating or re-ordering it.
+/// Asynchronous, so the caller never waits on the UI thread.
+pub fn place_window(w: RawWindow, x: i32, y: i32, width: i32, height: i32) {
+    unsafe {
+        let _ = SetWindowPos(
+            hwnd(w),
+            None,
+            x,
+            y,
+            width,
+            height,
+            SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
+        );
+    }
+}
+
 /// Shows a window without activating it (never steals focus, e.g. from a game
 /// that just left full screen). Asynchronous: safe from any thread.
 pub fn show_window(w: RawWindow) {

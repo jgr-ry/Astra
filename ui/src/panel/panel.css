@@ -1,0 +1,107 @@
+/* Apple-like view transitions: content never pops; it blurs, fades and settles. */
+.view {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  color: rgba(255, 255, 255, 0.96);
+  font-family: var(--astra-font);
+  transform-origin: 50% 0%;
+  transition:
+    opacity 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 380ms cubic-bezier(0.2, 0.9, 0.2, 1);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.view[data-phase="enter"] {
+  opacity: 0;
+  filter: blur(8px);
+  transform: scale(0.97) translateY(-4px);
+}
+
+.view[data-phase="leave"] {
+  opacity: 0;
+  filter: blur(8px);
+  transform: scale(0.97);
+  transition-duration: 160ms;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view,
+  .view[data-phase="leave"] {
+    transition-duration: 1ms;
+    filter: none;
+    transform: none;
+  }
+}
+
+/* Shared bits for views. */
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.pill {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font: 600 12.5px/1 var(--astra-font);
+  color: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.1);
+  cursor: default;
+  transition:
+    background 160ms ease,
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.pill:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.pill:active {
+  transform: scale(0.94);
+}
+
+.pill.primary {
+  background: #f5f6f8;
+  color: #0b0c0e;
+}
+
+.pill.primary:hover {
+  background: #ffffff;
+}
+
+.icon-button {
+  appearance: none;
+  border: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  cursor: default;
+  transition:
+    background 160ms ease,
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.icon-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.icon-button:active {
+  transform: scale(0.88);
+}
+
+.icon-button svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}

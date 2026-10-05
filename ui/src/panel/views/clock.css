@@ -1,0 +1,39 @@
+.clock {
+  position: absolute;
+  inset: 0;
+  padding: 0 30px 20px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.clock-time {
+  font-family: var(--astra-font-display);
+  font-size: 46px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding-bottom: 4px;
+}
+
+.clock-weekday {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.clock-weekday::first-letter {
+  text-transform: uppercase;
+}
+
+.clock-date {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
+}

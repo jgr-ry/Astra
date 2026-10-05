@@ -9,10 +9,9 @@ use crate::surface;
 
 pub fn build(app: &AppHandle, catalog: &Catalog) -> tauri::Result<()> {
     let show = MenuItem::with_id(app, "show", catalog.t("tray.showBubble", &[]), true, None::<&str>)?;
-    let reset = MenuItem::with_id(app, "reset", catalog.t("tray.resetBubble", &[]), true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", catalog.t("tray.quit", &[]), true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&show, &reset, &sep, &quit])?;
+    let menu = Menu::with_items(app, &[&show, &sep, &quit])?;
 
     let mut builder = TrayIconBuilder::with_id("astra")
         .tooltip(catalog.t("tray.tooltip", &[]))
@@ -22,11 +21,6 @@ pub fn build(app: &AppHandle, catalog: &Catalog) -> tauri::Result<()> {
             "show" => {
                 if let Some(s) = surface::surface() {
                     s.reveal();
-                }
-            }
-            "reset" => {
-                if let Some(s) = surface::surface() {
-                    s.reset_position();
                 }
             }
             _ => {}
