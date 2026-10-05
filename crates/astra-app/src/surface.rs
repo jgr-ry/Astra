@@ -626,7 +626,10 @@ impl Driver {
                     );
                 }
 
-                let inside = !over_buttons && self.inside_shape(local);
+                // The closed drop only takes the pointer right at the edge: lower
+                // down, a maximised window's tabs and title bar get the click.
+                let at_edge = notch || expanded || local.y <= t.grab_depth;
+                let inside = !over_buttons && at_edge && self.inside_shape(local);
                 if pressed_now {
                     if inside && !expanded {
                         tracing::debug!(target: "ui", "tap on the drop");

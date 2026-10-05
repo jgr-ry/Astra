@@ -40,6 +40,9 @@ pub struct DropTokens {
     pub zone_depth: f64,
     /// Within this distance the surface is shown and follows the pointer (≥ zone).
     pub wake_depth: f64,
+    /// Only this close to the edge does the closed drop take a click; below it,
+    /// clicks reach the window underneath (tabs, title bars) — ADR 0008.
+    pub grab_depth: f64,
     /// Closest the drop's centre may come to a monitor's side.
     pub edge_margin: f64,
     /// Extra margin around the drawn shape that still counts as "on the drop".
@@ -70,6 +73,7 @@ mod tests {
         assert!(t.springs.morph.response > 0.0 && t.springs.morph.damping > 0.0);
         assert!(t.springs.reduced.damping >= 1.0, "reduced motion never overshoots");
         assert!(t.drop_.wake_depth >= t.drop_.zone_depth);
+        assert!(t.drop_.grab_depth > 0.0 && t.drop_.grab_depth < t.drop_.zone_depth / 4.0);
         assert!(t.drop_.window_height > t.drop_.zone_depth * 2.0);
     }
 }

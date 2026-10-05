@@ -218,7 +218,12 @@ export class BubbleController {
   // ── Presence → targets ────────────────────────────────────────────────────
 
   private input(): PresenceInput {
-    const inside = !this.cursor.far && this.contains(this.cursor.x, this.cursor.y);
+    // Closed, the drop is "under the pointer" only right at the edge (Rust lets
+    // clicks lower down through to the window below, ADR 0008); open, the
+    // whole panel counts.
+    const open = this.machine.expanded;
+    const atEdge = this.mode === "notch" || open || this.cursor.y <= T.grabDepth;
+    const inside = !this.cursor.far && atEdge && this.contains(this.cursor.x, this.cursor.y);
     // The notch is always out: only the pointer on it wakes it (no peek).
     if (this.mode === "notch") return { proximity: inside ? 0 : Infinity, inside };
     const proximity = this.cursor.far || this.cursor.y < -2 ? Infinity : Math.max(0, this.cursor.y) / T.zoneDepth;

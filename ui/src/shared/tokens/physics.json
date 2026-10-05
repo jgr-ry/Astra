@@ -37,6 +37,7 @@
     "windowHeight": 480,
     "zoneDepth": 64,
     "wakeDepth": 96,
+    "grabDepth": 6,
     "edgeMargin": 30,
     "radius": 11,
     "hoverRadius": 13,
