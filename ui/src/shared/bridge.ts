@@ -155,8 +155,16 @@ export interface GeneralConfig {
   showMedia: boolean;
 }
 
+export interface AiConfig {
+  model: string;
+  webSearch: boolean;
+}
+
 export interface SettingsSnapshot {
   version: string;
+  ai: AiConfig;
+  aiKeyPresent: boolean;
+  models: { tag: string; name: string }[];
   general: GeneralConfig;
   appearance: { theme: ThemePref };
   motion: { preset: MotionPreset; followSystem: boolean };
@@ -168,7 +176,16 @@ export interface SettingsSnapshot {
   paths: { data: string; logs: string };
 }
 
-export type SettingsDomain = "general" | "appearance" | "motion" | "developer";
+export type SettingsDomain = "general" | "appearance" | "motion" | "developer" | "ai";
+
+/** Something the user attached to a question. */
+export type ChatContext = { kind: "file"; path: string };
+
+export type ChatEvent =
+  | { kind: "delta"; turn: number; text: string }
+  | { kind: "searching"; turn: number }
+  | { kind: "done"; turn: number }
+  | { kind: "error"; turn: number; message: string };
 
 export interface HookStatus {
   installed: boolean;
@@ -206,7 +223,17 @@ export const settingsBridge = {
   hooksStatus: () => attempt<HookStatus>("claude_hooks_status"),
   hooksPreview: (install: boolean) => attempt<HookPreview>("claude_hooks_preview", { install }),
   hooksApply: (install: boolean, fingerprint: string) => attempt<string>("claude_hooks_apply", { install, fingerprint }),
-  open: () => call<void>("open_settings"),
+  open: (page?: string) => call<void>("open_settings", { page: page ?? null }),
+  aiKeySet: (key: string) => attempt<boolean>("ai_key_set", { key }),
+};
+
+export const chatBridge = {
+  keyPresent: () => call<boolean>("ai_key_present"),
+  send: (text: string, context: ChatContext | null) => attempt<number>("chat_send", { text, context }),
+  cancel: () => call<void>("chat_cancel"),
+  reset: () => call<void>("chat_reset"),
+  /** The drop takes the keyboard (to type) or gives it back. */
+  setFocusable: (focusable: boolean) => call<void>("surface_set_focusable", { focusable }),
 };
 
 export type EventName =
@@ -217,7 +244,9 @@ export type EventName =
   | "astra://reveal"
   | "astra://media"
   | "astra://agents"
-  | "astra://settings-changed";
+  | "astra://settings-changed"
+  | "astra://settings-page"
+  | "astra://chat";
 
 export async function on<T>(name: EventName, handler: (payload: T) => void): Promise<() => void> {
   if (!IS_TAURI) return () => {};

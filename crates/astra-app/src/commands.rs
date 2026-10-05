@@ -126,8 +126,8 @@ pub fn agent_focus_terminal(session_id: String) -> bool {
     agents::focus_terminal(&session_id)
 }
 
-/// Opens ASTRA Settings (from the panel).
+/// Opens ASTRA Settings (from the panel), optionally on one page.
 #[tauri::command]
-pub fn open_settings(app: tauri::AppHandle) {
-    crate::settings::open(&app);
+pub fn open_settings(app: tauri::AppHandle, page: Option<String>) {
+    crate::settings::open(&app, page.as_deref());
 }

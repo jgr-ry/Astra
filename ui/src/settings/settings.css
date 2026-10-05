@@ -611,3 +611,26 @@ select {
     animation-duration: 1ms !important;
   }
 }
+
+.field {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  border: none;
+  outline: none;
+  border-radius: 8px;
+  padding: 0 10px;
+  background: var(--field);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  transition: box-shadow 160ms var(--ease);
+}
+
+.field:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.field::placeholder {
+  color: var(--text-3);
+  font-family: var(--font);
+}

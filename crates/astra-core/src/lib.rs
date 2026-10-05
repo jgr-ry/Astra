@@ -6,6 +6,7 @@
 //! directly, only through the app's commands and presentation events.
 
 pub mod agents;
+pub mod ai;
 pub mod bubble;
 pub mod bus;
 pub mod claude_hooks;

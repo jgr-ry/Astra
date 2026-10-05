@@ -26,6 +26,8 @@ pub fn primary_button() -> (bool, bool) {
 }
 pub fn set_click_through(_w: RawWindow, _through: bool) {}
 pub fn make_non_activating(_w: RawWindow) {}
+pub fn set_focusable(_w: RawWindow, _focusable: bool) {}
+pub fn unblock_webview_drops(_w: RawWindow) {}
 pub fn move_window(_w: RawWindow, _x: i32, _y: i32) {}
 pub fn place_window(_w: RawWindow, _x: i32, _y: i32, _width: i32, _height: i32) {}
 pub fn show_window(_w: RawWindow) {}

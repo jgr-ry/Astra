@@ -45,7 +45,7 @@ pub fn build(app: &AppHandle, catalog: &Catalog, do_not_disturb: bool) -> tauri:
         .menu(&menu(app, catalog, do_not_disturb)?)
         .on_menu_event(|app: &AppHandle, event| match event.id.as_ref() {
             "quit" => app.exit(0),
-            "settings" => settings::open(app),
+            "settings" => settings::open(app, None),
             "pause" => {
                 let on = !app.state::<Arc<AppCore>>().general.lock().do_not_disturb;
                 set_do_not_disturb(app, on);

@@ -69,6 +69,13 @@ export function createSettingsStore(initial: SettingsSnapshot | null, fallbackTa
 export function demoSnapshot(): SettingsSnapshot {
   return {
     version: "0.1.0",
+    ai: { model: "claude-opus-5-5", webSearch: true },
+    aiKeyPresent: false,
+    models: [
+      { tag: "claude-opus-5-5", name: "Claude Opus 5.5" },
+      { tag: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },
+      { tag: "claude-haiku-4-5-20251001", name: "Claude Haiku 4.5" },
+    ],
     general: {
       language: { mode: "auto" },
       displayMode: "bubble",

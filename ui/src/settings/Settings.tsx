@@ -1,9 +1,11 @@
 // ASTRA Settings: a sidebar of categories (with search) and the chosen page.
 
 import { createMemo, createSignal, For, Match, Show, Switch, type JSX } from "solid-js";
+import { on } from "../shared/bridge";
 import type { SettingsStore } from "./store";
 import {
   AboutPage,
+  AiPage,
   AppearancePage,
   ClaudeCodePage,
   DeveloperPage,
@@ -60,6 +62,8 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
   const t = (k: string) => props.store.catalog().t(`settings.${k}`);
   const [current, setCurrent] = createSignal(new URLSearchParams(location.search).get("page") ?? "general");
   const [query, setQuery] = createSignal("");
+  // The panel can ask for a page ("add your API key" → AI).
+  void on<string>("astra://settings-page", (page) => setCurrent(page));
 
   const visible = createMemo(() => {
     const q = query().trim().toLowerCase();
@@ -129,6 +133,9 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
             </Match>
             <Match when={current() === "claude"}>
               <ClaudeCodePage store={props.store} />
+            </Match>
+            <Match when={current() === "ai"}>
+              <AiPage store={props.store} />
             </Match>
             <Match when={current() === "privacy"}>
               <PrivacyPage store={props.store} />

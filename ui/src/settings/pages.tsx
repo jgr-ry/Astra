@@ -278,6 +278,73 @@ export function ClaudeCodePage(props: P): JSX.Element {
   );
 }
 
+export function AiPage(props: P): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  const [key, setKey] = createSignal("");
+  const [message, setMessage] = createSignal<{ kind: "ok" | "error"; text: string } | null>(null);
+
+  const save = async (value: string) => {
+    const r = await settingsBridge.aiKeySet(value);
+    setKey("");
+    if (r.ok) setMessage({ kind: "ok", text: r.value ? t("ai.saved") : t("ai.removed") });
+    else setMessage({ kind: "error", text: r.error === "invalid" ? t("ai.invalid") : r.error });
+    await props.store.refresh();
+  };
+
+  return (
+    <Page title={t("ai.title")} subtitle={t("ai.subtitle")}>
+      <Group title={t("ai.anthropic")} note={t("ai.keyNote")}>
+        <Row label={t("ai.key")} description={s().aiKeyPresent ? t("ai.keyStored") : t("ai.keyMissing")}>
+          <span class="status" data-state={s().aiKeyPresent ? "on" : "off"}>
+            {s().aiKeyPresent ? t("ai.stored") : t("ai.none")}
+          </span>
+        </Row>
+        <div class="row">
+          <input
+            class="field"
+            type="password"
+            autocomplete="off"
+            spellcheck={false}
+            placeholder={t("ai.keyPlaceholder")}
+            value={key()}
+            onInput={(e) => setKey(e.currentTarget.value)}
+            onKeyDown={(e) => e.key === "Enter" && key().trim() && void save(key())}
+          />
+          <Button kind="primary" disabled={!key().trim()} onClick={() => void save(key())}>
+            {t("ai.save")}
+          </Button>
+          <Show when={s().aiKeyPresent}>
+            <Button kind="danger" onClick={() => void save("")}>
+              {t("ai.remove")}
+            </Button>
+          </Show>
+        </div>
+      </Group>
+      <Show when={message()}>
+        {(m) => (
+          <div class="banner" data-kind={m().kind}>
+            {m().text}
+          </div>
+        )}
+      </Show>
+      <Group>
+        <Row label={t("ai.model")} description={t("ai.modelHint")}>
+          <Select
+            label={t("ai.model")}
+            value={s().ai.model}
+            options={s().models.map((m) => ({ value: m.tag, label: m.name }))}
+            onChange={(v) => void props.store.update("ai", { model: v })}
+          />
+        </Row>
+        <Row label={t("ai.webSearch")} description={t("ai.webSearchHint")}>
+          <Toggle label={t("ai.webSearch")} checked={s().ai.webSearch} onChange={(v) => void props.store.update("ai", { webSearch: v })} />
+        </Row>
+      </Group>
+    </Page>
+  );
+}
+
 export function PrivacyPage(props: P): JSX.Element {
   const t = tr(props);
   return (

@@ -156,6 +156,13 @@ pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>) {
         tracing::error!(target: "windows", "surface window has no HWND");
         return;
     };
+    // Files dropped on the drop: only these may be read for the chat.
+    win.on_window_event(|event| {
+        if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
+            tracing::info!(target: "ui", files = paths.len(), "files dropped on the drop");
+            crate::chat::allow_files(paths);
+        }
+    });
     astra_platform::make_non_activating(raw);
     astra_platform::watch_window(raw, on_display_change, on_press);
     // Nothing is drawn yet: nothing may take the mouse.
@@ -391,6 +398,13 @@ impl Driver {
         // the button is the fallback. A counted press is "down" until the poll
         // has seen it released, so the same press is never counted twice.
         let (down, pressed_since) = astra_platform::primary_button();
+        if down && !self.button_was_down && self.visible {
+            // A drag may be starting: make sure WebView2 is not swallowing drops.
+            let raw = self.raw;
+            let _ = self
+                .win
+                .run_on_main_thread(move || astra_platform::unblock_webview_drops(raw));
+        }
         let presses = astra_platform::primary_presses();
         let press_event = presses != self.presses_seen;
         self.presses_seen = presses;
@@ -463,8 +477,12 @@ impl Driver {
                         let _ = self.win.emit("astra://outside-press", ());
                     }
                 }
-                // Click-through: the window takes the mouse only over the body.
-                self.set_click_through(!inside);
+                // Click-through: the window takes the mouse only over the body —
+                // and anywhere near the edge while the button is held, so a file
+                // being dragged up from Explorer can find the drop (OLE drag and
+                // drop hit-tests windows; a click-through one is invisible to it).
+                let dragging = down && in_zone;
+                self.set_click_through(!(inside || dragging));
             }
 
             // Nothing drawn for a while and the pointer has gone: take the window

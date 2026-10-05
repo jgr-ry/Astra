@@ -20,6 +20,7 @@ use windows::Win32::Graphics::Dwm::DwmFlush;
 use windows::Win32::Graphics::Gdi::{
     EnumDisplayMonitors, GetMonitorInfoW, MonitorFromWindow, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW, MONITOR_DEFAULTTONULL,
 };
+use windows::Win32::System::Ole::RevokeDragDrop;
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
 use windows::Win32::UI::Input::{
@@ -30,12 +31,12 @@ use windows::Win32::UI::Shell::{
     DefSubclassProc, SHQueryUserNotificationState, SetWindowSubclass, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetClassNameW, GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetWindowLongPtrW, GetWindowRect,
-    GetWindowThreadProcessId, IsZoomed, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync, SystemParametersInfoW, GWL_EXSTYLE,
-    GWL_STYLE, MONITORINFOF_PRIMARY, RI_MOUSE_LEFT_BUTTON_DOWN, RI_MOUSE_RIGHT_BUTTON_DOWN, SM_SWAPBUTTON,
-    SPI_GETCLIENTAREAANIMATION, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE,
-    SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_INPUT, WM_SETTINGCHANGE, WS_CAPTION, WS_EX_LAYERED,
-    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+    EnumChildWindows, GetClassNameW, GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetWindowLongPtrW, GetWindowRect,
+    GetWindowThreadProcessId, IsZoomed, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync,
+    SystemParametersInfoW, GWL_EXSTYLE, GWL_STYLE, MONITORINFOF_PRIMARY, RI_MOUSE_LEFT_BUTTON_DOWN, RI_MOUSE_RIGHT_BUTTON_DOWN,
+    SM_SWAPBUTTON, SPI_GETCLIENTAREAANIMATION, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE,
+    SW_SHOWNOACTIVATE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_INPUT, WM_SETTINGCHANGE,
+    WS_CAPTION, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
 };
 
 use crate::RawWindow;
@@ -195,6 +196,48 @@ pub fn make_non_activating(w: RawWindow) {
         let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
         let want = ex | WS_EX_NOACTIVATE.0 as isize | WS_EX_TOOLWINDOW.0 as isize;
         SetWindowLongPtrW(h, GWL_EXSTYLE, want);
+    }
+}
+
+/// Lets dropped files reach Tauri. Adapted from Coucou's
+/// `unblock_webview_drops` (MIT, © 2026 Louis Raillé): wry registers its drop
+/// target on the webview's windows once, when the webview is created; WebView2
+/// later creates `Chrome_RenderWidgetHostHWND` and registers its own target on
+/// it, which wins (innermost) and refuses everything because the page has no
+/// HTML5 drop handler. Revoking it lets OLE fall through to wry's target.
+/// Cheap and idempotent; must run on the window's (UI) thread.
+pub fn unblock_webview_drops(w: RawWindow) {
+    unsafe extern "system" fn revoke(child: HWND, _: LPARAM) -> BOOL {
+        let mut name = [0u16; 64];
+        let len = GetClassNameW(child, &mut name);
+        if len > 0 && String::from_utf16_lossy(&name[..len as usize]) == "Chrome_RenderWidgetHostHWND" {
+            let _ = RevokeDragDrop(child);
+        }
+        BOOL(1)
+    }
+    unsafe {
+        let _ = EnumChildWindows(Some(hwnd(w)), Some(revoke), LPARAM(0));
+    }
+}
+
+/// Lets the window take the keyboard (`true`: typing in the panel) or makes it
+/// non-activating again. Taking it brings the window to the foreground: this is
+/// only called right after the user clicked into the panel, so Windows allows it.
+pub fn set_focusable(w: RawWindow, focusable: bool) {
+    unsafe {
+        let h = hwnd(w);
+        let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
+        let want = if focusable {
+            ex & !(WS_EX_NOACTIVATE.0 as isize)
+        } else {
+            ex | WS_EX_NOACTIVATE.0 as isize
+        };
+        if want != ex {
+            SetWindowLongPtrW(h, GWL_EXSTYLE, want);
+        }
+        if focusable {
+            let _ = SetForegroundWindow(h);
+        }
     }
 }
 

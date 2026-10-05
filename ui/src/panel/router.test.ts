@@ -5,9 +5,9 @@ const none = { approval: false, agent: false, media: false };
 
 describe("view router", () => {
   it("orders agent work, then what is playing, and always keeps the clock", () => {
-    expect(availableViews({ ...none, agent: true, media: true })).toEqual(["agent", "media", "clock"]);
-    expect(availableViews({ ...none, media: true })).toEqual(["media", "clock"]);
-    expect(availableViews(none)).toEqual(["clock"]);
+    expect(availableViews({ ...none, agent: true, media: true })).toEqual(["agent", "media", "clock", "chat"]);
+    expect(availableViews({ ...none, media: true })).toEqual(["media", "clock", "chat"]);
+    expect(availableViews(none)).toEqual(["clock", "chat"]);
   });
   it("gives a permission request the whole panel", () => {
     const v = availableViews({ approval: true, agent: true, media: true });
@@ -23,7 +23,7 @@ describe("view router", () => {
   it("pages within the ends", () => {
     const both = availableViews({ ...none, media: true });
     expect(stepView(both, "media", 1)).toBe("clock");
-    expect(stepView(both, "clock", 1)).toBe("clock");
+    expect(stepView(both, "chat", 1)).toBe("chat");
     expect(stepView(both, "clock", -1)).toBe("media");
   });
 });

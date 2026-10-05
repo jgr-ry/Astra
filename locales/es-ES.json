@@ -31,7 +31,8 @@
   },
   "panel": {
     "pages": "Vistas",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "ask": "Preguntar a Claude"
   },
   "agent": {
     "claudeCode": "Claude Code",
@@ -173,7 +174,24 @@
     },
     "ai": {
       "title": "Inteligencia artificial",
-      "soon": "Proveedores de IA (Claude y otros) con tus claves guardadas en el Administrador de credenciales de Windows, y chat desde la gota."
+      "subtitle": "Pregunta a Claude desde la gota: el chat vive en el panel y puede leer el archivo que le sueltes.",
+      "anthropic": "Anthropic",
+      "key": "Clave de API",
+      "keyStored": "Guardada en el Administrador de credenciales de Windows.",
+      "keyMissing": "Consíguela en console.anthropic.com → API keys.",
+      "stored": "Guardada",
+      "none": "Sin clave",
+      "keyPlaceholder": "sk-ant-…",
+      "save": "Guardar",
+      "remove": "Quitar",
+      "saved": "Clave guardada.",
+      "removed": "Clave quitada.",
+      "invalid": "Eso no parece una clave de API.",
+      "keyNote": "La clave nunca se escribe en un archivo ni se muestra en pantalla; solo ASTRA puede usarla, y solo al enviar tu pregunta.",
+      "model": "Modelo",
+      "modelHint": "Opus responde mejor; Haiku, más rápido.",
+      "webSearch": "Buscar en la web",
+      "webSearchHint": "Claude puede buscar cuando la pregunta lo necesita (se cobra aparte en tu cuenta de Anthropic)."
     },
     "automations": {
       "title": "Automatizaciones",
@@ -219,5 +237,28 @@
       "version": "Versión {version}",
       "licenses": "Licencias de terceros"
     }
+  },
+  "chat": {
+    "placeholder": "Pregunta lo que quieras…",
+    "placeholderFile": "¿Qué quieres saber de este archivo?",
+    "send": "Enviar",
+    "stop": "Detener",
+    "thinking": "Pensando",
+    "searching": "Buscando en la web…",
+    "new": "Nueva conversación",
+    "removeFile": "Quitar archivo",
+    "noKey": "Para hablar con Claude, añade tu clave de API de Anthropic en Ajustes. Se guarda en el Administrador de credenciales de Windows.",
+    "openSettings": "Abrir Ajustes",
+    "error": {
+      "generic": "No se pudo responder.",
+      "noKey": "Falta la clave de API.",
+      "refusal": "Claude no puede ayudar con esto.",
+      "tooLarge": "El archivo es demasiado grande.",
+      "unsupported": "Ese tipo de archivo no se puede leer.",
+      "network": "Sin conexión con Anthropic.",
+      "badKey": "La clave de API no es válida.",
+      "notDropped": "Ese archivo solo se puede adjuntar soltándolo sobre la gota."
+    },
+    "dropHere": "Suelta el archivo para preguntarle a Claude"
   }
 }

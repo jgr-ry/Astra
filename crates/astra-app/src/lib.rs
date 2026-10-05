@@ -4,6 +4,7 @@
 //! configuration → bus/state → language → surface (Bubble) → services → tray.
 
 mod agents;
+mod chat;
 mod commands;
 mod logging;
 mod media;
@@ -17,7 +18,7 @@ use std::sync::Arc;
 
 use astra_core::bus::topics;
 use astra_core::config::{
-    self, AppearanceConfig, ConfigDomain, DeveloperConfig, GeneralConfig, LoadOutcome, MotionConfig, MotionPreset,
+    self, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, GeneralConfig, LoadOutcome, MotionConfig, MotionPreset,
 };
 use astra_core::i18n::{self, Catalog, ResolvedLanguage};
 use astra_core::{Bus, Source, StateStore};
@@ -35,6 +36,7 @@ pub struct AppCore {
     pub general: Mutex<GeneralConfig>,
     pub appearance: Mutex<AppearanceConfig>,
     pub motion: Mutex<MotionConfig>,
+    pub ai: Mutex<AiConfig>,
     pub developer: Mutex<DeveloperConfig>,
     pub language: Mutex<ResolvedLanguage>,
     pub catalog: Mutex<Catalog>,
@@ -111,6 +113,7 @@ pub fn run() {
     let general = load_domain::<GeneralConfig>(&paths.config, &bus, &catalog);
     let appearance = load_domain::<AppearanceConfig>(&paths.config, &bus, &catalog);
     let motion = load_domain::<MotionConfig>(&paths.config, &bus, &catalog);
+    let ai = load_domain::<AiConfig>(&paths.config, &bus, &catalog);
     let system_reduced_motion = !astra_platform::animations_enabled();
 
     let core = Arc::new(AppCore {
@@ -120,6 +123,7 @@ pub fn run() {
         general: Mutex::new(general),
         appearance: Mutex::new(appearance),
         motion: Mutex::new(motion),
+        ai: Mutex::new(ai),
         developer: Mutex::new(developer),
         language: Mutex::new(language),
         catalog: Mutex::new(catalog),
@@ -132,7 +136,7 @@ pub fn run() {
             // A second launch talks to this one instead of starting another ASTRA:
             // `--settings` opens Settings, anything else shows the drop.
             if argv.iter().any(|a| a == "--settings") {
-                settings::open(app);
+                settings::open(app, None);
             } else if let Some(s) = surface::surface() {
                 s.reveal();
             }
@@ -159,6 +163,12 @@ pub fn run() {
             settings::claude_hooks_preview,
             settings::claude_hooks_apply,
             commands::open_settings,
+            chat::ai_key_present,
+            chat::ai_key_set,
+            chat::chat_send,
+            chat::chat_cancel,
+            chat::chat_reset,
+            chat::surface_set_focusable,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -168,7 +178,7 @@ pub fn run() {
             let dnd = setup_core.general.lock().do_not_disturb;
             tray::build(&handle, &setup_core.catalog.lock(), dnd)?;
             if std::env::args().any(|a| a == "--settings") {
-                settings::open(&handle);
+                settings::open(&handle, None);
             }
             if app.get_webview_window(surface::LABEL).is_none() {
                 tracing::error!(target: "ui", "no surface window: running without UI");

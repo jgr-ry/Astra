@@ -108,6 +108,30 @@ impl ConfigDomain for MotionConfig {
     const VERSION: u32 = 1;
 }
 
+/// The AI assistant in the drop. The API key is not here: it lives in Windows
+/// Credential Manager.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct AiConfig {
+    pub model: String,
+    /// Let the model search the web when it needs to.
+    pub web_search: bool,
+}
+
+impl Default for AiConfig {
+    fn default() -> Self {
+        Self {
+            model: crate::ai::MODELS[0].0.to_string(),
+            web_search: true,
+        }
+    }
+}
+
+impl ConfigDomain for AiConfig {
+    const FILE: &'static str = "ai.json";
+    const VERSION: u32 = 1;
+}
+
 /// Developer Mode switches (spec §75). Off by default; edited by hand or, later,
 /// from Settings → Developer.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]

@@ -137,6 +137,11 @@ export class BubbleController {
     this.machine.outsidePress(performance.now(), this.input());
   }
 
+  /** Where the pointer is along the edge (window px). */
+  cursorX(): number {
+    return this.cursor.far ? this.placement.windowWidth / 2 : this.cursor.x;
+  }
+
   /** Open on its own at `x` (an alert, the tray's "Show"). */
   reveal(x: number): void {
     if (!this.machine.expanded) {

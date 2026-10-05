@@ -1,17 +1,20 @@
 // Surface window entry: boot from Rust, then mount the active body.
 import { createMemo, createSignal } from "solid-js";
 import { render } from "solid-js/web";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { Bubble } from "./bodies/bubble/Bubble";
 import type { Presence } from "./bodies/bubble/presence";
 import { availableViews, chooseView, type ViewId } from "./panel/router";
 import { agentView, approvalView } from "./panel/views/Agent";
+import { chatView } from "./panel/views/Chat";
 import { clockView } from "./panel/views/Clock";
 import { mediaView } from "./panel/views/Media";
 import type { ViewSpec } from "./panel/Panel";
 import { createAgentsStore } from "./state/agents";
+import { createChatStore } from "./state/chat";
 import { createMediaStore } from "./state/media";
 import physics from "./shared/tokens/physics.json";
-import { bridge, on, type BootInfo, type MotionPreset, type Placement, type SettingsSnapshot } from "./shared/bridge";
+import { bridge, IS_TAURI, on, type BootInfo, type MotionPreset, type Placement, type SettingsSnapshot } from "./shared/bridge";
 import { Catalog } from "./shared/i18n";
 import { applyTheme } from "./shared/theme";
 import "./global.css";
@@ -40,6 +43,7 @@ async function main() {
   render(() => {
     const media = createMediaStore();
     const agents = createAgentsStore();
+    const chat = createChatStore();
     // Settings apply live; a new language or the outline switch reloads the page.
     const [reduced, setReduced] = createSignal(boot?.reducedMotion ?? false);
     const [preset, setPreset] = createSignal<MotionPreset>(boot?.motionPreset ?? "full");
@@ -56,6 +60,29 @@ async function main() {
       setShowMedia(snap.general.showMedia);
     });
     let closePanel = () => {};
+    let revealPanel: (x?: number) => void = () => {};
+    // A file dragged up to the drop opens the chat, ready to ask about it.
+    const [dragging, setDragging] = createSignal(false);
+    if (IS_TAURI) {
+      void getCurrentWebview().onDragDropEvent((e) => {
+        const p = e.payload;
+        if (p.type === "enter") {
+          setDragging(true);
+          setChosen("chat");
+          revealPanel();
+        } else if (p.type === "drop") {
+          setDragging(false);
+          const file = p.paths[0];
+          if (file) {
+            chat.reset();
+            chat.attach(file);
+          }
+          setChosen("chat");
+        } else if (p.type === "leave") {
+          setDragging(false);
+        }
+      });
+    }
     const [presence, setPresence] = createSignal<Presence>("hidden");
     const open = () => presence() === "expanded" || presence() === "interactive";
     // The view picked with the page dots, until the drop goes away.
@@ -68,7 +95,8 @@ async function main() {
       approval: approvalView(catalog, agents, () => closePanel()),
       agent: agentView(catalog, agents),
       media: mediaView(catalog, media, open),
-      clock: clockView(catalog),
+      clock: clockView(catalog, () => setChosen("chat")),
+      chat: chatView(catalog, chat, open, () => closePanel(), dragging),
     };
     return (
       <Bubble
@@ -85,6 +113,7 @@ async function main() {
           label: catalog.t("panel.pages"),
         }}
         bindClose={(close) => (closePanel = close)}
+        bindReveal={(reveal) => (revealPanel = reveal)}
         onPresence={(p) => {
           setPresence(p);
           if (p === "hidden") setChosen(null);

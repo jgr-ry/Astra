@@ -29,7 +29,6 @@ export function Bubble(props: Props): JSX.Element {
   let content!: HTMLDivElement;
   let debug: HTMLDivElement | undefined;
   let ctl!: BubbleController;
-  let placement = props.placement;
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
   const onMedia = () => ctl?.setReducedMotion(props.reducedMotion || media.matches);
 
@@ -37,13 +36,10 @@ export function Bubble(props: Props): JSX.Element {
     ctl = new BubbleController({ stage, drop, content, debug: debug ?? null }, props.placement, props.reducedMotion);
     ctl.onPresence = (p) => props.onPresence?.(p);
     props.bindClose?.(() => ctl.close());
-    props.bindReveal?.((x) => ctl.reveal(x ?? placement.windowWidth / 2));
+    props.bindReveal?.((x) => ctl.reveal(x ?? ctl.cursorX()));
 
     const unlisten: Array<Promise<() => void>> = [
-      on<Placement>("astra://placement", (p) => {
-        placement = p;
-        ctl.setPlacement(p);
-      }),
+      on<Placement>("astra://placement", (p) => ctl.setPlacement(p)),
       on<CursorEvent>("astra://cursor", (c) => ctl.setCursor(c.x, c.y, c.far)),
       on<AtX>("astra://tap", (t) => ctl.tap(t.x)),
       on<null>("astra://outside-press", () => ctl.outsidePress()),

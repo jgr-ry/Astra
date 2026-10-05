@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use astra_core::claude_hooks::{self, HookPreview, HookStatus};
-use astra_core::config::{self, AppearanceConfig, ConfigDomain, DeveloperConfig, GeneralConfig, MotionConfig};
+use astra_core::config::{self, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, GeneralConfig, MotionConfig};
 use astra_core::i18n::{self, Catalog, ResolvedLanguage};
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -25,17 +25,28 @@ use crate::{agents, tray, AppCore};
 pub const LABEL: &str = "settings";
 const AUTOSTART_NAME: &str = "ASTRA";
 
-pub fn open(app: &AppHandle) {
+/// Pages the panel may open Settings on.
+const PAGES: &[&str] = &["general", "ai", "claude", "media", "notifications", "about"];
+
+pub fn open(app: &AppHandle, page: Option<&str>) {
+    let page = page.filter(|p| PAGES.contains(p));
     if let Some(w) = app.get_webview_window(LABEL) {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
+        if let Some(p) = page {
+            let _ = w.emit("astra://settings-page", p);
+        }
         return;
     }
+    let url = match page {
+        Some(p) => format!("settings.html?page={p}"),
+        None => "settings.html".to_string(),
+    };
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let title = app.state::<Arc<AppCore>>().catalog.lock().t("settings.title", &[]);
-        let built = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("settings.html".into()))
+        let built = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App(url.into()))
             .title(title)
             .inner_size(920.0, 640.0)
             .min_inner_size(760.0, 520.0)
@@ -52,11 +63,12 @@ pub fn open(app: &AppHandle) {
     });
 }
 
+/// A choice with a stable id and a display name (languages, models).
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LanguageOption {
     tag: &'static str,
-    /// The language's own name ("Español").
+    /// The language's own name ("Español"), the model's name…
     name: String,
 }
 
@@ -68,6 +80,9 @@ pub struct SettingsSnapshot {
     appearance: AppearanceConfig,
     motion: MotionConfig,
     developer: DeveloperConfig,
+    ai: AiConfig,
+    ai_key_present: bool,
+    models: Vec<LanguageOption>,
     language: ResolvedLanguage,
     languages: Vec<LanguageOption>,
     system_reduced_motion: bool,
@@ -82,6 +97,15 @@ fn snapshot(core: &AppCore) -> SettingsSnapshot {
         appearance: core.appearance.lock().clone(),
         motion: core.motion.lock().clone(),
         developer: core.developer.lock().clone(),
+        ai: core.ai.lock().clone(),
+        ai_key_present: crate::chat::ai_key_present(),
+        models: astra_core::ai::MODELS
+            .iter()
+            .map(|(tag, name)| LanguageOption {
+                tag,
+                name: (*name).to_string(),
+            })
+            .collect(),
         language: core.language.lock().clone(),
         languages: i18n::supported()
             .into_iter()
@@ -145,6 +169,14 @@ pub fn settings_set(
             let next: DeveloperConfig = parse(value)?;
             save(&dir, &next)?;
             *core.developer.lock() = next;
+        }
+        "ai" => {
+            let next: AiConfig = parse(value)?;
+            if !astra_core::ai::MODELS.iter().any(|(m, _)| *m == next.model) {
+                return Err("unknown model".into());
+            }
+            save(&dir, &next)?;
+            *core.ai.lock() = next;
         }
         other => return Err(format!("unknown settings domain: {other}")),
     }

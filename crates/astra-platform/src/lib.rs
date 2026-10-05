@@ -7,6 +7,7 @@
 pub mod agents;
 pub mod autostart;
 pub mod media;
+pub mod secrets;
 
 /// A raw window handle passed between threads (`HWND` as an integer).
 pub type RawWindow = isize;

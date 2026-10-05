@@ -31,7 +31,8 @@
   },
   "panel": {
     "pages": "Views",
-    "settings": "Settings"
+    "settings": "Settings",
+    "ask": "Ask Claude"
   },
   "agent": {
     "claudeCode": "Claude Code",
@@ -173,7 +174,24 @@
     },
     "ai": {
       "title": "Artificial intelligence",
-      "soon": "AI providers (Claude and others) with your keys kept in Windows Credential Manager, and chat from the drop."
+      "subtitle": "Ask Claude from the drop: the chat lives in the panel and can read the file you drop on it.",
+      "anthropic": "Anthropic",
+      "key": "API key",
+      "keyStored": "Kept in Windows Credential Manager.",
+      "keyMissing": "Get one at console.anthropic.com → API keys.",
+      "stored": "Stored",
+      "none": "No key",
+      "keyPlaceholder": "sk-ant-…",
+      "save": "Save",
+      "remove": "Remove",
+      "saved": "Key saved.",
+      "removed": "Key removed.",
+      "invalid": "That does not look like an API key.",
+      "keyNote": "The key is never written to a file or shown on screen; only ASTRA can use it, and only when sending your question.",
+      "model": "Model",
+      "modelHint": "Opus answers best; Haiku, fastest.",
+      "webSearch": "Search the web",
+      "webSearchHint": "Claude can search when a question needs it (billed separately on your Anthropic account)."
     },
     "automations": {
       "title": "Automations",
@@ -219,5 +237,28 @@
       "version": "Version {version}",
       "licenses": "Third-party licences"
     }
+  },
+  "chat": {
+    "placeholder": "Ask anything…",
+    "placeholderFile": "What do you want to know about this file?",
+    "send": "Send",
+    "stop": "Stop",
+    "thinking": "Thinking",
+    "searching": "Searching the web…",
+    "new": "New conversation",
+    "removeFile": "Remove file",
+    "noKey": "To talk to Claude, add your Anthropic API key in Settings. It is kept in Windows Credential Manager.",
+    "openSettings": "Open Settings",
+    "error": {
+      "generic": "Could not answer.",
+      "noKey": "The API key is missing.",
+      "refusal": "Claude can't help with this one.",
+      "tooLarge": "The file is too large.",
+      "unsupported": "That kind of file can't be read.",
+      "network": "Can't reach Anthropic.",
+      "badKey": "The API key is not valid.",
+      "notDropped": "That file can only be attached by dropping it on the drop."
+    },
+    "dropHere": "Drop the file to ask Claude about it"
   }
 }
