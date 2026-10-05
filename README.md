@@ -55,7 +55,7 @@ Music via MPRIS, keys in the Secret Service (GNOME Keyring, KWallet), battery fr
 
 **Windows 11**
 
-1. [Rust](https://rustup.rs) 1.85 or newer, MSVC toolchain (the `rustup` default on Windows).
+1. [Rust](https://rustup.rs) 1.90 or newer, MSVC toolchain (the `rustup` default on Windows).
 2. [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**.
 3. [Node.js](https://nodejs.org) 20 or newer (CI uses 22).
 4. WebView2 (comes with Windows 11).
@@ -222,7 +222,7 @@ Música por MPRIS, claves en el Secret Service (GNOME Keyring, KWallet), baterí
 
 **Windows 11**
 
-1. [Rust](https://rustup.rs) 1.85 o posterior, toolchain MSVC (la de `rustup` por defecto en Windows).
+1. [Rust](https://rustup.rs) 1.90 o posterior, toolchain MSVC (la de `rustup` por defecto en Windows).
 2. [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) con **Desarrollo para el escritorio con C++**.
 3. [Node.js](https://nodejs.org) 20 o posterior (la CI usa 22).
 4. WebView2 (viene con Windows 11).

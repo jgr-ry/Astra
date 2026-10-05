@@ -1,0 +1,232 @@
+//! Updates from Settings › Updates: ASTRA asks its release server whether
+//! there is a newer version, downloads it, checks its signature and installs
+//! it (ADR 0010).
+//!
+//! Tauri's updater plugin does the work: the manifest (`latest.json`) names
+//! each platform's package and its minisign signature, and a package whose
+//! signature does not match ASTRA's public key is never installed. On Windows
+//! the NSIS installer takes over (ASTRA exits, the installer starts it again);
+//! on Linux only the AppImage can replace itself — .deb/.rpm come from the
+//! releases page or the package manager.
+//!
+//! Where to ask and which key to trust live in `updater.json` (beside this
+//! crate, read at build time). Until both are set this build has no update
+//! server, and Settings says so: nothing is asked of any server.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use parking_lot::Mutex;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_updater::{Update, UpdaterExt};
+
+use crate::AppCore;
+
+#[derive(Deserialize)]
+struct Server {
+    pubkey: String,
+    endpoint: String,
+}
+
+/// The release server, if this build has one.
+fn server() -> Option<Server> {
+    // A BOM (a file saved by an older Windows editor) is not an error.
+    let s: Server = serde_json::from_str(include_str!("../updater.json").trim_start_matches('\u{feff}')).ok()?;
+    let ok = !s.pubkey.trim().is_empty() && s.endpoint.starts_with("https://");
+    ok.then_some(s)
+}
+
+/// What Settings shows before anything is asked.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdatesInfo {
+    pub current: &'static str,
+    /// A release server is set up in this build.
+    pub configured: bool,
+    /// Where it is (its host), to say who is asked.
+    pub host: Option<String>,
+    /// This copy of ASTRA can replace itself (not a .deb/.rpm install).
+    pub supported: bool,
+}
+
+pub fn info() -> UpdatesInfo {
+    let server = server();
+    UpdatesInfo {
+        current: env!("CARGO_PKG_VERSION"),
+        configured: server.is_some(),
+        host: server.as_ref().and_then(|s| url_host(&s.endpoint)).map(str::to_string),
+        supported: self_updating(),
+    }
+}
+
+fn url_host(url: &str) -> Option<&str> {
+    url.strip_prefix("https://")?.split('/').next().filter(|h| !h.is_empty())
+}
+
+/// Windows always (the installer); Linux only when running as an AppImage.
+fn self_updating() -> bool {
+    if cfg!(windows) {
+        return true;
+    }
+    cfg!(target_os = "linux") && std::env::var_os("APPIMAGE").is_some_and(|p| !p.is_empty())
+}
+
+/// A newer version, as Settings shows it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Available {
+    version: String,
+    notes: Option<String>,
+    /// RFC 3339.
+    date: Option<String>,
+}
+
+/// The update found by the last check, kept for installing.
+static FOUND: Mutex<Option<Update>> = Mutex::new(None);
+/// One check or install at a time.
+static BUSY: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum Progress {
+    Downloading { done: u64, total: Option<u64> },
+    Installing,
+}
+
+async fn check(app: &AppHandle) -> Result<Option<Available>, String> {
+    let server = server().ok_or_else(|| "notConfigured".to_string())?;
+    if !self_updating() {
+        return Err("unsupported".into());
+    }
+    let endpoint = server.endpoint.parse().map_err(|_| "notConfigured".to_string())?;
+    // Windows: the installer is started and ASTRA exits without its usual
+    // goodbye, so it is said here (Windows' banners come back).
+    let goodbye = {
+        let app = app.clone();
+        move || {
+            tracing::info!(target: "updates", "handing over to the installer");
+            let core = app.state::<Arc<AppCore>>().inner().clone();
+            crate::notifications::restore_banners(&app, &core);
+            crate::logging::flush();
+        }
+    };
+    let updater = app
+        .updater_builder()
+        .pubkey(server.pubkey)
+        .on_before_exit(goodbye)
+        .endpoints(vec![endpoint])
+        .and_then(|b| b.timeout(Duration::from_secs(30)).build())
+        .map_err(|e| {
+            tracing::warn!(target: "updates", "updater: {e}");
+            "notConfigured".to_string()
+        })?;
+    let found = updater.check().await.map_err(|e| {
+        tracing::warn!(target: "updates", "check failed: {e}");
+        "network".to_string()
+    })?;
+    let available = found.as_ref().map(|u| Available {
+        version: u.version.clone(),
+        notes: u.body.clone().filter(|b| !b.trim().is_empty()),
+        date: u.raw_json.get("pub_date").and_then(|d| d.as_str()).map(str::to_string),
+    });
+    tracing::info!(target: "updates", available = ?available.as_ref().map(|a| &a.version), "checked");
+    *FOUND.lock() = found;
+    Ok(available)
+}
+
+/// Asks the release server for a newer version.
+#[tauri::command]
+pub async fn update_check(app: AppHandle) -> Result<Option<Available>, String> {
+    let _busy = BUSY.try_lock().map_err(|_| "busy".to_string())?;
+    check(&app).await
+}
+
+/// Downloads the version found, checks its signature and installs it. On
+/// Windows ASTRA exits here and the installer starts it again; on Linux the
+/// AppImage is replaced and ASTRA restarts.
+#[tauri::command]
+pub async fn update_install(app: AppHandle) -> Result<(), String> {
+    let _busy = BUSY.try_lock().map_err(|_| "busy".to_string())?;
+    let update = FOUND.lock().clone().ok_or_else(|| "noUpdate".to_string())?;
+    tracing::info!(target: "updates", version = %update.version, "installing");
+    let emit = {
+        let app = app.clone();
+        move |p: Progress| {
+            let _ = app.emit_to(crate::settings::LABEL, "astra://update", p);
+        }
+    };
+    let mut done = 0u64;
+    update
+        .download_and_install(
+            |chunk, total| {
+                done += chunk as u64;
+                emit(Progress::Downloading { done, total });
+            },
+            || emit(Progress::Installing),
+        )
+        .await
+        .map_err(|e| {
+            tracing::warn!(target: "updates", "install failed: {e}");
+            match e {
+                tauri_plugin_updater::Error::Minisign(_)
+                | tauri_plugin_updater::Error::SignatureUtf8(_)
+                | tauri_plugin_updater::Error::SignedVersionMismatch { .. } => "signature",
+                tauri_plugin_updater::Error::Reqwest(_) | tauri_plugin_updater::Error::Network(_) => "network",
+                _ => "install",
+            }
+            .to_string()
+        })?;
+    tracing::info!(target: "updates", "installed; restarting");
+    app.restart();
+}
+
+/// At start, when the user wants it: a quiet look for a newer version a
+/// little after ASTRA is up; if there is one, the drop says so.
+pub fn start(app: &AppHandle, core: &Arc<AppCore>) {
+    if server().is_none() || !self_updating() || !core.general.lock().check_updates {
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(45)).await;
+        let Ok(_busy) = BUSY.try_lock() else { return };
+        let Ok(Some(found)) = check(&app).await else { return };
+        let core = app.state::<Arc<AppCore>>().inner().clone();
+        let (title, text) = {
+            let c = core.catalog.lock();
+            (
+                c.t("updates.noticeTitle", &[]),
+                c.t("updates.noticeText", &[("version", &found.version)]),
+            )
+        };
+        let _ = app.emit_to(
+            crate::surface::LABEL,
+            "astra://notice",
+            json!({ "id": format!("update-{}", found.version), "title": title, "text": text, "settings": "updates" }),
+        );
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hosts_are_read_from_https_addresses_only() {
+        assert_eq!(
+            url_host("https://github.com/jgr-ry/Astra/releases/latest/download/latest.json"),
+            Some("github.com")
+        );
+        assert_eq!(url_host("http://example.com/latest.json"), None);
+        assert_eq!(url_host("https:///x"), None);
+    }
+
+    #[test]
+    fn the_shipped_server_file_reads() {
+        // Empty until the release keys exist (tools/release/README.md).
+        let s: Server = serde_json::from_str(include_str!("../updater.json").trim_start_matches('\u{feff}')).unwrap();
+        assert!(s.pubkey.is_empty() || s.endpoint.starts_with("https://"));
+    }
+}

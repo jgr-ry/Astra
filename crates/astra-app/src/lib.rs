@@ -21,6 +21,7 @@ mod settings;
 mod surface;
 mod system;
 mod tray;
+mod updates;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -257,6 +258,8 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        // Driven from Rust only (updates.rs): the pages get no updater permission.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(core.clone())
         .invoke_handler(tauri::generate_handler![
             commands::surface_boot,
@@ -320,6 +323,8 @@ pub fn run() {
             backup::backup_inspect,
             backup::backup_restore,
             backup::backup_discard,
+            updates::update_check,
+            updates::update_install,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -335,6 +340,7 @@ pub fn run() {
             integrations::start(&handle, setup_core.clone());
             input::apply(&handle, &setup_core);
             notifications::init(&handle, &setup_core);
+            updates::start(&handle, &setup_core);
             let dnd = setup_core.general.lock().do_not_disturb;
             tray::build(&handle, &setup_core.catalog.lock(), dnd)?;
             if std::env::args().any(|a| a == "--settings") {

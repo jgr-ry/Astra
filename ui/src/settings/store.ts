@@ -134,6 +134,7 @@ export function demoSnapshot(): SettingsSnapshot {
       pages: DEFAULT_PAGES,
       notchItems: DEFAULT_NOTCH,
       dropGap: 3,
+      checkUpdates: true,
     },
     features: {
       media: true,
@@ -158,6 +159,8 @@ export function demoSnapshot(): SettingsSnapshot {
       ? { os: "linux", drop: false, notifications: false, hotkeys: false, clipboard: false, fullscreen: false, terminal: false, capture: null }
       : { os: "windows", drop: true, notifications: true, hotkeys: true, clipboard: true, fullscreen: true, terminal: true, capture: "exclude" },
     readOnly: [],
+    // `?updates` shows the page with a release server set up.
+    updates: { current: "0.1.0", configured: new URLSearchParams(location.search).has("updates"), host: "github.com", supported: true },
     appearance: { theme: "system" },
     motion: { preset: "full", followSystem: true },
     developer: { outline: false, verbose: false },

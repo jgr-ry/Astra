@@ -68,6 +68,8 @@ const COMMANDS: &[&str] = &[
     "backup_inspect",
     "backup_restore",
     "backup_discard",
+    "update_check",
+    "update_install",
 ];
 
 fn main() {

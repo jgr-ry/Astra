@@ -938,3 +938,36 @@ select {
     forced-color-adjust: none;
   }
 }
+
+/* ── Updates ──────────────────────────────────────────────────────────── */
+
+.row-message[data-kind="ok"] {
+  color: var(--good, #34c759);
+}
+
+.update-notes p {
+  white-space: pre-wrap;
+}
+
+.update-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+}
+
+.update-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.update-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 200ms linear;
+}

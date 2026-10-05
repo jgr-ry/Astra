@@ -61,6 +61,9 @@ describe.each([
     for (const r of ["billing", "rateLimited", "overloaded", "network", "offline", "noKey", "unauthorized", "model", "noModel", "fileUnsupported"]) {
       expect(has(`chat.reason.${r}`), r).toBe(true);
     }
+    for (const e of ["generic", "network", "signature", "install", "busy", "notConfigured", "unsupported", "noUpdate"]) {
+      expect(has(`settings.updates.error.${e}`), e).toBe(true);
+    }
     for (const p of DEFAULT_PAGES) expect(has(`settings.drop.page.${p.id}`), p.id).toBe(true);
     for (const n of DEFAULT_NOTCH) expect(has(`settings.drop.notchItem.${n.id}`), n.id).toBe(true);
     for (const tool of ["claude", "codex", "cursor"]) {

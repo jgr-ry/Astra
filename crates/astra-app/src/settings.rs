@@ -131,6 +131,8 @@ pub struct SettingsSnapshot {
     device: crate::power::DeviceStatus,
     /// What this system lets ASTRA do (Linux is a beta: less than Windows).
     platform: PlatformInfo,
+    /// This version, and whether (and from where) it can update itself.
+    updates: crate::updates::UpdatesInfo,
     /// Settings files written by a newer ASTRA (read only).
     read_only: Vec<&'static str>,
     paths: Value,
@@ -306,6 +308,7 @@ pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
         autostart: astra_platform::autostart::autostart_command(AUTOSTART_NAME).is_some(),
         device: crate::power::status(core),
         platform: platform(),
+        updates: crate::updates::info(),
         read_only,
         paths: json!({
             "data": core.paths.root.display().to_string(),

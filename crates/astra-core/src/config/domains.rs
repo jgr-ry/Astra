@@ -157,6 +157,8 @@ pub struct GeneralConfig {
     pub notch_items: Vec<Shown<NotchItem>>,
     /// Space between the top of the screen and the drop, in px (drop mode only).
     pub drop_gap: u8,
+    /// Look for a newer ASTRA a little after start (only with a release server).
+    pub check_updates: bool,
 }
 
 impl GeneralConfig {
@@ -201,6 +203,7 @@ impl Default for GeneralConfig {
                 })
                 .collect(),
             drop_gap: 3,
+            check_updates: true,
         }
     }
 }

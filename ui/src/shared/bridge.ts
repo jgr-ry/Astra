@@ -221,6 +221,8 @@ export interface GeneralConfig {
   notchItems: NotchItemSetting[];
   /** Space between the top of the screen and the drop, in px (drop mode). */
   dropGap: number;
+  /** Look for a newer ASTRA a little after start (with a release server). */
+  checkUpdates: boolean;
 }
 
 /** What ASTRA does at all; off = fully off (crates/astra-core/src/config/domains.rs). */
@@ -349,6 +351,8 @@ export interface SettingsSnapshot {
   device: DeviceStatus;
   /** What this system lets ASTRA do (Linux is a beta). */
   platform: PlatformInfo;
+  /** This version, and whether (and from where) it updates itself. */
+  updates?: UpdatesInfo;
   /** Settings files written by a newer ASTRA (read only). */
   readOnly: string[];
   paths: { data: string; logs: string };
@@ -513,6 +517,32 @@ export interface BackupSummary {
   parts: string[];
 }
 
+/** crates/astra-app/src/updates.rs */
+export interface UpdatesInfo {
+  current: string;
+  /** This build has a release server. */
+  configured: boolean;
+  /** Its host ("github.com"), to say who is asked. */
+  host: string | null;
+  /** This copy can replace itself (Windows; an AppImage on Linux). */
+  supported: boolean;
+}
+
+export interface UpdateAvailable {
+  version: string;
+  notes: string | null;
+  /** RFC 3339. */
+  date: string | null;
+}
+
+export type UpdateProgress = { kind: "downloading"; done: number; total: number | null } | { kind: "installing" };
+
+export const updateBridge = {
+  check: () => attempt<UpdateAvailable | null>("update_check"),
+  /** On success ASTRA restarts (Windows: its installer takes over). */
+  install: () => attempt<void>("update_install"),
+};
+
 export const backupBridge = {
   list: () => call<BackupFile[]>("backup_list"),
   create: () => attempt<BackupFile[]>("backup_create"),
@@ -632,6 +662,7 @@ export type EventName =
   | "astra://agents"
   | "astra://settings-changed"
   | "astra://settings-page"
+  | "astra://update"
   | "astra://chat"
   | "astra://integrations"
   | "astra://hotkey"

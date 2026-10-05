@@ -27,6 +27,8 @@
     "allow-backup-export",
     "allow-backup-inspect",
     "allow-backup-restore",
-    "allow-backup-discard"
+    "allow-backup-discard",
+    "allow-update-check",
+    "allow-update-install"
   ]
 }

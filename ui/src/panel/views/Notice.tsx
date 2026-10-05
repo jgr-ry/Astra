@@ -2,6 +2,7 @@
 // the drop until it is dismissed; several stack, newest first.
 
 import { Show, type Accessor, type JSX } from "solid-js";
+import { settingsBridge } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import type { ViewSpec } from "../Panel";
 import "./notice.css";
@@ -11,6 +12,8 @@ export interface Notice {
   /** The rule's name. */
   title: string;
   text: string;
+  /** A Settings page that goes with it ("updates"): a button opens it. */
+  settings?: string;
 }
 
 export function noticeView(catalog: Catalog, notices: Accessor<Notice[]>, dismiss: () => void): ViewSpec {
@@ -42,6 +45,19 @@ function NoticePanel(props: { catalog: Catalog; notices: Accessor<Notice[]>; dis
             </span>
             <span class="notice-text">{n().text}</span>
           </div>
+          <Show when={n().settings}>
+            {(page) => (
+              <button
+                class="pill"
+                onClick={() => {
+                  void settingsBridge.open(page());
+                  props.dismiss();
+                }}
+              >
+                {props.catalog.t("panel.notice.open")}
+              </button>
+            )}
+          </Show>
           <button class="icon-button" aria-label={props.catalog.t("panel.notice.dismiss")} title={props.catalog.t("panel.notice.dismiss")} onClick={() => props.dismiss()}>
             <svg viewBox="0 0 24 24">
               <path d="M7.4 6 6 7.4 10.6 12 6 16.6 7.4 18l4.6-4.6 4.6 4.6 1.4-1.4-4.6-4.6L18 7.4 16.6 6 12 10.6Z" />

@@ -36,7 +36,8 @@
     "ask": "Preguntar a Claude",
     "notice": {
       "more": "y {count} más",
-      "dismiss": "Descartar"
+      "dismiss": "Descartar",
+      "open": "Ver"
     },
     "view": {
       "approval": "Permiso",
@@ -764,6 +765,39 @@
       "notchOnly": "En Wayland ninguna app puede ver el puntero fuera de su propia ventana, así que la gota no puede seguirlo: ASTRA usa el modo Notch.",
       "noFullscreen": "En Wayland ASTRA no puede saber si hay una app a pantalla completa.",
       "noHotkeys": "Aún no hay atajos globales en Linux (beta): abre la paleta desde la gota."
+    },
+    "updates": {
+      "title": "Actualizaciones",
+      "subtitle": "Instala la versión nueva de ASTRA desde aquí, sin ir a descargarla.",
+      "keywords": "actualizar actualización versión nueva instalar descargar buscar firma",
+      "current": "Versión instalada",
+      "checkButton": "Buscar actualizaciones",
+      "checking": "Buscando…",
+      "upToDate": "Tienes la última versión.",
+      "notConfigured": "Esta compilación de ASTRA no tiene servidor de actualizaciones, así que no busca versiones nuevas ni se conecta a nada. Las versiones publicadas lo traen configurado.",
+      "unsupported": "Instalaste ASTRA con un paquete .deb o .rpm: instala la versión nueva con ese mismo tipo de paquete. La AppImage se actualiza sola desde aquí.",
+      "available": "ASTRA {version} disponible",
+      "published": "Publicada el {date}.",
+      "install": "Descargar e instalar",
+      "preparing": "Preparando la descarga…",
+      "downloading": "Descargando… {done}",
+      "downloadingOf": "Descargando… {done} de {total}",
+      "installing": "Instalando… ASTRA se reiniciará solo.",
+      "windowsNote": "En Windows se abre el instalador en modo pasivo (solo una barra de progreso), ASTRA se cierra mientras tanto y vuelve a abrirse al terminar.",
+      "signedNote": "Cada versión va firmada: si la firma no coincide con la clave de ASTRA, no se instala.",
+      "auto": "Buscar al iniciar",
+      "autoHint": "Poco después de abrir ASTRA pregunta a {host} si hay una versión nueva y, si la hay, te avisa en la gota. No envía nada tuyo.",
+      "autoOff": "Sin servidor de actualizaciones no hay nada que buscar.",
+      "error": {
+        "generic": "No se pudo completar la actualización.",
+        "network": "No se pudo conectar con el servidor de actualizaciones.",
+        "signature": "La descarga no lleva una firma válida de ASTRA: no se ha instalado.",
+        "install": "No se pudo instalar la versión nueva.",
+        "busy": "Ya hay una búsqueda o instalación en marcha.",
+        "notConfigured": "Esta compilación no tiene servidor de actualizaciones.",
+        "unsupported": "Esta instalación no se puede actualizar desde ASTRA.",
+        "noUpdate": "Busca antes la versión nueva."
+      }
     }
   },
   "chat": {
@@ -999,5 +1033,9 @@
         "mediaHint": "Lo que suena en Spotify, el navegador o cualquier reproductor, con sus controles."
       }
     }
+  },
+  "updates": {
+    "noticeTitle": "Actualización disponible",
+    "noticeText": "ASTRA {version} está lista para instalar desde Ajustes › Actualizaciones."
   }
 }

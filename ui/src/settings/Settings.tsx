@@ -3,6 +3,7 @@
 import { createMemo, createSignal, For, Match, Show, Switch, type JSX } from "solid-js";
 import { on } from "../shared/bridge";
 import { AutomationsPage } from "./automations";
+import { UpdatesPage } from "./updates";
 import { PAGES, type PageId } from "./meta";
 import type { SettingsStore } from "./store";
 import {
@@ -52,6 +53,7 @@ const STYLE: Record<PageId, { color: string; icon: string }> = {
   system: { color: "#0a84ff", icon: "M4 17l4-5 3 3 5-7 4 5M4 20h16" },
   privacy: { color: "#32ade6", icon: "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6Z" },
   backups: { color: "#34c759", icon: "M12 4a8 8 0 1 0 8 8M20 4v5h-5M12 8v4l3 2" },
+  updates: { color: "#007aff", icon: "M12 4v10.5M7.5 10l4.5 4.5 4.5-4.5M5 19.5h14" },
   developer: { color: "#636366", icon: "M9 8l-4 4 4 4M15 8l4 4-4 4" },
 };
 
@@ -197,6 +199,9 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
             </Match>
             <Match when={current() === "backups"}>
               <BackupsPage store={props.store} />
+            </Match>
+            <Match when={current() === "updates"}>
+              <UpdatesPage store={props.store} />
             </Match>
             <Match when={current() === "system"}>
               <SystemPage store={props.store} />

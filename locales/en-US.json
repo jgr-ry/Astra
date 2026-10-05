@@ -36,7 +36,8 @@
     "ask": "Ask Claude",
     "notice": {
       "more": "and {count} more",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "open": "View"
     },
     "view": {
       "approval": "Permission",
@@ -764,6 +765,39 @@
       "notchOnly": "On Wayland no app can see the pointer outside its own window, so the drop can't follow it: ASTRA uses Notch mode.",
       "noFullscreen": "On Wayland ASTRA can't tell whether an app is full screen.",
       "noHotkeys": "No global shortcuts on Linux yet (beta): open the palette from the drop."
+    },
+    "updates": {
+      "title": "Updates",
+      "subtitle": "Install the new version of ASTRA from here, without downloading it yourself.",
+      "keywords": "update upgrade new version install download check signature",
+      "current": "Installed version",
+      "checkButton": "Check for updates",
+      "checking": "Checking…",
+      "upToDate": "You have the latest version.",
+      "notConfigured": "This build of ASTRA has no update server, so it does not look for new versions or connect anywhere. Published versions come with it set up.",
+      "unsupported": "You installed ASTRA from a .deb or .rpm package: install the new version with the same kind of package. The AppImage updates itself from here.",
+      "available": "ASTRA {version} available",
+      "published": "Published on {date}.",
+      "install": "Download and install",
+      "preparing": "Getting the download ready…",
+      "downloading": "Downloading… {done}",
+      "downloadingOf": "Downloading… {done} of {total}",
+      "installing": "Installing… ASTRA will restart by itself.",
+      "windowsNote": "On Windows the installer opens in passive mode (just a progress bar); ASTRA closes meanwhile and opens again when it is done.",
+      "signedNote": "Every version is signed: if the signature does not match ASTRA's key, it is not installed.",
+      "auto": "Check at start",
+      "autoHint": "Shortly after ASTRA opens it asks {host} whether there is a new version and, if so, tells you in the drop. Nothing of yours is sent.",
+      "autoOff": "Without an update server there is nothing to check.",
+      "error": {
+        "generic": "The update could not be completed.",
+        "network": "The update server could not be reached.",
+        "signature": "The download does not carry a valid ASTRA signature: it was not installed.",
+        "install": "The new version could not be installed.",
+        "busy": "A check or an install is already under way.",
+        "notConfigured": "This build has no update server.",
+        "unsupported": "This installation cannot be updated from ASTRA.",
+        "noUpdate": "Check for the new version first."
+      }
     }
   },
   "chat": {
@@ -999,5 +1033,9 @@
         "mediaHint": "What's playing in Spotify, your browser or any player, with its controls."
       }
     }
+  },
+  "updates": {
+    "noticeTitle": "Update available",
+    "noticeText": "ASTRA {version} is ready to install from Settings › Updates."
   }
 }

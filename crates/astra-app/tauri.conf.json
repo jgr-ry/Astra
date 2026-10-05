@@ -59,5 +59,13 @@
     },
     "publisher": "jgr-ry",
     "longDescription": "ASTRA lives at the top edge of your screen: music, coding agents (Claude Code, Codex, Cursor), a chat with the AI you choose and your integrations, one click away and out of the way the rest of the time."
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

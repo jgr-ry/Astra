@@ -22,6 +22,7 @@ export const PAGES = [
   "system",
   "privacy",
   "backups",
+  "updates",
   "developer",
 ] as const;
 export type PageId = (typeof PAGES)[number];
