@@ -137,7 +137,6 @@
     "title": "ASTRA Settings",
     "search": "Search",
     "noResults": "No results",
-    "soon": "Coming soon",
     "general": {
       "title": "General",
       "language": "Language",
@@ -162,7 +161,8 @@
       "light": "Light",
       "dark": "Dark",
       "dropNote": "The drop and its panel are always black, like a notch: they melt into the edge of the screen.",
-      "keywords": "theme dark light colours colors"
+      "keywords": "theme dark light colours colors animations motion springs reduce bounce",
+      "subtitle": "This window's theme and how the drop moves."
     },
     "motion": {
       "title": "Motion",
@@ -192,8 +192,8 @@
       "howTitle": "How to use it",
       "how1": "Move the pointer to the top edge of any screen: the drop comes out and follows you.",
       "how2": "Click right at the top edge to open it there; lower down, the click goes to the window underneath (tabs, title bar). Click outside to close it.",
-      "how3": "With several views (music, Claude Code, clock), use the dots or the mouse wheel to switch.",
-      "notchHow1": "The notch lives at the top centre of your main screen. While music plays or Claude Code works, it widens to show it, small.",
+      "how3": "With several views (music, agents, clock…), use the dots or the mouse wheel to switch.",
+      "notchHow1": "The notch lives at the top centre of your main screen. It shows, small, what you choose below (alerts, agents, music or the time).",
       "notchHow2": "Hover over it to wake it and click to open it. Click outside to close it.",
       "screen": "Screen",
       "screenHint": "With several screens, where the notch lives.",
@@ -237,11 +237,11 @@
       "px": "{count} px"
     },
     "notifications": {
-      "title": "Alerts",
+      "title": "Alerts and quiet",
       "agentFinished": "Open when an agent finishes",
-      "agentFinishedHint": "Claude Code finished or stopped on an error.",
+      "agentFinishedHint": "An agent (Claude Code, Codex or Cursor) finished or stopped on an error.",
       "approvalNote": "Permission requests and questions always open the panel, except in Do not disturb.",
-      "subtitle": "When ASTRA lets you know, and how it sounds.",
+      "subtitle": "When ASTRA tells you, when it keeps quiet and how it sounds.",
       "soundsTitle": "Sounds",
       "sounds": "Sounds",
       "soundsHint": "A soft tone when something needs you, finishes or fails.",
@@ -280,14 +280,10 @@
       "appsNone": "They'll appear here when their first notification arrives.",
       "appsNote": "Turn an app off to keep it out of ASTRA (it still notifies in Windows).",
       "showApp": "Show {app} in ASTRA",
-      "keywords": "alerts notifications sounds volume quiet do not disturb banners windows"
-    },
-    "media": {
-      "title": "Media",
-      "show": "Show what is playing",
-      "showHint": "Spotify, browsers, Media Player…",
-      "note": "ASTRA reads Windows' media session; it never touches your accounts.",
-      "keywords": "music media spotify now playing song"
+      "keywords": "alerts notifications sounds volume quiet do not disturb focus full screen game mode banners windows",
+      "fullscreenTitle": "Full screen",
+      "agentsTitle": "Agents",
+      "windowsOff": "Off in Features: turn them on to see them in the drop."
     },
     "claude": {
       "title": "Coding agents",
@@ -462,8 +458,8 @@
         "atText": "At {time}, {days}",
         "mediaStarted": "When music starts playing",
         "mediaStopped": "When the music stops",
-        "agentFinished": "When Claude Code finishes",
-        "agentNeedsYou": "When Claude Code needs you",
+        "agentFinished": "When an agent finishes",
+        "agentNeedsYou": "When an agent needs you",
         "fullscreenEntered": "When something goes full screen",
         "fullscreenLeft": "When full screen ends",
         "batteryBelow": "When the battery drops below…",
@@ -544,14 +540,9 @@
       },
       "keywords": "automations rules when if then"
     },
-    "plugins": {
-      "title": "Plugins",
-      "soon": "Extensions with explicit permissions, isolated from the core.",
-      "keywords": "plugins extensions sdk"
-    },
     "shortcuts": {
-      "title": "Keyboard shortcuts",
-      "subtitle": "Shortcuts that work from any app.",
+      "title": "Keyboard and clipboard",
+      "subtitle": "Shortcuts that work from any app, and what you copy, at hand in the palette.",
       "off": "Off",
       "palette": "Command palette",
       "paletteHint": "Opens the drop with a search field: actions, clipboard or a question for the AI.",
@@ -560,7 +551,8 @@
       "note": "If another app already uses a shortcut, Windows will not register it: pick another.",
       "taken": "Another app is using {combo}: pick another one.",
       "fallback": "Another app is using {combo}, so ASTRA uses {active}.",
-      "keywords": "keyboard shortcuts hotkeys keys"
+      "keywords": "shortcuts keyboard hotkey key palette clipboard copy paste history",
+      "keysTitle": "Shortcuts"
     },
     "clipboard": {
       "title": "Clipboard",
@@ -570,15 +562,14 @@
       "note": "In memory only: never written to disk and gone when ASTRA quits. What apps mark as private (password managers) is never kept.",
       "clear": "Clear history",
       "cleared": "Cleared",
-      "keywords": "clipboard copy paste history"
+      "keywords": "clipboard copy paste history",
+      "off": "Off in Features."
     },
     "system": {
-      "title": "System",
-      "subtitle": "Your PC's performance, without turning the drop into a dashboard.",
+      "title": "Battery",
+      "subtitle": "On a laptop, ASTRA uses less when it needs to.",
       "gameMode": "Game mode",
-      "gameModeHint": "With a game or a full-screen app in front, ASTRA stays out of the way: Claude Code requests go back to the terminal and notices wait until you leave.",
-      "view": "Swipe in the open panel to the System view to see processor, memory, disk and battery.",
-      "note": "Read on your PC once a second, and only while that view is open. Nothing leaves the computer.",
+      "gameModeHint": "With a game or a full-screen app in front, ASTRA stays out of the way: agent requests go back to the terminal and alerts wait until you leave.",
       "batteryTitle": "Battery",
       "batterySaver": "Battery saver",
       "batterySaverAuto": "Automatic",
@@ -597,13 +588,13 @@
       "windowsSaver": "Windows energy saver",
       "saving": "Saving",
       "notSaving": "Normal",
-      "keywords": "system cpu processor memory ram disk battery saver gaming performance laptop"
+      "keywords": "battery saver energy laptop charger performance"
     },
     "privacy": {
       "title": "Privacy & security",
       "local": "ASTRA runs on your PC. Your data stays in your local folder and is not sent anywhere.",
       "telemetry": "No telemetry, no analytics.",
-      "agents": "Only your Windows account can open the channel with Claude Code.",
+      "agents": "Only your user can open the channel to the agents (Claude Code, Codex, Cursor).",
       "openData": "Open data folder",
       "subtitle": "What stays on your PC and what leaves it, with no small print.",
       "staysTitle": "Stays on your PC",
@@ -758,7 +749,7 @@
       "systemHint": "Processor, memory, disk and battery in the drop, and game mode.",
       "automations": "Automations",
       "automationsHint": "Your “when… then…” rules.",
-      "keywords": "features turn on off enable disable modules"
+      "keywords": "features enable disable turn off on modules music media spotify clipboard system chat agents integrations palette automations notifications"
     },
     "platform": {
       "unavailable": "Not available on Linux yet (beta).",
@@ -798,6 +789,11 @@
         "unsupported": "This installation cannot be updated from ASTRA.",
         "noUpdate": "Check for the new version first."
       }
+    },
+    "section": {
+      "look": "The drop",
+      "tools": "Tools",
+      "pc": "Your PC"
     }
   },
   "chat": {
@@ -945,7 +941,7 @@
       "pause": "Pause",
       "next": "Next track",
       "previous": "Previous track",
-      "terminal": "Open Claude Code's terminal",
+      "terminal": "Open the agent's terminal",
       "dndOn": "Turn on Do not disturb",
       "dndOff": "Turn off Do not disturb",
       "newChat": "New conversation with the AI",
@@ -1005,9 +1001,6 @@
       },
       "shortcuts": {
         "note": "If another app already uses a shortcut, the system won't register it: pick another."
-      },
-      "media": {
-        "note": "ASTRA reads your session's media players (MPRIS); it never touches your accounts."
       },
       "system": {
         "batterySaverHint": {

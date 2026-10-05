@@ -137,7 +137,6 @@
     "title": "Ajustes de ASTRA",
     "search": "Buscar",
     "noResults": "Sin resultados",
-    "soon": "Próximamente",
     "general": {
       "title": "General",
       "language": "Idioma",
@@ -162,7 +161,8 @@
       "light": "Claro",
       "dark": "Oscuro",
       "dropNote": "La gota y su panel son siempre negros, como un notch: se funden con el borde de la pantalla.",
-      "keywords": "tema oscuro claro theme colores"
+      "keywords": "tema oscuro claro theme colores animaciones movimiento muelles reducir rebote",
+      "subtitle": "El tema de esta ventana y cómo se mueve la gota."
     },
     "motion": {
       "title": "Movimiento",
@@ -192,8 +192,8 @@
       "howTitle": "Cómo se usa",
       "how1": "Lleva el ratón al borde superior de cualquier pantalla: la gota sale y te sigue.",
       "how2": "Haz clic arriba del todo, pegado al borde, para abrirla justo ahí; más abajo, el clic llega a la ventana que haya debajo (pestañas, barra de título). Clic fuera para cerrarla.",
-      "how3": "Con varias vistas (música, Claude Code, reloj), usa los puntos o la rueda del ratón para cambiar.",
-      "notchHow1": "El notch vive arriba en el centro de tu pantalla principal. Mientras suena música o trabaja Claude Code, se ensancha y lo muestra en pequeño.",
+      "how3": "Con varias vistas (música, agentes, reloj…), usa los puntos o la rueda del ratón para cambiar.",
+      "notchHow1": "El notch vive arriba en el centro de tu pantalla principal. Enseña en pequeño lo que elijas abajo (avisos, agentes, música o la hora).",
       "notchHow2": "Pasa el ratón por encima para despertarlo y haz clic para abrirlo. Clic fuera para cerrarlo.",
       "screen": "Pantalla",
       "screenHint": "Con varias pantallas, dónde vive el notch.",
@@ -237,11 +237,11 @@
       "px": "{count} px"
     },
     "notifications": {
-      "title": "Avisos",
+      "title": "Avisos y silencio",
       "agentFinished": "Abrir cuando un agente termina",
-      "agentFinishedHint": "Claude Code terminó o se detuvo con un error.",
+      "agentFinishedHint": "Un agente (Claude Code, Codex o Cursor) terminó o se detuvo con un error.",
       "approvalNote": "Las peticiones de permiso y las preguntas abren siempre el panel, salvo con No molestar.",
-      "subtitle": "Cuándo te avisa ASTRA y cómo suena.",
+      "subtitle": "Cuándo te avisa ASTRA, cuándo se calla y cómo suena.",
       "soundsTitle": "Sonidos",
       "sounds": "Sonidos",
       "soundsHint": "Un tono suave cuando algo te necesita, termina o falla.",
@@ -280,14 +280,10 @@
       "appsNone": "Aparecerán aquí cuando llegue su primera notificación.",
       "appsNote": "Apaga una app para que no aparezca en ASTRA (sigue avisando en Windows).",
       "showApp": "Mostrar {app} en ASTRA",
-      "keywords": "avisos notificaciones sonidos volumen silencio no molestar banners windows"
-    },
-    "media": {
-      "title": "Multimedia",
-      "show": "Mostrar lo que suena",
-      "showHint": "Spotify, navegadores, Reproductor multimedia…",
-      "note": "ASTRA lee la sesión multimedia de Windows; no toca tus cuentas.",
-      "keywords": "música multimedia spotify reproduciendo canción"
+      "keywords": "avisos notificaciones sonidos volumen silencio no molestar concentración pantalla completa juego modo banners windows",
+      "fullscreenTitle": "Pantalla completa",
+      "agentsTitle": "Agentes",
+      "windowsOff": "Apagadas en Funciones: enciéndelas para verlas en la gota."
     },
     "claude": {
       "title": "Agentes de código",
@@ -462,8 +458,8 @@
         "atText": "A las {time}, {days}",
         "mediaStarted": "Cuando empieza a sonar música",
         "mediaStopped": "Cuando la música se para",
-        "agentFinished": "Cuando Claude Code termina",
-        "agentNeedsYou": "Cuando Claude Code te necesita",
+        "agentFinished": "Cuando un agente termina",
+        "agentNeedsYou": "Cuando un agente te necesita",
         "fullscreenEntered": "Al entrar en pantalla completa",
         "fullscreenLeft": "Al salir de pantalla completa",
         "batteryBelow": "Cuando la batería baja de…",
@@ -544,14 +540,9 @@
       },
       "keywords": "automatizaciones reglas cuando si entonces"
     },
-    "plugins": {
-      "title": "Plugins",
-      "soon": "Extensiones con permisos explícitos, aisladas del núcleo.",
-      "keywords": "complementos extensiones sdk"
-    },
     "shortcuts": {
-      "title": "Atajos de teclado",
-      "subtitle": "Atajos que funcionan desde cualquier app.",
+      "title": "Teclado y portapapeles",
+      "subtitle": "Atajos que funcionan desde cualquier app, y lo que copias, a mano en la paleta.",
       "off": "Desactivado",
       "palette": "Paleta de comandos",
       "paletteHint": "Abre la gota con un buscador: acciones, portapapeles o una pregunta a la IA.",
@@ -560,7 +551,8 @@
       "note": "Si otra app ya usa un atajo, Windows no deja registrarlo: elige otro.",
       "taken": "{combo} lo está usando otra app: elige otro.",
       "fallback": "{combo} lo está usando otra app, así que ASTRA usa {active}.",
-      "keywords": "atajos teclado combinación tecla"
+      "keywords": "atajos teclado combinación tecla paleta portapapeles copiar pegar historial",
+      "keysTitle": "Atajos"
     },
     "clipboard": {
       "title": "Portapapeles",
@@ -570,15 +562,14 @@
       "note": "Solo en memoria: no se guarda en disco y se borra al salir de ASTRA. Lo que las apps marcan como privado (gestores de contraseñas) nunca se guarda.",
       "clear": "Borrar historial",
       "cleared": "Borrado",
-      "keywords": "portapapeles copiar pegar historial"
+      "keywords": "portapapeles copiar pegar historial",
+      "off": "Apagado en Funciones."
     },
     "system": {
-      "title": "Sistema",
-      "subtitle": "Rendimiento de tu PC, sin convertir la gota en un panel.",
+      "title": "Batería",
+      "subtitle": "En el portátil, ASTRA gasta menos cuando hace falta.",
       "gameMode": "Modo juego",
-      "gameModeHint": "Con un juego o una app a pantalla completa delante, ASTRA no se asoma: las peticiones de Claude Code vuelven a la terminal y los avisos esperan a que salgas.",
-      "view": "Desliza en el panel abierto hasta la vista Sistema para ver procesador, memoria, disco y batería.",
-      "note": "Se lee en tu PC una vez por segundo y solo mientras esa vista está abierta. Nada sale del equipo.",
+      "gameModeHint": "Con un juego o una app a pantalla completa delante, ASTRA no se asoma: las peticiones de los agentes vuelven a la terminal y los avisos esperan a que salgas.",
       "batteryTitle": "Batería",
       "batterySaver": "Ahorro de batería",
       "batterySaverAuto": "Automático",
@@ -597,13 +588,13 @@
       "windowsSaver": "ahorro de energía de Windows",
       "saving": "Ahorrando",
       "notSaving": "Normal",
-      "keywords": "sistema cpu procesador memoria ram disco batería ahorro juego rendimiento portátil"
+      "keywords": "batería ahorro energía portátil cargador rendimiento"
     },
     "privacy": {
       "title": "Privacidad y seguridad",
       "local": "ASTRA funciona en tu PC. Tus datos se guardan en tu carpeta local y no se envían a ningún sitio.",
       "telemetry": "Sin telemetría ni analíticas.",
-      "agents": "El canal con Claude Code solo lo puede abrir tu usuario de Windows.",
+      "agents": "El canal con los agentes (Claude Code, Codex, Cursor) solo lo puede abrir tu usuario.",
       "openData": "Abrir carpeta de datos",
       "subtitle": "Qué se queda en tu PC y qué sale de él, sin letra pequeña.",
       "staysTitle": "Se queda en tu PC",
@@ -758,7 +749,7 @@
       "systemHint": "Procesador, memoria, disco y batería en la gota, y el modo juego.",
       "automations": "Automatizaciones",
       "automationsHint": "Tus reglas «cuando… entonces…».",
-      "keywords": "funciones activar desactivar apagar módulos encender"
+      "keywords": "funciones activar desactivar apagar módulos encender música multimedia spotify portapapeles sistema chat agentes integraciones paleta automatizaciones notificaciones"
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
@@ -798,6 +789,11 @@
         "unsupported": "Esta instalación no se puede actualizar desde ASTRA.",
         "noUpdate": "Busca antes la versión nueva."
       }
+    },
+    "section": {
+      "look": "La gota",
+      "tools": "Herramientas",
+      "pc": "Tu PC"
     }
   },
   "chat": {
@@ -945,7 +941,7 @@
       "pause": "Pausar",
       "next": "Siguiente canción",
       "previous": "Canción anterior",
-      "terminal": "Abrir la terminal de Claude Code",
+      "terminal": "Abrir la terminal del agente",
       "dndOn": "Activar No molestar",
       "dndOff": "Desactivar No molestar",
       "newChat": "Nueva conversación con la IA",
@@ -1005,9 +1001,6 @@
       },
       "shortcuts": {
         "note": "Si otra app ya usa un atajo, el sistema no deja registrarlo: elige otro."
-      },
-      "media": {
-        "note": "ASTRA lee los reproductores de tu sesión (MPRIS); no toca tus cuentas."
       },
       "system": {
         "batterySaverHint": {

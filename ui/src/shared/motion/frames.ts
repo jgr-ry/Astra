@@ -18,12 +18,14 @@ export class FrameLoop {
   request(): void {
     if (this.running || typeof requestAnimationFrame === "undefined") return;
     this.running = true;
-    this.last = performance.now();
+    // The first frame after a pause moves by one frame's time: the frame's own
+    // timestamp can be earlier than now, and a zero step stutters the start.
+    this.last = -1;
     requestAnimationFrame(this.frame);
   }
 
   private frame = (now: number) => {
-    const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
+    const dt = this.last < 0 ? 1 / 60 : Math.min(0.05, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     let busy = false;
     for (const tick of this.ticks) busy = tick(dt, now) || busy;

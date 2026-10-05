@@ -44,13 +44,32 @@ export function panelCenterX(x: number, panelWidth: number, width: number, margi
 export const RISE = 0.4;
 
 /**
+ * How the drop answers a pointer coming up from below (ADR 0011): it falls
+ * towards it — longest a little above the middle of the zone, its bulb
+ * reaching for the pointer — and, as the pointer goes on up to the edge, it
+ * draws back up into a small bead that still marks where to click.
+ */
+export const FALL = {
+  /** At the edge: a bead just out of it. */
+  top: 0.52,
+  /** Fully fallen (a little past hanging: the neck stretches). */
+  peak: 1.12,
+  /** At the bottom of the zone, where it starts to fall. */
+  bottom: 0.62,
+  /** Where in the zone it hangs longest (0 = edge, 1 = bottom). */
+  peakAt: 0.5,
+};
+
+/**
  * How far out of the edge the drop is (0 = inside the edge, RISE = just out,
  * 1 = hanging) for a pointer `depth` pixels below the top edge, within a zone
- * `zone` deep. Continuous: the closer to the edge, the more of the drop shows.
+ * `zone` deep: see FALL. Continuous, so the drop never jumps.
  */
 export function emergence(depth: number, zone: number): number {
   if (!(depth >= 0) || depth > zone) return 0;
-  return lerp(0.24, 0.8, smooth(1 - depth / zone));
+  const p = zone * FALL.peakAt;
+  if (depth <= p) return lerp(FALL.top, FALL.peak, smooth(depth / p));
+  return lerp(FALL.peak, FALL.bottom, smooth((depth - p) / (zone - p)));
 }
 
 export interface DropTokens {

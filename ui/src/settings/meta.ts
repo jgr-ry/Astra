@@ -3,28 +3,53 @@
 
 import type { FeatureId } from "../shared/bridge";
 
-/** Sidebar pages, top to bottom ("about" sits apart, at the bottom). */
+/** Sidebar pages, top to bottom ("about" sits apart, at the bottom). Each
+ *  setting has exactly one home (docs/adr/0011). */
 export const PAGES = [
   "general",
   "features",
-  "appearance",
-  "motion",
   "drop",
+  "appearance",
   "notifications",
-  "media",
   "claude",
-  "integrations",
   "ai",
+  "integrations",
   "automations",
-  "plugins",
   "shortcuts",
-  "clipboard",
   "system",
   "privacy",
   "backups",
   "updates",
   "developer",
 ] as const;
+
+/** The sidebar's sections: a title shows above the first page of each one. */
+export const SECTION_OF: Record<(typeof PAGES)[number], string | null> = {
+  general: null,
+  features: null,
+  drop: "look",
+  appearance: "look",
+  notifications: "look",
+  claude: "tools",
+  ai: "tools",
+  integrations: "tools",
+  automations: "tools",
+  shortcuts: "tools",
+  system: "pc",
+  privacy: "pc",
+  backups: "pc",
+  updates: "pc",
+  developer: "pc",
+};
+
+/** Pages that moved: an old link opens their new home. */
+export const MOVED: Record<string, (typeof PAGES)[number]> = {
+  motion: "appearance",
+  media: "features",
+  clipboard: "shortcuts",
+  plugins: "features",
+};
+
 export type PageId = (typeof PAGES)[number];
 
 /** What can be switched off entirely, in the order Features lists it. */

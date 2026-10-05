@@ -1,12 +1,14 @@
 // ASTRA Settings window entry.
 import { createEffect } from "solid-js";
 import { render } from "solid-js/web";
+import { behaveLikeAnApp } from "../shared/appwindow";
 import { bridge, IS_TAURI, settingsBridge } from "../shared/bridge";
 import { Settings } from "./Settings";
 import { createSettingsStore, demoSnapshot } from "./store";
 import "./settings.css";
 
 window.addEventListener("error", (e) => void bridge.log("error", `settings: ${e.message} @ ${e.filename}:${e.lineno}`));
+behaveLikeAnApp();
 
 async function main() {
   const snap = IS_TAURI ? await settingsBridge.get() : demoSnapshot();

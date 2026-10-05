@@ -87,7 +87,7 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
             } else {
                 Color(31, 31, 35, 255)
             })
-            .theme(None)
+            .theme(window_theme(app.state::<Arc<AppCore>>().appearance.lock().theme))
             .focused(true)
             // Every WebView2 in the process must be created with the same
             // arguments as the surface's (tauri.conf.json), or it fails.
@@ -97,6 +97,16 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
             tracing::error!(target: "ui", %err, "cannot open Settings");
         }
     });
+}
+
+/// The window theme for ASTRA's theme: Windows' own for "system", so the
+/// Mica material and title bar always match the page.
+fn window_theme(theme: astra_core::config::Theme) -> Option<tauri::Theme> {
+    match theme {
+        astra_core::config::Theme::System => None,
+        astra_core::config::Theme::Dark => Some(tauri::Theme::Dark),
+        astra_core::config::Theme::Light => Some(tauri::Theme::Light),
+    }
 }
 
 /// A choice with a stable id and a display name (languages, models).
@@ -398,7 +408,13 @@ pub fn settings_set(
             }
         }
         "appearance" => {
-            store(&core, &core.appearance, parse::<AppearanceConfig>(value)?)?;
+            let next: AppearanceConfig = parse(value)?;
+            let theme = window_theme(next.theme);
+            store(&core, &core.appearance, next)?;
+            // Mica (and the title bar) follow the chosen theme, not only Windows'.
+            if let Some(w) = app.get_webview_window(LABEL) {
+                let _ = w.set_theme(theme);
+            }
         }
         "motion" => {
             store(&core, &core.motion, parse::<MotionConfig>(value)?)?;

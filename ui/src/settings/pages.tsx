@@ -38,7 +38,8 @@ import type { NotchItemId } from "../panel/notch";
 import type { PageId } from "../panel/router";
 import { FEATURES } from "./meta";
 import type { SettingsStore } from "./store";
-import { Button, ComingSoon, Group, Page, Row, Segmented, Select, Slider, Toggle } from "./controls";
+import logoUrl from "../assets/astra-logo.svg";
+import { Button, Group, Page, Row, Segmented, Select, Slider, Toggle } from "./controls";
 
 type P = { store: SettingsStore };
 
@@ -133,23 +134,6 @@ export function GeneralPage(props: P): JSX.Element {
         </Row>
       </Group>
       <Group>
-        <Row label={t("general.dnd")} description={t("general.dndHint")}>
-          <Toggle label={t("general.dnd")} checked={s().general.doNotDisturb} onChange={(v) => void props.store.update("general", { doNotDisturb: v })} />
-        </Row>
-        <Row
-          label={t("general.fullscreen")}
-          description={can(s(), "fullscreen") ? t("general.fullscreenHint") : t("platform.noFullscreen")}
-          disabled={!can(s(), "fullscreen")}
-        >
-          <Toggle
-            label={t("general.fullscreen")}
-            checked={s().general.hideInFullscreen}
-            disabled={!can(s(), "fullscreen")}
-            onChange={(v) => void props.store.update("general", { hideInFullscreen: v })}
-          />
-        </Row>
-      </Group>
-      <Group>
         <Row label={t("general.quit")} description={t("general.quitHint")}>
           <Button kind="danger" onClick={() => void systemBridge.quit()}>
             {t("general.quitButton")}
@@ -164,7 +148,7 @@ export function AppearancePage(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
   return (
-    <Page title={t("appearance.title")}>
+    <Page title={t("appearance.title")} subtitle={t("appearance.subtitle")}>
       <Group note={t("appearance.dropNote")}>
         <Row label={t("appearance.theme")} description={t("appearance.themeHint")}>
           <Segmented<ThemePref>
@@ -179,16 +163,7 @@ export function AppearancePage(props: P): JSX.Element {
           />
         </Row>
       </Group>
-    </Page>
-  );
-}
-
-export function MotionPage(props: P): JSX.Element {
-  const t = tr(props);
-  const s = () => props.store.snap()!;
-  return (
-    <Page title={t("motion.title")} subtitle={t("motion.subtitle")}>
-      <Group note={t(`motion.note.${s().motion.preset}`)}>
+      <Group title={t("motion.title")} note={t(`motion.note.${s().motion.preset}`)}>
         <Row label={t("motion.preset")}>
           <Segmented<MotionPreset>
             label={t("motion.preset")}
@@ -202,8 +177,6 @@ export function MotionPage(props: P): JSX.Element {
             onChange={(v) => void props.store.update("motion", { preset: v })}
           />
         </Row>
-      </Group>
-      <Group>
         <Row label={t("motion.followSystem")} description={s().systemReducedMotion ? t("motion.systemOff") : t("motion.systemOn")}>
           <Toggle
             label={t("motion.followSystem")}
@@ -215,6 +188,7 @@ export function MotionPage(props: P): JSX.Element {
     </Page>
   );
 }
+
 
 const AUTO_CLOSE = [3, 5, 8, 10, 15, 30, 60];
 const DROP_GAPS = [0, 1, 2, 3, 4, 6, 8];
@@ -407,7 +381,50 @@ export function NotificationsPage(props: P): JSX.Element {
 
   return (
     <Page title={t("notifications.title")} subtitle={t("notifications.subtitle")}>
-      <Group note={t("notifications.approvalNote")}>
+      <Group title={t("notifications.quietTitle")} note={t("notifications.quietNote")}>
+        <Row label={t("general.dnd")} description={t("general.dndHint")}>
+          <Toggle label={t("general.dnd")} checked={s().general.doNotDisturb} onChange={(v) => void props.store.update("general", { doNotDisturb: v })} />
+        </Row>
+        <Row
+          label={t("notifications.followWindows")}
+          description={quiet() ? t(`notifications.quietNow.${quiet()}`) : t("notifications.followWindowsHint")}
+        >
+          <Toggle
+            label={t("notifications.followWindows")}
+            checked={s().general.followWindowsQuiet}
+            onChange={(v) => void props.store.update("general", { followWindowsQuiet: v })}
+          />
+        </Row>
+      </Group>
+
+      <Group title={t("notifications.fullscreenTitle")}>
+        <Row
+          label={t("general.fullscreen")}
+          description={can(s(), "fullscreen") ? t("general.fullscreenHint") : t("platform.noFullscreen")}
+          disabled={!can(s(), "fullscreen")}
+        >
+          <Toggle
+            label={t("general.fullscreen")}
+            checked={s().general.hideInFullscreen}
+            disabled={!can(s(), "fullscreen")}
+            onChange={(v) => void props.store.update("general", { hideInFullscreen: v })}
+          />
+        </Row>
+        <Row
+          label={t("system.gameMode")}
+          description={can(s(), "fullscreen") ? t("system.gameModeHint") : t("platform.noFullscreen")}
+          disabled={!can(s(), "fullscreen")}
+        >
+          <Toggle
+            label={t("system.gameMode")}
+            checked={s().general.gameMode}
+            disabled={!can(s(), "fullscreen")}
+            onChange={(v) => void props.store.update("general", { gameMode: v })}
+          />
+        </Row>
+      </Group>
+
+      <Group title={t("notifications.agentsTitle")} note={t("notifications.approvalNote")}>
         <Row label={t("notifications.agentFinished")} description={t("notifications.agentFinishedHint")}>
           <Toggle
             label={t("notifications.agentFinished")}
@@ -439,23 +456,16 @@ export function NotificationsPage(props: P): JSX.Element {
         </Row>
       </Group>
 
-      <Group title={t("notifications.quietTitle")} note={t("notifications.quietNote")}>
-        <Row
-          label={t("notifications.followWindows")}
-          description={quiet() ? t(`notifications.quietNow.${quiet()}`) : t("notifications.followWindowsHint")}
-        >
-          <Toggle
-            label={t("notifications.followWindows")}
-            checked={s().general.followWindowsQuiet}
-            onChange={(v) => void props.store.update("general", { followWindowsQuiet: v })}
-          />
-        </Row>
-      </Group>
-
+      <Show when={can(s(), "notifications")}>
       <Group title={t("notifications.windowsTitle")} note={t("notifications.windowsNote")}>
-        <Row label={t("features.notifications")} description={t("features.notificationsHint")}>
-          <Toggle label={t("features.notifications")} checked={on()} onChange={setFeature} />
-        </Row>
+        {/* On and off is in Features; here, only what it needs to work. */}
+        <Show when={!on()}>
+          <Row label={t("features.notifications")} description={t("notifications.windowsOff")}>
+            <Button kind="primary" onClick={() => setFeature(true)}>
+              {t("features.turnOn")}
+            </Button>
+          </Row>
+        </Show>
         <Show when={on()}>
           <Row label={t("notifications.access")} description={t(`notifications.accessHint.${access()}`)}>
             <span class="status" data-state={access() === "allowed" ? "on" : access() === "denied" ? "problem" : "off"}>
@@ -495,23 +505,11 @@ export function NotificationsPage(props: P): JSX.Element {
           </For>
         </Group>
       </Show>
+      </Show>
     </Page>
   );
 }
 
-export function MediaPage(props: P): JSX.Element {
-  const t = tr(props);
-  const s = () => props.store.snap()!;
-  return (
-    <Page title={t("media.title")}>
-      <Group note={t("media.note")}>
-        <Row label={t("media.show")} description={t("media.showHint")}>
-          <Toggle label={t("media.show")} checked={s().features.media} onChange={(v) => void props.store.update("features", { media: v })} />
-        </Row>
-      </Group>
-    </Page>
-  );
-}
 
 const AGENT_TOOLS: AgentTool[] = ["claude", "codex", "cursor"];
 
@@ -946,6 +944,41 @@ export function IntegrationsPage(props: P): JSX.Element {
   );
 }
 
+/** Clipboard history: it lives in the palette; on and off is in Features. */
+function ClipboardGroup(props: P): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  const [cleared, setCleared] = createSignal(false);
+  const on = () => s().features.clipboard && can(s(), "clipboard");
+  return (
+    <Group title={t("clipboard.title")} note={t("clipboard.note")}>
+      <Row
+        label={t("clipboard.history")}
+        description={!can(s(), "clipboard") ? t("platform.unavailable") : on() ? t("clipboard.historyHint") : t("clipboard.off")}
+        disabled={!can(s(), "clipboard")}
+      >
+        <Show
+          when={on()}
+          fallback={
+            <Button kind="primary" disabled={!can(s(), "clipboard")} onClick={() => void props.store.update("features", { clipboard: true })}>
+              {t("features.turnOn")}
+            </Button>
+          }
+        >
+          <Button
+            onClick={() => {
+              void clipboardBridge.clear();
+              setCleared(true);
+            }}
+          >
+            {cleared() ? t("clipboard.cleared") : t("clipboard.clear")}
+          </Button>
+        </Show>
+      </Row>
+    </Group>
+  );
+}
+
 const PALETTE_KEYS = ["Ctrl+Alt+Space", "Ctrl+Shift+Space", "Alt+Shift+Space", "Ctrl+Alt+K"];
 const MEDIA_KEYS = ["Ctrl+Alt+P", "Ctrl+Alt+M", "Ctrl+Shift+F9"];
 
@@ -969,7 +1002,7 @@ export function ShortcutsPage(props: P): JSX.Element {
           {t("platform.noHotkeys")}
         </div>
       </Show>
-      <Group note={t("shortcuts.note")}>
+      <Group title={t("shortcuts.keysTitle")} note={t("shortcuts.note")}>
         <Row label={t("shortcuts.palette")} description={hotkeyNote("palette") ?? t("shortcuts.paletteHint")}>
           <Select
             label={t("shortcuts.palette")}
@@ -987,43 +1020,11 @@ export function ShortcutsPage(props: P): JSX.Element {
           />
         </Row>
       </Group>
+      <ClipboardGroup store={props.store} />
     </Page>
   );
 }
 
-export function ClipboardPage(props: P): JSX.Element {
-  const t = tr(props);
-  const s = () => props.store.snap()!;
-  const [cleared, setCleared] = createSignal(false);
-  return (
-    <Page title={t("clipboard.title")} subtitle={t("clipboard.subtitle")}>
-      <Group note={t("clipboard.note")}>
-        <Row
-          label={t("clipboard.history")}
-          description={can(s(), "clipboard") ? t("clipboard.historyHint") : t("platform.unavailable")}
-          disabled={!can(s(), "clipboard")}
-        >
-          <Toggle
-            label={t("clipboard.history")}
-            checked={s().features.clipboard}
-            disabled={!can(s(), "clipboard")}
-            onChange={(v) => void props.store.update("features", { clipboard: v })}
-          />
-        </Row>
-        <div class="row row-actions">
-          <Button
-            onClick={() => {
-              void clipboardBridge.clear();
-              setCleared(true);
-            }}
-          >
-            {cleared() ? t("clipboard.cleared") : t("clipboard.clear")}
-          </Button>
-        </div>
-      </Group>
-    </Page>
-  );
-}
 
 export function SystemPage(props: P): JSX.Element {
   const t = tr(props);
@@ -1041,21 +1042,6 @@ export function SystemPage(props: P): JSX.Element {
   };
   return (
     <Page title={t("system.title")} subtitle={t("system.subtitle")}>
-      <FeatureOff store={props.store} feature="system" />
-      <Group>
-        <Row
-          label={t("system.gameMode")}
-          description={can(s(), "fullscreen") ? t("system.gameModeHint") : t("platform.noFullscreen")}
-          disabled={!can(s(), "fullscreen")}
-        >
-          <Toggle
-            label={t("system.gameMode")}
-            checked={s().general.gameMode}
-            disabled={!can(s(), "fullscreen")}
-            onChange={(v) => void props.store.update("general", { gameMode: v })}
-          />
-        </Row>
-      </Group>
       <Show when={portable()}>
         <Group title={t("system.batteryTitle")} note={t("system.batteryNote")}>
           <Row label={t("system.batterySaver")} description={t(`system.batterySaverHint.${s().general.batterySaver}`)}>
@@ -1077,11 +1063,6 @@ export function SystemPage(props: P): JSX.Element {
           </Row>
         </Group>
       </Show>
-      <Group note={t("system.note")}>
-        <div class="howto">
-          <p>{t("system.view")}</p>
-        </div>
-      </Group>
     </Page>
   );
 }
@@ -1289,7 +1270,7 @@ export function AboutPage(props: P): JSX.Element {
   return (
     <Page title={t("about.title")}>
       <div class="about">
-        <div class="about-mark" aria-hidden="true" />
+        <img class="about-mark" src={logoUrl} alt="" aria-hidden="true" />
         <div>
           <div class="about-name">ASTRA</div>
           <div class="about-version">{t("about.version", { version: props.store.snap()?.version ?? "" })}</div>
@@ -1302,7 +1283,3 @@ export function AboutPage(props: P): JSX.Element {
   );
 }
 
-export function soonPage(props: P, id: string): JSX.Element {
-  const t = tr(props);
-  return <ComingSoon title={t(`${id}.title`)} text={t(`${id}.soon`)} soon={t("soon")} />;
-}

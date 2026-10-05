@@ -71,7 +71,7 @@ pub fn surface_boot(core: State<'_, Arc<AppCore>>) -> BootInfo {
 }
 
 /// The body's current shape (window-logical px); outside it, clicks go through.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn surface_set_shape(x: f64, y: f64, width: f64, height: f64) {
     if let Some(s) = surface::surface() {
         let ok = [x, y, width, height].iter().all(|v| v.is_finite());

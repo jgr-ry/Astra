@@ -7,15 +7,21 @@ const T = physics.drop;
 const at = (o: Partial<DropState>): DropState => ({ e: 1, ev: 0, r: 16, nx: 500, bx: 500, ox: 0, oy: 0, px: 500, panel, ...o });
 
 describe("emergence", () => {
-  it("is 0 outside the zone and grows towards the edge", () => {
+  it("is 0 outside the zone; falls towards a pointer coming up and draws back up at the edge", () => {
     expect(emergence(80, 64)).toBe(0);
     expect(emergence(-1, 64)).toBe(0);
-    const far = emergence(60, 64);
-    const near = emergence(2, 64);
-    expect(far).toBeGreaterThan(0);
-    expect(near).toBeGreaterThan(far);
-    expect(near).toBeLessThan(1);
-    expect(far).toBeLessThan(RISE + 0.1);
+    const bottom = emergence(63, 64);
+    const middle = emergence(32, 64);
+    const edge = emergence(0, 64);
+    // Coming up from below, it grows (falls) towards the pointer…
+    expect(middle).toBeGreaterThan(bottom);
+    expect(middle).toBeGreaterThan(1);
+    // …and right at the edge it is a bead again, smaller, but out of the edge.
+    expect(edge).toBeLessThan(middle);
+    expect(edge).toBeLessThan(bottom);
+    expect(edge).toBeGreaterThan(RISE);
+    // Never a jump: neighbouring depths give neighbouring sizes.
+    for (let d = 0; d < 64; d++) expect(Math.abs(emergence(d + 1, 64) - emergence(d, 64))).toBeLessThan(0.05);
   });
 });
 

@@ -1,8 +1,9 @@
 // The Bubble body: a black liquid drop hanging from the top edge of the screen.
 //
-// It follows the pointer along the top edge, comes out of the edge as the
-// pointer nears it, swells under it and opens into a panel where it is clicked —
-// one object throughout: nothing appears, everything transforms (ADR 0004).
+// It follows the pointer along the top edge, falls towards the pointer coming
+// up from below and draws back up into a bead as it reaches the edge (ADR 0011),
+// swells a little under it and opens into a panel where it is clicked — one
+// object throughout: nothing appears, everything transforms (ADR 0004).
 //
 // The drop is a single SVG outline (see layout.ts) whose numbers are springs:
 // the neck follows the pointer, the bulb trails it on an underdamped spring and
@@ -22,7 +23,7 @@ import physics from "../../shared/tokens/physics.json";
 import { bridge, type DisplayMode, type MotionPreset, type Placement } from "../../shared/bridge";
 import { frames } from "../../shared/motion/frames";
 import { Spring, springs, type SpringToken } from "../../shared/motion/spring";
-import { clamp, dropShape, emergence, followX, panelCenterX, shapeBounds, shapePath, type Shape, type Size } from "./layout";
+import { clamp, dropShape, emergence, followX, panelCenterX, RISE, shapeBounds, shapePath, smooth, type Shape, type Size } from "./layout";
 import { PresenceMachine, type Presence, type PresenceInput } from "./presence";
 
 /** Top corner radius of the drop or panel floating below the edge (Settings › Drop › gap). */
@@ -242,9 +243,9 @@ export class BubbleController {
     frames.request();
   }
 
-  /** How far the drop hangs below the edge right now (the gap, as it comes out). */
+  /** How far the drop hangs below the edge right now: the whole gap as soon as it is out of the edge. */
   private lift(): number {
-    return this.mode === "bubble" ? this.gap * clamp(this.e.value, 0, 1) : 0;
+    return this.mode === "bubble" ? this.gap * smooth(this.e.value / RISE) : 0;
   }
 
   private computeShape(): Shape {
@@ -311,13 +312,22 @@ export class BubbleController {
       e = 1;
       this.hv.to(s === "hover" ? 1 : 0, this.token(springs.drip));
       this.nw.to(this.activity ? N.activityWidth : N.width, this.token(springs.drip));
-    } else if (s === "peek") {
-      e = emergence(Math.max(0, this.cursor.y), T.zoneDepth);
-    } else if (s === "hover" || open) {
+    } else if (open) {
       e = 1;
       r = T.hoverRadius;
+    } else if (s === "peek" || s === "hover") {
+      // Falls towards the pointer coming up, draws back up at the edge (FALL);
+      // under the pointer at the edge, the bead swells a little to be clicked.
+      e = emergence(clamp(this.cursor.y, 0, T.zoneDepth), T.zoneDepth);
+      if (s === "hover") {
+        e += 0.06;
+        r = T.hoverRadius;
+      }
     }
-    this.e.to(e, this.token(s === "hidden" && this.mode === "bubble" ? springs.snappy : springs.drip));
+    // Hidden: it goes back up quickly. Following the pointer: a soft, liquid
+    // spring that does not wobble at every small move. Opening: the drip.
+    const token = s === "hidden" ? springs.snappy : open ? springs.drip : springs.fall;
+    this.e.to(e, this.token(this.mode === "bubble" ? token : springs.drip));
     this.r.to(r, this.token(springs.drip));
     // Opening: spreads along the edge first, then pours down. Closing: the
     // other way round, so it gathers back into the drop before letting go.

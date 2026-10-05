@@ -29,6 +29,7 @@
   --thumb: #ffffff;
   --track: rgba(255, 255, 255, 0.16);
   --segment-thumb: rgba(255, 255, 255, 0.16);
+  --popup: #2c2c31;
 }
 
 :root[data-theme="light"] {
@@ -46,6 +47,7 @@
   --thumb: #ffffff;
   --track: rgba(0, 0, 0, 0.14);
   --segment-thumb: #ffffff;
+  --popup: #ffffff;
 }
 
 html,
@@ -127,6 +129,14 @@ select {
 }
 
 .search input::placeholder {
+  color: var(--text-3);
+}
+
+.cats-section {
+  padding: 12px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--text-3);
 }
 
@@ -421,6 +431,13 @@ select {
   max-width: 280px;
 }
 
+/* The native list of a <select> takes its colours from the options: give it
+   solid ones, or it shows white text on a white list. */
+.select option {
+  background: var(--popup);
+  color: var(--text);
+}
+
 .select select:focus-visible {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
 }
@@ -594,13 +611,10 @@ select {
 }
 
 .about-mark {
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background:
-    radial-gradient(circle at 50% 62%, #000 0 34%, transparent 35%),
-    linear-gradient(160deg, #3a3a40, #121214);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.2);
+  width: 64px;
+  height: 64px;
+  border-radius: 15px;
+  box-shadow: 0 6px 20px rgba(40, 30, 120, 0.35);
 }
 
 .about-name {

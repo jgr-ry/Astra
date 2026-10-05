@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0.35" y2="1">
+    <stop offset="0" stop-color="#1d1c4a"/><stop offset="1" stop-color="#06061a"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#8c7dff" stop-opacity="0.55"/><stop offset="1" stop-color="#8c7dff" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>
+<rect width="1024" height="1024" rx="228" fill="url(#sky)"/>
+<rect x="1.5" y="1.5" width="1021" height="1021" rx="227" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="3"/>
+<circle cx="512" cy="512" r="300" fill="url(#glow)"/>
+<g transform="rotate(-22 512 512)">
+  <path d="M182 512 A330 118 0 0 1 842 512" fill="none" stroke="#a99dff" stroke-width="26" stroke-linecap="round" opacity="0.55"/>
+</g>
+<path d="M512 222 Q552 472 702 512 Q552 552 512 802 Q472 552 322 512 Q472 472 512 222Z" fill="#fff" filter="url(#soft)" opacity="0.6"/>
+<path d="M512 222 Q552 472 702 512 Q552 552 512 802 Q472 552 322 512 Q472 472 512 222Z" fill="#fff"/>
+<g transform="rotate(-22 512 512)">
+  <path d="M842 512 A330 118 0 0 1 182 512" fill="none" stroke="#a99dff" stroke-width="26" stroke-linecap="round"/>
+</g>
+<circle cx="826" cy="402" r="30" fill="#fff"/>
+<circle cx="250" cy="250" r="9" fill="#fff" opacity="0.55"/><circle cx="790" cy="300" r="6" fill="#fff" opacity="0.4"/><circle cx="300" cy="790" r="5" fill="#fff" opacity="0.3"/></svg>

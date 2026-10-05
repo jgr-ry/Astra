@@ -45,6 +45,9 @@ pub const LABEL: &str = "surface";
 const IDLE_PERIOD: Duration = Duration::from_millis(50);
 /// Visible: follow the cursor smoothly.
 const ACTIVE_PERIOD: Duration = Duration::from_millis(8);
+/// The page hears the pointer at most this often (~66 Hz): its springs smooth
+/// the rest, and every event is work on the window's thread.
+const CURSOR_EVERY: Duration = Duration::from_millis(15);
 /// How often full-screen apps are checked for while the surface is up.
 const FULLSCREEN_EVERY: Duration = Duration::from_millis(1000);
 
@@ -250,6 +253,7 @@ struct Driver {
     button_events: bool,
     near: bool,
     last_cursor: Option<Point>,
+    last_cursor_sent: Option<Instant>,
     empty_since: Option<Instant>,
     fullscreen: bool,
     last_fullscreen_check: Instant,
@@ -287,6 +291,7 @@ impl Driver {
             near: false,
             caption: None,
             last_cursor: None,
+            last_cursor_sent: None,
             empty_since: None,
             fullscreen: false,
             last_fullscreen_check: Instant::now() - FULLSCREEN_EVERY,
@@ -648,9 +653,13 @@ impl Driver {
         if self.visible {
             if let Some(local) = self.to_window(cursor) {
                 if near {
+                    // The latest position, never more often than CURSOR_EVERY;
+                    // a move held back goes out on a later tick.
                     let moved = self.last_cursor.is_none_or(|p| p.distance(cursor) >= 0.5);
-                    if moved || !self.near {
+                    let due = self.last_cursor_sent.is_none_or(|t| now.duration_since(t) >= CURSOR_EVERY);
+                    if (moved && due) || !self.near {
                         self.last_cursor = Some(cursor);
+                        self.last_cursor_sent = Some(now);
                         let _ = self.win.emit(
                             "astra://cursor",
                             CursorPayload {

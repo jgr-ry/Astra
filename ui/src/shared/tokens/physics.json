@@ -28,6 +28,10 @@
       "response": 0.42,
       "damping": 0.5
     },
+    "fall": {
+      "response": 0.36,
+      "damping": 0.64
+    },
     "reduced": {
       "response": 0.2,
       "damping": 1.0

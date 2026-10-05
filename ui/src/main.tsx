@@ -45,9 +45,11 @@ import {
 import { Catalog } from "./shared/i18n";
 import { Sounds, type Cue } from "./shared/sound";
 import { applyTheme } from "./shared/theme";
+import { behaveLikeAnApp } from "./shared/appwindow";
 import "./global.css";
 
 window.addEventListener("error", (e) => void bridge.log("error", `${e.message} @ ${e.filename}:${e.lineno}`));
+behaveLikeAnApp();
 window.addEventListener("unhandledrejection", (e) => void bridge.log("error", `unhandled: ${String(e.reason)}`));
 
 /** Stand-in placement for `npm run dev` in a browser: the page is the window. */
