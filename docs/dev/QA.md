@@ -92,6 +92,12 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 62 | Actualizaciones | Baja | **Encontrado en vivo.** Un binario sin empaquetar solo busca `linux-x86_64` en `latest.json`; la AppImage empaquetada busca antes `linux-x86_64-appimage`. | `latest.json` ofrece la clave con el tipo de paquete (los .deb/.rpm no la toman); documentado. | prueba en vivo con servidor local |
 | 63 | Paleta y textos | Baja | **Encontrado en vivo (Windows).** Con LM Studio como IA del chat, la paleta decía "Nueva conversación con Claude" y "Preguntar a Claude"; Privacidad decía que el chat solo va a Anthropic. | Textos neutros ("la IA") y Privacidad describe las IAs, las capturas y la conversación guardada. | prueba en vivo |
 | 64 | Chat (UI) | Baja | **Encontrado en vivo (Windows).** Elegir un archivo en el diálogo Abrir contaba como un clic fuera de la gota y la cerraba. | Mientras el diálogo está abierto, el chat queda fijado (como un permiso). | prueba en vivo |
+| 65 | Gota | Alta | **Señalado por Jose.** Al revés: cuanto más se acercaba el puntero al borde, más grande se hacía la gota; entre "cerca" y "encima" `e` saltaba de 0,8 a 1 y la gota temblaba. | Cae hacia el puntero (más larga a media zona) y se recoge en una gotita al llegar al borde; encima solo se hincha un poco; muelle `fall` más suave mientras sigue al puntero (ADR 0011). | `emergence: … falls towards a pointer coming up and draws back up at the edge` + prueba en vivo |
+| 66 | Gota (fluidez) | Media | El primer fotograma tras una pausa avanzaba 0 (tirón al empezar); `surface_set_shape` corría en el hilo principal; el puntero llegaba a la página a cada sondeo (8 ms). | El primer fotograma avanza uno; comando `async`; puntero como mucho cada 15 ms, siempre la última posición. | código + prueba en vivo |
+| 67 | Gota y Ajustes | Media | **Señalado por Jose.** Clic derecho sacaba el menú del navegador ("Guardar como", "Imprimir", "Atrás"…) y funcionaban atajos del navegador (Ctrl+P, F5, zoom con Ctrl). | Sin menú ni atajos del navegador; los campos de texto y el texto seleccionado conservan copiar y pegar. | `an app window, not a web page` (2) + prueba en vivo |
+| 68 | Ajustes (modo claro) | Media | **Señalado por Jose.** Con "Claro" sobre un Windows oscuro, Mica y la barra de título seguían oscuras y la página se veía turbia. | La ventana toma el tema elegido (`set_theme`) al abrirse y al cambiarlo. | prueba en vivo |
+| 69 | Ajustes (desplegables) | Media | **Señalado por Jose (captura).** La lista de opciones de los desplegables era blanca con texto blanco: ilegible. | Las opciones llevan fondo y color del tema. | prueba en vivo (oscuro y claro) |
+| 70 | Ajustes (organización) | Baja | **Señalado por Jose.** No molestar y pantalla completa en General y en Avisos; el modo juego en Sistema; Multimedia y Portapapeles solo repetían el interruptor de Funciones; Movimiento, una página de dos opciones; Plugins "próximamente"; iconos de la barra lateral con colores repetidos y la Gota negra sobre negro. | Cada ajuste en un sitio, secciones en la barra lateral, Batería solo en portátiles, enlaces antiguos redirigidos, iconos recoloreados (ADR 0011). | `every page can be opened from the drop` + capturas de todas las páginas en claro y oscuro |
 
 ## Lo que se revisó y está bien
 
@@ -175,3 +181,23 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | Ajustes › Gota, IA ("Borrar el chat tras: 30 min") y Actualizaciones (sin servidor) | ✅ (Mica en Windows) |
 | Notch con la hora | ✅ Reloj y "19:28" en el notch cerrado |
 | "Nueva conversación" desde la paleta | ✅ Borra `chat.json` y las capturas |
+
+### Ronda de ADR 0011 en Linux (Xvfb + openbox + xcompmgr, X11)
+
+| Prueba | Resultado |
+|---|---|
+| Puntero subiendo de 62 a 2 px del borde | ✅ La gota sale, se alarga hacia el puntero hasta media zona y se recoge en una gotita junto al borde; encima, apenas más grande |
+| Clic derecho en el panel | ✅ Sin menú |
+| Todas las páginas de Ajustes en claro y oscuro (servidor de Vite + Chromium) | ✅ Secciones, sin páginas vacías, desplegables legibles |
+
+### Ronda de ADR 0011 en Windows 11 (el PC del usuario; ajustes guardados antes y restaurados después)
+
+| Prueba | Resultado |
+|---|---|
+| `check.cmd` (f2fe0e6) | ✅ |
+| Clic derecho en la gota abierta | ✅ Sin "Guardar como" ni "Imprimir" |
+| Ajustes en "Claro" sobre Windows oscuro | ✅ Mica y la barra de título claras, como la página; vuelta a "Oscuro" |
+| Desplegable Ajustes › IA › Modelo | ✅ Legible en claro y en oscuro |
+| Barra lateral | ✅ General, Funciones · La gota · Herramientas · Tu PC; Batería no sale en el PC de escritorio |
+| Rueda dentada del reloj en la gota | ✅ Abre Ajustes. Un primer intento con el control remoto se registró como pulsación fuera del panel y lo cerró; con el panel abierto en la hora y el puntero encima no se repitió |
+| Ajustes del usuario al terminar | ✅ Iguales a la copia previa |
