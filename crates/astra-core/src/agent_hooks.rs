@@ -90,6 +90,8 @@ pub const CURSOR_EVENTS: &[(&str, u64)] = &[
 
 /// Identifies an ASTRA entry inside a hooks file.
 const MARKER: &str = "astra-hook";
+/// Largest LCS table for the preview diff (cells), about 2 MB of usize.
+const MAX_DIFF_CELLS: usize = 250_000;
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -201,8 +203,53 @@ fn commands(tool: Tool, entry: &Value) -> Vec<&str> {
     }
 }
 
+/// Is this command ASTRA's relay? Its program (the first word, quoted or not)
+/// must be a file named `astra-hook` / `astra-hook.exe` — a user's own
+/// `~/bin/astra-hooks/notify.sh` or `echo astra-hook` is not ours.
+pub fn command_is_ours(command: &str) -> bool {
+    let c = command.trim_start();
+    let program = match c.strip_prefix('"') {
+        Some(rest) => rest.split('"').next().unwrap_or(""),
+        None => c.split_whitespace().next().unwrap_or(""),
+    };
+    let name = program.rsplit(['/', '\\']).next().unwrap_or("");
+    name.eq_ignore_ascii_case(MARKER) || name.eq_ignore_ascii_case(&format!("{MARKER}.exe"))
+}
+
+fn hook_is_ours(hook: &Value) -> bool {
+    ["command", "commandWindows"]
+        .iter()
+        .filter_map(|k| hook.get(*k).and_then(Value::as_str))
+        .any(command_is_ours)
+}
+
 fn entry_is_ours(tool: Tool, entry: &Value) -> bool {
-    commands(tool, entry).iter().any(|c| c.contains(MARKER))
+    commands(tool, entry).into_iter().any(command_is_ours)
+}
+
+/// The entry without ASTRA's hooks: `None` when nothing of the user's is left.
+/// A group can hold the user's hooks next to ours (Claude Code's `/hooks` adds
+/// to an existing group): only ours go.
+fn entry_without_ours(tool: Tool, entry: &Value) -> Option<Value> {
+    if !entry_is_ours(tool, entry) {
+        return Some(entry.clone());
+    }
+    match tool {
+        Tool::Cursor => None,
+        Tool::Claude | Tool::Codex => {
+            let mut e = entry.clone();
+            let kept: Vec<Value> = e
+                .get("hooks")
+                .and_then(Value::as_array)
+                .map(|hs| hs.iter().filter(|h| !hook_is_ours(h)).cloned().collect())
+                .unwrap_or_default();
+            if kept.is_empty() {
+                return None;
+            }
+            e["hooks"] = Value::Array(kept);
+            Some(e)
+        }
+    }
 }
 
 fn all_entries(settings: &Value) -> impl Iterator<Item = &Value> {
@@ -295,7 +342,7 @@ pub fn without_ours(tool: Tool, existing: &Value) -> Value {
     for (event, value) in hooks {
         match value.as_array() {
             Some(list) => {
-                let kept: Vec<Value> = list.iter().filter(|e| !entry_is_ours(tool, e)).cloned().collect();
+                let kept: Vec<Value> = list.iter().filter_map(|e| entry_without_ours(tool, e)).collect();
                 if !kept.is_empty() {
                     out.insert(event, Value::Array(kept));
                 }
@@ -306,7 +353,9 @@ pub fn without_ours(tool: Tool, existing: &Value) -> Value {
         }
     }
     if out.is_empty() {
-        root.remove("hooks");
+        // shift_remove: keep the user's keys in their order (remove would swap
+        // the last one into this place).
+        root.shift_remove("hooks");
     } else {
         root.insert("hooks".into(), Value::Object(out));
     }
@@ -325,10 +374,6 @@ pub fn fingerprint(bytes: &[u8]) -> String {
         hash = hash.wrapping_mul(0x0100_0000_01b3);
     }
     format!("{hash:016x}")
-}
-
-fn current_fingerprint(path: &Path) -> String {
-    fingerprint(&std::fs::read(path).unwrap_or_default())
 }
 
 /// `YYYYMMDD-HHMMSS` (UTC) for `unix_secs`, without a date library.
@@ -405,7 +450,12 @@ pub fn preview(
     status_message: &str,
     unix_secs: u64,
 ) -> Result<HookPreview, String> {
-    let current = read_settings(path)?;
+    let bytes = match std::fs::read(path) {
+        Ok(b) => b,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(err) => return Err(format!("{}: {err}", path.display())),
+    };
+    let current = parse_settings(&bytes, &path.display().to_string())?;
     let next = planned(tool, &current, hook_exe, install, status_message);
     let diff = unified_diff(&pretty(&current), &pretty(&next));
     Ok(HookPreview {
@@ -415,7 +465,7 @@ pub fn preview(
         diff,
         backup: backup_path(path, unix_secs).display().to_string(),
         settings_path: path.display().to_string(),
-        fingerprint: current_fingerprint(path),
+        fingerprint: fingerprint(&bytes),
     })
 }
 
@@ -434,11 +484,27 @@ pub fn write(
     let dir = path.parent().unwrap_or(Path::new("."));
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
 
-    // Read before the backup: an unreadable file aborts before anything is touched.
-    let current = read_settings(path)?;
-    if current_fingerprint(path) != fingerprint {
+    // A dotfiles manager may keep the file elsewhere behind a symlink: write
+    // the real file, so the link stays a link.
+    let is_link = std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink());
+    let target = if is_link {
+        std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+    } else {
+        path.to_path_buf()
+    };
+    let path = target.as_path();
+
+    // Read once, before the backup: what is checked is what is merged, and an
+    // unreadable file aborts before anything is touched.
+    let bytes = match std::fs::read(path) {
+        Ok(b) => b,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(err) => return Err(format!("{}: {err}", path.display())),
+    };
+    if self::fingerprint(&bytes) != fingerprint {
         return Err("changed".into());
     }
+    let current = parse_settings(&bytes, &path.display().to_string())?;
 
     let backup = if path.exists() {
         let b = backup_path(path, unix_secs);
@@ -455,7 +521,15 @@ pub fn write(
     // Beside the target, then rename over it: a crash or a full disk leaves the
     // original intact rather than half a file.
     let temp = path.with_extension(format!("json.astra-{}", std::process::id()));
-    if let Err(err) = std::fs::write(&temp, text.as_bytes()).and_then(|_| std::fs::rename(&temp, path)) {
+    let written = std::fs::write(&temp, text.as_bytes()).and_then(|_| {
+        // The same permissions as the file it replaces (settings.json may hold
+        // tokens and be private).
+        if let Ok(meta) = std::fs::metadata(path) {
+            std::fs::set_permissions(&temp, meta.permissions())?;
+        }
+        std::fs::rename(&temp, path)
+    });
+    if let Err(err) = written {
         let _ = std::fs::remove_file(&temp);
         return Err(format!("write: {err}"));
     }
@@ -465,9 +539,28 @@ pub fn write(
 /// A short unified-style diff (LCS) with three lines of context. settings.json
 /// is small, so the plain O(n·m) algorithm is the honest choice.
 pub fn unified_diff(before: &str, after: &str) -> String {
-    let a: Vec<&str> = before.lines().collect();
-    let b: Vec<&str> = after.lines().collect();
+    let all_a: Vec<&str> = before.lines().collect();
+    let all_b: Vec<&str> = after.lines().collect();
+    // Lines both share at the start and the end need no table: a long
+    // settings.json with a small change stays cheap.
+    let head = all_a.iter().zip(&all_b).take_while(|(x, y)| x == y).count();
+    let tail = all_a[head..]
+        .iter()
+        .rev()
+        .zip(all_b[head..].iter().rev())
+        .take_while(|(x, y)| x == y)
+        .count();
+    let a = &all_a[head..all_a.len() - tail];
+    let b = &all_b[head..all_b.len() - tail];
     let (n, m) = (a.len(), b.len());
+    // Past this the table would be too big to be worth it: all out, all in.
+    if n.saturating_mul(m) > MAX_DIFF_CELLS {
+        let mut out: Vec<String> = all_a[..head].iter().map(|l| format!("  {l}")).collect();
+        out.extend(a.iter().map(|l| format!("- {l}")));
+        out.extend(b.iter().map(|l| format!("+ {l}")));
+        out.extend(all_a[all_a.len() - tail..].iter().map(|l| format!("  {l}")));
+        return with_context(out);
+    }
     let mut lcs = vec![vec![0usize; m + 1]; n + 1];
     for i in (0..n).rev() {
         for j in (0..m).rev() {
@@ -495,7 +588,14 @@ pub fn unified_diff(before: &str, after: &str) -> String {
     }
     out.extend(a[i..].iter().map(|l| format!("- {l}")));
     out.extend(b[j..].iter().map(|l| format!("+ {l}")));
+    let mut full: Vec<String> = all_a[..head].iter().map(|l| format!("  {l}")).collect();
+    full.extend(out);
+    full.extend(all_a[all_a.len() - tail..].iter().map(|l| format!("  {l}")));
+    with_context(full)
+}
 
+/// Keeps the changed lines and three lines around each; "…" for the rest.
+fn with_context(out: Vec<String>) -> String {
     let changed: Vec<usize> = out
         .iter()
         .enumerate()
@@ -698,5 +798,90 @@ mod tests {
             let st = status(tool, &path, &relay);
             assert!(st.installed && st.current, "{tool:?}");
         }
+    }
+
+    #[test]
+    fn only_the_relay_itself_counts_as_ours() {
+        for ours in [
+            "\"C:/Users/me/AppData/Local/ASTRA/bin/astra-hook.exe\" Stop",
+            r"C:\Users\me\bin\ASTRA-HOOK.EXE --agent cursor",
+            "/home/ana/.local/share/astra/bin/astra-hook --ask PreToolUse",
+        ] {
+            assert!(command_is_ours(ours), "{ours}");
+        }
+        for theirs in [
+            "/home/ana/bin/astra-hooks/notify.sh",
+            "echo astra-hook",
+            "\"C:/tools/my-astra-hook-wrapper.cmd\" x",
+            "",
+        ] {
+            assert!(!command_is_ours(theirs), "{theirs}");
+        }
+    }
+
+    #[test]
+    fn a_users_hook_in_the_same_group_as_ours_survives() {
+        let ours = hook_command(&exe(), "Stop");
+        let existing = json!({
+            "hooks": { "Stop": [{ "hooks": [
+                { "type": "command", "command": ours },
+                { "type": "command", "command": "notify.sh" }
+            ] }] }
+        });
+        let cleaned = without_ours(Tool::Claude, &existing);
+        assert_eq!(
+            cleaned["hooks"]["Stop"][0]["hooks"],
+            json!([{ "type": "command", "command": "notify.sh" }])
+        );
+        // Installing again moves ours to a group of its own and keeps theirs.
+        let merged = merged(Tool::Claude, &existing, &exe(), "");
+        let stop = merged["hooks"]["Stop"].as_array().unwrap();
+        assert!(stop.iter().any(|g| g["hooks"][0]["command"] == "notify.sh"));
+        assert!(stop.iter().any(|g| g["hooks"][0]["command"] == json!(ours)));
+    }
+
+    #[test]
+    fn removing_keeps_the_users_key_order() {
+        let existing: Value = serde_json::from_str(
+            r#"{"a":1,"hooks":{"Stop":[{"hooks":[{"type":"command","command":"astra-hook Stop"}]}]},"b":2,"z":3}"#,
+        )
+        .unwrap();
+        let cleaned = without_ours(Tool::Claude, &existing);
+        let keys: Vec<&String> = cleaned.as_object().unwrap().keys().collect();
+        assert_eq!(keys, ["a", "b", "z"]);
+    }
+
+    #[test]
+    fn a_long_file_with_a_small_change_diffs_quickly_and_correctly() {
+        let before: String = (0..20_000).map(|i| format!("line {i}\n")).collect();
+        let after = before.replace("line 10000\n", "line 10000 changed\n");
+        let start = std::time::Instant::now();
+        let d = unified_diff(&before, &after);
+        assert!(start.elapsed() < std::time::Duration::from_secs(2));
+        assert!(d.contains("- line 10000\n") && d.contains("+ line 10000 changed\n"));
+        assert!(d.contains("  line 9999") && d.contains("  line 10001"));
+        assert!(!d.contains("line 5000\n"));
+        assert_eq!(unified_diff("a\nb\n", "a\nb\n"), "");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn writing_keeps_a_symlink_a_symlink_and_the_files_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("astra-hooks-link-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("dotfiles")).unwrap();
+        let real = dir.join("dotfiles").join("settings.json");
+        std::fs::write(&real, br#"{"env":{"TOKEN":"x"}}"#).unwrap();
+        std::fs::set_permissions(&real, std::fs::Permissions::from_mode(0o600)).unwrap();
+        let link = dir.join("settings.json");
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        let fp = fingerprint(&std::fs::read(&link).unwrap());
+        write(Tool::Claude, &link, &exe(), true, "", &fp, 0).unwrap();
+        assert!(std::fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+        let text = std::fs::read_to_string(&real).unwrap();
+        assert!(text.contains("astra-hook") && text.contains("TOKEN"));
+        assert_eq!(std::fs::metadata(&real).unwrap().permissions().mode() & 0o777, 0o600);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

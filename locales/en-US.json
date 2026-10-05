@@ -21,7 +21,8 @@
     }
   },
   "notice": {
-    "configRecovered": "A settings file could not be read. It was kept as {file} and ASTRA started with safe values."
+    "configRecovered": "A settings file could not be read. It was kept as {file} and ASTRA started with safe values.",
+    "configLocked": "{file} couldn't be read (another program may have had it open). ASTRA leaves it as it is and uses safe values until the next start."
   },
   "media": {
     "play": "Play",
@@ -127,7 +128,8 @@
         "one": "{count} file",
         "other": "{count} files"
       },
-      "open": "See the changes in {file}"
+      "open": "See the changes in {file}",
+      "deleted": "file deleted"
     }
   },
   "settings": {
@@ -677,7 +679,7 @@
       "keywords": "stripe github vercel n8n resend notion cal.com tokens"
     },
     "close": "Close",
-    "readOnly": "Some settings ({list}) were saved by a newer version of ASTRA. They are in use, but can't be changed here until you update ASTRA.",
+    "readOnly": "Some settings ({list}) can't be changed this session: a newer ASTRA saved them, or they couldn't be read at start.",
     "keys": {
       "ctrl": "Ctrl",
       "alt": "Alt",
@@ -778,7 +780,8 @@
       "model": "model unavailable",
       "noModel": "no model chosen",
       "fileUnsupported": "can't read that file"
-    }
+    },
+    "cut": "The reply was cut short by its length. Ask it to go on if you need the rest."
   },
   "integrations": {
     "payment": "Payment",

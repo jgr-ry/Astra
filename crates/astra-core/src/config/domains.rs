@@ -201,8 +201,10 @@ pub struct AiConfig {
     /// Let Claude search the web when it needs to.
     pub web_search: bool,
     /// The AI the chat asks first.
+    #[serde(deserialize_with = "lenient::provider")]
     pub active: crate::ai_providers::AiProvider,
     /// Every AI, in the order the chat falls back through them.
+    #[serde(deserialize_with = "lenient::providers")]
     pub providers: Vec<AiProviderSetting>,
     /// Out of tokens, credit or reach: ask the next one that is set up.
     pub fallback: bool,
@@ -220,6 +222,27 @@ impl Default for AiConfig {
                 .collect(),
             fallback: true,
         }
+    }
+}
+
+/// AIs this version does not know (written by a newer ASTRA, or edited by
+/// hand) are skipped instead of making the whole file unreadable.
+mod lenient {
+    use serde::{Deserialize, Deserializer};
+    use serde_json::Value;
+
+    use super::AiProviderSetting;
+    use crate::ai_providers::AiProvider;
+
+    pub fn provider<'de, D: Deserializer<'de>>(d: D) -> Result<AiProvider, D::Error> {
+        Ok(serde_json::from_value(Value::deserialize(d)?).unwrap_or(AiProvider::Anthropic))
+    }
+
+    pub fn providers<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<AiProviderSetting>, D::Error> {
+        Ok(match Value::deserialize(d)? {
+            Value::Array(items) => items.into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect(),
+            _ => Vec::new(),
+        })
     }
 }
 
@@ -246,7 +269,10 @@ impl AiConfig {
             } else if !valid_url(p.url.trim()) {
                 p.url = p.id.default_url().to_string();
             } else {
-                p.url = p.url.trim().trim_end_matches('/').to_string();
+                // People paste the address with its "/v1" (LM Studio shows it
+                // that way); the Chat Completions base adds it.
+                let url = p.url.trim().trim_end_matches('/');
+                p.url = url.strip_suffix("/v1").unwrap_or(url).trim_end_matches('/').to_string();
             }
         }
         if let Some(a) = self.providers.iter_mut().find(|p| p.id == self.active) {
@@ -347,6 +373,22 @@ impl ConfigDomain for DeveloperConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn unknown_ais_are_skipped_and_v1_is_not_doubled() {
+        let json = r#"{"active":"mistral","fallback":true,"providers":[
+            {"id":"mistral","enabled":true},
+            {"id":"ollama","enabled":true,"url":"http://localhost:11434/v1/"},
+            {"id":"lmstudio","enabled":false,"url":"http://127.0.0.1:1234/v1"}
+        ]}"#;
+        let ai: AiConfig = serde_json::from_str::<AiConfig>(json).unwrap().sanitized();
+        assert_eq!(ai.active, crate::ai_providers::AiProvider::Anthropic);
+        assert_eq!(ai.providers.len(), crate::ai_providers::AiProvider::ALL.len());
+        let url = |id| ai.providers.iter().find(|p| p.id == id).unwrap().url.clone();
+        use crate::ai_providers::AiProvider::{Lmstudio, Ollama};
+        assert_eq!(url(Ollama), "http://localhost:11434");
+        assert_eq!(url(Lmstudio), "http://127.0.0.1:1234");
+        assert_eq!(Ollama.base_url(&url(Ollama)), "http://localhost:11434/v1");
+    }
 
     #[test]
     fn ai_providers_are_complete_ordered_and_fall_back() {

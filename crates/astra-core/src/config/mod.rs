@@ -15,7 +15,7 @@ pub use domains::{
     AiConfig, AiProviderSetting, AppearanceConfig, BatterySaver, DeveloperConfig, DisplayMode, FeaturesConfig, GeneralConfig,
     IntegrationsConfig, LanguagePref, MotionConfig, MotionPreset, NotchScreen, NotificationsConfig, ShortcutsConfig, Theme,
 };
-pub use store::{check, load, save, ConfigDomain, LoadOutcome, Loaded, MigrationError};
+pub use store::{check, load, peek, save, ConfigDomain, LoadOutcome, Loaded, MigrationError};
 
 /// A unique temp file name for an atomic write of `file`.
 pub fn store_temp_name(file: &str) -> String {

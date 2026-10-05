@@ -47,6 +47,8 @@ pub struct FileChange {
     pub removed: u32,
     /// A whole file written (its previous content, if any, is not known).
     pub written: bool,
+    /// The file was deleted (Codex `*** Delete File:`).
+    pub deleted: bool,
     pub lines: Vec<DiffLine>,
     /// Lines were left out, or the agent's payload itself was cut short.
     pub truncated: bool,
@@ -67,8 +69,24 @@ fn clip(line: &str) -> String {
     }
 }
 
-/// Line operations turning `a` into `b` (longest common subsequence).
+/// Line operations turning `a` into `b` (longest common subsequence). Lines
+/// both share at the start and the end are taken out first, so a long edit
+/// with a small change in it stays a small change.
 fn ops<'a>(a: &[&'a str], b: &[&'a str]) -> Vec<(LineKind, &'a str)> {
+    let head = a.iter().zip(b).take_while(|(x, y)| x == y).count();
+    let tail = a[head..]
+        .iter()
+        .rev()
+        .zip(b[head..].iter().rev())
+        .take_while(|(x, y)| x == y)
+        .count();
+    let mut out: Vec<(LineKind, &str)> = a[..head].iter().map(|l| (LineKind::Context, *l)).collect();
+    out.extend(middle_ops(&a[head..a.len() - tail], &b[head..b.len() - tail]));
+    out.extend(a[a.len() - tail..].iter().map(|l| (LineKind::Context, *l)));
+    out
+}
+
+fn middle_ops<'a>(a: &[&'a str], b: &[&'a str]) -> Vec<(LineKind, &'a str)> {
     let (n, m) = (a.len(), b.len());
     if n.saturating_mul(m) > MAX_CELLS {
         let mut out: Vec<(LineKind, &str)> = a.iter().map(|l| (LineKind::Del, *l)).collect();
@@ -141,6 +159,7 @@ struct Builder {
     added: u32,
     removed: u32,
     written: bool,
+    deleted: bool,
     lines: Vec<DiffLine>,
     truncated: bool,
 }
@@ -184,7 +203,7 @@ impl Builder {
     }
 
     fn finish(mut self, cut: bool) -> Option<FileChange> {
-        if self.path.is_empty() || (self.added == 0 && self.removed == 0 && !self.written) {
+        if self.path.is_empty() || (self.added == 0 && self.removed == 0 && !self.written && !self.deleted) {
             return None;
         }
         if self.lines.len() > MAX_LINES {
@@ -197,6 +216,7 @@ impl Builder {
             added: self.added,
             removed: self.removed,
             written: self.written,
+            deleted: self.deleted,
             lines: self.lines,
             truncated: self.truncated || cut,
         })
@@ -232,12 +252,18 @@ fn parse_patch(patch: &str) -> Vec<Builder> {
         {
             let mut b = Builder::new(path.trim());
             b.written = raw.starts_with("*** Add File: ");
+            b.deleted = raw.starts_with("*** Delete File: ");
             files.push(b);
             continue;
         }
         let Some(b) = files.last_mut() else { continue };
+        if let Some(to) = raw.strip_prefix("*** Move to: ") {
+            // Renamed: the change is shown under the name it now has.
+            b.path = to.trim().to_string();
+            continue;
+        }
         if raw.starts_with("*** ") {
-            // "*** Move to:", "*** End Patch", "*** End of File".
+            // "*** End Patch", "*** End of File".
             continue;
         }
         if raw.starts_with("@@") {
@@ -363,5 +389,26 @@ mod tests {
         assert_eq!(f.added, 1000);
         assert_eq!(f.lines.len(), MAX_LINES);
         assert!(f.truncated);
+    }
+
+    #[test]
+    fn codex_deletes_and_moves_are_changes_too() {
+        let patch = "*** Begin Patch\n*** Delete File: src/old.rs\n*** Update File: src/a.rs\n*** Move to: src/b.rs\n@@\n-x\n+y\n*** End Patch";
+        let c = changes("apply_patch", &json!({ "command": ["apply_patch", patch] }), false);
+        assert_eq!(c.len(), 2);
+        assert!(c[0].deleted && c[0].file == "old.rs");
+        assert_eq!((c[1].file.as_str(), c[1].added, c[1].removed), ("b.rs", 1, 1));
+    }
+
+    #[test]
+    fn a_big_edit_with_a_small_change_counts_only_the_change() {
+        let old: String = (0..2000).map(|i| format!("line {i}\n")).collect();
+        let new = old.replace("line 1000\n", "line 1000!\n");
+        let c = changes(
+            "Edit",
+            &json!({ "file_path": "f.txt", "old_string": old, "new_string": new }),
+            false,
+        );
+        assert_eq!((c[0].added, c[0].removed), (1, 1));
     }
 }

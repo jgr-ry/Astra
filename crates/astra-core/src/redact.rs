@@ -5,25 +5,42 @@
 use std::borrow::Cow;
 
 /// Token prefixes whose value is masked (the prefix stays, so a log still says
-/// which kind of key was involved).
-const PREFIXES: &[&str] = &[
-    "sk-ant-",     // Anthropic
-    "sk_live_",    // Stripe
-    "sk_test_",    // Stripe
-    "rk_live_",    // Stripe restricted
-    "rk_test_",    // Stripe restricted
-    "ghp_",        // GitHub classic
-    "gho_",        // GitHub OAuth
-    "github_pat_", // GitHub fine-grained
-    "re_",         // Resend
-    "secret_",     // Notion (legacy)
-    "ntn_",        // Notion
-    "cal_live_",   // Cal.com
-    "cal_",        // Cal.com
+/// which kind of key was involved), with how long the rest must be to count —
+/// long enough to be a key, not a word like "re_try" or "sk-learn". The more
+/// specific prefixes come first.
+const PREFIXES: &[(&str, usize)] = &[
+    ("sk-ant-", 8),     // Anthropic
+    ("sk-or-v1-", 8),   // OpenRouter
+    ("sk-proj-", 8),    // OpenAI (project)
+    ("sk-svcacct-", 8), // OpenAI (service account)
+    ("sk-", 20),        // OpenAI (legacy and others)
+    ("AIza", 30),       // Google (Gemini)
+    ("sk_live_", 8),    // Stripe
+    ("sk_test_", 8),    // Stripe
+    ("rk_live_", 8),    // Stripe restricted
+    ("rk_test_", 8),    // Stripe restricted
+    ("ghp_", 8),        // GitHub classic
+    ("gho_", 8),        // GitHub OAuth
+    ("ghu_", 8),        // GitHub user-to-server
+    ("ghs_", 8),        // GitHub server-to-server
+    ("ghr_", 8),        // GitHub refresh
+    ("github_pat_", 8), // GitHub fine-grained
+    ("re_", 8),         // Resend
+    ("secret_", 8),     // Notion (legacy)
+    ("ntn_", 8),        // Notion
+    ("cal_live_", 8),   // Cal.com
+    ("cal_", 8),        // Cal.com
 ];
 
-/// Words after which the next token is a credential.
-const SCHEMES: &[&str] = &["Bearer ", "Basic ", "x-api-key: ", "X-N8N-API-KEY: ", "x-n8n-api-key: "];
+/// Words after which the next token is a credential (any letter case), with
+/// how long it must be ("a bearer of news" is prose, not a header).
+const SCHEMES: &[(&str, usize)] = &[
+    ("bearer ", 8),
+    ("basic ", 8),
+    ("x-api-key: ", 1),
+    ("x-goog-api-key: ", 1),
+    ("x-n8n-api-key: ", 1),
+];
 
 const MASK: &str = "•••";
 
@@ -33,34 +50,37 @@ fn is_token_char(c: char) -> bool {
 
 /// The text with every recognised secret masked. Borrowed when nothing matched.
 pub fn redact(text: &str) -> Cow<'_, str> {
-    if !PREFIXES.iter().chain(SCHEMES).any(|p| text.contains(p)) {
+    let lower = text.to_ascii_lowercase();
+    if !PREFIXES.iter().any(|(p, _)| text.contains(p)) && !SCHEMES.iter().any(|(p, _)| lower.contains(p)) {
         return Cow::Borrowed(text);
     }
+    let token_len = |after: &str| -> usize { after.chars().take_while(|c| is_token_char(*c)).map(char::len_utf8).sum() };
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     'scan: while !rest.is_empty() {
-        for p in SCHEMES {
-            if let Some(after) = rest.strip_prefix(p) {
-                let len: usize = after.chars().take_while(|c| is_token_char(*c)).map(char::len_utf8).sum();
-                if len > 0 {
-                    out.push_str(p);
+        for (p, min) in SCHEMES {
+            let matches = rest.get(..p.len()).is_some_and(|head| head.eq_ignore_ascii_case(p));
+            if matches {
+                let (scheme, after) = rest.split_at(p.len());
+                let len = token_len(after);
+                if len >= *min {
+                    out.push_str(scheme);
                     out.push_str(MASK);
                     rest = &after[len..];
                     continue 'scan;
                 }
             }
         }
-        for p in PREFIXES {
-            // Only at the start of a token, so "secret_" inside a word is left alone.
-            let at_boundary = out
-                .chars()
-                .last()
-                .is_none_or(|c| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'));
-            if at_boundary {
+        // Only at the start of a token, so "secret_" inside a word is left alone.
+        let at_boundary = out
+            .chars()
+            .last()
+            .is_none_or(|c| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'));
+        if at_boundary {
+            for (p, min) in PREFIXES {
                 if let Some(after) = rest.strip_prefix(p) {
-                    let len: usize = after.chars().take_while(|c| is_token_char(*c)).map(char::len_utf8).sum();
-                    // Long enough to be a key, not a word like "re_try".
-                    if len >= 8 {
+                    let len = token_len(after);
+                    if len >= *min {
                         out.push_str(p);
                         out.push_str(MASK);
                         rest = &after[len..];
@@ -106,5 +126,20 @@ mod tests {
             assert_eq!(redact(s), s);
         }
         assert!(matches!(redact("plain"), std::borrow::Cow::Borrowed(_)));
+    }
+
+    #[test]
+    fn every_kind_of_key_astra_stores_is_masked() {
+        assert_eq!(redact("k sk-proj-AbCdEfGhIjKlMnOp123 x"), "k sk-proj-••• x");
+        assert_eq!(redact("k sk-or-v1-0123456789abcdef x"), "k sk-or-v1-••• x");
+        assert_eq!(redact("sk-0123456789abcdefghijklmnop"), "sk-•••");
+        assert_eq!(redact("key=AIzaSyA1234567890abcdefghijklmnopqrs"), "key=AIza•••");
+        assert_eq!(redact("ghs_abcdefghij123 ghu_abcdefghij123"), "ghs_••• ghu_•••");
+        assert_eq!(redact("authorization: BEARER abc.def.ghi"), "authorization: BEARER •••");
+        assert_eq!(redact("x-goog-api-key: AIzaSyQ"), "x-goog-api-key: •••");
+        // Words that only look like the start of a key.
+        for s in ["use sk-learn here", "Aizawa san", "AIzaShort"] {
+            assert_eq!(redact(s), s);
+        }
     }
 }

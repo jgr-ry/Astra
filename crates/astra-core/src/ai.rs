@@ -18,8 +18,12 @@ pub const ANTHROPIC_VERSION: &str = "2023-06-01";
 pub const ANTHROPIC_KEY: &str = "anthropic-api-key";
 /// Text files larger than this are not inlined.
 const MAX_INLINE_TEXT: u64 = 200_000;
-/// Images and PDFs larger than this are refused (the API's own limits are near).
-const MAX_BINARY: u64 = 20 * 1024 * 1024;
+/// PDFs larger than this are refused (the API's request limit is near).
+const MAX_PDF: u64 = 20 * 1024 * 1024;
+/// Images larger than this are refused: the Messages API takes 5 MB per image.
+const MAX_IMAGE: u64 = 5 * 1024 * 1024;
+/// An SSE buffer this large without a frame end is not a stream any more.
+pub const MAX_SSE_BUFFER: usize = 4 * 1024 * 1024;
 const MAX_TOKENS: u32 = 4096;
 /// Messages sent back as context; older ones are left out (with their
 /// attachments) so a long conversation never outgrows the request.
@@ -128,7 +132,7 @@ pub fn file_blocks(path: &Path) -> Result<Vec<Value>, String> {
     };
     let block = match binary {
         Some((kind, media)) => {
-            if len > MAX_BINARY {
+            if len > if kind == "image" { MAX_IMAGE } else { MAX_PDF } {
                 return Err("too-large".into());
             }
             let bytes = std::fs::read(path).map_err(|_| "unreadable".to_string())?;
@@ -161,8 +165,68 @@ pub enum StreamEvent {
     Searching,
     /// The reply is complete; `stop_reason` as the API gives it.
     Done(Option<String>),
-    /// The API reported an error mid-stream.
-    Error(String),
+    /// The API reported an error mid-stream: a failure code (as
+    /// [`error_code`] gives) and the API's own words, for the log.
+    Error { code: String, message: String },
+}
+
+/// An error the API reported by its type (Anthropic's `error.type`, OpenAI's
+/// `error.code`/`type`) or, failing that, by its words, as a failure code.
+pub fn error_kind(kind: &str, message: &str) -> &'static str {
+    let lower = message.to_ascii_lowercase();
+    match kind {
+        "overloaded_error" | "api_error" | "server_error" | "service_unavailable" => "overloaded",
+        "rate_limit_error" | "rate_limit_exceeded" => "rateLimited",
+        "billing_error" | "insufficient_quota" => "billing",
+        "authentication_error" | "permission_error" | "invalid_api_key" => "unauthorized",
+        "not_found_error" | "model_not_found" => "model",
+        "request_too_large" | "context_length_exceeded" => "tooLong",
+        _ if lower.contains("overloaded") || lower.contains("internal server error") => "overloaded",
+        _ if lower.contains("rate limit") => "rateLimited",
+        _ if lower.contains("quota") || lower.contains("credit") || lower.contains("billing") => "billing",
+        _ => "api",
+    }
+}
+
+/// Does this stop reason mean the reply was cut short (length, not done)?
+pub fn truncated(stop_reason: Option<&str>) -> bool {
+    matches!(stop_reason, Some("max_tokens" | "length" | "model_context_window_exceeded"))
+}
+
+/// Decodes what has arrived of a byte stream: every whole character, with
+/// U+FFFD for bytes that are not UTF-8, leaving in `pending` only a character
+/// cut off at the end of a network chunk (completed by the next one). A bad
+/// byte must not stop the decoding: everything after it would be held back.
+pub fn take_utf8(pending: &mut Vec<u8>) -> String {
+    let mut out = String::new();
+    let mut start = 0;
+    loop {
+        match std::str::from_utf8(&pending[start..]) {
+            Ok(s) => {
+                out.push_str(s);
+                start = pending.len();
+                break;
+            }
+            Err(e) => {
+                let good = start + e.valid_up_to();
+                out.push_str(std::str::from_utf8(&pending[start..good]).unwrap_or_default());
+                match e.error_len() {
+                    // Not UTF-8 at all: replaced, and on.
+                    Some(bad) => {
+                        out.push(char::REPLACEMENT_CHARACTER);
+                        start = good + bad;
+                    }
+                    // Cut off at the end: wait for the rest.
+                    None => {
+                        start = good;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    pending.drain(..start);
+    out
 }
 
 /// Incremental parser for the Messages API's server-sent events.
@@ -181,6 +245,14 @@ impl SseParser {
             self.buffer = self.buffer.replace("\r\n", "\n");
         }
         let mut out = Vec::new();
+        if self.buffer.len() > MAX_SSE_BUFFER && !self.buffer.contains("\n\n") {
+            self.buffer.clear();
+            out.push(StreamEvent::Error {
+                code: "api".into(),
+                message: "stream frame too large".into(),
+            });
+            return out;
+        }
         while let Some(end) = self.buffer.find("\n\n") {
             let frame: String = self.buffer.drain(..end + 2).collect();
             let data: String = frame
@@ -217,22 +289,53 @@ impl SseParser {
                 "message_stop" => out.push(StreamEvent::Done(self.stop_reason.take())),
                 "error" => {
                     let msg = v["error"].get("message").and_then(Value::as_str).unwrap_or("error");
-                    out.push(StreamEvent::Error(msg.to_string()));
+                    let kind = v["error"].get("type").and_then(Value::as_str).unwrap_or_default();
+                    out.push(StreamEvent::Error {
+                        code: error_kind(kind, msg).into(),
+                        message: msg.to_string(),
+                    });
                 }
                 _ => {}
             }
         }
         out
     }
+
+    /// The stream ended: a last frame without its blank line still counts.
+    pub fn finish(&mut self) -> Vec<StreamEvent> {
+        if self.buffer.trim().is_empty() {
+            return Vec::new();
+        }
+        self.push("\n\n")
+    }
 }
 
 /// The API's own message for a failed request ("invalid x-api-key"…).
 /// A failed request as a short code the UI translates (`chat.error.<code>`).
 pub fn error_code(status: u16, body: &str) -> &'static str {
+    // The API names the error: trust that first.
+    let typed = serde_json::from_str::<Value>(body).ok().and_then(|v| {
+        let kind = v["error"].get("type").and_then(Value::as_str)?.to_string();
+        let message = v["error"]
+            .get("message")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        Some((kind, message))
+    });
+    if let Some((kind, message)) = &typed {
+        let code = error_kind(kind, message);
+        if code != "api" {
+            return code;
+        }
+    }
     match status {
         401 | 403 => "unauthorized",
+        402 => "billing",
+        404 => "model",
+        413 => "tooLong",
         429 => "rateLimited",
-        500 | 502 | 503 | 529 => "overloaded",
+        500..=599 => "overloaded",
         400 if body.contains("credit balance") => "billing",
         400 if body.contains("prompt is too long") || body.contains("too long") => "tooLong",
         _ => "api",
@@ -249,6 +352,23 @@ pub fn error_message(body: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bytes_become_text_across_chunks_and_bad_bytes_do_not_stall_it() {
+        // "é" (C3 A9) cut between two network chunks.
+        let mut pending = b"caf\xC3".to_vec();
+        assert_eq!(take_utf8(&mut pending), "caf");
+        assert_eq!(pending, b"\xC3");
+        pending.extend_from_slice(b"\xA9 ok");
+        assert_eq!(take_utf8(&mut pending), "é ok");
+        assert!(pending.is_empty());
+        // An invalid byte in the middle: replaced, and the rest still comes.
+        let mut pending = b"a\xFFb\xF0\x9F".to_vec();
+        assert_eq!(take_utf8(&mut pending), "a\u{FFFD}b");
+        assert_eq!(pending, b"\xF0\x9F");
+        pending.extend_from_slice(b"\x98\x80!");
+        assert_eq!(take_utf8(&mut pending), "😀!");
+    }
 
     #[test]
     fn a_stream_split_anywhere_gives_the_same_text() {
@@ -283,7 +403,16 @@ event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
             "data: {\"type\":\"content_block_start\",\"content_block\":{\"type\":\"server_tool_use\",\"name\":\"web_search\"}}\n\n\
 data: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded\"}}\n\n",
         );
-        assert_eq!(ev, vec![StreamEvent::Searching, StreamEvent::Error("Overloaded".into())]);
+        assert_eq!(
+            ev,
+            vec![
+                StreamEvent::Searching,
+                StreamEvent::Error {
+                    code: "overloaded".into(),
+                    message: "Overloaded".into()
+                }
+            ]
+        );
     }
 
     #[test]
@@ -355,5 +484,50 @@ data: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\
         assert_eq!(msgs.len(), MAX_HISTORY);
         assert_eq!(msgs[0]["role"], "user");
         assert_eq!(msgs[MAX_HISTORY - 1]["content"], "a29");
+    }
+
+    #[test]
+    fn errors_are_classified_by_their_type_then_their_status() {
+        let body = |kind: &str, msg: &str| format!(r#"{{"type":"error","error":{{"type":"{kind}","message":"{msg}"}}}}"#);
+        assert_eq!(error_code(404, &body("not_found_error", "model: claude-x")), "model");
+        assert_eq!(error_code(529, &body("overloaded_error", "Overloaded")), "overloaded");
+        assert_eq!(
+            error_code(400, &body("invalid_request_error", "Your credit balance is too low")),
+            "billing"
+        );
+        assert_eq!(
+            error_code(413, &body("request_too_large", "Request exceeds the maximum size")),
+            "tooLong"
+        );
+        assert_eq!(error_code(504, "<html>Gateway Timeout</html>"), "overloaded");
+        assert_eq!(error_code(404, "not found"), "model");
+        assert_eq!(
+            error_code(400, &body("invalid_request_error", "messages: field required")),
+            "api"
+        );
+        // Mid-stream: an internal error before any text lets the next AI answer.
+        let mut p = SseParser::default();
+        let ev = p.push("event: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"Internal server error\"}}\n\n");
+        assert!(matches!(&ev[0], StreamEvent::Error { code, .. } if code == "overloaded"));
+    }
+
+    #[test]
+    fn a_last_frame_without_its_blank_line_still_counts_and_cut_replies_are_known() {
+        let mut p = SseParser::default();
+        let mut ev = p.push("event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"max_tokens\"}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}");
+        assert!(ev.is_empty());
+        ev.extend(p.finish());
+        assert_eq!(ev, vec![StreamEvent::Done(Some("max_tokens".into()))]);
+        assert!(truncated(Some("max_tokens")) && truncated(Some("length")));
+        assert!(!truncated(Some("end_turn")) && !truncated(None));
+        assert!(p.finish().is_empty());
+    }
+
+    #[test]
+    fn a_runaway_frame_is_dropped_not_kept() {
+        let mut p = SseParser::default();
+        let ev = p.push(&"x".repeat(MAX_SSE_BUFFER + 1));
+        assert!(matches!(&ev[0], StreamEvent::Error { .. }));
+        assert!(p.push("").is_empty());
     }
 }

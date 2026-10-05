@@ -68,6 +68,27 @@ pub struct Terminal {
     pub vscode_pid: Option<u32>,
     /// The shell that ran the relay: its ancestors own the terminal window.
     pub relay_ppid: Option<u32>,
+    /// That shell and its ancestors, nearest first, as (pid, start time) taken
+    /// when the event was sent: the shell is gone by the time the user asks for
+    /// the terminal, and a pid alone may since belong to another process.
+    #[serde(skip)]
+    pub ancestors: Vec<(u32, u64)>,
+}
+
+/// At most this many ancestors are kept (the relay sends 12).
+const MAX_ANCESTORS: usize = 16;
+
+fn ancestors(v: &Value) -> Vec<(u32, u64)> {
+    v.get("relay_ancestors")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|a| {
+            let pid = u32::try_from(a.get(0)?.as_u64()?).ok()?;
+            Some((pid, a.get(1)?.as_u64()?))
+        })
+        .take(MAX_ANCESTORS)
+        .collect()
 }
 
 fn text(v: &Value, key: &str) -> Option<String> {
@@ -115,7 +136,11 @@ impl HookEvent {
                 program: text(v, "term_program").unwrap_or_default(),
                 windows_terminal: text(v, "wt_session").is_some(),
                 vscode_pid: text(v, "vscode_pid").and_then(|p| p.parse().ok()),
-                relay_ppid: v.get("relay_ppid").and_then(Value::as_u64).map(|p| p as u32),
+                relay_ppid: v
+                    .get("relay_ppid")
+                    .and_then(Value::as_u64)
+                    .and_then(|p| u32::try_from(p).ok()),
+                ancestors: ancestors(v),
             },
             truncated: v.get("astra_truncated").and_then(Value::as_bool).unwrap_or(false),
             question: text(v, "astra_kind").as_deref() == Some("question"),
@@ -496,6 +521,15 @@ impl Agents {
             changed: true,
             ..Outcome::default()
         };
+        // A permission or a question of this session is on screen: tool events
+        // around it (parallel tools, the generic hook that fires next to the
+        // question's own) must not make it look merely busy.
+        let waiting = {
+            let id = Self::session_id(ev);
+            self.approval.as_ref().is_some_and(|a| a.session_id == id)
+                || self.question.as_ref().is_some_and(|q| q.session_id == id)
+        };
+        let busy = |state: AgentState| if waiting { state } else { AgentState::Working };
         match ev.name.as_str() {
             "SessionStart" => {
                 self.upsert(ev, now);
@@ -521,7 +555,7 @@ impl Agents {
             "PreToolUse" if ev.question => return self.ask(ev, now),
             "PreToolUse" => {
                 let s = self.upsert(ev, now);
-                s.state = AgentState::Working;
+                s.state = busy(s.state);
                 Self::push_step(
                     s,
                     Step {
@@ -537,9 +571,7 @@ impl Agents {
                 let changes = crate::diff::changes(&tool, &ev.tool_input, ev.truncated);
                 let detail = step_detail(&ev.tool_input);
                 let s = self.upsert(ev, now);
-                if s.state != AgentState::Approval {
-                    s.state = AgentState::Working;
-                }
+                s.state = busy(s.state);
                 if ev.step_on_post && changes.is_empty() {
                     // Cursor reports a tool once it ran; an edit it reports twice
                     // (postToolUse and afterFileEdit) is one step.
@@ -574,7 +606,7 @@ impl Agents {
             }
             "PostToolUseFailure" => {
                 let s = self.upsert(ev, now);
-                s.state = AgentState::Working;
+                s.state = busy(s.state);
                 Self::push_step(
                     s,
                     Step {
@@ -776,6 +808,17 @@ impl Agents {
     /// approval past its deadline is dropped. True when anything changed.
     pub fn tick(&mut self, now: i64) -> bool {
         let mut changed = false;
+        // The clock went back (a sync, a time zone fix): times "in the future"
+        // become now, so nothing waits an hour to time out.
+        if let Some(a) = self.approval.as_mut() {
+            a.received_at_ms = a.received_at_ms.min(now);
+        }
+        if let Some(q) = self.question.as_mut() {
+            q.received_at_ms = q.received_at_ms.min(now);
+        }
+        for s in &mut self.sessions {
+            s.updated_at_ms = s.updated_at_ms.min(now);
+        }
         if let Some(a) = &self.approval {
             if now - a.received_at_ms >= APPROVAL_TIMEOUT_MS {
                 let id = a.request_id.clone();
@@ -1142,6 +1185,26 @@ mod tests {
     }
 
     #[test]
+    fn the_terminal_is_found_through_ancestors_recorded_with_their_start_times() {
+        let e = HookEvent::from_json(&json!({
+            "hook_event_name": "Stop", "session_id": "s",
+            "relay_ppid": 4321,
+            "relay_ancestors": [[4321, 133_000_000_000_000_000u64], [77, 132_999_000_000_000_000u64],
+                                ["x", 1], [5_000_000_000u64, 1], [12]]
+        }))
+        .unwrap();
+        assert_eq!(e.terminal.relay_ppid, Some(4321));
+        // Malformed entries (and a pid that is not a u32) are dropped.
+        assert_eq!(
+            e.terminal.ancestors,
+            vec![(4321, 133_000_000_000_000_000), (77, 132_999_000_000_000_000)]
+        );
+        // Out of range: no pid rather than a wrong one.
+        let e = HookEvent::from_json(&json!({ "hook_event_name": "Stop", "relay_ppid": 5_000_000_000u64 })).unwrap();
+        assert_eq!(e.terminal.relay_ppid, None);
+    }
+
+    #[test]
     fn unknown_events_change_nothing() {
         let mut a = Agents::default();
         assert!(!a.apply(&ev(base("SomethingNew")), 0, false).changed);
@@ -1176,5 +1239,51 @@ mod tests {
         a.tick(100);
         assert!(a.sessions.len() <= 12);
         assert!(a.sessions.iter().any(|s| s.id == "s19"), "the newest is kept");
+    }
+
+    #[test]
+    fn tool_events_around_a_question_keep_it_asking() {
+        let mut a = Agents::default();
+        a.apply(
+            &ev(json!({"hook_event_name":"SessionStart","session_id":"q1","cwd":"/p"})),
+            0,
+            false,
+        );
+        let mut q = ev(
+            json!({"hook_event_name":"PreToolUse","session_id":"q1","tool_name":"AskUserQuestion",
+            "tool_input":{"questions":[{"question":"Which?","header":"H","multiSelect":false,"options":[{"label":"a"},{"label":"b"}]}]}}),
+        );
+        q.question = true;
+        q.request_id = Some("r1".into());
+        a.apply(&q, 1, false);
+        assert_eq!(a.sessions[0].state, AgentState::Question);
+        // The generic PreToolUse hook for the same call arrives after it.
+        a.apply(
+            &ev(json!({"hook_event_name":"PreToolUse","session_id":"q1","tool_name":"AskUserQuestion","tool_input":{}})),
+            2,
+            false,
+        );
+        a.apply(
+            &ev(json!({"hook_event_name":"PostToolUseFailure","session_id":"q1","tool_name":"Bash","tool_input":{}})),
+            3,
+            false,
+        );
+        assert_eq!(a.sessions[0].state, AgentState::Question);
+    }
+
+    #[test]
+    fn a_clock_that_goes_back_does_not_freeze_timeouts() {
+        let mut a = Agents::default();
+        let mut p =
+            ev(json!({"hook_event_name":"PermissionRequest","session_id":"c1","tool_name":"Bash","tool_input":{"command":"ls"}}));
+        p.request_id = Some("r9".into());
+        let start = 10_000_000;
+        a.apply(&p, start, false);
+        assert!(a.approval.is_some());
+        // An hour back, then the usual timeout passes: it times out.
+        let back = start - 3_600_000;
+        a.tick(back);
+        a.tick(back + APPROVAL_TIMEOUT_MS + 1);
+        assert!(a.approval.is_none());
     }
 }

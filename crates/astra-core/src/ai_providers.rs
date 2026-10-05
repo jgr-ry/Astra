@@ -163,6 +163,8 @@ pub fn chat_request(conv: &Conversation, model: &str) -> Result<Value, String> {
 pub struct ChatSseParser {
     buffer: String,
     finished: bool,
+    /// `finish_reason: "length"` seen.
+    cut: bool,
 }
 
 impl ChatSseParser {
@@ -172,6 +174,14 @@ impl ChatSseParser {
             self.buffer = self.buffer.replace("\r\n", "\n");
         }
         let mut out = Vec::new();
+        if self.buffer.len() > crate::ai::MAX_SSE_BUFFER && !self.buffer.contains('\n') {
+            self.buffer.clear();
+            out.push(StreamEvent::Error {
+                code: "api".into(),
+                message: "stream line too long".into(),
+            });
+            return out;
+        }
         while let Some(end) = self.buffer.find('\n') {
             let line: String = self.buffer.drain(..end + 1).collect();
             let Some(data) = line.trim_end().strip_prefix("data:").map(str::trim_start) else {
@@ -193,7 +203,15 @@ impl ChatSseParser {
                     .and_then(Value::as_str)
                     .or_else(|| err.as_str())
                     .unwrap_or("error");
-                out.push(StreamEvent::Error(msg.to_string()));
+                let kind = err
+                    .get("code")
+                    .and_then(Value::as_str)
+                    .or_else(|| err.get("type").and_then(Value::as_str))
+                    .unwrap_or_default();
+                out.push(StreamEvent::Error {
+                    code: crate::ai::error_kind(kind, msg).into(),
+                    message: msg.to_string(),
+                });
                 continue;
             }
             let Some(choice) = v.get("choices").and_then(|c| c.get(0)) else {
@@ -205,11 +223,36 @@ impl ChatSseParser {
                 }
             }
             if let Some(reason) = choice.get("finish_reason").and_then(Value::as_str) {
-                if reason == "content_filter" {
+                if reason == "content_filter" && !self.finished {
                     out.push(StreamEvent::Done(Some("refusal".into())));
                     self.finished = true;
+                } else if reason == "length" {
+                    // Said again at [DONE]: the reply was cut short.
+                    self.cut = true;
                 }
             }
+        }
+        if self.cut {
+            for e in &mut out {
+                if *e == StreamEvent::Done(None) {
+                    *e = StreamEvent::Done(Some("length".into()));
+                }
+            }
+        }
+        out
+    }
+
+    /// The stream ended: a last line without its newline still counts, and a
+    /// stream that just stops (no `[DONE]`) is done.
+    pub fn finish(&mut self) -> Vec<StreamEvent> {
+        let mut out = if self.buffer.trim().is_empty() {
+            Vec::new()
+        } else {
+            self.push("\n")
+        };
+        if !self.finished {
+            self.finished = true;
+            out.push(StreamEvent::Done(self.cut.then(|| "length".to_string())));
         }
         out
     }
@@ -220,6 +263,8 @@ pub fn error_code(status: u16, body: &str) -> &'static str {
     let lower = body.to_ascii_lowercase();
     match status {
         401 | 403 => "unauthorized",
+        // Gemini answers a wrong key with 400 INVALID_ARGUMENT.
+        400 if lower.contains("api_key_invalid") || lower.contains("api key not valid") => "unauthorized",
         402 => "billing",
         429 if lower.contains("insufficient_quota") || lower.contains("quota") || lower.contains("credit") => "billing",
         429 => "rateLimited",
@@ -360,7 +405,10 @@ data: [DONE]\n\n";
         let mut p = ChatSseParser::default();
         assert_eq!(
             p.push("data: {\"error\":{\"message\":\"Rate limit\"}}\n"),
-            vec![StreamEvent::Error("Rate limit".into())]
+            vec![StreamEvent::Error {
+                code: "rateLimited".into(),
+                message: "Rate limit".into()
+            }]
         );
     }
 
@@ -381,5 +429,47 @@ data: [DONE]\n\n";
         assert_eq!(model_ids(&openai), vec!["a", "b"]);
         let gemini = json!({ "data": [{ "id": "models/gemini-x" }] });
         assert_eq!(model_ids(&gemini), vec!["gemini-x"]);
+    }
+
+    #[test]
+    fn gemini_wrong_key_falls_back_and_stream_errors_carry_their_kind() {
+        let gemini =
+            r#"[{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}]"#;
+        assert_eq!(error_code(400, gemini), "unauthorized");
+        assert!(can_fall_back(error_code(400, gemini)));
+        let mut p = ChatSseParser::default();
+        let ev = p.push("data: {\"error\":{\"message\":\"You exceeded your current quota\",\"type\":\"insufficient_quota\",\"code\":\"insufficient_quota\"}}\n");
+        assert!(matches!(&ev[0], StreamEvent::Error { code, .. } if code == "billing"));
+    }
+
+    #[test]
+    fn cut_and_unterminated_streams_end_properly() {
+        // Cut by length, then [DONE]: one Done that says so.
+        let mut p = ChatSseParser::default();
+        let mut ev =
+            p.push("data: {\"choices\":[{\"delta\":{\"content\":\"Hi\"},\"finish_reason\":\"length\"}]}\n\ndata: [DONE]\n\n");
+        ev.extend(p.finish());
+        assert_eq!(
+            ev,
+            vec![StreamEvent::Text("Hi".into()), StreamEvent::Done(Some("length".into()))]
+        );
+        // A local server that closes without [DONE] and without a last newline.
+        let mut p = ChatSseParser::default();
+        let mut ev = p
+            .push("data: {\"choices\":[{\"delta\":{\"content\":\"a\"}}]}\ndata: {\"choices\":[{\"delta\":{\"content\":\"b\"}}]}");
+        ev.extend(p.finish());
+        assert_eq!(
+            ev,
+            vec![
+                StreamEvent::Text("a".into()),
+                StreamEvent::Text("b".into()),
+                StreamEvent::Done(None)
+            ]
+        );
+        // content_filter then [DONE]: one Done only.
+        let mut p = ChatSseParser::default();
+        let mut ev = p.push("data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"content_filter\"}]}\ndata: [DONE]\n");
+        ev.extend(p.finish());
+        assert_eq!(ev, vec![StreamEvent::Done(Some("refusal".into()))]);
     }
 }

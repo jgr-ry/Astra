@@ -21,7 +21,8 @@
     }
   },
   "notice": {
-    "configRecovered": "No se pudo leer un archivo de ajustes. Se ha guardado como {file} y ASTRA ha arrancado con valores seguros."
+    "configRecovered": "No se pudo leer un archivo de ajustes. Se ha guardado como {file} y ASTRA ha arrancado con valores seguros.",
+    "configLocked": "No se pudo leer {file} (quizá otro programa lo tenía abierto). ASTRA lo deja como está y usa valores seguros hasta el próximo arranque."
   },
   "media": {
     "play": "Reproducir",
@@ -127,7 +128,8 @@
         "one": "{count} archivo",
         "other": "{count} archivos"
       },
-      "open": "Ver los cambios en {file}"
+      "open": "Ver los cambios en {file}",
+      "deleted": "archivo borrado"
     }
   },
   "settings": {
@@ -677,7 +679,7 @@
       "keywords": "integraciones stripe github vercel n8n resend notion cal.com tokens"
     },
     "close": "Cerrar",
-    "readOnly": "Algunos ajustes ({list}) los guardó una versión más nueva de ASTRA. Se usan, pero no se pueden cambiar aquí hasta que actualices ASTRA.",
+    "readOnly": "Algunos ajustes ({list}) no se pueden cambiar en esta sesión: los guardó una versión más nueva de ASTRA o no se pudieron leer al arrancar.",
     "keys": {
       "ctrl": "Ctrl",
       "alt": "Alt",
@@ -778,7 +780,8 @@
       "model": "modelo no disponible",
       "noModel": "sin modelo elegido",
       "fileUnsupported": "no lee ese archivo"
-    }
+    },
+    "cut": "La respuesta se cortó por su longitud. Pide que continúe si la necesitas entera."
   },
   "integrations": {
     "payment": "Pago",

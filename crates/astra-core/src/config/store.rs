@@ -57,9 +57,13 @@ pub struct Loaded<T> {
 }
 
 impl<T> Loaded<T> {
-    /// False when saving would destroy data written by a newer version.
+    /// False when saving would destroy data: written by a newer version, or a
+    /// file that is still there but could not be read (locked, unreadable).
     pub fn writable(&self) -> bool {
-        !matches!(self.outcome, LoadOutcome::FromFuture { .. })
+        !matches!(
+            self.outcome,
+            LoadOutcome::FromFuture { .. } | LoadOutcome::Recovered { quarantined: None, .. }
+        )
     }
 }
 
@@ -87,13 +91,17 @@ fn decode<T: ConfigDomain>(bytes: &[u8]) -> Result<(T, LoadOutcome), String> {
         return Err("not a JSON object".into());
     };
     let version = match map.get(VERSION_KEY) {
-        Some(v) => v.as_u64().ok_or("schemaVersion is not a number")? as u32,
+        // Beyond u32: certainly not a version this ASTRA wrote.
+        Some(v) => u32::try_from(v.as_u64().ok_or("schemaVersion is not a number")?).unwrap_or(u32::MAX),
         None => return Err("missing schemaVersion".into()),
     };
 
     if version > T::VERSION {
         // Lenient read of what we understand; `#[serde(default)]` fills the rest.
-        let parsed: T = serde_json::from_value(value).map_err(|e| format!("unreadable newer file: {e}"))?;
+        // What a newer ASTRA wrote is never moved aside: if even that fails
+        // (a value this version has no word for), defaults this session, and
+        // the file stays for when ASTRA is updated again.
+        let parsed: T = serde_json::from_value(value).unwrap_or_default();
         return Ok((parsed, LoadOutcome::FromFuture { version }));
     }
 
@@ -118,6 +126,17 @@ pub fn check<T: ConfigDomain>(bytes: &[u8]) -> Result<(), String> {
         (_, LoadOutcome::FromFuture { version }) => Err(format!("written by a newer ASTRA (schema {version})")),
         _ => Ok(()),
     }
+}
+
+/// Reads `dir/T::FILE` (or its backup) without changing anything on disk —
+/// for the few values needed before loading for real (log level, language).
+pub fn peek<T: ConfigDomain>(dir: &Path) -> Option<T> {
+    let path = dir.join(T::FILE);
+    std::fs::read(&path)
+        .ok()
+        .and_then(|b| decode::<T>(&b).ok())
+        .or_else(|| std::fs::read(backup_path(&path)).ok().and_then(|b| decode::<T>(&b).ok()))
+        .map(|(value, _)| value)
 }
 
 /// Loads `dir/T::FILE`. Never fails: the outcome says what happened.
@@ -193,10 +212,14 @@ pub fn save<T: ConfigDomain>(dir: &Path, value: &T) -> std::io::Result<()> {
     text.push(b'\n');
 
     let temp = path.with_file_name(temp_name(T::FILE));
-    {
-        let mut f = std::fs::File::create(&temp)?;
+    let written = std::fs::File::create(&temp).and_then(|mut f| {
         f.write_all(&text)?;
-        f.sync_all()?;
+        f.sync_all()
+    });
+    if let Err(e) = written {
+        // A full disk must not leave half files behind.
+        let _ = std::fs::remove_file(&temp);
+        return Err(e);
     }
     if path.exists() {
         // Only a file that still decodes becomes the last-known-good copy.
@@ -398,5 +421,50 @@ mod tests {
         write(dir.path(), "sample.json", r#"{"schemaVersion":0}"#);
         let l = load::<Sample>(dir.path());
         assert!(matches!(l.outcome, LoadOutcome::Recovered { .. }));
+    }
+
+    #[test]
+    fn a_newer_file_this_version_cannot_parse_is_left_alone() {
+        let dir = std::env::temp_dir().join(format!("astra-store-future-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        // `size` became a string in some future version.
+        let text = br#"{"schemaVersion": 9, "name": "x", "size": "huge"}"#;
+        std::fs::write(dir.join(Sample::FILE), text).unwrap();
+        let loaded = load::<Sample>(&dir);
+        assert_eq!(loaded.outcome, LoadOutcome::FromFuture { version: 9 });
+        assert_eq!(loaded.value, Sample::default());
+        assert!(!loaded.writable());
+        assert_eq!(
+            std::fs::read(dir.join(Sample::FILE)).unwrap(),
+            text,
+            "never moved or rewritten"
+        );
+        // A version beyond u32 is from the future too, not version 1.
+        std::fs::write(dir.join(Sample::FILE), br#"{"schemaVersion": 4294967297, "name": "y"}"#).unwrap();
+        assert_eq!(load::<Sample>(&dir).outcome, LoadOutcome::FromFuture { version: u32::MAX });
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_read_must_not_be_saved_over() {
+        let unreadable = Loaded {
+            value: Sample::default(),
+            outcome: LoadOutcome::Recovered {
+                reason: "locked".into(),
+                quarantined: None,
+                from_backup: false,
+            },
+        };
+        assert!(!unreadable.writable());
+        let moved_aside = Loaded {
+            value: Sample::default(),
+            outcome: LoadOutcome::Recovered {
+                reason: "bad".into(),
+                quarantined: Some(PathBuf::from("x.corrupt-1")),
+                from_backup: true,
+            },
+        };
+        assert!(moved_aside.writable());
     }
 }

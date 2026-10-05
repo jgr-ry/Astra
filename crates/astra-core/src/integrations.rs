@@ -117,13 +117,30 @@ pub fn stripe(balance: &Value, charges: &Value) -> StripeSummary {
         .filter_map(|k| balance.get(*k).and_then(Value::as_array))
         .flatten()
         .collect();
-    let currency = buckets
-        .first()
-        .and_then(|b| b.get("currency"))
-        .and_then(Value::as_str)
-        .unwrap_or("eur")
-        .to_string();
-    let balance = buckets.iter().filter_map(|b| b.get("amount").and_then(Value::as_i64)).sum();
+    // An account can hold several currencies: amounts in different ones are
+    // never added up. The tile shows the currency with the most money.
+    let mut totals: Vec<(String, i64)> = Vec::new();
+    for b in &buckets {
+        let (Some(cur), Some(amount)) = (
+            b.get("currency").and_then(Value::as_str),
+            b.get("amount").and_then(Value::as_i64),
+        ) else {
+            continue;
+        };
+        let cur = cur.to_ascii_lowercase();
+        match totals.iter_mut().find(|(c, _)| *c == cur) {
+            Some((_, total)) => *total = total.saturating_add(amount),
+            None => totals.push((cur, amount)),
+        }
+    }
+    let (currency, balance) = totals
+        .iter()
+        .fold(None::<&(String, i64)>, |best, t| match best {
+            Some(b) if b.1.unsigned_abs() >= t.1.unsigned_abs() => Some(b),
+            _ => Some(t),
+        })
+        .cloned()
+        .unwrap_or_else(|| ("eur".to_string(), 0));
     let payments = charges
         .get("data")
         .and_then(Value::as_array)
@@ -270,6 +287,32 @@ pub fn github_ci(check_runs: &Value, status: &Value) -> Option<Ci> {
         (_, true, _) => Some(Ci::Failure),
         (_, _, true) => Some(Ci::Pending),
         _ => Some(Ci::Success),
+    }
+}
+
+/// What a GitHub poll could not read this time (a rate limit, a timeout).
+#[derive(Debug, Default)]
+pub struct GithubGaps {
+    pub prs: bool,
+    pub reviews: bool,
+    /// Pull requests (by id) whose checks could not be read.
+    pub ci: Vec<i64>,
+}
+
+/// Fills what this poll could not read with the last poll's answer, so a
+/// failed request is never news: a review list that came back empty once does
+/// not make every review "new" on the next poll, and a pull request whose
+/// checks did not load keeps its last CI (Pending → Success still tells).
+pub fn github_carry_over(before: Option<&GithubSummary>, now: &mut GithubSummary, gaps: &GithubGaps) {
+    let Some(before) = before else { return };
+    if gaps.prs {
+        now.prs = before.prs.clone();
+    }
+    if gaps.reviews {
+        now.reviews = before.reviews.clone();
+    }
+    for pr in now.prs.iter_mut().filter(|pr| gaps.ci.contains(&pr.id)) {
+        pr.ci = before.prs.iter().find(|b| b.id == pr.id).and_then(|b| b.ci);
     }
 }
 
@@ -653,6 +696,53 @@ mod tests {
     }
 
     #[test]
+    fn a_failed_github_request_is_never_news() {
+        let search = json!({ "items": [
+            { "id": 11, "number": 7, "title": "Notch mode", "html_url": "",
+              "repository_url": "https://api.github.com/repos/jgr-ry/Astra", "pull_request": {} }
+        ]});
+        let mut first = github(&json!({ "login": "jgr" }), &json!([]));
+        first.prs = github_prs(&search, 5);
+        first.prs[0].ci = Some(Ci::Pending);
+        first.reviews = github_prs(&search, 5);
+
+        // Second poll: both searches fail (a rate limit). Nothing is lost…
+        let mut second = github(&json!({ "login": "jgr" }), &json!([]));
+        let gaps = GithubGaps {
+            prs: true,
+            reviews: true,
+            ..GithubGaps::default()
+        };
+        github_carry_over(Some(&first), &mut second, &gaps);
+        assert_eq!(second, first);
+        // …and the third poll (searches back) sees no "new" review.
+        let mut third = second.clone();
+        third.reviews = github_prs(&search, 5);
+        assert_eq!(github_news(Some(&second), &third), None);
+
+        // The checks fail to load once: the CI stays Pending, then finishing tells.
+        let mut unread = first.clone();
+        unread.prs[0].ci = None;
+        github_carry_over(
+            Some(&first),
+            &mut unread,
+            &GithubGaps {
+                ci: vec![11],
+                ..GithubGaps::default()
+            },
+        );
+        assert_eq!(unread.prs[0].ci, Some(Ci::Pending));
+        let mut done = unread.clone();
+        done.prs[0].ci = Some(Ci::Success);
+        assert!(github_news(Some(&unread), &done).unwrap().success);
+
+        // The very first poll has nothing to carry over.
+        let mut fresh = github(&json!({ "login": "jgr" }), &json!([]));
+        github_carry_over(None, &mut fresh, &gaps);
+        assert!(fresh.prs.is_empty());
+    }
+
+    #[test]
     fn github_counts_repos_and_stars() {
         let g = github(
             &json!({ "login": "jgr-ry", "public_repos": 4, "owned_private_repos": 2 }),
@@ -724,5 +814,17 @@ mod tests {
         assert!(!seen.is_new(Provider::Stripe, "ch_1"));
         assert!(seen.is_new(Provider::Stripe, "ch_2"));
         assert_eq!(Provider::from_id("n8n"), Some(Provider::N8n));
+    }
+
+    #[test]
+    fn stripe_never_adds_different_currencies() {
+        let s = stripe(
+            &json!({ "available": [{ "amount": 1000, "currency": "eur" }, { "amount": 5000, "currency": "usd" }],
+                     "pending": [{ "amount": 250, "currency": "usd" }, { "amount": 100, "currency": "eur" }] }),
+            &json!({ "data": [] }),
+        );
+        assert_eq!((s.currency.as_str(), s.balance), ("usd", 5250));
+        let empty = stripe(&json!({}), &json!({}));
+        assert_eq!((empty.currency.as_str(), empty.balance), ("eur", 0));
     }
 }

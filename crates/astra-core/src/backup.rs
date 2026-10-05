@@ -101,14 +101,18 @@ impl BackupError {
 }
 
 /// Reads the current configuration into a backup. Missing files are skipped
-/// (they are defaults); a file that is not valid JSON is skipped too — it would
-/// be quarantined at the next start anyway.
+/// (they are defaults); so is a file that would not pass the restore's own
+/// check (broken, or from a newer ASTRA) — one bad part must not make the
+/// whole backup refused later.
 pub fn create(config_dir: &Path, app_version: &str, now_ms: i64) -> Backup {
     let mut files = BTreeMap::new();
-    for (name, _) in DOMAINS {
+    for (name, check) in DOMAINS {
         let Ok(bytes) = std::fs::read(config_dir.join(name)) else {
             continue;
         };
+        if check(&bytes).is_err() {
+            continue;
+        }
         if let Ok(value @ Value::Object(_)) = serde_json::from_slice::<Value>(&bytes) {
             files.insert((*name).to_string(), value);
         }
@@ -209,9 +213,23 @@ pub fn list(dir: &Path) -> Vec<PathBuf> {
     found.into_iter().map(|(_, p)| p).collect()
 }
 
-/// Deletes the oldest backups in ASTRA's own folder beyond `keep`.
-pub fn prune(dir: &Path, keep: usize) {
-    for old in list(dir).into_iter().skip(keep) {
+/// The settings files a backup can hold (all of them are written on restore).
+pub fn files() -> impl Iterator<Item = &'static str> {
+    DOMAINS.iter().map(|(name, _)| *name)
+}
+
+/// Deletes the oldest backups in ASTRA's own folder beyond `keep`, counting
+/// the automatic copies (file names ending in `auto_label`, made before each
+/// restore) apart from the user's own: restoring again and again never pushes
+/// out a backup the user made. `spare` (the backup being restored) is never
+/// deleted.
+pub fn prune(dir: &Path, keep: usize, auto_label: &str, spare: Option<&Path>) {
+    let suffix = format!(" {auto_label}.{EXTENSION}");
+    let (autos, own): (Vec<PathBuf>, Vec<PathBuf>) = list(dir)
+        .into_iter()
+        .filter(|p| Some(p.as_path()) != spare)
+        .partition(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.ends_with(&suffix)));
+    for old in autos.into_iter().skip(keep).chain(own.into_iter().skip(keep)) {
         let _ = std::fs::remove_file(old);
     }
 }
@@ -317,12 +335,65 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(15));
         }
         std::fs::write(dir.path().join("keep.txt"), "x").unwrap();
-        prune(dir.path(), 2);
+        prune(dir.path(), 2, "auto", None);
         let left: Vec<_> = list(dir.path())
             .iter()
             .map(|p| p.file_name().unwrap().to_string_lossy().to_string())
             .collect();
         assert_eq!(left, vec!["4.astra-backup", "3.astra-backup"]);
         assert!(dir.path().join("keep.txt").exists());
+    }
+
+    #[test]
+    fn automatic_copies_never_push_out_the_users_backups_or_the_one_restored() {
+        let dir = tempfile::tempdir().unwrap();
+        let make = |name: &str| {
+            std::fs::write(dir.path().join(format!("{name}.{EXTENSION}")), "{}").unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(15));
+        };
+        let names = |dir: &Path| -> Vec<String> {
+            list(dir)
+                .iter()
+                .map(|p| p.file_name().unwrap().to_string_lossy().to_string())
+                .collect()
+        };
+        make("ASTRA mine-1");
+        make("ASTRA mine-2");
+        make("ASTRA a auto");
+        make("ASTRA b auto");
+        // Restoring the oldest automatic copy makes a new one: the user's two
+        // stay, and so does the one being restored.
+        let restoring = dir.path().join(format!("ASTRA a auto.{EXTENSION}"));
+        make("ASTRA c auto");
+        prune(dir.path(), 2, "auto", Some(&restoring));
+        assert_eq!(
+            names(dir.path()),
+            vec![
+                "ASTRA c auto.astra-backup",
+                "ASTRA b auto.astra-backup",
+                "ASTRA a auto.astra-backup",
+                "ASTRA mine-2.astra-backup",
+                "ASTRA mine-1.astra-backup",
+            ]
+        );
+        // Without a restore in progress the oldest automatic copy goes.
+        prune(dir.path(), 2, "auto", None);
+        assert!(!restoring.exists());
+        assert!(dir.path().join(format!("ASTRA mine-1.{EXTENSION}")).exists());
+    }
+
+    #[test]
+    fn a_part_that_would_fail_its_check_is_left_out_not_poisoning_the_backup() {
+        let dir = std::env::temp_dir().join(format!("astra-backup-bad-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        // No schemaVersion: valid JSON, but not a settings file this ASTRA wrote.
+        std::fs::write(dir.join(GeneralConfig::FILE), br#"{"language":{"mode":"auto"}}"#).unwrap();
+        config::save(&dir, &AppearanceConfig::default()).unwrap();
+        let b = create(&dir, "0.1.0", 1);
+        assert!(!b.config.contains_key(GeneralConfig::FILE));
+        assert!(b.config.contains_key(AppearanceConfig::FILE));
+        assert!(decode(&encode(&b)).is_ok());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

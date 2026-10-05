@@ -339,7 +339,8 @@ impl Engine {
             if !r.enabled || r.problem().is_some() || !r.when.matches(h, f) {
                 continue;
             }
-            if self.last.get(&r.id).is_some_and(|t| now_ms - t < COOLDOWN_MS) {
+            // `t > now` (the clock went back) does not count as "just ran".
+            if self.last.get(&r.id).is_some_and(|t| (0..COOLDOWN_MS).contains(&(now_ms - t))) {
                 continue;
             }
             if !r.conditions.iter().all(|c| c.holds(f)) {
