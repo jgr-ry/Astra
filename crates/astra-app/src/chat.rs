@@ -1,14 +1,19 @@
-//! The assistant in the drop: one conversation with Claude, streamed into the
-//! panel as it is written.
+//! The assistant in the drop: one conversation, streamed into the panel as it
+//! is written, with Claude or another AI the user set up (OpenAI, Gemini,
+//! OpenRouter, Ollama, LM Studio). When the AI asked first is out of tokens or
+//! credit, busy or unreachable — before it has written anything — the next one
+//! in the user's order answers instead, and the panel says so.
 //!
-//! Everything happens here, not in the UI: the API key is read from Credential
-//! Manager just before the request and never crosses to the UI, and file bytes
+//! Everything happens here, not in the UI: API keys are read from Credential
+//! Manager just before each request and never cross to the UI, and file bytes
 //! never cross the IPC boundary either (the UI only names the file).
 
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use astra_core::ai::{self, ChatContext, Conversation, SseParser, StreamEvent, ANTHROPIC_KEY};
+use astra_core::ai_providers::{self as providers, AiProvider, ChatSseParser};
+use astra_core::config::AiProviderSetting;
 use parking_lot::Mutex;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -18,10 +23,45 @@ use crate::{surface, AppCore};
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum ChatEvent {
-    Delta { turn: u64, text: String },
-    Searching { turn: u64 },
-    Done { turn: u64 },
-    Error { turn: u64, message: String },
+    /// Who is answering this turn (sent before each attempt).
+    Provider {
+        turn: u64,
+        provider: String,
+        model: String,
+    },
+    /// The previous one could not (out of credit…): the next one tries.
+    Switched {
+        turn: u64,
+        from: String,
+        reason: String,
+    },
+    Delta {
+        turn: u64,
+        text: String,
+    },
+    Searching {
+        turn: u64,
+    },
+    Done {
+        turn: u64,
+    },
+    Error {
+        turn: u64,
+        message: String,
+    },
+}
+
+/// A failed attempt: its code, and whether any text had already been shown
+/// (then trying another AI would mix two answers).
+struct Failure {
+    code: String,
+    streamed: bool,
+}
+
+impl From<String> for Failure {
+    fn from(code: String) -> Self {
+        Failure { code, streamed: false }
+    }
 }
 
 #[derive(Default)]
@@ -51,10 +91,96 @@ fn emit(app: &AppHandle, e: ChatEvent) {
     let _ = app.emit_to(surface::LABEL, "astra://chat", e);
 }
 
-/// Whether an Anthropic API key is stored (the key itself never leaves Rust).
+/// Whether the chat has an AI to ask: a key for a cloud one switched on, or a
+/// local server switched on (whether it is running is found out by asking).
 #[tauri::command]
-pub fn ai_key_present() -> bool {
-    astra_platform::secrets::read_secret(ANTHROPIC_KEY).is_some()
+pub fn ai_key_present(core: tauri::State<'_, Arc<AppCore>>) -> bool {
+    let order = core.ai.lock().order();
+    order.iter().any(|p| match p.id.key_name() {
+        Some(name) => astra_platform::secrets::read_secret(name).is_some(),
+        None => true,
+    })
+}
+
+/// Which providers have a key stored (never the keys).
+pub fn keys_stored() -> std::collections::BTreeMap<&'static str, bool> {
+    AiProvider::ALL
+        .into_iter()
+        .filter_map(|p| {
+            p.key_name()
+                .map(|name| (p.id(), astra_platform::secrets::read_secret(name).is_some()))
+        })
+        .collect()
+}
+
+/// Stores (or, when empty, removes) a cloud provider's API key.
+#[tauri::command]
+pub fn ai_provider_key_set(provider: String, key: String) -> Result<bool, String> {
+    let p = AiProvider::parse(&provider).ok_or_else(|| "invalid".to_string())?;
+    let name = p.key_name().ok_or_else(|| "invalid".to_string())?;
+    let key = key.trim();
+    let store = |r: Result<(), String>| {
+        r.map_err(|e| {
+            tracing::warn!(target: "ai", "credential store: {e}");
+            "keyStore".to_string()
+        })
+    };
+    if key.is_empty() {
+        store(astra_platform::secrets::delete_secret(name))?;
+        crate::settings::keys_changed();
+        tracing::info!(target: "ai", provider, "API key removed");
+        return Ok(false);
+    }
+    if key.chars().any(char::is_whitespace) || key.len() < 16 || key.len() > 512 {
+        return Err("invalid".into());
+    }
+    store(astra_platform::secrets::write_secret(name, key))?;
+    crate::settings::keys_changed();
+    tracing::info!(target: "ai", provider, "API key stored");
+    Ok(true)
+}
+
+/// The models a provider offers (asked live; Claude's are ASTRA's own list).
+#[tauri::command]
+pub async fn ai_models(app: AppHandle, provider: String) -> Result<Vec<String>, String> {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    let p = AiProvider::parse(&provider).ok_or_else(|| "invalid".to_string())?;
+    if p == AiProvider::Anthropic {
+        return Ok(ai::MODELS.iter().map(|(m, _)| (*m).to_string()).collect());
+    }
+    let url = core
+        .ai
+        .lock()
+        .providers
+        .iter()
+        .find(|s| s.id == p)
+        .map(|s| s.url.clone())
+        .unwrap_or_default();
+    let mut req = client(Duration::from_secs(8))?.get(format!("{}/models", p.base_url(&url)));
+    if let Some(name) = p.key_name() {
+        let key = astra_platform::secrets::read_secret(name).ok_or_else(|| "noKey".to_string())?;
+        req = req.bearer_auth(key);
+    }
+    let r = req
+        .send()
+        .await
+        .map_err(|_| if p.local() { "offline" } else { "network" }.to_string())?;
+    let status = r.status();
+    let body = r.text().await.unwrap_or_default();
+    if !status.is_success() {
+        return Err(providers::error_code(status.as_u16(), &body).to_string());
+    }
+    let list: serde_json::Value = serde_json::from_str(&body).map_err(|_| "api".to_string())?;
+    Ok(providers::model_ids(&list))
+}
+
+fn client(read: Duration) -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(10))
+        .read_timeout(read)
+        .user_agent(concat!("ASTRA/", env!("CARGO_PKG_VERSION")))
+        .build()
+        .map_err(|_| "network".to_string())
 }
 
 /// Stores (or, when empty, removes) the API key in Credential Manager.
@@ -104,11 +230,13 @@ pub async fn chat_send(app: AppHandle, text: String, context: Option<ChatContext
             return Err("not-dropped".into());
         }
     }
-    let key = astra_platform::secrets::read_secret(ANTHROPIC_KEY).ok_or_else(|| "no-key".to_string())?;
-    let (model, web_search) = {
+    let (order, claude_model, web_search) = {
         let ai = core.ai.lock();
-        (ai.model.clone(), ai.web_search)
+        (ai.order(), ai.model.clone(), ai.web_search)
     };
+    if order.is_empty() {
+        return Err("no-key".into());
+    }
     let c = chat();
     let running = c.task.lock().take();
     if let Some((_, previous)) = running {
@@ -118,17 +246,13 @@ pub async fn chat_send(app: AppHandle, text: String, context: Option<ChatContext
     }
     // The attachment is read and encoded off the async workers and the UI thread.
     let conv_chat = c.clone();
-    let body = tauri::async_runtime::spawn_blocking(move || {
-        let mut conv = conv_chat.conversation.lock();
-        conv.push_user(&text, context.as_ref())?;
-        Ok::<_, String>(conv.request(&model, web_search))
-    })
-    .await
-    .map_err(|_| "api".to_string())??;
-    tracing::info!(target: "ai", turn, web_search, "chat request");
+    tauri::async_runtime::spawn_blocking(move || conv_chat.conversation.lock().push_user(&text, context.as_ref()))
+        .await
+        .map_err(|_| "api".to_string())??;
+    tracing::info!(target: "ai", turn, providers = order.len(), "chat request");
     let task_chat = c.clone();
     let task = tauri::async_runtime::spawn(async move {
-        let result = stream(&app, turn, &key, &body).await;
+        let result = answer(&app, &task_chat, turn, &order, &claude_model, web_search).await;
         let mut conv = task_chat.conversation.lock();
         match result {
             Ok(reply) if !reply.trim().is_empty() => {
@@ -175,39 +299,155 @@ pub fn forget() {
     DROPPED.lock().clear();
 }
 
-/// Streams the reply, emitting text as it arrives. Returns the whole text.
-async fn stream(app: &AppHandle, turn: u64, key: &str, body: &serde_json::Value) -> Result<String, String> {
-    let client = reqwest::Client::builder()
-        .connect_timeout(Duration::from_secs(10))
-        .read_timeout(Duration::from_secs(90))
-        .build()
-        .map_err(|e| e.to_string())?;
-    let mut response = client
-        .post(ai::ANTHROPIC_ENDPOINT)
-        .header("x-api-key", key)
-        .header("anthropic-version", ai::ANTHROPIC_VERSION)
-        .header("content-type", "application/json")
-        .json(body)
-        .send()
-        .await
-        .map_err(|e| {
-            tracing::warn!(target: "ai", "network: {e}");
-            "network".to_string()
-        })?;
+/// Asks each AI in turn until one answers (or one fails in a way another
+/// would not fix). Returns the whole reply.
+async fn answer(
+    app: &AppHandle,
+    chat: &Chat,
+    turn: u64,
+    order: &[AiProviderSetting],
+    claude_model: &str,
+    web_search: bool,
+) -> Result<String, String> {
+    let mut last = String::from("no-key");
+    for (i, p) in order.iter().enumerate() {
+        let model = if p.id == AiProvider::Anthropic {
+            claude_model.to_string()
+        } else {
+            p.model.clone()
+        };
+        emit(
+            app,
+            ChatEvent::Provider {
+                turn,
+                provider: p.id.id().to_string(),
+                model: model.clone(),
+            },
+        );
+        let result = attempt(app, chat, turn, p, &model, web_search).await;
+        match result {
+            Ok(reply) => return Ok(reply),
+            Err(f) => {
+                tracing::info!(target: "ai", turn, provider = p.id.id(), code = %f.code, streamed = f.streamed, "attempt failed");
+                let more = i + 1 < order.len();
+                if more && !f.streamed && providers::can_fall_back(&f.code) {
+                    emit(
+                        app,
+                        ChatEvent::Switched {
+                            turn,
+                            from: p.id.id().to_string(),
+                            reason: f.code.clone(),
+                        },
+                    );
+                    last = f.code;
+                    continue;
+                }
+                return Err(f.code);
+            }
+        }
+    }
+    Err(last)
+}
+
+/// One AI, one try.
+async fn attempt(
+    app: &AppHandle,
+    chat: &Chat,
+    turn: u64,
+    p: &AiProviderSetting,
+    model: &str,
+    web_search: bool,
+) -> Result<String, Failure> {
+    let key = match p.id.key_name() {
+        Some(name) => Some(astra_platform::secrets::read_secret(name).ok_or_else(|| "noKey".to_string())?),
+        None => None,
+    };
+    if model.is_empty() {
+        return Err(String::from("noModel").into());
+    }
+    let http = client(Duration::from_secs(90))?;
+    let request = if p.id == AiProvider::Anthropic {
+        let body = chat.conversation.lock().request(model, web_search);
+        http.post(ai::ANTHROPIC_ENDPOINT)
+            .header("x-api-key", key.unwrap_or_default())
+            .header("anthropic-version", ai::ANTHROPIC_VERSION)
+            .header("content-type", "application/json")
+            .json(&body)
+    } else {
+        let body = providers::chat_request(&chat.conversation.lock(), model)?;
+        let mut req = http
+            .post(format!("{}/chat/completions", p.id.base_url(&p.url)))
+            .header("content-type", "application/json")
+            .json(&body);
+        if let Some(k) = key {
+            req = req.bearer_auth(k);
+        }
+        if p.id == AiProvider::Openrouter {
+            // OpenRouter's optional attribution headers.
+            req = req.header("X-Title", "ASTRA");
+        }
+        req
+    };
+    let response = request.send().await.map_err(|e| {
+        tracing::warn!(target: "ai", provider = p.id.id(), "network: {e}");
+        if p.id.local() { "offline" } else { "network" }.to_string()
+    })?;
     let status = response.status();
     if !status.is_success() {
         let text = response.text().await.unwrap_or_default();
-        tracing::warn!(target: "ai", status = status.as_u16(), detail = %ai::error_message(&text), "API error");
-        return Err(ai::error_code(status.as_u16(), &text).to_string());
+        tracing::warn!(target: "ai", provider = p.id.id(), status = status.as_u16(), detail = %ai::error_message(&text), "API error");
+        let code = if p.id == AiProvider::Anthropic {
+            ai::error_code(status.as_u16(), &text)
+        } else {
+            providers::error_code(status.as_u16(), &text)
+        };
+        return Err(code.to_string().into());
     }
+    if p.id == AiProvider::Anthropic {
+        stream(app, turn, response, SseParser::default()).await
+    } else {
+        stream(app, turn, response, ChatSseParser::default()).await
+    }
+}
 
-    let mut parser = SseParser::default();
+/// Either stream format.
+trait Parser {
+    fn feed(&mut self, chunk: &str) -> Vec<StreamEvent>;
+}
+
+impl Parser for SseParser {
+    fn feed(&mut self, chunk: &str) -> Vec<StreamEvent> {
+        self.push(chunk)
+    }
+}
+
+impl Parser for ChatSseParser {
+    fn feed(&mut self, chunk: &str) -> Vec<StreamEvent> {
+        self.push(chunk)
+    }
+}
+
+/// Streams the reply, emitting text as it arrives. Returns the whole text.
+async fn stream<P: Parser>(
+    app: &AppHandle,
+    turn: u64,
+    mut response: reqwest::Response,
+    mut parser: P,
+) -> Result<String, Failure> {
     let mut pending: Vec<u8> = Vec::new();
     let mut reply = String::new();
-    while let Some(chunk) = response.chunk().await.map_err(|e| {
-        tracing::warn!(target: "ai", "stream: {e}");
-        "network".to_string()
-    })? {
+    loop {
+        let chunk = match response.chunk().await {
+            Ok(Some(c)) => c,
+            Ok(None) => break,
+            Err(e) => {
+                tracing::warn!(target: "ai", "stream: {e}");
+                return Err(Failure {
+                    code: "network".into(),
+                    streamed: !reply.is_empty(),
+                });
+            }
+        };
         pending.extend_from_slice(&chunk);
         // A chunk can end inside a UTF-8 character: decode only whole ones.
         let valid = match std::str::from_utf8(&pending) {
@@ -216,7 +456,7 @@ async fn stream(app: &AppHandle, turn: u64, key: &str, body: &serde_json::Value)
         };
         let text = String::from_utf8_lossy(&pending[..valid]).into_owned();
         pending.drain(..valid);
-        for event in parser.push(&text) {
+        for event in parser.feed(&text) {
             match event {
                 StreamEvent::Text(t) => {
                     reply.push_str(&t);
@@ -225,11 +465,27 @@ async fn stream(app: &AppHandle, turn: u64, key: &str, body: &serde_json::Value)
                 StreamEvent::Searching => emit(app, ChatEvent::Searching { turn }),
                 StreamEvent::Error(m) => {
                     tracing::warn!(target: "ai", "stream error: {m}");
-                    return Err(if m.contains("overloaded") { "overloaded" } else { "api" }.to_string());
+                    let lower = m.to_ascii_lowercase();
+                    let code = if lower.contains("overloaded") {
+                        "overloaded"
+                    } else if lower.contains("rate limit") {
+                        "rateLimited"
+                    } else if lower.contains("quota") || lower.contains("credit") {
+                        "billing"
+                    } else {
+                        "api"
+                    };
+                    return Err(Failure {
+                        code: code.into(),
+                        streamed: !reply.is_empty(),
+                    });
                 }
                 StreamEvent::Done(reason) => {
                     if reason.as_deref() == Some("refusal") {
-                        return Err("refusal".into());
+                        return Err(Failure {
+                            code: "refusal".into(),
+                            streamed: !reply.is_empty(),
+                        });
                     }
                     return Ok(reply);
                 }

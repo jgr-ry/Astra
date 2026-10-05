@@ -17,6 +17,8 @@ import {
   type BatterySaver,
   type BusEvent,
   type AgentTool,
+  type AiProviderId,
+  type AiProviderSetting,
   type FeatureId,
   type FeaturesConfig,
   type HookPreview,
@@ -27,6 +29,7 @@ import {
   type ProviderId,
   type ThemePref,
 } from "../shared/bridge";
+import { AI_NAMES, isLocal } from "../shared/ai";
 import type { Args } from "../shared/i18n";
 import { Sounds } from "../shared/sound";
 import { FEATURES } from "./meta";
@@ -542,75 +545,186 @@ export function ClaudeCodePage(props: P): JSX.Element {
   );
 }
 
+/** One AI in Settings: on/off, its place in the order, its key or server,
+ *  and its model (listed live from the provider). */
+function AiProviderGroup(props: P & { id: AiProviderId; index: number; count: number; move: (from: number, to: number) => void }): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  const setting = () => s().ai.providers.find((p) => p.id === props.id)!;
+  const local = isLocal(props.id);
+  const claude = props.id === "anthropic";
+  const keyStored = () => s().aiKeys[props.id] === true;
+  const [models, setModels] = createSignal<string[]>([]);
+  const [loading, setLoading] = createSignal(false);
+  const [note, setNote] = createSignal<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [url, setUrl] = createSignal(setting().url);
+
+  const patch = (change: Partial<AiProviderSetting>) => {
+    const providers = s().ai.providers.map((p) => (p.id === props.id ? { ...p, ...change } : p));
+    void props.store.update("ai", { providers });
+  };
+  const loadModels = async () => {
+    setLoading(true);
+    setNote(null);
+    const r = await settingsBridge.aiModels(props.id);
+    setLoading(false);
+    if (r.ok) {
+      setModels(r.value);
+      if (r.value.length === 0) setNote({ kind: "error", text: t("ai.noModels") });
+    } else if (r.error !== NOT_IN_ASTRA) setNote({ kind: "error", text: t(`ai.reach.${props.store.catalog().has(`settings.ai.reach.${r.error}`) ? r.error : "generic"}`) });
+  };
+  const saveKey = async (value: string) => {
+    const r = claude ? await settingsBridge.aiKeySet(value) : await settingsBridge.aiProviderKeySet(props.id, value);
+    if (r.ok) setNote({ kind: "ok", text: r.value ? t("ai.saved") : t("ai.removed") });
+    else if (r.error !== NOT_IN_ASTRA) setNote({ kind: "error", text: r.error === "invalid" ? t("ai.invalid") : props.store.describe(r.error) });
+    await props.store.refresh();
+  };
+  const modelOptions = () => {
+    const current = setting().model;
+    const list = models().includes(current) || !current ? models() : [current, ...models()];
+    return [{ value: "", label: t("ai.pickModel") }, ...list.map((m) => ({ value: m, label: m }))];
+  };
+  const state = () => {
+    if (local) return { on: setting().enabled, text: setting().url };
+    return { on: keyStored(), text: keyStored() ? t("ai.stored") : t("ai.none") };
+  };
+
+  return (
+    <Group
+      title={`${props.index + 1}. ${AI_NAMES[props.id]}${s().ai.active === props.id ? ` · ${t("ai.activeTag")}` : ""}`}
+      note={t(`ai.about.${props.id}`)}
+    >
+      <Row label={t("ai.use", { name: AI_NAMES[props.id] })} description={state().text}>
+        <span class="row-gap" />
+        <Button disabled={props.index === 0} onClick={() => props.move(props.index, props.index - 1)}>
+          <span aria-label={t("ai.moveUp")}>↑</span>
+        </Button>
+        <Button disabled={props.index === props.count - 1} onClick={() => props.move(props.index, props.index + 1)}>
+          <span aria-label={t("ai.moveDown")}>↓</span>
+        </Button>
+        <span class="row-gap" />
+        <Toggle
+          label={t("ai.use", { name: AI_NAMES[props.id] })}
+          checked={setting().enabled}
+          disabled={s().ai.active === props.id}
+          onChange={(v) => patch({ enabled: v })}
+        />
+      </Row>
+      <Show when={setting().enabled}>
+        <Show when={!local}>
+          <SecretField
+            t={t}
+            placeholder={t(`ai.keyHint.${props.id}`)}
+            present={keyStored()}
+            onSave={(v) => saveKey(v)}
+          />
+        </Show>
+        <Show when={local}>
+          <div class="row">
+            <input
+              class="field"
+              type="url"
+              spellcheck={false}
+              aria-label={t("ai.server")}
+              placeholder={setting().url}
+              value={url()}
+              onInput={(e) => setUrl(e.currentTarget.value)}
+              onKeyDown={(e) => e.key === "Enter" && patch({ url: url() })}
+            />
+            <Button disabled={url().trim() === setting().url} onClick={() => patch({ url: url() })}>
+              {t("ai.save")}
+            </Button>
+          </div>
+        </Show>
+        <Show
+          when={!claude}
+          fallback={
+            <Row label={t("ai.model")} description={t("ai.modelHint")}>
+              <Select
+                label={t("ai.model")}
+                value={s().ai.model}
+                options={s().models.map((m) => ({ value: m.tag, label: m.name }))}
+                onChange={(v) => void props.store.update("ai", { model: v })}
+              />
+            </Row>
+          }
+        >
+          <Row label={t("ai.model")} description={setting().model ? undefined : t("ai.modelMissing")}>
+            <Show
+              when={models().length > 0}
+              fallback={
+                <input
+                  class="field field-model"
+                  spellcheck={false}
+                  aria-label={t("ai.model")}
+                  placeholder={t("ai.modelPlaceholder")}
+                  value={setting().model}
+                  onChange={(e) => patch({ model: e.currentTarget.value })}
+                />
+              }
+            >
+              <Select label={t("ai.model")} value={setting().model} options={modelOptions()} onChange={(v) => patch({ model: v })} />
+            </Show>
+            <span class="row-gap" />
+            <Button disabled={loading() || (!local && !keyStored())} onClick={() => void loadModels()}>
+              {loading() ? t("ai.loading") : t("ai.loadModels")}
+            </Button>
+          </Row>
+        </Show>
+        <Show when={claude}>
+          <Row label={t("ai.webSearch")} description={t("ai.webSearchHint")}>
+            <Toggle label={t("ai.webSearch")} checked={s().ai.webSearch} onChange={(v) => void props.store.update("ai", { webSearch: v })} />
+          </Row>
+        </Show>
+        <Show when={note()}>
+          {(n) => (
+            <div class="row-message" data-kind={n().kind}>
+              {n().text}
+            </div>
+          )}
+        </Show>
+      </Show>
+    </Group>
+  );
+}
+
 export function AiPage(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
-  const [key, setKey] = createSignal("");
-  const [message, setMessage] = createSignal<{ kind: "ok" | "error"; text: string } | null>(null);
-
-  const save = async (value: string) => {
-    const r = await settingsBridge.aiKeySet(value);
-    setKey("");
-    if (r.ok) setMessage({ kind: "ok", text: r.value ? t("ai.saved") : t("ai.removed") });
-    else if (r.error !== NOT_IN_ASTRA) setMessage({ kind: "error", text: r.error === "invalid" ? t("ai.invalid") : props.store.describe(r.error) });
-    await props.store.refresh();
+  const ids = () => s().ai.providers.map((p) => p.id);
+  const move = (from: number, to: number) => {
+    const list = [...s().ai.providers];
+    const [item] = list.splice(from, 1);
+    list.splice(to, 0, item);
+    void props.store.update("ai", { providers: list });
   };
+  const usable = () => s().ai.providers.filter((p) => p.enabled);
 
   return (
     <Page title={t("ai.title")} subtitle={t("ai.subtitle")}>
       <FeatureOff store={props.store} feature="chat" />
-      <Group title={t("ai.anthropic")} note={t("ai.keyNote")}>
-        <Row label={t("ai.key")} description={s().aiKeyPresent ? t("ai.keyStored") : t("ai.keyMissing")}>
-          <span class="status" data-state={s().aiKeyPresent ? "on" : "off"}>
-            {s().aiKeyPresent ? t("ai.stored") : t("ai.none")}
-          </span>
-        </Row>
-        <div class="row">
-          <input
-            class="field"
-            type="password"
-            autocomplete="off"
-            spellcheck={false}
-            placeholder={t("ai.keyPlaceholder")}
-            value={key()}
-            onInput={(e) => setKey(e.currentTarget.value)}
-            onKeyDown={(e) => e.key === "Enter" && key().trim() && void save(key())}
-          />
-          <Button kind="primary" disabled={!key().trim()} onClick={() => void save(key())}>
-            {t("ai.save")}
-          </Button>
-          <Show when={s().aiKeyPresent}>
-            <Button kind="danger" onClick={() => void save("")}>
-              {t("ai.remove")}
-            </Button>
-          </Show>
-        </div>
-      </Group>
-      <Show when={message()}>
-        {(m) => (
-          <div class="banner" data-kind={m().kind}>
-            {m().text}
-          </div>
-        )}
-      </Show>
-      <Group>
-        <Row label={t("ai.model")} description={t("ai.modelHint")}>
+      <Group note={t("ai.fallbackNote")}>
+        <Row label={t("ai.active")} description={t("ai.activeHint")}>
           <Select
-            label={t("ai.model")}
-            value={s().ai.model}
-            options={s().models.map((m) => ({ value: m.tag, label: m.name }))}
-            onChange={(v) => void props.store.update("ai", { model: v })}
+            label={t("ai.active")}
+            value={s().ai.active}
+            options={usable().map((p) => ({ value: p.id, label: AI_NAMES[p.id] }))}
+            onChange={(v) => void props.store.update("ai", { active: v as AiProviderId })}
           />
         </Row>
-        <Row label={t("ai.webSearch")} description={t("ai.webSearchHint")}>
-          <Toggle label={t("ai.webSearch")} checked={s().ai.webSearch} onChange={(v) => void props.store.update("ai", { webSearch: v })} />
+        <Row label={t("ai.fallback")} description={t("ai.fallbackHint")}>
+          <Toggle label={t("ai.fallback")} checked={s().ai.fallback} onChange={(v) => void props.store.update("ai", { fallback: v })} />
         </Row>
       </Group>
+      <For each={ids()}>
+        {(id, i) => <AiProviderGroup store={props.store} id={id} index={i()} count={ids().length} move={move} />}
+      </For>
       <Group title={t("ai.sentTitle")}>
         <div class="howto">
           <p>{t("ai.sent1")}</p>
           <p>{t("ai.sent2")}</p>
           <p>{t("ai.sent3")}</p>
+          <p>{t("ai.sent4")}</p>
         </div>
       </Group>
     </Page>

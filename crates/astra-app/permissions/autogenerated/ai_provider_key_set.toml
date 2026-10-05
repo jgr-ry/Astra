@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ai-provider-key-set"
+description = "Enables the ai_provider_key_set command without any pre-configured scope."
+commands.allow = ["ai_provider_key_set"]
+
+[[permission]]
+identifier = "deny-ai-provider-key-set"
+description = "Denies the ai_provider_key_set command without any pre-configured scope."
+commands.deny = ["ai_provider_key_set"]

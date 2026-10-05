@@ -89,8 +89,22 @@ export function createSettingsStore(initial: SettingsSnapshot | null, fallbackTa
 export function demoSnapshot(): SettingsSnapshot {
   return {
     version: "0.1.0",
-    ai: { model: "claude-opus-5-5", webSearch: true },
+    ai: {
+      model: "claude-opus-5-5",
+      webSearch: true,
+      active: "anthropic",
+      fallback: true,
+      providers: [
+        { id: "anthropic", enabled: true, model: "", url: "" },
+        { id: "openai", enabled: true, model: "gpt-5", url: "" },
+        { id: "gemini", enabled: false, model: "", url: "" },
+        { id: "openrouter", enabled: false, model: "", url: "" },
+        { id: "ollama", enabled: true, model: "llama3.2", url: "http://localhost:11434" },
+        { id: "lmstudio", enabled: false, model: "", url: "http://localhost:1234" },
+      ],
+    },
     aiKeyPresent: false,
+    aiKeys: { anthropic: false, openai: true, gemini: false, openrouter: false },
     integrations: { enabled: ["github", "vercel"], announce: true },
     integrationKeys: { stripe: false, github: true, vercel: false, resend: false, notion: false, calcom: false, n8n: false },
     n8nUrlPresent: false,

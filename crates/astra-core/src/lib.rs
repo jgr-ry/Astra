@@ -8,6 +8,7 @@
 pub mod agent_hooks;
 pub mod agents;
 pub mod ai;
+pub mod ai_providers;
 pub mod automations;
 pub mod backup;
 pub mod bubble;

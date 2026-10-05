@@ -32,7 +32,7 @@ pub const MODELS: &[(&str, &str)] = &[
     ("claude-haiku-4-5-20251001", "Claude Haiku 4.5"),
 ];
 
-const SYSTEM_PROMPT: &str =
+pub const SYSTEM_PROMPT: &str =
     "You are ASTRA's assistant. You live in a small black panel at the top of the user's Windows screen. \
 Answer in the user's language. Be direct and brief by default: a few short paragraphs at most, because the panel is small; \
 go longer only when the user asks for detail. Write plain text: no headings, no bold, no tables. \
@@ -86,6 +86,10 @@ impl Conversation {
     }
 
     /// The messages worth sending: the last MAX_HISTORY, starting with a user turn.
+    pub fn recent_messages(&self) -> &[Value] {
+        self.recent()
+    }
+
     fn recent(&self) -> &[Value] {
         let mut start = self.messages.len().saturating_sub(MAX_HISTORY);
         while start < self.messages.len() && self.messages[start].get("role").and_then(Value::as_str) != Some("user") {

@@ -2,7 +2,7 @@
 // this keeps what is on screen and follows the streamed reply.
 
 import { createSignal, type Accessor } from "solid-js";
-import { chatBridge, IS_TAURI, on, type ChatContext, type ChatEvent } from "../shared/bridge";
+import { chatBridge, IS_TAURI, on, type AiProviderId, type ChatContext, type ChatEvent } from "../shared/bridge";
 
 export interface ChatMessage {
   id: number;
@@ -11,6 +11,11 @@ export interface ChatMessage {
   /** For the assistant: still being written, searching the web, failed. */
   status: "streaming" | "searching" | "done" | "error";
   error?: string;
+  /** Who answered (the assistant's messages). */
+  provider?: AiProviderId;
+  model?: string;
+  /** AIs that could not answer first, and why ("billing"…). */
+  switched?: { from: AiProviderId; reason: string }[];
 }
 
 export interface ChatStore {
@@ -57,6 +62,12 @@ export function createChatStore(): ChatStore {
   const unlisten = on<ChatEvent>("astra://chat", (e) => {
     if (e.turn !== turn && e.turn !== 0) return;
     switch (e.kind) {
+      case "provider":
+        updateLast((m) => ({ ...m, provider: e.provider, model: e.model }));
+        break;
+      case "switched":
+        updateLast((m) => ({ ...m, switched: [...(m.switched ?? []), { from: e.from, reason: e.reason }] }));
+        break;
       case "delta":
         updateLast((m) => ({ ...m, text: m.text + e.text, status: "streaming" }));
         break;

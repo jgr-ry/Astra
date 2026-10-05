@@ -262,7 +262,11 @@ async function main() {
       integrations: integrationsView(catalog, integrations),
       clock: clockView(catalog, open, () => features().chat && setChosen("chat")),
       system: systemView(catalog, open, saving),
-      chat: chatView(catalog, chat, open, () => closePanel(), dragging),
+      chat: chatView(catalog, chat, open, () => closePanel(), dragging, {
+        config: () => snap()?.ai ?? null,
+        keys: () => snap()?.aiKeys ?? {},
+        models: () => snap()?.models ?? [],
+      }),
       palette: paletteView(
         catalog,
         createMemo(() =>

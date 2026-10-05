@@ -162,14 +162,50 @@ impl ConfigDomain for MotionConfig {
     const VERSION: u32 = 1;
 }
 
-/// The AI assistant in the drop. The API key is not here: it lives in Windows
+/// One AI the chat can use.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct AiProviderSetting {
+    pub id: crate::ai_providers::AiProvider,
+    pub enabled: bool,
+    /// The model to ask (Claude's is `AiConfig::model`).
+    pub model: String,
+    /// Local servers only: where it listens.
+    pub url: String,
+}
+
+impl Default for AiProviderSetting {
+    fn default() -> Self {
+        Self::new(crate::ai_providers::AiProvider::Anthropic)
+    }
+}
+
+impl AiProviderSetting {
+    pub fn new(id: crate::ai_providers::AiProvider) -> Self {
+        Self {
+            id,
+            enabled: id == crate::ai_providers::AiProvider::Anthropic,
+            model: String::new(),
+            url: id.default_url().to_string(),
+        }
+    }
+}
+
+/// The AI assistant in the drop. API keys are not here: they live in Windows
 /// Credential Manager.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct AiConfig {
+    /// Claude's model.
     pub model: String,
-    /// Let the model search the web when it needs to.
+    /// Let Claude search the web when it needs to.
     pub web_search: bool,
+    /// The AI the chat asks first.
+    pub active: crate::ai_providers::AiProvider,
+    /// Every AI, in the order the chat falls back through them.
+    pub providers: Vec<AiProviderSetting>,
+    /// Out of tokens, credit or reach: ask the next one that is set up.
+    pub fallback: bool,
 }
 
 impl Default for AiConfig {
@@ -177,6 +213,64 @@ impl Default for AiConfig {
         Self {
             model: crate::ai::MODELS[0].0.to_string(),
             web_search: true,
+            active: crate::ai_providers::AiProvider::Anthropic,
+            providers: crate::ai_providers::AiProvider::ALL
+                .into_iter()
+                .map(AiProviderSetting::new)
+                .collect(),
+            fallback: true,
+        }
+    }
+}
+
+impl AiConfig {
+    /// Every provider exactly once (new ones appended), addresses checked,
+    /// models trimmed, and the active one switched on.
+    pub fn sanitized(mut self) -> Self {
+        use crate::ai_providers::{valid_url, AiProvider};
+        let mut seen = Vec::new();
+        self.providers.retain(|p| {
+            let fresh = !seen.contains(&p.id);
+            seen.push(p.id);
+            fresh
+        });
+        for id in AiProvider::ALL {
+            if !self.providers.iter().any(|p| p.id == id) {
+                self.providers.push(AiProviderSetting::new(id));
+            }
+        }
+        for p in &mut self.providers {
+            p.model = p.model.trim().chars().take(120).collect();
+            if !p.id.local() {
+                p.url.clear();
+            } else if !valid_url(p.url.trim()) {
+                p.url = p.id.default_url().to_string();
+            } else {
+                p.url = p.url.trim().trim_end_matches('/').to_string();
+            }
+        }
+        if let Some(a) = self.providers.iter_mut().find(|p| p.id == self.active) {
+            a.enabled = true;
+        }
+        self
+    }
+
+    /// Who to ask, in order: the active AI, then (with fallback on) every
+    /// other one switched on, in the user's order.
+    pub fn order(&self) -> Vec<AiProviderSetting> {
+        let mut out: Vec<AiProviderSetting> = self.providers.iter().filter(|p| p.id == self.active).cloned().collect();
+        if self.fallback || out.is_empty() {
+            out.extend(self.providers.iter().filter(|p| p.enabled && p.id != self.active).cloned());
+        }
+        out
+    }
+
+    /// The model a provider is asked with.
+    pub fn model_for(&self, p: &AiProviderSetting) -> String {
+        if p.id == crate::ai_providers::AiProvider::Anthropic {
+            self.model.clone()
+        } else {
+            p.model.clone()
         }
     }
 }
@@ -253,6 +347,35 @@ impl ConfigDomain for DeveloperConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ai_providers_are_complete_ordered_and_fall_back() {
+        use crate::ai_providers::AiProvider;
+        let old: AiConfig = serde_json::from_str(r#"{"model":"claude-haiku-4-5-20251001","webSearch":false}"#).unwrap();
+        let ai = old.sanitized();
+        assert_eq!(ai.providers.len(), AiProvider::ALL.len());
+        assert_eq!(ai.active, AiProvider::Anthropic);
+        assert_eq!(ai.order().len(), 1, "only Claude is on by default");
+
+        let mut ai = ai;
+        ai.active = AiProvider::Openai;
+        for p in &mut ai.providers {
+            if p.id == AiProvider::Ollama {
+                p.enabled = true;
+                p.url = "not a url".into();
+            }
+        }
+        let ai = ai.sanitized();
+        let order: Vec<AiProvider> = ai.order().iter().map(|p| p.id).collect();
+        assert_eq!(order, vec![AiProvider::Openai, AiProvider::Anthropic, AiProvider::Ollama]);
+        assert_eq!(
+            ai.providers.iter().find(|p| p.id == AiProvider::Ollama).unwrap().url,
+            "http://localhost:11434"
+        );
+        let mut solo = ai.clone();
+        solo.fallback = false;
+        assert_eq!(solo.order().len(), 1);
+    }
 
     #[test]
     fn language_pref_json_shape() {

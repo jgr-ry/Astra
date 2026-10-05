@@ -48,6 +48,8 @@ const COMMANDS: &[&str] = &[
     "agent_hooks_preview",
     "agent_hooks_apply",
     "ai_key_set",
+    "ai_provider_key_set",
+    "ai_models",
     "integration_key_set",
     "dev_logs",
     "dev_events",

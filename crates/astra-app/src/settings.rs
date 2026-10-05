@@ -110,6 +110,8 @@ pub struct SettingsSnapshot {
     developer: DeveloperConfig,
     ai: AiConfig,
     ai_key_present: bool,
+    /// Which cloud AIs have a key stored (never the keys).
+    ai_keys: std::collections::BTreeMap<&'static str, bool>,
     integrations: IntegrationsConfig,
     shortcuts: ShortcutsConfig,
     features: FeaturesConfig,
@@ -136,7 +138,10 @@ pub struct SettingsSnapshot {
 /// times per snapshot is slow, so this is cached until a key is set or removed.
 #[derive(Clone)]
 struct KeysPresent {
+    /// Claude's key (kept for the "add your key" prompts).
     ai: bool,
+    /// Each cloud AI's key.
+    ai_keys: std::collections::BTreeMap<&'static str, bool>,
     integrations: std::collections::BTreeMap<&'static str, bool>,
     n8n_url: bool,
 }
@@ -147,8 +152,10 @@ fn keys_present() -> KeysPresent {
     if let Some(k) = KEYS.lock().clone() {
         return k;
     }
+    let ai_keys = crate::chat::keys_stored();
     let k = KeysPresent {
-        ai: crate::chat::ai_key_present(),
+        ai: ai_keys.get("anthropic").copied().unwrap_or(false),
+        ai_keys,
         integrations: crate::integrations::keys_present(),
         n8n_url: astra_platform::secrets::read_secret(astra_core::integrations::N8N_URL).is_some(),
     };
@@ -197,6 +204,7 @@ pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
         developer,
         ai,
         ai_key_present: keys.ai,
+        ai_keys: keys.ai_keys,
         integrations,
         shortcuts,
         features,
@@ -301,7 +309,7 @@ pub fn settings_set(
             crate::integrations::refresh_all();
         }
         "ai" => {
-            let next: AiConfig = parse(value)?;
+            let next: AiConfig = parse::<AiConfig>(value)?.sanitized();
             if !astra_core::ai::MODELS.iter().any(|(m, _)| *m == next.model) {
                 return Err("unknownModel".into());
             }

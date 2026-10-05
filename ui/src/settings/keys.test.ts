@@ -55,6 +55,11 @@ describe.each([
     for (const k of ["ctrl", "alt", "shift", "space"]) expect(has(`settings.keys.${k}`), k).toBe(true);
     for (const m of ["full", "balanced", "minimal", "reduced"]) expect(has(`settings.motion.note.${m}`), m).toBe(true);
     for (const s of ["on", "off", "stale", "problem", "unknown"]) expect(has(`settings.claude.state.${s}`), s).toBe(true);
+    for (const ai of ["anthropic", "openai", "gemini", "openrouter", "ollama", "lmstudio"]) expect(has(`settings.ai.about.${ai}`), ai).toBe(true);
+    for (const ai of ["anthropic", "openai", "gemini", "openrouter"]) expect(has(`settings.ai.keyHint.${ai}`), ai).toBe(true);
+    for (const r of ["billing", "rateLimited", "overloaded", "network", "offline", "noKey", "unauthorized", "model", "noModel", "fileUnsupported"]) {
+      expect(has(`chat.reason.${r}`), r).toBe(true);
+    }
     for (const tool of ["claude", "codex", "cursor"]) {
       expect(has(`settings.claude.tool.${tool}`), tool).toBe(true);
       expect(has(`settings.claude.toolNote.${tool}`), tool).toBe(true);

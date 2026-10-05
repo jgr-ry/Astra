@@ -12,6 +12,8 @@
     "allow-agent-hooks-preview",
     "allow-agent-hooks-apply",
     "allow-ai-key-set",
+    "allow-ai-provider-key-set",
+    "allow-ai-models",
     "allow-integration-key-set",
     "allow-dev-logs",
     "allow-dev-events",

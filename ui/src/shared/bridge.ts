@@ -246,9 +246,28 @@ export interface DeviceStatus {
   saving: boolean;
 }
 
+/** The AIs the chat can use (crates/astra-core/src/ai_providers.rs). */
+export type AiProviderId = "anthropic" | "openai" | "gemini" | "openrouter" | "ollama" | "lmstudio";
+
+export interface AiProviderSetting {
+  id: AiProviderId;
+  enabled: boolean;
+  /** The model to ask (Claude's is `AiConfig.model`). */
+  model: string;
+  /** Local servers: where they listen. */
+  url: string;
+}
+
 export interface AiConfig {
+  /** Claude's model. */
   model: string;
   webSearch: boolean;
+  /** Asked first. */
+  active: AiProviderId;
+  /** In fallback order. */
+  providers: AiProviderSetting[];
+  /** Out of tokens or credit: the next one answers. */
+  fallback: boolean;
 }
 
 export type ProviderId = "stripe" | "github" | "vercel" | "resend" | "notion" | "calcom" | "n8n";
@@ -275,6 +294,8 @@ export interface SettingsSnapshot {
   version: string;
   ai: AiConfig;
   aiKeyPresent: boolean;
+  /** Which cloud AIs have a key stored. */
+  aiKeys: Record<string, boolean>;
   integrations: { enabled: ProviderId[]; announce: boolean };
   shortcuts: { palette: string | null; media: string | null };
   /** What Windows registered: `active` null while `requested` is set means another app has it. */
@@ -315,6 +336,8 @@ export type SettingsDomain =
 export type ChatContext = { kind: "file"; path: string };
 
 export type ChatEvent =
+  | { kind: "provider"; turn: number; provider: AiProviderId; model: string }
+  | { kind: "switched"; turn: number; from: AiProviderId; reason: string }
   | { kind: "delta"; turn: number; text: string }
   | { kind: "searching"; turn: number }
   | { kind: "done"; turn: number }
@@ -367,6 +390,9 @@ export const settingsBridge = {
     attempt<string>("agent_hooks_apply", { tool, install, fingerprint }),
   open: (page?: string) => call<void>("open_settings", { page: page ?? null }),
   aiKeySet: (key: string) => attempt<boolean>("ai_key_set", { key }),
+  aiProviderKeySet: (provider: AiProviderId, key: string) => attempt<boolean>("ai_provider_key_set", { provider, key }),
+  /** The models a provider offers (asked live). */
+  aiModels: (provider: AiProviderId) => attempt<string[]>("ai_models", { provider }),
   integrationKeySet: (provider: ProviderId | "n8n-url", value: string) => attempt<boolean>("integration_key_set", { provider, value }),
 };
 

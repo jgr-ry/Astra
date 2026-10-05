@@ -197,6 +197,7 @@ pub fn run() {
     let features = load_features(&paths.config, &bus, &catalog, &mut read_only);
     let notifications = load_domain::<NotificationsConfig>(&paths.config, &bus, &catalog, &mut read_only);
     let general = general.sanitized();
+    let ai = ai.sanitized();
     let system_reduced_motion = !astra_platform::animations_enabled();
 
     let core = Arc::new(AppCore {
@@ -257,6 +258,8 @@ pub fn run() {
             settings::agent_hooks_apply,
             commands::open_settings,
             chat::ai_key_present,
+            chat::ai_provider_key_set,
+            chat::ai_models,
             chat::ai_key_set,
             chat::chat_send,
             chat::chat_cancel,

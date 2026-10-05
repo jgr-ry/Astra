@@ -12,8 +12,8 @@ mod domains;
 mod store;
 
 pub use domains::{
-    AiConfig, AppearanceConfig, BatterySaver, DeveloperConfig, DisplayMode, FeaturesConfig, GeneralConfig, IntegrationsConfig,
-    LanguagePref, MotionConfig, MotionPreset, NotchScreen, NotificationsConfig, ShortcutsConfig, Theme,
+    AiConfig, AiProviderSetting, AppearanceConfig, BatterySaver, DeveloperConfig, DisplayMode, FeaturesConfig, GeneralConfig,
+    IntegrationsConfig, LanguagePref, MotionConfig, MotionPreset, NotchScreen, NotificationsConfig, ShortcutsConfig, Theme,
 };
 pub use store::{check, load, save, ConfigDomain, LoadOutcome, Loaded, MigrationError};
 

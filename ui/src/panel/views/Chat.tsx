@@ -1,8 +1,11 @@
-// Ask Claude from the drop: a question field and the conversation, the answer
-// written in as it streams. The panel grows with the text, up to a limit.
+// Ask an AI from the drop (Claude, or another one set up in Settings): a
+// question field and the conversation, the answer written in as it streams.
+// The name above the field picks the AI; each answer says who wrote it, and
+// which AI could not (out of credit…) when another one stepped in.
 
 import { createEffect, createSignal, Index, on, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
-import { chatBridge, settingsBridge } from "../../shared/bridge";
+import { chatBridge, settingsBridge, type AiConfig, type AiProviderId } from "../../shared/bridge";
+import { AI_NAMES, aiLabel, isLocal } from "../../shared/ai";
 import type { Catalog } from "../../shared/i18n";
 import type { ChatStore } from "../../state/chat";
 import type { ViewSpec } from "../Panel";
@@ -14,7 +17,21 @@ const MAX_HEIGHT = 400;
 /** Space above and below the scrolling conversation. */
 const CHROME = 112;
 
-export function chatView(catalog: Catalog, chat: ChatStore, open: Accessor<boolean>, close: () => void, dragging: Accessor<boolean>): ViewSpec {
+/** What the chat needs to know about the AIs (from the settings snapshot). */
+export interface AiChoice {
+  config: Accessor<AiConfig | null>;
+  keys: Accessor<Record<string, boolean>>;
+  models: Accessor<{ tag: string; name: string }[]>;
+}
+
+export function chatView(
+  catalog: Catalog,
+  chat: ChatStore,
+  open: Accessor<boolean>,
+  close: () => void,
+  dragging: Accessor<boolean>,
+  ai: AiChoice,
+): ViewSpec {
   const [height, setHeight] = createSignal(MIN_HEIGHT);
   return {
     id: "chat",
@@ -25,7 +42,7 @@ export function chatView(catalog: Catalog, chat: ChatStore, open: Accessor<boole
     get stay() {
       return chat.busy() || chat.messages().length > 0;
     },
-    render: () => <ChatPanel catalog={catalog} chat={chat} open={open} close={close} onHeight={setHeight} dragging={dragging} />,
+    render: () => <ChatPanel catalog={catalog} chat={chat} open={open} close={close} onHeight={setHeight} dragging={dragging} ai={ai} />,
   };
 }
 
@@ -40,8 +57,20 @@ function ChatPanel(props: {
   close: () => void;
   onHeight: (h: number) => void;
   dragging: Accessor<boolean>;
+  ai: AiChoice;
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string>) => props.catalog.t(k, a);
+  const [choosing, setChoosing] = createSignal(false);
+  const active = () => props.ai.config()?.active ?? "anthropic";
+  // The AIs the user switched on, in their order; a cloud one without a key is
+  // shown but cannot be picked.
+  const choices = () => (props.ai.config()?.providers ?? []).filter((p) => p.enabled || p.id === active());
+  const ready = (id: AiProviderId) => isLocal(id) || props.ai.keys()[id] === true;
+  const pick = (id: AiProviderId) => {
+    const c = props.ai.config();
+    setChoosing(false);
+    if (c && id !== c.active) void settingsBridge.set("ai", { ...c, active: id });
+  };
   let input!: HTMLTextAreaElement;
   let scroller: HTMLDivElement | undefined;
   let inner: HTMLDivElement | undefined;
@@ -116,6 +145,11 @@ function ChatPanel(props: {
     tooLong: "tooLong",
     empty: "empty",
     disabled: "disabled",
+    noKey: "noKey",
+    noModel: "noModel",
+    model: "model",
+    offline: "offline",
+    fileUnsupported: "fileUnsupported",
   };
   const errorText = (e?: string) => t(`chat.error.${(e && ERRORS[e]) || "generic"}`);
 
@@ -136,9 +170,19 @@ function ChatPanel(props: {
         }
       >
         <div class="chat-ask">
-          <svg class="chat-spark" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7Z" />
-          </svg>
+          <button
+            class="chat-ai"
+            aria-haspopup="listbox"
+            aria-expanded={choosing()}
+            aria-label={t("chat.chooseAi", { name: AI_NAMES[active()] })}
+            title={t("chat.chooseAi", { name: AI_NAMES[active()] })}
+            onClick={() => setChoosing(!choosing())}
+          >
+            <svg class="chat-spark" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7Z" />
+            </svg>
+            <span>{AI_NAMES[active()]}</span>
+          </button>
           <textarea
             ref={input}
             rows={1}
@@ -171,6 +215,31 @@ function ChatPanel(props: {
             </button>
           </Show>
         </div>
+
+        <Show when={choosing()}>
+          <div class="chat-ais" role="listbox" aria-label={t("chat.ais")}>
+            <Index each={choices()}>
+              {(p) => (
+                <button
+                  class="chat-ai-option"
+                  role="option"
+                  aria-selected={p().id === active()}
+                  data-on={p().id === active() ? "" : undefined}
+                  disabled={!ready(p().id)}
+                  onClick={() => pick(p().id)}
+                >
+                  <span>{AI_NAMES[p().id]}</span>
+                  <span class="chat-ai-model">
+                    {ready(p().id) ? aiLabel(p().id, p().id === "anthropic" ? props.ai.config()?.model : p().model, props.ai.models()) : t("chat.aiNoKey")}
+                  </span>
+                </button>
+              )}
+            </Index>
+            <button class="chat-ai-option chat-ai-settings" onClick={() => void settingsBridge.open("ai")}>
+              {t("chat.aiSettings")}
+            </button>
+          </div>
+        </Show>
 
         <Show when={props.chat.attachment()}>
           {(path) => (
@@ -208,6 +277,16 @@ function ChatPanel(props: {
                     </span>
                   </Show>
                   {m().text}
+                  <Show when={m().role === "assistant" && m().provider && (m().switched?.length || m().provider !== active())}>
+                    <span class="chat-by">
+                      {m().switched?.length
+                        ? t("chat.switched", {
+                            from: m().switched!.map((s) => `${AI_NAMES[s.from]} (${t(`chat.reason.${s.reason}`)})`).join(", "),
+                            to: aiLabel(m().provider!, m().model, props.ai.models()),
+                          })
+                        : t("chat.answeredBy", { name: aiLabel(m().provider!, m().model, props.ai.models()) })}
+                    </span>
+                  </Show>
                   <Show when={m().status === "error"}>
                     <span class="chat-error" role="alert">
                       {errorText(m().error)}
