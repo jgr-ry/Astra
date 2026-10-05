@@ -39,8 +39,8 @@ function ChatPanel(props: {
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string>) => props.catalog.t(k, a);
   let input!: HTMLTextAreaElement;
-  let scroller!: HTMLDivElement;
-  let inner!: HTMLDivElement;
+  let scroller: HTMLDivElement | undefined;
+  let inner: HTMLDivElement | undefined;
   const [draft, setDraft] = createSignal("");
   let focusable = false;
 
@@ -64,16 +64,15 @@ function ChatPanel(props: {
   onCleanup(() => setFocusable(false));
 
   // The panel follows the conversation's height; the newest text stays in view.
-  onMount(() => {
-    const ro = new ResizeObserver(() => {
-      const content = inner.scrollHeight;
-      props.onHeight(Math.round(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, content + CHROME))));
-      scroller.scrollTop = scroller.scrollHeight;
-    });
-    ro.observe(inner);
-    onCleanup(() => ro.disconnect());
-    props.chat.refreshKey();
+  // The thread only exists once a key is set, so it is observed when it appears.
+  const ro = new ResizeObserver(() => {
+    if (!inner?.isConnected) return;
+    const content = inner.scrollHeight;
+    props.onHeight(Math.round(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, content + CHROME))));
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
   });
+  onCleanup(() => ro.disconnect());
+  onMount(() => props.chat.refreshKey());
 
   const send = () => {
     const q = draft();
@@ -174,7 +173,13 @@ function ChatPanel(props: {
         </Show>
 
         <div class="chat-scroll" ref={scroller}>
-          <div class="chat-thread" ref={inner}>
+          <div
+            class="chat-thread"
+            ref={(el) => {
+              inner = el;
+              ro.observe(el);
+            }}
+          >
             <For each={props.chat.messages()}>
               {(m) => (
                 <div class="chat-msg" data-role={m.role} data-status={m.status}>

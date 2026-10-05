@@ -20,6 +20,32 @@ const PALETTE: i32 = 1;
 const MEDIA: i32 = 2;
 const MAX_ITEMS: usize = 30;
 const MAX_ITEM_BYTES: usize = 100_000;
+/// When the default palette shortcut is taken by another app, these are tried
+/// in turn (none of them types a character on common layouts).
+const PALETTE_FALLBACKS: &[&str] = &["Alt+Shift+Space", "Ctrl+Alt+K"];
+
+/// What a shortcut asked for and what Windows actually gave.
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HotkeyStatus {
+    pub requested: Option<String>,
+    /// None while `requested` is set: another app has it.
+    pub active: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShortcutsStatus {
+    pub palette: HotkeyStatus,
+    pub media: HotkeyStatus,
+}
+
+static STATUS: Mutex<Option<ShortcutsStatus>> = Mutex::new(None);
+
+/// What is registered right now, for Settings.
+pub fn status() -> ShortcutsStatus {
+    STATUS.lock().clone().unwrap_or_default()
+}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -89,13 +115,34 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         let Some(w) = raw(&handle) else { return };
+        let default_palette = astra_core::config::ShortcutsConfig::default().palette;
+        let mut status = ShortcutsStatus::default();
         for (id, combo) in [(PALETTE, &shortcuts.palette), (MEDIA, &shortcuts.media)] {
             astra_platform::unregister_hotkey(w, id);
-            if let Some(c) = combo {
-                let ok = astra_platform::register_hotkey(w, id, c, on_hotkey);
-                tracing::info!(target: "ui", id, combo = %c, ok, "global shortcut");
+            let Some(c) = combo else { continue };
+            // The default may be taken (another app got there first): then the
+            // next free one, and Settings says so.
+            let mut tries = vec![c.as_str()];
+            if id == PALETTE && combo == &default_palette {
+                tries.extend_from_slice(PALETTE_FALLBACKS);
+            }
+            let active = tries.into_iter().find(|t| {
+                let ok = astra_platform::register_hotkey(w, id, t, on_hotkey);
+                tracing::info!(target: "ui", id, combo = %t, ok, "global shortcut");
+                ok
+            });
+            let s = HotkeyStatus {
+                requested: Some(c.clone()),
+                active: active.map(str::to_string),
+            };
+            if id == PALETTE {
+                status.palette = s;
+            } else {
+                status.media = s;
             }
         }
+        *STATUS.lock() = Some(status);
+        let _ = handle.emit_to(crate::settings::LABEL, "astra://settings-changed", ());
         astra_platform::unwatch_clipboard(w);
         if clipboard {
             let ok = astra_platform::watch_clipboard(w, on_clipboard);

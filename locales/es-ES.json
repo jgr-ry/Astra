@@ -211,7 +211,9 @@
       "paletteHint": "Abre la gota con un buscador: acciones, portapapeles o una pregunta a Claude.",
       "media": "Reproducir / pausar",
       "mediaHint": "Para lo que esté sonando.",
-      "note": "Si otra app ya usa un atajo, Windows no deja registrarlo: elige otro."
+      "note": "Si otra app ya usa un atajo, Windows no deja registrarlo: elige otro.",
+      "taken": "{combo} lo está usando otra app: elige otro.",
+      "fallback": "{combo} lo está usando otra app, así que ASTRA usa {active}."
     },
     "clipboard": {
       "title": "Portapapeles",

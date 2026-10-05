@@ -32,14 +32,20 @@ pub struct BootInfo {
 
 #[tauri::command]
 pub fn surface_boot(core: State<'_, Arc<AppCore>>) -> BootInfo {
+    // One lock per mutex: a guard taken inside a struct literal lives until the
+    // end of it, and parking_lot mutexes are not re-entrant.
+    let (show_media, display_mode) = {
+        let g = core.general.lock();
+        (g.show_media, g.display_mode)
+    };
     BootInfo {
         version: env!("CARGO_PKG_VERSION"),
         language: core.language.lock().clone(),
         theme: core.appearance.lock().theme,
         reduced_motion: core.reduced_motion(),
         motion_preset: core.motion.lock().preset,
-        show_media: core.general.lock().show_media,
-        display_mode: core.general.lock().display_mode,
+        show_media,
+        display_mode,
         outline: core.developer.lock().outline,
         placement: surface::surface().and_then(|s| s.placement()),
     }

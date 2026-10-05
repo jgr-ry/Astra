@@ -75,6 +75,7 @@ export function demoSnapshot(): SettingsSnapshot {
     integrationKeys: { stripe: false, github: true, vercel: false, resend: false, notion: false, calcom: false, n8n: false },
     n8nUrlPresent: false,
     shortcuts: { palette: "Ctrl+Alt+Space", media: null },
+    shortcutStatus: { palette: { requested: "Ctrl+Alt+Space", active: "Alt+Shift+Space" }, media: { requested: null, active: null } },
     models: [
       { tag: "claude-opus-5-5", name: "Claude Opus 5.5" },
       { tag: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },

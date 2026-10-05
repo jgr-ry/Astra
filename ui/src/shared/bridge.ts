@@ -190,6 +190,8 @@ export interface SettingsSnapshot {
   aiKeyPresent: boolean;
   integrations: { enabled: ProviderId[]; announce: boolean };
   shortcuts: { palette: string | null; media: string | null };
+  /** What Windows registered: `active` null while `requested` is set means another app has it. */
+  shortcutStatus: Record<"palette" | "media", { requested: string | null; active: string | null }>;
   integrationKeys: Record<ProviderId, boolean>;
   n8nUrlPresent: boolean;
   models: { tag: string; name: string }[];

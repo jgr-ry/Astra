@@ -106,6 +106,8 @@ pub struct SettingsSnapshot {
     ai_key_present: bool,
     integrations: IntegrationsConfig,
     shortcuts: ShortcutsConfig,
+    /// What Windows actually registered (a shortcut can be taken by another app).
+    shortcut_status: crate::input::ShortcutsStatus,
     integration_keys: std::collections::BTreeMap<&'static str, bool>,
     n8n_url_present: bool,
     models: Vec<LanguageOption>,
@@ -117,16 +119,27 @@ pub struct SettingsSnapshot {
 }
 
 fn snapshot(core: &AppCore) -> SettingsSnapshot {
+    // Each value is copied out under its own short lock: guards created inside
+    // the struct literal below would all be held together until its end.
+    let general = core.general.lock().clone();
+    let appearance = core.appearance.lock().clone();
+    let motion = core.motion.lock().clone();
+    let developer = core.developer.lock().clone();
+    let ai = core.ai.lock().clone();
+    let integrations = core.integrations.lock().clone();
+    let shortcuts = core.shortcuts.lock().clone();
+    let language = core.language.lock().clone();
     SettingsSnapshot {
         version: env!("CARGO_PKG_VERSION"),
-        general: core.general.lock().clone(),
-        appearance: core.appearance.lock().clone(),
-        motion: core.motion.lock().clone(),
-        developer: core.developer.lock().clone(),
-        ai: core.ai.lock().clone(),
+        general,
+        appearance,
+        motion,
+        developer,
+        ai,
         ai_key_present: crate::chat::ai_key_present(),
-        integrations: core.integrations.lock().clone(),
-        shortcuts: core.shortcuts.lock().clone(),
+        integrations,
+        shortcuts,
+        shortcut_status: crate::input::status(),
         integration_keys: crate::integrations::keys_present(),
         n8n_url_present: astra_platform::secrets::read_secret(astra_core::integrations::N8N_URL).is_some(),
         models: astra_core::ai::MODELS
@@ -136,7 +149,7 @@ fn snapshot(core: &AppCore) -> SettingsSnapshot {
                 name: (*name).to_string(),
             })
             .collect(),
-        language: core.language.lock().clone(),
+        language,
         languages: i18n::supported()
             .into_iter()
             .map(|tag| LanguageOption {

@@ -462,10 +462,18 @@ export function ShortcutsPage(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
   const options = (keys: string[]) => [{ value: "off", label: t("shortcuts.off") }, ...keys.map((k) => ({ value: k, label: k }))];
+  // Another app may have the shortcut: say so, and which one ASTRA uses instead.
+  const hotkeyNote = (which: "palette" | "media") => {
+    const st = s().shortcutStatus?.[which];
+    if (!st?.requested) return null;
+    if (!st.active) return t("shortcuts.taken", { combo: st.requested });
+    if (st.active !== st.requested) return t("shortcuts.fallback", { combo: st.requested, active: st.active });
+    return null;
+  };
   return (
     <Page title={t("shortcuts.title")} subtitle={t("shortcuts.subtitle")}>
       <Group note={t("shortcuts.note")}>
-        <Row label={t("shortcuts.palette")} description={t("shortcuts.paletteHint")}>
+        <Row label={t("shortcuts.palette")} description={hotkeyNote("palette") ?? t("shortcuts.paletteHint")}>
           <Select
             label={t("shortcuts.palette")}
             value={s().shortcuts.palette ?? "off"}
@@ -473,7 +481,7 @@ export function ShortcutsPage(props: P): JSX.Element {
             onChange={(v) => void props.store.update("shortcuts", { palette: v === "off" ? null : v })}
           />
         </Row>
-        <Row label={t("shortcuts.media")} description={t("shortcuts.mediaHint")}>
+        <Row label={t("shortcuts.media")} description={hotkeyNote("media") ?? t("shortcuts.mediaHint")}>
           <Select
             label={t("shortcuts.media")}
             value={s().shortcuts.media ?? "off"}

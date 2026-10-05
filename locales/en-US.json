@@ -211,7 +211,9 @@
       "paletteHint": "Opens the drop with a search field: actions, clipboard or a question for Claude.",
       "media": "Play / pause",
       "mediaHint": "For whatever is playing.",
-      "note": "If another app already uses a shortcut, Windows will not register it: pick another."
+      "note": "If another app already uses a shortcut, Windows will not register it: pick another.",
+      "taken": "Another app is using {combo}: pick another one.",
+      "fallback": "Another app is using {combo}, so ASTRA uses {active}."
     },
     "clipboard": {
       "title": "Clipboard",
