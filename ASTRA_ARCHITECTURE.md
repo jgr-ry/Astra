@@ -3,6 +3,8 @@
 > **Fase 0 · Investigación.** Documento vivo. Versión 0.1 — 5 de octubre de 2026.
 > Base analizada: [`Louis-CFM/coucou`](https://github.com/Louis-CFM/coucou), commit `7fc0fd8` (rama principal).
 > **Actualización (5 oct 2026):** M1 implementado y medido en Windows (ver `docs/dev/M1.md`). Decisión de producto posterior a este análisis: **el Bubble es una gota de agua negra que sigue al cursor por el borde superior de cualquier monitor** y se abre donde se hace clic, como un notch (ADR 0003 y ADR 0004); donde este documento habla de bordes laterales, esquinas o posición guardada, mandan los ADR.
+>
+> **Actualización (5 oct 2026, M2):** hechos y probados en Windows el modo Notch (ADR 0005), música (SMTC), Claude Code con relé y aprobaciones, chat con Claude, integraciones de Coucou, paleta de comandos con portapapeles, monitor del sistema y modo juego, automatizaciones CUANDO/SI/ENTONCES (`astra-core::automations`) y copias `.astra-backup` (`astra-core::backup`). Estado al día en `docs/dev/M2.md`. Lo que queda: plugins (fase 11) y probar los hooks con un Claude Code real.
 
 ---
 
