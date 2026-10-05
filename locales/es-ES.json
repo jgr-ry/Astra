@@ -32,7 +32,11 @@
   "panel": {
     "pages": "Vistas",
     "settings": "Ajustes",
-    "ask": "Preguntar a Claude"
+    "ask": "Preguntar a Claude",
+    "notice": {
+      "more": "y {count} más",
+      "dismiss": "Descartar"
+    }
   },
   "agent": {
     "claudeCode": "Claude Code",
@@ -197,7 +201,136 @@
     },
     "automations": {
       "title": "Automatizaciones",
-      "soon": "Reglas CUANDO… SI… ENTONCES… que reaccionan a lo que pasa en tu PC."
+      "subtitle": "Cuando pasa algo, ASTRA hace lo que le digas. Todo ocurre en tu PC.",
+      "new": "Nueva automatización",
+      "newTitle": "Nueva automatización",
+      "untitled": "Sin nombre",
+      "add": "Añadir",
+      "startFrom": "Para empezar",
+      "note": "Solo hacen cosas seguras: no ejecutan programas ni comandos. Cada regla descansa un minuto entre una vez y la siguiente.",
+      "lastRun": "Última vez {when}",
+      "saveFailed": "No se pudo guardar: revisa la regla.",
+      "tryFailed": "No se pudo probar esta regla.",
+      "namePlaceholder": "Nombre (p. ej. Noche tranquila)",
+      "whenTitle": "Cuando",
+      "whenLabel": "Pasa esto",
+      "ifTitle": "Si",
+      "ifNone": "Sin condiciones: siempre que pase.",
+      "thenTitle": "Entonces",
+      "addCondition": "Añadir condición",
+      "addAction": "Añadir acción",
+      "remove": "Quitar",
+      "delete": "Eliminar",
+      "try": "Probar ahora",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "timeLabel": "Hora",
+      "daysLabel": "Días",
+      "daysHint": "Ninguno marcado: todos los días.",
+      "percentLabel": "Por debajo de",
+      "providerLabel": "Servicio",
+      "anyProvider": "Cualquiera",
+      "from": "Desde",
+      "to": "Hasta",
+      "and": "y",
+      "notifyPlaceholder": "Lo que quieres que te diga",
+      "problem": {
+        "name": "Ponle un nombre.",
+        "when": "Revisa cuándo se activa.",
+        "if": "Revisa las condiciones.",
+        "then": "Revisa las acciones: un aviso necesita texto y una web, una dirección https://."
+      },
+      "days": {
+        "every": "todos los días",
+        "weekdays": "de lunes a viernes",
+        "weekends": "los fines de semana"
+      },
+      "when": {
+        "started": "Al iniciar ASTRA",
+        "at": "A una hora",
+        "atText": "A las {time}, {days}",
+        "mediaStarted": "Cuando empieza a sonar música",
+        "mediaStopped": "Cuando la música se para",
+        "agentFinished": "Cuando Claude Code termina",
+        "agentNeedsYou": "Cuando Claude Code te necesita",
+        "fullscreenEntered": "Al entrar en pantalla completa",
+        "fullscreenLeft": "Al salir de pantalla completa",
+        "batteryBelow": "Cuando la batería baja de…",
+        "batteryText": "Cuando la batería baja del {percent} %",
+        "integration": "Cuando pasa algo en una integración",
+        "integrationText": "Cuando pasa algo en {provider}"
+      },
+      "if": {
+        "betweenText": "entre las {from} y las {to}",
+        "between": {
+          "label": "Entre dos horas"
+        },
+        "days": {
+          "label": "Ciertos días"
+        },
+        "doNotDisturb": {
+          "label": "No molestar",
+          "on": "con No molestar activado",
+          "off": "sin No molestar"
+        },
+        "fullscreen": {
+          "label": "Pantalla completa",
+          "on": "con algo a pantalla completa",
+          "off": "sin nada a pantalla completa"
+        },
+        "mediaPlaying": {
+          "label": "Música",
+          "on": "si suena música",
+          "off": "si no suena música"
+        },
+        "charging": {
+          "label": "Cargador",
+          "on": "si está cargando",
+          "off": "si no está cargando"
+        }
+      },
+      "then": {
+        "doNotDisturb": {
+          "label": "No molestar"
+        },
+        "media": {
+          "label": "Música",
+          "toggle": "Reproducir o pausar",
+          "next": "Siguiente canción",
+          "previous": "Canción anterior"
+        },
+        "show": {
+          "label": "Abrir la gota"
+        },
+        "notify": {
+          "label": "Avisarme"
+        },
+        "openUrl": {
+          "label": "Abrir una web"
+        },
+        "dnd": {
+          "on": "Activar No molestar",
+          "off": "Desactivar No molestar"
+        },
+        "showText": "Abrir la gota en {view}",
+        "notifyText": "Avisar: «{text}»",
+        "openText": "Abrir {host}"
+      },
+      "views": {
+        "clock": "Reloj",
+        "media": "Música",
+        "system": "Sistema",
+        "integrations": "Integraciones",
+        "chat": "Claude",
+        "agent": "Claude Code"
+      },
+      "templates": {
+        "night": "Noche tranquila",
+        "morning": "Buenos días",
+        "game": "Jugar sin música",
+        "battery": "Batería baja",
+        "batteryText": "Batería al 20 %. Enchufa el portátil."
+      }
     },
     "plugins": {
       "title": "Plugins",
@@ -241,7 +374,33 @@
     },
     "backups": {
       "title": "Copias de seguridad",
-      "soon": "Exporta e importa tus ajustes en un archivo .astra-backup."
+      "subtitle": "Todos tus ajustes en un archivo .astra-backup, para volver atrás o llevarlos a otro PC.",
+      "create": "Copia en este PC",
+      "createHint": "Se guarda en la carpeta de ASTRA.",
+      "createButton": "Crear copia",
+      "export": "Guardar una copia en…",
+      "exportHint": "Elige dónde: un USB, otra carpeta…",
+      "exportButton": "Guardar…",
+      "import": "Restaurar desde un archivo",
+      "importHint": "Un .astra-backup de este u otro PC.",
+      "importButton": "Elegir archivo…",
+      "secretsNote": "No incluye claves ni tokens (IA, integraciones): siguen en el Administrador de credenciales de Windows. En otro PC, vuelve a escribirlas.",
+      "local": "En este PC",
+      "none": "Todavía no hay copias.",
+      "keep": "Se guardan las 12 más recientes.",
+      "restore": "Restaurar…",
+      "openFolder": "Abrir carpeta",
+      "made": "Copia creada.",
+      "exported": "Guardada como {name}.",
+      "failed": "No se pudo: {reason}",
+      "invalid": "Ese archivo no se puede restaurar: {reason}",
+      "confirmTitle": "Restaurar esta copia",
+      "confirmNote": "Antes se guarda una copia de tus ajustes de ahora. ASTRA se reiniciará.",
+      "from": "Copia del {date} (ASTRA {version}).",
+      "holds": "Contiene:",
+      "empty": "nada",
+      "cancel": "Cancelar",
+      "restoreNow": "Restaurar y reiniciar"
     },
     "developer": {
       "title": "Desarrollador",

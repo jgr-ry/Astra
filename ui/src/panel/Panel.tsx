@@ -12,6 +12,8 @@ export interface ViewSpec {
   size: Size;
   /** Needs an answer (approval, question): the panel does not close on its own. */
   pinned?: boolean;
+  /** Being typed into: no closing by itself while the pointer is away (a click outside still closes it). */
+  stay?: boolean;
   render: () => JSX.Element;
 }
 

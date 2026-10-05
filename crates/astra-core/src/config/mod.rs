@@ -15,4 +15,4 @@ pub use domains::{
     AiConfig, AppearanceConfig, DeveloperConfig, DisplayMode, GeneralConfig, IntegrationsConfig, LanguagePref, MotionConfig,
     MotionPreset, ShortcutsConfig, Theme,
 };
-pub use store::{load, save, ConfigDomain, LoadOutcome, Loaded, MigrationError};
+pub use store::{check, load, save, ConfigDomain, LoadOutcome, Loaded, MigrationError};

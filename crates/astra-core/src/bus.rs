@@ -21,11 +21,16 @@ use tokio::sync::broadcast;
 /// Topics published today.
 pub mod topics {
     pub const AGENTS_CHANGED: &str = "agents.changed";
+    /// A coding agent finished, failed, or needs the user: `{ "kind": "finished" | "error" | "approval" | "question" }`.
+    pub const AGENT_ALERT: &str = "agent.alert";
+    pub const AUTOMATION_RAN: &str = "automation.ran";
     pub const APP_STARTED: &str = "app.started";
     pub const APP_STOPPING: &str = "app.stopping";
     pub const CONFIG_RECOVERED: &str = "config.recovered";
     pub const DISPLAY_CHANGED: &str = "display.changed";
     pub const FULLSCREEN_CHANGED: &str = "fullscreen.changed";
+    /// Something happened in an integration: `{ "provider": "stripe", "success": true }`.
+    pub const INTEGRATION_HAPPENED: &str = "integration.happened";
     pub const LOCALE_CHANGED: &str = "locale.changed";
     pub const MEDIA_CHANGED: &str = "media.changed";
     pub const UI_ERROR: &str = "ui.error";

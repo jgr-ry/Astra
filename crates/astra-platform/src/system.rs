@@ -18,7 +18,7 @@ pub struct SystemSample {
     pub disk_total: u64,
 }
 
-pub use imp::sample;
+pub use imp::{power, sample};
 
 #[cfg(windows)]
 mod imp {
@@ -38,6 +38,18 @@ mod imp {
 
     fn ticks(t: FILETIME) -> u64 {
         (u64::from(t.dwHighDateTime) << 32) | u64::from(t.dwLowDateTime)
+    }
+
+    /// Battery percentage (None without a battery) and whether it is charging.
+    pub fn power() -> (Option<u8>, bool) {
+        let mut power = SYSTEM_POWER_STATUS::default();
+        // SAFETY: out-parameter into a struct we own.
+        if unsafe { GetSystemPowerStatus(&mut power) }.is_ok() && power.BatteryFlag & 128 == 0 && power.BatteryLifePercent <= 100
+        {
+            (Some(power.BatteryLifePercent), power.ACLineStatus == 1)
+        } else {
+            (None, false)
+        }
     }
 
     pub fn sample() -> SystemSample {
@@ -66,14 +78,8 @@ mod imp {
                 out.memory_total = mem.ullTotalPhys;
                 out.memory_used = mem.ullTotalPhys - mem.ullAvailPhys;
             }
-            let mut power = SYSTEM_POWER_STATUS::default();
-            if GetSystemPowerStatus(&mut power).is_ok() {
-                // 128: no system battery; 255: unknown.
-                if power.BatteryFlag & 128 == 0 && power.BatteryLifePercent <= 100 {
-                    out.battery = Some(power.BatteryLifePercent);
-                    out.charging = power.ACLineStatus == 1;
-                }
-            }
+            // BatteryFlag 128: no system battery; percent 255: unknown.
+            (out.battery, out.charging) = power();
             // The drive Windows lives on, which is not always C:.
             let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
             let root: Vec<u16> = format!("{drive}\\").encode_utf16().chain(Some(0)).collect();
@@ -92,5 +98,8 @@ mod imp {
     use super::SystemSample;
     pub fn sample() -> SystemSample {
         SystemSample::default()
+    }
+    pub fn power() -> (Option<u8>, bool) {
+        (None, false)
     }
 }

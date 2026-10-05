@@ -32,7 +32,11 @@
   "panel": {
     "pages": "Views",
     "settings": "Settings",
-    "ask": "Ask Claude"
+    "ask": "Ask Claude",
+    "notice": {
+      "more": "and {count} more",
+      "dismiss": "Dismiss"
+    }
   },
   "agent": {
     "claudeCode": "Claude Code",
@@ -197,7 +201,136 @@
     },
     "automations": {
       "title": "Automations",
-      "soon": "WHEN… IF… THEN… rules that react to what happens on your PC."
+      "subtitle": "When something happens, ASTRA does what you tell it. All on your PC.",
+      "new": "New automation",
+      "newTitle": "New automation",
+      "untitled": "Untitled",
+      "add": "Add",
+      "startFrom": "To get started",
+      "note": "They only do safe things: no programs or commands. Each rule rests a minute between runs.",
+      "lastRun": "Last ran {when}",
+      "saveFailed": "Couldn't save: check the rule.",
+      "tryFailed": "Couldn't try this rule.",
+      "namePlaceholder": "Name (e.g. Quiet night)",
+      "whenTitle": "When",
+      "whenLabel": "This happens",
+      "ifTitle": "If",
+      "ifNone": "No conditions: every time it happens.",
+      "thenTitle": "Then",
+      "addCondition": "Add condition",
+      "addAction": "Add action",
+      "remove": "Remove",
+      "delete": "Delete",
+      "try": "Try now",
+      "cancel": "Cancel",
+      "save": "Save",
+      "timeLabel": "Time",
+      "daysLabel": "Days",
+      "daysHint": "None picked: every day.",
+      "percentLabel": "Below",
+      "providerLabel": "Service",
+      "anyProvider": "Any",
+      "from": "From",
+      "to": "To",
+      "and": "and",
+      "notifyPlaceholder": "What it should tell you",
+      "problem": {
+        "name": "Give it a name.",
+        "when": "Check when it starts.",
+        "if": "Check the conditions.",
+        "then": "Check the actions: a note needs text and a website an https:// address."
+      },
+      "days": {
+        "every": "every day",
+        "weekdays": "Monday to Friday",
+        "weekends": "at weekends"
+      },
+      "when": {
+        "started": "When ASTRA starts",
+        "at": "At a time",
+        "atText": "At {time}, {days}",
+        "mediaStarted": "When music starts playing",
+        "mediaStopped": "When the music stops",
+        "agentFinished": "When Claude Code finishes",
+        "agentNeedsYou": "When Claude Code needs you",
+        "fullscreenEntered": "When something goes full screen",
+        "fullscreenLeft": "When full screen ends",
+        "batteryBelow": "When the battery drops below…",
+        "batteryText": "When the battery drops below {percent}%",
+        "integration": "When something happens in an integration",
+        "integrationText": "When something happens in {provider}"
+      },
+      "if": {
+        "betweenText": "between {from} and {to}",
+        "between": {
+          "label": "Between two times"
+        },
+        "days": {
+          "label": "On some days"
+        },
+        "doNotDisturb": {
+          "label": "Do not disturb",
+          "on": "with Do not disturb on",
+          "off": "without Do not disturb"
+        },
+        "fullscreen": {
+          "label": "Full screen",
+          "on": "with something full screen",
+          "off": "with nothing full screen"
+        },
+        "mediaPlaying": {
+          "label": "Music",
+          "on": "if music is playing",
+          "off": "if no music is playing"
+        },
+        "charging": {
+          "label": "Charger",
+          "on": "if charging",
+          "off": "if not charging"
+        }
+      },
+      "then": {
+        "doNotDisturb": {
+          "label": "Do not disturb"
+        },
+        "media": {
+          "label": "Music",
+          "toggle": "Play or pause",
+          "next": "Next track",
+          "previous": "Previous track"
+        },
+        "show": {
+          "label": "Open the drop"
+        },
+        "notify": {
+          "label": "Tell me"
+        },
+        "openUrl": {
+          "label": "Open a website"
+        },
+        "dnd": {
+          "on": "Turn on Do not disturb",
+          "off": "Turn off Do not disturb"
+        },
+        "showText": "Open the drop on {view}",
+        "notifyText": "Tell me: “{text}”",
+        "openText": "Open {host}"
+      },
+      "views": {
+        "clock": "Clock",
+        "media": "Music",
+        "system": "System",
+        "integrations": "Integrations",
+        "chat": "Claude",
+        "agent": "Claude Code"
+      },
+      "templates": {
+        "night": "Quiet night",
+        "morning": "Good morning",
+        "game": "Play without music",
+        "battery": "Low battery",
+        "batteryText": "Battery at 20%. Plug in the laptop."
+      }
     },
     "plugins": {
       "title": "Plugins",
@@ -241,7 +374,33 @@
     },
     "backups": {
       "title": "Backups",
-      "soon": "Export and import your settings as a .astra-backup file."
+      "subtitle": "All your settings in one .astra-backup file, to go back or to take them to another PC.",
+      "create": "Backup on this PC",
+      "createHint": "Saved in ASTRA's folder.",
+      "createButton": "Back up now",
+      "export": "Save a backup to…",
+      "exportHint": "Pick where: a USB stick, another folder…",
+      "exportButton": "Save…",
+      "import": "Restore from a file",
+      "importHint": "An .astra-backup from this or another PC.",
+      "importButton": "Choose file…",
+      "secretsNote": "Keys and tokens (AI, integrations) are not included: they stay in Windows Credential Manager. On another PC, enter them again.",
+      "local": "On this PC",
+      "none": "No backups yet.",
+      "keep": "The 12 most recent are kept.",
+      "restore": "Restore…",
+      "openFolder": "Open folder",
+      "made": "Backup made.",
+      "exported": "Saved as {name}.",
+      "failed": "Couldn't do it: {reason}",
+      "invalid": "That file can't be restored: {reason}",
+      "confirmTitle": "Restore this backup",
+      "confirmNote": "Your current settings are backed up first. ASTRA will restart.",
+      "from": "Backup from {date} (ASTRA {version}).",
+      "holds": "Holds:",
+      "empty": "nothing",
+      "cancel": "Cancel",
+      "restoreNow": "Restore and restart"
     },
     "developer": {
       "title": "Developer",

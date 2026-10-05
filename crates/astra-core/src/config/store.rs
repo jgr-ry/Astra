@@ -104,6 +104,15 @@ fn decode<T: ConfigDomain>(bytes: &[u8]) -> Result<(T, LoadOutcome), String> {
     Ok((parsed, outcome))
 }
 
+/// Whether `bytes` are a file this version can load as `T` (migrations
+/// included). A file from a newer ASTRA is refused: it could not be saved over.
+pub fn check<T: ConfigDomain>(bytes: &[u8]) -> Result<(), String> {
+    match decode::<T>(bytes)? {
+        (_, LoadOutcome::FromFuture { version }) => Err(format!("written by a newer ASTRA (schema {version})")),
+        _ => Ok(()),
+    }
+}
+
 /// Loads `dir/T::FILE`. Never fails: the outcome says what happened.
 pub fn load<T: ConfigDomain>(dir: &Path) -> Loaded<T> {
     let path = dir.join(T::FILE);

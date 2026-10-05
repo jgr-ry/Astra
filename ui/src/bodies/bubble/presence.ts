@@ -25,6 +25,8 @@ export class PresenceMachine {
   state: Presence = "hidden";
   /** Something on the panel needs an answer (an approval): no auto-collapse. */
   pinned = false;
+  /** The user is typing (palette, chat): no closing on a timer; a click outside still closes. */
+  stay = false;
   private awaySince: number | null = null;
   private lingerUntil = 0;
 
@@ -62,7 +64,7 @@ export class PresenceMachine {
           this.go("interactive");
         } else if (this.awaySince === null) {
           this.awaySince = now;
-        } else if (!this.pinned && now - this.awaySince >= PRESENCE_TIMING.collapseAfter) {
+        } else if (!this.pinned && !this.stay && now - this.awaySince >= PRESENCE_TIMING.collapseAfter) {
           this.collapse(now, input);
         }
         break;

@@ -24,6 +24,9 @@ astra-core = { path = "../astra-core" }
 astra-platform = { path = "../astra-platform" }
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"
+# Windows' own Open/Save dialogs, for backups.
+tauri-plugin-dialog = "2"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true

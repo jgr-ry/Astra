@@ -109,6 +109,7 @@ export function Bubble(props: Props): JSX.Element {
     if (ctl) {
       ctl.setPanelSize(v.size);
       ctl.setPinned(!!v.pinned);
+      ctl.setStay(!!v.stay);
     }
   });
 

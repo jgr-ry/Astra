@@ -33,4 +33,9 @@ describe("view router", () => {
     expect(stepView(both, "chat", 1)).toBe("chat");
     expect(stepView(both, "clock", -1)).toBe("media");
   });
+
+  it("a note from an automation comes first, but never over a permission request", () => {
+    expect(availableViews({ approval: false, agent: true, media: true, notice: true })[0]).toBe("notice");
+    expect(availableViews({ approval: true, agent: false, media: false, notice: true })).toEqual(["approval"]);
+  });
 });

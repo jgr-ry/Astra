@@ -141,6 +141,10 @@ export class BubbleController {
     this.retarget();
   }
 
+  setStay(stay: boolean): void {
+    this.machine.stay = stay;
+  }
+
   setPinned(pinned: boolean): void {
     this.machine.pinned = pinned;
   }

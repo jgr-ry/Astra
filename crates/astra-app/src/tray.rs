@@ -23,8 +23,9 @@ fn menu(app: &AppHandle, catalog: &Catalog, do_not_disturb: bool) -> tauri::Resu
     Menu::with_items(app, &[&show, &settings, &sep, &pause, &sep2, &quit])
 }
 
-/// Saves do-not-disturb like any other setting, so Settings and the tray agree.
-fn set_do_not_disturb(app: &AppHandle, on: bool) {
+/// Saves do-not-disturb like any other setting, so Settings, the drop and the
+/// tray agree (the tray, an automation or the palette may change it).
+pub fn set_do_not_disturb(app: &AppHandle, on: bool) {
     let core = app.state::<Arc<AppCore>>();
     let next = GeneralConfig {
         do_not_disturb: on,
@@ -36,7 +37,8 @@ fn set_do_not_disturb(app: &AppHandle, on: bool) {
     *core.general.lock() = next;
     agents::set_paused(on);
     tracing::info!(target: "core", on, "do not disturb");
-    let _ = app.emit("astra://settings-changed", ());
+    refresh(app, &core.catalog.lock(), on);
+    let _ = app.emit("astra://settings-changed", &settings::snapshot(&core));
 }
 
 pub fn build(app: &AppHandle, catalog: &Catalog, do_not_disturb: bool) -> tauri::Result<()> {

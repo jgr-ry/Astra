@@ -28,6 +28,7 @@ export function paletteView(catalog: Catalog, actions: Accessor<PaletteAction[]>
   const [rows, setRows] = createSignal(4);
   return {
     id: "palette",
+    stay: true,
     get size() {
       return { width: WIDTH, height: 78 + Math.max(1, rows()) * ROW + 12 };
     },

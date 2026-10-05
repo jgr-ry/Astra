@@ -248,7 +248,7 @@ export const settingsBridge = {
   get: () => call<SettingsSnapshot>("settings_get"),
   set: (domain: SettingsDomain, value: unknown) => attempt<SettingsSnapshot>("settings_set", { domain, value }),
   autostart: (enabled: boolean) => attempt<boolean>("autostart_set", { enabled }),
-  openFolder: (which: "logs" | "data") => call<void>("open_folder", { which }),
+  openFolder: (which: "logs" | "data" | "backups") => call<void>("open_folder", { which }),
   notices: () => call<string>("third_party_notices"),
   hooksStatus: () => attempt<HookStatus>("claude_hooks_status"),
   hooksPreview: (install: boolean) => attempt<HookPreview>("claude_hooks_preview", { install }),
@@ -256,6 +256,81 @@ export const settingsBridge = {
   open: (page?: string) => call<void>("open_settings", { page: page ?? null }),
   aiKeySet: (key: string) => attempt<boolean>("ai_key_set", { key }),
   integrationKeySet: (provider: ProviderId | "n8n-url", value: string) => attempt<boolean>("integration_key_set", { provider, value }),
+};
+
+// ── Automations (crates/astra-core/src/automations.rs) ───────────────────────
+
+export type Trigger =
+  | { kind: "started" }
+  | { kind: "at"; time: string; days: number[] }
+  | { kind: "mediaStarted" }
+  | { kind: "mediaStopped" }
+  | { kind: "agentFinished" }
+  | { kind: "agentNeedsYou" }
+  | { kind: "fullscreenEntered" }
+  | { kind: "fullscreenLeft" }
+  | { kind: "batteryBelow"; percent: number }
+  | { kind: "integration"; provider: string | null };
+
+export type Condition =
+  | { kind: "between"; from: string; to: string }
+  | { kind: "days"; days: number[] }
+  | { kind: "doNotDisturb"; on: boolean }
+  | { kind: "fullscreen"; on: boolean }
+  | { kind: "mediaPlaying"; on: boolean }
+  | { kind: "charging"; on: boolean };
+
+export type RuleAction =
+  | { kind: "doNotDisturb"; on: boolean }
+  | { kind: "media"; command: "toggle" | "next" | "previous" }
+  | { kind: "show"; view: string }
+  | { kind: "notify"; text: string }
+  | { kind: "openUrl"; url: string };
+
+export interface Rule {
+  id: string;
+  name: string;
+  enabled: boolean;
+  when: Trigger;
+  if: Condition[];
+  then: RuleAction[];
+}
+
+export interface AutomationsPayload {
+  rules: Rule[];
+  /** Rule id → when it last ran (ms), this session. */
+  lastRuns: Record<string, number>;
+}
+
+export const automationsBridge = {
+  get: () => call<AutomationsPayload>("automations_get"),
+  set: (rules: Rule[]) => attempt<AutomationsPayload>("automations_set", { rules }),
+  run: (id: string) => attempt<void>("automations_run", { id }),
+};
+
+// ── Backups (crates/astra-core/src/backup.rs) ────────────────────────────────
+
+export interface BackupFile {
+  name: string;
+  modifiedMs: number;
+  bytes: number;
+}
+
+export interface BackupSummary {
+  appVersion: string;
+  createdAtMs: number;
+  /** Which settings it holds: "general", "ai"… */
+  parts: string[];
+}
+
+export const backupBridge = {
+  list: () => call<BackupFile[]>("backup_list"),
+  create: () => attempt<BackupFile[]>("backup_create"),
+  export: () => attempt<string | null>("backup_export"),
+  /** A file from the list, or (no name) one picked in Windows' Open dialog. */
+  inspect: (name?: string) => attempt<BackupSummary | null>("backup_inspect", { name: name ?? null }),
+  restore: () => attempt<void>("backup_restore"),
+  discard: () => call<void>("backup_discard"),
 };
 
 export interface ClipItem {
@@ -310,7 +385,10 @@ export type EventName =
   | "astra://settings-page"
   | "astra://chat"
   | "astra://integrations"
-  | "astra://hotkey";
+  | "astra://hotkey"
+  | "astra://notice"
+  | "astra://show-view"
+  | "astra://automations-ran";
 
 export async function on<T>(name: EventName, handler: (payload: T) => void): Promise<() => void> {
   if (!IS_TAURI) return () => {};

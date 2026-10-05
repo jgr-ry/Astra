@@ -2,6 +2,7 @@
 
 import { createMemo, createSignal, For, Match, Show, Switch, type JSX } from "solid-js";
 import { on } from "../shared/bridge";
+import { AutomationsPage } from "./automations";
 import type { SettingsStore } from "./store";
 import {
   AboutPage,
@@ -19,6 +20,7 @@ import {
   NotificationsPage,
   PrivacyPage,
   SystemPage,
+  BackupsPage,
   soonPage,
 } from "./pages";
 
@@ -150,6 +152,12 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
             </Match>
             <Match when={current() === "ai"}>
               <AiPage store={props.store} />
+            </Match>
+            <Match when={current() === "automations"}>
+              <AutomationsPage store={props.store} />
+            </Match>
+            <Match when={current() === "backups"}>
+              <BackupsPage store={props.store} />
             </Match>
             <Match when={current() === "system"}>
               <SystemPage store={props.store} />

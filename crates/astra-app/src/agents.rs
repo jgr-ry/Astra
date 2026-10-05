@@ -115,6 +115,17 @@ impl Service {
             self.publish();
             self.tick.notify_one();
         }
+        if let Some(alert) = out.alert {
+            let kind = match alert {
+                Alert::Approval => "approval",
+                Alert::Question => "question",
+                Alert::Finished => "finished",
+                Alert::Error => "error",
+            };
+            self.core
+                .bus
+                .publish(topics::AGENT_ALERT, Source::Service("agents".into()), json!({ "kind": kind }));
+        }
         let announce = |a: Alert| match a {
             Alert::Finished | Alert::Error => self.core.general.lock().announce_agent_finished,
             Alert::Approval | Alert::Question => true,

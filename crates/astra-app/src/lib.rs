@@ -4,6 +4,8 @@
 //! configuration → bus/state → language → surface (Bubble) → services → tray.
 
 mod agents;
+mod automations;
+mod backup;
 mod chat;
 mod commands;
 mod input;
@@ -18,6 +20,7 @@ mod tray;
 use std::path::Path;
 use std::sync::Arc;
 
+use astra_core::automations::AutomationsConfig;
 use astra_core::bus::topics;
 use astra_core::config::{
     self, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, GeneralConfig, IntegrationsConfig, LoadOutcome,
@@ -42,6 +45,7 @@ pub struct AppCore {
     pub ai: Mutex<AiConfig>,
     pub integrations: Mutex<IntegrationsConfig>,
     pub shortcuts: Mutex<ShortcutsConfig>,
+    pub automations: Mutex<AutomationsConfig>,
     pub developer: Mutex<DeveloperConfig>,
     pub language: Mutex<ResolvedLanguage>,
     pub catalog: Mutex<Catalog>,
@@ -121,6 +125,7 @@ pub fn run() {
     let ai = load_domain::<AiConfig>(&paths.config, &bus, &catalog);
     let integrations = load_domain::<IntegrationsConfig>(&paths.config, &bus, &catalog);
     let shortcuts = load_domain::<ShortcutsConfig>(&paths.config, &bus, &catalog);
+    let automations = load_domain::<AutomationsConfig>(&paths.config, &bus, &catalog);
     let system_reduced_motion = !astra_platform::animations_enabled();
 
     let core = Arc::new(AppCore {
@@ -133,6 +138,7 @@ pub fn run() {
         ai: Mutex::new(ai),
         integrations: Mutex::new(integrations),
         shortcuts: Mutex::new(shortcuts),
+        automations: Mutex::new(automations),
         developer: Mutex::new(developer),
         language: Mutex::new(language),
         catalog: Mutex::new(catalog),
@@ -150,6 +156,7 @@ pub fn run() {
                 s.reveal();
             }
         }))
+        .plugin(tauri_plugin_dialog::init())
         .manage(core.clone())
         .invoke_handler(tauri::generate_handler![
             commands::surface_boot,
@@ -185,9 +192,20 @@ pub fn run() {
             input::clipboard_items,
             input::clipboard_copy,
             input::clipboard_clear,
+            automations::automations_get,
+            automations::automations_set,
+            automations::automations_run,
+            backup::backup_list,
+            backup::backup_create,
+            backup::backup_export,
+            backup::backup_inspect,
+            backup::backup_restore,
+            backup::backup_discard,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
+            // Automations listen first, so they hear the others start.
+            automations::start(&handle, setup_core.clone());
             surface::start(&handle, setup_core.clone());
             media::start(&handle, setup_core.clone());
             agents::start(&handle, setup_core.clone());

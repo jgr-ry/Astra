@@ -7,6 +7,8 @@
 
 pub mod agents;
 pub mod ai;
+pub mod automations;
+pub mod backup;
 pub mod bubble;
 pub mod bus;
 pub mod claude_hooks;

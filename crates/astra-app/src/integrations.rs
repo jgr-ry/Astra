@@ -9,7 +9,9 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use astra_core::bus::topics;
 use astra_core::integrations::{self as core_int, Happening, Provider, Seen};
+use astra_core::Source;
 use base64::Engine;
 use parking_lot::Mutex;
 use serde::Serialize;
@@ -89,6 +91,11 @@ impl Service {
         };
         if let Some(h) = &happening {
             tracing::info!(target: "integrations", provider = p.id(), success = h.success, "happening");
+            self.core.bus.publish(
+                topics::INTEGRATION_HAPPENED,
+                Source::Service("integrations".into()),
+                json!({ "provider": p.id(), "success": h.success }),
+            );
         }
         self.publish(happening.map(|h| (p, h)));
         if announce {

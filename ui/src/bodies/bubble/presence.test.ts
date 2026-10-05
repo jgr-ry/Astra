@@ -76,4 +76,15 @@ describe("PresenceMachine", () => {
     m.update(over, 1);
     expect(seen).toEqual(["hidden>peek", "peek>hover"]);
   });
+
+  it("a panel being typed into stays open with the pointer away, but closes on an outside press", () => {
+    const m = new PresenceMachine();
+    m.stay = true;
+    m.reveal(0);
+    m.update({ proximity: Infinity, inside: false }, 100);
+    m.update({ proximity: Infinity, inside: false }, 60_000);
+    expect(m.expanded).toBe(true);
+    m.outsidePress(60_100, { proximity: Infinity, inside: false });
+    expect(m.expanded).toBe(false);
+  });
 });

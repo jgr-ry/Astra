@@ -118,7 +118,7 @@ pub struct SettingsSnapshot {
     paths: Value,
 }
 
-fn snapshot(core: &AppCore) -> SettingsSnapshot {
+pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
     // Each value is copied out under its own short lock: guards created inside
     // the struct literal below would all be held together until its end.
     let general = core.general.lock().clone();
@@ -285,6 +285,7 @@ pub fn open_folder(core: State<'_, Arc<AppCore>>, which: String) {
     let path = match which.as_str() {
         "logs" => core.paths.logs.clone(),
         "data" => core.paths.root.clone(),
+        "backups" => core.paths.backups.clone(),
         _ => return,
     };
     if let Err(err) = std::process::Command::new("explorer.exe").arg(&path).spawn() {

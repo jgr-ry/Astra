@@ -9,6 +9,8 @@ pub struct Paths {
     pub config: PathBuf,
     pub state: PathBuf,
     pub logs: PathBuf,
+    /// `.astra-backup` files made from Settings (and before each restore).
+    pub backups: PathBuf,
 }
 
 impl Paths {
@@ -20,12 +22,13 @@ impl Paths {
             config: root.join("config"),
             state: root.join("state"),
             logs: root.join("logs"),
+            backups: root.join("backups"),
             root,
         }
     }
 
     pub fn ensure(&self) {
-        for dir in [&self.root, &self.config, &self.state, &self.logs] {
+        for dir in [&self.root, &self.config, &self.state, &self.logs, &self.backups] {
             if let Err(e) = std::fs::create_dir_all(dir) {
                 eprintln!("[astra] cannot create {}: {e}", dir.display());
             }

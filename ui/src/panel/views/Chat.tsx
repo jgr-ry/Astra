@@ -21,6 +21,10 @@ export function chatView(catalog: Catalog, chat: ChatStore, open: Accessor<boole
     get size() {
       return { width: WIDTH, height: height() };
     },
+    // Typing or waiting for an answer: the mouse may be anywhere.
+    get stay() {
+      return chat.busy() || chat.messages().length > 0;
+    },
     render: () => <ChatPanel catalog={catalog} chat={chat} open={open} close={close} onHeight={setHeight} dragging={dragging} />,
   };
 }

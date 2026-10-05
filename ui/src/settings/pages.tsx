@@ -1,8 +1,19 @@
 // The pages of ASTRA Settings. Each one reads the snapshot and writes through
 // the store; nothing here talks to Windows directly.
 
-import { createResource, createSignal, For, Show, type JSX } from "solid-js";
-import { clipboardBridge, IS_TAURI, settingsBridge, type HookPreview, type MotionPreset, type ProviderId, type ThemePref } from "../shared/bridge";
+import { createResource, createSignal, For, onMount, Show, type JSX } from "solid-js";
+import {
+  backupBridge,
+  clipboardBridge,
+  IS_TAURI,
+  settingsBridge,
+  type BackupFile,
+  type BackupSummary,
+  type HookPreview,
+  type MotionPreset,
+  type ProviderId,
+  type ThemePref,
+} from "../shared/bridge";
 import type { SettingsStore } from "./store";
 import { Button, ComingSoon, Group, Page, Row, Segmented, Select, Toggle } from "./controls";
 
@@ -538,6 +549,114 @@ export function SystemPage(props: P): JSX.Element {
           <p>{t("system.view")}</p>
         </div>
       </Group>
+    </Page>
+  );
+}
+
+export function BackupsPage(props: P): JSX.Element {
+  const t = tr(props);
+  const locale = () => props.store.catalog().tag;
+  const [files, setFiles] = createSignal<BackupFile[]>([]);
+  const [pending, setPending] = createSignal<BackupSummary | null>(null);
+  const [message, setMessage] = createSignal<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [busy, setBusy] = createSignal(false);
+  onMount(() => void backupBridge.list().then((l) => setFiles(l ?? [])));
+
+  const date = (ms: number) => new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeStyle: "short" }).format(ms);
+  const fail = (error: string) => error !== "not in ASTRA" && setMessage({ kind: "error", text: t("backups.failed", { reason: error }) });
+  const create = async () => {
+    const r = await backupBridge.create();
+    if (r.ok) {
+      setFiles(r.value);
+      setMessage({ kind: "ok", text: t("backups.made") });
+    } else fail(r.error);
+  };
+  const save = async () => {
+    const r = await backupBridge.export();
+    if (r.ok && r.value) setMessage({ kind: "ok", text: t("backups.exported", { name: r.value }) });
+    else if (!r.ok) fail(r.error);
+  };
+  const inspect = async (name?: string) => {
+    setMessage(null);
+    const r = await backupBridge.inspect(name);
+    if (r.ok && r.value) setPending(r.value);
+    else if (!r.ok && r.error !== "not in ASTRA") setMessage({ kind: "error", text: t("backups.invalid", { reason: r.error }) });
+  };
+  const restore = async () => {
+    setBusy(true);
+    const r = await backupBridge.restore();
+    // On success ASTRA restarts and this window goes with it.
+    if (!r.ok) {
+      setBusy(false);
+      fail(r.error);
+    }
+  };
+
+  return (
+    <Page title={t("backups.title")} subtitle={t("backups.subtitle")}>
+      <Show when={message()}>
+        {(m) => (
+          <div class="banner" data-kind={m().kind}>
+            {m().text}
+          </div>
+        )}
+      </Show>
+      <Show
+        when={pending()}
+        fallback={
+          <>
+            <Group note={t("backups.secretsNote")}>
+              <Row label={t("backups.create")} description={t("backups.createHint")}>
+                <Button kind="primary" onClick={() => void create()}>
+                  {t("backups.createButton")}
+                </Button>
+              </Row>
+              <Row label={t("backups.export")} description={t("backups.exportHint")}>
+                <Button onClick={() => void save()}>{t("backups.exportButton")}</Button>
+              </Row>
+              <Row label={t("backups.import")} description={t("backups.importHint")}>
+                <Button onClick={() => void inspect()}>{t("backups.importButton")}</Button>
+              </Row>
+            </Group>
+            <Group title={t("backups.local")} note={files().length === 0 ? t("backups.none") : t("backups.keep")}>
+              <For each={files()}>
+                {(f) => (
+                  <Row label={date(f.modifiedMs)} description={f.name}>
+                    <Button onClick={() => void inspect(f.name)}>{t("backups.restore")}</Button>
+                  </Row>
+                )}
+              </For>
+              <div class="row row-actions">
+                <Button onClick={() => void settingsBridge.openFolder("backups")}>{t("backups.openFolder")}</Button>
+              </div>
+            </Group>
+          </>
+        }
+      >
+        {(s) => (
+          <Group title={t("backups.confirmTitle")} note={t("backups.confirmNote")}>
+            <div class="backup-summary">
+              <p>{t("backups.from", { date: date(s().createdAtMs), version: s().appVersion })}</p>
+              <p>
+                <strong>{t("backups.holds")}</strong> {s().parts.map((p) => t(`${p}.title`)).join(", ") || t("backups.empty")}
+              </p>
+            </div>
+            <div class="row row-actions">
+              <Button
+                onClick={() => {
+                  setPending(null);
+                  void backupBridge.discard();
+                }}
+              >
+                {t("backups.cancel")}
+              </Button>
+              <Button kind="primary" disabled={busy()} onClick={() => void restore()}>
+                {t("backups.restoreNow")}
+              </Button>
+            </div>
+          </Group>
+        )}
+      </Show>
     </Page>
   );
 }

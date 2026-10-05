@@ -13,6 +13,7 @@ import { buildActions, paletteView } from "./panel/views/Palette";
 import { systemView } from "./panel/views/System";
 import { clockView } from "./panel/views/Clock";
 import { mediaView } from "./panel/views/Media";
+import { noticeView, type Notice } from "./panel/views/Notice";
 import type { ViewSpec } from "./panel/Panel";
 import { createAgentsStore } from "./state/agents";
 import { createChatStore } from "./state/chat";
@@ -92,6 +93,14 @@ async function main() {
         }
       });
     }
+    // Notes from automations wait in the drop until dismissed; a rule can also
+    // open the drop on a view.
+    const [notices, setNotices] = createSignal<Notice[]>([]);
+    void on<Notice>("astra://notice", (n) => {
+      setNotices((l) => [n, ...l].slice(0, 5));
+      setChosen("notice");
+    });
+    void on<{ view: ViewId }>("astra://show-view", (e) => setChosen(e.view));
     // The global shortcut opens the drop on the command palette.
     void on<{ action: string }>("astra://hotkey", (e) => {
       if (e.action === "palette") setChosen("palette");
@@ -130,6 +139,7 @@ async function main() {
         agent: agents.active(),
         media: showMedia() && media.info() !== null,
         integrations: integrations.any(),
+        notice: notices().length > 0,
       }),
     );
     const current = createMemo(() => chooseView(available(), chosen()));
@@ -147,6 +157,10 @@ async function main() {
     });
     const views: Record<ViewId, ViewSpec> = {
       approval: approvalView(catalog, agents, () => closePanel()),
+      notice: noticeView(catalog, notices, () => {
+        setNotices((l) => l.slice(1));
+        if (notices().length === 0) closePanel();
+      }),
       agent: agentView(catalog, agents),
       media: mediaView(catalog, media, open),
       integrations: integrationsView(catalog, integrations),
