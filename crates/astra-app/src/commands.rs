@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use astra_core::config::Theme;
+use astra_core::config::{MotionPreset, Theme};
 use astra_core::i18n::ResolvedLanguage;
 use serde::Serialize;
 use tauri::State;
@@ -22,6 +22,8 @@ pub struct BootInfo {
     language: ResolvedLanguage,
     theme: Theme,
     reduced_motion: bool,
+    motion_preset: MotionPreset,
+    show_media: bool,
     /// Developer Mode: outline the window and show the body's state.
     outline: bool,
     placement: Option<PlacementPayload>,
@@ -34,6 +36,8 @@ pub fn surface_boot(core: State<'_, Arc<AppCore>>) -> BootInfo {
         language: core.language.lock().clone(),
         theme: core.appearance.lock().theme,
         reduced_motion: core.reduced_motion(),
+        motion_preset: core.motion.lock().preset,
+        show_media: core.general.lock().show_media,
         outline: core.developer.lock().outline,
         placement: surface::surface().and_then(|s| s.placement()),
     }

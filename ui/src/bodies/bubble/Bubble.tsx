@@ -1,5 +1,5 @@
 import { createEffect, onCleanup, onMount, type JSX } from "solid-js";
-import { bridge, IS_TAURI, on, type AtX, type CursorEvent, type Placement } from "../../shared/bridge";
+import { bridge, IS_TAURI, on, type AtX, type CursorEvent, type MotionPreset, type Placement } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import { Panel, type Pager, type ViewSpec } from "../../panel/Panel";
 import { BubbleController } from "./controller";
@@ -10,6 +10,7 @@ interface Props {
   catalog: Catalog;
   placement: Placement;
   reducedMotion: boolean;
+  motionPreset?: MotionPreset;
   outline: boolean;
   /** What the open panel shows. */
   view: ViewSpec;
@@ -29,6 +30,8 @@ export function Bubble(props: Props): JSX.Element {
   let debug: HTMLDivElement | undefined;
   let ctl!: BubbleController;
   let placement = props.placement;
+  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const onMedia = () => ctl?.setReducedMotion(props.reducedMotion || media.matches);
 
   onMount(() => {
     ctl = new BubbleController({ stage, drop, content, debug: debug ?? null }, props.placement, props.reducedMotion);
@@ -47,8 +50,6 @@ export function Bubble(props: Props): JSX.Element {
       on<AtX>("astra://reveal", (r) => ctl.reveal(r.x)),
     ];
 
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onMedia = () => ctl.setReducedMotion(props.reducedMotion || media.matches);
     media.addEventListener("change", onMedia);
     onMedia();
 
@@ -81,6 +82,15 @@ export function Bubble(props: Props): JSX.Element {
       cleanupDev();
       unlisten.forEach((p) => void p.then((f) => f()));
     });
+  });
+
+  createEffect(() => {
+    const preset = props.motionPreset ?? "full";
+    if (ctl) ctl.setMotionPreset(preset);
+  });
+  createEffect(() => {
+    void props.reducedMotion;
+    onMedia();
   });
 
   // The panel takes the size of whatever view is on show.

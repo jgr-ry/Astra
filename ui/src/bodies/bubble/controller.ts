@@ -15,7 +15,7 @@
 // no frame runs at all.
 
 import physics from "../../shared/tokens/physics.json";
-import { bridge, type Placement } from "../../shared/bridge";
+import { bridge, type MotionPreset, type Placement } from "../../shared/bridge";
 import { frames } from "../../shared/motion/frames";
 import { Spring, springs, type SpringToken } from "../../shared/motion/spring";
 import { clamp, dropShape, emergence, followX, panelCenterX, shapeBounds, shapePath, type Shape, type Size } from "./layout";
@@ -35,6 +35,7 @@ export class BubbleController {
   private els: BubbleElements;
   private placement: Placement;
   private reduced: boolean;
+  private preset: MotionPreset = "full";
   private cursor = { x: 0, y: 0, far: true };
   private panel: Size = { width: 360, height: 118 };
 
@@ -83,6 +84,12 @@ export class BubbleController {
 
   setReducedMotion(on: boolean): void {
     this.reduced = on;
+    this.retarget();
+  }
+
+  /** Full: as designed. Balanced: less bounce. Minimal: no bounce at all. */
+  setMotionPreset(preset: MotionPreset): void {
+    this.preset = preset;
     this.retarget();
   }
 
@@ -156,7 +163,7 @@ export class BubbleController {
     return dropShape(
       {
         e: this.e.value,
-        ev: this.reduced ? 0 : this.e.velocity,
+        ev: this.reduced || this.preset === "reduced" || this.preset === "minimal" ? 0 : this.e.velocity,
         r: this.r.value,
         nx: this.nx.value,
         bx: this.bx.value,
@@ -188,7 +195,10 @@ export class BubbleController {
   }
 
   private token(t: SpringToken): SpringToken {
-    return this.reduced ? springs.reduced : t;
+    if (this.reduced || this.preset === "reduced") return springs.reduced;
+    if (this.preset === "balanced") return { response: t.response, damping: Math.max(t.damping, 0.78) };
+    if (this.preset === "minimal") return { response: t.response * 0.85, damping: 1 };
+    return t;
   }
 
   private retarget(): void {

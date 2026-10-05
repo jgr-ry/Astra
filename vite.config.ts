@@ -14,6 +14,12 @@ export default defineConfig({
     emptyOutDir: true,
     target: "es2022",
     sourcemap: false,
+    rollupOptions: {
+      input: {
+        index: resolve(__dirname, "ui/index.html"),
+        settings: resolve(__dirname, "ui/settings.html"),
+      },
+    },
   },
   resolve: { alias: { "@locales": resolve(__dirname, "locales") } },
   test: { root: resolve(__dirname), include: ["ui/src/**/*.test.ts"], environment: "node" },

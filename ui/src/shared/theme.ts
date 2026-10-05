@@ -2,6 +2,7 @@
 // never literal colours, so a theme is just another set of values.
 
 export type ThemeName = "dark" | "light";
+export type ThemePref = ThemeName | "system";
 
 const common = {
   "--astra-font": `"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif`,
@@ -33,7 +34,8 @@ const themes: Record<ThemeName, Record<string, string>> = {
   },
 };
 
-export function applyTheme(name: ThemeName): void {
+export function applyTheme(pref: ThemePref): void {
+  const name: ThemeName = pref === "system" ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : pref;
   const root = document.documentElement;
   for (const [k, v] of Object.entries({ ...common, ...themes[name] })) root.style.setProperty(k, v);
   root.dataset.theme = name;

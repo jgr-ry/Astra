@@ -31,11 +31,16 @@ export interface ResolvedLanguage {
   detected: string | null;
 }
 
+export type ThemePref = "system" | "dark" | "light";
+export type MotionPreset = "full" | "balanced" | "minimal" | "reduced";
+
 export interface BootInfo {
   version: string;
   language: ResolvedLanguage;
-  theme: "dark" | "light";
+  theme: ThemePref;
   reducedMotion: boolean;
+  motionPreset: MotionPreset;
+  showMedia: boolean;
   /** Developer Mode: outline the window and show the body's state. */
   outline: boolean;
   placement: Placement | null;
@@ -141,6 +146,69 @@ export const bridge = {
   agentFocusTerminal: (sessionId: string) => call<boolean>("agent_focus_terminal", { sessionId }),
 };
 
+export interface GeneralConfig {
+  language: { mode: "auto" } | { mode: "manual"; tag: string };
+  displayMode: "bubble" | "notch";
+  hideInFullscreen: boolean;
+  doNotDisturb: boolean;
+  announceAgentFinished: boolean;
+  showMedia: boolean;
+}
+
+export interface SettingsSnapshot {
+  version: string;
+  general: GeneralConfig;
+  appearance: { theme: ThemePref };
+  motion: { preset: MotionPreset; followSystem: boolean };
+  developer: { outline: boolean; verbose: boolean };
+  language: ResolvedLanguage;
+  languages: { tag: string; name: string }[];
+  systemReducedMotion: boolean;
+  autostart: boolean;
+  paths: { data: string; logs: string };
+}
+
+export type SettingsDomain = "general" | "appearance" | "motion" | "developer";
+
+export interface HookStatus {
+  installed: boolean;
+  current: boolean;
+  settingsPath: string;
+  hookPath: string;
+  hookReady: boolean;
+  problem: string | null;
+}
+
+export interface HookPreview {
+  install: boolean;
+  diff: string;
+  changed: boolean;
+  backup: string;
+  settingsPath: string;
+  fingerprint: string;
+}
+
+async function attempt<T>(cmd: string, args?: Record<string, unknown>): Promise<{ ok: true; value: T } | { ok: false; error: string }> {
+  if (!IS_TAURI) return { ok: false, error: "not in ASTRA" };
+  try {
+    return { ok: true, value: await invoke<T>(cmd, args) };
+  } catch (err) {
+    return { ok: false, error: String(err) };
+  }
+}
+
+export const settingsBridge = {
+  get: () => call<SettingsSnapshot>("settings_get"),
+  set: (domain: SettingsDomain, value: unknown) => attempt<SettingsSnapshot>("settings_set", { domain, value }),
+  autostart: (enabled: boolean) => attempt<boolean>("autostart_set", { enabled }),
+  openFolder: (which: "logs" | "data") => call<void>("open_folder", { which }),
+  notices: () => call<string>("third_party_notices"),
+  hooksStatus: () => attempt<HookStatus>("claude_hooks_status"),
+  hooksPreview: (install: boolean) => attempt<HookPreview>("claude_hooks_preview", { install }),
+  hooksApply: (install: boolean, fingerprint: string) => attempt<string>("claude_hooks_apply", { install, fingerprint }),
+  open: () => call<void>("open_settings"),
+};
+
 export type EventName =
   | "astra://placement"
   | "astra://cursor"
@@ -148,7 +216,8 @@ export type EventName =
   | "astra://outside-press"
   | "astra://reveal"
   | "astra://media"
-  | "astra://agents";
+  | "astra://agents"
+  | "astra://settings-changed";
 
 export async function on<T>(name: EventName, handler: (payload: T) => void): Promise<() => void> {
   if (!IS_TAURI) return () => {};

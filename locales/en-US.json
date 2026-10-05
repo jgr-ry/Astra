@@ -72,5 +72,151 @@
       "allow": "Allow",
       "deny": "Deny"
     }
+  },
+  "settings": {
+    "title": "ASTRA Settings",
+    "search": "Search",
+    "noResults": "No results",
+    "soon": "Coming soon",
+    "general": {
+      "title": "General",
+      "language": "Language",
+      "languageHint": "If you pick one, ASTRA keeps it even when Windows changes.",
+      "languageAuto": "Automatic ({name})",
+      "autostart": "Start with Windows",
+      "autostartHint": "ASTRA opens when you sign in, with no windows.",
+      "dnd": "Do not disturb",
+      "dndHint": "Nothing opens by itself and agents ask in their terminal.",
+      "fullscreen": "Hide in full screen",
+      "fullscreenHint": "Games, videos and presentations come first."
+    },
+    "appearance": {
+      "title": "Appearance",
+      "theme": "Settings theme",
+      "themeHint": "Light, dark or Windows'.",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark",
+      "dropNote": "The drop and its panel are always black, like a notch: they melt into the edge of the screen."
+    },
+    "motion": {
+      "title": "Motion",
+      "subtitle": "How the drop moves: physical springs, no fixed-length animations.",
+      "preset": "Animations",
+      "full": "Full",
+      "balanced": "Balanced",
+      "minimal": "Minimal",
+      "reduced": "Reduced",
+      "followSystem": "Follow Windows",
+      "systemOn": "Windows animation effects are on.",
+      "systemOff": "Windows animation effects are off: ASTRA uses reduced motion.",
+      "note": {
+        "full": "Bounce, sway and stretch: the drop behaves like a liquid.",
+        "balanced": "Just as fluid, with less bounce.",
+        "minimal": "Quick, direct transitions without bounce.",
+        "reduced": "Only what is needed: gentle changes without movement."
+      }
+    },
+    "drop": {
+      "title": "Drop",
+      "subtitle": "ASTRA's body: a black drop on the top edge of the screen.",
+      "mode": "Shape",
+      "bubble": "Drop",
+      "notch": "Notch (soon)",
+      "howTitle": "How to use it",
+      "how1": "Move the pointer to the top edge of any screen: the drop comes out and follows you.",
+      "how2": "Click it to open it right there. Click outside to close it.",
+      "how3": "With several views (music, Claude Code, clock), use the dots or the mouse wheel to switch."
+    },
+    "notifications": {
+      "title": "Alerts",
+      "agentFinished": "Open when an agent finishes",
+      "agentFinishedHint": "Claude Code finished or stopped on an error.",
+      "approvalNote": "Permission requests and questions always open the panel, except in Do not disturb."
+    },
+    "media": {
+      "title": "Media",
+      "show": "Show what is playing",
+      "showHint": "Spotify, browsers, Media Player…",
+      "note": "ASTRA reads Windows' media session; it never touches your accounts."
+    },
+    "claude": {
+      "title": "Claude Code",
+      "subtitle": "Follow your Claude Code sessions and answer their permission requests from the drop.",
+      "connection": "Connection",
+      "relay": "Relay",
+      "relayReady": "Installed",
+      "relayMissing": "Not found",
+      "state": {
+        "on": "Connected",
+        "off": "Not connected",
+        "stale": "Out of date",
+        "problem": "Cannot be read",
+        "unknown": "Checking…"
+      },
+      "connect": "Connect Claude Code…",
+      "update": "Update connection…",
+      "disconnect": "Disconnect…",
+      "previewInstall": "Changes to settings.json",
+      "previewRemove": "ASTRA's entries will be removed",
+      "backupNote": "A copy is saved to {path} before writing. Nothing else is touched.",
+      "cancel": "Cancel",
+      "apply": "Apply changes",
+      "done": "Done.",
+      "doneBackup": "Done. Backup: {path}",
+      "changed": "The file changed since the preview. Nothing was written: review the changes again.",
+      "howTitle": "What it does",
+      "how1": "Adds one hook per event to ~/.claude/settings.json that calls ASTRA's relay. Your other hooks and settings are left alone.",
+      "how2": "If ASTRA is closed, the relay exits at once and Claude Code carries on as usual.",
+      "how3": "Permission requests wait for your Allow or Deny in the drop; if you do not answer, Claude Code asks in the terminal."
+    },
+    "ai": {
+      "title": "Artificial intelligence",
+      "soon": "AI providers (Claude and others) with your keys kept in Windows Credential Manager, and chat from the drop."
+    },
+    "automations": {
+      "title": "Automations",
+      "soon": "WHEN… IF… THEN… rules that react to what happens on your PC."
+    },
+    "plugins": {
+      "title": "Plugins",
+      "soon": "Extensions with explicit permissions, isolated from the core."
+    },
+    "shortcuts": {
+      "title": "Keyboard shortcuts",
+      "soon": "Global shortcuts to open the drop, the command palette and more."
+    },
+    "clipboard": {
+      "title": "Clipboard",
+      "soon": "A local clipboard history that leaves passwords out."
+    },
+    "system": {
+      "title": "System",
+      "soon": "CPU, memory and battery monitor, and a game mode that steps aside by itself."
+    },
+    "privacy": {
+      "title": "Privacy & security",
+      "local": "ASTRA runs on your PC. Your data stays in your local folder and is not sent anywhere.",
+      "telemetry": "No telemetry, no analytics.",
+      "agents": "Only your Windows account can open the channel with Claude Code.",
+      "openData": "Open data folder"
+    },
+    "backups": {
+      "title": "Backups",
+      "soon": "Export and import your settings as a .astra-backup file."
+    },
+    "developer": {
+      "title": "Developer",
+      "outline": "Window outline",
+      "outlineHint": "Draws the drop window's bounds and its state.",
+      "verbose": "Verbose logging",
+      "verboseHint": "More detail in the logs. Applies when ASTRA restarts.",
+      "openLogs": "Open logs"
+    },
+    "about": {
+      "title": "About",
+      "version": "Version {version}",
+      "licenses": "Third-party licences"
+    }
   }
 }

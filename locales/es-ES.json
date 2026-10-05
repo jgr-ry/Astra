@@ -72,5 +72,151 @@
       "allow": "Permitir",
       "deny": "Denegar"
     }
+  },
+  "settings": {
+    "title": "Ajustes de ASTRA",
+    "search": "Buscar",
+    "noResults": "Sin resultados",
+    "soon": "Próximamente",
+    "general": {
+      "title": "General",
+      "language": "Idioma",
+      "languageHint": "Si eliges uno, ASTRA lo mantiene aunque cambie el de Windows.",
+      "languageAuto": "Automático ({name})",
+      "autostart": "Iniciar con Windows",
+      "autostartHint": "ASTRA se abre al iniciar sesión, sin ventanas.",
+      "dnd": "No molestar",
+      "dndHint": "Nada se abre solo y los agentes preguntan en su terminal.",
+      "fullscreen": "Ocultar en pantalla completa",
+      "fullscreenHint": "Juegos, vídeos y presentaciones van primero."
+    },
+    "appearance": {
+      "title": "Apariencia",
+      "theme": "Tema de Ajustes",
+      "themeHint": "Claro, oscuro o el de Windows.",
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Oscuro",
+      "dropNote": "La gota y su panel son siempre negros, como un notch: se funden con el borde de la pantalla."
+    },
+    "motion": {
+      "title": "Movimiento",
+      "subtitle": "Cómo se mueve la gota: muelles físicos, sin animaciones de duración fija.",
+      "preset": "Animaciones",
+      "full": "Completas",
+      "balanced": "Equilibradas",
+      "minimal": "Mínimas",
+      "reduced": "Reducidas",
+      "followSystem": "Seguir a Windows",
+      "systemOn": "Los efectos de animación de Windows están activados.",
+      "systemOff": "Los efectos de animación de Windows están desactivados: ASTRA usa movimiento reducido.",
+      "note": {
+        "full": "Rebotes, balanceo y estiramiento: la gota se comporta como un líquido.",
+        "balanced": "Igual de fluido, con menos rebote.",
+        "minimal": "Transiciones rápidas y directas, sin rebote.",
+        "reduced": "Solo lo imprescindible: cambios suaves sin desplazamientos."
+      }
+    },
+    "drop": {
+      "title": "Gota",
+      "subtitle": "El cuerpo de ASTRA: una gota negra en el borde superior de la pantalla.",
+      "mode": "Forma",
+      "bubble": "Gota",
+      "notch": "Notch (pronto)",
+      "howTitle": "Cómo se usa",
+      "how1": "Lleva el ratón al borde superior de cualquier pantalla: la gota sale y te sigue.",
+      "how2": "Haz clic en ella para abrirla justo ahí. Clic fuera para cerrarla.",
+      "how3": "Con varias vistas (música, Claude Code, reloj), usa los puntos o la rueda del ratón para cambiar."
+    },
+    "notifications": {
+      "title": "Avisos",
+      "agentFinished": "Abrir cuando un agente termina",
+      "agentFinishedHint": "Claude Code terminó o se detuvo con un error.",
+      "approvalNote": "Las peticiones de permiso y las preguntas abren siempre el panel, salvo con No molestar."
+    },
+    "media": {
+      "title": "Multimedia",
+      "show": "Mostrar lo que suena",
+      "showHint": "Spotify, navegadores, Reproductor multimedia…",
+      "note": "ASTRA lee la sesión multimedia de Windows; no toca tus cuentas."
+    },
+    "claude": {
+      "title": "Claude Code",
+      "subtitle": "Sigue tus sesiones de Claude Code y aprueba sus permisos desde la gota.",
+      "connection": "Conexión",
+      "relay": "Relé",
+      "relayReady": "Instalado",
+      "relayMissing": "No encontrado",
+      "state": {
+        "on": "Conectado",
+        "off": "No conectado",
+        "stale": "Desactualizado",
+        "problem": "No se puede leer",
+        "unknown": "Comprobando…"
+      },
+      "connect": "Conectar Claude Code…",
+      "update": "Actualizar conexión…",
+      "disconnect": "Desconectar…",
+      "previewInstall": "Cambios en settings.json",
+      "previewRemove": "Se quitarán las entradas de ASTRA",
+      "backupNote": "Antes de escribir se guarda una copia en {path}. No se toca nada más.",
+      "cancel": "Cancelar",
+      "apply": "Aplicar cambios",
+      "done": "Hecho.",
+      "doneBackup": "Hecho. Copia de seguridad: {path}",
+      "changed": "El archivo cambió desde la vista previa. No se ha escrito nada: revisa los cambios de nuevo.",
+      "howTitle": "Qué hace",
+      "how1": "Añade un hook por evento en ~/.claude/settings.json que llama al relé de ASTRA. Tus otros hooks y ajustes no se tocan.",
+      "how2": "Si ASTRA está cerrado, el relé sale al instante y Claude Code sigue como siempre.",
+      "how3": "Los permisos esperan tu Permitir o Denegar en la gota; si no respondes, Claude Code pregunta en la terminal."
+    },
+    "ai": {
+      "title": "Inteligencia artificial",
+      "soon": "Proveedores de IA (Claude y otros) con tus claves guardadas en el Administrador de credenciales de Windows, y chat desde la gota."
+    },
+    "automations": {
+      "title": "Automatizaciones",
+      "soon": "Reglas CUANDO… SI… ENTONCES… que reaccionan a lo que pasa en tu PC."
+    },
+    "plugins": {
+      "title": "Plugins",
+      "soon": "Extensiones con permisos explícitos, aisladas del núcleo."
+    },
+    "shortcuts": {
+      "title": "Atajos de teclado",
+      "soon": "Atajos globales para abrir la gota, la paleta de comandos y más."
+    },
+    "clipboard": {
+      "title": "Portapapeles",
+      "soon": "Historial del portapapeles local, con exclusión de contraseñas."
+    },
+    "system": {
+      "title": "Sistema",
+      "soon": "Monitor de CPU, memoria y batería, y un modo juego que se aparta solo."
+    },
+    "privacy": {
+      "title": "Privacidad y seguridad",
+      "local": "ASTRA funciona en tu PC. Tus datos se guardan en tu carpeta local y no se envían a ningún sitio.",
+      "telemetry": "Sin telemetría ni analíticas.",
+      "agents": "El canal con Claude Code solo lo puede abrir tu usuario de Windows.",
+      "openData": "Abrir carpeta de datos"
+    },
+    "backups": {
+      "title": "Copias de seguridad",
+      "soon": "Exporta e importa tus ajustes en un archivo .astra-backup."
+    },
+    "developer": {
+      "title": "Desarrollador",
+      "outline": "Contorno de la ventana",
+      "outlineHint": "Dibuja los límites de la ventana de la gota y su estado.",
+      "verbose": "Registro detallado",
+      "verboseHint": "Más detalle en los registros. Se aplica al reiniciar ASTRA.",
+      "openLogs": "Abrir registros"
+    },
+    "about": {
+      "title": "Acerca de",
+      "version": "Versión {version}",
+      "licenses": "Licencias de terceros"
+    }
   }
 }

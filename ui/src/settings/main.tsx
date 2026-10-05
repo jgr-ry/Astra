@@ -1,0 +1,33 @@
+// ASTRA Settings window entry.
+import { createEffect } from "solid-js";
+import { render } from "solid-js/web";
+import { bridge, IS_TAURI, settingsBridge } from "../shared/bridge";
+import { Settings } from "./Settings";
+import { createSettingsStore, demoSnapshot } from "./store";
+import "./settings.css";
+
+window.addEventListener("error", (e) => void bridge.log("error", `settings: ${e.message} @ ${e.filename}:${e.lineno}`));
+
+async function main() {
+  const snap = IS_TAURI ? await settingsBridge.get() : demoSnapshot();
+  const root = document.getElementById("root");
+  if (!root) return;
+  render(() => {
+    const store = createSettingsStore(snap, navigator.language);
+    // The window follows the chosen theme; "system" follows Windows live.
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const theme = () => {
+      const pref = store.snap()?.appearance.theme ?? "system";
+      return pref === "system" ? (media.matches ? "dark" : "light") : pref;
+    };
+    media.addEventListener("change", () => (document.documentElement.dataset.theme = theme()));
+    createEffect(() => {
+      document.documentElement.dataset.theme = theme();
+      document.documentElement.lang = store.catalog().tag;
+      document.title = store.catalog().t("settings.title");
+    });
+    return <Settings store={store} />;
+  }, root);
+}
+
+void main();

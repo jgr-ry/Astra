@@ -11,7 +11,7 @@ import type { ViewSpec } from "./panel/Panel";
 import { createAgentsStore } from "./state/agents";
 import { createMediaStore } from "./state/media";
 import physics from "./shared/tokens/physics.json";
-import { bridge, type BootInfo, type Placement } from "./shared/bridge";
+import { bridge, on, type BootInfo, type MotionPreset, type Placement, type SettingsSnapshot } from "./shared/bridge";
 import { Catalog } from "./shared/i18n";
 import { applyTheme } from "./shared/theme";
 import "./global.css";
@@ -40,13 +40,28 @@ async function main() {
   render(() => {
     const media = createMediaStore();
     const agents = createAgentsStore();
+    // Settings apply live; a new language or the outline switch reloads the page.
+    const [reduced, setReduced] = createSignal(boot?.reducedMotion ?? false);
+    const [preset, setPreset] = createSignal<MotionPreset>(boot?.motionPreset ?? "full");
+    const [showMedia, setShowMedia] = createSignal(boot?.showMedia ?? true);
+    const outline = boot?.outline ?? new URLSearchParams(location.search).has("outline");
+    void on<SettingsSnapshot | null>("astra://settings-changed", (snap) => {
+      if (!snap) return;
+      if (snap.language.tag !== catalog.tag || snap.developer.outline !== outline) {
+        location.reload();
+        return;
+      }
+      setPreset(snap.motion.preset);
+      setReduced(snap.motion.preset === "reduced" || (snap.motion.followSystem && snap.systemReducedMotion));
+      setShowMedia(snap.general.showMedia);
+    });
     let closePanel = () => {};
     const [presence, setPresence] = createSignal<Presence>("hidden");
     const open = () => presence() === "expanded" || presence() === "interactive";
     // The view picked with the page dots, until the drop goes away.
     const [chosen, setChosen] = createSignal<ViewId | null>(null);
     const available = createMemo(() =>
-      availableViews({ approval: agents.approval() !== null, agent: agents.active(), media: media.info() !== null }),
+      availableViews({ approval: agents.approval() !== null, agent: agents.active(), media: showMedia() && media.info() !== null }),
     );
     const current = createMemo(() => chooseView(available(), chosen()));
     const views: Record<ViewId, ViewSpec> = {
@@ -59,8 +74,9 @@ async function main() {
       <Bubble
         catalog={catalog}
         placement={placement}
-        reducedMotion={boot?.reducedMotion ?? false}
-        outline={boot?.outline ?? new URLSearchParams(location.search).has("outline")}
+        reducedMotion={reduced()}
+        motionPreset={preset()}
+        outline={outline}
         view={views[current()]}
         pager={{
           count: available().length,

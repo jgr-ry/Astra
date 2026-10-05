@@ -16,3 +16,8 @@
 - **Click-through propio.** `set_ignore_cursor_events` de Tauri no sirve aquí: tao reconstruye todo el estilo extendido desde sus propios flags, lo que eliminaba `WS_EX_NOACTIVATE`/`WS_EX_TOOLWINDOW` y alternaba `WS_EX_LAYERED` en cada cambio (la ventana cambiaba de modo de composición al pasar el ratón). Ahora la ventana es *layered* desde el principio y `astra-platform::set_click_through` solo alterna `WS_EX_TRANSPARENT`.
 - **Pulsaciones por Raw Input.** Leer el estado del botón a 125 Hz puede perder un clic más corto que un sondeo (toques de touchpad). Las pulsaciones llegan como `WM_INPUT` (`RIDEV_INPUTSINK`) a la propia ventana, se cuentan de forma atómica y el driver las consume en cada tick. Raw Input solo está registrado mientras la gota está cerca del puntero o abierta: en reposo no cuesta nada.
 - **Proximidad**: el sondeo adaptativo (12 Hz lejos, 125 Hz cerca) da 0 % de CPU en reposo; Raw Input para el movimiento no hace falta por ahora.
+
+## Addendum 2 (2026-10-05) — clics de verdad en el panel
+
+- **Corrección del addendum anterior.** Una ventana *layered* sin atributos de capa (`SetLayeredWindowAttributes`/`UpdateLayeredWindow`) deja pasar **todos** los clics a la ventana de debajo. Mientras el panel no tenía botones no se notó: el toque sobre la gota llega por Raw Input, no por el DOM. Con los botones Permitir/Denegar sí: no recibían nada.
+- **Ahora** `set_click_through` alterna `WS_EX_TRANSPARENT` **y** `WS_EX_LAYERED` juntos (como tao), pero sin tocar `WS_EX_NOACTIVATE`/`WS_EX_TOOLWINDOW`. Medido: un clic en *Permitir* llega al panel y el relé devuelve `{"behavior":"allow"}` a Claude Code; la ventana activa del usuario no pierde el foco.
