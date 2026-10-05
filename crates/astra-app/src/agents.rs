@@ -666,7 +666,7 @@ pub fn focus_terminal(session_id: &str) -> bool {
             .map(|x| x.terminal.clone())
     };
     match terminal {
-        Some(t) => astra_platform::agents::focus_terminal(&t.ancestors, t.relay_ppid, t.vscode_pid),
+        Some(t) => astra_platform::agents::focus_terminal(t.console, &t.ancestors, t.relay_ppid, t.vscode_pid),
         None => false,
     }
 }

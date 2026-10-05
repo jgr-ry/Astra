@@ -79,6 +79,11 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 49 | UI (i18n) | Baja | `Catalog.ago` lanzaba `RangeError` con una fecha mal formada (p. ej. Notion) y tumbaba la vista. | Texto vacío. | `relative times: each boundary, the future, and a malformed date` |
 | 50 | UI (gota) | Baja | Al terminar una espera fijada (un permiso respondido en la terminal) el panel se cerraba de golpe, porque contaba el tiempo desde que el puntero se fue; `reveal` con el panel abierto lo degradaba. | El tiempo vuelve a empezar; `reveal` no toca un panel abierto. | `presence.test.ts` (2 nuevos) |
 | 51 | Chat IA | Baja | Un byte no UTF-8 en el stream detenía la decodificación: todo lo que llegaba después quedaba retenido. | `take_utf8`: sustituye lo inválido y solo espera un carácter cortado al final. | `bytes_become_text_across_chunks_and_bad_bytes_do_not_stall_it` |
+| 52 | Agentes ("Abrir terminal") | Media | **Encontrado en vivo (Windows).** Con una consola clásica la ventana pertenece a `conhost.exe` (hijo del shell, no antecesor), así que la búsqueda subía hasta `explorer.exe` y traía al frente una ventana del Explorador de archivos. | Se buscan también los hosts de consola de cada proceso de la sesión, y la cadena se corta en el shell del escritorio y procesos del sistema. | `the_terminal_is_looked_for_in_the_session_and_its_console_never_in_the_desktop` + prueba en vivo |
+| 53 | Chat IA | Baja | **Encontrado en vivo.** Con LM Studio elegido sin modelo, el respaldo pasaba a Claude sin clave: el error útil ("sin modelo elegido") se cambiaba por "falta la clave" y la línea decía "respondió Claude" aunque había fallado. | El respaldo salta las IAs en la nube sin clave (la elegida sí se intenta, para decir qué falta) y, si la última también falla, dice "tampoco" / "lo intentó". | `ai_providers_are_complete_ordered_and_fall_back` + prueba en vivo |
+| 54 | Paleta | Baja | **Encontrado en vivo.** Buscar "ajustes" abría Ajustes › Integraciones: la etiqueta "Ajustes de integraciones" empezaba por la palabra buscada y ganaba a "Abrir Ajustes". | Etiqueta "Abrir Ajustes de integraciones". | `typing the word for Settings finds Settings first, in each language` |
+| 55 | Chat (UI) | Baja | **Encontrado en vivo.** Escribiendo la primera pregunta con el ratón lejos, el panel se cerraba a los 5 s (solo se mantenía con mensajes); abierto con "Nueva conversación" desde la paleta, el campo no tenía el teclado. | El panel se mantiene mientras hay borrador; desde la paleta el campo toma el teclado. | código + prueba en vivo |
+| 56 | Chat (UI) | Baja | **Encontrado en vivo.** El registro mostraba `ResizeObserver loop completed with undelivered notifications` al crecer la conversación (el panel se redimensionaba dentro del propio aviso del observador). | La medida se aplica en el siguiente fotograma. | registro limpio en vivo |
 
 ## Lo que se revisó y está bien
 
@@ -97,4 +102,34 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 
 ## Pruebas en vivo
 
-Ver la sección siguiente, que se completa tras cada ronda en el PC (Windows 11) y en Linux (X11 con Xvfb, Wayland con sway y GNOME simulado).
+### Windows 11 (PC de escritorio, dos monitores, No molestar de Windows activo)
+
+| Prueba | Resultado |
+|---|---|
+| `check.cmd` en el PC: tsc, 95 tests de UI, fmt, clippy, tests de Rust, build de release | ✅ |
+| Relé nuevo (pipe con `SECURITY_IDENTIFICATION`, ancestros con hora de inicio, stdin con plazo) con `sim-claude.cmd` | ✅ Eventos sin respuesta en 8–14 ms |
+| Pregunta de Claude: "Otra respuesta" escrita en la gota y Intro | ✅ `answers: {"…": "bun (prueba QA)"}`; el teclado vuelve a la app anterior |
+| Pregunta con opción | ✅ `answers: {"…": "npm"}` |
+| Permiso: una "y" antes de hacer clic en la tarjeta | ✅ No llega a ASTRA (la tecla va a la ventana de delante) |
+| Permiso: clic en la tarjeta y "y" | ✅ `allow`; botones con atajos "Denegar N / Permitir Y" |
+| Permiso: Denegar | ✅ `deny` |
+| Con el No molestar de Windows, la petición espera en la gota sin abrirse | ✅ |
+| Diff en vivo: botón "+2 −1" en el paso "Edita main.tsx" (defecto 44) | ✅ Aparece (antes nunca) |
+| "Abrir terminal" (defecto 52) | ❌ → ✅ Traía al frente el Explorador; corregido y vuelto a probar |
+| Paleta (Alt+Mayús+Espacio, porque otra app tiene Ctrl+Alt+Espacio) | ✅ Toma el teclado; buscar y ejecutar con Intro |
+| No molestar desde la paleta (la gota solo puede cambiar ese campo, defecto 25) | ✅ `general.json` cambia y vuelve |
+| Elegir IA desde el chat (el otro campo permitido a la gota) | ✅ |
+| Paleta encima del chat: lo tecleado va a la paleta (defecto 43) | ✅ |
+| Ajustes: carga asíncrona, página IA, "Cargar modelos" de LM Studio sin servidor | ✅ "¿Está abierto?" |
+| Chat con LM Studio sin modelo (defecto 53) | ❌ → ✅ |
+| Escape en la paleta | No se puede probar así: la herramienta de control remoto no entrega la tecla Escape a ninguna app (comprobado también con el menú Archivo del Bloc de notas). Ese código no cambió en esta revisión |
+
+### Linux (Xvfb + openbox, X11) con dos IAs locales simuladas
+
+| Prueba | Resultado |
+|---|---|
+| Gota: se asoma y se abre con un clic en el borde | ✅ |
+| Chat con LM Studio (URL guardada con `/v1`) que responde 429 | ✅ Petición a `/v1/chat/completions` (sin `/v1/v1`), código `rateLimited` |
+| Respaldo a Ollama con un stream cortado a mitad de "ó" y de "😀" y sin `[DONE]` ni línea final | ✅ "Hola desde Ollama: canción ñandú 😀." completo; "LM Studio (límite de uso) no pudo; respondió Ollama · ollama-model-b" |
+| Las dos fallan | ✅ "LM Studio (límite de uso) no pudo; Ollama tampoco" y "El servidor local no responde. ¿Está abierto Ollama o LM Studio?" |
+| Solo se intentan las IAs que pueden responder | ✅ `providers=2` (las de la nube sin clave no se intentan) |

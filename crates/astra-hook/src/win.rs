@@ -221,3 +221,34 @@ pub fn ancestors(max: usize) -> Vec<(u32, u64)> {
     }
     chain
 }
+
+/// The window of the console we share with the agent — the user's terminal:
+/// a classic console's own window or, in Windows Terminal (where the console
+/// window is a hidden pseudo-window), the terminal window that owns it. With
+/// the process that owns that window and when it started, so ASTRA can tell
+/// later it is still the same window. None without a visible one.
+pub fn console_window() -> Option<(u64, u32, u64)> {
+    use windows::Win32::System::Console::GetConsoleWindow;
+    use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, GetWindowThreadProcessId, IsWindowVisible, GA_ROOTOWNER};
+    // SAFETY: plain queries on window handles; nothing is kept but numbers.
+    unsafe {
+        let console = GetConsoleWindow();
+        if console.is_invalid() {
+            return None;
+        }
+        let target = if IsWindowVisible(console).as_bool() {
+            console
+        } else {
+            GetAncestor(console, GA_ROOTOWNER)
+        };
+        if target.is_invalid() || !IsWindowVisible(target).as_bool() {
+            return None;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(target, Some(&mut pid));
+        if pid == 0 {
+            return None;
+        }
+        Some((target.0 as usize as u64, pid, created(pid)?))
+    }
+}

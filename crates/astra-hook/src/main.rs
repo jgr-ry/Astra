@@ -337,6 +337,11 @@ fn read_event(mut raw: Vec<u8>, args: &Args) -> Option<Event> {
             .collect();
         map.insert("relay_ancestors".into(), serde_json::Value::Array(list));
     }
+    // The terminal window itself, when we share its console (the surest way
+    // to find it: Windows Terminal is not always among the ancestors).
+    if let Some((hwnd, pid, started)) = console_window() {
+        map.insert("relay_console".into(), serde_json::json!([hwnd, pid, started]));
+    }
 
     // A field cut short is marked, so ASTRA never offers "Allow" on a command
     // the user cannot see in full.
@@ -377,6 +382,16 @@ fn ancestors() -> Vec<(u32, u64)> {
 fn ancestors() -> Vec<(u32, u64)> {
     let _ = MAX_ANCESTORS;
     Vec::new()
+}
+
+#[cfg(windows)]
+fn console_window() -> Option<(u64, u32, u64)> {
+    win::console_window()
+}
+
+#[cfg(not(windows))]
+fn console_window() -> Option<(u64, u32, u64)> {
+    None
 }
 
 /// Caps every string in the payload (a single Write can carry a whole file).

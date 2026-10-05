@@ -73,6 +73,10 @@ pub struct Terminal {
     /// the terminal, and a pid alone may since belong to another process.
     #[serde(skip)]
     pub ancestors: Vec<(u32, u64)>,
+    /// The terminal's window as the relay saw it: (window, its process, that
+    /// process's start time).
+    #[serde(skip)]
+    pub console: Option<(u64, u32, u64)>,
 }
 
 /// At most this many ancestors are kept (the relay sends 12).
@@ -141,6 +145,10 @@ impl HookEvent {
                     .and_then(Value::as_u64)
                     .and_then(|p| u32::try_from(p).ok()),
                 ancestors: ancestors(v),
+                console: v.get("relay_console").and_then(|c| {
+                    let pid = u32::try_from(c.get(1)?.as_u64()?).ok()?;
+                    Some((c.get(0)?.as_u64()?, pid, c.get(2)?.as_u64()?))
+                }),
             },
             truncated: v.get("astra_truncated").and_then(Value::as_bool).unwrap_or(false),
             question: text(v, "astra_kind").as_deref() == Some("question"),
@@ -1199,6 +1207,11 @@ mod tests {
             e.terminal.ancestors,
             vec![(4321, 133_000_000_000_000_000), (77, 132_999_000_000_000_000)]
         );
+        let e = HookEvent::from_json(&json!({
+            "hook_event_name": "Stop", "relay_console": [131_072u64, 4242, 133_000_000_000_000_000u64]
+        }))
+        .unwrap();
+        assert_eq!(e.terminal.console, Some((131_072, 4242, 133_000_000_000_000_000)));
         // Out of range: no pid rather than a wrong one.
         let e = HookEvent::from_json(&json!({ "hook_event_name": "Stop", "relay_ppid": 5_000_000_000u64 })).unwrap();
         assert_eq!(e.terminal.relay_ppid, None);

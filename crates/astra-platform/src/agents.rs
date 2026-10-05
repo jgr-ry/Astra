@@ -94,8 +94,8 @@ mod imp {
         GetCurrentProcess, GetProcessTimes, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetWindow, GetWindowTextLengthW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, SetForegroundWindow,
-        ShowWindow, GW_OWNER, SW_RESTORE,
+        EnumWindows, GetWindow, GetWindowTextLengthW, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible,
+        SetForegroundWindow, ShowWindow, GW_OWNER, SW_RESTORE,
     };
 
     pub fn current_user_sid() -> Option<String> {
@@ -259,7 +259,41 @@ mod imp {
     /// Windows has since given to another program never brings that one
     /// forward. An older relay sends no ancestors: then the chain is walked up
     /// from `relay_ppid`, as long as that process still exists.
-    pub fn focus_terminal(ancestors: &[(u32, u64)], relay_ppid: Option<u32>, extra: Option<u32>) -> bool {
+    /// Brings `hwnd` forward (restoring it if minimised). True if Windows did.
+    fn bring_forward(hwnd: HWND) -> bool {
+        // SAFETY: a window handle checked just before; plain calls.
+        unsafe {
+            if IsIconic(hwnd).as_bool() {
+                let _ = ShowWindow(hwnd, SW_RESTORE);
+            }
+            SetForegroundWindow(hwnd).as_bool()
+        }
+    }
+
+    pub fn focus_terminal(
+        console: Option<(u64, u32, u64)>,
+        ancestors: &[(u32, u64)],
+        relay_ppid: Option<u32>,
+        extra: Option<u32>,
+    ) -> bool {
+        // The terminal window the relay saw, if it is still that window: same
+        // process, started at the same time (window handles are reused too).
+        if let Some((raw, pid, started)) = console {
+            let hwnd = HWND(raw as usize as *mut c_void);
+            let mut owner = 0u32;
+            // SAFETY: queries on a handle that may be stale; IsWindow first.
+            let alive = unsafe {
+                IsWindow(Some(hwnd)).as_bool() && {
+                    GetWindowThreadProcessId(hwnd, Some(&mut owner));
+                    IsWindowVisible(hwnd).as_bool()
+                }
+            };
+            if alive && owner == pid && created(pid) == Some(started) {
+                let ok = bring_forward(hwnd);
+                tracing::debug!(target: "agents", pid, ok, "terminal brought forward (its console window)");
+                return ok;
+            }
+        }
         let procs = processes();
         let mut chain: Vec<u32> = extra.into_iter().collect();
         if ancestors.is_empty() {
@@ -283,13 +317,7 @@ mod imp {
         let chain = super::terminal_candidates(&chain, &procs);
         for &p in &chain {
             if let Some(hwnd) = window_of(p) {
-                // SAFETY: a live top-level window found just now.
-                let ok = unsafe {
-                    if IsIconic(hwnd).as_bool() {
-                        let _ = ShowWindow(hwnd, SW_RESTORE);
-                    }
-                    SetForegroundWindow(hwnd).as_bool()
-                };
+                let ok = bring_forward(hwnd);
                 tracing::debug!(target: "agents", ?chain, pid = p, ok, "terminal brought forward");
                 return ok;
             }
@@ -334,7 +362,12 @@ mod imp {
         false
     }
 
-    pub fn focus_terminal(_ancestors: &[(u32, u64)], _relay_ppid: Option<u32>, _extra: Option<u32>) -> bool {
+    pub fn focus_terminal(
+        _console: Option<(u64, u32, u64)>,
+        _ancestors: &[(u32, u64)],
+        _relay_ppid: Option<u32>,
+        _extra: Option<u32>,
+    ) -> bool {
         false
     }
 }
