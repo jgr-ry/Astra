@@ -37,6 +37,9 @@ pub struct GeneralConfig {
     pub show_media: bool,
     /// Remember copied text (in memory only, never on disk) for the palette.
     pub clipboard_history: bool,
+    /// While a game or video plays full screen: nothing opens by itself and
+    /// agents ask in their terminal (do not disturb, automatically).
+    pub game_mode: bool,
 }
 
 impl Default for GeneralConfig {
@@ -49,6 +52,7 @@ impl Default for GeneralConfig {
             announce_agent_finished: true,
             show_media: true,
             clipboard_history: true,
+            game_mode: true,
         }
     }
 }

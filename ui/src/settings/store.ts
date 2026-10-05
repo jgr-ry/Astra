@@ -88,6 +88,7 @@ export function demoSnapshot(): SettingsSnapshot {
       announceAgentFinished: true,
       showMedia: true,
       clipboardHistory: true,
+      gameMode: true,
     },
     appearance: { theme: "system" },
     motion: { preset: "full", followSystem: true },

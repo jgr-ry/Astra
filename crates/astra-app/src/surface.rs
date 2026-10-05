@@ -87,6 +87,20 @@ pub struct Surface {
 }
 
 static SURFACE: OnceLock<Arc<Surface>> = OnceLock::new();
+static RAW: OnceLock<RawWindow> = OnceLock::new();
+
+/// Is a full-screen app (game, video, presentation) in front on the monitor the
+/// user is on? Checked now, not cached.
+pub fn fullscreen_in_front() -> bool {
+    let monitors = astra_platform::monitors();
+    let i = astra_platform::cursor()
+        .and_then(|p| bubble::monitor_for(&monitors, p))
+        .or_else(|| monitors.iter().position(|m| m.primary));
+    match (i, RAW.get()) {
+        (Some(i), Some(raw)) => astra_platform::fullscreen_on(monitors[i].bounds, *raw),
+        _ => false,
+    }
+}
 static DISPLAY_DIRTY: AtomicBool = AtomicBool::new(false);
 
 fn on_press() {
@@ -163,6 +177,7 @@ pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>) {
             crate::chat::allow_files(paths);
         }
     });
+    let _ = RAW.set(raw);
     astra_platform::make_non_activating(raw);
     astra_platform::watch_window(raw, on_display_change, on_press);
     // Nothing is drawn yet: nothing may take the mouse.

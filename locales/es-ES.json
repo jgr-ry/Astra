@@ -222,7 +222,11 @@
     },
     "system": {
       "title": "Sistema",
-      "soon": "Monitor de CPU, memoria y batería, y un modo juego que se aparta solo."
+      "subtitle": "Rendimiento de tu PC, sin convertir la gota en un panel.",
+      "gameMode": "Modo juego",
+      "gameModeHint": "Con un juego o una app a pantalla completa delante, ASTRA no se asoma: las peticiones de Claude Code vuelven a la terminal y los avisos esperan a que salgas.",
+      "view": "Desliza en el panel abierto hasta la vista Sistema para ver procesador, memoria, disco y batería.",
+      "note": "Se lee en tu PC una vez por segundo y solo mientras esa vista está abierta. Nada sale del equipo."
     },
     "privacy": {
       "title": "Privacidad y seguridad",
@@ -349,5 +353,14 @@
       "integrations": "Ajustes de integraciones",
       "clipClear": "Borrar el historial del portapapeles"
     }
+  },
+  "system": {
+    "cpu": "Procesador",
+    "memory": "Memoria",
+    "disk": "Disco del sistema",
+    "battery": "Batería",
+    "charging": "cargando",
+    "of": "{a} de {b} GB",
+    "free": "{a} GB libres"
   }
 }

@@ -181,6 +181,7 @@ pub fn run() {
             commands::integrations_snapshot,
             commands::integration_key_set,
             commands::open_url,
+            commands::system_sample,
             input::clipboard_items,
             input::clipboard_copy,
             input::clipboard_clear,

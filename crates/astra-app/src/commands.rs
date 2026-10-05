@@ -190,3 +190,9 @@ pub fn open_url(url: String) -> Result<(), String> {
         .map(|_| ())
         .map_err(|e| e.to_string())
 }
+
+/// CPU, memory, battery and disk right now (the System view asks once a second).
+#[tauri::command]
+pub fn system_sample() -> astra_platform::system::SystemSample {
+    astra_platform::system::sample()
+}

@@ -504,6 +504,25 @@ export function ClipboardPage(props: P): JSX.Element {
   );
 }
 
+export function SystemPage(props: P): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  return (
+    <Page title={t("system.title")} subtitle={t("system.subtitle")}>
+      <Group>
+        <Row label={t("system.gameMode")} description={t("system.gameModeHint")}>
+          <Toggle label={t("system.gameMode")} checked={s().general.gameMode} onChange={(v) => void props.store.update("general", { gameMode: v })} />
+        </Row>
+      </Group>
+      <Group note={t("system.note")}>
+        <div class="howto">
+          <p>{t("system.view")}</p>
+        </div>
+      </Group>
+    </Page>
+  );
+}
+
 export function PrivacyPage(props: P): JSX.Element {
   const t = tr(props);
   return (

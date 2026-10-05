@@ -106,7 +106,10 @@ impl Service {
     }
 
     fn apply(&self, ev: &HookEvent) -> astra_core::agents::Outcome {
-        let out = self.agents.lock().apply(ev, now_ms(), self.paused.load(Ordering::Relaxed));
+        // Game mode: a full-screen game in front counts as do not disturb.
+        let quiet = self.paused.load(Ordering::Relaxed)
+            || (ev.request_id.is_some() && self.core.general.lock().game_mode && surface::fullscreen_in_front());
+        let out = self.agents.lock().apply(ev, now_ms(), quiet);
         tracing::debug!(target: "agents", event = %ev.name, changed = out.changed, alert = ?out.alert, "hook");
         if out.changed {
             self.publish();

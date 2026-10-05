@@ -5,12 +5,12 @@ const none = { approval: false, agent: false, media: false };
 
 describe("view router", () => {
   it("orders agent work, then what is playing, and always keeps the clock", () => {
-    expect(availableViews({ ...none, agent: true, media: true })).toEqual(["agent", "media", "clock", "chat"]);
-    expect(availableViews({ ...none, media: true })).toEqual(["media", "clock", "chat"]);
-    expect(availableViews(none)).toEqual(["clock", "chat"]);
+    expect(availableViews({ ...none, agent: true, media: true })).toEqual(["agent", "media", "clock", "system", "chat"]);
+    expect(availableViews({ ...none, media: true })).toEqual(["media", "clock", "system", "chat"]);
+    expect(availableViews(none)).toEqual(["clock", "system", "chat"]);
   });
   it("shows connected integrations after what is playing", () => {
-    expect(availableViews({ ...none, media: true, integrations: true })).toEqual(["media", "integrations", "clock", "chat"]);
+    expect(availableViews({ ...none, media: true, integrations: true })).toEqual(["media", "integrations", "clock", "system", "chat"]);
   });
   it("gives a permission request the whole panel", () => {
     const v = availableViews({ approval: true, agent: true, media: true });

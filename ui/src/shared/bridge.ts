@@ -154,6 +154,7 @@ export interface GeneralConfig {
   announceAgentFinished: boolean;
   showMedia: boolean;
   clipboardHistory: boolean;
+  gameMode: boolean;
 }
 
 export interface AiConfig {
@@ -258,6 +259,20 @@ export interface ClipItem {
   text: string;
   copiedAtMs: number;
 }
+
+export interface SystemSample {
+  cpu: number | null;
+  memoryUsed: number;
+  memoryTotal: number;
+  battery: number | null;
+  charging: boolean;
+  diskFree: number;
+  diskTotal: number;
+}
+
+export const systemBridge = {
+  sample: () => call<SystemSample>("system_sample"),
+};
 
 export const clipboardBridge = {
   items: () => call<ClipItem[]>("clipboard_items"),

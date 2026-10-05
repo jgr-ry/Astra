@@ -9,6 +9,7 @@ import { agentView, approvalView } from "./panel/views/Agent";
 import { chatView } from "./panel/views/Chat";
 import { integrationsView } from "./panel/views/Integrations";
 import { buildActions, paletteView } from "./panel/views/Palette";
+import { systemView } from "./panel/views/System";
 import { clockView } from "./panel/views/Clock";
 import { mediaView } from "./panel/views/Media";
 import type { ViewSpec } from "./panel/Panel";
@@ -124,6 +125,7 @@ async function main() {
       media: mediaView(catalog, media, open),
       integrations: integrationsView(catalog, integrations),
       clock: clockView(catalog, () => setChosen("chat")),
+      system: systemView(catalog, open),
       chat: chatView(catalog, chat, open, () => closePanel(), dragging),
       palette: paletteView(
         catalog,

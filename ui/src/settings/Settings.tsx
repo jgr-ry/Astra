@@ -18,6 +18,7 @@ import {
   MotionPage,
   NotificationsPage,
   PrivacyPage,
+  SystemPage,
   soonPage,
 } from "./pages";
 
@@ -149,6 +150,9 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
             </Match>
             <Match when={current() === "ai"}>
               <AiPage store={props.store} />
+            </Match>
+            <Match when={current() === "system"}>
+              <SystemPage store={props.store} />
             </Match>
             <Match when={current() === "privacy"}>
               <PrivacyPage store={props.store} />

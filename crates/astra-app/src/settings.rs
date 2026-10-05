@@ -31,13 +31,22 @@ const AUTOSTART_NAME: &str = "ASTRA";
 /// Pages the panel may open Settings on.
 const PAGES: &[&str] = &[
     "general",
-    "ai",
-    "claude",
-    "media",
+    "appearance",
+    "motion",
+    "drop",
     "notifications",
+    "media",
+    "claude",
     "integrations",
+    "ai",
+    "automations",
+    "plugins",
     "shortcuts",
     "clipboard",
+    "system",
+    "privacy",
+    "backups",
+    "developer",
     "about",
 ];
 

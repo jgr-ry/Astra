@@ -4,7 +4,7 @@
 // unless the user picked another one with the page dots while it was open. A
 // permission request takes the panel to itself until it is answered.
 
-export type ViewId = "approval" | "agent" | "media" | "integrations" | "clock" | "chat" | "palette";
+export type ViewId = "approval" | "agent" | "media" | "integrations" | "clock" | "system" | "chat" | "palette";
 
 export interface Availability {
   /** A coding agent is waiting for a yes or a no. */
@@ -23,7 +23,7 @@ export function availableViews(a: Availability): ViewId[] {
   if (a.agent) views.push("agent");
   if (a.media) views.push("media");
   if (a.integrations) views.push("integrations");
-  views.push("clock", "chat");
+  views.push("clock", "system", "chat");
   return views;
 }
 

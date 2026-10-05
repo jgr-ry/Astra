@@ -222,7 +222,11 @@
     },
     "system": {
       "title": "System",
-      "soon": "CPU, memory and battery monitor, and a game mode that steps aside by itself."
+      "subtitle": "Your PC's performance, without turning the drop into a dashboard.",
+      "gameMode": "Game mode",
+      "gameModeHint": "With a game or a full-screen app in front, ASTRA stays out of the way: Claude Code requests go back to the terminal and notices wait until you leave.",
+      "view": "Swipe in the open panel to the System view to see processor, memory, disk and battery.",
+      "note": "Read on your PC once a second, and only while that view is open. Nothing leaves the computer."
     },
     "privacy": {
       "title": "Privacy & security",
@@ -349,5 +353,14 @@
       "integrations": "Integration settings",
       "clipClear": "Clear clipboard history"
     }
+  },
+  "system": {
+    "cpu": "Processor",
+    "memory": "Memory",
+    "disk": "System disk",
+    "battery": "Battery",
+    "charging": "charging",
+    "of": "{a} of {b} GB",
+    "free": "{a} GB free"
   }
 }
