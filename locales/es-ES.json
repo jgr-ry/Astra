@@ -203,11 +203,22 @@
     },
     "shortcuts": {
       "title": "Atajos de teclado",
-      "soon": "Atajos globales para abrir la gota, la paleta de comandos y más."
+      "subtitle": "Atajos que funcionan desde cualquier app.",
+      "off": "Desactivado",
+      "palette": "Paleta de comandos",
+      "paletteHint": "Abre la gota con un buscador: acciones, portapapeles o una pregunta a Claude.",
+      "media": "Reproducir / pausar",
+      "mediaHint": "Para lo que esté sonando.",
+      "note": "Si otra app ya usa un atajo, Windows no deja registrarlo: elige otro."
     },
     "clipboard": {
       "title": "Portapapeles",
-      "soon": "Historial del portapapeles local, con exclusión de contraseñas."
+      "subtitle": "Lo que copias, a mano en la paleta de comandos.",
+      "history": "Historial del portapapeles",
+      "historyHint": "Los últimos 30 textos copiados.",
+      "note": "Solo en memoria: no se guarda en disco y se borra al salir de ASTRA. Lo que las apps marcan como privado (gestores de contraseñas) nunca se guarda.",
+      "clear": "Borrar historial",
+      "cleared": "Borrado"
     },
     "system": {
       "title": "Sistema",
@@ -318,6 +329,25 @@
       "no-url": "Falta la URL de n8n",
       "bad-url": "URL de n8n no válida",
       "error": "Error"
+    }
+  },
+  "palette": {
+    "placeholder": "Busca una acción o pregunta a Claude…",
+    "ask": "Preguntar a Claude: «{text}»",
+    "copy": "Copiar",
+    "empty": "Nada que coincida",
+    "actions": {
+      "play": "Reproducir",
+      "pause": "Pausar",
+      "next": "Siguiente canción",
+      "previous": "Canción anterior",
+      "terminal": "Abrir la terminal de Claude Code",
+      "dndOn": "Activar No molestar",
+      "dndOff": "Desactivar No molestar",
+      "newChat": "Nueva conversación con Claude",
+      "settings": "Abrir Ajustes",
+      "integrations": "Ajustes de integraciones",
+      "clipClear": "Borrar el historial del portapapeles"
     }
   }
 }

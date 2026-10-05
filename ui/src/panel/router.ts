@@ -4,7 +4,7 @@
 // unless the user picked another one with the page dots while it was open. A
 // permission request takes the panel to itself until it is answered.
 
-export type ViewId = "approval" | "agent" | "media" | "integrations" | "clock" | "chat";
+export type ViewId = "approval" | "agent" | "media" | "integrations" | "clock" | "chat" | "palette";
 
 export interface Availability {
   /** A coding agent is waiting for a yes or a no. */
@@ -27,8 +27,14 @@ export function availableViews(a: Availability): ViewId[] {
   return views;
 }
 
-/** The user's pick while it is still available; otherwise the first. */
+/**
+ * The user's pick while it is still available; otherwise the first. The
+ * command palette is not a page: it shows whenever asked for, except over a
+ * permission request.
+ */
 export function chooseView(available: ViewId[], chosen: ViewId | null): ViewId {
+  if (available[0] === "approval") return "approval";
+  if (chosen === "palette") return chosen;
   return chosen !== null && available.includes(chosen) ? chosen : available[0];
 }
 

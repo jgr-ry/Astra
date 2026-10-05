@@ -6,7 +6,9 @@ import type { SettingsStore } from "./store";
 import {
   AboutPage,
   AiPage,
+  ClipboardPage,
   IntegrationsPage,
+  ShortcutsPage,
   AppearancePage,
   ClaudeCodePage,
   DeveloperPage,
@@ -135,6 +137,12 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
             </Match>
             <Match when={current() === "claude"}>
               <ClaudeCodePage store={props.store} />
+            </Match>
+            <Match when={current() === "shortcuts"}>
+              <ShortcutsPage store={props.store} />
+            </Match>
+            <Match when={current() === "clipboard"}>
+              <ClipboardPage store={props.store} />
             </Match>
             <Match when={current() === "integrations"}>
               <IntegrationsPage store={props.store} />

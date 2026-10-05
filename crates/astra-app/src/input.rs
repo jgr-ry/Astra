@@ -1,0 +1,134 @@
+//! Global shortcuts and the clipboard history.
+//!
+//! Both hang off the surface window's message loop (WM_HOTKEY,
+//! WM_CLIPBOARDUPDATE), so they cost nothing until something happens. The
+//! clipboard history lives in memory only and is gone when ASTRA quits; items
+//! that apps mark as private (password managers) are never recorded.
+
+use std::collections::VecDeque;
+use std::sync::{Arc, OnceLock};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use parking_lot::Mutex;
+use serde::Serialize;
+use serde_json::json;
+use tauri::{AppHandle, Emitter, Manager};
+
+use crate::{surface, AppCore};
+
+const PALETTE: i32 = 1;
+const MEDIA: i32 = 2;
+const MAX_ITEMS: usize = 30;
+const MAX_ITEM_BYTES: usize = 100_000;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClipItem {
+    pub id: u64,
+    pub text: String,
+    pub copied_at_ms: i64,
+}
+
+static APP: OnceLock<AppHandle> = OnceLock::new();
+static HISTORY: Mutex<VecDeque<ClipItem>> = Mutex::new(VecDeque::new());
+static NEXT_ID: Mutex<u64> = Mutex::new(1);
+
+fn raw(app: &AppHandle) -> Option<astra_platform::RawWindow> {
+    app.get_webview_window(surface::LABEL)?
+        .hwnd()
+        .ok()
+        .map(|h| h.0 as astra_platform::RawWindow)
+}
+
+fn on_hotkey(id: i32) {
+    let Some(app) = APP.get() else { return };
+    match id {
+        PALETTE => {
+            tracing::debug!(target: "ui", "palette shortcut");
+            let _ = app.emit_to(surface::LABEL, "astra://hotkey", json!({ "action": "palette" }));
+            if let Some(s) = surface::surface() {
+                s.reveal();
+            }
+        }
+        MEDIA => crate::media::command(astra_core::media::MediaCommand::TogglePlayPause),
+        _ => {}
+    }
+}
+
+fn on_clipboard(text: String) {
+    if text.len() > MAX_ITEM_BYTES {
+        return;
+    }
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or_default();
+    let mut h = HISTORY.lock();
+    // Copying something again moves it to the top instead of repeating it.
+    h.retain(|i| i.text != text);
+    let id = {
+        let mut n = NEXT_ID.lock();
+        *n += 1;
+        *n
+    };
+    h.push_front(ClipItem {
+        id,
+        text,
+        copied_at_ms: now,
+    });
+    h.truncate(MAX_ITEMS);
+}
+
+/// (Re)applies shortcuts and the clipboard switch from the current settings.
+/// Hotkeys and clipboard listeners belong to the window's thread: this hops
+/// onto it.
+pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
+    let _ = APP.set(app.clone());
+    let shortcuts = core.shortcuts.lock().clone();
+    let clipboard = core.general.lock().clipboard_history;
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let Some(w) = raw(&handle) else { return };
+        for (id, combo) in [(PALETTE, &shortcuts.palette), (MEDIA, &shortcuts.media)] {
+            astra_platform::unregister_hotkey(w, id);
+            if let Some(c) = combo {
+                let ok = astra_platform::register_hotkey(w, id, c, on_hotkey);
+                tracing::info!(target: "ui", id, combo = %c, ok, "global shortcut");
+            }
+        }
+        astra_platform::unwatch_clipboard(w);
+        if clipboard {
+            let ok = astra_platform::watch_clipboard(w, on_clipboard);
+            tracing::info!(target: "ui", ok, "clipboard history on");
+        } else {
+            HISTORY.lock().clear();
+        }
+    });
+}
+
+#[tauri::command]
+pub fn clipboard_items() -> Vec<ClipItem> {
+    HISTORY.lock().iter().cloned().collect()
+}
+
+/// Puts a history item back on the clipboard.
+/// (async: it waits for the window's thread, which a sync command would block.)
+#[tauri::command]
+pub async fn clipboard_copy(app: AppHandle, id: u64) -> Result<bool, String> {
+    let Some(text) = HISTORY.lock().iter().find(|i| i.id == id).map(|i| i.text.clone()) else {
+        return Ok(false);
+    };
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let handle = app.clone();
+    app.run_on_main_thread(move || {
+        let ok = raw(&handle).is_some_and(|w| astra_platform::write_clipboard(w, &text));
+        let _ = tx.send(ok);
+    })
+    .map_err(|e| e.to_string())?;
+    Ok(rx.await.unwrap_or(false))
+}
+
+#[tauri::command]
+pub fn clipboard_clear() {
+    HISTORY.lock().clear();
+}

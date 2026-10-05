@@ -153,6 +153,7 @@ export interface GeneralConfig {
   doNotDisturb: boolean;
   announceAgentFinished: boolean;
   showMedia: boolean;
+  clipboardHistory: boolean;
 }
 
 export interface AiConfig {
@@ -185,6 +186,7 @@ export interface SettingsSnapshot {
   ai: AiConfig;
   aiKeyPresent: boolean;
   integrations: { enabled: ProviderId[]; announce: boolean };
+  shortcuts: { palette: string | null; media: string | null };
   integrationKeys: Record<ProviderId, boolean>;
   n8nUrlPresent: boolean;
   models: { tag: string; name: string }[];
@@ -199,7 +201,7 @@ export interface SettingsSnapshot {
   paths: { data: string; logs: string };
 }
 
-export type SettingsDomain = "general" | "appearance" | "motion" | "developer" | "ai" | "integrations";
+export type SettingsDomain = "general" | "appearance" | "motion" | "developer" | "ai" | "integrations" | "shortcuts";
 
 /** Something the user attached to a question. */
 export type ChatContext = { kind: "file"; path: string };
@@ -251,6 +253,18 @@ export const settingsBridge = {
   integrationKeySet: (provider: ProviderId | "n8n-url", value: string) => attempt<boolean>("integration_key_set", { provider, value }),
 };
 
+export interface ClipItem {
+  id: number;
+  text: string;
+  copiedAtMs: number;
+}
+
+export const clipboardBridge = {
+  items: () => call<ClipItem[]>("clipboard_items"),
+  copy: (id: number) => call<boolean>("clipboard_copy", { id }),
+  clear: () => call<void>("clipboard_clear"),
+};
+
 export const integrationsBridge = {
   snapshot: () => call<IntegrationsPayload>("integrations_snapshot"),
   openUrl: (url: string) => call<void>("open_url", { url }),
@@ -276,7 +290,8 @@ export type EventName =
   | "astra://settings-changed"
   | "astra://settings-page"
   | "astra://chat"
-  | "astra://integrations";
+  | "astra://integrations"
+  | "astra://hotkey";
 
 export async function on<T>(name: EventName, handler: (payload: T) => void): Promise<() => void> {
   if (!IS_TAURI) return () => {};

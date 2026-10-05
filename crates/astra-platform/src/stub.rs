@@ -51,3 +51,14 @@ pub fn primary_presses() -> u64 {
 pub fn set_button_events(_w: RawWindow, _on: bool) -> bool {
     false
 }
+pub fn register_hotkey(_w: RawWindow, _id: i32, _shortcut: &str, _on_hotkey: fn(i32)) -> bool {
+    false
+}
+pub fn unregister_hotkey(_w: RawWindow, _id: i32) {}
+pub fn watch_clipboard(_w: RawWindow, _on_text: fn(String)) -> bool {
+    false
+}
+pub fn unwatch_clipboard(_w: RawWindow) {}
+pub fn write_clipboard(_w: RawWindow, _text: &str) -> bool {
+    false
+}

@@ -6,6 +6,7 @@
 mod agents;
 mod chat;
 mod commands;
+mod input;
 mod integrations;
 mod logging;
 mod media;
@@ -20,7 +21,7 @@ use std::sync::Arc;
 use astra_core::bus::topics;
 use astra_core::config::{
     self, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, GeneralConfig, IntegrationsConfig, LoadOutcome,
-    MotionConfig, MotionPreset,
+    MotionConfig, MotionPreset, ShortcutsConfig,
 };
 use astra_core::i18n::{self, Catalog, ResolvedLanguage};
 use astra_core::{Bus, Source, StateStore};
@@ -40,6 +41,7 @@ pub struct AppCore {
     pub motion: Mutex<MotionConfig>,
     pub ai: Mutex<AiConfig>,
     pub integrations: Mutex<IntegrationsConfig>,
+    pub shortcuts: Mutex<ShortcutsConfig>,
     pub developer: Mutex<DeveloperConfig>,
     pub language: Mutex<ResolvedLanguage>,
     pub catalog: Mutex<Catalog>,
@@ -118,6 +120,7 @@ pub fn run() {
     let motion = load_domain::<MotionConfig>(&paths.config, &bus, &catalog);
     let ai = load_domain::<AiConfig>(&paths.config, &bus, &catalog);
     let integrations = load_domain::<IntegrationsConfig>(&paths.config, &bus, &catalog);
+    let shortcuts = load_domain::<ShortcutsConfig>(&paths.config, &bus, &catalog);
     let system_reduced_motion = !astra_platform::animations_enabled();
 
     let core = Arc::new(AppCore {
@@ -129,6 +132,7 @@ pub fn run() {
         motion: Mutex::new(motion),
         ai: Mutex::new(ai),
         integrations: Mutex::new(integrations),
+        shortcuts: Mutex::new(shortcuts),
         developer: Mutex::new(developer),
         language: Mutex::new(language),
         catalog: Mutex::new(catalog),
@@ -177,6 +181,9 @@ pub fn run() {
             commands::integrations_snapshot,
             commands::integration_key_set,
             commands::open_url,
+            input::clipboard_items,
+            input::clipboard_copy,
+            input::clipboard_clear,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -184,6 +191,7 @@ pub fn run() {
             media::start(&handle, setup_core.clone());
             agents::start(&handle, setup_core.clone());
             integrations::start(&handle, setup_core.clone());
+            input::apply(&handle, &setup_core);
             let dnd = setup_core.general.lock().do_not_disturb;
             tray::build(&handle, &setup_core.catalog.lock(), dnd)?;
             if std::env::args().any(|a| a == "--settings") {

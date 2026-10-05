@@ -13,6 +13,6 @@ mod store;
 
 pub use domains::{
     AiConfig, AppearanceConfig, DeveloperConfig, GeneralConfig, IntegrationsConfig, LanguagePref, MotionConfig, MotionPreset,
-    Theme,
+    ShortcutsConfig, Theme,
 };
 pub use store::{load, save, ConfigDomain, LoadOutcome, Loaded, MigrationError};

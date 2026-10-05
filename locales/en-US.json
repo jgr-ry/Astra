@@ -203,11 +203,22 @@
     },
     "shortcuts": {
       "title": "Keyboard shortcuts",
-      "soon": "Global shortcuts to open the drop, the command palette and more."
+      "subtitle": "Shortcuts that work from any app.",
+      "off": "Off",
+      "palette": "Command palette",
+      "paletteHint": "Opens the drop with a search field: actions, clipboard or a question for Claude.",
+      "media": "Play / pause",
+      "mediaHint": "For whatever is playing.",
+      "note": "If another app already uses a shortcut, Windows will not register it: pick another."
     },
     "clipboard": {
       "title": "Clipboard",
-      "soon": "A local clipboard history that leaves passwords out."
+      "subtitle": "What you copy, at hand in the command palette.",
+      "history": "Clipboard history",
+      "historyHint": "The last 30 texts copied.",
+      "note": "In memory only: never written to disk and gone when ASTRA quits. What apps mark as private (password managers) is never kept.",
+      "clear": "Clear history",
+      "cleared": "Cleared"
     },
     "system": {
       "title": "System",
@@ -318,6 +329,25 @@
       "no-url": "n8n URL missing",
       "bad-url": "Invalid n8n URL",
       "error": "Error"
+    }
+  },
+  "palette": {
+    "placeholder": "Search for an action or ask Claude…",
+    "ask": "Ask Claude: “{text}”",
+    "copy": "Copy",
+    "empty": "Nothing matches",
+    "actions": {
+      "play": "Play",
+      "pause": "Pause",
+      "next": "Next track",
+      "previous": "Previous track",
+      "terminal": "Open Claude Code's terminal",
+      "dndOn": "Turn on Do not disturb",
+      "dndOff": "Turn off Do not disturb",
+      "newChat": "New conversation with Claude",
+      "settings": "Open Settings",
+      "integrations": "Integration settings",
+      "clipClear": "Clear clipboard history"
     }
   }
 }

@@ -17,6 +17,10 @@ describe("view router", () => {
     expect(v).toEqual(["approval"]);
     expect(chooseView(v, "media")).toBe("approval");
   });
+  it("opens the palette on demand, but never over a permission request", () => {
+    expect(chooseView(availableViews(none), "palette")).toBe("palette");
+    expect(chooseView(availableViews({ ...none, approval: true }), "palette")).toBe("approval");
+  });
   it("keeps the user's pick only while it exists", () => {
     const both = availableViews({ ...none, media: true });
     expect(chooseView(both, null)).toBe("media");

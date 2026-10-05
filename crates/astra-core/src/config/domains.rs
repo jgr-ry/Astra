@@ -35,6 +35,8 @@ pub struct GeneralConfig {
     pub announce_agent_finished: bool,
     /// Show what is playing (Now Playing) in the panel.
     pub show_media: bool,
+    /// Remember copied text (in memory only, never on disk) for the palette.
+    pub clipboard_history: bool,
 }
 
 impl Default for GeneralConfig {
@@ -46,6 +48,7 @@ impl Default for GeneralConfig {
             do_not_disturb: false,
             announce_agent_finished: true,
             show_media: true,
+            clipboard_history: true,
         }
     }
 }
@@ -153,6 +156,30 @@ impl Default for IntegrationsConfig {
 
 impl ConfigDomain for IntegrationsConfig {
     const FILE: &'static str = "integrations.json";
+    const VERSION: u32 = 1;
+}
+
+/// Global shortcuts. `None` = off.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct ShortcutsConfig {
+    /// Opens the drop with the command palette (and the keyboard).
+    pub palette: Option<String>,
+    /// Play / pause what is playing.
+    pub media: Option<String>,
+}
+
+impl Default for ShortcutsConfig {
+    fn default() -> Self {
+        Self {
+            palette: Some("Ctrl+Alt+Space".into()),
+            media: None,
+        }
+    }
+}
+
+impl ConfigDomain for ShortcutsConfig {
+    const FILE: &'static str = "shortcuts.json";
     const VERSION: u32 = 1;
 }
 

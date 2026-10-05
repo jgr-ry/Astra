@@ -412,6 +412,10 @@ pub fn animations_enabled() -> bool {
 
 static DISPLAY_CALLBACK: OnceLock<fn()> = OnceLock::new();
 static PRESS_CALLBACK: OnceLock<fn()> = OnceLock::new();
+static HOTKEY_CALLBACK: OnceLock<fn(i32)> = OnceLock::new();
+static CLIPBOARD_CALLBACK: OnceLock<fn(String)> = OnceLock::new();
+const WM_HOTKEY: u32 = 0x0312;
+const WM_CLIPBOARDUPDATE: u32 = 0x031D;
 static PRIMARY_PRESSES: AtomicU64 = AtomicU64::new(0);
 
 unsafe extern "system" fn window_subclass(
@@ -432,6 +436,18 @@ unsafe extern "system" fn window_subclass(
     }
     if msg == WM_INPUT {
         unsafe { on_raw_input(lparam) };
+    }
+    if msg == WM_HOTKEY {
+        if let Some(cb) = HOTKEY_CALLBACK.get() {
+            cb(wparam.0 as i32);
+        }
+        return LRESULT(0);
+    }
+    if msg == WM_CLIPBOARDUPDATE {
+        if let (Some(cb), Some(text)) = (CLIPBOARD_CALLBACK.get(), unsafe { read_clipboard_text(h) }) {
+            cb(text);
+        }
+        return LRESULT(0);
     }
     // WM_INPUT must reach DefWindowProc too, so the system can clean up.
     unsafe { DefSubclassProc(h, msg, wparam, lparam) }
@@ -480,6 +496,122 @@ pub fn watch_window(w: RawWindow, on_display_change: fn(), on_press: fn()) {
         if !SetWindowSubclass(hwnd(w), Some(window_subclass), 0xA57A, 0).as_bool() {
             tracing::warn!(target: "windows", "could not watch window messages");
         }
+    }
+}
+
+/// Registers a system-wide shortcut on `w` (whose thread must call this).
+/// `on_hotkey` receives `id` when it is pressed. False if the text is not a
+/// shortcut or another app already owns it.
+pub fn register_hotkey(w: RawWindow, id: i32, shortcut: &str, on_hotkey: fn(i32)) -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, HOT_KEY_MODIFIERS, MOD_NOREPEAT};
+    let _ = HOTKEY_CALLBACK.set(on_hotkey);
+    let Some((mods, vk)) = crate::keys::parse_shortcut(shortcut) else {
+        return false;
+    };
+    unsafe { RegisterHotKey(Some(hwnd(w)), id, HOT_KEY_MODIFIERS(mods) | MOD_NOREPEAT, vk).is_ok() }
+}
+
+pub fn unregister_hotkey(w: RawWindow, id: i32) {
+    use windows::Win32::UI::Input::KeyboardAndMouse::UnregisterHotKey;
+    unsafe {
+        let _ = UnregisterHotKey(Some(hwnd(w)), id);
+    }
+}
+
+/// Copied text, as it is copied. Apps that mark an item as private
+/// (password managers: `ExcludeClipboardContentFromMonitorProcessing`,
+/// `CanIncludeInClipboardHistory` = 0) are skipped. Call on `w`'s thread.
+pub fn watch_clipboard(w: RawWindow, on_text: fn(String)) -> bool {
+    use windows::Win32::System::DataExchange::AddClipboardFormatListener;
+    let _ = CLIPBOARD_CALLBACK.set(on_text);
+    unsafe { AddClipboardFormatListener(hwnd(w)).is_ok() }
+}
+
+pub fn unwatch_clipboard(w: RawWindow) {
+    use windows::Win32::System::DataExchange::RemoveClipboardFormatListener;
+    unsafe {
+        let _ = RemoveClipboardFormatListener(hwnd(w));
+    }
+}
+
+unsafe fn read_clipboard_text(owner: HWND) -> Option<String> {
+    use windows::core::w;
+    use windows::Win32::Foundation::HGLOBAL;
+    use windows::Win32::System::DataExchange::{
+        CloseClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW,
+    };
+    use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
+    use windows::Win32::System::Ole::CF_UNICODETEXT;
+
+    let private = [
+        RegisterClipboardFormatW(w!("ExcludeClipboardContentFromMonitorProcessing")),
+        RegisterClipboardFormatW(w!("CanIncludeInClipboardHistory")),
+        RegisterClipboardFormatW(w!("Clipboard Viewer Ignore")),
+    ];
+    if private.iter().any(|f| *f != 0 && IsClipboardFormatAvailable(*f).is_ok()) {
+        return None;
+    }
+    if IsClipboardFormatAvailable(CF_UNICODETEXT.0 as u32).is_err() {
+        return None;
+    }
+    // Another app may hold the clipboard for a moment.
+    let mut opened = false;
+    for _ in 0..5 {
+        if OpenClipboard(Some(owner)).is_ok() {
+            opened = true;
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    if !opened {
+        return None;
+    }
+    let text = (|| {
+        let handle = GetClipboardData(CF_UNICODETEXT.0 as u32).ok()?;
+        let global = HGLOBAL(handle.0);
+        let ptr = GlobalLock(global) as *const u16;
+        if ptr.is_null() {
+            return None;
+        }
+        let max = GlobalSize(global) / 2;
+        let slice = std::slice::from_raw_parts(ptr, max);
+        let len = slice.iter().position(|c| *c == 0).unwrap_or(max);
+        let s = String::from_utf16_lossy(&slice[..len]);
+        let _ = GlobalUnlock(global);
+        Some(s)
+    })();
+    let _ = CloseClipboard();
+    text.filter(|t| !t.trim().is_empty())
+}
+
+/// Puts `text` on the clipboard.
+pub fn write_clipboard(w: RawWindow, text: &str) -> bool {
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData};
+    use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+    use windows::Win32::System::Ole::CF_UNICODETEXT;
+
+    let wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
+    unsafe {
+        if OpenClipboard(Some(hwnd(w))).is_err() {
+            return false;
+        }
+        let ok = (|| {
+            EmptyClipboard().ok()?;
+            let global = GlobalAlloc(GMEM_MOVEABLE, wide.len() * 2).ok()?;
+            let dst = GlobalLock(global) as *mut u16;
+            if dst.is_null() {
+                return None;
+            }
+            std::ptr::copy_nonoverlapping(wide.as_ptr(), dst, wide.len());
+            let _ = GlobalUnlock(global);
+            // The clipboard owns the memory once SetClipboardData succeeds.
+            SetClipboardData(CF_UNICODETEXT.0 as u32, Some(HANDLE(global.0))).ok()?;
+            Some(())
+        })()
+        .is_some();
+        let _ = CloseClipboard();
+        ok
     }
 }
 

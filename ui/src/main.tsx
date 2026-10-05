@@ -8,6 +8,7 @@ import { availableViews, chooseView, type ViewId } from "./panel/router";
 import { agentView, approvalView } from "./panel/views/Agent";
 import { chatView } from "./panel/views/Chat";
 import { integrationsView } from "./panel/views/Integrations";
+import { buildActions, paletteView } from "./panel/views/Palette";
 import { clockView } from "./panel/views/Clock";
 import { mediaView } from "./panel/views/Media";
 import type { ViewSpec } from "./panel/Panel";
@@ -16,7 +17,7 @@ import { createChatStore } from "./state/chat";
 import { createIntegrationsStore } from "./state/integrations";
 import { createMediaStore } from "./state/media";
 import physics from "./shared/tokens/physics.json";
-import { bridge, IS_TAURI, on, type BootInfo, type MotionPreset, type Placement, type SettingsSnapshot } from "./shared/bridge";
+import { bridge, IS_TAURI, on, settingsBridge, type BootInfo, type MotionPreset, type Placement, type SettingsSnapshot } from "./shared/bridge";
 import { Catalog } from "./shared/i18n";
 import { applyTheme } from "./shared/theme";
 import "./global.css";
@@ -52,6 +53,8 @@ async function main() {
     const [reduced, setReduced] = createSignal(boot?.reducedMotion ?? false);
     const [preset, setPreset] = createSignal<MotionPreset>(boot?.motionPreset ?? "full");
     const [showMedia, setShowMedia] = createSignal(boot?.showMedia ?? true);
+    const [dnd, setDnd] = createSignal(false);
+    void settingsBridge.get().then((s) => s && setDnd(s.general.doNotDisturb));
     const outline = boot?.outline ?? new URLSearchParams(location.search).has("outline");
     void on<SettingsSnapshot | null>("astra://settings-changed", (snap) => {
       if (!snap) return;
@@ -62,6 +65,21 @@ async function main() {
       setPreset(snap.motion.preset);
       setReduced(snap.motion.preset === "reduced" || (snap.motion.followSystem && snap.systemReducedMotion));
       setShowMedia(snap.general.showMedia);
+      setDnd(snap.general.doNotDisturb);
+    });
+    // Browser preview: Ctrl+K stands in for the global shortcut.
+    if (!IS_TAURI) {
+      window.addEventListener("keydown", (e) => {
+        if (e.ctrlKey && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          setChosen("palette");
+          revealPanel(window.innerWidth / 2);
+        }
+      });
+    }
+    // The global shortcut opens the drop on the command palette.
+    void on<{ action: string }>("astra://hotkey", (e) => {
+      if (e.action === "palette") setChosen("palette");
     });
     let closePanel = () => {};
     let revealPanel: (x?: number) => void = () => {};
@@ -107,6 +125,33 @@ async function main() {
       integrations: integrationsView(catalog, integrations),
       clock: clockView(catalog, () => setChosen("chat")),
       chat: chatView(catalog, chat, open, () => closePanel(), dragging),
+      palette: paletteView(
+        catalog,
+        createMemo(() =>
+          buildActions(catalog, {
+            hasMedia: media.info() !== null,
+            playing: media.info()?.playing ?? false,
+            media: (a) => media.command(a),
+            dnd: dnd(),
+            setDnd: (on) => {
+              setDnd(on);
+              void settingsBridge.get().then((s) => s && void settingsBridge.set("general", { ...s.general, doNotDisturb: on }));
+            },
+            newChat: () => {
+              chat.reset();
+              setChosen("chat");
+            },
+            agentSession: agents.focused()?.id ?? null,
+            openTerminal: (id) => agents.openTerminal(id),
+            close: () => closePanel(),
+          }),
+        ),
+        (text) => {
+          setChosen("chat");
+          void chat.send(text);
+        },
+        () => closePanel(),
+      ),
     };
     return (
       <Bubble
@@ -117,7 +162,7 @@ async function main() {
         outline={outline}
         view={views[current()]}
         pager={{
-          count: available().length,
+          count: current() === "palette" ? 0 : available().length,
           index: available().indexOf(current()),
           select: (i) => setChosen(available()[i] ?? null),
           label: catalog.t("panel.pages"),
@@ -126,7 +171,8 @@ async function main() {
         bindReveal={(reveal) => (revealPanel = reveal)}
         onPresence={(p) => {
           setPresence(p);
-          if (p === "hidden") setChosen(null);
+          const isOpen = p === "expanded" || p === "interactive";
+          if (p === "hidden" || (!isOpen && chosen() === "palette")) setChosen(null);
         }}
       />
     );

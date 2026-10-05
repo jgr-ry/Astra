@@ -2,7 +2,7 @@
 // the store; nothing here talks to Windows directly.
 
 import { createResource, createSignal, For, Show, type JSX } from "solid-js";
-import { IS_TAURI, settingsBridge, type HookPreview, type MotionPreset, type ProviderId, type ThemePref } from "../shared/bridge";
+import { clipboardBridge, IS_TAURI, settingsBridge, type HookPreview, type MotionPreset, type ProviderId, type ThemePref } from "../shared/bridge";
 import type { SettingsStore } from "./store";
 import { Button, ComingSoon, Group, Page, Row, Segmented, Select, Toggle } from "./controls";
 
@@ -440,6 +440,66 @@ export function IntegrationsPage(props: P): JSX.Element {
           </Group>
         )}
       </For>
+    </Page>
+  );
+}
+
+const PALETTE_KEYS = ["Ctrl+Alt+Space", "Ctrl+Shift+Space", "Alt+Shift+Space", "Ctrl+Alt+K"];
+const MEDIA_KEYS = ["Ctrl+Alt+P", "Ctrl+Alt+M", "Ctrl+Shift+F9"];
+
+export function ShortcutsPage(props: P): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  const options = (keys: string[]) => [{ value: "off", label: t("shortcuts.off") }, ...keys.map((k) => ({ value: k, label: k }))];
+  return (
+    <Page title={t("shortcuts.title")} subtitle={t("shortcuts.subtitle")}>
+      <Group note={t("shortcuts.note")}>
+        <Row label={t("shortcuts.palette")} description={t("shortcuts.paletteHint")}>
+          <Select
+            label={t("shortcuts.palette")}
+            value={s().shortcuts.palette ?? "off"}
+            options={options(PALETTE_KEYS)}
+            onChange={(v) => void props.store.update("shortcuts", { palette: v === "off" ? null : v })}
+          />
+        </Row>
+        <Row label={t("shortcuts.media")} description={t("shortcuts.mediaHint")}>
+          <Select
+            label={t("shortcuts.media")}
+            value={s().shortcuts.media ?? "off"}
+            options={options(MEDIA_KEYS)}
+            onChange={(v) => void props.store.update("shortcuts", { media: v === "off" ? null : v })}
+          />
+        </Row>
+      </Group>
+    </Page>
+  );
+}
+
+export function ClipboardPage(props: P): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  const [cleared, setCleared] = createSignal(false);
+  return (
+    <Page title={t("clipboard.title")} subtitle={t("clipboard.subtitle")}>
+      <Group note={t("clipboard.note")}>
+        <Row label={t("clipboard.history")} description={t("clipboard.historyHint")}>
+          <Toggle
+            label={t("clipboard.history")}
+            checked={s().general.clipboardHistory}
+            onChange={(v) => void props.store.update("general", { clipboardHistory: v })}
+          />
+        </Row>
+        <div class="row row-actions">
+          <Button
+            onClick={() => {
+              void clipboardBridge.clear();
+              setCleared(true);
+            }}
+          >
+            {cleared() ? t("clipboard.cleared") : t("clipboard.clear")}
+          </Button>
+        </div>
+      </Group>
     </Page>
   );
 }

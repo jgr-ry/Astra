@@ -6,6 +6,7 @@
 
 pub mod agents;
 pub mod autostart;
+pub mod keys;
 pub mod media;
 pub mod secrets;
 

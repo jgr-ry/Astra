@@ -15,6 +15,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use astra_core::claude_hooks::{self, HookPreview, HookStatus};
 use astra_core::config::{
     self, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, GeneralConfig, IntegrationsConfig, MotionConfig,
+    ShortcutsConfig,
 };
 use astra_core::i18n::{self, Catalog, ResolvedLanguage};
 use serde::Serialize;
@@ -28,7 +29,17 @@ pub const LABEL: &str = "settings";
 const AUTOSTART_NAME: &str = "ASTRA";
 
 /// Pages the panel may open Settings on.
-const PAGES: &[&str] = &["general", "ai", "claude", "media", "notifications", "integrations", "about"];
+const PAGES: &[&str] = &[
+    "general",
+    "ai",
+    "claude",
+    "media",
+    "notifications",
+    "integrations",
+    "shortcuts",
+    "clipboard",
+    "about",
+];
 
 pub fn open(app: &AppHandle, page: Option<&str>) {
     let page = page.filter(|p| PAGES.contains(p));
@@ -85,6 +96,7 @@ pub struct SettingsSnapshot {
     ai: AiConfig,
     ai_key_present: bool,
     integrations: IntegrationsConfig,
+    shortcuts: ShortcutsConfig,
     integration_keys: std::collections::BTreeMap<&'static str, bool>,
     n8n_url_present: bool,
     models: Vec<LanguageOption>,
@@ -105,6 +117,7 @@ fn snapshot(core: &AppCore) -> SettingsSnapshot {
         ai: core.ai.lock().clone(),
         ai_key_present: crate::chat::ai_key_present(),
         integrations: core.integrations.lock().clone(),
+        shortcuts: core.shortcuts.lock().clone(),
         integration_keys: crate::integrations::keys_present(),
         n8n_url_present: astra_platform::secrets::read_secret(astra_core::integrations::N8N_URL).is_some(),
         models: astra_core::ai::MODELS
@@ -162,6 +175,9 @@ pub fn settings_set(
             if previous.do_not_disturb != next.do_not_disturb || previous.language != next.language {
                 apply_language(&app, &core, &next);
             }
+            if previous.clipboard_history != next.clipboard_history {
+                crate::input::apply(&app, &core);
+            }
         }
         "appearance" => {
             let next: AppearanceConfig = parse(value)?;
@@ -177,6 +193,17 @@ pub fn settings_set(
             let next: DeveloperConfig = parse(value)?;
             save(&dir, &next)?;
             *core.developer.lock() = next;
+        }
+        "shortcuts" => {
+            let next: ShortcutsConfig = parse(value)?;
+            for combo in [&next.palette, &next.media].into_iter().flatten() {
+                if astra_platform::keys::parse_shortcut(combo).is_none() {
+                    return Err(format!("invalid shortcut: {combo}"));
+                }
+            }
+            save(&dir, &next)?;
+            *core.shortcuts.lock() = next;
+            crate::input::apply(&app, &core);
         }
         "integrations" => {
             let next: IntegrationsConfig = parse(value)?;
