@@ -527,9 +527,7 @@ pub fn reset() {
 #[tauri::command]
 pub fn surface_set_focusable(app: AppHandle, focusable: bool) {
     if let Some(w) = app.get_webview_window(surface::LABEL) {
-        if let Ok(h) = w.hwnd() {
-            astra_platform::set_focusable(h.0 as astra_platform::RawWindow, focusable);
-        }
+        crate::host::set_focusable(&w, focusable);
         if focusable {
             // Tauri also hands the keyboard to the webview inside the window.
             let _ = w.set_focus();

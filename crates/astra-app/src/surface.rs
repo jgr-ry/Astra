@@ -12,6 +12,10 @@
 //! notch always drawn at its top centre (hidden only under a full-screen app);
 //! the cursor is then only watched closely while it is near the top edge.
 //!
+//! Where no app may read the pointer (Linux on Wayland) the notch is the only
+//! mode: the window's input region is the drawn shape, and the page's own mouse
+//! events tell the UI where the pointer is (see `host.rs`).
+//!
 //! One thread owns everything time-critical, so no decision waits on IPC:
 //! reading the cursor, deciding click-through in the same tick (pattern from
 //! Coucou's `island.rs`, MIT, © 2026 Louis Raillé), detecting presses (raw input),
@@ -27,12 +31,12 @@ use astra_core::config::{DisplayMode, NotchScreen};
 use astra_core::geometry::{Point, Rect};
 use astra_core::tokens::physics;
 use astra_core::Source;
-use astra_platform::RawWindow;
 use parking_lot::{Condvar, Mutex};
 use serde::Serialize;
 use serde_json::json;
 use tauri::{Emitter, Manager, WebviewWindow};
 
+use crate::host::{Host, Input};
 use crate::AppCore;
 
 pub const LABEL: &str = "surface";
@@ -92,7 +96,7 @@ pub struct Surface {
 }
 
 static SURFACE: OnceLock<Arc<Surface>> = OnceLock::new();
-static RAW: OnceLock<RawWindow> = OnceLock::new();
+static HOST: OnceLock<Host> = OnceLock::new();
 /// The monitor layout the driver last read (refreshed on display changes), so
 /// other services never query the display configuration themselves.
 static MONITORS: Mutex<Vec<Monitor>> = Mutex::new(Vec::new());
@@ -104,8 +108,8 @@ pub fn fullscreen_in_front() -> bool {
     let i = astra_platform::cursor()
         .and_then(|p| bubble::monitor_for(&monitors, p))
         .or_else(|| monitors.iter().position(|m| m.primary));
-    match (i, RAW.get()) {
-        (Some(i), Some(raw)) => astra_platform::fullscreen_on(monitors[i].bounds, *raw),
+    match (i, HOST.get()) {
+        (Some(i), Some(host)) => host.fullscreen_on(monitors[i].bounds),
         _ => false,
     }
 }
@@ -187,17 +191,13 @@ pub fn surface() -> Option<Arc<Surface>> {
     SURFACE.get().cloned()
 }
 
-fn raw_window(win: &WebviewWindow) -> Option<RawWindow> {
-    win.hwnd().ok().map(|h| h.0 as RawWindow)
-}
-
 /// Prepares the window and starts the driver. Runs on the main thread (setup).
 pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>) {
     let Some(win) = app.get_webview_window(LABEL) else {
         tracing::error!(target: "ui", "surface window missing");
         return;
     };
-    let Some(raw) = raw_window(&win) else {
+    let Some(host) = Host::new(&win) else {
         tracing::error!(target: "windows", "surface window has no HWND");
         return;
     };
@@ -208,13 +208,12 @@ pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>) {
             crate::chat::allow_files(paths);
         }
     });
-    let _ = RAW.set(raw);
-    astra_platform::make_non_activating(raw);
-    astra_platform::watch_window(raw, on_display_change, on_press);
+    let _ = HOST.set(host.clone());
+    host.prepare(on_display_change, on_press);
     crate::system::init(app);
-    astra_platform::watch_system(raw, crate::system::on_event);
+    astra_platform::watch_system(host.raw(), crate::system::on_event);
     // Nothing is drawn yet: nothing may take the mouse.
-    astra_platform::set_click_through(raw, true);
+    host.set_input(Input::Nothing);
 
     let surface = Arc::new(Surface {
         req: Mutex::new(Requests::default()),
@@ -223,7 +222,7 @@ pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>) {
     let _ = SURFACE.set(surface.clone());
 
     let spawned = std::thread::Builder::new().name("astra-drop".into()).spawn(move || {
-        let mut driver = Driver::new(win, raw, core, surface);
+        let mut driver = Driver::new(win, host, core, surface);
         driver.run();
     });
     if let Err(e) = spawned {
@@ -233,7 +232,11 @@ pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>) {
 
 struct Driver {
     win: WebviewWindow,
-    raw: RawWindow,
+    host: Host,
+    /// The pointer is known everywhere (Windows, X11), not only over the page.
+    global: bool,
+    /// Page pointer: the input region last set (the drawn shape).
+    input: Input,
     core: Arc<AppCore>,
     surface: Arc<Surface>,
     monitors: Vec<Monitor>,
@@ -243,6 +246,7 @@ struct Driver {
     ignoring: bool,
     button_was_down: bool,
     presses_seen: u64,
+    /// Raw mouse input asked for (whether or not Windows gave it).
     button_events: bool,
     near: bool,
     last_cursor: Option<Point>,
@@ -261,13 +265,16 @@ struct Driver {
 }
 
 impl Driver {
-    fn new(win: WebviewWindow, raw: RawWindow, core: Arc<AppCore>, surface: Arc<Surface>) -> Driver {
-        let monitors = astra_platform::monitors();
+    fn new(win: WebviewWindow, host: Host, core: Arc<AppCore>, surface: Arc<Surface>) -> Driver {
+        let monitors = host.monitors();
         *MONITORS.lock() = monitors.clone();
-        tracing::info!(target: "windows", monitors = monitors.len(), "drop driver ready");
+        let global = host.global_pointer();
+        tracing::info!(target: "windows", monitors = monitors.len(), global, "drop driver ready");
         Driver {
             win,
-            raw,
+            host,
+            global,
+            input: Input::Nothing,
             core,
             surface,
             monitors,
@@ -318,13 +325,12 @@ impl Driver {
     fn activate(&mut self, i: usize) {
         let Some(m) = self.monitors.get(i).cloned() else { return };
         let t = &physics().drop_;
-        let (x, y, w, h) = bubble::surface_rect(&m, t.window_height);
-        astra_platform::place_window(self.raw, x, y, w, h);
+        let width = self.host.place(&m, t.window_height);
         self.active = Some(i);
         let payload = PlacementPayload {
             bounds: Rect::new(0.0, 0.0, m.bounds.width / m.scale, m.bounds.height / m.scale),
             scale: m.scale,
-            window_width: m.bounds.width / m.scale,
+            window_width: width,
             window_height: t.window_height,
         };
         self.surface.req.lock().placement = Some(payload.clone());
@@ -335,14 +341,14 @@ impl Driver {
     fn show(&mut self) {
         if !self.visible {
             self.visible = true;
-            astra_platform::show_window(self.raw);
+            self.host.show();
         }
     }
 
     fn hide(&mut self) {
         if self.visible {
             self.visible = false;
-            astra_platform::hide_window(self.raw);
+            self.host.hide();
             self.set_click_through(true);
             self.set_button_events(false);
         }
@@ -351,16 +357,17 @@ impl Driver {
     fn set_click_through(&mut self, through: bool) {
         if self.ignoring != through {
             self.ignoring = through;
-            astra_platform::set_click_through(self.raw, through);
+            self.host.set_input(if through { Input::Nothing } else { Input::All });
         }
     }
 
-    /// Raw mouse input only while the surface is up.
+    /// Raw mouse input only while the surface is up (Windows; elsewhere the
+    /// button is polled). Asked once per change, even when it fails.
     fn set_button_events(&mut self, on: bool) {
         if self.button_events != on {
-            let ok = astra_platform::set_button_events(self.raw, on);
-            self.button_events = on && ok;
-            if on && !ok {
+            self.button_events = on;
+            let ok = cfg!(windows) && astra_platform::set_button_events(self.host.raw(), on);
+            if on && !ok && cfg!(windows) {
                 tracing::warn!(target: "windows", "raw mouse input unavailable; using polling only");
             }
             self.presses_seen = astra_platform::primary_presses();
@@ -382,13 +389,15 @@ impl Driver {
     }
 
     fn wait(&self) {
-        // The resting notch needs no close watch until the pointer comes near.
-        if self.visible && (self.near || !self.notch) {
+        // The resting notch needs no close watch until the pointer comes near;
+        // without a global pointer only the page's reports wake the driver.
+        if self.global && self.visible && (self.near || !self.notch) {
             std::thread::sleep(ACTIVE_PERIOD);
         } else {
+            let period = if self.global { IDLE_PERIOD } else { FULLSCREEN_EVERY };
             let mut req = self.surface.req.lock();
             if req.reveal.is_none() {
-                let _ = self.surface.wake.wait_for(&mut req, IDLE_PERIOD);
+                let _ = self.surface.wake.wait_for(&mut req, period);
             }
         }
     }
@@ -406,10 +415,7 @@ impl Driver {
                 .or_else(|| self.home())
         };
         let Some(i) = target else { return };
-        if !urgent
-            && self.core.general.lock().hide_in_fullscreen
-            && astra_platform::fullscreen_on(self.monitors[i].bounds, self.raw)
-        {
+        if !urgent && self.core.general.lock().hide_in_fullscreen && self.host.fullscreen_on(self.monitors[i].bounds) {
             // News waits: it opens when the game or the video is over.
             tracing::debug!(target: "ui", "alert held: full-screen app in front");
             self.held = true;
@@ -428,7 +434,7 @@ impl Driver {
 
     fn relayout(&mut self) {
         let old = self.active.and_then(|i| self.monitors.get(i).cloned());
-        let fresh = astra_platform::monitors();
+        let fresh = self.host.monitors();
         let again = old.as_ref().and_then(|m| fresh.iter().position(|n| same_monitor(m, n)));
         let unchanged = fresh.len() == self.monitors.len()
             && match (&old, again) {
@@ -477,11 +483,7 @@ impl Driver {
         }
         self.last_fullscreen_check = now;
         let hide = self.core.general.lock().hide_in_fullscreen;
-        let full = hide
-            && self
-                .monitors
-                .get(i)
-                .is_some_and(|m| astra_platform::fullscreen_on(m.bounds, self.raw));
+        let full = hide && self.monitors.get(i).is_some_and(|m| self.host.fullscreen_on(m.bounds));
         if full != self.fullscreen {
             tracing::info!(target: "windows", full, "full-screen app in front");
             if !full && self.held {
@@ -505,7 +507,7 @@ impl Driver {
                 return over;
             }
         }
-        let over = astra_platform::over_caption_button(self.raw, cursor);
+        let over = self.host.over_caption_button(cursor);
         if self.caption.is_none_or(|(_, _, was)| was != over) {
             tracing::debug!(target: "ui", over, "caption buttons under the pointer");
         }
@@ -519,7 +521,49 @@ impl Driver {
         !s.is_empty() && local.x >= s.x - m && local.x <= s.x + s.w + m && local.y >= s.y - m && local.y <= s.y + s.h + m
     }
 
+    /// Without a global pointer: the notch rests on its monitor and only its
+    /// drawn shape takes the mouse; the page reports the pointer and the taps.
+    fn tick_page(&mut self) {
+        let now = Instant::now();
+        if !self.notch {
+            tracing::info!(target: "ui", "no global pointer: notch mode");
+            self.notch = true;
+        }
+        let (expanded, shape) = {
+            let r = self.surface.req.lock();
+            (r.expanded, r.shape)
+        };
+        if let Some(h) = self.home() {
+            if self.active != Some(h) && (!expanded || self.active.is_none()) {
+                self.hide();
+                self.activate(h);
+            }
+        }
+        let full = self.active.is_some_and(|i| self.fullscreen_on(i, now));
+        let just_revealed = self
+            .revealed_at
+            .is_some_and(|t| now.duration_since(t) < Duration::from_secs(1));
+        if full && !expanded && !just_revealed {
+            self.hide();
+        } else {
+            self.show();
+        }
+        let m = physics().drop_.hit_margin;
+        let input = if shape.is_empty() {
+            Input::Nothing
+        } else {
+            Input::Rect(Rect::new(shape.x - m, shape.y - m, shape.w + 2.0 * m, shape.h + 2.0 * m))
+        };
+        if input != self.input {
+            self.input = input;
+            self.host.set_input(input);
+        }
+    }
+
     fn tick(&mut self) {
+        if !self.global {
+            return self.tick_page();
+        }
         let t = &physics().drop_;
         let now = Instant::now();
         let Some(cursor) = astra_platform::cursor() else { return };
@@ -532,7 +576,7 @@ impl Driver {
         if self.held && now.duration_since(self.last_fullscreen_check) >= FULLSCREEN_EVERY {
             self.last_fullscreen_check = now;
             let i = bubble::monitor_for(&self.monitors, cursor).or_else(|| self.home());
-            let still = i.is_some_and(|i| astra_platform::fullscreen_on(self.monitors[i].bounds, self.raw));
+            let still = i.is_some_and(|i| self.host.fullscreen_on(self.monitors[i].bounds));
             if !still {
                 self.held = false;
                 self.surface.req.lock().reveal.get_or_insert(false);
@@ -545,7 +589,7 @@ impl Driver {
         let (down, pressed_since) = astra_platform::primary_button();
         if down && !self.button_was_down && self.visible && (self.near || !notch) {
             // A drag may be starting: make sure WebView2 is not swallowing drops.
-            let raw = self.raw;
+            let raw = self.host.raw();
             let _ = self
                 .win
                 .run_on_main_thread(move || astra_platform::unblock_webview_drops(raw));

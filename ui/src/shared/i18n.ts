@@ -36,7 +36,18 @@ export function matchTag(wanted: string, supported = Object.keys(BUNDLED)): stri
   return supported.find((s) => s.toLowerCase().split("-")[0] === lang) ?? null;
 }
 
-const fallbackMessages = flatten(BUNDLED[FALLBACK]);
+/** WebKitGTK on Linux (not jsdom, whose agent says "linux" in lower case). */
+const LINUX = typeof navigator !== "undefined" && /\bLinux\b/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+
+/** The few messages that name Windows have Linux words under `linux.*`
+ * ("Start with the session", "system keyring"…): on Linux those win. */
+export function forSystem(messages: Record<string, string>, linux = LINUX): Record<string, string> {
+  if (!linux) return messages;
+  for (const [k, v] of Object.entries(messages)) if (k.startsWith("linux.")) messages[k.slice("linux.".length)] = v;
+  return messages;
+}
+
+const fallbackMessages = forSystem(flatten(BUNDLED[FALLBACK]));
 
 export class Catalog {
   private state: { tag: string; messages: Record<string, string>; hour12: boolean | undefined };
@@ -61,7 +72,7 @@ export class Catalog {
         hour12 = undefined;
       }
     }
-    return { tag: t, messages: flatten(BUNDLED[t]), hour12 };
+    return { tag: t, messages: forSystem(flatten(BUNDLED[t])), hour12 };
   }
 
   /** The language in use (reactive). */

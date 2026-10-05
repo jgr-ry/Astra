@@ -703,10 +703,10 @@
       "turnOn": "Turn on",
       "media": "Music",
       "mediaHint": "What's playing in Spotify, your browser or Media Player, with its controls.",
-      "agents": "Claude Code",
-      "agentsHint": "Your Claude Code sessions and their permissions, in the drop.",
-      "chat": "Chat with Claude",
-      "chatHint": "Ask Claude from the drop, including about a file you drag onto it.",
+      "agents": "Coding agents",
+      "agentsHint": "Your Claude Code, Codex and Cursor sessions, their permissions, questions and changes, in the drop.",
+      "chat": "AI chat",
+      "chatHint": "Ask the AI you choose from the drop, including about a file you drag onto it.",
       "integrations": "Integrations",
       "integrationsHint": "Stripe, GitHub, Vercel and the other services you connect.",
       "notifications": "Windows notifications",
@@ -720,6 +720,12 @@
       "automations": "Automations",
       "automationsHint": "Your “when… then…” rules.",
       "keywords": "features turn on off enable disable modules"
+    },
+    "platform": {
+      "unavailable": "Not available on Linux yet (beta).",
+      "notchOnly": "On Wayland no app can see the pointer outside its own window, so the drop can't follow it: ASTRA uses Notch mode.",
+      "noFullscreen": "On Wayland ASTRA can't tell whether an app is full screen.",
+      "noHotkeys": "No global shortcuts on Linux yet (beta): open the palette from the drop."
     }
   },
   "chat": {
@@ -893,5 +899,53 @@
     "clearAll": "Clear all",
     "dismiss": "Dismiss",
     "unknownApp": "App"
+  },
+  "linux": {
+    "settings": {
+      "general": {
+        "languageHint": "If you pick one, ASTRA keeps it even when the system's changes.",
+        "autostart": "Start with the session"
+      },
+      "appearance": {
+        "themeHint": "Light, dark or the system's."
+      },
+      "motion": {
+        "followSystem": "Follow the system",
+        "systemOn": "System animations are on.",
+        "systemOff": "System animations are off: ASTRA uses reduced motion."
+      },
+      "ai": {
+        "keyStored": "Kept in the system keyring (Secret Service)."
+      },
+      "shortcuts": {
+        "note": "If another app already uses a shortcut, the system won't register it: pick another."
+      },
+      "media": {
+        "note": "ASTRA reads your session's media players (MPRIS); it never touches your accounts."
+      },
+      "system": {
+        "batterySaverHint": {
+          "auto": "When the power-saver profile is on or the battery drops below 20%."
+        },
+        "windowsSaver": "system power saver"
+      },
+      "privacy": {
+        "agents": "The channel with coding agents is a socket in your private session folder: only your account can open it.",
+        "secrets": "Your keys and tokens are kept in the system keyring (Secret Service), encrypted. Never in text files or in backups."
+      },
+      "backups": {
+        "secretsNote": "Keys and tokens (AI, integrations) are not included: they stay in the system keyring. On another PC, enter them again."
+      },
+      "integrations": {
+        "keysNote": "Keys are kept in the system keyring (Secret Service). Only what you switch on is checked."
+      },
+      "errors": {
+        "autostart": "The startup setting couldn't be changed.",
+        "keyStore": "The system keyring didn't respond (is GNOME Keyring or KWallet installed?). The key wasn't saved."
+      },
+      "features": {
+        "mediaHint": "What's playing in Spotify, your browser or any player, with its controls."
+      }
+    }
   }
 }

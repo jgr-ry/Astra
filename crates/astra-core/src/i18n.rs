@@ -114,7 +114,20 @@ fn parse(json: &str) -> HashMap<String, String> {
     if let Ok(v) = serde_json::from_str::<Value>(json) {
         flatten("", &v, &mut out);
     }
+    if cfg!(target_os = "linux") {
+        for_linux(&mut out);
+    }
     out
+}
+
+/// The few messages that name Windows have Linux words under `linux.*`
+/// ("Start with the session", "system keyring"…): on Linux those win.
+fn for_linux(messages: &mut HashMap<String, String>) {
+    let linux: Vec<(String, String)> = messages
+        .iter()
+        .filter_map(|(k, v)| Some((k.strip_prefix("linux.")?.to_string(), v.clone())))
+        .collect();
+    messages.extend(linux);
 }
 
 impl Catalog {
@@ -199,6 +212,27 @@ mod tests {
             let mut missing: Vec<_> = en.keys().filter(|k| !other.contains_key(*k)).collect();
             missing.sort();
             assert!(missing.is_empty(), "{tag} is missing {missing:?}");
+        }
+    }
+
+    #[test]
+    fn linux_words_replace_existing_messages_only() {
+        let mut m: HashMap<String, String> = [
+            ("settings.general.autostart", "Start with Windows"),
+            ("linux.settings.general.autostart", "Start with the session"),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+        for_linux(&mut m);
+        assert_eq!(m["settings.general.autostart"], "Start with the session");
+        // Every Linux word stands for a message that exists.
+        for (_, json) in BUNDLED {
+            let mut raw = HashMap::new();
+            flatten("", &serde_json::from_str::<Value>(json).unwrap(), &mut raw);
+            for k in raw.keys().filter_map(|k| k.strip_prefix("linux.")) {
+                assert!(raw.contains_key(k), "linux.{k} replaces nothing");
+            }
         }
     }
 

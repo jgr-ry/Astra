@@ -326,6 +326,7 @@ pub async fn notifications_request_access() -> Access {
 /// Opens Windows' own page where notification access is granted.
 #[tauri::command]
 pub fn notifications_open_privacy() {
+    #[cfg(windows)]
     let _ = std::process::Command::new("explorer.exe")
         .arg("ms-settings:privacy-notifications")
         .spawn();

@@ -26,7 +26,9 @@ import {
   type NotchScreen,
   type NotificationAccess,
   type NotificationsPayload,
+  type PlatformInfo,
   type ProviderId,
+  type SettingsSnapshot,
   type ThemePref,
 } from "../shared/bridge";
 import { AI_NAMES, isLocal } from "../shared/ai";
@@ -50,6 +52,13 @@ export function keyLabel(combo: string, t: (k: string) => string): string {
       return name === `settings.${key}` ? part : name;
     })
     .join("+");
+}
+
+/** Can this system do it? (Linux is a beta: no Windows notifications, no
+ * global shortcuts or clipboard history, and on Wayland no drop.) A missing
+ * `platform` (an older snapshot, the browser demo) means Windows: everything. */
+export function can(snap: SettingsSnapshot, what: keyof Omit<PlatformInfo, "os">): boolean {
+  return snap.platform?.[what] ?? true;
 }
 
 /** A feature that is off says so at the top of its page, with a way back on. */
@@ -79,12 +88,16 @@ export function FeaturesPage(props: P): JSX.Element {
   return (
     <Page title={t("features.title")} subtitle={t("features.subtitle")}>
       <Group note={t("features.note")}>
-        <For each={FEATURES}>
-          {(id) => (
-            <Row label={t(`features.${id}`)} description={t(`features.${id}Hint`)}>
-              <Toggle label={t(`features.${id}`)} checked={s().features[id]} onChange={(v) => set(id, v)} />
-            </Row>
-          )}
+        <For each={FEATURES.filter((id) => id !== "notifications" || can(s(), "notifications"))}>
+          {(id) => {
+            // Clipboard history needs what this system cannot give yet.
+            const off = () => id === "clipboard" && !can(s(), "clipboard");
+            return (
+              <Row label={t(`features.${id}`)} description={off() ? t("platform.unavailable") : t(`features.${id}Hint`)} disabled={off()}>
+                <Toggle label={t(`features.${id}`)} checked={s().features[id] && !off()} disabled={off()} onChange={(v) => set(id, v)} />
+              </Row>
+            );
+          }}
         </For>
       </Group>
     </Page>
@@ -121,10 +134,15 @@ export function GeneralPage(props: P): JSX.Element {
         <Row label={t("general.dnd")} description={t("general.dndHint")}>
           <Toggle label={t("general.dnd")} checked={s().general.doNotDisturb} onChange={(v) => void props.store.update("general", { doNotDisturb: v })} />
         </Row>
-        <Row label={t("general.fullscreen")} description={t("general.fullscreenHint")}>
+        <Row
+          label={t("general.fullscreen")}
+          description={can(s(), "fullscreen") ? t("general.fullscreenHint") : t("platform.noFullscreen")}
+          disabled={!can(s(), "fullscreen")}
+        >
           <Toggle
             label={t("general.fullscreen")}
             checked={s().general.hideInFullscreen}
+            disabled={!can(s(), "fullscreen")}
             onChange={(v) => void props.store.update("general", { hideInFullscreen: v })}
           />
         </Row>
@@ -201,21 +219,23 @@ const AUTO_CLOSE = [3, 5, 8, 10, 15, 30, 60];
 export function DropPage(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
+  // Where the drop cannot follow the pointer (Wayland) the notch is what shows.
+  const mode = () => (can(s(), "drop") ? s().general.displayMode : "notch");
   return (
     <Page title={t("drop.title")} subtitle={t("drop.subtitle")}>
-      <Group>
+      <Group note={can(s(), "drop") ? undefined : t("platform.notchOnly")}>
         <Row label={t("drop.mode")}>
           <Segmented
             label={t("drop.mode")}
-            value={s().general.displayMode}
+            value={mode()}
             options={[
-              { value: "bubble", label: t("drop.bubble") },
+              { value: "bubble", label: t("drop.bubble"), disabled: !can(s(), "drop") },
               { value: "notch", label: t("drop.notch") },
             ]}
             onChange={(v) => void props.store.update("general", { displayMode: v })}
           />
         </Row>
-        <Show when={s().general.displayMode === "notch"}>
+        <Show when={mode() === "notch"}>
           <Row label={t("drop.screen")} description={t("drop.screenHint")}>
             <Segmented<NotchScreen>
               label={t("drop.screen")}
@@ -241,7 +261,7 @@ export function DropPage(props: P): JSX.Element {
       </Group>
       <Group title={t("drop.howTitle")}>
         <Show
-          when={s().general.displayMode === "notch"}
+          when={mode() === "notch"}
           fallback={
             <div class="howto">
               <p>{t("drop.how1")}</p>
@@ -849,6 +869,11 @@ export function ShortcutsPage(props: P): JSX.Element {
   };
   return (
     <Page title={t("shortcuts.title")} subtitle={t("shortcuts.subtitle")}>
+      <Show when={!can(s(), "hotkeys")}>
+        <div class="banner" data-kind="info" role="status">
+          {t("platform.noHotkeys")}
+        </div>
+      </Show>
       <Group note={t("shortcuts.note")}>
         <Row label={t("shortcuts.palette")} description={hotkeyNote("palette") ?? t("shortcuts.paletteHint")}>
           <Select
@@ -878,8 +903,17 @@ export function ClipboardPage(props: P): JSX.Element {
   return (
     <Page title={t("clipboard.title")} subtitle={t("clipboard.subtitle")}>
       <Group note={t("clipboard.note")}>
-        <Row label={t("clipboard.history")} description={t("clipboard.historyHint")}>
-          <Toggle label={t("clipboard.history")} checked={s().features.clipboard} onChange={(v) => void props.store.update("features", { clipboard: v })} />
+        <Row
+          label={t("clipboard.history")}
+          description={can(s(), "clipboard") ? t("clipboard.historyHint") : t("platform.unavailable")}
+          disabled={!can(s(), "clipboard")}
+        >
+          <Toggle
+            label={t("clipboard.history")}
+            checked={s().features.clipboard}
+            disabled={!can(s(), "clipboard")}
+            onChange={(v) => void props.store.update("features", { clipboard: v })}
+          />
         </Row>
         <div class="row row-actions">
           <Button
@@ -914,8 +948,17 @@ export function SystemPage(props: P): JSX.Element {
     <Page title={t("system.title")} subtitle={t("system.subtitle")}>
       <FeatureOff store={props.store} feature="system" />
       <Group>
-        <Row label={t("system.gameMode")} description={t("system.gameModeHint")}>
-          <Toggle label={t("system.gameMode")} checked={s().general.gameMode} onChange={(v) => void props.store.update("general", { gameMode: v })} />
+        <Row
+          label={t("system.gameMode")}
+          description={can(s(), "fullscreen") ? t("system.gameModeHint") : t("platform.noFullscreen")}
+          disabled={!can(s(), "fullscreen")}
+        >
+          <Toggle
+            label={t("system.gameMode")}
+            checked={s().general.gameMode}
+            disabled={!can(s(), "fullscreen")}
+            onChange={(v) => void props.store.update("general", { gameMode: v })}
+          />
         </Row>
       </Group>
       <Show when={portable()}>

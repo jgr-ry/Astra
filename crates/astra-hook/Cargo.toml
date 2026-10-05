@@ -1,6 +1,6 @@
 [package]
 name = "astra-hook"
-description = "Relays Claude Code hook events to ASTRA over a per-user named pipe. Never blocks Claude Code."
+description = "Relays coding-agent hook events to ASTRA over a per-user pipe (Windows) or socket (Linux). Never blocks the agent."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -14,6 +14,9 @@ path = "src/main.rs"
 # Tiny on purpose: Claude Code starts this process on every hook event.
 [dependencies]
 serde_json.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [

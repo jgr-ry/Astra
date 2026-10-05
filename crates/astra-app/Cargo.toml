@@ -1,6 +1,6 @@
 [package]
 name = "astra-app"
-description = "ASTRA for Windows"
+description = "ASTRA for Windows (and Linux, beta)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -38,3 +38,11 @@ base64 = "0.22"
 tokio = { version = "1", features = ["sync", "time", "macros", "net", "io-util"] }
 # HTTPS through Windows' own TLS (schannel): no OpenSSL, no ring.
 reqwest = { version = "0.12", default-features = false, features = ["native-tls", "json", "charset", "http2", "system-proxy"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# The GTK Tauri already runs on (same version), to reach its window for
+# layer-shell, the input region and keyboard focus.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"

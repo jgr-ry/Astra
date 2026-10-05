@@ -1,0 +1,17 @@
+{
+  "bundle": {
+    "targets": ["appimage", "deb", "rpm"],
+    "resources": {
+      "../../target/release/astra-hook": "astra-hook"
+    },
+    "linux": {
+      "deb": {
+        "section": "utils",
+        "recommends": ["libgtk-layer-shell0"]
+      },
+      "rpm": {
+        "recommends": ["gtk-layer-shell"]
+      }
+    }
+  }
+}

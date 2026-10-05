@@ -1,6 +1,6 @@
 //! The system's current media session (Windows' Global System Media Transport
-//! Controls, "SMTC"): what is playing in Spotify, a browser, Media Player… and
-//! play/pause/next/previous for it.
+//! Controls, "SMTC"; MPRIS over D-Bus on Linux): what is playing in Spotify, a
+//! browser, Media Player… and play/pause/next/previous for it.
 //!
 //! One thread owns every WinRT object. Windows calls back on its own threads
 //! when the session, its metadata, its playback state or its timeline change;
@@ -314,7 +314,292 @@ mod imp {
     }
 }
 
-#[cfg(not(windows))]
+/// Linux: MPRIS players on the session bus (`org.mpris.MediaPlayer2.*`). A
+/// listener thread turns their `PropertiesChanged` signals (and players
+/// appearing or leaving) into `Msg::Changed`; this thread debounces, re-reads
+/// and runs commands, like the Windows one. The player shown is the one
+/// playing, else a paused one. Cover art is read only from local files
+/// (`file://`): ASTRA does not download it.
+#[cfg(target_os = "linux")]
+mod imp {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
+    use std::sync::Arc;
+    use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+    use astra_core::media::{app_name, Artwork, MediaCommand, MediaInfo};
+    use dbus::arg::{PropMap, RefArg};
+    use dbus::blocking::stdintf::org_freedesktop_dbus::Properties;
+    use dbus::blocking::Connection;
+    use dbus::message::MatchRule;
+
+    use super::{MediaCallback, Msg};
+
+    const PREFIX: &str = "org.mpris.MediaPlayer2.";
+    const PATH: &str = "/org/mpris/MediaPlayer2";
+    const ROOT: &str = "org.mpris.MediaPlayer2";
+    const PLAYER: &str = "org.mpris.MediaPlayer2.Player";
+    const TIMEOUT: Duration = Duration::from_millis(400);
+    const DEBOUNCE: Duration = Duration::from_millis(90);
+    const MAX_ARTWORK: u64 = 4 << 20;
+
+    pub(super) fn run(rx: Receiver<Msg>, tx: Sender<Msg>, on_change: MediaCallback) {
+        let conn = match Connection::new_session() {
+            Ok(c) => c,
+            Err(err) => {
+                tracing::warn!(target: "media", %err, "no session bus: media unavailable");
+                while let Ok(msg) = rx.recv() {
+                    if matches!(msg, Msg::Stop) {
+                        break;
+                    }
+                }
+                return;
+            }
+        };
+        listen(tx);
+        tracing::info!(target: "media", "watching MPRIS players");
+        let mut last: Option<MediaInfo> = None;
+        let mut art = (String::new(), 0u64);
+        let mut current: Option<String> = None;
+        let mut dirty_since: Option<Instant> = Some(Instant::now());
+        loop {
+            let wait = match dirty_since {
+                Some(t0) => DEBOUNCE.saturating_sub(t0.elapsed()),
+                None => Duration::from_secs(3600),
+            };
+            match rx.recv_timeout(wait) {
+                Ok(Msg::Changed | Msg::SessionChanged) => {
+                    dirty_since.get_or_insert_with(Instant::now);
+                }
+                Ok(Msg::Command(c)) => {
+                    if let Some(name) = current.clone().or_else(|| pick(&conn)) {
+                        command(&conn, &name, c);
+                    }
+                }
+                Ok(Msg::Stop) | Err(RecvTimeoutError::Disconnected) => break,
+                Err(RecvTimeoutError::Timeout) => {
+                    if dirty_since.take().is_none() {
+                        continue;
+                    }
+                    current = pick(&conn);
+                    let (info, artwork) = match &current {
+                        Some(name) => read(&conn, name, &mut art),
+                        None => {
+                            art = (String::new(), 0);
+                            (None, None)
+                        }
+                    };
+                    if info != last || artwork.is_some() {
+                        on_change(info.clone(), artwork);
+                        last = info;
+                    }
+                }
+            }
+        }
+    }
+
+    /// Its own connection, blocked on the socket: wakes only for a signal. Ends
+    /// at the first signal after ASTRA's media thread is gone (a send fails).
+    fn listen(tx: Sender<Msg>) {
+        let spawned = std::thread::Builder::new().name("astra-mpris".into()).spawn(move || {
+            let Ok(conn) = Connection::new_session() else { return };
+            let gone = Arc::new(AtomicBool::new(false));
+            let changed = MatchRule::new_signal("org.freedesktop.DBus.Properties", "PropertiesChanged").with_path(PATH);
+            let (t, g) = (tx.clone(), gone.clone());
+            let a = conn.add_match(changed, move |_: (), _, _| {
+                let ok = t.send(Msg::Changed).is_ok();
+                g.store(!ok, Ordering::Relaxed);
+                ok
+            });
+            let owners = MatchRule::new_signal("org.freedesktop.DBus", "NameOwnerChanged");
+            let (t, g) = (tx, gone.clone());
+            let b = conn.add_match(owners, move |(name,): (String,), _, _| {
+                if !name.starts_with(PREFIX) {
+                    return true;
+                }
+                let ok = t.send(Msg::SessionChanged).is_ok();
+                g.store(!ok, Ordering::Relaxed);
+                ok
+            });
+            if a.is_err() || b.is_err() {
+                tracing::warn!(target: "media", "cannot listen to MPRIS players");
+                return;
+            }
+            while !gone.load(Ordering::Relaxed) && conn.process(Duration::from_secs(3600)).is_ok() {}
+        });
+        if let Err(err) = spawned {
+            tracing::warn!(target: "media", %err, "cannot start the MPRIS listener");
+        }
+    }
+
+    fn players(conn: &Connection) -> Vec<String> {
+        let proxy = conn.with_proxy("org.freedesktop.DBus", "/org/freedesktop/DBus", TIMEOUT);
+        let names: Result<(Vec<String>,), _> = proxy.method_call("org.freedesktop.DBus", "ListNames", ());
+        names
+            .map(|(n,)| n)
+            .unwrap_or_default()
+            .into_iter()
+            // playerctld mirrors the other players: it would show them twice.
+            .filter(|n| n.starts_with(PREFIX) && !n.ends_with(".playerctld"))
+            .collect()
+    }
+
+    fn status(conn: &Connection, name: &str) -> String {
+        conn.with_proxy(name, PATH, TIMEOUT)
+            .get::<String>(PLAYER, "PlaybackStatus")
+            .unwrap_or_default()
+    }
+
+    /// The player playing, else a paused one.
+    fn pick(conn: &Connection) -> Option<String> {
+        let all = players(conn);
+        let statuses: Vec<(String, String)> = all.into_iter().map(|n| (status(conn, &n), n)).collect();
+        statuses
+            .iter()
+            .find(|(s, _)| s == "Playing")
+            .or_else(|| statuses.iter().find(|(s, _)| s == "Paused"))
+            .map(|(_, n)| n.clone())
+    }
+
+    fn command(conn: &Connection, name: &str, c: MediaCommand) {
+        let method = match c {
+            MediaCommand::TogglePlayPause => "PlayPause",
+            MediaCommand::Next => "Next",
+            MediaCommand::Previous => "Previous",
+        };
+        let r: Result<(), _> = conn.with_proxy(name, PATH, TIMEOUT).method_call(PLAYER, method, ());
+        if let Err(err) = r {
+            tracing::debug!(target: "media", ?c, %err, "media command failed");
+        }
+    }
+
+    fn text(m: &PropMap, key: &str) -> String {
+        m.get(key).and_then(|v| v.0.as_str()).unwrap_or_default().to_string()
+    }
+
+    fn read(conn: &Connection, name: &str, art: &mut (String, u64)) -> (Option<MediaInfo>, Option<Artwork>) {
+        let proxy = conn.with_proxy(name, PATH, TIMEOUT);
+        let Ok(meta) = proxy.get::<PropMap>(PLAYER, "Metadata") else {
+            return (None, None);
+        };
+        let title = text(&meta, "xesam:title");
+        if title.trim().is_empty() {
+            return (None, None);
+        }
+        let artist = meta
+            .get("xesam:artist")
+            .and_then(|v| v.0.as_iter())
+            .map(|it| {
+                it.filter_map(|a| a.as_str().map(str::to_string))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            })
+            .unwrap_or_default();
+        let album = text(&meta, "xesam:album");
+        let duration_ms = meta
+            .get("mpris:length")
+            .and_then(|v| v.0.as_i64().or_else(|| v.0.as_u64().map(|u| u as i64)))
+            .filter(|us| *us > 0)
+            .map(|us| us as u64 / 1000);
+        let position_ms = proxy
+            .get::<i64>(PLAYER, "Position")
+            .ok()
+            .filter(|p| *p >= 0)
+            .map(|us| us as u64 / 1000);
+        let flag = |p: &str| proxy.get::<bool>(PLAYER, p).unwrap_or(false);
+        let playing = status(conn, name) == "Playing";
+        let suffix = name.trim_start_matches(PREFIX).split('.').next().unwrap_or_default();
+        let app = proxy
+            .get::<String>(ROOT, "Identity")
+            .ok()
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| app_name(suffix));
+
+        let url = text(&meta, "mpris:artUrl");
+        let (artwork, artwork_id) = if url == art.0 {
+            (None, art.1)
+        } else {
+            let a = read_artwork(&url);
+            let id = a.as_ref().map(Artwork::id).unwrap_or(0);
+            *art = (url, id);
+            (a, id)
+        };
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .ok()
+            .map(|d| d.as_millis() as i64);
+        let info = MediaInfo {
+            app_id: name.to_string(),
+            app,
+            title,
+            artist,
+            album,
+            playing,
+            can_toggle: flag("CanPause") || flag("CanPlay"),
+            can_next: flag("CanGoNext"),
+            can_previous: flag("CanGoPrevious"),
+            position_ms: position_ms.filter(|_| duration_ms.is_some()),
+            duration_ms,
+            updated_at_ms: now,
+            artwork_id,
+        };
+        (Some(info), artwork)
+    }
+
+    fn read_artwork(url: &str) -> Option<Artwork> {
+        let path = url.strip_prefix("file://")?;
+        let path = percent_decode(path);
+        let meta = std::fs::metadata(&path).ok()?;
+        if meta.len() == 0 || meta.len() > MAX_ARTWORK {
+            return None;
+        }
+        let bytes = std::fs::read(&path).ok()?;
+        let mime = if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
+            "image/png"
+        } else if bytes.starts_with(&[0xFF, 0xD8]) {
+            "image/jpeg"
+        } else {
+            return None;
+        };
+        Some(Artwork {
+            mime: mime.to_string(),
+            bytes,
+        })
+    }
+
+    /// `%20` → space, for file URLs.
+    pub(super) fn percent_decode(s: &str) -> String {
+        let b = s.as_bytes();
+        let mut out = Vec::with_capacity(b.len());
+        let mut i = 0;
+        while i < b.len() {
+            if b[i] == b'%' && i + 2 < b.len() {
+                if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+                    out.push(v);
+                    i += 3;
+                    continue;
+                }
+            }
+            out.push(b[i]);
+            i += 1;
+        }
+        String::from_utf8_lossy(&out).into_owned()
+    }
+
+    #[cfg(test)]
+    mod tests {
+        #[test]
+        fn file_urls_are_decoded() {
+            assert_eq!(
+                super::percent_decode("/home/a/My%20Music/c%C3%A1.png"),
+                "/home/a/My Music/cá.png"
+            );
+            assert_eq!(super::percent_decode("/x/100%"), "/x/100%");
+        }
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 mod imp {
     use std::sync::mpsc::{Receiver, Sender};
 

@@ -128,10 +128,8 @@ impl Service {
                 }
                 Action::OpenUrl { url } => {
                     if auto::url_ok(url) {
-                        // rundll32 url.dll hands the address to the default browser, no shell.
-                        let _ = std::process::Command::new("rundll32.exe")
-                            .args(["url.dll,FileProtocolHandler", url])
-                            .spawn();
+                        // Straight to the default browser, no shell.
+                        astra_platform::open::open_url(url);
                     }
                 }
             }

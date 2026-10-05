@@ -1,5 +1,6 @@
-//! Start with Windows: the per-user `Run` key (HKCU, no admin rights), the same
-//! mechanism Windows' own Startup apps page lists and lets the user switch off.
+//! Start with the system. Windows: the per-user `Run` key (HKCU, no admin
+//! rights), the same mechanism Windows' own Startup apps page lists and lets the
+//! user switch off. Linux: an XDG autostart entry, `~/.config/autostart/<name>.desktop`.
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -70,7 +71,43 @@ mod imp {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+mod imp {
+    use std::path::PathBuf;
+
+    fn entry(name: &str) -> Option<PathBuf> {
+        let config = std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
+        Some(config.join("autostart").join(format!("{}.desktop", name.to_lowercase())))
+    }
+
+    /// The `Exec=` of our entry, unless it is switched off (`Hidden=true`).
+    pub fn autostart_command(name: &str) -> Option<String> {
+        let _ = super::RUN;
+        let text = std::fs::read_to_string(entry(name)?).ok()?;
+        if text.lines().any(|l| l.trim() == "Hidden=true") {
+            return None;
+        }
+        text.lines().find_map(|l| l.strip_prefix("Exec=").map(str::to_string))
+    }
+
+    pub fn set_autostart(name: &str, command: Option<&str>) -> bool {
+        let Some(path) = entry(name) else { return false };
+        match command {
+            Some(cmd) => {
+                let text = format!(
+                    "[Desktop Entry]\nType=Application\nName={name}\nExec={cmd}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
+                );
+                path.parent().is_some_and(|d| std::fs::create_dir_all(d).is_ok()) && std::fs::write(&path, text).is_ok()
+            }
+            None => std::fs::remove_file(&path).is_ok() || !path.exists(),
+        }
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 mod imp {
     pub fn autostart_command(_name: &str) -> Option<String> {
         let _ = super::RUN;

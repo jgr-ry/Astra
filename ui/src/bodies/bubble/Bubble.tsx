@@ -14,6 +14,9 @@ interface Props {
   motionPreset?: MotionPreset;
   /** Bubble: follows the pointer along the top edge. Notch: rests at the top centre. */
   mode?: DisplayMode;
+  /** No global pointer (Linux on Wayland): the page's own mouse events are the
+   * pointer, and a click on the shape is a tap — as in a plain browser. */
+  pagePointer?: boolean;
   /** Notch mode: what is going on, shown small in the closed notch. */
   activity?: Activity | null;
   /** An open panel with the pointer away closes after this many seconds. */
@@ -61,10 +64,12 @@ export function Bubble(props: Props): JSX.Element {
     media.addEventListener("change", onMedia);
     onMedia();
 
-    // In a plain browser (`npm run dev`) the page stands in for Rust: the mouse
-    // is the cursor feed and a click on the drop is a tap.
+    // In a plain browser (`npm run dev`), and where no app may read the pointer
+    // (Wayland: the window only gets the mouse over its own shape), the page
+    // stands in for Rust: the mouse is the cursor feed and a click on the drop
+    // is a tap.
     let cleanupDev = () => {};
-    if (!IS_TAURI) {
+    if (!IS_TAURI || props.pagePointer) {
       const move = (e: MouseEvent) => ctl.setCursor(e.clientX, e.clientY, false);
       const leave = () => ctl.setCursor(0, 400, true);
       const click = (e: MouseEvent) => {

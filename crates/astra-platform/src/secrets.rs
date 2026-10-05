@@ -1,12 +1,14 @@
-//! Secrets (API keys, tokens) in Windows Credential Manager — never in a file,
-//! never in the UI. Generic credentials under `ASTRA/<name>`, per user, kept on
-//! this machine. The app decides which names exist; this layer only stores.
+//! Secrets (API keys, tokens) — never in a file, never in the UI. Windows:
+//! Credential Manager, generic credentials under `ASTRA/<name>`, per user, kept
+//! on this machine. Linux: the Secret Service. The app decides which names
+//! exist; this layer only stores.
 
 /// Longest secret Credential Manager accepts for a generic credential.
 pub const MAX_SECRET_BYTES: usize = 2560;
 
 pub use imp::{delete_secret, read_secret, write_secret};
 
+#[cfg(windows)]
 fn target(name: &str) -> String {
     format!("ASTRA/{name}")
 }
@@ -69,7 +71,43 @@ mod imp {
     }
 }
 
-#[cfg(not(windows))]
+/// Linux: the Secret Service (GNOME Keyring, KWallet…) over D-Bus, with the
+/// session encrypted. Service "ASTRA", one entry per name.
+#[cfg(target_os = "linux")]
+mod imp {
+    use super::MAX_SECRET_BYTES;
+
+    fn entry(name: &str) -> Result<keyring::Entry, String> {
+        keyring::Entry::new("ASTRA", name).map_err(|e| e.to_string())
+    }
+
+    pub fn read_secret(name: &str) -> Option<String> {
+        match entry(name).ok()?.get_password() {
+            Ok(s) => Some(s).filter(|s| !s.is_empty()),
+            Err(keyring::Error::NoEntry) => None,
+            Err(err) => {
+                tracing::warn!(target: "secrets", %err, "keyring unavailable");
+                None
+            }
+        }
+    }
+
+    pub fn write_secret(name: &str, value: &str) -> Result<(), String> {
+        if value.len() > MAX_SECRET_BYTES {
+            return Err("too long".into());
+        }
+        entry(name)?.set_password(value).map_err(|e| e.to_string())
+    }
+
+    pub fn delete_secret(name: &str) -> Result<(), String> {
+        match entry(name)?.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            Err(err) => Err(err.to_string()),
+        }
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 mod imp {
     pub fn read_secret(_name: &str) -> Option<String> {
         let _ = super::target;

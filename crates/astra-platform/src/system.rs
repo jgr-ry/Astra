@@ -93,7 +93,87 @@ mod imp {
     }
 }
 
-#[cfg(not(windows))]
+/// Linux: `/proc/stat`, `/proc/meminfo`, `statvfs("/")` and the batteries
+/// under `/sys`.
+#[cfg(target_os = "linux")]
+mod imp {
+    use std::sync::Mutex;
+
+    use super::SystemSample;
+
+    /// (idle, total) jiffies at the previous sample.
+    static LAST: Mutex<Option<(u64, u64)>> = Mutex::new(None);
+
+    pub fn power() -> (Option<u8>, bool) {
+        let p = crate::power::power_state();
+        (p.battery, p.charging)
+    }
+
+    /// "cpu  user nice system idle iowait irq softirq steal …" → (idle, total).
+    pub(super) fn cpu_times(stat: &str) -> Option<(u64, u64)> {
+        let line = stat.lines().find(|l| l.starts_with("cpu "))?;
+        let v: Vec<u64> = line.split_whitespace().skip(1).filter_map(|n| n.parse().ok()).collect();
+        if v.len() < 4 {
+            return None;
+        }
+        // Guest time is already counted in user/nice: only the first 8 fields.
+        let total = v.iter().take(8).sum();
+        let idle = v[3] + v.get(4).copied().unwrap_or(0);
+        Some((idle, total))
+    }
+
+    /// (total, available) in bytes.
+    pub(super) fn memory(meminfo: &str) -> Option<(u64, u64)> {
+        let field = |name: &str| -> Option<u64> {
+            let line = meminfo.lines().find(|l| l.starts_with(name))?;
+            Some(line.split_whitespace().nth(1)?.parse::<u64>().ok()? * 1024)
+        };
+        Some((field("MemTotal:")?, field("MemAvailable:")?))
+    }
+
+    pub fn sample() -> SystemSample {
+        let mut out = SystemSample::default();
+        if let Some(now) = std::fs::read_to_string("/proc/stat").ok().as_deref().and_then(cpu_times) {
+            let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some((i0, t0)) = *last {
+                let total = now.1.saturating_sub(t0);
+                let busy = total.saturating_sub(now.0.saturating_sub(i0));
+                if total > 0 {
+                    out.cpu = Some((busy as f64 * 100.0 / total as f64) as f32);
+                }
+            }
+            *last = Some(now);
+        }
+        if let Some((total, avail)) = std::fs::read_to_string("/proc/meminfo").ok().as_deref().and_then(memory) {
+            out.memory_total = total;
+            out.memory_used = total.saturating_sub(avail);
+        }
+        (out.battery, out.charging) = power();
+        // SAFETY: statvfs fills a struct we own; the path is a valid C string.
+        unsafe {
+            let mut st: libc::statvfs = std::mem::zeroed();
+            if libc::statvfs(c"/".as_ptr(), &mut st) == 0 {
+                let unit = st.f_frsize as u64;
+                out.disk_free = st.f_bavail as u64 * unit;
+                out.disk_total = st.f_blocks as u64 * unit;
+            }
+        }
+        out
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    #[test]
+    fn proc_files_are_read() {
+        let stat = "cpu  100 5 50 800 20 1 2 0 7 0\ncpu0 1 2 3 4\n";
+        assert_eq!(super::imp::cpu_times(stat), Some((820, 978)));
+        let mem = "MemTotal:       16000000 kB\nMemFree:  1 kB\nMemAvailable:    8000000 kB\n";
+        assert_eq!(super::imp::memory(mem), Some((16_000_000 * 1024, 8_000_000 * 1024)));
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 mod imp {
     use super::SystemSample;
     pub fn sample() -> SystemSample {

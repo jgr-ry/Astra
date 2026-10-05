@@ -239,6 +239,20 @@ export interface PowerState {
   saver: boolean;
 }
 
+/** What this system lets ASTRA do (crates/astra-app/src/settings.rs, `PlatformInfo`). */
+export interface PlatformInfo {
+  os: "windows" | "linux";
+  /** The drop can follow the pointer (Windows, X11). Otherwise: notch only. */
+  drop: boolean;
+  notifications: boolean;
+  hotkeys: boolean;
+  clipboard: boolean;
+  /** ASTRA can tell a full-screen app is in front. */
+  fullscreen: boolean;
+  /** A session's terminal can be brought to the front. */
+  terminal: boolean;
+}
+
 export interface DeviceStatus {
   kind: "portable" | "desktop";
   power: PowerState;
@@ -316,6 +330,8 @@ export interface SettingsSnapshot {
   systemReducedMotion: boolean;
   autostart: boolean;
   device: DeviceStatus;
+  /** What this system lets ASTRA do (Linux is a beta). */
+  platform: PlatformInfo;
   /** Settings files written by a newer ASTRA (read only). */
   readOnly: string[];
   paths: { data: string; logs: string };

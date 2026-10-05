@@ -23,6 +23,7 @@ import {
   PrivacyPage,
   SystemPage,
   BackupsPage,
+  can,
   soonPage,
 } from "./pages";
 
@@ -94,8 +95,11 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
   // Each page's title plus words people search for, in the current language.
   const visible = createMemo(() => {
     const q = fold(query().trim());
-    if (!q) return CATEGORIES;
-    return CATEGORIES.filter((c) => fold(`${t(`${c.id}.title`)} ${t(`${c.id}.keywords`)}`).includes(q));
+    // Windows notifications are a Windows thing: elsewhere the page is not there.
+    const snap = props.store.snap();
+    const here = CATEGORIES.filter((c) => c.id !== "notifications" || !snap || can(snap, "notifications"));
+    if (!q) return here;
+    return here.filter((c) => fold(`${t(`${c.id}.title`)} ${t(`${c.id}.keywords`)}`).includes(q));
   });
 
   const item = (c: Category) => (

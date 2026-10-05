@@ -147,6 +147,10 @@ export function demoSnapshot(): SettingsSnapshot {
       power: { battery: 64, onBattery: true, charging: false, saver: false },
       saving: false,
     },
+    // `?wayland` shows Settings as Linux on Wayland sees it.
+    platform: new URLSearchParams(location.search).has("wayland")
+      ? { os: "linux", drop: false, notifications: false, hotkeys: false, clipboard: false, fullscreen: false, terminal: false }
+      : { os: "windows", drop: true, notifications: true, hotkeys: true, clipboard: true, fullscreen: true, terminal: true },
     readOnly: [],
     appearance: { theme: "system" },
     motion: { preset: "full", followSystem: true },

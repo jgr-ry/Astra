@@ -1,4 +1,8 @@
-//! Inert stand-ins for non-Windows builds (type-checking only).
+//! Inert stand-ins for non-Windows builds. Linux (`linux.rs`) replaces the ones it
+//! can do; the rest stay inert there too.
+
+// Linux shadows some of these with real ones.
+#![cfg_attr(target_os = "linux", allow(dead_code))]
 
 use astra_core::bubble::Monitor;
 use astra_core::geometry::{Point, Rect};

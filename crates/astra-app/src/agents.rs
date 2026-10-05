@@ -35,7 +35,7 @@ use astra_core::Source;
 use parking_lot::Mutex;
 use serde::Serialize;
 use serde_json::{json, Value};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::{mpsc, Notify};
 
 use crate::{surface, AppCore};
@@ -198,18 +198,23 @@ pub fn hook_exe_path(core: &AppCore) -> PathBuf {
 
 /// Copies the relay next to ASTRA's data, so the path written into Claude
 /// Code's settings never changes with an update or a rebuild.
-fn ensure_hook_exe(core: &AppCore) {
+fn ensure_hook_exe(app: &AppHandle, core: &AppCore) {
     let dest = hook_exe_path(core);
     let Some(dir) = dest.parent() else { return };
     if let Err(err) = std::fs::create_dir_all(dir) {
         tracing::warn!(target: "agents", %err, "cannot create the relay folder");
         return;
     }
-    let candidates: Vec<PathBuf> = std::env::current_exe()
+    // Next to ASTRA (a build, the Windows installer), or among the installed
+    // app's resources (Linux packages: /usr/lib/ASTRA, inside the AppImage).
+    let mut candidates: Vec<PathBuf> = std::env::current_exe()
         .ok()
         .and_then(|exe| exe.parent().map(|p| p.to_path_buf()))
         .map(|dir| vec![dir.join(HOOK_EXE), dir.join("resources").join(HOOK_EXE)])
         .unwrap_or_default();
+    if let Ok(dir) = app.path().resource_dir() {
+        candidates.push(dir.join(HOOK_EXE));
+    }
     let Some(src) = candidates.iter().find(|p| p.exists()) else {
         tracing::warn!(target: "agents", looked_in = ?candidates, "{HOOK_EXE} not found: Claude Code hooks cannot work");
         return;
@@ -231,7 +236,7 @@ fn ensure_hook_exe(core: &AppCore) {
 }
 
 pub fn start(app: &AppHandle, core: Arc<AppCore>) {
-    ensure_hook_exe(&core);
+    ensure_hook_exe(app, &core);
     let paused = core.general.lock().do_not_disturb;
     let svc = Arc::new(Service {
         app: app.clone(),
@@ -486,14 +491,32 @@ mod server {
     use std::os::unix::fs::PermissionsExt;
     use tokio::net::UnixListener;
 
-    /// `$XDG_RUNTIME_DIR/astra.sock`: a per-user folder only its owner can enter.
+    /// True when `dir` is a real directory (not a symlink), ours, and closed to
+    /// group and others — what `$XDG_RUNTIME_DIR` promises, checked rather than
+    /// assumed: the socket in it decides who can answer a permission request.
+    /// (Same rule as `astra-hook`; from Coucou's `platform/linux.rs`, MIT.)
+    pub fn is_private_dir(dir: &std::path::Path) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        // SAFETY: getuid has no preconditions and cannot fail.
+        let uid = unsafe { libc::getuid() };
+        std::fs::symlink_metadata(dir).is_ok_and(|m| m.file_type().is_dir() && m.uid() == uid && m.mode() & 0o077 == 0)
+    }
+
+    /// `$XDG_RUNTIME_DIR/astra.sock` (or `/run/user/<uid>/astra.sock`), only in
+    /// a private folder of ours — never a fallback to a shared place like /tmp.
     pub fn socket_path() -> Option<PathBuf> {
-        std::env::var_os("XDG_RUNTIME_DIR").map(|d| PathBuf::from(d).join("astra.sock"))
+        // SAFETY: as above.
+        let uid = unsafe { libc::getuid() };
+        let dir = std::env::var_os("XDG_RUNTIME_DIR")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .unwrap_or_else(|| PathBuf::from(format!("/run/user/{uid}")));
+        is_private_dir(&dir).then(|| dir.join("astra.sock"))
     }
 
     pub(super) async fn serve(svc: Arc<Service>) {
         let Some(path) = socket_path() else {
-            tracing::error!(target: "agents", "XDG_RUNTIME_DIR is not set: agent hooks are inactive");
+            tracing::error!(target: "agents", "no private runtime folder (XDG_RUNTIME_DIR): agent hooks are inactive");
             return;
         };
         // A socket left by an ASTRA that crashed; a live one answers a connect.
@@ -632,16 +655,45 @@ pub fn open_in_editor(session_id: &str) -> bool {
     if !editor_available() {
         return false;
     }
-    // rundll32 url.dll hands the URL to its registered handler, without a shell.
-    std::process::Command::new("rundll32.exe")
-        .args(["url.dll,FileProtocolHandler", &astra_platform::agents::vscode_url(&cwd)])
-        .spawn()
-        .is_ok()
+    // Handed to VS Code's own URL handler, without a shell.
+    astra_platform::open::open_url(&astra_platform::agents::vscode_url(&cwd))
 }
 
 /// Do not disturb: requests go straight back to the terminal, nothing opens by itself.
 pub fn set_paused(paused: bool) {
     if let Some(s) = service() {
         s.paused.store(paused, Ordering::Relaxed);
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::os::unix::fs::PermissionsExt;
+
+    use super::server::is_private_dir;
+
+    /// Only a private folder of ours may hold the relay socket (adapted from
+    /// Coucou's test, MIT).
+    #[test]
+    fn only_a_private_directory_of_ours_holds_the_relay_socket() {
+        let base = std::env::temp_dir().join(format!("astra-rt-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let dir = base.join("runtime");
+        std::fs::create_dir_all(&dir).unwrap();
+        let set = |mode| std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(mode)).unwrap();
+
+        set(0o700);
+        assert!(is_private_dir(&dir));
+        for open in [0o750, 0o705, 0o755, 0o777, 0o1777] {
+            set(open);
+            assert!(!is_private_dir(&dir), "{open:o} must be refused");
+        }
+        // A symlink to a private folder: no, the link is what we were given.
+        set(0o700);
+        let link = base.join("link");
+        std::os::unix::fs::symlink(&dir, &link).unwrap();
+        assert!(!is_private_dir(&link));
+        assert!(!is_private_dir(&base.join("missing")));
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

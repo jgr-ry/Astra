@@ -60,10 +60,7 @@ static HISTORY: Mutex<VecDeque<ClipItem>> = Mutex::new(VecDeque::new());
 static NEXT_ID: Mutex<u64> = Mutex::new(1);
 
 fn raw(app: &AppHandle) -> Option<astra_platform::RawWindow> {
-    app.get_webview_window(surface::LABEL)?
-        .hwnd()
-        .ok()
-        .map(|h| h.0 as astra_platform::RawWindow)
+    crate::host::raw_of(&app.get_webview_window(surface::LABEL)?)
 }
 
 fn on_hotkey(id: i32) {
@@ -120,10 +117,13 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
         let Some(w) = raw(&handle) else { return };
         let default_palette = astra_core::config::ShortcutsConfig::default().palette;
         let mut status = ShortcutsStatus::default();
+        // Where the system has no global shortcuts for ASTRA (Linux beta),
+        // nothing is tried: Settings says why instead of "taken".
+        let hotkeys = crate::settings::platform().hotkeys;
         for (id, combo) in [(PALETTE, &shortcuts.palette), (MEDIA, &shortcuts.media)] {
             astra_platform::unregister_hotkey(w, id);
             // The palette's shortcut goes with the palette feature.
-            if id == PALETTE && !palette {
+            if (id == PALETTE && !palette) || !hotkeys {
                 continue;
             }
             let Some(c) = combo else { continue };

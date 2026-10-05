@@ -129,9 +129,56 @@ pub struct SettingsSnapshot {
     autostart: bool,
     /// Laptop or desktop, how it is powered, and whether ASTRA is saving battery.
     device: crate::power::DeviceStatus,
+    /// What this system lets ASTRA do (Linux is a beta: less than Windows).
+    platform: PlatformInfo,
     /// Settings files written by a newer ASTRA (read only).
     read_only: Vec<&'static str>,
     paths: Value,
+}
+
+/// What this system lets ASTRA do. Settings greys out the rest and says why.
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlatformInfo {
+    /// "windows" or "linux".
+    pub os: &'static str,
+    /// The drop can follow the pointer (Windows, X11). Otherwise: notch only.
+    pub drop: bool,
+    /// Windows notifications in the drop.
+    pub notifications: bool,
+    /// System-wide shortcuts.
+    pub hotkeys: bool,
+    /// Clipboard history.
+    pub clipboard: bool,
+    /// ASTRA can tell a full-screen app is in front (hide, game mode).
+    pub fullscreen: bool,
+    /// A session's terminal can be brought to the front.
+    pub terminal: bool,
+}
+
+pub fn platform() -> PlatformInfo {
+    if cfg!(windows) {
+        return PlatformInfo {
+            os: "windows",
+            drop: true,
+            notifications: true,
+            hotkeys: true,
+            clipboard: true,
+            fullscreen: true,
+            terminal: true,
+        };
+    }
+    // Linux: X11 shows the pointer and the active window; Wayland neither.
+    let x11 = astra_platform::global_pointer();
+    PlatformInfo {
+        os: "linux",
+        drop: x11,
+        notifications: false,
+        hotkeys: false,
+        clipboard: false,
+        fullscreen: x11,
+        terminal: false,
+    }
 }
 
 /// Which keys are stored (never the keys). Reading the Credential Manager nine
@@ -225,6 +272,7 @@ pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
         system_reduced_motion: core.system_reduced_motion.load(std::sync::atomic::Ordering::Relaxed),
         autostart: astra_platform::autostart::autostart_command(AUTOSTART_NAME).is_some(),
         device: crate::power::status(core),
+        platform: platform(),
         read_only,
         paths: json!({
             "data": core.paths.root.display().to_string(),
@@ -364,10 +412,13 @@ fn apply_language(app: &AppHandle, core: &AppCore, general: &GeneralConfig) {
     }
 }
 
-/// Start with Windows (HKCU Run key, no admin rights).
+/// Start with the system: Windows' HKCU Run key (no admin rights), or an XDG
+/// autostart entry on Linux.
 #[tauri::command]
 pub fn autostart_set(enabled: bool) -> Result<bool, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    // An AppImage runs from a new mount each time: start the image itself.
+    let exe = std::env::var_os("APPIMAGE").map(std::path::PathBuf::from).unwrap_or(exe);
     let command = format!("\"{}\"", exe.display());
     let ok = astra_platform::autostart::set_autostart(AUTOSTART_NAME, enabled.then_some(command.as_str()));
     tracing::info!(target: "core", enabled, ok, "start with Windows");
@@ -388,9 +439,7 @@ pub fn open_folder(core: State<'_, Arc<AppCore>>, which: String) {
         "backups" => core.paths.backups.clone(),
         _ => return,
     };
-    if let Err(err) = std::process::Command::new("explorer.exe").arg(&path).spawn() {
-        tracing::warn!(target: "ui", %err, "cannot open folder");
-    }
+    astra_platform::open::open_folder(&path);
 }
 
 #[tauri::command]

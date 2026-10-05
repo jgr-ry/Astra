@@ -9,6 +9,7 @@ mod backup;
 mod chat;
 mod commands;
 mod features;
+mod host;
 mod input;
 mod integrations;
 mod logging;
@@ -166,6 +167,8 @@ fn load_features(
 }
 
 pub fn run() {
+    // Before any thread or GTK starts (Linux: XWayland on GNOME).
+    host::prepare_environment();
     let paths = Paths::resolve();
     paths.ensure();
     // Read before logging starts: it decides the log level.
@@ -194,7 +197,11 @@ pub fn run() {
     let integrations = load_domain::<IntegrationsConfig>(&paths.config, &bus, &catalog, &mut read_only);
     let shortcuts = load_domain::<ShortcutsConfig>(&paths.config, &bus, &catalog, &mut read_only);
     let automations = load_domain::<AutomationsConfig>(&paths.config, &bus, &catalog, &mut read_only);
-    let features = load_features(&paths.config, &bus, &catalog, &mut read_only);
+    let mut features = load_features(&paths.config, &bus, &catalog, &mut read_only);
+    // What this system cannot do stays off (in memory: the file is untouched).
+    let platform = settings::platform();
+    features.notifications &= platform.notifications;
+    features.clipboard &= platform.clipboard;
     let notifications = load_domain::<NotificationsConfig>(&paths.config, &bus, &catalog, &mut read_only);
     let general = general.sanitized();
     let ai = ai.sanitized();

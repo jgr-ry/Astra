@@ -122,7 +122,106 @@ mod imp {
     }
 }
 
-#[cfg(not(windows))]
+/// Linux: `/sys/class/power_supply` (the kernel's own view of batteries and
+/// chargers) and power-profiles-daemon's "power-saver" profile over D-Bus.
+/// Desktops have no Do not disturb ASTRA could read, so `quiet` is `None`.
+#[cfg(target_os = "linux")]
+mod imp {
+    use std::path::Path;
+    use std::sync::OnceLock;
+    use std::time::Duration;
+
+    use super::{DeviceKind, PowerState, Quiet};
+
+    const SUPPLIES: &str = "/sys/class/power_supply";
+
+    fn read(dir: &Path, name: &str) -> Option<String> {
+        std::fs::read_to_string(dir.join(name)).ok().map(|s| s.trim().to_string())
+    }
+
+    /// System batteries (not a mouse's or a phone's: those are `scope=Device`)
+    /// and whether any charger is online.
+    fn supplies() -> (Vec<(u8, String)>, Option<bool>) {
+        let mut batteries = Vec::new();
+        let mut mains: Option<bool> = None;
+        let Ok(entries) = std::fs::read_dir(SUPPLIES) else {
+            return (batteries, mains);
+        };
+        for e in entries.flatten() {
+            let dir = e.path();
+            match read(&dir, "type").as_deref() {
+                Some("Battery") if read(&dir, "scope").as_deref() != Some("Device") => {
+                    if read(&dir, "present").as_deref() == Some("0") {
+                        continue;
+                    }
+                    if let Some(c) = read(&dir, "capacity").and_then(|c| c.parse::<u8>().ok()) {
+                        batteries.push((c.min(100), read(&dir, "status").unwrap_or_default()));
+                    }
+                }
+                Some("Mains") | Some("USB") => {
+                    let online = read(&dir, "online").as_deref() == Some("1");
+                    mains = Some(mains.unwrap_or(false) || online);
+                }
+                _ => {}
+            }
+        }
+        (batteries, mains)
+    }
+
+    /// Decided once: a system battery means a portable PC.
+    pub fn device_kind() -> DeviceKind {
+        static KIND: OnceLock<DeviceKind> = OnceLock::new();
+        *KIND.get_or_init(|| {
+            let kind = if supplies().0.is_empty() {
+                DeviceKind::Desktop
+            } else {
+                DeviceKind::Portable
+            };
+            tracing::info!(target: "windows", ?kind, "device kind");
+            kind
+        })
+    }
+
+    fn saver() -> bool {
+        use dbus::blocking::stdintf::org_freedesktop_dbus::Properties;
+        let Ok(conn) = dbus::blocking::Connection::new_system() else {
+            return false;
+        };
+        // The legacy name is still served by current versions.
+        let proxy = conn.with_proxy(
+            "net.hadess.PowerProfiles",
+            "/net/hadess/PowerProfiles",
+            Duration::from_millis(300),
+        );
+        proxy
+            .get::<String>("net.hadess.PowerProfiles", "ActiveProfile")
+            .is_ok_and(|p| p == "power-saver")
+    }
+
+    pub fn power_state() -> PowerState {
+        let (batteries, mains) = supplies();
+        if batteries.is_empty() {
+            return PowerState {
+                saver: saver(),
+                ..PowerState::default()
+            };
+        }
+        let percent = (batteries.iter().map(|(c, _)| u32::from(*c)).sum::<u32>() / batteries.len() as u32) as u8;
+        let discharging = batteries.iter().any(|(_, s)| s == "Discharging");
+        PowerState {
+            battery: Some(percent),
+            on_battery: mains.map_or(discharging, |online| !online),
+            charging: batteries.iter().any(|(_, s)| s == "Charging"),
+            saver: saver(),
+        }
+    }
+
+    pub fn quiet() -> Option<Quiet> {
+        None
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 mod imp {
     use super::{DeviceKind, PowerState, Quiet};
 

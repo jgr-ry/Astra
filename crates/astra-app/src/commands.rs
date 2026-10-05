@@ -240,12 +240,10 @@ pub fn open_url(url: String) -> Result<(), String> {
     if !(host_ok && allowed) {
         return Err("invalid".into());
     }
-    // rundll32 url.dll hands the URL to the default browser without a shell.
-    std::process::Command::new("rundll32.exe")
-        .args(["url.dll,FileProtocolHandler", &url])
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+    // Straight to the default browser, without a shell.
+    astra_platform::open::open_url(&url)
+        .then_some(())
+        .ok_or_else(|| "open".to_string())
 }
 
 /// CPU, memory, battery and disk right now (the System view asks once a second).
@@ -298,9 +296,7 @@ pub fn integration_open_n8n() -> Result<(), String> {
     if !ok {
         return Err("bad-url".into());
     }
-    std::process::Command::new("rundll32.exe")
-        .args(["url.dll,FileProtocolHandler", &base])
-        .spawn()
-        .map(|_| ())
-        .map_err(|_| "open".into())
+    astra_platform::open::open_url(&base)
+        .then_some(())
+        .ok_or_else(|| "open".into())
 }

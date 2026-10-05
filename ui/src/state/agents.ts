@@ -26,13 +26,15 @@ export interface AgentsStore {
   /** Answer the question in the terminal instead. */
   declineQuestion(): void;
   openTerminal(sessionId: string): void;
+  /** The system lets ASTRA bring a session's terminal to the front. */
+  terminal: Accessor<boolean>;
   /** VS Code is installed: a session's project can be opened in it. */
   editor: Accessor<boolean>;
   openEditor(sessionId: string): void;
   dispose(): void;
 }
 
-export function createAgentsStore(): AgentsStore {
+export function createAgentsStore(terminal: Accessor<boolean> = () => true): AgentsStore {
   const [payload, setPayload] = createSignal<AgentsPayload>({ sessions: [], approval: null, question: null, focus: null });
   const [picked, setPicked] = createSignal<string | null>(null);
   const [editor, setEditor] = createSignal(!IS_TAURI);
@@ -84,6 +86,7 @@ export function createAgentsStore(): AgentsStore {
       void bridge.agentDecline(q.requestId);
     },
     openTerminal: (sessionId) => void bridge.agentFocusTerminal(sessionId),
+    terminal,
     editor,
     openEditor: (sessionId) => void bridge.agentOpenEditor(sessionId),
     dispose: () => void unlisten.then((f) => f()),

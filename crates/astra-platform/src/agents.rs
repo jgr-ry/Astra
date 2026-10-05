@@ -16,8 +16,14 @@ pub use imp::{focus_terminal, scheme_registered, PipeSecurity};
 /// handler (no shell, no PATH lookup). Spaces and URL-special characters are
 /// escaped; backslashes become slashes.
 pub fn vscode_url(path: &str) -> String {
-    let mut out = String::from("vscode://file/");
-    for c in path.trim_end_matches(['\\', '/']).chars() {
+    let path = path.trim_end_matches(['\\', '/']);
+    // A Unix path already starts with its slash: vscode://file/home/…
+    let mut out = String::from(if path.starts_with('/') {
+        "vscode://file"
+    } else {
+        "vscode://file/"
+    });
+    for c in path.chars() {
         match c {
             '\\' => out.push('/'),
             ' ' => out.push_str("%20"),
@@ -219,6 +225,7 @@ mod imp {
 #[cfg(not(windows))]
 mod imp {
     use std::ffi::c_void;
+    use std::process::Command;
 
     pub fn current_user_sid() -> Option<String> {
         None
@@ -235,7 +242,18 @@ mod imp {
         }
     }
 
+    /// Linux: does the desktop have a handler for `<scheme>://` (`xdg-mime`)?
+    #[cfg(target_os = "linux")]
+    pub fn scheme_registered(scheme: &str) -> bool {
+        Command::new("xdg-mime")
+            .args(["query", "default", &format!("x-scheme-handler/{scheme}")])
+            .output()
+            .is_ok_and(|o| o.status.success() && !String::from_utf8_lossy(&o.stdout).trim().is_empty())
+    }
+
+    #[cfg(not(target_os = "linux"))]
     pub fn scheme_registered(_scheme: &str) -> bool {
+        let _ = Command::new;
         false
     }
 
@@ -249,6 +267,7 @@ mod tests {
     #[test]
     fn vscode_urls_are_escaped() {
         assert_eq!(super::vscode_url(r"C:\dev\my app\"), "vscode://file/C:/dev/my%20app");
+        assert_eq!(super::vscode_url("/home/ana/my app/"), "vscode://file/home/ana/my%20app");
         assert_eq!(super::vscode_url(r"D:\a#b%c"), "vscode://file/D:/a%23b%25c");
     }
 }

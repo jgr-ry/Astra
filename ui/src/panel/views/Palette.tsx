@@ -179,7 +179,8 @@ export function buildActions(
     setDnd: (on: boolean) => void;
     newChat: () => void;
     agentSession: string | null;
-    openTerminal: (id: string) => void;
+    /** Set when the system lets ASTRA bring a terminal to the front. */
+    openTerminal?: (id: string) => void;
     /** Set when VS Code is installed. */
     openEditor?: (id: string) => void;
     quit: () => void;
@@ -209,7 +210,10 @@ export function buildActions(
   }
   if (f.agents && ctx.agentSession) {
     const id = ctx.agentSession;
-    list.push({ id: "agent-terminal", label: t("terminal"), keywords: words("terminal"), icon: "M5 7l4 5-4 5M11 17h8", run: after(() => ctx.openTerminal(id)) });
+    const openTerminal = ctx.openTerminal;
+    if (openTerminal) {
+      list.push({ id: "agent-terminal", label: t("terminal"), keywords: words("terminal"), icon: "M5 7l4 5-4 5M11 17h8", run: after(() => openTerminal(id)) });
+    }
     const openEditor = ctx.openEditor;
     if (openEditor) {
       list.push({ id: "agent-editor", label: t("editor"), keywords: words("editor"), icon: "M9 7 4 12l5 5M15 7l5 5-5 5", run: after(() => openEditor(id)) });

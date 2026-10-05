@@ -1,19 +1,20 @@
-//! ASTRA's Windows layer.
+//! ASTRA's platform layer: Windows, and Linux in beta.
 //!
-//! Everything that calls Win32 lives here, behind plain functions, so the app and
-//! the core never touch an HWND or a Win32 struct. Non-Windows builds get inert
-//! stand-ins so the workspace still type-checks on other CI machines.
+//! Everything that calls Win32 (or X11, D-Bus, /sys on Linux) lives here, behind
+//! plain functions, so the app and the core never touch an HWND or a Win32
+//! struct. Other systems get inert stand-ins so the workspace still type-checks.
 
 pub mod agents;
 pub mod autostart;
 pub mod keys;
 pub mod media;
 pub mod notifications;
+pub mod open;
 pub mod power;
 pub mod secrets;
 pub mod system;
 
-/// A raw window handle passed between threads (`HWND` as an integer).
+/// A raw window handle passed between threads (`HWND` as an integer; unused on Linux).
 pub type RawWindow = isize;
 
 /// Something changed in Windows that ASTRA reacts to (see `watch_system`).
@@ -40,5 +41,21 @@ pub use win::*;
 
 #[cfg(not(windows))]
 mod stub;
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 pub use stub::*;
+
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+pub use linux::*;
+
+/// Can ASTRA follow the pointer anywhere on screen? Always on Windows; on
+/// Linux only in an X11 session.
+#[cfg(windows)]
+pub fn global_pointer() -> bool {
+    true
+}
+#[cfg(not(any(windows, target_os = "linux")))]
+pub fn global_pointer() -> bool {
+    false
+}

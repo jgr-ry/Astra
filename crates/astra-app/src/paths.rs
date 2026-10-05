@@ -1,5 +1,6 @@
-//! Where ASTRA keeps its files: `%LOCALAPPDATA%\ASTRA\…` (never Roaming, never the
-//! install folder). See ASTRA_ARCHITECTURE.md §5.4.3.
+//! Where ASTRA keeps its files: `%LOCALAPPDATA%\ASTRA\…` on Windows (never
+//! Roaming, never the install folder), `~/.local/share/astra/…` on Linux (closed
+//! to other users). See ASTRA_ARCHITECTURE.md §5.4.3.
 
 use std::path::PathBuf;
 
@@ -17,7 +18,7 @@ impl Paths {
     pub fn resolve() -> Paths {
         // `dirs` asks the shell (SHGetKnownFolderPath) rather than trusting %LOCALAPPDATA%.
         let base = dirs::data_local_dir().unwrap_or_else(|| PathBuf::from("."));
-        let root = base.join("ASTRA");
+        let root = base.join(if cfg!(windows) { "ASTRA" } else { "astra" });
         Paths {
             config: root.join("config"),
             state: root.join("state"),
@@ -31,6 +32,12 @@ impl Paths {
         for dir in [&self.root, &self.config, &self.state, &self.logs, &self.backups] {
             if let Err(e) = std::fs::create_dir_all(dir) {
                 eprintln!("[astra] cannot create {}: {e}", dir.display());
+            }
+            // Logs, settings and backups are this user's business only.
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
             }
         }
     }

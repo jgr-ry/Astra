@@ -2,7 +2,7 @@ import { createRoot, createEffect } from "solid-js";
 import { describe, expect, it } from "vitest";
 import en from "../../../locales/en-US.json";
 import es from "../../../locales/es-ES.json";
-import { Catalog, matchTag } from "./i18n";
+import { Catalog, forSystem, matchTag } from "./i18n";
 
 describe("i18n", () => {
   it("matches tags like the Rust side", () => {
@@ -56,6 +56,15 @@ describe("i18n", () => {
     });
     expect(c.tag).toBe("es-ES");
     expect(c.t("tray.quit")).toBe("Salir de ASTRA");
+  });
+
+  it("on Linux the few Windows words become the system's", () => {
+    const m = forSystem({ "settings.general.autostart": "Start with Windows", "linux.settings.general.autostart": "Start with the session" }, true);
+    expect(m["settings.general.autostart"]).toBe("Start with the session");
+    const off = forSystem({ a: "Windows", "linux.a": "Linux" }, false);
+    expect(off.a).toBe("Windows");
+    // jsdom's agent is not Linux's WebKitGTK: tests read the Windows words.
+    expect(new Catalog("en-US").t("settings.general.autostart")).toBe("Start with Windows");
   });
 
   it("both catalogues have the same keys and placeholders", () => {

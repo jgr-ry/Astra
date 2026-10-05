@@ -703,10 +703,10 @@
       "turnOn": "Encender",
       "media": "Música",
       "mediaHint": "Lo que suena en Spotify, el navegador o el Reproductor multimedia, con sus controles.",
-      "agents": "Claude Code",
-      "agentsHint": "Tus sesiones de Claude Code y sus permisos, en la gota.",
-      "chat": "Chat con Claude",
-      "chatHint": "Preguntas a Claude desde la gota, también sobre un archivo que arrastres.",
+      "agents": "Agentes de código",
+      "agentsHint": "Tus sesiones de Claude Code, Codex y Cursor, sus permisos, preguntas y cambios, en la gota.",
+      "chat": "Chat con IA",
+      "chatHint": "Pregunta a la IA que elijas desde la gota, también sobre un archivo que arrastres.",
       "integrations": "Integraciones",
       "integrationsHint": "Stripe, GitHub, Vercel y el resto de servicios que conectes.",
       "notifications": "Notificaciones de Windows",
@@ -720,6 +720,12 @@
       "automations": "Automatizaciones",
       "automationsHint": "Tus reglas «cuando… entonces…».",
       "keywords": "funciones activar desactivar apagar módulos encender"
+    },
+    "platform": {
+      "unavailable": "Aún no está disponible en Linux (beta).",
+      "notchOnly": "En Wayland ninguna app puede ver el puntero fuera de su propia ventana, así que la gota no puede seguirlo: ASTRA usa el modo Notch.",
+      "noFullscreen": "En Wayland ASTRA no puede saber si hay una app a pantalla completa.",
+      "noHotkeys": "Aún no hay atajos globales en Linux (beta): abre la paleta desde la gota."
     }
   },
   "chat": {
@@ -893,5 +899,53 @@
     "clearAll": "Borrar todo",
     "dismiss": "Descartar",
     "unknownApp": "Aplicación"
+  },
+  "linux": {
+    "settings": {
+      "general": {
+        "languageHint": "Si eliges uno, ASTRA lo mantiene aunque cambie el del sistema.",
+        "autostart": "Iniciar con la sesión"
+      },
+      "appearance": {
+        "themeHint": "Claro, oscuro o el del sistema."
+      },
+      "motion": {
+        "followSystem": "Seguir al sistema",
+        "systemOn": "Las animaciones del sistema están activadas.",
+        "systemOff": "Las animaciones del sistema están desactivadas: ASTRA usa movimiento reducido."
+      },
+      "ai": {
+        "keyStored": "Guardada en el llavero del sistema (Secret Service)."
+      },
+      "shortcuts": {
+        "note": "Si otra app ya usa un atajo, el sistema no deja registrarlo: elige otro."
+      },
+      "media": {
+        "note": "ASTRA lee los reproductores de tu sesión (MPRIS); no toca tus cuentas."
+      },
+      "system": {
+        "batterySaverHint": {
+          "auto": "Cuando el perfil de ahorro de energía está activo o la batería baja del 20 %."
+        },
+        "windowsSaver": "ahorro de energía del sistema"
+      },
+      "privacy": {
+        "agents": "El canal con los agentes de código es un socket en tu carpeta privada de sesión: solo lo puede abrir tu usuario.",
+        "secrets": "Tus claves y tokens se guardan en el llavero del sistema (Secret Service), cifrados. Nunca en archivos de texto ni en las copias de seguridad."
+      },
+      "backups": {
+        "secretsNote": "No incluye claves ni tokens (IA, integraciones): siguen en el llavero del sistema. En otro PC, vuelve a escribirlas."
+      },
+      "integrations": {
+        "keysNote": "Las claves se guardan en el llavero del sistema (Secret Service). Solo se consulta lo que activas."
+      },
+      "errors": {
+        "autostart": "No se pudo cambiar el inicio automático.",
+        "keyStore": "El llavero del sistema no respondió (¿está instalado GNOME Keyring o KWallet?). La clave no se ha guardado."
+      },
+      "features": {
+        "mediaHint": "Lo que suena en Spotify, el navegador o cualquier reproductor, con sus controles."
+      }
+    }
   }
 }

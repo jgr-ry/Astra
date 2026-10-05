@@ -108,7 +108,10 @@ async function main() {
       const p = snap()?.motion.preset ?? "full";
       return saving() && p !== "reduced" ? "minimal" : p;
     };
-    const mode = (): DisplayMode => snap()?.general.displayMode ?? (query.has("notch") ? "notch" : "bubble");
+    // Without a global pointer (Wayland) the drop cannot see the pointer coming: notch only.
+    const pagePointer = () => snap()?.platform?.drop === false;
+    const mode = (): DisplayMode =>
+      pagePointer() ? "notch" : (snap()?.general.displayMode ?? (query.has("notch") ? "notch" : "bubble"));
     createEffect(() => {
       document.documentElement.toggleAttribute("data-reduced", reduced());
       document.documentElement.toggleAttribute("data-saving", saving());
@@ -131,7 +134,7 @@ async function main() {
     const [chosen, setChosen] = createSignal<ViewId | null>((boot?.notices.length ?? 0) > 0 ? "notice" : null);
 
     const media = createMediaStore();
-    const agents = createAgentsStore();
+    const agents = createAgentsStore(() => snap()?.platform?.terminal !== false);
     const chat = createChatStore();
     const notifications = createNotificationsStore(catalog, () => {
       setChosen("notifications");
@@ -282,7 +285,7 @@ async function main() {
               setChosen("chat");
             },
             agentSession: agents.focused()?.id ?? null,
-            openTerminal: (id) => agents.openTerminal(id),
+            openTerminal: agents.terminal() ? (id) => agents.openTerminal(id) : undefined,
             openEditor: agents.editor() ? (id) => agents.openEditor(id) : undefined,
             quit: () => void systemBridge.quit(),
             close: () => closePanel(),
@@ -303,6 +306,7 @@ async function main() {
         reducedMotion={reduced()}
         motionPreset={preset()}
         mode={mode()}
+        pagePointer={pagePointer()}
         activity={activity()}
         autoCloseSecs={snap()?.general.autoCloseSecs ?? 5}
         outline={outline}

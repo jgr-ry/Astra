@@ -50,10 +50,23 @@ mod win;
 #[cfg(windows)]
 use win::connect;
 
-/// Linux (and other Unixes): ASTRA's per-user socket, if ASTRA is running.
+/// Linux (and other Unixes): ASTRA's per-user socket, if ASTRA is running —
+/// and only in a private runtime folder of ours (same rule as ASTRA's
+/// `socket_path`): a socket anyone else could have made is never trusted.
 #[cfg(unix)]
 fn connect() -> Option<std::os::unix::net::UnixStream> {
-    let dir = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from)?;
+    use std::os::unix::fs::MetadataExt;
+    // SAFETY: getuid has no preconditions and cannot fail.
+    let uid = unsafe { libc::getuid() };
+    let dir = std::env::var_os("XDG_RUNTIME_DIR")
+        .map(std::path::PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .unwrap_or_else(|| std::path::PathBuf::from(format!("/run/user/{uid}")));
+    let private =
+        std::fs::symlink_metadata(&dir).is_ok_and(|m| m.file_type().is_dir() && m.uid() == uid && m.mode() & 0o077 == 0);
+    if !private {
+        return None;
+    }
     let stream = std::os::unix::net::UnixStream::connect(dir.join("astra.sock")).ok()?;
     let _ = stream.set_write_timeout(Some(CONNECT_TIMEOUT));
     Some(stream)
