@@ -1,10 +1,12 @@
-# ASTRA - creates the key that signs updates, on THIS PC, and puts its public
+﻿# ASTRA - creates the key that signs updates, on THIS PC, and puts its public
 # half (and where to look for updates) in crates/astra-app/updater.json.
 #
 # The private key never leaves this PC unless you upload it yourself (as a
 # GitHub Actions secret, so the release workflow can sign). Keep a copy of it
 # and its password somewhere safe: without them no installed ASTRA can be
 # updated again (they only trust this key).
+#
+# Saved with a UTF-8 BOM: Windows PowerShell 5 reads files without one as ANSI.
 param(
   [string]$Endpoint = 'https://github.com/jgr-ry/Astra/releases/latest/download/latest.json'
 )
