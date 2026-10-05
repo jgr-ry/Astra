@@ -11,8 +11,8 @@ Revisión de todo el código (núcleo, app, plataforma Windows/Linux, relé de a
 ## Ejecutar las pruebas
 
 ```bash
-cargo test --workspace                 # Rust: 157 tests (núcleo, plataforma, relé como proceso real)
-npm test                               # UI: 94 tests (vitest)
+cargo test --workspace                 # Rust: 158 tests (núcleo, plataforma, relé como proceso real)
+npm test                               # UI: 95 tests (vitest)
 npx tsc --noEmit                       # tipos de la UI
 cargo clippy --workspace --all-targets -- -D warnings
 cargo clippy --target x86_64-pc-windows-msvc --workspace --all-targets -- -D warnings   # desde Linux, con el target instalado
@@ -20,7 +20,7 @@ cargo clippy --target x86_64-pc-windows-msvc --workspace --all-targets -- -D war
 
 En Windows, `tools/dev/check.cmd` hace todo lo anterior y un build de release (resultado en `.astra-dev\check.log`).
 
-Respecto a la versión anterior (`e9e2c79`): +34 tests de Rust y +20 de UI. Los nuevos cubren, además de cada defecto, el relé ejecutado como proceso real contra un ASTRA simulado (`crates/astra-hook/tests/relay.rs`), el store del chat contra un puente simulado, las acciones de la paleta, las filas de pasos de agente, el dueño del teclado y los textos de las integraciones.
+Respecto a la versión anterior (`e9e2c79`): +35 tests de Rust y +21 de UI. Los nuevos cubren, además de cada defecto, el relé ejecutado como proceso real contra un ASTRA simulado (`crates/astra-hook/tests/relay.rs`), el store del chat contra un puente simulado, las acciones de la paleta, las filas de pasos de agente, el dueño del teclado y los textos de las integraciones.
 
 ## Defectos encontrados y corregidos
 
@@ -79,7 +79,7 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 49 | UI (i18n) | Baja | `Catalog.ago` lanzaba `RangeError` con una fecha mal formada (p. ej. Notion) y tumbaba la vista. | Texto vacío. | `relative times: each boundary, the future, and a malformed date` |
 | 50 | UI (gota) | Baja | Al terminar una espera fijada (un permiso respondido en la terminal) el panel se cerraba de golpe, porque contaba el tiempo desde que el puntero se fue; `reveal` con el panel abierto lo degradaba. | El tiempo vuelve a empezar; `reveal` no toca un panel abierto. | `presence.test.ts` (2 nuevos) |
 | 51 | Chat IA | Baja | Un byte no UTF-8 en el stream detenía la decodificación: todo lo que llegaba después quedaba retenido. | `take_utf8`: sustituye lo inválido y solo espera un carácter cortado al final. | `bytes_become_text_across_chunks_and_bad_bytes_do_not_stall_it` |
-| 52 | Agentes ("Abrir terminal") | Media | **Encontrado en vivo (Windows).** Con una consola clásica la ventana pertenece a `conhost.exe` (hijo del shell, no antecesor), así que la búsqueda subía hasta `explorer.exe` y traía al frente una ventana del Explorador de archivos. | Se buscan también los hosts de consola de cada proceso de la sesión, y la cadena se corta en el shell del escritorio y procesos del sistema. | `the_terminal_is_looked_for_in_the_session_and_its_console_never_in_the_desktop` + prueba en vivo |
+| 52 | Agentes ("Abrir terminal") | Media | **Encontrado en vivo (Windows).** Con una consola clásica la ventana pertenece a `conhost.exe` (hijo del shell, no antecesor), así que la búsqueda subía hasta `explorer.exe` y traía al frente una ventana del Explorador de archivos. | El relé anota la ventana de la consola que comparte con el agente (la consola clásica, o la ventana de Windows Terminal dueña de la pseudoconsola) con su proceso y su hora de inicio; ASTRA la trae al frente si sigue siendo esa ventana. Si no, busca en los procesos de la sesión y sus hosts de consola, y nunca pasa del shell del escritorio. Si no encuentra nada, no trae nada. | `the_terminal_is_looked_for_in_the_session_and_its_console_never_in_the_desktop`, `the_terminal_is_found_through_ancestors_recorded_with_their_start_times` + prueba en vivo |
 | 53 | Chat IA | Baja | **Encontrado en vivo.** Con LM Studio elegido sin modelo, el respaldo pasaba a Claude sin clave: el error útil ("sin modelo elegido") se cambiaba por "falta la clave" y la línea decía "respondió Claude" aunque había fallado. | El respaldo salta las IAs en la nube sin clave (la elegida sí se intenta, para decir qué falta) y, si la última también falla, dice "tampoco" / "lo intentó". | `ai_providers_are_complete_ordered_and_fall_back` + prueba en vivo |
 | 54 | Paleta | Baja | **Encontrado en vivo.** Buscar "ajustes" abría Ajustes › Integraciones: la etiqueta "Ajustes de integraciones" empezaba por la palabra buscada y ganaba a "Abrir Ajustes". | Etiqueta "Abrir Ajustes de integraciones". | `typing the word for Settings finds Settings first, in each language` |
 | 55 | Chat (UI) | Baja | **Encontrado en vivo.** Escribiendo la primera pregunta con el ratón lejos, el panel se cerraba a los 5 s (solo se mantenía con mensajes); abierto con "Nueva conversación" desde la paleta, el campo no tenía el teclado. | El panel se mantiene mientras hay borrador; desde la paleta el campo toma el teclado. | código + prueba en vivo |
@@ -115,13 +115,17 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | Permiso: Denegar | ✅ `deny` |
 | Con el No molestar de Windows, la petición espera en la gota sin abrirse | ✅ |
 | Diff en vivo: botón "+2 −1" en el paso "Edita main.tsx" (defecto 44) | ✅ Aparece (antes nunca) |
-| "Abrir terminal" (defecto 52) | ❌ → ✅ Traía al frente el Explorador; corregido y vuelto a probar |
+| "Abrir terminal" (defecto 52) | ❌ → ✅ Traía al frente el Explorador; tras corregirlo trae la ventana de Windows Terminal de la sesión (`terminal brought forward (its console window)`) |
 | Paleta (Alt+Mayús+Espacio, porque otra app tiene Ctrl+Alt+Espacio) | ✅ Toma el teclado; buscar y ejecutar con Intro |
 | No molestar desde la paleta (la gota solo puede cambiar ese campo, defecto 25) | ✅ `general.json` cambia y vuelve |
 | Elegir IA desde el chat (el otro campo permitido a la gota) | ✅ |
 | Paleta encima del chat: lo tecleado va a la paleta (defecto 43) | ✅ |
 | Ajustes: carga asíncrona, página IA, "Cargar modelos" de LM Studio sin servidor | ✅ "¿Está abierto?" |
-| Chat con LM Studio sin modelo (defecto 53) | ❌ → ✅ |
+| Chat con LM Studio sin modelo (defecto 53) | ❌ → ✅ "Elige un modelo para esta IA en Ajustes." (sin pasar a Claude sin clave) |
+| "Nueva conversación" desde la paleta (defecto 55) | ✅ Se escribe directamente en el campo, sin clic |
+| Buscar "ajustes" en la paleta (defecto 54) | ✅ "Abrir Ajustes" primero |
+| Registro tras las correcciones | ✅ Sin errores de la UI (el aviso de `ResizeObserver` desapareció) |
+| Ajustes del usuario | Restaurados al terminar (copia previa de `config\`); ASTRA queda abierto como estaba |
 | Escape en la paleta | No se puede probar así: la herramienta de control remoto no entrega la tecla Escape a ninguna app (comprobado también con el menú Archivo del Bloc de notas). Ese código no cambió en esta revisión |
 
 ### Linux (Xvfb + openbox, X11) con dos IAs locales simuladas
