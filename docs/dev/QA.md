@@ -98,6 +98,10 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 68 | Ajustes (modo claro) | Media | **Señalado por Jose.** Con "Claro" sobre un Windows oscuro, Mica y la barra de título seguían oscuras y la página se veía turbia. | La ventana toma el tema elegido (`set_theme`) al abrirse y al cambiarlo. | prueba en vivo |
 | 69 | Ajustes (desplegables) | Media | **Señalado por Jose (captura).** La lista de opciones de los desplegables era blanca con texto blanco: ilegible. | Las opciones llevan fondo y color del tema. | prueba en vivo (oscuro y claro) |
 | 70 | Ajustes (organización) | Baja | **Señalado por Jose.** No molestar y pantalla completa en General y en Avisos; el modo juego en Sistema; Multimedia y Portapapeles solo repetían el interruptor de Funciones; Movimiento, una página de dos opciones; Plugins "próximamente"; iconos de la barra lateral con colores repetidos y la Gota negra sobre negro. | Cada ajuste en un sitio, secciones en la barra lateral, Batería solo en portátiles, enlaces antiguos redirigidos, iconos recoloreados (ADR 0011). | `every page can be opened from the drop` + capturas de todas las páginas en claro y oscuro |
+| 71 | Panel (notificaciones) | Media | **Señalado por Jose.** Con las notificaciones arriba no se podía pasar de página con la rueda: dos avisos de dos líneas medían más de lo calculado (74 px por tarjeta, no 64), la lista se desplazaba 4 px y se quedaba la rueda para siempre. | Altura bien medida, y una lista que se desplaza cede la rueda en su final a un gesto nuevo (`panel/wheel.ts`); los puntos de página tienen más área de clic. | `paging with the wheel over a list` (4) |
+| 72 | Música | Baja | **Señalado por Jose.** Al cambiar de canción la portada saltaba de golpe; al pausar, el ecualizador se paraba en seco (quitar una animación CSS no se anima) y la barra recorría hacia atrás 1 s al cambiar de canción. | Fundido de portadas, título que entra, ecualizador que se congela y baja suave (panel y notch), saltos de la barra sin transición. | prueba en vivo y en el navegador |
+| 73 | Iconos | Baja | **Señalado por Jose.** En la barra de tareas y la bandeja seguía viéndose "la imagen vieja": el cuadrado azul noche se perdía en la barra oscura (solo quedaba un punto), la bandeja reducía el icono de 256 px y el icono del exe no se volvía a incrustar al cambiar los PNG (`build.rs` solo se repetía con la configuración). | Logo más luminoso con versión para 16–48 px, imagen propia para la bandeja y `rerun-if-changed=icons`. | prueba en vivo |
+| 74 | Conectar (OpenRouter) | Baja | **Encontrado en la prueba en vivo (Linux).** La pestaña del navegador decía "conectado" antes de canjear el código: con un código malo, la página mentía. | La pestaña espera al canje y dice lo que pasó. | prueba en vivo con navegador simulado |
 
 ## Lo que se revisó y está bien
 
@@ -201,3 +205,25 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | Barra lateral | ✅ General, Funciones · La gota · Herramientas · Tu PC; Batería no sale en el PC de escritorio |
 | Rueda dentada del reloj en la gota | ✅ Abre Ajustes. Un primer intento con el control remoto se registró como pulsación fuera del panel y lo cerró; con el panel abierto en la hora y el puntero encima no se repitió |
 | Ajustes del usuario al terminar | ✅ Iguales a la copia previa |
+
+### Ronda de ADR 0012 en Linux (Xvfb + openbox + xcompmgr, X11)
+
+| Prueba | Resultado |
+|---|---|
+| Clic a 12 px del borde (zona Normal, 14 px) / a 20 px | ✅ Abre la gota / el clic pasa a la ventana de debajo |
+| Arrastrar la barra de un reproductor MPRIS simulado (con `mpris:trackid` y `CanSeek`) | ✅ `SetPosition /org/mpris/MediaPlayer2/track/7 150000000`; la barra salta a 2:30 y sigue con la señal `Seeked` |
+| "Crear clave" de Claude (navegador simulado) | ✅ Abre `https://platform.claude.com/settings/keys`; en Linux pide pegarla (sin portapapeles) |
+| "Iniciar sesión con OpenRouter" | ✅ URL con reto S256 y `state`; un callback con otro `state` o a otra ruta → 404 y sigue esperando; "Cancelar" cierra el puerto; código falso → la pestaña dice que no se entregó la clave (tras el defecto 74) y Ajustes también; rechazo → "No se ha conectado nada" |
+
+### Ronda de ADR 0012 en Windows 11 (el PC del usuario; ajustes guardados antes y comparados después)
+
+| Prueba | Resultado |
+|---|---|
+| `check.cmd` (dd39bf0) | ✅ 117 tests de UI, tests de Rust, clippy, build |
+| Icono de la bandeja | ✅ El cuadrado índigo con la estrella se ve en la barra oscura |
+| Notch abierto en la hora → rueda abajo → notificaciones (2) → rueda abajo sobre la lista | ✅ Pasa a Música; rueda arriba vuelve hasta la hora |
+| Spotify en pausa: arrastrar la barra de 0:00 a 1:03, reproducir 2 s, pausar | ✅ Suena desde 1:03 (Spotify buscó de verdad); al pausar el ecualizador se recoge suave; se devolvió a 0:00 y en pausa |
+| Zona de clic Normal (pantalla al 100 %): clic a ~12 px / ~21 px del borde | ✅ Abre / no abre |
+| Ajustes › IA e Integraciones | ✅ Sin variables de entorno, GitHub CLI ni IAs locales en este PC: no sale "En este PC" |
+| Ajustes del usuario al terminar | ✅ Iguales a la copia previa, más `grabDepth: 14` (el valor por defecto nuevo) |
+| No probado en este PC | El fundido de portadas al cambiar de canción (habría cambiado la canción de Jose) y guardar una clave copiada (habría escrito en su almacén de credenciales); probados en el navegador y en Linux |
