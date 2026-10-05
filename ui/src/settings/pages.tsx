@@ -16,6 +16,7 @@ import {
   type BackupSummary,
   type BatterySaver,
   type BusEvent,
+  type AgentTool,
   type FeatureId,
   type FeaturesConfig,
   type HookPreview,
@@ -411,11 +412,16 @@ export function MediaPage(props: P): JSX.Element {
   );
 }
 
-export function ClaudeCodePage(props: P): JSX.Element {
+const AGENT_TOOLS: AgentTool[] = ["claude", "codex", "cursor"];
+
+/** One agent's hooks: whether they are in its settings, and connect / update /
+ *  disconnect through a diff the user confirms. */
+function HooksSection(props: P & { tool: AgentTool }): JSX.Element {
   const t = tr(props);
+  const tool = props.tool;
   const [status, { refetch }] = createResource(async () => {
     if (!IS_TAURI) return null;
-    const r = await settingsBridge.hooksStatus();
+    const r = await settingsBridge.hooksStatus(tool);
     return r.ok ? r.value : null;
   });
   const [preview, setPreview] = createSignal<HookPreview | null>(null);
@@ -424,7 +430,7 @@ export function ClaudeCodePage(props: P): JSX.Element {
 
   const plan = async (install: boolean) => {
     setMessage(null);
-    const r = await settingsBridge.hooksPreview(install);
+    const r = await settingsBridge.hooksPreview(tool, install);
     if (r.ok) setPreview(r.value);
     else if (r.error !== NOT_IN_ASTRA) setMessage({ kind: "error", text: t("claude.unreadable") });
   };
@@ -433,11 +439,13 @@ export function ClaudeCodePage(props: P): JSX.Element {
     const p = preview();
     if (!p) return;
     setBusy(true);
-    const r = await settingsBridge.hooksApply(p.install, p.fingerprint);
+    const r = await settingsBridge.hooksApply(tool, p.install, p.fingerprint);
     setBusy(false);
     setPreview(null);
-    if (r.ok) setMessage({ kind: "ok", text: r.value ? t("claude.doneBackup", { path: r.value }) : t("claude.done") });
-    else setMessage({ kind: "error", text: r.error === "changed" ? t("claude.changed") : t("claude.writeFailed") });
+    if (r.ok) {
+      const done = r.value ? t("claude.doneBackup", { path: r.value }) : t("claude.done");
+      setMessage({ kind: "ok", text: tool === "codex" && p.install ? `${done} ${t("claude.codexTrust")}` : done });
+    } else setMessage({ kind: "error", text: r.error === "changed" ? t("claude.changed") : t("claude.writeFailed") });
     void refetch();
   };
 
@@ -450,19 +458,20 @@ export function ClaudeCodePage(props: P): JSX.Element {
   };
 
   return (
-    <Page title={t("claude.title")} subtitle={t("claude.subtitle")}>
-      <FeatureOff store={props.store} feature="agents" />
-      <Group>
+    <>
+      <Group title={t(`claude.tool.${tool}`)} note={t(`claude.toolNote.${tool}`)}>
         <Row label={t("claude.connection")} description={status()?.settingsPath}>
           <span class="status" data-state={state()}>
             {t(`claude.state.${state()}`)}
           </span>
         </Row>
-        <Row label={t("claude.relay")} description={status()?.hookPath}>
-          <span class="status" data-state={status()?.hookReady ? "on" : "problem"}>
-            {status()?.hookReady ? t("claude.relayReady") : t("claude.relayMissing")}
-          </span>
-        </Row>
+        <Show when={tool === "claude"}>
+          <Row label={t("claude.relay")} description={status()?.hookPath}>
+            <span class="status" data-state={status()?.hookReady ? "on" : "problem"}>
+              {status()?.hookReady ? t("claude.relayReady") : t("claude.relayMissing")}
+            </span>
+          </Row>
+        </Show>
         <Show when={status()?.problem}>
           <div class="row-message" data-kind="error">
             {t("claude.unreadable")}
@@ -510,12 +519,23 @@ export function ClaudeCodePage(props: P): JSX.Element {
           </div>
         )}
       </Show>
+    </>
+  );
+}
 
+/** Coding agents: Claude Code, Codex and Cursor, each with its own hooks. */
+export function ClaudeCodePage(props: P): JSX.Element {
+  const t = tr(props);
+  return (
+    <Page title={t("claude.title")} subtitle={t("claude.subtitle")}>
+      <FeatureOff store={props.store} feature="agents" />
+      <For each={AGENT_TOOLS}>{(tool) => <HooksSection store={props.store} tool={tool} />}</For>
       <Group title={t("claude.howTitle")}>
         <div class="howto">
           <p>{t("claude.how1")}</p>
           <p>{t("claude.how2")}</p>
           <p>{t("claude.how3")}</p>
+          <p>{t("claude.how4")}</p>
         </div>
       </Group>
     </Page>

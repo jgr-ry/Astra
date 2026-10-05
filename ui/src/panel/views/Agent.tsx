@@ -1,21 +1,35 @@
-// Claude Code in the panel: what the session is doing (a live list of its last
-// steps) and, when it asks, the permission card with Deny / Allow.
+// Coding agents in the panel (Claude Code, Codex, Cursor…): what the session is
+// doing (a live list of its last steps, with +N −M for each file it edits and
+// the diff a tap away) and, when it asks, the permission card with Deny / Allow.
 
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, type JSX } from "solid-js";
-import { chatBridge, type AgentSession, type AgentState, type AgentStep } from "../../shared/bridge";
+import { chatBridge, type AgentState, type AgentStep, type FileChange } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import type { AgentsStore } from "../../state/agents";
 import type { ViewSpec } from "../Panel";
 import "./agent.css";
 
 export const AGENT_SIZE = { width: 440, height: 150 };
+/** Reading a diff: the panel grows to fit it. */
+export const DIFF_SIZE = { width: 540, height: 330 };
 export const APPROVAL_SIZE = { width: 470, height: 192 };
 /** Steps on show; older ones fade out above. */
 const VISIBLE_STEPS = 3;
 const ROW = 22;
 
 export function agentView(catalog: Catalog, agents: AgentsStore): ViewSpec {
-  return { id: "agent", size: AGENT_SIZE, render: () => <AgentOverview catalog={catalog} agents={agents} /> };
+  const [diff, setDiff] = createSignal<FileChange | null>(null);
+  return {
+    id: "agent",
+    // Read inside effects: the panel morphs when a diff opens or closes.
+    get size() {
+      return diff() ? DIFF_SIZE : AGENT_SIZE;
+    },
+    get stay() {
+      return diff() !== null;
+    },
+    render: () => <AgentOverview catalog={catalog} agents={agents} diff={diff} setDiff={setDiff} />,
+  };
 }
 
 export function approvalView(catalog: Catalog, agents: AgentsStore, close: () => void): ViewSpec {
@@ -52,8 +66,60 @@ export function stepText(catalog: Catalog, step: AgentStep): { label: string; de
   }
 }
 
-function agentName(catalog: Catalog, s: AgentSession | null): string {
-  return !s || s.agent === "claude" ? catalog.t("agent.claudeCode") : s.agent;
+/** "Claude Code", "Codex", "Cursor", or the tag another agent sent. */
+export function agentName(catalog: Catalog, agent: string | undefined): string {
+  const id = agent ?? "claude";
+  const key = `agent.name.${id}`;
+  return catalog.has(key) ? catalog.t(key) : id;
+}
+
+/** "+3 −1" in the user's number format. */
+function Counts(props: { catalog: Catalog; added: number; removed: number }): JSX.Element {
+  return (
+    <span class="ag-counts">
+      <span class="ag-add">+{props.catalog.number(props.added)}</span>
+      <span class="ag-del">−{props.catalog.number(props.removed)}</span>
+    </span>
+  );
+}
+
+/** The full diff of one change, over the steps; Back returns. */
+function DiffSheet(props: { catalog: Catalog; change: FileChange; back: () => void }): JSX.Element {
+  const t = (k: string) => props.catalog.t(k);
+  return (
+    <div class="ag-diff" role="dialog" aria-label={props.change.file}>
+      <div class="ag-diff-head">
+        <button class="icon-button" aria-label={t("agent.diff.back")} title={t("agent.diff.back")} onClick={() => props.back()}>
+          <svg viewBox="0 0 24 24">
+            <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <span class="ag-diff-file" title={props.change.path}>
+          {props.change.file}
+        </span>
+        <Show when={props.change.written}>
+          <span class="ag-agent">{t("agent.diff.written")}</span>
+        </Show>
+        <span class="ag-grow" />
+        <Counts catalog={props.catalog} added={props.change.added} removed={props.change.removed} />
+      </div>
+      <pre class="ag-diff-lines scrolls" tabIndex={0}>
+        <For each={props.change.lines}>
+          {(l) => (
+            <span class="ag-line" data-kind={l.kind}>
+              {l.kind === "gap" ? "⋯" : `${l.kind === "add" ? "+" : l.kind === "del" ? "−" : " "} ${l.text}`}
+              {"\n"}
+            </span>
+          )}
+        </For>
+        <Show when={props.change.truncated}>
+          <span class="ag-line" data-kind="gap">
+            {t("agent.diff.truncated")}
+          </span>
+        </Show>
+      </pre>
+    </div>
+  );
 }
 
 function StateDot(props: { state: AgentState | undefined }): JSX.Element {
@@ -65,8 +131,13 @@ interface Row {
   step: AgentStep;
 }
 
-function AgentOverview(props: { catalog: Catalog; agents: AgentsStore }): JSX.Element {
-  const t = (k: string, a?: Record<string, string>) => props.catalog.t(k, a);
+function AgentOverview(props: {
+  catalog: Catalog;
+  agents: AgentsStore;
+  diff: () => FileChange | null;
+  setDiff: (c: FileChange | null) => void;
+}): JSX.Element {
+  const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(k, a);
   const s = () => props.agents.focused();
 
   // Rows keep their identity across updates, so a new step slides in and the
@@ -95,14 +166,25 @@ function AgentOverview(props: { catalog: Catalog; agents: AgentsStore }): JSX.El
   });
 
   const others = () => props.agents.sessions().filter((x) => x.id !== s()?.id).slice(0, 3);
+  const diff = () => props.diff();
+  const setDiff = (c: FileChange | null) => props.setDiff(c);
+  // Another session, another diff: the sheet closes; so does leaving the view.
+  createEffect(on(() => s()?.id, () => setDiff(null), { defer: true }));
+  onCleanup(() => setDiff(null));
 
   return (
     <div class="ag" data-state={s()?.state ?? "idle"}>
       <div class="ag-head">
         <StateDot state={s()?.state} />
-        <span class="ag-project">{s()?.project || agentName(props.catalog, s())}</span>
-        <span class="ag-agent">{agentName(props.catalog, s())}</span>
+        <span class="ag-project">{s()?.project || agentName(props.catalog, s()?.agent)}</span>
+        <span class="ag-agent">{agentName(props.catalog, s()?.agent)}</span>
         <span class="ag-grow" />
+        <Show when={(s()?.edits.files ?? 0) > 0}>
+          <span class="ag-edits" title={t("agent.diff.turn")}>
+            {t("agent.diff.files", { count: s()!.edits.files })}
+            <Counts catalog={props.catalog} added={s()!.edits.added} removed={s()!.edits.removed} />
+          </span>
+        </Show>
         <span class="ag-state">{t(`agent.state.${s()?.state ?? "idle"}`)}</span>
         <Show when={props.agents.editor() && s()?.cwd}>
           <button
@@ -147,6 +229,18 @@ function AgentOverview(props: { catalog: Catalog; agents: AgentsStore }): JSX.El
                 <span class="ag-step-detail" data-kind={row.step.kind}>
                   {text.detail}
                 </span>
+                <Show when={row.step.change}>
+                  {(c) => (
+                    <button
+                      class="ag-change"
+                      aria-label={t("agent.diff.open", { file: c().file })}
+                      title={t("agent.diff.open", { file: c().file })}
+                      onClick={() => setDiff(c())}
+                    >
+                      <Counts catalog={props.catalog} added={c().added} removed={c().removed} />
+                    </button>
+                  )}
+                </Show>
               </div>
             );
           }}
@@ -159,18 +253,20 @@ function AgentOverview(props: { catalog: Catalog; agents: AgentsStore }): JSX.El
             {(o) => (
               <button class="ag-chip" onClick={() => props.agents.setFocus(o.id)}>
                 <StateDot state={o.state} />
-                <span>{o.project || agentName(props.catalog, o)}</span>
+                <span>{o.project || agentName(props.catalog, o.agent)}</span>
               </button>
             )}
           </For>
         </div>
       </Show>
+
+      <Show when={diff()}>{(c) => <DiffSheet catalog={props.catalog} change={c()} back={() => setDiff(null)} />}</Show>
     </div>
   );
 }
 
 function ApprovalCard(props: { catalog: Catalog; agents: AgentsStore; close: () => void }): JSX.Element {
-  const t = (k: string, a?: Record<string, string>) => props.catalog.t(k, a);
+  const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(k, a);
   const a = () => props.agents.approval();
   const [keys, setKeys] = createSignal(false);
   let card!: HTMLDivElement;
@@ -225,8 +321,8 @@ function ApprovalCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
     <div class="ap" ref={card} tabIndex={-1} onPointerDown={takeKeys} onKeyDown={onKey} aria-live="assertive">
       <div class="ap-head">
         <StateDot state="approval" />
-        <span class="ag-project">{a()?.project || t("agent.claudeCode")}</span>
-        <span class="ag-agent">{t("agent.approval.needs")}</span>
+        <span class="ag-project">{a()?.project || agentName(props.catalog, a()?.agent)}</span>
+        <span class="ag-agent">{t("agent.approval.needsFrom", { agent: agentName(props.catalog, a()?.agent) })}</span>
         <span class="ag-grow" />
         <span class="ap-tool">{toolLabel(props.catalog, a()?.tool ?? null)}</span>
       </div>

@@ -9,7 +9,9 @@
 //! UI words them in the user's language.
 
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{json, Value};
+
+pub use crate::diff::FileChange;
 
 /// How many steps a session remembers.
 const MAX_STEPS: usize = 24;
@@ -28,6 +30,11 @@ const MAX_SESSIONS: usize = 12;
 pub const APPROVAL_TIMEOUT_MS: i64 = 108_000;
 /// The default agent when a hook carries no tag.
 pub const CLAUDE: &str = "claude";
+/// Agents whose permission requests ASTRA can answer (same protocol as Claude Code).
+const APPROVES: &[&str] = &["codex"];
+/// A question (AskUserQuestion) is answered within this long or not at all (the
+/// relay gives up at 125 s).
+pub const QUESTION_TIMEOUT_MS: i64 = 123_000;
 
 /// One hook event, as the relay forwards it.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -45,6 +52,11 @@ pub struct HookEvent {
     pub terminal: Terminal,
     /// The relay had to shorten a field: the request is not shown in full.
     pub truncated: bool,
+    /// The relay is waiting for answers to an AskUserQuestion (`--ask`).
+    pub question: bool,
+    /// The agent only reports tools once they ran (Cursor): the step is
+    /// recorded on PostToolUse.
+    pub step_on_post: bool,
 }
 
 /// Where the session runs, to bring its window forward later.
@@ -77,18 +89,28 @@ pub fn valid_agent(raw: &str) -> Option<String> {
 
 impl HookEvent {
     pub fn from_json(v: &Value) -> Option<HookEvent> {
-        let name = text(v, "hook_event_name")?;
-        Some(HookEvent {
-            name,
-            session_id: text(v, "session_id").unwrap_or_default(),
-            cwd: text(v, "cwd").unwrap_or_default(),
+        let agent = text(v, "astra_agent").and_then(|a| valid_agent(&a));
+        let mut ev = HookEvent {
+            name: text(v, "hook_event_name")?,
+            // Cursor names its sessions conversations.
+            session_id: text(v, "session_id")
+                .or_else(|| text(v, "conversation_id"))
+                .unwrap_or_default(),
+            cwd: text(v, "cwd")
+                .or_else(|| {
+                    v.get("workspace_roots")
+                        .and_then(|r| r.get(0))
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                })
+                .unwrap_or_default(),
             prompt: text(v, "prompt"),
             // Stop carries the last answer in newer Claude Code versions.
             message: text(v, "message").or_else(|| text(v, "last_assistant_message")),
             tool_name: text(v, "tool_name"),
             tool_input: v.get("tool_input").cloned().unwrap_or(Value::Null),
             request_id: text(v, "request_id"),
-            agent: text(v, "astra_agent").and_then(|a| valid_agent(&a)),
+            agent,
             terminal: Terminal {
                 program: text(v, "term_program").unwrap_or_default(),
                 windows_terminal: text(v, "wt_session").is_some(),
@@ -96,7 +118,51 @@ impl HookEvent {
                 relay_ppid: v.get("relay_ppid").and_then(Value::as_u64).map(|p| p as u32),
             },
             truncated: v.get("astra_truncated").and_then(Value::as_bool).unwrap_or(false),
-        })
+            question: text(v, "astra_kind").as_deref() == Some("question"),
+            step_on_post: false,
+        };
+        if ev.agent.as_deref() == Some("cursor") {
+            ev.translate_cursor(v)?;
+        }
+        Some(ev)
+    }
+
+    /// Cursor's hooks (https://cursor.com/docs/agent/hooks) in Claude Code's terms.
+    fn translate_cursor(&mut self, v: &Value) -> Option<()> {
+        let name = match self.name.as_str() {
+            "sessionStart" => "SessionStart",
+            "sessionEnd" => "SessionEnd",
+            "beforeSubmitPrompt" => "UserPromptSubmit",
+            "postToolUse" => {
+                self.step_on_post = true;
+                "PostToolUse"
+            }
+            "postToolUseFailure" => {
+                self.message = text(v, "error_message");
+                "PostToolUseFailure"
+            }
+            "afterFileEdit" => {
+                self.step_on_post = true;
+                self.tool_name = Some("Edit".into());
+                self.tool_input = json!({
+                    "file_path": v.get("file_path").cloned().unwrap_or(Value::Null),
+                    "edits": v.get("edits").cloned().unwrap_or(Value::Null),
+                });
+                "PostToolUse"
+            }
+            "afterAgentResponse" => {
+                self.message = text(v, "text");
+                "AgentMessage"
+            }
+            "subagentStop" => "SubagentStop",
+            "stop" => match text(v, "status").as_deref() {
+                Some("error") => "StopFailure",
+                _ => "Stop",
+            },
+            _ => return None,
+        };
+        self.name = name.to_string();
+        Some(())
     }
 }
 
@@ -134,6 +200,18 @@ pub struct Step {
     pub kind: StepKind,
     pub tool: Option<String>,
     pub detail: String,
+    /// What the step changed in a file: +N −M and the lines (live diff).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub change: Option<FileChange>,
+}
+
+/// What the current turn has changed so far (reset with each prompt).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EditTotals {
+    pub files: u32,
+    pub added: u32,
+    pub removed: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -152,6 +230,10 @@ pub struct Session {
     pub started_at_ms: i64,
     pub updated_at_ms: i64,
     pub terminal: Terminal,
+    pub edits: EditTotals,
+    /// Files changed this turn (to count each once).
+    #[serde(skip)]
+    pub touched: Vec<String>,
 }
 
 /// The permission request on screen. Only one at a time.
@@ -160,6 +242,7 @@ pub struct Session {
 pub struct Approval {
     pub request_id: String,
     pub session_id: String,
+    pub agent: String,
     pub project: String,
     pub tool: String,
     /// What exactly is being allowed: the command, the file, the URL…
@@ -167,6 +250,71 @@ pub struct Approval {
     /// The target is not complete (too long to forward): answer in the terminal.
     pub truncated: bool,
     pub received_at_ms: i64,
+}
+
+/// One of an AskUserQuestion's questions.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuestionItem {
+    pub question: String,
+    /// A short label (at most 12 characters).
+    pub header: String,
+    pub options: Vec<QuestionOption>,
+    pub multi_select: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuestionOption {
+    pub label: String,
+    pub description: String,
+}
+
+/// Claude's multiple-choice questions, waiting for answers. Only one at a time.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Question {
+    pub request_id: String,
+    pub session_id: String,
+    pub agent: String,
+    pub project: String,
+    pub questions: Vec<QuestionItem>,
+    pub received_at_ms: i64,
+}
+
+impl Question {
+    /// The tool's input, if it is a well-formed AskUserQuestion (1–4 questions,
+    /// 2–4 options each); anything else is left to the terminal.
+    pub fn parse(input: &Value) -> Option<Vec<QuestionItem>> {
+        let raw = input.get("questions")?.as_array()?;
+        if raw.is_empty() || raw.len() > 4 {
+            return None;
+        }
+        raw.iter()
+            .map(|q| {
+                let question = text(q, "question")?;
+                let options = q.get("options")?.as_array()?;
+                if options.len() < 2 || options.len() > 4 {
+                    return None;
+                }
+                let options = options
+                    .iter()
+                    .map(|o| {
+                        Some(QuestionOption {
+                            label: text(o, "label")?,
+                            description: text(o, "description").unwrap_or_default(),
+                        })
+                    })
+                    .collect::<Option<Vec<_>>>()?;
+                Some(QuestionItem {
+                    question,
+                    header: text(q, "header").unwrap_or_default().chars().take(12).collect(),
+                    options,
+                    multi_select: q.get("multiSelect").and_then(Value::as_bool).unwrap_or(false),
+                })
+            })
+            .collect()
+    }
 }
 
 /// Why the panel should open by itself.
@@ -193,6 +341,7 @@ pub struct Outcome {
 pub struct Agents {
     pub sessions: Vec<Session>,
     pub approval: Option<Approval>,
+    pub question: Option<Question>,
 }
 
 /// The last component of a Windows or POSIX path.
@@ -247,10 +396,11 @@ pub fn approval_target(input: &Value) -> String {
 
 impl Agents {
     fn session_id(ev: &HookEvent) -> String {
-        match &ev.agent {
-            Some(a) => format!("agent:{a}"),
-            None if !ev.session_id.is_empty() => ev.session_id.clone(),
-            None => "claude".into(),
+        match (&ev.agent, ev.session_id.is_empty()) {
+            (Some(a), false) => format!("{a}:{}", ev.session_id),
+            (Some(a), true) => format!("agent:{a}"),
+            (None, false) => ev.session_id.clone(),
+            (None, true) => "claude".into(),
         }
     }
 
@@ -270,6 +420,8 @@ impl Agents {
                     started_at_ms: now,
                     updated_at_ms: now,
                     terminal: Terminal::default(),
+                    edits: EditTotals::default(),
+                    touched: Vec::new(),
                 });
                 self.sessions.len() - 1
             }
@@ -284,6 +436,41 @@ impl Agents {
         }
         s.updated_at_ms = now;
         s
+    }
+
+    /// Records what a tool changed: on the step that announced it if there is
+    /// one, else as a new step; the turn's totals count each file once.
+    fn record_changes(s: &mut Session, tool: &str, detail: &str, changes: Vec<FileChange>) {
+        for change in changes {
+            s.edits.added += change.added;
+            s.edits.removed += change.removed;
+            if !s.touched.contains(&change.path) {
+                s.touched.push(change.path.clone());
+                s.edits.files += 1;
+            }
+            let waiting = s
+                .steps
+                .iter_mut()
+                .rev()
+                .take(4)
+                .find(|st| st.kind == StepKind::Tool && st.change.is_none() && st.detail == change.file);
+            match waiting {
+                Some(st) => st.change = Some(change),
+                None => Self::push_step(
+                    s,
+                    Step {
+                        kind: StepKind::Tool,
+                        tool: Some(tool.to_string()),
+                        detail: if detail.is_empty() {
+                            change.file.clone()
+                        } else {
+                            detail.to_string()
+                        },
+                        change: Some(change),
+                    },
+                ),
+            }
+        }
     }
 
     fn push_step(s: &mut Session, step: Step) {
@@ -316,6 +503,8 @@ impl Agents {
             "UserPromptSubmit" => {
                 let s = self.upsert(ev, now);
                 s.state = AgentState::Thinking;
+                s.edits = EditTotals::default();
+                s.touched.clear();
                 let asked = ev.prompt.as_deref().or(ev.message.as_deref()).unwrap_or_default();
                 if !asked.trim().is_empty() {
                     Self::push_step(
@@ -324,10 +513,12 @@ impl Agents {
                             kind: StepKind::Prompt,
                             tool: None,
                             detail: shorten(asked, 120),
+                            change: None,
                         },
                     );
                 }
             }
+            "PreToolUse" if ev.question => return self.ask(ev, now),
             "PreToolUse" => {
                 let s = self.upsert(ev, now);
                 s.state = AgentState::Working;
@@ -337,13 +528,48 @@ impl Agents {
                         kind: StepKind::Tool,
                         tool: Some(ev.tool_name.clone().unwrap_or_else(|| "Tool".into())),
                         detail: step_detail(&ev.tool_input),
+                        change: None,
                     },
                 );
             }
             "PostToolUse" => {
+                let tool = ev.tool_name.clone().unwrap_or_else(|| "Tool".into());
+                let changes = crate::diff::changes(&tool, &ev.tool_input, ev.truncated);
+                let detail = step_detail(&ev.tool_input);
                 let s = self.upsert(ev, now);
                 if s.state != AgentState::Approval {
                     s.state = AgentState::Working;
+                }
+                if ev.step_on_post && changes.is_empty() {
+                    // Cursor reports a tool once it ran; an edit it reports twice
+                    // (postToolUse and afterFileEdit) is one step.
+                    let repeat = s.steps.last().is_some_and(|l| l.change.is_some() && l.detail == detail);
+                    if !repeat {
+                        Self::push_step(
+                            s,
+                            Step {
+                                kind: StepKind::Tool,
+                                tool: Some(tool.clone()),
+                                detail: detail.clone(),
+                                change: None,
+                            },
+                        );
+                    }
+                }
+                Self::record_changes(s, &tool, &detail, changes);
+            }
+            "AgentMessage" => {
+                let s = self.upsert(ev, now);
+                if let Some(m) = ev.message.as_deref().filter(|m| !m.trim().is_empty()) {
+                    Self::push_step(
+                        s,
+                        Step {
+                            kind: StepKind::Note,
+                            tool: None,
+                            detail: shorten(m, 160),
+                            change: None,
+                        },
+                    );
                 }
             }
             "PostToolUseFailure" => {
@@ -355,6 +581,7 @@ impl Agents {
                         kind: StepKind::Failure,
                         tool: ev.tool_name.clone(),
                         detail: step_detail(&ev.tool_input),
+                        change: None,
                     },
                 );
             }
@@ -372,6 +599,7 @@ impl Agents {
                             kind: StepKind::Note,
                             tool: None,
                             detail: shorten(&message, 160),
+                            change: None,
                         },
                     );
                     out.alert = Some(Alert::Question);
@@ -387,6 +615,7 @@ impl Agents {
                             kind: StepKind::Note,
                             tool: None,
                             detail: shorten(m, 160),
+                            change: None,
                         },
                     );
                 }
@@ -402,6 +631,7 @@ impl Agents {
                             kind: StepKind::Note,
                             tool: None,
                             detail: shorten(m, 160),
+                            change: None,
                         },
                     );
                 }
@@ -412,6 +642,9 @@ impl Agents {
                 self.sessions.retain(|s| s.id != id);
                 if self.approval.as_ref().is_some_and(|a| a.session_id == id) {
                     self.approval = None;
+                }
+                if self.question.as_ref().is_some_and(|q| q.session_id == id) {
+                    self.question = None;
                 }
             }
             "SubagentStart" | "SubagentStop" => {
@@ -427,6 +660,7 @@ impl Agents {
                         kind,
                         tool: None,
                         detail: String::new(),
+                        change: None,
                     },
                 );
             }
@@ -434,9 +668,9 @@ impl Agents {
                 let Some(request_id) = ev.request_id.clone() else {
                     return Outcome::default();
                 };
-                // Tagged agents get no card: it would read as a Claude Code
-                // request. Back to their terminal at once.
-                if ev.agent.is_some() {
+                // Only agents that speak Claude Code's protocol get a card (and it
+                // says which agent asks). The rest: back to their terminal at once.
+                if ev.agent.as_deref().is_some_and(|a| !APPROVES.contains(&a)) {
                     return Outcome {
                         decline: Some(request_id),
                         ..Outcome::default()
@@ -457,6 +691,7 @@ impl Agents {
                 self.approval = Some(Approval {
                     request_id,
                     session_id,
+                    agent: ev.agent.clone().unwrap_or_else(|| CLAUDE.into()),
                     project,
                     target: approval_target(&ev.tool_input),
                     truncated: ev.truncated,
@@ -468,6 +703,57 @@ impl Agents {
             _ => out.changed = false,
         }
         out
+    }
+
+    /// An AskUserQuestion waiting for answers from the drop.
+    fn ask(&mut self, ev: &HookEvent, now: i64) -> Outcome {
+        let Some(request_id) = ev.request_id.clone() else {
+            return Outcome::default();
+        };
+        let decline = Outcome {
+            decline: Some(request_id.clone()),
+            ..Outcome::default()
+        };
+        // A question cut short, malformed, or arriving while another waits: the
+        // terminal asks it instead.
+        let Some(questions) = Question::parse(&ev.tool_input).filter(|_| !ev.truncated) else {
+            return decline;
+        };
+        if self.question.is_some() {
+            return decline;
+        }
+        let s = self.upsert(ev, now);
+        s.state = AgentState::Question;
+        let (session_id, project) = (s.id.clone(), s.project.clone());
+        self.question = Some(Question {
+            request_id,
+            session_id,
+            agent: ev.agent.clone().unwrap_or_else(|| CLAUDE.into()),
+            project,
+            questions,
+            received_at_ms: now,
+        });
+        Outcome {
+            changed: true,
+            alert: Some(Alert::Question),
+            decline: None,
+        }
+    }
+
+    /// The question was answered (here or in the terminal) or timed out.
+    pub fn settle_question(&mut self, request_id: &str, now: i64) -> bool {
+        let Some(q) = self.question.as_ref().filter(|q| q.request_id == request_id) else {
+            return false;
+        };
+        let session_id = q.session_id.clone();
+        self.question = None;
+        if let Some(s) = self.sessions.iter_mut().find(|s| s.id == session_id) {
+            if s.state == AgentState::Question {
+                s.state = AgentState::Working;
+            }
+            s.updated_at_ms = now;
+        }
+        true
     }
 
     /// A human (or the relay's timeout) settled the request. True when it was ours.
@@ -496,13 +782,21 @@ impl Agents {
                 changed |= self.settle(&id, now);
             }
         }
+        if let Some(q) = &self.question {
+            if now - q.received_at_ms >= QUESTION_TIMEOUT_MS {
+                let id = q.request_id.clone();
+                changed |= self.settle_question(&id, now);
+            }
+        }
         let pending = self.approval.as_ref().map(|a| a.session_id.clone());
+        let asking = self.question.as_ref().map(|q| q.session_id.clone());
         for s in &mut self.sessions {
             let quiet = now - s.updated_at_ms;
             let done = matches!(s.state, AgentState::Finished | AgentState::Error) && quiet >= FINISHED_LINGER_MS;
             let stale = !matches!(s.state, AgentState::Idle | AgentState::Finished | AgentState::Error)
                 && quiet >= STALE_AFTER_MS
-                && pending.as_deref() != Some(s.id.as_str());
+                && pending.as_deref() != Some(s.id.as_str())
+                && asking.as_deref() != Some(s.id.as_str());
             if done || stale {
                 s.state = AgentState::Idle;
                 changed = true;
@@ -532,16 +826,18 @@ impl Agents {
     /// When `tick` next has something to do, if ever.
     pub fn next_deadline(&self) -> Option<i64> {
         let approval = self.approval.as_ref().map(|a| a.received_at_ms + APPROVAL_TIMEOUT_MS);
+        let question = self.question.as_ref().map(|q| q.received_at_ms + QUESTION_TIMEOUT_MS);
         // Every deadline here is one `tick` acts on, so a deadline is never
         // returned twice (a past one that `tick` ignored would spin the caller).
         let pending = self.approval.as_ref().map(|a| a.session_id.as_str());
+        let asking = self.question.as_ref().map(|q| q.session_id.as_str());
         let sessions = self.sessions.iter().filter_map(move |s| match s.state {
             AgentState::Finished | AgentState::Error => Some(s.updated_at_ms + FINISHED_LINGER_MS),
             AgentState::Idle => Some(s.updated_at_ms + FORGET_AFTER_MS),
-            _ if pending == Some(s.id.as_str()) => None,
+            _ if pending == Some(s.id.as_str()) || asking == Some(s.id.as_str()) => None,
             _ => Some(s.updated_at_ms + STALE_AFTER_MS),
         });
-        approval.into_iter().chain(sessions).min()
+        approval.into_iter().chain(question).chain(sessions).min()
     }
 
     /// The session worth showing first: the one asking for something, then the
@@ -559,6 +855,7 @@ impl Agents {
     /// Anything worth a view in the panel.
     pub fn active(&self) -> bool {
         self.approval.is_some()
+            || self.question.is_some()
             || self
                 .sessions
                 .iter()
@@ -669,20 +966,140 @@ mod tests {
     }
 
     #[test]
-    fn tagged_agents_have_their_own_session_and_no_approval_card() {
+    fn tagged_agents_have_their_own_sessions_and_only_codex_gets_a_card() {
         let mut a = Agents::default();
         let mut t = base("PreToolUse");
-        t["astra_agent"] = json!("codex");
+        t["astra_agent"] = json!("gemini");
         a.apply(&ev(t), 0, false);
-        assert_eq!(a.sessions[0].id, "agent:codex");
+        assert_eq!(a.sessions[0].id, "gemini:s1");
+        assert_eq!(a.sessions[0].agent, "gemini");
         let mut r = base("PermissionRequest");
-        r["astra_agent"] = json!("codex");
+        r["astra_agent"] = json!("gemini");
         r["request_id"] = json!("r9");
         assert_eq!(a.apply(&ev(r), 1, false).decline.as_deref(), Some("r9"));
+        // Codex speaks Claude Code's protocol: its request gets a card that says so.
+        let mut r = base("PermissionRequest");
+        r["astra_agent"] = json!("codex");
+        r["request_id"] = json!("r10");
+        r["tool_name"] = json!("Bash");
+        r["tool_input"] = json!({ "command": "cargo test" });
+        let out = a.apply(&ev(r), 2, false);
+        assert_eq!(out.alert, Some(Alert::Approval));
+        let card = a.approval.as_ref().unwrap();
+        assert_eq!((card.agent.as_str(), card.session_id.as_str()), ("codex", "codex:s1"));
         // Invalid or reserved tags fall back to Claude Code.
         assert_eq!(valid_agent("claude"), None);
         assert_eq!(valid_agent("Bad Name"), None);
         assert_eq!(valid_agent("my-bot-2").as_deref(), Some("my-bot-2"));
+    }
+
+    fn ask_payload(id: &str) -> Value {
+        let mut q = base("PreToolUse");
+        q["astra_kind"] = json!("question");
+        q["request_id"] = json!(id);
+        q["tool_name"] = json!("AskUserQuestion");
+        q["tool_input"] = json!({ "questions": [
+            { "question": "Which database?", "header": "Database long header", "multiSelect": false,
+              "options": [{ "label": "Postgres", "description": "Relational" }, { "label": "SQLite" }] }
+        ]});
+        q
+    }
+
+    #[test]
+    fn claude_questions_wait_in_the_drop_one_at_a_time() {
+        let mut a = Agents::default();
+        let out = a.apply(&ev(ask_payload("q1")), 0, false);
+        assert_eq!(out.alert, Some(Alert::Question));
+        let q = a.question.as_ref().unwrap();
+        assert_eq!(q.questions[0].header, "Database lon");
+        assert_eq!(q.questions[0].options[1].description, "");
+        assert_eq!(a.sessions[0].state, AgentState::Question);
+        // A second one goes to the terminal.
+        assert_eq!(a.apply(&ev(ask_payload("q2")), 1, false).decline.as_deref(), Some("q2"));
+        assert!(a.settle_question("q1", 2));
+        assert!(a.question.is_none());
+        assert_eq!(a.sessions[0].state, AgentState::Working);
+        // Malformed or cut short: the terminal asks.
+        let mut bad = ask_payload("q3");
+        bad["tool_input"]["questions"][0]["options"] = json!([{ "label": "only one" }]);
+        assert_eq!(a.apply(&ev(bad), 3, false).decline.as_deref(), Some("q3"));
+        let mut cut = ask_payload("q4");
+        cut["astra_truncated"] = json!(true);
+        assert_eq!(a.apply(&ev(cut), 4, false).decline.as_deref(), Some("q4"));
+        // Unanswered: it goes away on its own.
+        a.apply(&ev(ask_payload("q5")), 10, false);
+        assert!(!a.tick(10 + QUESTION_TIMEOUT_MS - 1));
+        assert!(a.tick(10 + QUESTION_TIMEOUT_MS));
+        assert!(a.question.is_none());
+    }
+
+    #[test]
+    fn edits_show_up_as_live_diffs_with_turn_totals() {
+        let mut a = Agents::default();
+        let mut pre = base("PreToolUse");
+        pre["tool_name"] = json!("Edit");
+        pre["tool_input"] = json!({ "file_path": "C:\\dev\\astra\\lib.rs", "old_string": "a", "new_string": "b\nc" });
+        a.apply(&ev(pre.clone()), 0, false);
+        let mut post = pre.clone();
+        post["hook_event_name"] = json!("PostToolUse");
+        a.apply(&ev(post.clone()), 1, false);
+        let s = &a.sessions[0];
+        assert_eq!(s.steps.len(), 1, "the change lands on the step that announced it");
+        let change = s.steps[0].change.as_ref().unwrap();
+        assert_eq!((change.file.as_str(), change.added, change.removed), ("lib.rs", 2, 1));
+        // The same file again: still one file this turn.
+        a.apply(&ev(post), 2, false);
+        assert_eq!(
+            a.sessions[0].edits,
+            EditTotals {
+                files: 1,
+                added: 4,
+                removed: 2
+            }
+        );
+        let mut prompt = base("UserPromptSubmit");
+        prompt["prompt"] = json!("next");
+        a.apply(&ev(prompt), 3, false);
+        assert_eq!(a.sessions[0].edits, EditTotals::default());
+    }
+
+    #[test]
+    fn cursor_hooks_read_as_a_session() {
+        let mut a = Agents::default();
+        let cursor = |name: &str| json!({ "hook_event_name": name, "conversation_id": "c7", "workspace_roots": ["/home/me/site"], "astra_agent": "cursor" });
+        a.apply(&ev(cursor("sessionStart")), 0, false);
+        let mut p = cursor("beforeSubmitPrompt");
+        p["prompt"] = json!("Fix the header");
+        a.apply(&ev(p), 1, false);
+        let s = &a.sessions[0];
+        assert_eq!(
+            (s.id.as_str(), s.project.as_str(), s.state),
+            ("cursor:c7", "site", AgentState::Thinking)
+        );
+        let mut sh = cursor("postToolUse");
+        sh["tool_name"] = json!("Shell");
+        sh["tool_input"] = json!({ "command": "npm run build" });
+        a.apply(&ev(sh), 2, false);
+        let mut edit = cursor("afterFileEdit");
+        edit["file_path"] = json!("/home/me/site/header.tsx");
+        edit["edits"] = json!([{ "old_string": "<h1>", "new_string": "<h1 class=\"t\">" }]);
+        a.apply(&ev(edit), 3, false);
+        let mut done = cursor("postToolUse");
+        done["tool_name"] = json!("Edit");
+        done["tool_input"] = json!({ "file_path": "/home/me/site/header.tsx" });
+        a.apply(&ev(done), 4, false);
+        let steps = &a.sessions[0].steps;
+        let tools: Vec<_> = steps.iter().filter(|s| s.kind == StepKind::Tool).collect();
+        assert_eq!(tools.len(), 2, "shell + one edit (not reported twice)");
+        assert_eq!(tools[1].change.as_ref().unwrap().added, 1);
+        let mut said = cursor("afterAgentResponse");
+        said["text"] = json!("Done: the header is fixed.");
+        a.apply(&ev(said), 5, false);
+        let mut stop = cursor("stop");
+        stop["status"] = json!("completed");
+        assert_eq!(a.apply(&ev(stop), 6, false).alert, Some(Alert::Finished));
+        // Cursor events ASTRA does not know are ignored.
+        assert!(HookEvent::from_json(&cursor("beforeTabFileRead")).is_none());
     }
 
     #[test]

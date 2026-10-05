@@ -55,5 +55,10 @@ describe.each([
     for (const k of ["ctrl", "alt", "shift", "space"]) expect(has(`settings.keys.${k}`), k).toBe(true);
     for (const m of ["full", "balanced", "minimal", "reduced"]) expect(has(`settings.motion.note.${m}`), m).toBe(true);
     for (const s of ["on", "off", "stale", "problem", "unknown"]) expect(has(`settings.claude.state.${s}`), s).toBe(true);
+    for (const tool of ["claude", "codex", "cursor"]) {
+      expect(has(`settings.claude.tool.${tool}`), tool).toBe(true);
+      expect(has(`settings.claude.toolNote.${tool}`), tool).toBe(true);
+      expect(has(`agent.name.${tool}`), tool).toBe(true);
+    }
   });
 });

@@ -6,6 +6,7 @@
 
 export type ViewId =
   | "approval"
+  | "question"
   | "notice"
   | "notifications"
   | "agent"
@@ -19,6 +20,8 @@ export type ViewId =
 export interface Availability {
   /** A coding agent is waiting for a yes or a no. */
   approval: boolean;
+  /** Claude is waiting for answers to its questions. */
+  question?: boolean;
   /** A coding agent session is running or just finished. */
   agent: boolean;
   /** Something is playing (or paused) in a media session. */
@@ -36,6 +39,7 @@ export interface Availability {
 
 export function availableViews(a: Availability): ViewId[] {
   if (a.approval) return ["approval"];
+  if (a.question) return ["question"];
   const views: ViewId[] = [];
   if (a.notice) views.push("notice");
   if (a.notifications) views.push("notifications");
@@ -54,7 +58,7 @@ export function availableViews(a: Availability): ViewId[] {
  * permission request.
  */
 export function chooseView(available: ViewId[], chosen: ViewId | null): ViewId {
-  if (available[0] === "approval") return "approval";
+  if (available[0] === "approval" || available[0] === "question") return available[0];
   if (chosen === "palette") return chosen;
   return chosen !== null && available.includes(chosen) ? chosen : available[0];
 }

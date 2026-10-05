@@ -18,6 +18,7 @@ import { clockView } from "./panel/views/Clock";
 import { mediaView } from "./panel/views/Media";
 import { noticeView, type Notice } from "./panel/views/Notice";
 import { notificationsView } from "./panel/views/Notifications";
+import { questionView } from "./panel/views/Question";
 import type { ViewSpec } from "./panel/Panel";
 import { createAgentsStore } from "./state/agents";
 import { createChatStore } from "./state/chat";
@@ -142,10 +143,10 @@ async function main() {
       void cue(what.success ? "success" : "error");
     });
 
-    // Claude Code: a sound for what needs you and for what is done.
+    // Coding agents: a sound for what needs you and for what is done.
     let lastApproval: string | null = null;
     createEffect(() => {
-      const a = agents.approval();
+      const a = agents.approval() ?? agents.question();
       if (a && a.requestId !== lastApproval) void cue("attention");
       lastApproval = a?.requestId ?? null;
     });
@@ -216,6 +217,7 @@ async function main() {
     const available = createMemo(() =>
       availableViews({
         approval: features().agents && agents.approval() !== null,
+        question: features().agents && agents.question() !== null,
         agent: features().agents && agents.active(),
         media: features().media && media.info() !== null,
         integrations: features().integrations && integrations.any(),
@@ -232,7 +234,7 @@ async function main() {
     // Notch mode: what the closed notch shows. The most pressing thing wins.
     const activity = createMemo<Activity | null>(() => {
       const f = features();
-      if (f.agents && agents.approval()) return { kind: "agent", state: "attention" };
+      if (f.agents && (agents.approval() || agents.question())) return { kind: "agent", state: "attention" };
       const states = f.agents ? agents.sessions().map((s) => s.state) : [];
       if (states.some((s) => s === "question" || s === "approval")) return { kind: "agent", state: "attention" };
       if (notices().length > 0 || (f.notifications && notifications.unread() > 0)) return { kind: "notice" };
@@ -249,6 +251,7 @@ async function main() {
     };
     const views: Record<ViewId, ViewSpec> = {
       approval: approvalView(catalog, agents, () => closePanel()),
+      question: questionView(catalog, agents, () => closePanel()),
       notice: noticeView(catalog, notices, () => {
         setNotices((l) => l.slice(1));
         if (notices().length === 0) closePanel();

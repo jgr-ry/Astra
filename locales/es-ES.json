@@ -47,7 +47,8 @@
       "clock": "Reloj",
       "system": "Sistema",
       "chat": "Chat",
-      "palette": "Comandos"
+      "palette": "Comandos",
+      "question": "Pregunta"
     }
   },
   "agent": {
@@ -83,7 +84,13 @@
       "WebSearch": "Busca en la web",
       "WebFetch": "Abre",
       "TodoWrite": "Tareas",
-      "Task": "Agente"
+      "Task": "Agente",
+      "apply_patch": "Edita",
+      "Shell": "Ejecuta",
+      "shell": "Ejecuta",
+      "StrReplace": "Edita",
+      "Delete": "Borra",
+      "AskUserQuestion": "Pregunta"
     },
     "approval": {
       "needs": "pide permiso",
@@ -91,9 +98,37 @@
       "deny": "Denegar",
       "target": "Lo que pide hacer",
       "truncated": "Es demasiado largo para verlo entero aquí: respóndelo en la terminal.",
-      "inTerminal": "Responder en la terminal"
+      "inTerminal": "Responder en la terminal",
+      "needsFrom": "{agent} pide permiso"
     },
-    "openEditor": "Abrir el proyecto en VS Code"
+    "openEditor": "Abrir el proyecto en VS Code",
+    "name": {
+      "claude": "Claude Code",
+      "codex": "Codex",
+      "cursor": "Cursor",
+      "gemini": "Gemini CLI"
+    },
+    "question": {
+      "asks": "{agent} te pregunta",
+      "of": "{n} de {total}",
+      "other": "Otra respuesta…",
+      "otherPlaceholder": "Escribe tu respuesta y pulsa Intro",
+      "inTerminal": "Responder en la terminal",
+      "back": "Atrás",
+      "next": "Siguiente",
+      "send": "Responder"
+    },
+    "diff": {
+      "back": "Volver",
+      "written": "archivo escrito entero",
+      "truncated": "El cambio sigue: aquí no se muestra entero.",
+      "turn": "Lo que ha cambiado en esta petición",
+      "files": {
+        "one": "{count} archivo",
+        "other": "{count} archivos"
+      },
+      "open": "Ver los cambios en {file}"
+    }
   },
   "settings": {
     "title": "Ajustes de ASTRA",
@@ -224,8 +259,8 @@
       "keywords": "música multimedia spotify reproduciendo canción"
     },
     "claude": {
-      "title": "Claude Code",
-      "subtitle": "Sigue tus sesiones de Claude Code y aprueba sus permisos desde la gota.",
+      "title": "Agentes de código",
+      "subtitle": "Claude Code, Codex y Cursor en la gota: qué hacen, qué cambian y, cuando preguntan, tu respuesta.",
       "connection": "Conexión",
       "relay": "Relé",
       "relayReady": "Instalado",
@@ -249,12 +284,25 @@
       "doneBackup": "Hecho. Copia de seguridad: {path}",
       "changed": "El archivo cambió desde la vista previa. No se ha escrito nada: revisa los cambios de nuevo.",
       "howTitle": "Qué hace",
-      "how1": "Añade un hook por evento en ~/.claude/settings.json que llama al relé de ASTRA. Tus otros hooks y ajustes no se tocan.",
-      "how2": "Si ASTRA está cerrado, el relé sale al instante y Claude Code sigue como siempre.",
-      "how3": "Los permisos esperan tu Permitir o Denegar en la gota; si no respondes, Claude Code pregunta en la terminal.",
+      "how1": "Añade a la configuración de cada agente un hook por evento que llama al relé de ASTRA. Sus otros hooks y ajustes no se tocan, y antes de escribir ves el cambio exacto.",
+      "how2": "Si ASTRA está cerrado, el relé sale al instante y el agente sigue como siempre.",
+      "how3": "Los permisos y las preguntas esperan tu respuesta en la gota; si no respondes a tiempo, el agente pregunta en su terminal.",
       "unreadable": "No se puede leer tu configuración de Claude Code. ASTRA no la tocará hasta que se pueda leer.",
       "writeFailed": "No se pudo escribir la configuración de Claude Code. No se ha cambiado nada.",
-      "keywords": "claude code agentes hooks terminal permisos"
+      "keywords": "agentes claude code codex cursor hooks terminal permisos diff preguntas",
+      "tool": {
+        "claude": "Claude Code",
+        "codex": "Codex",
+        "cursor": "Cursor"
+      },
+      "toolNote": {
+        "claude": "Sesiones, diffs en vivo, permisos y preguntas desde la gota. Modifica ~/.claude/settings.json.",
+        "codex": "Sesiones, diffs en vivo y permisos desde la gota. Modifica ~/.codex/hooks.json; Codex te pedirá confiar en los hooks una vez.",
+        "cursor": "Las sesiones del agente de Cursor y sus cambios en vivo. Los permisos siguen en Cursor. Modifica ~/.cursor/hooks.json."
+      },
+      "codexTrust": "Ahora abre Codex y escribe /hooks para confiar en los de ASTRA.",
+      "codexWaiting": "Esperando tu respuesta en ASTRA",
+      "how4": "Cada archivo que el agente edita aparece con sus líneas añadidas y quitadas; tócalo para ver el cambio."
     },
     "ai": {
       "title": "Inteligencia artificial",

@@ -14,6 +14,7 @@
     "allow-agent-ack",
     "allow-agent-decide",
     "allow-agent-decline",
+    "allow-agent-answer",
     "allow-agent-focus-terminal",
     "allow-agent-open-editor",
     "allow-agent-editor-available",

@@ -143,6 +143,13 @@ pub fn agent_decline(request_id: String) {
     agents::decline(&request_id);
 }
 
+/// Answers to Claude's multiple-choice question (option numbers per question,
+/// or the user's own words).
+#[tauri::command]
+pub fn agent_answer(request_id: String, picks: Vec<Vec<usize>>, other: Vec<Option<String>>) -> bool {
+    agents::answer(&request_id, picks, other)
+}
+
 /// Bring a session's terminal window to the front.
 #[tauri::command]
 pub fn agent_focus_terminal(session_id: String) -> bool {

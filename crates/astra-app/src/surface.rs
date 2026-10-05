@@ -562,15 +562,17 @@ impl Driver {
         };
 
         // Which top edge is the pointer near? While open, the surface stays put.
-        // The notch always lives on the main monitor.
+        // The notch lives on its home monitor (the main one, or the pointer's).
         let zone = bubble::top_zone(&self.monitors, cursor, t.wake_depth);
         // A maximised window's caption buttons sit at the very top: over them
         // the drop stays in, and clicks go to the button.
         let over_buttons = !notch && !expanded && zone.is_some() && self.over_caption_button(cursor, now);
         let zone = if over_buttons { None } else { zone };
         if notch {
+            // "Where the pointer is": the notch follows to another screen, but
+            // never while it is open (the panel would vanish under the user).
             if let Some(h) = self.home() {
-                if self.active != Some(h) {
+                if self.active != Some(h) && (!expanded || self.active.is_none()) {
                     self.hide();
                     self.activate(h);
                 }

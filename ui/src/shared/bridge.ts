@@ -90,10 +90,23 @@ export type MediaAction = "toggle" | "next" | "previous";
 export type AgentState = "idle" | "thinking" | "working" | "approval" | "question" | "finished" | "error" | "rateLimited";
 export type StepKind = "prompt" | "tool" | "failure" | "subagentStart" | "subagentStop" | "note";
 
+/** What a step changed in a file (crates/astra-core/src/diff.rs). */
+export interface FileChange {
+  path: string;
+  file: string;
+  added: number;
+  removed: number;
+  /** A whole file written (what was there before is not known). */
+  written: boolean;
+  lines: { kind: "add" | "del" | "context" | "gap"; text: string }[];
+  truncated: boolean;
+}
+
 export interface AgentStep {
   kind: StepKind;
   tool: string | null;
   detail: string;
+  change?: FileChange;
 }
 
 export interface AgentSession {
@@ -106,11 +119,15 @@ export interface AgentSession {
   stepCount: number;
   startedAtMs: number;
   updatedAtMs: number;
+  /** What this turn has changed so far. */
+  edits: { files: number; added: number; removed: number };
 }
 
 export interface AgentApproval {
   requestId: string;
   sessionId: string;
+  /** "claude", "codex"… */
+  agent: string;
   project: string;
   tool: string;
   /** What exactly would be allowed: the command, the file, the URL… */
@@ -120,9 +137,25 @@ export interface AgentApproval {
   receivedAtMs: number;
 }
 
+/** Claude's multiple-choice questions (AskUserQuestion), answered from the drop. */
+export interface AgentQuestion {
+  requestId: string;
+  sessionId: string;
+  agent: string;
+  project: string;
+  questions: {
+    question: string;
+    header: string;
+    options: { label: string; description: string }[];
+    multiSelect: boolean;
+  }[];
+  receivedAtMs: number;
+}
+
 export interface AgentsPayload {
   sessions: AgentSession[];
   approval: AgentApproval | null;
+  question: AgentQuestion | null;
   focus: string | null;
 }
 
@@ -149,6 +182,9 @@ export const bridge = {
   agentDecide: (requestId: string, decision: "allow" | "deny") => call<void>("agent_decide", { requestId, decision }),
   /** Hand the request back to the terminal without answering it. */
   agentDecline: (requestId: string) => call<void>("agent_decline", { requestId }),
+  /** For each question: the chosen option numbers, or the user's own words. */
+  agentAnswer: (requestId: string, picks: number[][], other: (string | null)[]) =>
+    call<boolean>("agent_answer", { requestId, picks, other }),
   agentFocusTerminal: (sessionId: string) => call<boolean>("agent_focus_terminal", { sessionId }),
   agentOpenEditor: (sessionId: string) => call<boolean>("agent_open_editor", { sessionId }),
   agentEditorAvailable: () => call<boolean>("agent_editor_available"),
@@ -284,7 +320,11 @@ export type ChatEvent =
   | { kind: "done"; turn: number }
   | { kind: "error"; turn: number; message: string };
 
+/** Coding agents whose hooks ASTRA installs (crates/astra-core/src/agent_hooks.rs). */
+export type AgentTool = "claude" | "codex" | "cursor";
+
 export interface HookStatus {
+  tool: AgentTool;
   installed: boolean;
   current: boolean;
   settingsPath: string;
@@ -294,6 +334,7 @@ export interface HookStatus {
 }
 
 export interface HookPreview {
+  tool: AgentTool;
   install: boolean;
   diff: string;
   changed: boolean;
@@ -320,9 +361,10 @@ export const settingsBridge = {
   autostart: (enabled: boolean) => attempt<boolean>("autostart_set", { enabled }),
   openFolder: (which: "logs" | "data" | "backups") => call<void>("open_folder", { which }),
   notices: () => call<string>("third_party_notices"),
-  hooksStatus: () => attempt<HookStatus>("claude_hooks_status"),
-  hooksPreview: (install: boolean) => attempt<HookPreview>("claude_hooks_preview", { install }),
-  hooksApply: (install: boolean, fingerprint: string) => attempt<string>("claude_hooks_apply", { install, fingerprint }),
+  hooksStatus: (tool: AgentTool) => attempt<HookStatus>("agent_hooks_status", { tool }),
+  hooksPreview: (tool: AgentTool, install: boolean) => attempt<HookPreview>("agent_hooks_preview", { tool, install }),
+  hooksApply: (tool: AgentTool, install: boolean, fingerprint: string) =>
+    attempt<string>("agent_hooks_apply", { tool, install, fingerprint }),
   open: (page?: string) => call<void>("open_settings", { page: page ?? null }),
   aiKeySet: (key: string) => attempt<boolean>("ai_key_set", { key }),
   integrationKeySet: (provider: ProviderId | "n8n-url", value: string) => attempt<boolean>("integration_key_set", { provider, value }),

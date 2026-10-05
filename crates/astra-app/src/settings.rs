@@ -11,7 +11,7 @@
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use astra_core::claude_hooks::{self, HookPreview, HookStatus};
+use astra_core::agent_hooks::{self, HookPreview, HookStatus, Tool};
 use astra_core::config::{
     AiConfig, AppearanceConfig, DeveloperConfig, FeaturesConfig, GeneralConfig, IntegrationsConfig, MotionConfig,
     NotificationsConfig, ShortcutsConfig,
@@ -390,12 +390,12 @@ pub fn third_party_notices() -> &'static str {
     include_str!("../../../THIRD_PARTY_NOTICES.md")
 }
 
-// ── Claude Code hooks ───────────────────────────────────────────────────────
+// ── Agent hooks (Claude Code, Codex, Cursor) ─────────────────────────────────
 
-fn claude_settings() -> Result<std::path::PathBuf, String> {
+fn hooks_file(tool: Tool) -> Result<std::path::PathBuf, String> {
     dirs::home_dir()
-        .map(|h| claude_hooks::settings_path(&h))
-        .ok_or_else(|| "no home folder".into())
+        .map(|h| agent_hooks::config_path(tool, &h))
+        .ok_or_else(|| "noHome".into())
 }
 
 fn unix_secs() -> u64 {
@@ -405,29 +405,50 @@ fn unix_secs() -> u64 {
         .unwrap_or_default()
 }
 
-#[tauri::command]
-pub fn claude_hooks_status(core: State<'_, Arc<AppCore>>) -> Result<HookStatus, String> {
-    Ok(claude_hooks::status(&claude_settings()?, &agents::hook_exe_path(&core)))
+/// What Codex shows while it waits for the drop, in ASTRA's language.
+fn waiting_message(core: &AppCore) -> String {
+    core.catalog.lock().t("settings.claude.codexWaiting", &[])
 }
 
 #[tauri::command]
-pub fn claude_hooks_preview(core: State<'_, Arc<AppCore>>, install: bool) -> Result<HookPreview, String> {
-    claude_hooks::preview(&claude_settings()?, &agents::hook_exe_path(&core), install, unix_secs())
+pub fn agent_hooks_status(core: State<'_, Arc<AppCore>>, tool: Tool) -> Result<HookStatus, String> {
+    Ok(agent_hooks::status(tool, &hooks_file(tool)?, &agents::hook_exe_path(&core)))
+}
+
+#[tauri::command]
+pub fn agent_hooks_preview(core: State<'_, Arc<AppCore>>, tool: Tool, install: bool) -> Result<HookPreview, String> {
+    let message = waiting_message(&core);
+    agent_hooks::preview(
+        tool,
+        &hooks_file(tool)?,
+        &agents::hook_exe_path(&core),
+        install,
+        &message,
+        unix_secs(),
+    )
 }
 
 /// Writes exactly the previewed change (same fingerprint), after a backup.
 #[tauri::command]
-pub fn claude_hooks_apply(core: State<'_, Arc<AppCore>>, install: bool, fingerprint: String) -> Result<String, String> {
-    let result = claude_hooks::write(
-        &claude_settings()?,
+pub fn agent_hooks_apply(
+    core: State<'_, Arc<AppCore>>,
+    tool: Tool,
+    install: bool,
+    fingerprint: String,
+) -> Result<String, String> {
+    let message = waiting_message(&core);
+    let result = agent_hooks::write(
+        tool,
+        &hooks_file(tool)?,
         &agents::hook_exe_path(&core),
         install,
+        &message,
         &fingerprint,
         unix_secs(),
     );
     match &result {
-        Ok(backup) => tracing::info!(target: "agents", install, backup, "Claude Code settings updated"),
-        Err(err) => tracing::warn!(target: "agents", install, err, "Claude Code settings not changed"),
+        Ok(backup) => tracing::info!(target: "agents", ?tool, install, backup, "agent hooks updated"),
+        Err(err) => tracing::warn!(target: "agents", ?tool, install, err, "agent hooks not changed"),
     }
     result
 }

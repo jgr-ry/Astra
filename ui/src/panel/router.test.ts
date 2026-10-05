@@ -17,6 +17,12 @@ describe("view router", () => {
     expect(v).toEqual(["approval"]);
     expect(chooseView(v, "media")).toBe("approval");
   });
+  it("gives Claude's questions the whole panel, after a permission request", () => {
+    const v = availableViews({ ...none, question: true, agent: true });
+    expect(v).toEqual(["question"]);
+    expect(chooseView(v, "palette")).toBe("question");
+    expect(availableViews({ ...none, approval: true, question: true })).toEqual(["approval"]);
+  });
   it("opens the palette on demand, but never over a permission request", () => {
     expect(chooseView(availableViews(none), "palette")).toBe("palette");
     expect(chooseView(availableViews({ ...none, approval: true }), "palette")).toBe("approval");

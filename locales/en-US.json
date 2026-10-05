@@ -47,7 +47,8 @@
       "clock": "Clock",
       "system": "System",
       "chat": "Chat",
-      "palette": "Commands"
+      "palette": "Commands",
+      "question": "Question"
     }
   },
   "agent": {
@@ -83,7 +84,13 @@
       "WebSearch": "Searches the web",
       "WebFetch": "Opens",
       "TodoWrite": "Tasks",
-      "Task": "Agent"
+      "Task": "Agent",
+      "apply_patch": "Edits",
+      "Shell": "Runs",
+      "shell": "Runs",
+      "StrReplace": "Edits",
+      "Delete": "Deletes",
+      "AskUserQuestion": "Asks"
     },
     "approval": {
       "needs": "asks for permission",
@@ -91,9 +98,37 @@
       "deny": "Deny",
       "target": "What it asks to do",
       "truncated": "It's too long to show in full here: answer it in the terminal.",
-      "inTerminal": "Answer in the terminal"
+      "inTerminal": "Answer in the terminal",
+      "needsFrom": "{agent} asks for permission"
     },
-    "openEditor": "Open the project in VS Code"
+    "openEditor": "Open the project in VS Code",
+    "name": {
+      "claude": "Claude Code",
+      "codex": "Codex",
+      "cursor": "Cursor",
+      "gemini": "Gemini CLI"
+    },
+    "question": {
+      "asks": "{agent} is asking you",
+      "of": "{n} of {total}",
+      "other": "Something else…",
+      "otherPlaceholder": "Type your answer and press Enter",
+      "inTerminal": "Answer in the terminal",
+      "back": "Back",
+      "next": "Next",
+      "send": "Answer"
+    },
+    "diff": {
+      "back": "Back",
+      "written": "whole file written",
+      "truncated": "The change goes on: it isn't shown in full here.",
+      "turn": "What this request has changed",
+      "files": {
+        "one": "{count} file",
+        "other": "{count} files"
+      },
+      "open": "See the changes in {file}"
+    }
   },
   "settings": {
     "title": "ASTRA Settings",
@@ -224,8 +259,8 @@
       "keywords": "music media spotify now playing song"
     },
     "claude": {
-      "title": "Claude Code",
-      "subtitle": "Follow your Claude Code sessions and answer their permission requests from the drop.",
+      "title": "Coding agents",
+      "subtitle": "Claude Code, Codex and Cursor in the drop: what they do, what they change and, when they ask, your answer.",
       "connection": "Connection",
       "relay": "Relay",
       "relayReady": "Installed",
@@ -249,12 +284,25 @@
       "doneBackup": "Done. Backup: {path}",
       "changed": "The file changed since the preview. Nothing was written: review the changes again.",
       "howTitle": "What it does",
-      "how1": "Adds one hook per event to ~/.claude/settings.json that calls ASTRA's relay. Your other hooks and settings are left alone.",
-      "how2": "If ASTRA is closed, the relay exits at once and Claude Code carries on as usual.",
-      "how3": "Permission requests wait for your Allow or Deny in the drop; if you do not answer, Claude Code asks in the terminal.",
+      "how1": "Adds a hook per event to each agent's settings that calls ASTRA's relay. Their other hooks and settings are left alone, and you see the exact change before anything is written.",
+      "how2": "If ASTRA is closed, the relay exits at once and the agent carries on as usual.",
+      "how3": "Permissions and questions wait for your answer in the drop; if you don't answer in time, the agent asks in its terminal.",
       "unreadable": "Your Claude Code settings can't be read. ASTRA won't touch them until they can.",
       "writeFailed": "Claude Code's settings couldn't be written. Nothing was changed.",
-      "keywords": "claude code agents hooks terminal permissions"
+      "keywords": "agents claude code codex cursor hooks terminal permissions diff questions",
+      "tool": {
+        "claude": "Claude Code",
+        "codex": "Codex",
+        "cursor": "Cursor"
+      },
+      "toolNote": {
+        "claude": "Sessions, live diffs, permissions and questions from the drop. Changes ~/.claude/settings.json.",
+        "codex": "Sessions, live diffs and permissions from the drop. Changes ~/.codex/hooks.json; Codex will ask you to trust the hooks once.",
+        "cursor": "Cursor's agent sessions and their changes, live. Permissions stay in Cursor. Changes ~/.cursor/hooks.json."
+      },
+      "codexTrust": "Now open Codex and type /hooks to trust ASTRA's.",
+      "codexWaiting": "Waiting for your answer in ASTRA",
+      "how4": "Each file the agent edits shows up with the lines it added and removed; tap it to see the change."
     },
     "ai": {
       "title": "Artificial intelligence",

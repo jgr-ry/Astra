@@ -11,9 +11,13 @@
 //!     and the terminal takes over. If the relay goes away first (the request
 //!     was answered in the terminal) the card disappears at once.
 //!
-//! What we write back is the bare word `allow` or `deny`; turning it into the
-//! documented hook JSON is the relay's job, so the wire format Claude Code
-//! expects lives in exactly one place.
+//! What we write back is the bare word `allow` or `deny`, or for a question
+//! the chosen option numbers (`{"picks":[[0]]}`); turning that into the
+//! documented hook JSON is the relay's job, so the wire format the agents
+//! expect lives in exactly one place.
+//!
+//! Windows: a named pipe with a current-user DACL. Linux: a Unix socket in
+//! `$XDG_RUNTIME_DIR` (only the user can reach that folder), mode 0600.
 //!
 //! Differences from Coucou: the pipe gets an explicit DACL (current user only),
 //! the session rules live in the core (`astra_core::agents`), and events also
@@ -43,14 +47,20 @@ const ACK_TIMEOUT: Duration = Duration::from_millis(800);
 /// A relay that connects and then says nothing gets this long.
 const READ_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_PAYLOAD: usize = 1 << 20;
+#[cfg(windows)]
 pub const HOOK_EXE: &str = "astra-hook.exe";
+#[cfg(not(windows))]
+pub const HOOK_EXE: &str = "astra-hook";
 
-/// What the panel can say about a permission request.
+/// Slightly under the relay's own 125 s wait for a question.
+const QUESTION_TIMEOUT: Duration = Duration::from_secs(123);
+
+/// What the panel can say about a request (permission or question).
 enum Reply {
     /// The card is on screen and a human can act on it.
     Ack,
-    /// A human clicked.
-    Decision(&'static str),
+    /// A human answered: `allow`, `deny`, or a question's picks as JSON.
+    Decision(String),
     /// Nobody can act on it.
     Decline,
 }
@@ -152,7 +162,12 @@ impl Service {
     }
 
     fn settle(&self, request_id: &str) {
-        if self.agents.lock().settle(request_id, now_ms()) {
+        let changed = {
+            let mut agents = self.agents.lock();
+            let now = now_ms();
+            agents.settle(request_id, now) | agents.settle_question(request_id, now)
+        };
+        if changed {
             self.publish();
         }
     }
@@ -238,10 +253,7 @@ pub fn set_enabled(on: bool) {
     let Some(svc) = service() else { return };
     let mut server = SERVER.lock();
     if on && server.is_none() {
-        #[cfg(windows)]
-        {
-            *server = Some(tauri::async_runtime::spawn(server::serve(svc.clone())));
-        }
+        *server = Some(tauri::async_runtime::spawn(server::serve(svc.clone())));
         tracing::info!(target: "agents", "Claude Code on");
     } else if !on {
         if let Some(task) = server.take() {
@@ -277,11 +289,130 @@ async fn ticker(svc: Arc<Service>) {
     }
 }
 
+/// Talking to one relay connection, whatever carries it (pipe or socket).
+mod conn {
+    use super::*;
+    use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+
+    async fn read_line<S: AsyncRead + Unpin>(stream: &mut S) -> Option<Vec<u8>> {
+        let mut buf = Vec::new();
+        let mut chunk = [0u8; 4096];
+        let read = async {
+            loop {
+                match stream.read(&mut chunk).await {
+                    Ok(0) => break,
+                    Ok(n) => {
+                        buf.extend_from_slice(&chunk[..n]);
+                        if buf.contains(&b'\n') || buf.len() > MAX_PAYLOAD {
+                            break;
+                        }
+                    }
+                    Err(_) => return false,
+                }
+            }
+            true
+        };
+        if !matches!(tokio::time::timeout(READ_TIMEOUT, read).await, Ok(true)) {
+            return None;
+        }
+        let end = buf.iter().position(|b| *b == b'\n').unwrap_or(buf.len());
+        buf.truncate(end);
+        Some(buf)
+    }
+
+    pub(super) async fn handle<S: AsyncRead + AsyncWrite + Unpin>(svc: Arc<Service>, mut stream: S) {
+        let Some(line) = read_line(&mut stream).await else { return };
+        let Ok(mut payload) = serde_json::from_slice::<Value>(&line) else {
+            return;
+        };
+        if !payload.is_object() {
+            return;
+        }
+        let question = payload.get("astra_kind").and_then(Value::as_str) == Some("question");
+        let permission = payload.get("hook_event_name").and_then(Value::as_str) == Some("PermissionRequest");
+        if !permission && !question {
+            if let Some(ev) = HookEvent::from_json(&payload) {
+                svc.apply(&ev);
+            }
+            return;
+        }
+
+        let id = format!("{}-{}", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed));
+        payload["request_id"] = json!(id);
+        let Some(ev) = HookEvent::from_json(&payload) else { return };
+        let (tx, mut rx) = mpsc::channel::<Reply>(4);
+        svc.pending.lock().insert(id.clone(), tx);
+        let out = svc.apply(&ev);
+        let timeout = if question { QUESTION_TIMEOUT } else { DECISION_TIMEOUT };
+        let decision = if out.decline.as_deref() == Some(id.as_str()) {
+            tracing::info!(target: "agents", id, "request handed back to the terminal");
+            None
+        } else {
+            wait_for_decision(&id, &mut rx, &mut stream, timeout).await
+        };
+        svc.pending.lock().remove(&id);
+        svc.settle(&id);
+
+        // No decision: say nothing. The relay prints nothing and the agent
+        // asks in the terminal, exactly as if ASTRA were closed.
+        if let Some(d) = decision {
+            let _ = stream.write_all(format!("{d}\n").as_bytes()).await;
+            let _ = stream.flush().await;
+        }
+    }
+
+    /// Two waits: a short one for "the card is up", then the long one for a
+    /// human — cut short if the relay goes away (answered in the terminal).
+    async fn wait_for_decision<S: AsyncRead + Unpin>(
+        id: &str,
+        rx: &mut mpsc::Receiver<Reply>,
+        stream: &mut S,
+        timeout: Duration,
+    ) -> Option<String> {
+        match tokio::time::timeout(ACK_TIMEOUT, rx.recv()).await {
+            Ok(Some(Reply::Ack)) => {}
+            // A click that beats the ack is still a click.
+            Ok(Some(Reply::Decision(d))) => {
+                tracing::info!(target: "agents", id, "answered");
+                return Some(d);
+            }
+            Ok(Some(Reply::Decline)) | Ok(None) => return None,
+            Err(_) => {
+                tracing::info!(target: "agents", id, "panel never acknowledged: the terminal takes over");
+                return None;
+            }
+        }
+        let mut probe = [0u8; 1];
+        let deadline = tokio::time::sleep(timeout);
+        tokio::pin!(deadline);
+        loop {
+            tokio::select! {
+                r = rx.recv() => match r {
+                    Some(Reply::Decision(d)) => {
+                        tracing::info!(target: "agents", id, "answered");
+                        return Some(d);
+                    }
+                    // The card was redrawn and confirmed again: still waiting.
+                    Some(Reply::Ack) => continue,
+                    Some(Reply::Decline) | None => return None,
+                },
+                _ = &mut deadline => {
+                    tracing::info!(target: "agents", id, "no answer in time: the terminal takes over");
+                    return None;
+                }
+                _ = stream.read(&mut probe) => {
+                    tracing::info!(target: "agents", id, "relay gone: answered in the terminal");
+                    return None;
+                }
+            }
+        }
+    }
+}
+
 #[cfg(windows)]
 mod server {
     use super::*;
     use astra_platform::agents::{agent_pipe_name, PipeSecurity};
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
 
     fn create(name: &str, security: Option<&PipeSecurity>, first: bool) -> std::io::Result<NamedPipeServer> {
@@ -304,7 +435,7 @@ mod server {
         let mut server = match create(&name, security.as_ref(), true) {
             Ok(s) => s,
             Err(err) => {
-                tracing::error!(target: "agents", %err, "cannot open the relay pipe: Claude Code hooks are inactive");
+                tracing::error!(target: "agents", %err, "cannot open the relay pipe: agent hooks are inactive");
                 return;
             }
         };
@@ -327,7 +458,7 @@ mod server {
             backoff = Duration::from_millis(200);
             // Hand the connected instance to a task and listen on a fresh one;
             // if Windows will not give one right now, keep trying (never give up:
-            // that would silently switch Claude Code's hooks off).
+            // that would silently switch the agents' hooks off).
             let next = loop {
                 match create(&name, security.as_ref(), false) {
                     Ok(s) => break s,
@@ -339,114 +470,55 @@ mod server {
                 }
             };
             let connected = std::mem::replace(&mut server, next);
-            tauri::async_runtime::spawn(handle(svc.clone(), connected));
+            let svc = svc.clone();
+            tauri::async_runtime::spawn(async move {
+                let mut pipe = connected;
+                conn::handle(svc, &mut pipe).await;
+                let _ = pipe.disconnect();
+            });
         }
     }
+}
 
-    async fn read_line(pipe: &mut NamedPipeServer) -> Option<Vec<u8>> {
-        let mut buf = Vec::new();
-        let mut chunk = [0u8; 4096];
-        let read = async {
-            loop {
-                match pipe.read(&mut chunk).await {
-                    Ok(0) => break,
-                    Ok(n) => {
-                        buf.extend_from_slice(&chunk[..n]);
-                        if buf.contains(&b'\n') || buf.len() > MAX_PAYLOAD {
-                            break;
-                        }
-                    }
-                    Err(_) => return false,
-                }
-            }
-            true
-        };
-        if !matches!(tokio::time::timeout(READ_TIMEOUT, read).await, Ok(true)) {
-            return None;
-        }
-        let end = buf.iter().position(|b| *b == b'\n').unwrap_or(buf.len());
-        buf.truncate(end);
-        Some(buf)
+#[cfg(unix)]
+mod server {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+    use tokio::net::UnixListener;
+
+    /// `$XDG_RUNTIME_DIR/astra.sock`: a per-user folder only its owner can enter.
+    pub fn socket_path() -> Option<PathBuf> {
+        std::env::var_os("XDG_RUNTIME_DIR").map(|d| PathBuf::from(d).join("astra.sock"))
     }
 
-    async fn handle(svc: Arc<Service>, mut pipe: NamedPipeServer) {
-        let Some(line) = read_line(&mut pipe).await else { return };
-        let Ok(mut payload) = serde_json::from_slice::<Value>(&line) else {
+    pub(super) async fn serve(svc: Arc<Service>) {
+        let Some(path) = socket_path() else {
+            tracing::error!(target: "agents", "XDG_RUNTIME_DIR is not set: agent hooks are inactive");
             return;
         };
-        if !payload.is_object() {
+        // A socket left by an ASTRA that crashed; a live one answers a connect.
+        if std::os::unix::net::UnixStream::connect(&path).is_ok() {
+            tracing::error!(target: "agents", "another ASTRA is serving the relay socket");
             return;
         }
-        let permission = payload.get("hook_event_name").and_then(Value::as_str) == Some("PermissionRequest");
-        if !permission {
-            if let Some(ev) = HookEvent::from_json(&payload) {
-                svc.apply(&ev);
+        let _ = std::fs::remove_file(&path);
+        let listener = match UnixListener::bind(&path) {
+            Ok(l) => l,
+            Err(err) => {
+                tracing::error!(target: "agents", %err, "cannot open the relay socket: agent hooks are inactive");
+                return;
             }
-            let _ = pipe.disconnect();
-            return;
-        }
-
-        let id = format!("{}-{}", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed));
-        payload["request_id"] = json!(id);
-        let Some(ev) = HookEvent::from_json(&payload) else { return };
-        let (tx, mut rx) = mpsc::channel::<Reply>(4);
-        svc.pending.lock().insert(id.clone(), tx);
-        let out = svc.apply(&ev);
-        let decision = if out.decline.as_deref() == Some(id.as_str()) {
-            tracing::info!(target: "agents", id, "permission request handed back to the terminal");
-            None
-        } else {
-            wait_for_decision(&id, &mut rx, &mut pipe).await
         };
-        svc.pending.lock().remove(&id);
-        svc.settle(&id);
-
-        // No decision: say nothing. The relay prints nothing and Claude Code
-        // asks in the terminal, exactly as if ASTRA were closed.
-        if let Some(d) = decision {
-            let _ = pipe.write_all(format!("{d}\n").as_bytes()).await;
-            let _ = pipe.flush().await;
-        }
-        let _ = pipe.disconnect();
-    }
-
-    /// Two waits: a short one for "the card is up", then the long one for a
-    /// human — cut short if the relay goes away (answered in the terminal).
-    async fn wait_for_decision(id: &str, rx: &mut mpsc::Receiver<Reply>, pipe: &mut NamedPipeServer) -> Option<&'static str> {
-        match tokio::time::timeout(ACK_TIMEOUT, rx.recv()).await {
-            Ok(Some(Reply::Ack)) => {}
-            // A click that beats the ack is still a click.
-            Ok(Some(Reply::Decision(d))) => {
-                tracing::info!(target: "agents", id, decision = d, "permission answered");
-                return Some(d);
-            }
-            Ok(Some(Reply::Decline)) | Ok(None) => return None,
-            Err(_) => {
-                tracing::info!(target: "agents", id, "panel never acknowledged: the terminal takes over");
-                return None;
-            }
-        }
-        let mut probe = [0u8; 1];
-        let deadline = tokio::time::sleep(DECISION_TIMEOUT);
-        tokio::pin!(deadline);
+        let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+        tracing::info!(target: "agents", "relay socket ready");
         loop {
-            tokio::select! {
-                r = rx.recv() => match r {
-                    Some(Reply::Decision(d)) => {
-                        tracing::info!(target: "agents", id, decision = d, "permission answered");
-                        return Some(d);
-                    }
-                    // The card was redrawn and confirmed again: still waiting.
-                    Some(Reply::Ack) => continue,
-                    Some(Reply::Decline) | None => return None,
-                },
-                _ = &mut deadline => {
-                    tracing::info!(target: "agents", id, "no answer in time: the terminal takes over");
-                    return None;
+            match listener.accept().await {
+                Ok((stream, _)) => {
+                    tauri::async_runtime::spawn(conn::handle(svc.clone(), stream));
                 }
-                _ = pipe.read(&mut probe) => {
-                    tracing::info!(target: "agents", id, "relay gone: answered in the terminal");
-                    return None;
+                Err(err) => {
+                    tracing::debug!(target: "agents", %err, "relay accept failed");
+                    tokio::time::sleep(Duration::from_millis(200)).await;
                 }
             }
         }
@@ -475,8 +547,45 @@ pub fn decide(request_id: &str, decision: &str) {
     let Some(s) = service() else { return };
     let word = if decision == "allow" { "allow" } else { "deny" };
     tracing::info!(target: "agents", request_id, decision = word, "decision from the panel");
-    s.send(request_id, Reply::Decision(word), false);
+    s.send(request_id, Reply::Decision(word.to_string()), false);
     s.settle(request_id);
+}
+
+/// Answers to Claude's question from the panel: for each question, the chosen
+/// option numbers, or the user's own words. Checked against the question on
+/// screen; anything that does not fit goes nowhere.
+pub fn answer(request_id: &str, picks: Vec<Vec<usize>>, other: Vec<Option<String>>) -> bool {
+    let Some(s) = service() else { return false };
+    let fits = {
+        let agents = s.agents.lock();
+        agents
+            .question
+            .as_ref()
+            .filter(|q| q.request_id == request_id)
+            .is_some_and(|q| {
+                picks.len() == q.questions.len()
+                    && other.len() <= q.questions.len()
+                    && q.questions.iter().enumerate().all(|(i, item)| {
+                        let own = other.get(i).and_then(|o| o.as_deref()).is_some_and(|t| !t.trim().is_empty());
+                        let chosen = &picks[i];
+                        let valid = chosen.iter().all(|n| *n < item.options.len());
+                        own || (valid && !chosen.is_empty() && (item.multi_select || chosen.len() == 1))
+                    })
+            })
+    };
+    if !fits {
+        tracing::warn!(target: "agents", request_id, "answers that do not fit the question");
+        return false;
+    }
+    let other: Vec<Option<String>> = other
+        .into_iter()
+        .map(|o| o.map(|t| t.chars().take(2_000).collect::<String>()))
+        .collect();
+    let reply = json!({ "picks": picks, "other": other }).to_string();
+    tracing::info!(target: "agents", request_id, "question answered from the panel");
+    let sent = s.send(request_id, Reply::Decision(reply), false);
+    s.settle(request_id);
+    sent
 }
 
 /// Hands a request back to the terminal without answering it.
