@@ -21,6 +21,10 @@ use crate::AppCore;
 /// Left in `state\` before restarting: the new ASTRA reopens Settings on Backups.
 pub const REOPEN_MARKER: &str = "reopen-settings";
 
+/// File-name label of the copy made before every restore (Settings shows it in
+/// the user's language).
+pub const AUTO_LABEL: &str = "auto";
+
 /// The backup that was inspected and is waiting for "Restore".
 static PENDING: Mutex<Option<Backup>> = Mutex::new(None);
 
@@ -65,9 +69,9 @@ fn list(dir: &Path) -> Vec<BackupFile> {
 /// Writes a backup of the current settings into ASTRA's folder.
 fn make(core: &AppCore, label: Option<&str>) -> Result<PathBuf, String> {
     let b = backup::create(&core.paths.config, env!("CARGO_PKG_VERSION"), now_ms());
-    std::fs::create_dir_all(&core.paths.backups).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&core.paths.backups).map_err(|_| "disk".to_string())?;
     let path = core.paths.backups.join(backup::file_name(&stamp(), label));
-    backup::write_atomic(&path, &backup::encode(&b)).map_err(|e| e.to_string())?;
+    backup::write_atomic(&path, &backup::encode(&b)).map_err(|_| "disk".to_string())?;
     backup::prune(&core.paths.backups, backup::KEEP);
     tracing::info!(target: "backup", file = %path.display(), parts = b.config.len(), "backup made");
     Ok(path)
@@ -77,9 +81,16 @@ fn make(core: &AppCore, label: Option<&str>) -> Result<PathBuf, String> {
 fn local(core: &AppCore, name: &str) -> Result<PathBuf, String> {
     let ok = !name.contains(['/', '\\', ':']) && !name.starts_with('.') && name.ends_with(backup::EXTENSION);
     if !ok {
-        return Err("bad name".into());
+        return Err("invalid".into());
     }
     Ok(core.paths.backups.join(name))
+}
+
+/// The dialog's title and file-type name, in ASTRA's language (Windows would
+/// otherwise use its own).
+fn dialog_texts(core: &AppCore, title: &str) -> (String, String) {
+    let c = core.catalog.lock();
+    (c.t(title, &[]), c.t("settings.backups.dialogFilter", &[]))
 }
 
 #[tauri::command]
@@ -100,20 +111,25 @@ pub async fn backup_export(app: AppHandle) -> Result<Option<String>, String> {
     let window = app.get_webview_window(crate::settings::LABEL);
     let b = backup::create(&core.paths.config, env!("CARGO_PKG_VERSION"), now_ms());
     let name = backup::file_name(&stamp(), None);
+    let (title, filter) = dialog_texts(&core, "settings.backups.dialogSave");
     let dialog = app.dialog().clone();
     let picked = tauri::async_runtime::spawn_blocking(move || {
-        let mut d = dialog.file().add_filter("ASTRA", &[backup::EXTENSION]).set_file_name(&name);
+        let mut d = dialog
+            .file()
+            .set_title(&title)
+            .add_filter(&filter, &[backup::EXTENSION])
+            .set_file_name(&name);
         if let Some(w) = window.as_ref() {
             d = d.set_parent(w);
         }
         d.blocking_save_file()
     })
     .await
-    .map_err(|e| e.to_string())?;
+    .map_err(|_| "disk".to_string())?;
     let Some(path) = picked.and_then(|p| p.into_path().ok()) else {
         return Ok(None);
     };
-    backup::write_atomic(&path, &backup::encode(&b)).map_err(|e| e.to_string())?;
+    backup::write_atomic(&path, &backup::encode(&b)).map_err(|_| "disk".to_string())?;
     tracing::info!(target: "backup", file = %path.display(), "backup exported");
     Ok(path.file_name().map(|n| n.to_string_lossy().to_string()))
 }
@@ -128,28 +144,32 @@ pub async fn backup_inspect(app: AppHandle, name: Option<String>) -> Result<Opti
         Some(n) => local(&core, &n)?,
         None => {
             let window = app.get_webview_window(crate::settings::LABEL);
+            let (title, filter) = dialog_texts(&core, "settings.backups.dialogOpen");
             let dialog = app.dialog().clone();
             let picked = tauri::async_runtime::spawn_blocking(move || {
-                let mut d = dialog.file().add_filter("ASTRA", &[backup::EXTENSION]);
+                let mut d = dialog.file().set_title(&title).add_filter(&filter, &[backup::EXTENSION]);
                 if let Some(w) = window.as_ref() {
                     d = d.set_parent(w);
                 }
                 d.blocking_pick_file()
             })
             .await
-            .map_err(|e| e.to_string())?;
+            .map_err(|_| "disk".to_string())?;
             match picked.and_then(|p| p.into_path().ok()) {
                 Some(p) => p,
                 None => return Ok(None),
             }
         }
     };
-    let meta = std::fs::metadata(&path).map_err(|e| e.to_string())?;
+    let meta = std::fs::metadata(&path).map_err(|_| "disk".to_string())?;
     if meta.len() as usize > backup::MAX_BYTES {
-        return Err(backup::BackupError::TooLarge.to_string());
+        return Err(backup::BackupError::TooLarge.code().into());
     }
-    let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
-    let b = backup::decode(&bytes).map_err(|e| e.to_string())?;
+    let bytes = std::fs::read(&path).map_err(|_| "disk".to_string())?;
+    let b = backup::decode(&bytes).map_err(|e| {
+        tracing::info!(target: "backup", "not restorable: {e}");
+        e.code().to_string()
+    })?;
     let summary = backup::summary(&b);
     *PENDING.lock() = Some(b);
     Ok(Some(summary))
@@ -160,13 +180,19 @@ pub async fn backup_inspect(app: AppHandle, name: Option<String>) -> Result<Opti
 #[tauri::command]
 pub fn backup_restore(app: AppHandle, core: State<'_, Arc<AppCore>>) -> Result<(), String> {
     let Some(b) = PENDING.lock().take() else {
-        return Err("nothing to restore".into());
+        return Err("nothing".into());
     };
-    make(&core, Some("before restore"))?;
-    backup::restore(&core.paths.config, &b).map_err(|e| e.to_string())?;
+    make(&core, Some(AUTO_LABEL))?;
+    backup::restore(&core.paths.config, &b).map_err(|e| {
+        tracing::warn!(target: "backup", "restore failed: {e}");
+        e.code().to_string()
+    })?;
     tracing::info!(target: "backup", parts = b.config.len(), "backup restored; restarting");
     let _ = std::fs::write(core.paths.state.join(REOPEN_MARKER), "backups");
-    app.restart();
+    // Through the normal exit (logs flushed, single-instance released), then a
+    // new ASTRA starts on the restored settings.
+    app.request_restart();
+    Ok(())
 }
 
 #[tauri::command]

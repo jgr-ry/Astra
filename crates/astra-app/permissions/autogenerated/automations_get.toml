@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-automations-get"
+description = "Enables the automations_get command without any pre-configured scope."
+commands.allow = ["automations_get"]
+
+[[permission]]
+identifier = "deny-automations-get"
+description = "Denies the automations_get command without any pre-configured scope."
+commands.deny = ["automations_get"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-agent-focus-terminal"
+description = "Enables the agent_focus_terminal command without any pre-configured scope."
+commands.allow = ["agent_focus_terminal"]
+
+[[permission]]
+identifier = "deny-agent-focus-terminal"
+description = "Denies the agent_focus_terminal command without any pre-configured scope."
+commands.deny = ["agent_focus_terminal"]

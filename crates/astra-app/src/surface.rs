@@ -23,7 +23,7 @@ use std::time::{Duration, Instant};
 
 use astra_core::bubble::{self, Monitor};
 use astra_core::bus::topics;
-use astra_core::config::DisplayMode;
+use astra_core::config::{DisplayMode, NotchScreen};
 use astra_core::geometry::{Point, Rect};
 use astra_core::tokens::physics;
 use astra_core::Source;
@@ -93,17 +93,33 @@ pub struct Surface {
 
 static SURFACE: OnceLock<Arc<Surface>> = OnceLock::new();
 static RAW: OnceLock<RawWindow> = OnceLock::new();
+/// The monitor layout the driver last read (refreshed on display changes), so
+/// other services never query the display configuration themselves.
+static MONITORS: Mutex<Vec<Monitor>> = Mutex::new(Vec::new());
 
 /// Is a full-screen app (game, video, presentation) in front on the monitor the
-/// user is on? Checked now, not cached.
+/// user is on? The foreground window is checked now; the layout is cached.
 pub fn fullscreen_in_front() -> bool {
-    let monitors = astra_platform::monitors();
+    let monitors = MONITORS.lock().clone();
     let i = astra_platform::cursor()
         .and_then(|p| bubble::monitor_for(&monitors, p))
         .or_else(|| monitors.iter().position(|m| m.primary));
     match (i, RAW.get()) {
         (Some(i), Some(raw)) => astra_platform::fullscreen_on(monitors[i].bounds, *raw),
         _ => false,
+    }
+}
+
+/// Monitors changed (or the PC woke up): the driver lays itself out again.
+pub fn display_changed() {
+    on_display_change();
+}
+
+/// The same physical monitor in two layouts.
+fn same_monitor(a: &Monitor, b: &Monitor) -> bool {
+    match (&a.device_path, &b.device_path) {
+        (Some(x), Some(y)) => x == y,
+        _ => a.gdi_name == b.gdi_name,
     }
 }
 static DISPLAY_DIRTY: AtomicBool = AtomicBool::new(false);
@@ -155,6 +171,16 @@ impl Surface {
     pub fn placement(&self) -> Option<PlacementPayload> {
         self.req.lock().placement.clone()
     }
+
+    /// The UI (re)started: nothing is drawn and nothing is open yet, whatever
+    /// the previous page reported before it went away.
+    pub fn reset(&self) {
+        let mut req = self.req.lock();
+        req.expanded = false;
+        req.shape = Shape::default();
+        drop(req);
+        self.notify();
+    }
 }
 
 pub fn surface() -> Option<Arc<Surface>> {
@@ -185,6 +211,8 @@ pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>) {
     let _ = RAW.set(raw);
     astra_platform::make_non_activating(raw);
     astra_platform::watch_window(raw, on_display_change, on_press);
+    crate::system::init(app);
+    astra_platform::watch_system(raw, crate::system::on_event);
     // Nothing is drawn yet: nothing may take the mouse.
     astra_platform::set_click_through(raw, true);
 
@@ -226,11 +254,14 @@ struct Driver {
     revealed_at: Option<Instant>,
     /// Notch mode: the window stays on the main monitor, always shown.
     notch: bool,
+    /// A non-urgent alert arrived over a full-screen app: it opens when that ends.
+    held: bool,
 }
 
 impl Driver {
     fn new(win: WebviewWindow, raw: RawWindow, core: Arc<AppCore>, surface: Arc<Surface>) -> Driver {
         let monitors = astra_platform::monitors();
+        *MONITORS.lock() = monitors.clone();
         tracing::info!(target: "windows", monitors = monitors.len(), "drop driver ready");
         Driver {
             win,
@@ -251,14 +282,19 @@ impl Driver {
             last_fullscreen_check: Instant::now() - FULLSCREEN_EVERY,
             revealed_at: None,
             notch: false,
+            held: false,
         }
     }
 
-    /// The main monitor (where the notch lives).
+    /// Where the notch lives: the main monitor, or (if the user chose so) the
+    /// one under the pointer.
     fn home(&self) -> Option<usize> {
-        self.monitors
-            .iter()
-            .position(|m| m.primary)
+        let cursor_screen = self.core.general.lock().notch_screen == NotchScreen::Cursor;
+        let under = cursor_screen
+            .then(|| astra_platform::cursor().and_then(|p| bubble::monitor_for(&self.monitors, p)))
+            .flatten();
+        under
+            .or_else(|| self.monitors.iter().position(|m| m.primary))
             .or((!self.monitors.is_empty()).then_some(0))
     }
 
@@ -371,9 +407,12 @@ impl Driver {
             && self.core.general.lock().hide_in_fullscreen
             && astra_platform::fullscreen_on(self.monitors[i].bounds, self.raw)
         {
+            // News waits: it opens when the game or the video is over.
             tracing::debug!(target: "ui", "alert held: full-screen app in front");
+            self.held = true;
             return;
         }
+        self.held = false;
         if self.active != Some(i) || !self.visible {
             self.hide();
             self.activate(i);
@@ -385,11 +424,43 @@ impl Driver {
     }
 
     fn relayout(&mut self) {
-        self.monitors = astra_platform::monitors();
+        let old = self.active.and_then(|i| self.monitors.get(i).cloned());
+        let fresh = astra_platform::monitors();
+        let again = old.as_ref().and_then(|m| fresh.iter().position(|n| same_monitor(m, n)));
+        let unchanged = fresh.len() == self.monitors.len()
+            && match (&old, again) {
+                (Some(m), Some(i)) => fresh[i].bounds == m.bounds && fresh[i].scale == m.scale,
+                (None, _) => true,
+                _ => false,
+            };
+        self.monitors = fresh;
+        *MONITORS.lock() = self.monitors.clone();
+        if unchanged {
+            // Same screens, same place, same scale (a DPI message about our own
+            // move, a work-area tweak): nothing to redo.
+            self.active = again.or(self.active);
+            return;
+        }
         tracing::info!(target: "windows", monitors = self.monitors.len(), "display layout changed");
-        // Whatever was on screen belongs to a layout that no longer exists.
-        self.hide();
-        self.active = None;
+        let expanded = self.surface.req.lock().expanded;
+        if expanded || self.notch {
+            // Something is open (an approval, a chat) or the notch is out: keep
+            // it on screen, placed again on its monitor (or where the user is).
+            let target = again
+                .or_else(|| astra_platform::cursor().and_then(|p| bubble::monitor_for(&self.monitors, p)))
+                .or_else(|| self.home());
+            match target {
+                Some(i) => self.activate(i),
+                None => {
+                    self.hide();
+                    self.active = None;
+                }
+            }
+        } else {
+            // Nothing drawn: start over on the next approach.
+            self.hide();
+            self.active = None;
+        }
         self.core.bus.publish(
             topics::DISPLAY_CHANGED,
             Source::Platform,
@@ -410,6 +481,11 @@ impl Driver {
                 .is_some_and(|m| astra_platform::fullscreen_on(m.bounds, self.raw));
         if full != self.fullscreen {
             tracing::info!(target: "windows", full, "full-screen app in front");
+            if !full && self.held {
+                // The game is over: the news that waited opens now.
+                self.held = false;
+                self.surface.req.lock().reveal.get_or_insert(false);
+            }
             self.core
                 .bus
                 .publish(topics::FULLSCREEN_CHANGED, Source::Platform, json!({ "fullscreen": full }));
@@ -432,6 +508,16 @@ impl Driver {
         if notch != self.notch {
             tracing::info!(target: "ui", notch, "display mode");
             self.notch = notch;
+        }
+        // News held back by a full-screen app: once a second, see if it is over.
+        if self.held && now.duration_since(self.last_fullscreen_check) >= FULLSCREEN_EVERY {
+            self.last_fullscreen_check = now;
+            let i = bubble::monitor_for(&self.monitors, cursor).or_else(|| self.home());
+            let still = i.is_some_and(|i| astra_platform::fullscreen_on(self.monitors[i].bounds, self.raw));
+            if !still {
+                self.held = false;
+                self.surface.req.lock().reveal.get_or_insert(false);
+            }
         }
 
         // Presses: raw input counts every one (touchpad taps included); polling

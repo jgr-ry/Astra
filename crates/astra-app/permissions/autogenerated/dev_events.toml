@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dev-events"
+description = "Enables the dev_events command without any pre-configured scope."
+commands.allow = ["dev_events"]
+
+[[permission]]
+identifier = "deny-dev-events"
+description = "Denies the dev_events command without any pre-configured scope."
+commands.deny = ["dev_events"]

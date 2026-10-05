@@ -1,7 +1,16 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
-  "identifier": "surface",
-  "description": "ASTRA's windows (the surface and Settings) may only listen to events. Everything that touches the system goes through ASTRA's own commands.",
+  "identifier": "events",
+  "description": "Both windows may listen to ASTRA's events. Everything that touches the system goes through ASTRA's own commands, granted per window below.",
   "windows": ["surface", "settings"],
-  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-ui-log",
+    "allow-settings-set",
+    "allow-app-quit",
+    "allow-system-quiet",
+    "allow-clipboard-clear",
+    "allow-notifications-snapshot"
+  ]
 }

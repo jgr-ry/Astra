@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-surface-set-shape"
+description = "Enables the surface_set_shape command without any pre-configured scope."
+commands.allow = ["surface_set_shape"]
+
+[[permission]]
+identifier = "deny-surface-set-shape"
+description = "Denies the surface_set_shape command without any pre-configured scope."
+commands.deny = ["surface_set_shape"]

@@ -41,10 +41,14 @@ pub fn fullscreen_on(_monitor: Rect, _own_window: RawWindow) -> bool {
 pub fn ui_languages() -> Vec<String> {
     Vec::new()
 }
+pub fn region_locale() -> String {
+    String::new()
+}
 pub fn animations_enabled() -> bool {
     true
 }
 pub fn watch_window(_w: RawWindow, _on_display_change: fn(), _on_press: fn()) {}
+pub fn watch_system(_w: RawWindow, _on_event: fn(crate::SystemEvent)) {}
 pub fn primary_presses() -> u64 {
     0
 }

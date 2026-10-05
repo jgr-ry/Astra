@@ -3,9 +3,8 @@
 
 use std::sync::Arc;
 
-use astra_core::config::{DisplayMode, MotionPreset, Theme};
-use astra_core::i18n::ResolvedLanguage;
 use serde::Serialize;
+use serde_json::{json, Value};
 use tauri::State;
 
 use astra_core::media::MediaCommand;
@@ -19,35 +18,51 @@ use crate::AppCore;
 #[serde(rename_all = "camelCase")]
 pub struct BootInfo {
     version: &'static str,
-    language: ResolvedLanguage,
-    theme: Theme,
+    /// Reduced motion as it applies now (ASTRA's preset or Windows' switch).
     reduced_motion: bool,
-    motion_preset: MotionPreset,
-    show_media: bool,
-    display_mode: DisplayMode,
     /// Developer Mode: outline the window and show the body's state.
     outline: bool,
     placement: Option<PlacementPayload>,
+    /// Everything else the drop needs (language, features, battery saver…),
+    /// the same snapshot Settings receives.
+    settings: crate::settings::SettingsSnapshot,
+    /// Notes for the user from start-up (a settings file that had to be reset).
+    notices: Vec<Value>,
 }
 
 #[tauri::command]
 pub fn surface_boot(core: State<'_, Arc<AppCore>>) -> BootInfo {
-    // One lock per mutex: a guard taken inside a struct literal lives until the
-    // end of it, and parking_lot mutexes are not re-entrant.
-    let (show_media, display_mode) = {
-        let g = core.general.lock();
-        (g.show_media, g.display_mode)
+    // A (re)loaded page starts with nothing open: Rust forgets what the last
+    // page reported, and the chat starts over (the page shows none).
+    if let Some(s) = surface::surface() {
+        s.reset();
+    }
+    crate::chat::reset();
+    // One lock at a time: a guard taken inside a struct literal lives until
+    // the end of it, and parking_lot mutexes are not re-entrant.
+    let outline = core.developer.lock().outline;
+    let recovered = std::mem::take(&mut *crate::RECOVERED.lock());
+    let notices = {
+        let c = core.catalog.lock();
+        recovered
+            .iter()
+            .enumerate()
+            .map(|(i, kept)| {
+                json!({
+                    "id": format!("recovered-{i}"),
+                    "title": c.t("app.name", &[]),
+                    "text": c.t("notice.configRecovered", &[("file", kept)]),
+                })
+            })
+            .collect()
     };
     BootInfo {
         version: env!("CARGO_PKG_VERSION"),
-        language: core.language.lock().clone(),
-        theme: core.appearance.lock().theme,
         reduced_motion: core.reduced_motion(),
-        motion_preset: core.motion.lock().preset,
-        show_media,
-        display_mode,
-        outline: core.developer.lock().outline,
+        outline,
         placement: surface::surface().and_then(|s| s.placement()),
+        settings: crate::settings::snapshot(&core),
+        notices,
     }
 }
 
@@ -166,17 +181,24 @@ pub fn integration_key_set(provider: String, value: String) -> Result<bool, Stri
     let (name, p) = if provider == "n8n-url" {
         (N8N_URL, Provider::N8n)
     } else {
-        let p = Provider::from_id(&provider).ok_or("unknown provider")?;
+        let p = Provider::from_id(&provider).ok_or("invalid")?;
         (p.secret(), p)
     };
+    let store = |r: Result<(), String>| {
+        r.map_err(|e| {
+            tracing::warn!(target: "integrations", "credential store: {e}");
+            "keyStore".to_string()
+        })
+    };
     if value.is_empty() {
-        astra_platform::secrets::delete_secret(name)?;
+        store(astra_platform::secrets::delete_secret(name))?;
     } else {
         if name == N8N_URL && !(value.starts_with("https://") || value.starts_with("http://")) {
             return Err("bad-url".into());
         }
-        astra_platform::secrets::write_secret(name, value)?;
+        store(astra_platform::secrets::write_secret(name, value))?;
     }
+    crate::settings::keys_changed();
     tracing::info!(target: "integrations", provider = p.id(), stored = !value.is_empty(), "integration key");
     crate::integrations::refresh(p);
     Ok(!value.is_empty())
@@ -196,11 +218,20 @@ pub fn open_url(url: String) -> Result<(), String> {
         "app.cal.com",
         "cal.com",
     ];
-    let rest = url.strip_prefix("https://").ok_or("https only")?;
-    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
-    let ok = HOSTS.contains(&host) || host.ends_with(".vercel.app") || host.ends_with(".notion.site");
-    if !ok || url.chars().any(|c| c.is_whitespace() || c == '"') {
-        return Err("not allowed".into());
+    let rest = url.strip_prefix("https://").ok_or("invalid")?;
+    // Browsers read "\\" as "/" and "user@host" as host: neither may hide the
+    // real host from the check below.
+    if url
+        .chars()
+        .any(|c| c.is_whitespace() || c.is_control() || matches!(c, '"' | '\\' | '@'))
+    {
+        return Err("invalid".into());
+    }
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase();
+    let host_ok = !host.is_empty() && host.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-');
+    let allowed = HOSTS.contains(&host.as_str()) || host.ends_with(".vercel.app") || host.ends_with(".notion.site");
+    if !(host_ok && allowed) {
+        return Err("invalid".into());
     }
     // rundll32 url.dll hands the URL to the default browser without a shell.
     std::process::Command::new("rundll32.exe")
@@ -214,4 +245,55 @@ pub fn open_url(url: String) -> Result<(), String> {
 #[tauri::command]
 pub fn system_sample() -> astra_platform::system::SystemSample {
     astra_platform::system::sample()
+}
+
+/// Developer Mode: the last log lines (already free of secrets).
+#[tauri::command]
+pub fn dev_logs() -> Vec<String> {
+    crate::logging::recent()
+}
+
+/// Developer Mode: the last events on the bus.
+#[tauri::command]
+pub fn dev_events(core: State<'_, Arc<AppCore>>) -> Vec<astra_core::bus::Event> {
+    core.bus.recent()
+}
+
+/// Quit ASTRA (palette, Settings), like the tray's Quit.
+#[tauri::command]
+pub fn app_quit(app: tauri::AppHandle) {
+    tracing::info!(target: "core", "quit requested");
+    app.exit(0);
+}
+
+/// Whether Windows wants quiet right now (Do not disturb / Focus, quiet time,
+/// a presentation or a full-screen app), for the UI's sounds.
+#[tauri::command]
+pub fn system_quiet() -> Option<astra_platform::power::Quiet> {
+    astra_platform::power::quiet()
+}
+
+/// Ask every switched-on integration now (the panel's refresh button).
+#[tauri::command]
+pub fn integrations_refresh() {
+    crate::integrations::refresh_all();
+}
+
+/// Opens the user's own n8n. Its address is a stored secret, so Rust opens it:
+/// the UI never sees it, and only an http(s) address is ever handed over.
+#[tauri::command]
+pub fn integration_open_n8n() -> Result<(), String> {
+    let base = astra_platform::secrets::read_secret(astra_core::integrations::N8N_URL).ok_or("no-url")?;
+    let ok = (base.starts_with("https://") || base.starts_with("http://"))
+        && !base
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control() || matches!(c, '"' | '\\'));
+    if !ok {
+        return Err("bad-url".into());
+    }
+    std::process::Command::new("rundll32.exe")
+        .args(["url.dll,FileProtocolHandler", &base])
+        .spawn()
+        .map(|_| ())
+        .map_err(|_| "open".into())
 }

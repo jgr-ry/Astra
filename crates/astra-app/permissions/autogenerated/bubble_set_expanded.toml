@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-bubble-set-expanded"
+description = "Enables the bubble_set_expanded command without any pre-configured scope."
+commands.allow = ["bubble_set_expanded"]
+
+[[permission]]
+identifier = "deny-bubble-set-expanded"
+description = "Denies the bubble_set_expanded command without any pre-configured scope."
+commands.deny = ["bubble_set_expanded"]

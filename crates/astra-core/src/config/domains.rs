@@ -22,6 +22,30 @@ pub enum DisplayMode {
     Notch,
 }
 
+/// Which screen the notch lives on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NotchScreen {
+    /// The main monitor, always (like a laptop's notch).
+    #[default]
+    Primary,
+    /// Whichever monitor the pointer is on.
+    Cursor,
+}
+
+/// When ASTRA saves battery (laptops only; ignored on a desktop).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum BatterySaver {
+    /// With Windows' energy saver on, or on battery below 20 %.
+    #[default]
+    Auto,
+    /// Whenever the laptop runs on battery.
+    OnBattery,
+    /// Never.
+    Off,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct GeneralConfig {
@@ -33,13 +57,32 @@ pub struct GeneralConfig {
     pub do_not_disturb: bool,
     /// Open the panel when a coding agent finishes or stops on an error.
     pub announce_agent_finished: bool,
-    /// Show what is playing (Now Playing) in the panel.
-    pub show_media: bool,
-    /// Remember copied text (in memory only, never on disk) for the palette.
-    pub clipboard_history: bool,
     /// While a game or video plays full screen: nothing opens by itself and
     /// agents ask in their terminal (do not disturb, automatically).
     pub game_mode: bool,
+    /// Short sounds for alerts (permission, finished, notifications).
+    pub sounds: bool,
+    /// 0–100.
+    pub sound_volume: u8,
+    /// An open panel with the pointer away closes after this many seconds.
+    pub auto_close_secs: u32,
+    pub notch_screen: NotchScreen,
+    pub battery_saver: BatterySaver,
+    /// Windows' Do not disturb / Focus also quiets ASTRA.
+    pub follow_windows_quiet: bool,
+}
+
+impl GeneralConfig {
+    pub const AUTO_CLOSE_RANGE: std::ops::RangeInclusive<u32> = 3..=60;
+
+    /// Out-of-range values (a hand-edited file) brought back in range.
+    pub fn sanitized(mut self) -> Self {
+        self.sound_volume = self.sound_volume.min(100);
+        self.auto_close_secs = self
+            .auto_close_secs
+            .clamp(*Self::AUTO_CLOSE_RANGE.start(), *Self::AUTO_CLOSE_RANGE.end());
+        self
+    }
 }
 
 impl Default for GeneralConfig {
@@ -50,9 +93,13 @@ impl Default for GeneralConfig {
             hide_in_fullscreen: true,
             do_not_disturb: false,
             announce_agent_finished: true,
-            show_media: true,
-            clipboard_history: true,
             game_mode: true,
+            sounds: true,
+            sound_volume: 40,
+            auto_close_secs: 5,
+            notch_screen: NotchScreen::Primary,
+            battery_saver: BatterySaver::Auto,
+            follow_windows_quiet: true,
         }
     }
 }
@@ -221,4 +268,65 @@ mod tests {
         let g: GeneralConfig = serde_json::from_str(r#"{"schemaVersion":1}"#).unwrap();
         assert_eq!(g, GeneralConfig::default());
     }
+}
+
+/// What ASTRA does at all. A feature that is off is fully off: its service is
+/// not running (no polling, no network, no listeners) and its view is gone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct FeaturesConfig {
+    /// Now Playing (Windows media sessions).
+    pub media: bool,
+    /// Claude Code (the relay and its permission cards).
+    pub agents: bool,
+    /// Ask Claude from the drop.
+    pub chat: bool,
+    /// Stripe, Vercel, GitHub… cards.
+    pub integrations: bool,
+    /// Clipboard history (memory only).
+    pub clipboard: bool,
+    /// The command palette and its shortcut.
+    pub palette: bool,
+    /// CPU, memory, disk and battery view.
+    pub system: bool,
+    pub automations: bool,
+    /// Windows notifications shown in the drop (needs Windows' permission).
+    pub notifications: bool,
+}
+
+impl Default for FeaturesConfig {
+    fn default() -> Self {
+        Self {
+            media: true,
+            agents: true,
+            chat: true,
+            integrations: true,
+            clipboard: true,
+            palette: true,
+            system: true,
+            automations: true,
+            notifications: false,
+        }
+    }
+}
+
+impl ConfigDomain for FeaturesConfig {
+    const FILE: &'static str = "features.json";
+    const VERSION: u32 = 1;
+}
+
+/// Windows notifications in ASTRA.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct NotificationsConfig {
+    /// Hide Windows' own banners for apps whose notifications ASTRA shows
+    /// (they still reach the notification centre). Off unless the user turns it on.
+    pub hide_windows_banners: bool,
+    /// Apps never shown in ASTRA (app ids).
+    pub muted: Vec<String>,
+}
+
+impl ConfigDomain for NotificationsConfig {
+    const FILE: &'static str = "notifications.json";
+    const VERSION: u32 = 1;
 }

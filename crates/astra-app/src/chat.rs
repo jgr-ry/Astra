@@ -5,14 +5,13 @@
 //! Manager just before the request and never crosses to the UI, and file bytes
 //! never cross the IPC boundary either (the UI only names the file).
 
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use astra_core::ai::{self, ChatContext, Conversation, SseParser, StreamEvent, ANTHROPIC_KEY};
 use parking_lot::Mutex;
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::{surface, AppCore};
 
@@ -43,7 +42,6 @@ pub fn allow_files(paths: &[std::path::PathBuf]) {
     let extra = d.len().saturating_sub(32);
     d.drain(..extra);
 }
-static TURN: AtomicU64 = AtomicU64::new(1);
 
 fn chat() -> Arc<Chat> {
     CHAT.get_or_init(Arc::default).clone()
@@ -63,34 +61,46 @@ pub fn ai_key_present() -> bool {
 #[tauri::command]
 pub fn ai_key_set(key: String) -> Result<bool, String> {
     let key = key.trim();
+    let store = |r: Result<(), String>| {
+        r.map_err(|e| {
+            tracing::warn!(target: "ai", "credential store: {e}");
+            "keyStore".to_string()
+        })
+    };
     if key.is_empty() {
-        astra_platform::secrets::delete_secret(ANTHROPIC_KEY)?;
+        store(astra_platform::secrets::delete_secret(ANTHROPIC_KEY))?;
+        crate::settings::keys_changed();
         tracing::info!(target: "ai", "API key removed");
         return Ok(false);
     }
     if key.chars().any(char::is_whitespace) || key.len() < 20 {
         return Err("invalid".into());
     }
-    astra_platform::secrets::write_secret(ANTHROPIC_KEY, key)?;
+    store(astra_platform::secrets::write_secret(ANTHROPIC_KEY, key))?;
+    crate::settings::keys_changed();
     tracing::info!(target: "ai", "API key stored");
     Ok(true)
 }
 
-/// Sends one message; the reply arrives as `astra://chat` events for the
-/// returned turn.
+/// Sends one message; the reply arrives as `astra://chat` events for `turn`,
+/// which the UI chooses (so no event can arrive before it knows its turn).
+/// Async: reading and encoding an attached file never blocks the UI thread.
 #[tauri::command]
-pub fn chat_send(
-    app: AppHandle,
-    core: State<'_, Arc<AppCore>>,
-    text: String,
-    context: Option<ChatContext>,
-) -> Result<u64, String> {
+pub async fn chat_send(app: AppHandle, text: String, context: Option<ChatContext>, turn: u64) -> Result<u64, String> {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    if !core.features.lock().chat {
+        return Err("disabled".into());
+    }
     let text = text.trim().to_string();
     if text.is_empty() {
         return Err("empty".into());
     }
     if let Some(ChatContext::File { path }) = &context {
-        if !DROPPED.lock().iter().any(|p| p.as_os_str() == std::ffi::OsStr::new(path)) {
+        let p = std::path::Path::new(path);
+        if p.is_dir() {
+            return Err("unsupported".into());
+        }
+        if !DROPPED.lock().iter().any(|d| d.as_os_str() == p.as_os_str()) {
             return Err("not-dropped".into());
         }
     }
@@ -106,13 +116,16 @@ pub fn chat_send(
         previous.abort();
         c.conversation.lock().pop_user();
     }
-    let body = {
-        let mut conv = c.conversation.lock();
+    // The attachment is read and encoded off the async workers and the UI thread.
+    let conv_chat = c.clone();
+    let body = tauri::async_runtime::spawn_blocking(move || {
+        let mut conv = conv_chat.conversation.lock();
         conv.push_user(&text, context.as_ref())?;
-        conv.request(&model, web_search)
-    };
-    let turn = TURN.fetch_add(1, Ordering::Relaxed);
-    tracing::info!(target: "ai", turn, model, web_search, context = context.is_some(), "chat request");
+        Ok::<_, String>(conv.request(&model, web_search))
+    })
+    .await
+    .map_err(|_| "api".to_string())??;
+    tracing::info!(target: "ai", turn, web_search, "chat request");
     let task_chat = c.clone();
     let task = tauri::async_runtime::spawn(async move {
         let result = stream(&app, turn, &key, &body).await;
@@ -150,6 +163,18 @@ pub fn chat_send(
     Ok(turn)
 }
 
+/// The Chat feature was switched off: the conversation and the files the user
+/// dropped are forgotten.
+pub fn forget() {
+    let c = chat();
+    let running = c.task.lock().take();
+    if let Some((_, task)) = running {
+        task.abort();
+    }
+    c.conversation.lock().clear();
+    DROPPED.lock().clear();
+}
+
 /// Streams the reply, emitting text as it arrives. Returns the whole text.
 async fn stream(app: &AppHandle, turn: u64, key: &str, body: &serde_json::Value) -> Result<String, String> {
     let client = reqwest::Client::builder()
@@ -165,17 +190,24 @@ async fn stream(app: &AppHandle, turn: u64, key: &str, body: &serde_json::Value)
         .json(body)
         .send()
         .await
-        .map_err(|e| format!("network: {e}"))?;
+        .map_err(|e| {
+            tracing::warn!(target: "ai", "network: {e}");
+            "network".to_string()
+        })?;
     let status = response.status();
     if !status.is_success() {
         let text = response.text().await.unwrap_or_default();
-        return Err(format!("{}: {}", status.as_u16(), ai::error_message(&text)));
+        tracing::warn!(target: "ai", status = status.as_u16(), detail = %ai::error_message(&text), "API error");
+        return Err(ai::error_code(status.as_u16(), &text).to_string());
     }
 
     let mut parser = SseParser::default();
     let mut pending: Vec<u8> = Vec::new();
     let mut reply = String::new();
-    while let Some(chunk) = response.chunk().await.map_err(|e| format!("network: {e}"))? {
+    while let Some(chunk) = response.chunk().await.map_err(|e| {
+        tracing::warn!(target: "ai", "stream: {e}");
+        "network".to_string()
+    })? {
         pending.extend_from_slice(&chunk);
         // A chunk can end inside a UTF-8 character: decode only whole ones.
         let valid = match std::str::from_utf8(&pending) {
@@ -191,7 +223,10 @@ async fn stream(app: &AppHandle, turn: u64, key: &str, body: &serde_json::Value)
                     emit(app, ChatEvent::Delta { turn, text: t });
                 }
                 StreamEvent::Searching => emit(app, ChatEvent::Searching { turn }),
-                StreamEvent::Error(m) => return Err(m),
+                StreamEvent::Error(m) => {
+                    tracing::warn!(target: "ai", "stream error: {m}");
+                    return Err(if m.contains("overloaded") { "overloaded" } else { "api" }.to_string());
+                }
                 StreamEvent::Done(reason) => {
                     if reason.as_deref() == Some("refusal") {
                         return Err("refusal".into());
@@ -220,6 +255,10 @@ pub fn chat_cancel(app: AppHandle) {
 /// Starts a new conversation.
 #[tauri::command]
 pub fn chat_reset() {
+    reset();
+}
+
+pub fn reset() {
     let c = chat();
     let running = c.task.lock().take();
     if let Some((_, task)) = running {

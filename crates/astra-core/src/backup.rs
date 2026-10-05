@@ -17,8 +17,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::config::{
-    self, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, GeneralConfig, IntegrationsConfig, MotionConfig,
-    ShortcutsConfig,
+    self, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, FeaturesConfig, GeneralConfig, IntegrationsConfig,
+    MotionConfig, NotificationsConfig, ShortcutsConfig,
 };
 
 pub const FORMAT: &str = "astra-backup";
@@ -40,11 +40,17 @@ const DOMAINS: &[(&str, Check)] = &[
     (IntegrationsConfig::FILE, config::check::<IntegrationsConfig>),
     (ShortcutsConfig::FILE, config::check::<ShortcutsConfig>),
     (DeveloperConfig::FILE, config::check::<DeveloperConfig>),
+    (FeaturesConfig::FILE, config::check::<FeaturesConfig>),
+    (NotificationsConfig::FILE, config::check::<NotificationsConfig>),
     ("automations.json", check_automations),
 ];
 
 fn check_automations(bytes: &[u8]) -> Result<(), String> {
-    config::check::<crate::automations::AutomationsConfig>(bytes)
+    config::check::<crate::automations::AutomationsConfig>(bytes)?;
+    // The same rules Settings enforces (valid steps, unique ids, at most 50).
+    let rules: crate::automations::AutomationsConfig =
+        serde_json::from_slice(bytes).map_err(|e| format!("does not match schema: {e}"))?;
+    crate::automations::validate(&rules)
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -79,6 +85,19 @@ pub enum BackupError {
     BadFile { file: String, reason: String },
     #[error("{0}")]
     Io(String),
+}
+
+impl BackupError {
+    /// A short code the UI translates (`backups.error.<code>`).
+    pub fn code(&self) -> &'static str {
+        match self {
+            BackupError::TooLarge => "tooLarge",
+            BackupError::NotABackup => "notABackup",
+            BackupError::FromFuture => "fromFuture",
+            BackupError::BadFile { .. } => "badFile",
+            BackupError::Io(_) => "disk",
+        }
+    }
 }
 
 /// Reads the current configuration into a backup. Missing files are skipped
@@ -165,7 +184,7 @@ pub fn restore(config_dir: &Path, backup: &Backup) -> Result<(), BackupError> {
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file");
-    let temp = path.with_file_name(format!("{name}.tmp-{}", std::process::id()));
+    let temp = path.with_file_name(crate::config::store_temp_name(name));
     {
         let mut f = std::fs::File::create(&temp)?;
         f.write_all(bytes)?;

@@ -20,7 +20,10 @@ pub const ANTHROPIC_KEY: &str = "anthropic-api-key";
 const MAX_INLINE_TEXT: u64 = 200_000;
 /// Images and PDFs larger than this are refused (the API's own limits are near).
 const MAX_BINARY: u64 = 20 * 1024 * 1024;
-const MAX_TOKENS: u32 = 2048;
+const MAX_TOKENS: u32 = 4096;
+/// Messages sent back as context; older ones are left out (with their
+/// attachments) so a long conversation never outgrows the request.
+const MAX_HISTORY: usize = 16;
 
 /// Models offered in Settings; the first is the default.
 pub const MODELS: &[(&str, &str)] = &[
@@ -82,13 +85,22 @@ impl Conversation {
         }
     }
 
+    /// The messages worth sending: the last MAX_HISTORY, starting with a user turn.
+    fn recent(&self) -> &[Value] {
+        let mut start = self.messages.len().saturating_sub(MAX_HISTORY);
+        while start < self.messages.len() && self.messages[start].get("role").and_then(Value::as_str) != Some("user") {
+            start += 1;
+        }
+        &self.messages[start..]
+    }
+
     pub fn request(&self, model: &str, web_search: bool) -> Value {
         let mut body = json!({
             "model": model,
             "max_tokens": MAX_TOKENS,
             "system": SYSTEM_PROMPT,
             "stream": true,
-            "messages": self.messages,
+            "messages": self.recent(),
         });
         if web_search {
             body["tools"] = json!([{ "type": "web_search_20250305", "name": "web_search", "max_uses": 5 }]);
@@ -101,7 +113,7 @@ impl Conversation {
 pub fn file_blocks(path: &Path) -> Result<Vec<Value>, String> {
     let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
-    let len = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
+    let len = std::fs::metadata(path).map_err(|_| "unreadable".to_string())?.len();
     let binary = match ext.as_str() {
         "pdf" => Some(("document", "application/pdf")),
         "jpg" | "jpeg" => Some(("image", "image/jpeg")),
@@ -115,7 +127,7 @@ pub fn file_blocks(path: &Path) -> Result<Vec<Value>, String> {
             if len > MAX_BINARY {
                 return Err("too-large".into());
             }
-            let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+            let bytes = std::fs::read(path).map_err(|_| "unreadable".to_string())?;
             json!({
                 "type": kind,
                 "source": { "type": "base64", "media_type": media, "data": base64::engine::general_purpose::STANDARD.encode(bytes) },
@@ -125,7 +137,7 @@ pub fn file_blocks(path: &Path) -> Result<Vec<Value>, String> {
             if len > MAX_INLINE_TEXT {
                 return Err("too-large".into());
             }
-            let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+            let bytes = std::fs::read(path).map_err(|_| "unreadable".to_string())?;
             let text = String::from_utf8(bytes).map_err(|_| "unsupported".to_string())?;
             json!({ "type": "text", "text": format!("Contents of {name}:\n{text}") })
         }
@@ -211,6 +223,18 @@ impl SseParser {
 }
 
 /// The API's own message for a failed request ("invalid x-api-key"…).
+/// A failed request as a short code the UI translates (`chat.error.<code>`).
+pub fn error_code(status: u16, body: &str) -> &'static str {
+    match status {
+        401 | 403 => "unauthorized",
+        429 => "rateLimited",
+        500 | 502 | 503 | 529 => "overloaded",
+        400 if body.contains("credit balance") => "billing",
+        400 if body.contains("prompt is too long") || body.contains("too long") => "tooLong",
+        _ => "api",
+    }
+}
+
 pub fn error_message(body: &str) -> String {
     serde_json::from_str::<Value>(body)
         .ok()
@@ -304,5 +328,28 @@ data: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\
             "invalid x-api-key"
         );
         assert_eq!(error_message("Bad gateway"), "Bad gateway");
+    }
+
+    #[test]
+    fn failures_become_codes() {
+        assert_eq!(error_code(401, ""), "unauthorized");
+        assert_eq!(error_code(429, ""), "rateLimited");
+        assert_eq!(error_code(529, "Overloaded"), "overloaded");
+        assert_eq!(error_code(400, "Your credit balance is too low"), "billing");
+        assert_eq!(error_code(418, ""), "api");
+    }
+
+    #[test]
+    fn long_conversations_send_only_recent_turns() {
+        let mut c = Conversation::default();
+        for i in 0..30 {
+            c.push_user(&format!("q{i}"), None).unwrap();
+            c.push_assistant(&format!("a{i}"));
+        }
+        let body = c.request("m", false);
+        let msgs = body["messages"].as_array().unwrap();
+        assert_eq!(msgs.len(), MAX_HISTORY);
+        assert_eq!(msgs[0]["role"], "user");
+        assert_eq!(msgs[MAX_HISTORY - 1]["content"], "a29");
     }
 }

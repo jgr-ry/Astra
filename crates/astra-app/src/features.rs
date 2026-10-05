@@ -1,0 +1,39 @@
+//! Settings › Features: each part of ASTRA can be switched off, and off means
+//! off — its service stops (no polling, no network, no listeners) and its view
+//! leaves the drop. Switching back on starts it again, live.
+
+use std::sync::Arc;
+
+use astra_core::config::FeaturesConfig;
+use tauri::AppHandle;
+
+use crate::AppCore;
+
+pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, next: &FeaturesConfig) {
+    if previous.media != next.media {
+        if next.media {
+            crate::media::start(app, core.clone());
+        } else {
+            crate::media::stop(app);
+        }
+    }
+    if previous.agents != next.agents {
+        crate::agents::set_enabled(next.agents);
+    }
+    if previous.chat != next.chat && !next.chat {
+        crate::chat::forget();
+    }
+    if previous.integrations != next.integrations {
+        crate::integrations::refresh_all();
+    }
+    if previous.clipboard != next.clipboard || previous.palette != next.palette {
+        crate::input::apply(app, core);
+    }
+    if previous.automations != next.automations {
+        crate::automations::rules_changed();
+    }
+    if previous.notifications != next.notifications {
+        crate::notifications::set_enabled(app, core, next.notifications);
+    }
+    tracing::info!(target: "core", ?next, "features");
+}

@@ -160,7 +160,11 @@ fn read_event() -> Option<(String, String)> {
         }
     }
 
-    truncate_strings(&mut payload);
+    // A field cut short is marked, so ASTRA never offers "Allow" on a command
+    // the user cannot see in full.
+    if truncate_strings(&mut payload) {
+        payload["astra_truncated"] = serde_json::Value::Bool(true);
+    }
 
     let mut line = payload.to_string();
     line.push('\n');
@@ -177,11 +181,13 @@ fn parent_pid() -> Option<u32> {
     None
 }
 
-/// Caps every string in the payload. A single Write can carry a whole file.
-fn truncate_strings(value: &mut serde_json::Value) {
+/// Caps every string in the payload (a single Write can carry a whole file).
+/// True when anything was cut.
+fn truncate_strings(value: &mut serde_json::Value) -> bool {
     match value {
         serde_json::Value::String(s) => {
-            if s.len() > MAX_FIELD_LEN {
+            let cut = s.len() > MAX_FIELD_LEN;
+            if cut {
                 // Cut on a char boundary; a lone byte index can split UTF-8.
                 let mut end = MAX_FIELD_LEN;
                 while end > 0 && !s.is_char_boundary(end) {
@@ -190,10 +196,24 @@ fn truncate_strings(value: &mut serde_json::Value) {
                 s.truncate(end);
                 s.push('…');
             }
+            cut
         }
-        serde_json::Value::Array(items) => items.iter_mut().for_each(truncate_strings),
-        serde_json::Value::Object(map) => map.values_mut().for_each(truncate_strings),
-        _ => {}
+        // Every field is cut, so no short-circuiting here.
+        serde_json::Value::Array(items) => {
+            let mut any = false;
+            for v in items.iter_mut() {
+                any |= truncate_strings(v);
+            }
+            any
+        }
+        serde_json::Value::Object(map) => {
+            let mut any = false;
+            for v in map.values_mut() {
+                any |= truncate_strings(v);
+            }
+            any
+        }
+        _ => false,
     }
 }
 
@@ -254,7 +274,7 @@ mod tests {
     #[test]
     fn long_strings_are_cut_on_a_char_boundary() {
         let mut v = serde_json::json!({ "tool_input": { "content": "é".repeat(4000) } });
-        truncate_strings(&mut v);
+        assert!(truncate_strings(&mut v));
         let s = v["tool_input"]["content"].as_str().unwrap();
         assert!(s.len() <= MAX_FIELD_LEN + 4);
         assert!(s.ends_with('…'));

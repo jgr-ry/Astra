@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-claude-hooks-status"
+description = "Enables the claude_hooks_status command without any pre-configured scope."
+commands.allow = ["claude_hooks_status"]
+
+[[permission]]
+identifier = "deny-claude-hooks-status"
+description = "Denies the claude_hooks_status command without any pre-configured scope."
+commands.deny = ["claude_hooks_status"]

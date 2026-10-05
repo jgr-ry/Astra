@@ -5,7 +5,7 @@
 //! (`media.changed`, without the cover art) so that later features — automations,
 //! focus modes — can react without knowing about Windows.
 
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use astra_core::bus::topics;
 use astra_core::media::{Artwork, MediaCommand, MediaInfo};
@@ -32,7 +32,8 @@ struct Media {
     latest: Arc<Mutex<MediaPayload>>,
 }
 
-static MEDIA: OnceLock<Media> = OnceLock::new();
+/// Running while the Media feature is on; dropping it stops the watcher thread.
+static MEDIA: Mutex<Option<Media>> = Mutex::new(None);
 
 fn data_url(a: &Artwork) -> String {
     format!(
@@ -42,7 +43,11 @@ fn data_url(a: &Artwork) -> String {
     )
 }
 
+/// Starts watching (if the feature is on and it is not running yet).
 pub fn start(app: &AppHandle, core: Arc<AppCore>) {
+    if !core.features.lock().media || MEDIA.lock().is_some() {
+        return;
+    }
     let handle = app.clone();
     let latest: Arc<Mutex<MediaPayload>> = Arc::default();
     let on_change = {
@@ -66,19 +71,28 @@ pub fn start(app: &AppHandle, core: Arc<AppCore>) {
             let _ = handle.emit_to(surface::LABEL, "astra://media", MediaPayload { info, artwork: fresh });
         })
     };
-    let _ = MEDIA.set(Media {
+    *MEDIA.lock() = Some(Media {
         watcher: watch_media(on_change),
         latest,
     });
+    tracing::info!(target: "media", "media on");
+}
+
+/// Feature switched off: the watcher stops and the panel forgets the session.
+pub fn stop(app: &AppHandle) {
+    if MEDIA.lock().take().is_some() {
+        tracing::info!(target: "media", "media off");
+        let _ = app.emit_to(surface::LABEL, "astra://media", MediaPayload::default());
+    }
 }
 
 /// The current session with its cover art, for a UI that (re)loads.
 pub fn snapshot() -> MediaPayload {
-    MEDIA.get().map(|m| m.latest.lock().clone()).unwrap_or_default()
+    MEDIA.lock().as_ref().map(|m| m.latest.lock().clone()).unwrap_or_default()
 }
 
 pub fn command(c: MediaCommand) {
-    if let Some(m) = MEDIA.get() {
+    if let Some(m) = MEDIA.lock().as_ref() {
         m.watcher.command(c);
     }
 }

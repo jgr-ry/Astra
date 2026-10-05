@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-system-quiet"
+description = "Enables the system_quiet command without any pre-configured scope."
+commands.allow = ["system_quiet"]
+
+[[permission]]
+identifier = "deny-system-quiet"
+description = "Denies the system_quiet command without any pre-configured scope."
+commands.deny = ["system_quiet"]

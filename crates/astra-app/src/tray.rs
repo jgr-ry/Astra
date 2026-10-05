@@ -2,11 +2,11 @@
 
 use std::sync::Arc;
 
-use astra_core::config::{self, GeneralConfig};
+use astra_core::config::GeneralConfig;
 use astra_core::i18n::Catalog;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Manager, Wry};
+use tauri::{AppHandle, Manager, Wry};
 
 use crate::{agents, settings, surface, AppCore};
 
@@ -27,18 +27,25 @@ fn menu(app: &AppHandle, catalog: &Catalog, do_not_disturb: bool) -> tauri::Resu
 /// tray agree (the tray, an automation or the palette may change it).
 pub fn set_do_not_disturb(app: &AppHandle, on: bool) {
     let core = app.state::<Arc<AppCore>>();
-    let next = GeneralConfig {
-        do_not_disturb: on,
-        ..core.general.lock().clone()
-    };
-    if let Err(err) = config::save(&core.paths.config, &next) {
-        tracing::warn!(target: "core", %err, "cannot save do-not-disturb");
+    // Read, change and store under one lock, so a Settings change made at the
+    // same moment is not lost.
+    {
+        let mut general = core.general.lock();
+        let next = GeneralConfig {
+            do_not_disturb: on,
+            ..general.clone()
+        };
+        if let Err(err) = core.save(&next) {
+            tracing::warn!(target: "core", %err, "cannot save do-not-disturb");
+        }
+        *general = next;
     }
-    *core.general.lock() = next;
     agents::set_paused(on);
     tracing::info!(target: "core", on, "do not disturb");
-    refresh(app, &core.catalog.lock(), on);
-    let _ = app.emit("astra://settings-changed", &settings::snapshot(&core));
+    // The menu is rebuilt on the main thread: hold no lock of ours meanwhile.
+    let catalog = core.catalog.lock().clone();
+    refresh(app, &catalog, on);
+    settings::broadcast(app, &core);
 }
 
 pub fn build(app: &AppHandle, catalog: &Catalog, do_not_disturb: bool) -> tauri::Result<()> {

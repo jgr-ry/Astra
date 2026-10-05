@@ -64,8 +64,9 @@ fn key(p: Provider) -> Option<String> {
 }
 
 impl Service {
+    /// The Integrations feature is on, this one is switched on, and the PC is awake.
     fn enabled(&self, p: Provider) -> bool {
-        self.core.integrations.lock().enabled.iter().any(|id| id == p.id())
+        self.core.features.lock().integrations && self.core.integrations.lock().enabled.iter().any(|id| id == p.id())
     }
 
     fn publish(&self, happening: Option<(Provider, Happening)>) {
@@ -77,6 +78,12 @@ impl Service {
     }
 
     fn set(&self, p: Provider, data: Value, error: Option<String>, happening: Option<Happening>) {
+        // Nothing new: no message to the panel (it would only redraw the same card).
+        let same = self
+            .cards
+            .lock()
+            .get(p.id())
+            .is_some_and(|c| c.data == data && c.error == error);
         self.cards.lock().insert(
             p.id(),
             Card {
@@ -85,6 +92,9 @@ impl Service {
                 updated_at_ms: now_ms(),
             },
         );
+        if same && happening.is_none() {
+            return;
+        }
         let announce = happening.is_some() && {
             let general = self.core.general.lock();
             !general.do_not_disturb && self.core.integrations.lock().announce
@@ -130,7 +140,8 @@ async fn fetch(req: reqwest::RequestBuilder) -> Result<Value, String> {
 
 async fn poll(svc: &Service, p: Provider) {
     let Some(secret) = key(p) else {
-        svc.drop_card(p);
+        // Switched on but no key yet: a tile that says so (and opens Settings).
+        svc.set(p, Value::Null, Some("no-key".into()), None);
         return;
     };
     let http = &svc.http;
@@ -233,14 +244,23 @@ async fn poll(svc: &Service, p: Provider) {
                         .header("Accept", "application/json")
                 };
                 let mut latest = None;
+                let mut failure = None;
                 for url in [
                     format!("{base}/api/v1/executions?limit=1&includeData=false"),
                     format!("{base}/rest/executions?limit=1&includeData=false"),
                 ] {
-                    if let Ok(list) = fetch(n8n(url)).await {
-                        latest = core_int::n8n_latest(&list);
-                        break;
+                    match fetch(n8n(url)).await {
+                        Ok(list) => {
+                            latest = core_int::n8n_latest(&list);
+                            failure = None;
+                            break;
+                        }
+                        Err(reason) => failure = Some(reason),
                     }
+                }
+                // Both endpoints failed (wrong key, server down): say so.
+                if let Some(reason) = failure {
+                    return Err(reason);
                 }
                 let Some((id, status)) = latest else {
                     return Ok((
@@ -307,17 +327,28 @@ pub fn start(app: &AppHandle, core: Arc<AppCore>) {
                 _ = wake.notified() => {}
             }
             loop {
-                if svc.enabled(p) {
+                if crate::system::suspended() {
+                    // Asleep: no network. The resume event wakes this loop.
+                } else if svc.enabled(p) {
                     poll(&svc, p).await;
                 } else {
                     svc.drop_card(p);
                 }
+                // Saving battery: four times less often.
+                let wait = if crate::power::saving() { every * 4 } else { every };
                 tokio::select! {
-                    _ = tokio::time::sleep(Duration::from_secs(every)) => {}
+                    _ = tokio::time::sleep(Duration::from_secs(wait)) => {}
                     _ = wake.notified() => {}
                 }
             }
         });
+    }
+}
+
+/// Poll every provider now (feature switched, PC awake again).
+pub fn refresh_all() {
+    for p in Provider::ALL {
+        refresh(p);
     }
 }
 

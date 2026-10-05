@@ -2,9 +2,10 @@
 //! happens and runs what fires.
 //!
 //! What it listens to is already there (the bus: music, Claude Code,
-//! integrations), plus three clocks that only tick while a rule needs them: the
-//! minute (time rules), a 2 s look at full-screen apps, and a 60 s battery
-//! reading. Every run is logged (`automation` target) and published on the bus.
+//! integrations, Windows' power notifications), plus two clocks that only tick
+//! while a rule needs them: the minute (time rules) and a look at full-screen
+//! apps every 2 s (5 s while saving battery). Every run is logged
+//! (`automation` target) and published on the bus.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -12,7 +13,6 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use astra_core::automations::{self as auto, Action, AutomationsConfig, Engine, Facts, Happening, Rule};
 use astra_core::bus::topics;
-use astra_core::config;
 use astra_core::media::MediaCommand;
 use astra_core::Source;
 use chrono::{Datelike, Local, Timelike};
@@ -25,7 +25,7 @@ use tokio::sync::Notify;
 use crate::{surface, AppCore};
 
 const SENSOR_EVERY: Duration = Duration::from_secs(2);
-const BATTERY_EVERY: u32 = 30; // sensor ticks: once a minute
+const SENSOR_SAVING: Duration = Duration::from_secs(5);
 
 struct Service {
     app: AppHandle,
@@ -54,8 +54,12 @@ impl Service {
         self.core.automations.lock().rules.clone()
     }
 
+    fn on(&self) -> bool {
+        self.core.features.lock().automations
+    }
+
     fn needs(&self, f: impl Fn(&Rule) -> bool) -> bool {
-        self.core.automations.lock().rules.iter().any(|r| r.enabled && f(r))
+        self.on() && self.core.automations.lock().rules.iter().any(|r| r.enabled && f(r))
     }
 
     fn facts(&self) -> Facts {
@@ -71,6 +75,9 @@ impl Service {
     }
 
     fn happen(&self, h: Happening) {
+        if !self.on() {
+            return;
+        }
         let rules = self.rules();
         if !rules.iter().any(|r| r.enabled) {
             return;
@@ -158,6 +165,15 @@ impl Service {
                 Some("approval" | "question") => self.happen(Happening::AgentNeedsYou),
                 _ => {}
             },
+            "power.changed" => {
+                if let Some(percent) = payload.get("battery").and_then(Value::as_u64) {
+                    let percent = percent.min(100) as u8;
+                    let previous = self.battery.lock().replace(percent);
+                    if previous != Some(percent) {
+                        self.happen(Happening::Battery { percent, previous });
+                    }
+                }
+            }
             topics::INTEGRATION_HAPPENED => {
                 if let Some(p) = payload.get("provider").and_then(Value::as_str) {
                     self.happen(Happening::Integration { provider: p.to_string() });
@@ -205,43 +221,48 @@ pub fn start(app: &AppHandle, core: Arc<AppCore>) {
         }
     });
 
-    // Full screen and battery, only while some rule asks.
+    // The battery as it is at start (later readings come from Windows' events).
+    if let Some(percent) = astra_platform::power::power_state().battery {
+        if svc.needs(Rule::uses_battery) {
+            svc.happen(Happening::Battery { percent, previous: None });
+        }
+        *svc.battery.lock() = Some(percent);
+    }
+
+    // Full screen, only while some rule asks.
     let s = svc;
     tauri::async_runtime::spawn(async move {
-        let mut tick: u32 = 0;
         loop {
-            let full = s.needs(Rule::uses_fullscreen);
-            let battery = s.needs(Rule::uses_battery);
-            if !full && !battery {
-                s.rules_changed.notified().await;
+            if !s.needs(Rule::uses_fullscreen) || crate::system::suspended() {
+                tokio::select! {
+                    _ = s.rules_changed.notified() => {}
+                    _ = tokio::time::sleep(Duration::from_secs(60)) => {}
+                }
                 continue;
             }
-            if full {
-                let now = surface::fullscreen_in_front();
-                let was = s.fullscreen.swap(now, Ordering::Relaxed);
-                if now != was {
-                    s.happen(if now {
-                        Happening::FullscreenEntered
-                    } else {
-                        Happening::FullscreenLeft
-                    });
-                }
+            let now = surface::fullscreen_in_front();
+            let was = s.fullscreen.swap(now, Ordering::Relaxed);
+            if now != was {
+                s.happen(if now {
+                    Happening::FullscreenEntered
+                } else {
+                    Happening::FullscreenLeft
+                });
             }
-            if battery && tick % BATTERY_EVERY == 0 {
-                if let (Some(percent), _) = astra_platform::system::power() {
-                    let previous = s.battery.lock().replace(percent);
-                    if previous != Some(percent) {
-                        s.happen(Happening::Battery { percent, previous });
-                    }
-                }
-            }
-            tick = tick.wrapping_add(1);
+            let every = if crate::power::saving() { SENSOR_SAVING } else { SENSOR_EVERY };
             tokio::select! {
-                _ = tokio::time::sleep(SENSOR_EVERY) => {}
+                _ = tokio::time::sleep(every) => {}
                 _ = s.rules_changed.notified() => {}
             }
         }
     });
+}
+
+/// Rules or the feature switch changed: the sensors check whether they are needed.
+pub fn rules_changed() {
+    if let Some(s) = SERVICE.get() {
+        s.rules_changed.notify_one();
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -270,12 +291,10 @@ pub fn automations_get(core: State<'_, Arc<AppCore>>) -> AutomationsPayload {
 pub fn automations_set(core: State<'_, Arc<AppCore>>, rules: Vec<Rule>) -> Result<AutomationsPayload, String> {
     let next = AutomationsConfig { rules };
     auto::validate(&next)?;
-    config::save(&core.paths.config, &next).map_err(|e| e.to_string())?;
+    core.save(&next)?;
     tracing::info!(target: "automation", rules = next.rules.len(), "rules saved");
     *core.automations.lock() = next;
-    if let Some(s) = SERVICE.get() {
-        s.rules_changed.notify_one();
-    }
+    rules_changed();
     Ok(payload(&core))
 }
 

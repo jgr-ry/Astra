@@ -111,7 +111,10 @@ fn on_clipboard(text: String) {
 pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
     let _ = APP.set(app.clone());
     let shortcuts = core.shortcuts.lock().clone();
-    let clipboard = core.general.lock().clipboard_history;
+    let (clipboard, palette) = {
+        let f = core.features.lock();
+        (f.clipboard, f.palette)
+    };
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         let Some(w) = raw(&handle) else { return };
@@ -119,6 +122,10 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
         let mut status = ShortcutsStatus::default();
         for (id, combo) in [(PALETTE, &shortcuts.palette), (MEDIA, &shortcuts.media)] {
             astra_platform::unregister_hotkey(w, id);
+            // The palette's shortcut goes with the palette feature.
+            if id == PALETTE && !palette {
+                continue;
+            }
             let Some(c) = combo else { continue };
             // The default may be taken (another app got there first): then the
             // next free one, and Settings says so.

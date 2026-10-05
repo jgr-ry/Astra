@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-surface-boot"
+description = "Enables the surface_boot command without any pre-configured scope."
+commands.allow = ["surface_boot"]
+
+[[permission]]
+identifier = "deny-surface-boot"
+description = "Denies the surface_boot command without any pre-configured scope."
+commands.deny = ["surface_boot"]

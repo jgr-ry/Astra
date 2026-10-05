@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-notifications-snapshot"
+description = "Enables the notifications_snapshot command without any pre-configured scope."
+commands.allow = ["notifications_snapshot"]
+
+[[permission]]
+identifier = "deny-notifications-snapshot"
+description = "Denies the notifications_snapshot command without any pre-configured scope."
+commands.deny = ["notifications_snapshot"]

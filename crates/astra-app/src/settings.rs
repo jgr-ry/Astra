@@ -8,14 +8,13 @@
 //! atomically, applied live, and announced (`astra://settings-changed`) so
 //! every window redraws with it.
 
-use std::path::Path;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use astra_core::claude_hooks::{self, HookPreview, HookStatus};
 use astra_core::config::{
-    self, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, GeneralConfig, IntegrationsConfig, MotionConfig,
-    ShortcutsConfig,
+    AiConfig, AppearanceConfig, DeveloperConfig, FeaturesConfig, GeneralConfig, IntegrationsConfig, MotionConfig,
+    NotificationsConfig, ShortcutsConfig,
 };
 use astra_core::i18n::{self, Catalog, ResolvedLanguage};
 use serde::Serialize;
@@ -26,6 +25,10 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder
 use crate::{agents, tray, AppCore};
 
 pub const LABEL: &str = "settings";
+/// Same as `additionalBrowserArgs` in tauri.conf.json. Autoplay without a
+/// gesture: ASTRA's alert sounds play when something happens, not on a click.
+const BROWSER_ARGS: &str =
+    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
 const AUTOSTART_NAME: &str = "ASTRA";
 
 /// Pages the panel may open Settings on.
@@ -78,6 +81,9 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
             .background_color(Color(0, 0, 0, 0))
             .theme(None)
             .focused(true)
+            // Every WebView2 in the process must be created with the same
+            // arguments as the surface's (tauri.conf.json), or it fails.
+            .additional_browser_args(BROWSER_ARGS)
             .build();
         if let Err(err) = built {
             tracing::error!(target: "ui", %err, "cannot open Settings");
@@ -106,16 +112,66 @@ pub struct SettingsSnapshot {
     ai_key_present: bool,
     integrations: IntegrationsConfig,
     shortcuts: ShortcutsConfig,
+    features: FeaturesConfig,
+    notifications: NotificationsConfig,
     /// What Windows actually registered (a shortcut can be taken by another app).
     shortcut_status: crate::input::ShortcutsStatus,
     integration_keys: std::collections::BTreeMap<&'static str, bool>,
     n8n_url_present: bool,
     models: Vec<LanguageOption>,
     language: ResolvedLanguage,
-    languages: Vec<LanguageOption>,
+    languages: &'static [LanguageOption],
+    /// Windows' regional format (dates, times, numbers), e.g. "es-ES".
+    region_locale: String,
     system_reduced_motion: bool,
     autostart: bool,
+    /// Laptop or desktop, how it is powered, and whether ASTRA is saving battery.
+    device: crate::power::DeviceStatus,
+    /// Settings files written by a newer ASTRA (read only).
+    read_only: Vec<&'static str>,
     paths: Value,
+}
+
+/// Which keys are stored (never the keys). Reading the Credential Manager nine
+/// times per snapshot is slow, so this is cached until a key is set or removed.
+#[derive(Clone)]
+struct KeysPresent {
+    ai: bool,
+    integrations: std::collections::BTreeMap<&'static str, bool>,
+    n8n_url: bool,
+}
+
+static KEYS: parking_lot::Mutex<Option<KeysPresent>> = parking_lot::Mutex::new(None);
+
+fn keys_present() -> KeysPresent {
+    if let Some(k) = KEYS.lock().clone() {
+        return k;
+    }
+    let k = KeysPresent {
+        ai: crate::chat::ai_key_present(),
+        integrations: crate::integrations::keys_present(),
+        n8n_url: astra_platform::secrets::read_secret(astra_core::integrations::N8N_URL).is_some(),
+    };
+    *KEYS.lock() = Some(k.clone());
+    k
+}
+
+/// A key was saved or removed: the next snapshot reads them again.
+pub fn keys_changed() {
+    KEYS.lock().take();
+}
+
+fn languages() -> &'static [LanguageOption] {
+    static LIST: std::sync::OnceLock<Vec<LanguageOption>> = std::sync::OnceLock::new();
+    LIST.get_or_init(|| {
+        i18n::supported()
+            .into_iter()
+            .map(|tag| LanguageOption {
+                tag,
+                name: Catalog::bundled(tag).t("$language", &[]),
+            })
+            .collect()
+    })
 }
 
 pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
@@ -128,7 +184,11 @@ pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
     let ai = core.ai.lock().clone();
     let integrations = core.integrations.lock().clone();
     let shortcuts = core.shortcuts.lock().clone();
+    let features = core.features.lock().clone();
+    let notifications = core.notifications.lock().clone();
     let language = core.language.lock().clone();
+    let read_only = core.read_only.lock().iter().copied().collect();
+    let keys = keys_present();
     SettingsSnapshot {
         version: env!("CARGO_PKG_VERSION"),
         general,
@@ -136,12 +196,14 @@ pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
         motion,
         developer,
         ai,
-        ai_key_present: crate::chat::ai_key_present(),
+        ai_key_present: keys.ai,
         integrations,
         shortcuts,
+        features,
+        notifications,
         shortcut_status: crate::input::status(),
-        integration_keys: crate::integrations::keys_present(),
-        n8n_url_present: astra_platform::secrets::read_secret(astra_core::integrations::N8N_URL).is_some(),
+        integration_keys: keys.integrations,
+        n8n_url_present: keys.n8n_url,
         models: astra_core::ai::MODELS
             .iter()
             .map(|(tag, name)| LanguageOption {
@@ -150,15 +212,12 @@ pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
             })
             .collect(),
         language,
-        languages: i18n::supported()
-            .into_iter()
-            .map(|tag| LanguageOption {
-                tag,
-                name: Catalog::bundled(tag).t("$language", &[]),
-            })
-            .collect(),
-        system_reduced_motion: core.system_reduced_motion,
+        languages: languages(),
+        region_locale: astra_platform::region_locale(),
+        system_reduced_motion: core.system_reduced_motion.load(std::sync::atomic::Ordering::Relaxed),
         autostart: astra_platform::autostart::autostart_command(AUTOSTART_NAME).is_some(),
+        device: crate::power::status(core),
+        read_only,
         paths: json!({
             "data": core.paths.root.display().to_string(),
             "logs": core.paths.logs.display().to_string(),
@@ -171,12 +230,19 @@ pub fn settings_get(core: State<'_, Arc<AppCore>>) -> SettingsSnapshot {
     snapshot(&core)
 }
 
-fn save<T: ConfigDomain>(dir: &Path, value: &T) -> Result<(), String> {
-    config::save(dir, value).map_err(|e| e.to_string())
+/// Every window redraws with the current settings.
+pub fn broadcast(app: &AppHandle, core: &AppCore) {
+    let _ = app.emit("astra://settings-changed", &snapshot(core));
+}
+
+/// Errors the UI translates (`settings.errors.<code>`).
+fn invalid(e: serde_json::Error) -> String {
+    tracing::warn!(target: "core", "settings rejected: {e}");
+    "invalid".into()
 }
 
 fn parse<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, String> {
-    serde_json::from_value(value).map_err(|e| e.to_string())
+    serde_json::from_value(value).map_err(invalid)
 }
 
 /// Replaces one domain with `value`, saves it and applies it at once.
@@ -187,63 +253,74 @@ pub fn settings_set(
     domain: String,
     value: Value,
 ) -> Result<SettingsSnapshot, String> {
-    let dir = core.paths.config.clone();
     match domain.as_str() {
         "general" => {
-            let next: GeneralConfig = parse(value)?;
-            save(&dir, &next)?;
+            let next = parse::<GeneralConfig>(value)?.sanitized();
+            core.save(&next)?;
             let previous = std::mem::replace(&mut *core.general.lock(), next.clone());
             agents::set_paused(next.do_not_disturb);
             if previous.do_not_disturb != next.do_not_disturb || previous.language != next.language {
                 apply_language(&app, &core, &next);
             }
-            if previous.clipboard_history != next.clipboard_history {
-                crate::input::apply(&app, &core);
+            if previous.battery_saver != next.battery_saver {
+                crate::power::update(&app, &core);
             }
         }
         "appearance" => {
             let next: AppearanceConfig = parse(value)?;
-            save(&dir, &next)?;
+            core.save(&next)?;
             *core.appearance.lock() = next;
         }
         "motion" => {
             let next: MotionConfig = parse(value)?;
-            save(&dir, &next)?;
+            core.save(&next)?;
             *core.motion.lock() = next;
         }
         "developer" => {
             let next: DeveloperConfig = parse(value)?;
-            save(&dir, &next)?;
+            core.save(&next)?;
+            let verbose = next.verbose;
             *core.developer.lock() = next;
+            crate::logging::set_verbose(verbose);
         }
         "shortcuts" => {
             let next: ShortcutsConfig = parse(value)?;
             for combo in [&next.palette, &next.media].into_iter().flatten() {
                 if astra_platform::keys::parse_shortcut(combo).is_none() {
-                    return Err(format!("invalid shortcut: {combo}"));
+                    return Err("invalidShortcut".into());
                 }
             }
-            save(&dir, &next)?;
+            core.save(&next)?;
             *core.shortcuts.lock() = next;
             crate::input::apply(&app, &core);
         }
         "integrations" => {
             let next: IntegrationsConfig = parse(value)?;
-            save(&dir, &next)?;
+            core.save(&next)?;
             *core.integrations.lock() = next;
-            for p in astra_core::integrations::Provider::ALL {
-                crate::integrations::refresh(p);
-            }
+            crate::integrations::refresh_all();
         }
         "ai" => {
             let next: AiConfig = parse(value)?;
             if !astra_core::ai::MODELS.iter().any(|(m, _)| *m == next.model) {
-                return Err("unknown model".into());
+                return Err("unknownModel".into());
             }
-            save(&dir, &next)?;
+            core.save(&next)?;
             *core.ai.lock() = next;
         }
-        other => return Err(format!("unknown settings domain: {other}")),
+        "features" => {
+            let next: FeaturesConfig = parse(value)?;
+            core.save(&next)?;
+            let previous = std::mem::replace(&mut *core.features.lock(), next.clone());
+            crate::features::apply(&app, &core, &previous, &next);
+        }
+        "notifications" => {
+            let next: NotificationsConfig = parse(value)?;
+            core.save(&next)?;
+            let previous = std::mem::replace(&mut *core.notifications.lock(), next.clone());
+            crate::notifications::config_changed(&app, &core, &previous, &next);
+        }
+        _ => return Err("invalid".into()),
     }
     tracing::info!(target: "core", domain, "settings changed");
     let snap = snapshot(&core);
@@ -251,16 +328,31 @@ pub fn settings_set(
     Ok(snap)
 }
 
+/// Windows' display language or regional formats changed: "Automatic" follows
+/// the new language, and every window picks up the new formats.
+pub fn follow_system_language(app: &AppHandle, core: &AppCore) {
+    let general = core.general.lock().clone();
+    apply_language(app, core, &general);
+    broadcast(app, core);
+}
+
+/// Plugged in or out, battery level, Windows' energy saver.
+pub fn power_changed(app: &AppHandle, core: &AppCore) {
+    crate::power::update(app, core);
+}
+
 /// A new language (or do-not-disturb state) reaches the tray and every window now.
 fn apply_language(app: &AppHandle, core: &AppCore, general: &GeneralConfig) {
     let system = astra_platform::ui_languages();
     let language = i18n::resolve(&general.language, &system, &i18n::supported());
     let catalog = Catalog::bundled(&language.tag);
+    let title = catalog.t("settings.title", &[]);
+    // The tray is rebuilt on the main thread; no lock of ours is held meanwhile.
     tray::refresh(app, &catalog, general.do_not_disturb);
     *core.catalog.lock() = catalog;
     *core.language.lock() = language;
     if let Some(w) = app.get_webview_window(LABEL) {
-        let _ = w.set_title(&core.catalog.lock().t("settings.title", &[]));
+        let _ = w.set_title(&title);
     }
 }
 
@@ -274,7 +366,7 @@ pub fn autostart_set(enabled: bool) -> Result<bool, String> {
     if ok {
         Ok(enabled)
     } else {
-        Err("registry".into())
+        Err("autostart".into())
     }
 }
 

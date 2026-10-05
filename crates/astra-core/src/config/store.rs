@@ -69,6 +69,13 @@ fn backup_path(path: &Path) -> PathBuf {
     path.with_file_name(name)
 }
 
+/// A temp file name no other save (another thread, the same file) can be using.
+pub(crate) fn temp_name(file: &str) -> String {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    format!("{file}.tmp-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed))
+}
+
 fn stamp() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
@@ -185,7 +192,7 @@ pub fn save<T: ConfigDomain>(dir: &Path, value: &T) -> std::io::Result<()> {
     let mut text = serde_json::to_vec_pretty(&Value::Object(ordered)).map_err(std::io::Error::other)?;
     text.push(b'\n');
 
-    let temp = path.with_file_name(format!("{}.tmp-{}", T::FILE, std::process::id()));
+    let temp = path.with_file_name(temp_name(T::FILE));
     {
         let mut f = std::fs::File::create(&temp)?;
         f.write_all(&text)?;

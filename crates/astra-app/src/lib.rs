@@ -8,13 +8,17 @@ mod automations;
 mod backup;
 mod chat;
 mod commands;
+mod features;
 mod input;
 mod integrations;
 mod logging;
 mod media;
+mod notifications;
 mod paths;
+mod power;
 mod settings;
 mod surface;
+mod system;
 mod tray;
 
 use std::path::Path;
@@ -23,8 +27,8 @@ use std::sync::Arc;
 use astra_core::automations::AutomationsConfig;
 use astra_core::bus::topics;
 use astra_core::config::{
-    self, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, GeneralConfig, IntegrationsConfig, LoadOutcome,
-    MotionConfig, MotionPreset, ShortcutsConfig,
+    self, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, FeaturesConfig, GeneralConfig, IntegrationsConfig,
+    LoadOutcome, MotionConfig, MotionPreset, NotificationsConfig, ShortcutsConfig,
 };
 use astra_core::i18n::{self, Catalog, ResolvedLanguage};
 use astra_core::{Bus, Source, StateStore};
@@ -35,6 +39,9 @@ use tauri::Manager;
 pub use paths::Paths;
 
 /// Everything the commands and the driver share.
+/// Config files set aside at start (their copy's name), for the drop to tell.
+pub static RECOVERED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
 pub struct AppCore {
     pub paths: Paths,
     pub bus: Bus,
@@ -46,10 +53,28 @@ pub struct AppCore {
     pub integrations: Mutex<IntegrationsConfig>,
     pub shortcuts: Mutex<ShortcutsConfig>,
     pub automations: Mutex<AutomationsConfig>,
+    pub features: Mutex<FeaturesConfig>,
+    pub notifications: Mutex<NotificationsConfig>,
     pub developer: Mutex<DeveloperConfig>,
     pub language: Mutex<ResolvedLanguage>,
     pub catalog: Mutex<Catalog>,
-    pub system_reduced_motion: bool,
+    /// Windows' "Animation effects" are off (kept current by `system`).
+    pub system_reduced_motion: std::sync::atomic::AtomicBool,
+    /// Config files written by a newer ASTRA: read, never saved over.
+    pub read_only: Mutex<std::collections::HashSet<&'static str>>,
+}
+
+impl AppCore {
+    /// Saves a domain unless its file came from a newer ASTRA ("readOnly").
+    pub fn save<T: ConfigDomain>(&self, value: &T) -> Result<(), String> {
+        if self.read_only.lock().contains(T::FILE) {
+            return Err("readOnly".into());
+        }
+        config::save(&self.paths.config, value).map_err(|e| {
+            tracing::warn!(target: "core", file = T::FILE, "cannot save config: {e}");
+            "disk".to_string()
+        })
+    }
 }
 
 impl AppCore {
@@ -57,13 +82,19 @@ impl AppCore {
     /// effects are off and the user lets ASTRA follow the system (the default).
     pub fn reduced_motion(&self) -> bool {
         let m = self.motion.lock();
-        m.preset == MotionPreset::Reduced || (m.follow_system && self.system_reduced_motion)
+        m.preset == MotionPreset::Reduced
+            || (m.follow_system && self.system_reduced_motion.load(std::sync::atomic::Ordering::Relaxed))
     }
 }
 
 /// Loads one config domain, reports anything unusual, and writes the file back
 /// when that is safe and useful (first run, after a migration or a recovery).
-fn load_domain<T: ConfigDomain>(dir: &Path, bus: &Bus, catalog: &Catalog) -> T {
+fn load_domain<T: ConfigDomain>(
+    dir: &Path,
+    bus: &Bus,
+    catalog: &Catalog,
+    read_only: &mut std::collections::HashSet<&'static str>,
+) -> T {
     let loaded = config::load::<T>(dir);
     let write_back = match &loaded.outcome {
         LoadOutcome::Fresh => true,
@@ -74,6 +105,7 @@ fn load_domain<T: ConfigDomain>(dir: &Path, bus: &Bus, catalog: &Catalog) -> T {
         }
         LoadOutcome::FromFuture { version } => {
             tracing::warn!(target: "core", file = T::FILE, version, "config written by a newer ASTRA — read only this session");
+            read_only.insert(T::FILE);
             false
         }
         LoadOutcome::Recovered {
@@ -87,6 +119,8 @@ fn load_domain<T: ConfigDomain>(dir: &Path, bus: &Bus, catalog: &Catalog) -> T {
                 .map(|n| n.to_string_lossy().to_string())
                 .unwrap_or_default();
             tracing::warn!(target: "core", file = T::FILE, reason, kept, from_backup, "config recovered");
+            // Told in the drop once it is up (nothing can show it this early).
+            RECOVERED.lock().push(kept.clone());
             bus.publish(
                 topics::CONFIG_RECOVERED,
                 Source::Core,
@@ -103,12 +137,42 @@ fn load_domain<T: ConfigDomain>(dir: &Path, bus: &Bus, catalog: &Catalog) -> T {
     loaded.value
 }
 
+/// The features file; the first time, it takes over the two switches that used
+/// to live in general.json ("showMedia", "clipboardHistory").
+fn load_features(
+    dir: &Path,
+    bus: &Bus,
+    catalog: &Catalog,
+    read_only: &mut std::collections::HashSet<&'static str>,
+) -> FeaturesConfig {
+    let fresh = !dir.join(FeaturesConfig::FILE).exists();
+    let mut features = load_domain::<FeaturesConfig>(dir, bus, catalog, read_only);
+    if fresh {
+        let old: serde_json::Value = std::fs::read(dir.join(GeneralConfig::FILE))
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default();
+        if old.get("showMedia").and_then(|v| v.as_bool()) == Some(false) {
+            features.media = false;
+        }
+        if old.get("clipboardHistory").and_then(|v| v.as_bool()) == Some(false) {
+            features.clipboard = false;
+        }
+        if !features.media || !features.clipboard {
+            let _ = config::save(dir, &features);
+        }
+    }
+    features
+}
+
 pub fn run() {
     let paths = Paths::resolve();
     paths.ensure();
     // Read before logging starts: it decides the log level.
-    let developer = config::load::<DeveloperConfig>(&paths.config).value;
-    let _log_guard = logging::init(&paths.logs, developer.verbose);
+    let developer_loaded = config::load::<DeveloperConfig>(&paths.config);
+    let developer_writable = developer_loaded.writable();
+    let developer = developer_loaded.value;
+    logging::init(&paths.logs, developer.verbose);
     tracing::info!(target: "core", version = env!("CARGO_PKG_VERSION"), root = %paths.root.display(), "ASTRA starting");
 
     let bus = Bus::default();
@@ -119,13 +183,20 @@ pub fn run() {
     let catalog = Catalog::bundled(&language.tag);
     tracing::info!(target: "core", ?system_languages, ?language, "language");
 
-    let general = load_domain::<GeneralConfig>(&paths.config, &bus, &catalog);
-    let appearance = load_domain::<AppearanceConfig>(&paths.config, &bus, &catalog);
-    let motion = load_domain::<MotionConfig>(&paths.config, &bus, &catalog);
-    let ai = load_domain::<AiConfig>(&paths.config, &bus, &catalog);
-    let integrations = load_domain::<IntegrationsConfig>(&paths.config, &bus, &catalog);
-    let shortcuts = load_domain::<ShortcutsConfig>(&paths.config, &bus, &catalog);
-    let automations = load_domain::<AutomationsConfig>(&paths.config, &bus, &catalog);
+    let mut read_only = std::collections::HashSet::new();
+    if !developer_writable {
+        read_only.insert(DeveloperConfig::FILE);
+    }
+    let general = load_domain::<GeneralConfig>(&paths.config, &bus, &catalog, &mut read_only);
+    let appearance = load_domain::<AppearanceConfig>(&paths.config, &bus, &catalog, &mut read_only);
+    let motion = load_domain::<MotionConfig>(&paths.config, &bus, &catalog, &mut read_only);
+    let ai = load_domain::<AiConfig>(&paths.config, &bus, &catalog, &mut read_only);
+    let integrations = load_domain::<IntegrationsConfig>(&paths.config, &bus, &catalog, &mut read_only);
+    let shortcuts = load_domain::<ShortcutsConfig>(&paths.config, &bus, &catalog, &mut read_only);
+    let automations = load_domain::<AutomationsConfig>(&paths.config, &bus, &catalog, &mut read_only);
+    let features = load_features(&paths.config, &bus, &catalog, &mut read_only);
+    let notifications = load_domain::<NotificationsConfig>(&paths.config, &bus, &catalog, &mut read_only);
+    let general = general.sanitized();
     let system_reduced_motion = !astra_platform::animations_enabled();
 
     let core = Arc::new(AppCore {
@@ -139,10 +210,13 @@ pub fn run() {
         integrations: Mutex::new(integrations),
         shortcuts: Mutex::new(shortcuts),
         automations: Mutex::new(automations),
+        features: Mutex::new(features),
+        notifications: Mutex::new(notifications),
         developer: Mutex::new(developer),
         language: Mutex::new(language),
         catalog: Mutex::new(catalog),
-        system_reduced_motion,
+        system_reduced_motion: std::sync::atomic::AtomicBool::new(system_reduced_motion),
+        read_only: Mutex::new(read_only),
     });
 
     let setup_core = core.clone();
@@ -194,6 +268,16 @@ pub fn run() {
             input::clipboard_items,
             input::clipboard_copy,
             input::clipboard_clear,
+            commands::dev_logs,
+            commands::dev_events,
+            commands::app_quit,
+            commands::system_quiet,
+            commands::integrations_refresh,
+            commands::integration_open_n8n,
+            notifications::notifications_snapshot,
+            notifications::notifications_request_access,
+            notifications::notifications_open_privacy,
+            notifications::notifications_dismiss,
             automations::automations_get,
             automations::automations_set,
             automations::automations_run,
@@ -206,6 +290,7 @@ pub fn run() {
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
+            power::init(&setup_core);
             // Automations listen first, so they hear the others start.
             automations::start(&handle, setup_core.clone());
             surface::start(&handle, setup_core.clone());
@@ -213,6 +298,7 @@ pub fn run() {
             agents::start(&handle, setup_core.clone());
             integrations::start(&handle, setup_core.clone());
             input::apply(&handle, &setup_core);
+            notifications::init(&handle, &setup_core);
             let dnd = setup_core.general.lock().do_not_disturb;
             tray::build(&handle, &setup_core.catalog.lock(), dnd)?;
             if std::env::args().any(|a| a == "--settings") {
@@ -232,16 +318,20 @@ pub fn run() {
         .build(tauri::generate_context!());
 
     match result {
-        Ok(app) => app.run(move |_app, event| {
-            if let tauri::RunEvent::ExitRequested { api, code, .. } = event {
+        Ok(app) => app.run(move |app, event| match event {
+            tauri::RunEvent::ExitRequested { api, code, .. } => {
                 // Closing a window never stops ASTRA; only an explicit Quit (code set) does.
                 if code.is_none() {
                     api.prevent_exit();
                 } else {
                     core.bus.publish(topics::APP_STOPPING, Source::Core, json!({}));
                     tracing::info!(target: "core", "ASTRA stopping");
+                    // Windows' banners that ASTRA hid come back while it is not running.
+                    notifications::restore_banners(app, &core);
                 }
             }
+            tauri::RunEvent::Exit => logging::flush(),
+            _ => {}
         }),
         Err(e) => tracing::error!(target: "core", "ASTRA could not start: {e}"),
     }

@@ -224,6 +224,8 @@ pub fn unblock_webview_drops(w: RawWindow) {
 /// non-activating again. Taking it brings the window to the foreground: this is
 /// only called right after the user clicked into the panel, so Windows allows it.
 pub fn set_focusable(w: RawWindow, focusable: bool) {
+    /// The window that had the keyboard before ASTRA took it.
+    static PREVIOUS: AtomicU64 = AtomicU64::new(0);
     unsafe {
         let h = hwnd(w);
         let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
@@ -236,7 +238,18 @@ pub fn set_focusable(w: RawWindow, focusable: bool) {
             SetWindowLongPtrW(h, GWL_EXSTYLE, want);
         }
         if focusable {
+            let before = GetForegroundWindow();
+            if before != h && !before.0.is_null() {
+                PREVIOUS.store(before.0 as u64, Ordering::Relaxed);
+            }
             let _ = SetForegroundWindow(h);
+        } else {
+            // Typing is over: give the keyboard back to where it was, unless
+            // the user has moved on to another window meanwhile.
+            let previous = PREVIOUS.swap(0, Ordering::Relaxed);
+            if previous != 0 && GetForegroundWindow() == h {
+                let _ = SetForegroundWindow(HWND(previous as *mut _));
+            }
         }
     }
 }
@@ -394,6 +407,20 @@ pub fn ui_languages() -> Vec<String> {
     }
 }
 
+/// The regional format the user chose in Windows (dates, times, numbers), e.g.
+/// "es-ES" — which can differ from the display language.
+pub fn region_locale() -> String {
+    use windows::Win32::Globalization::GetUserDefaultLocaleName;
+    let mut buf = [0u16; 85]; // LOCALE_NAME_MAX_LENGTH
+                              // SAFETY: the buffer is ours and its length is passed.
+    let n = unsafe { GetUserDefaultLocaleName(&mut buf) };
+    if n > 1 {
+        wide_to_string(&buf)
+    } else {
+        String::new()
+    }
+}
+
 /// Windows' "Animation effects" switch (Settings → Accessibility → Visual effects).
 pub fn animations_enabled() -> bool {
     let mut on = BOOL(1);
@@ -414,6 +441,7 @@ static DISPLAY_CALLBACK: OnceLock<fn()> = OnceLock::new();
 static PRESS_CALLBACK: OnceLock<fn()> = OnceLock::new();
 static HOTKEY_CALLBACK: OnceLock<fn(i32)> = OnceLock::new();
 static CLIPBOARD_CALLBACK: OnceLock<fn(String)> = OnceLock::new();
+static SYSTEM_CALLBACK: OnceLock<fn(crate::SystemEvent)> = OnceLock::new();
 const WM_HOTKEY: u32 = 0x0312;
 const WM_CLIPBOARDUPDATE: u32 = 0x031D;
 static PRIMARY_PRESSES: AtomicU64 = AtomicU64::new(0);
@@ -426,12 +454,56 @@ unsafe extern "system" fn window_subclass(
     _id: usize,
     _data: usize,
 ) -> LRESULT {
-    // WM_DISPLAYCHANGE: resolution / monitor added or removed. WM_SETTINGCHANGE
-    // covers work-area changes (taskbar moved or auto-hidden). WM_DPICHANGED: the
-    // scale of the monitor under the window changed.
-    if msg == WM_DISPLAYCHANGE || msg == WM_SETTINGCHANGE || msg == WM_DPICHANGED {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        PBT_APMRESUMEAUTOMATIC, PBT_APMSUSPEND, PBT_POWERSETTINGCHANGE, SPI_SETCLIENTAREAANIMATION, SPI_SETWORKAREA,
+        WM_POWERBROADCAST, WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
+    };
+    let system = |e: crate::SystemEvent| {
+        if let Some(cb) = SYSTEM_CALLBACK.get() {
+            cb(e);
+        }
+    };
+    let display = || {
         if let Some(cb) = DISPLAY_CALLBACK.get() {
             cb();
+        }
+    };
+    // WM_DISPLAYCHANGE: resolution / monitor added or removed. WM_DPICHANGED:
+    // the scale under the window changed. WM_SETTINGCHANGE is sent for many
+    // things (themes, policies every ~90 min…): only the work area (taskbar
+    // moved or auto-hidden) is a layout change.
+    if msg == WM_DISPLAYCHANGE || msg == WM_DPICHANGED {
+        display();
+    }
+    if msg == WM_SETTINGCHANGE {
+        let spi = wparam.0 as u32;
+        if spi == SPI_SETWORKAREA.0 {
+            display();
+        } else if spi == SPI_SETCLIENTAREAANIMATION.0 {
+            system(crate::SystemEvent::Animations);
+        } else if lparam.0 != 0 {
+            // SAFETY: for WM_SETTINGCHANGE a non-zero lParam is the name of the
+            // changed section, a NUL-terminated string the system marshals.
+            let area = unsafe { windows::core::PCWSTR(lparam.0 as *const u16).to_string() }.unwrap_or_default();
+            if area == "intl" {
+                system(crate::SystemEvent::Locale);
+            }
+        }
+    }
+    if msg == WM_POWERBROADCAST {
+        match wparam.0 as u32 {
+            PBT_APMSUSPEND => system(crate::SystemEvent::Suspend),
+            PBT_APMRESUMEAUTOMATIC => system(crate::SystemEvent::Resume),
+            PBT_POWERSETTINGCHANGE => system(crate::SystemEvent::Power),
+            _ => {}
+        }
+        return LRESULT(1);
+    }
+    if msg == WM_WTSSESSION_CHANGE {
+        match wparam.0 as u32 {
+            WTS_SESSION_LOCK => system(crate::SystemEvent::Lock),
+            WTS_SESSION_UNLOCK => system(crate::SystemEvent::Unlock),
+            _ => {}
         }
     }
     if msg == WM_INPUT {
@@ -495,6 +567,35 @@ pub fn watch_window(w: RawWindow, on_display_change: fn(), on_press: fn()) {
     unsafe {
         if !SetWindowSubclass(hwnd(w), Some(window_subclass), 0xA57A, 0).as_bool() {
             tracing::warn!(target: "windows", "could not watch window messages");
+        }
+    }
+}
+
+/// Tells `on_event` about the system changes ASTRA reacts to (animation
+/// effects, language, sleep, lock, power). Must run on the thread that owns `w`.
+/// The registrations last as long as the window.
+pub fn watch_system(w: RawWindow, on_event: fn(crate::SystemEvent)) {
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::System::Power::RegisterPowerSettingNotification;
+    use windows::Win32::System::RemoteDesktop::{WTSRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION};
+    use windows::Win32::System::SystemServices::{
+        GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING, GUID_POWER_SAVING_STATUS,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::DEVICE_NOTIFY_WINDOW_HANDLE;
+    let _ = SYSTEM_CALLBACK.set(on_event);
+    // SAFETY: plain registrations against our own window handle.
+    unsafe {
+        if WTSRegisterSessionNotification(hwnd(w), NOTIFY_FOR_THIS_SESSION).is_err() {
+            tracing::debug!(target: "windows", "no session lock/unlock notifications");
+        }
+        for guid in [
+            GUID_ACDC_POWER_SOURCE,
+            GUID_BATTERY_PERCENTAGE_REMAINING,
+            GUID_POWER_SAVING_STATUS,
+        ] {
+            if RegisterPowerSettingNotification(HANDLE(w as *mut _), &guid, DEVICE_NOTIFY_WINDOW_HANDLE).is_err() {
+                tracing::debug!(target: "windows", ?guid, "power notification unavailable");
+            }
         }
     }
 }

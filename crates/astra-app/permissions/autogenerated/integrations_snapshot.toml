@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-integrations-snapshot"
+description = "Enables the integrations_snapshot command without any pre-configured scope."
+commands.allow = ["integrations_snapshot"]
+
+[[permission]]
+identifier = "deny-integrations-snapshot"
+description = "Denies the integrations_snapshot command without any pre-configured scope."
+commands.deny = ["integrations_snapshot"]

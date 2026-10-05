@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-integrations-refresh"
+description = "Enables the integrations_refresh command without any pre-configured scope."
+commands.allow = ["integrations_refresh"]
+
+[[permission]]
+identifier = "deny-integrations-refresh"
+description = "Denies the integrations_refresh command without any pre-configured scope."
+commands.deny = ["integrations_refresh"]

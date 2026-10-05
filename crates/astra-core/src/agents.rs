@@ -17,6 +17,12 @@ const MAX_STEPS: usize = 24;
 pub const FINISHED_LINGER_MS: i64 = 6_000;
 /// Idle sessions nobody has heard from in this long are forgotten.
 const FORGET_AFTER_MS: i64 = 30 * 60 * 1000;
+/// A busy session with no news for this long went away without saying so (Esc
+/// in the terminal fires no Stop hook, a closed terminal no SessionEnd): it is
+/// shown as idle instead of spinning forever.
+pub const STALE_AFTER_MS: i64 = 10 * 60 * 1000;
+/// Sessions kept at most; the oldest quiet ones go first.
+const MAX_SESSIONS: usize = 12;
 /// ASTRA answers a permission request within this long or not at all (the relay
 /// gives up at 110 s; the pipe server at 108 s).
 pub const APPROVAL_TIMEOUT_MS: i64 = 108_000;
@@ -37,6 +43,8 @@ pub struct HookEvent {
     /// A validated agent tag (`--agent name`); `None` = Claude Code.
     pub agent: Option<String>,
     pub terminal: Terminal,
+    /// The relay had to shorten a field: the request is not shown in full.
+    pub truncated: bool,
 }
 
 /// Where the session runs, to bring its window forward later.
@@ -75,7 +83,8 @@ impl HookEvent {
             session_id: text(v, "session_id").unwrap_or_default(),
             cwd: text(v, "cwd").unwrap_or_default(),
             prompt: text(v, "prompt"),
-            message: text(v, "message"),
+            // Stop carries the last answer in newer Claude Code versions.
+            message: text(v, "message").or_else(|| text(v, "last_assistant_message")),
             tool_name: text(v, "tool_name"),
             tool_input: v.get("tool_input").cloned().unwrap_or(Value::Null),
             request_id: text(v, "request_id"),
@@ -86,6 +95,7 @@ impl HookEvent {
                 vscode_pid: text(v, "vscode_pid").and_then(|p| p.parse().ok()),
                 relay_ppid: v.get("relay_ppid").and_then(Value::as_u64).map(|p| p as u32),
             },
+            truncated: v.get("astra_truncated").and_then(Value::as_bool).unwrap_or(false),
         })
     }
 }
@@ -154,6 +164,8 @@ pub struct Approval {
     pub tool: String,
     /// What exactly is being allowed: the command, the file, the URL…
     pub target: String,
+    /// The target is not complete (too long to forward): answer in the terminal.
+    pub truncated: bool,
     pub received_at_ms: i64,
 }
 
@@ -447,6 +459,7 @@ impl Agents {
                     session_id,
                     project,
                     target: approval_target(&ev.tool_input),
+                    truncated: ev.truncated,
                     tool,
                     received_at_ms: now,
                 });
@@ -483,9 +496,14 @@ impl Agents {
                 changed |= self.settle(&id, now);
             }
         }
+        let pending = self.approval.as_ref().map(|a| a.session_id.clone());
         for s in &mut self.sessions {
             let quiet = now - s.updated_at_ms;
-            if matches!(s.state, AgentState::Finished | AgentState::Error) && quiet >= FINISHED_LINGER_MS {
+            let done = matches!(s.state, AgentState::Finished | AgentState::Error) && quiet >= FINISHED_LINGER_MS;
+            let stale = !matches!(s.state, AgentState::Idle | AgentState::Finished | AgentState::Error)
+                && quiet >= STALE_AFTER_MS
+                && pending.as_deref() != Some(s.id.as_str());
+            if done || stale {
                 s.state = AgentState::Idle;
                 changed = true;
             }
@@ -493,16 +511,35 @@ impl Agents {
         let before = self.sessions.len();
         self.sessions
             .retain(|s| !(s.state == AgentState::Idle && now - s.updated_at_ms >= FORGET_AFTER_MS));
+        // Never more than MAX_SESSIONS: the longest-quiet idle ones go first.
+        while self.sessions.len() > MAX_SESSIONS {
+            let oldest = self
+                .sessions
+                .iter()
+                .enumerate()
+                .min_by_key(|(_, s)| (s.state != AgentState::Idle, s.updated_at_ms))
+                .map(|(i, _)| i);
+            match oldest {
+                Some(i) => {
+                    self.sessions.remove(i);
+                }
+                None => break,
+            }
+        }
         changed || self.sessions.len() != before
     }
 
     /// When `tick` next has something to do, if ever.
     pub fn next_deadline(&self) -> Option<i64> {
         let approval = self.approval.as_ref().map(|a| a.received_at_ms + APPROVAL_TIMEOUT_MS);
-        let sessions = self.sessions.iter().map(|s| match s.state {
-            AgentState::Finished | AgentState::Error => s.updated_at_ms + FINISHED_LINGER_MS,
-            AgentState::Idle => s.updated_at_ms + FORGET_AFTER_MS,
-            _ => s.updated_at_ms + FORGET_AFTER_MS * 4,
+        // Every deadline here is one `tick` acts on, so a deadline is never
+        // returned twice (a past one that `tick` ignored would spin the caller).
+        let pending = self.approval.as_ref().map(|a| a.session_id.as_str());
+        let sessions = self.sessions.iter().filter_map(move |s| match s.state {
+            AgentState::Finished | AgentState::Error => Some(s.updated_at_ms + FINISHED_LINGER_MS),
+            AgentState::Idle => Some(s.updated_at_ms + FORGET_AFTER_MS),
+            _ if pending == Some(s.id.as_str()) => None,
+            _ => Some(s.updated_at_ms + STALE_AFTER_MS),
         });
         approval.into_iter().chain(sessions).min()
     }
@@ -692,5 +729,35 @@ mod tests {
         let mut a = Agents::default();
         assert!(!a.apply(&ev(base("SomethingNew")), 0, false).changed);
         assert!(HookEvent::from_json(&json!({ "cwd": "x" })).is_none());
+    }
+
+    #[test]
+    fn a_session_that_went_away_quietly_stops_spinning() {
+        let mut a = Agents::default();
+        a.apply(&ev(base("UserPromptSubmit")), 0, false);
+        assert_eq!(a.sessions[0].state, AgentState::Thinking);
+        let deadline = a.next_deadline().unwrap();
+        assert_eq!(deadline, STALE_AFTER_MS);
+        assert!(!a.tick(deadline - 1));
+        assert!(a.tick(deadline));
+        assert_eq!(a.sessions[0].state, AgentState::Idle);
+        // Every deadline it reports is one tick acts on: no deadline stays in the past.
+        let next = a.next_deadline().unwrap();
+        assert!(next > deadline);
+    }
+
+    #[test]
+    fn sessions_are_bounded() {
+        let mut a = Agents::default();
+        for i in 0..20 {
+            let e = HookEvent::from_json(
+                &json!({ "hook_event_name": "SessionStart", "session_id": format!("s{i}"), "cwd": "C:\\x" }),
+            )
+            .unwrap();
+            a.apply(&e, i, false);
+        }
+        a.tick(100);
+        assert!(a.sessions.len() <= 12);
+        assert!(a.sessions.iter().any(|s| s.id == "s19"), "the newest is kept");
     }
 }

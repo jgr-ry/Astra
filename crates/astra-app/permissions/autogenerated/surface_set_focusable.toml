@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-surface-set-focusable"
+description = "Enables the surface_set_focusable command without any pre-configured scope."
+commands.allow = ["surface_set_focusable"]
+
+[[permission]]
+identifier = "deny-surface-set-focusable"
+description = "Denies the surface_set_focusable command without any pre-configured scope."
+commands.deny = ["surface_set_focusable"]

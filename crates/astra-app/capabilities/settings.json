@@ -1,0 +1,30 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "settings",
+  "description": "The Settings window: configuration, keys (write only), Claude Code's hooks, automations, backups and Developer Mode.",
+  "windows": ["settings"],
+  "permissions": [
+    "allow-settings-get",
+    "allow-autostart-set",
+    "allow-open-folder",
+    "allow-third-party-notices",
+    "allow-claude-hooks-status",
+    "allow-claude-hooks-preview",
+    "allow-claude-hooks-apply",
+    "allow-ai-key-set",
+    "allow-integration-key-set",
+    "allow-dev-logs",
+    "allow-dev-events",
+    "allow-notifications-request-access",
+    "allow-notifications-open-privacy",
+    "allow-automations-get",
+    "allow-automations-set",
+    "allow-automations-run",
+    "allow-backup-list",
+    "allow-backup-create",
+    "allow-backup-export",
+    "allow-backup-inspect",
+    "allow-backup-restore",
+    "allow-backup-discard"
+  ]
+}

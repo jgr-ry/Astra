@@ -18,6 +18,7 @@ pub mod i18n;
 pub mod integrations;
 pub mod media;
 pub mod motion;
+pub mod redact;
 pub mod state;
 pub mod tokens;
 

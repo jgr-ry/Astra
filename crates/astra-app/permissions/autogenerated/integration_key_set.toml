@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-integration-key-set"
+description = "Enables the integration_key_set command without any pre-configured scope."
+commands.allow = ["integration_key_set"]
+
+[[permission]]
+identifier = "deny-integration-key-set"
+description = "Denies the integration_key_set command without any pre-configured scope."
+commands.deny = ["integration_key_set"]

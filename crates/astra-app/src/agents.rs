@@ -74,6 +74,8 @@ struct Service {
 }
 
 static SERVICE: OnceLock<Arc<Service>> = OnceLock::new();
+/// The relay pipe server, while the Claude Code feature is on.
+static SERVER: Mutex<Option<tauri::async_runtime::JoinHandle<()>>> = Mutex::new(None);
 static COUNTER: AtomicU64 = AtomicU64::new(1);
 
 fn now_ms() -> i64 {
@@ -106,9 +108,17 @@ impl Service {
     }
 
     fn apply(&self, ev: &HookEvent) -> astra_core::agents::Outcome {
-        // Game mode: a full-screen game in front counts as do not disturb.
+        // Game mode: a full-screen game in front counts as do not disturb; so
+        // does Windows' own Do not disturb when ASTRA follows it.
         let quiet = self.paused.load(Ordering::Relaxed)
-            || (ev.request_id.is_some() && self.core.general.lock().game_mode && surface::fullscreen_in_front());
+            || (ev.request_id.is_some() && {
+                let (game, follow) = {
+                    let g = self.core.general.lock();
+                    (g.game_mode, g.follow_windows_quiet)
+                };
+                (game && surface::fullscreen_in_front())
+                    || (follow && astra_platform::power::quiet() == Some(astra_platform::power::Quiet::DoNotDisturb))
+            });
         let out = self.agents.lock().apply(ev, now_ms(), quiet);
         tracing::debug!(target: "agents", event = %ev.name, changed = out.changed, alert = ?out.alert, "hook");
         if out.changed {
@@ -218,16 +228,43 @@ pub fn start(app: &AppHandle, core: Arc<AppCore>) {
     });
     let _ = SERVICE.set(svc.clone());
     tauri::async_runtime::spawn(ticker(svc.clone()));
-    #[cfg(windows)]
-    tauri::async_runtime::spawn(server::serve(svc));
+    set_enabled(svc.core.features.lock().agents);
+}
+
+/// The Claude Code feature: on = the relay pipe is served; off = no pipe at all
+/// (the relay then exits at once and Claude Code carries on as if ASTRA were
+/// not there), sessions forgotten, pending requests handed back.
+pub fn set_enabled(on: bool) {
+    let Some(svc) = service() else { return };
+    let mut server = SERVER.lock();
+    if on && server.is_none() {
+        #[cfg(windows)]
+        {
+            *server = Some(tauri::async_runtime::spawn(server::serve(svc.clone())));
+        }
+        tracing::info!(target: "agents", "Claude Code on");
+    } else if !on {
+        if let Some(task) = server.take() {
+            task.abort();
+            tracing::info!(target: "agents", "Claude Code off");
+        }
+        drop(server);
+        let pending: Vec<String> = svc.pending.lock().keys().cloned().collect();
+        for id in pending {
+            svc.send(&id, Reply::Decline, false);
+        }
+        *svc.agents.lock() = Agents::default();
+        svc.publish();
+    }
 }
 
 /// Lets time pass for the sessions: finished ones go quiet, stale approvals drop.
 async fn ticker(svc: Arc<Service>) {
     loop {
         let deadline = svc.agents.lock().next_deadline();
+        // Never a busy loop, whatever the deadlines say.
         let wait = deadline.map_or(Duration::from_secs(3600), |d| {
-            Duration::from_millis((d - now_ms()).max(0) as u64)
+            Duration::from_millis((d - now_ms()).max(250) as u64)
         });
         tokio::select! {
             _ = tokio::time::sleep(wait) => {}
@@ -272,17 +309,33 @@ mod server {
             }
         };
         tracing::info!(target: "agents", "relay pipe ready");
+        let mut backoff = Duration::from_millis(200);
         loop {
-            if server.connect().await.is_err() {
-                tokio::time::sleep(Duration::from_millis(200)).await;
+            if let Err(err) = server.connect().await {
+                // A client that connected and left at once (ERROR_NO_DATA) leaves
+                // this instance unusable: drop it and listen on a fresh one.
+                tracing::debug!(target: "agents", %err, "relay connect failed; reopening");
+                let _ = server.disconnect();
+                tokio::time::sleep(backoff).await;
+                backoff = (backoff * 2).min(Duration::from_secs(5));
+                match create(&name, security.as_ref(), false) {
+                    Ok(s) => server = s,
+                    Err(err) => tracing::warn!(target: "agents", %err, "cannot reopen the relay pipe yet"),
+                }
                 continue;
             }
-            // Hand the connected instance to a task and listen on a fresh one.
-            let next = match create(&name, security.as_ref(), false) {
-                Ok(s) => s,
-                Err(err) => {
-                    tracing::error!(target: "agents", %err, "cannot reopen the relay pipe");
-                    return;
+            backoff = Duration::from_millis(200);
+            // Hand the connected instance to a task and listen on a fresh one;
+            // if Windows will not give one right now, keep trying (never give up:
+            // that would silently switch Claude Code's hooks off).
+            let next = loop {
+                match create(&name, security.as_ref(), false) {
+                    Ok(s) => break s,
+                    Err(err) => {
+                        tracing::warn!(target: "agents", %err, "cannot reopen the relay pipe; retrying");
+                        tokio::time::sleep(backoff).await;
+                        backoff = (backoff * 2).min(Duration::from_secs(5));
+                    }
                 }
             };
             let connected = std::mem::replace(&mut server, next);

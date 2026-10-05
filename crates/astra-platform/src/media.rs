@@ -105,7 +105,7 @@ mod imp {
 
         let mut current: Option<Subscribed> = None;
         let mut last: Option<MediaInfo> = None;
-        let mut last_artwork = 0u64;
+        let mut last_artwork = ArtCache::default();
         let mut dirty_since: Option<Instant> = Some(Instant::now());
         let mut resubscribe = true;
 
@@ -190,9 +190,17 @@ mod imp {
         }
     }
 
-    fn read(session: Option<&Session>, last_artwork: &mut u64) -> (Option<MediaInfo>, Option<Artwork>) {
+    /// The cover art of the track last read: re-read only when the track
+    /// changes (playback and timeline events, every few seconds, do not).
+    #[derive(Default)]
+    pub(super) struct ArtCache {
+        key: String,
+        id: u64,
+    }
+
+    fn read(session: Option<&Session>, last_artwork: &mut ArtCache) -> (Option<MediaInfo>, Option<Artwork>) {
         let Some(s) = session else {
-            *last_artwork = 0;
+            *last_artwork = ArtCache::default();
             return (None, None);
         };
         let props = s.TryGetMediaPropertiesAsync().and_then(|op| op.join()).ok();
@@ -208,7 +216,7 @@ mod imp {
         let title = text(&|p| p.Title());
         if title.trim().is_empty() {
             // A session without metadata (a silent browser tab) is nothing to show.
-            *last_artwork = 0;
+            *last_artwork = ArtCache::default();
             return (None, None);
         }
         let artist = text(&|p| p.Artist());
@@ -238,10 +246,18 @@ mod imp {
             None => (None, None, None),
         };
 
-        let artwork = props.as_ref().and_then(|p| p.Thumbnail().ok()).and_then(|r| read_artwork(&r));
-        let artwork_id = artwork.as_ref().map(Artwork::id).unwrap_or(0);
-        let fresh = artwork_id != *last_artwork;
-        *last_artwork = artwork_id;
+        let key = format!("{app_id}\u{1}{title}\u{1}{artist}\u{1}{album}");
+        // Players often send the cover a moment after the title: while there
+        // is none yet, look again.
+        let (artwork, artwork_id, fresh) = if key == last_artwork.key && last_artwork.id != 0 {
+            (None, last_artwork.id, false)
+        } else {
+            let artwork = props.as_ref().and_then(|p| p.Thumbnail().ok()).and_then(|r| read_artwork(&r));
+            let id = artwork.as_ref().map(Artwork::id).unwrap_or(0);
+            let fresh = id != last_artwork.id;
+            *last_artwork = ArtCache { key, id };
+            (artwork, id, fresh)
+        };
 
         let info = MediaInfo {
             app: app_name(&app_id),

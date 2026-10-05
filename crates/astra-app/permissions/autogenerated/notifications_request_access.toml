@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-notifications-request-access"
+description = "Enables the notifications_request_access command without any pre-configured scope."
+commands.allow = ["notifications_request_access"]
+
+[[permission]]
+identifier = "deny-notifications-request-access"
+description = "Denies the notifications_request_access command without any pre-configured scope."
+commands.deny = ["notifications_request_access"]

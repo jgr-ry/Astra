@@ -12,7 +12,12 @@ mod domains;
 mod store;
 
 pub use domains::{
-    AiConfig, AppearanceConfig, DeveloperConfig, DisplayMode, GeneralConfig, IntegrationsConfig, LanguagePref, MotionConfig,
-    MotionPreset, ShortcutsConfig, Theme,
+    AiConfig, AppearanceConfig, BatterySaver, DeveloperConfig, DisplayMode, FeaturesConfig, GeneralConfig, IntegrationsConfig,
+    LanguagePref, MotionConfig, MotionPreset, NotchScreen, NotificationsConfig, ShortcutsConfig, Theme,
 };
 pub use store::{check, load, save, ConfigDomain, LoadOutcome, Loaded, MigrationError};
+
+/// A unique temp file name for an atomic write of `file`.
+pub fn store_temp_name(file: &str) -> String {
+    store::temp_name(file)
+}
