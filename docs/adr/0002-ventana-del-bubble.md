@@ -10,3 +10,9 @@
   5. Atracado: la página se recorta al monitor (`clip-path`) y la forma de hit-test también, para que la mitad escondida nunca aparezca ni capture clics en el monitor vecino.
 - Alternativas: "escenario" transparente del tamaño del monitor (física solo en TS) — descartada de momento por el coste de composición y el impacto en *independent flip* de juegos en ventana; Raw Input (`RIDEV_INPUTSINK`) — candidata si el sondeo no cumple el objetivo de CPU.
 - Riesgo conocido: con monitores de DPI distinto, una ventana que cruza la frontera puede cambiar de escala; se reubica en `WM_DPICHANGED`. A medir.
+
+## Addendum (2026-10-05) — medido en Windows
+
+- **Click-through propio.** `set_ignore_cursor_events` de Tauri no sirve aquí: tao reconstruye todo el estilo extendido desde sus propios flags, lo que eliminaba `WS_EX_NOACTIVATE`/`WS_EX_TOOLWINDOW` y alternaba `WS_EX_LAYERED` en cada cambio (la ventana cambiaba de modo de composición al pasar el ratón). Ahora la ventana es *layered* desde el principio y `astra-platform::set_click_through` solo alterna `WS_EX_TRANSPARENT`.
+- **Pulsaciones por Raw Input.** Leer el estado del botón a 125 Hz puede perder un clic más corto que un sondeo (toques de touchpad). Las pulsaciones llegan como `WM_INPUT` (`RIDEV_INPUTSINK`) a la propia ventana, se cuentan de forma atómica y el driver las consume en cada tick. Raw Input solo está registrado mientras la gota está cerca del puntero o abierta: en reposo no cuesta nada.
+- **Proximidad**: el sondeo adaptativo (12 Hz lejos, 125 Hz cerca) da 0 % de CPU en reposo; Raw Input para el movimiento no hace falta por ahora.
