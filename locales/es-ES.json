@@ -33,7 +33,7 @@
   "panel": {
     "pages": "Vistas",
     "settings": "Ajustes",
-    "ask": "Preguntar a Claude",
+    "ask": "Preguntar a la IA",
     "notice": {
       "more": "y {count} más",
       "dismiss": "Descartar",
@@ -43,7 +43,7 @@
       "approval": "Permiso",
       "notice": "Aviso",
       "notifications": "Notificaciones",
-      "agent": "Claude Code",
+      "agent": "Agentes de código",
       "media": "Música",
       "integrations": "Integraciones",
       "clock": "Reloj",
@@ -532,8 +532,8 @@
         "media": "Música",
         "system": "Sistema",
         "integrations": "Integraciones",
-        "chat": "Claude",
-        "agent": "Claude Code"
+        "chat": "Chat con IA",
+        "agent": "Agentes de código"
       },
       "templates": {
         "night": "Noche tranquila",
@@ -554,7 +554,7 @@
       "subtitle": "Atajos que funcionan desde cualquier app.",
       "off": "Desactivado",
       "palette": "Paleta de comandos",
-      "paletteHint": "Abre la gota con un buscador: acciones, portapapeles o una pregunta a Claude.",
+      "paletteHint": "Abre la gota con un buscador: acciones, portapapeles o una pregunta a la IA.",
       "media": "Reproducir / pausar",
       "mediaHint": "Para lo que esté sonando.",
       "note": "Si otra app ya usa un atajo, Windows no deja registrarlo: elige otro.",
@@ -612,7 +612,7 @@
       "clipboard": "El historial del portapapeles vive en memoria y se borra al salir. Lo que las apps marcan como privado (contraseñas) no entra.",
       "leavesTitle": "Sale de tu PC",
       "leavesNote": "Cada cosa solo si la enciendes, y directamente al servicio, sin pasar por nadie más.",
-      "chat": "Chat: lo que preguntas (y el archivo que adjuntas) va a Anthropic con tu clave.",
+      "chat": "Chat: lo que preguntas, los archivos que adjuntas y las capturas que haces van a la IA que elijas (Anthropic, OpenAI, Google u OpenRouter) con tu clave, o se quedan en tu PC con Ollama o LM Studio. La conversación se guarda en tu PC hasta que la terminas o pasa el tiempo que elegiste.",
       "integrations": "Integraciones: ASTRA consulta cada servicio que conectas con tu token, como lo harías tú en su web.",
       "logs": "Los registros se quedan en tu PC y ocultan claves y tokens.",
       "keywords": "privacidad seguridad datos telemetría claves"
@@ -936,8 +936,8 @@
     }
   },
   "palette": {
-    "placeholder": "Busca una acción o pregunta a Claude…",
-    "ask": "Preguntar a Claude: «{text}»",
+    "placeholder": "Busca una acción o pregunta a la IA…",
+    "ask": "Preguntar a la IA: «{text}»",
     "copy": "Copiar",
     "empty": "Nada que coincida",
     "actions": {
@@ -948,7 +948,7 @@
       "terminal": "Abrir la terminal de Claude Code",
       "dndOn": "Activar No molestar",
       "dndOff": "Desactivar No molestar",
-      "newChat": "Nueva conversación con Claude",
+      "newChat": "Nueva conversación con la IA",
       "settings": "Abrir Ajustes",
       "integrations": "Abrir Ajustes de integraciones",
       "clipClear": "Borrar el historial del portapapeles",

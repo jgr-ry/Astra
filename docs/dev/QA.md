@@ -90,6 +90,8 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 60 | Chat (UI) | Baja | **Encontrado en vivo.** Con archivos o una captura en el campo, el panel no crecía y la conversación quedaba aplastada bajo los botones de página. | El alto cuenta la cabecera entera (campo, archivos, avisos, lista de IAs). | prueba en vivo |
 | 61 | Gota | Baja | **Encontrado en vivo.** Con la separación del borde, la gota conservaba las "orejas" del menisco y parecía un matraz. | Separada del borde no tiene orejas y su parte de arriba es redonda (gota o panel flotante). | `floating below the edge … has no ears and a rounded top` |
 | 62 | Actualizaciones | Baja | **Encontrado en vivo.** Un binario sin empaquetar solo busca `linux-x86_64` en `latest.json`; la AppImage empaquetada busca antes `linux-x86_64-appimage`. | `latest.json` ofrece la clave con el tipo de paquete (los .deb/.rpm no la toman); documentado. | prueba en vivo con servidor local |
+| 63 | Paleta y textos | Baja | **Encontrado en vivo (Windows).** Con LM Studio como IA del chat, la paleta decía "Nueva conversación con Claude" y "Preguntar a Claude"; Privacidad decía que el chat solo va a Anthropic. | Textos neutros ("la IA") y Privacidad describe las IAs, las capturas y la conversación guardada. | prueba en vivo |
+| 64 | Chat (UI) | Baja | **Encontrado en vivo (Windows).** Elegir un archivo en el diálogo Abrir contaba como un clic fuera de la gota y la cerraba. | Mientras el diálogo está abierto, el chat queda fijado (como un permiso). | prueba en vivo |
 
 ## Lo que se revisó y está bien
 
@@ -160,3 +162,16 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | Ajustes › Actualizaciones sin servidor | ✅ Lo dice y no se conecta a nada |
 | Actualizaciones con un servidor HTTPS local y una clave de prueba desechable (borradas al terminar, igual que la CA de prueba) | ✅ Encuentra 0.2.0; con una firma que no corresponde: "La descarga no lleva una firma válida de ASTRA: no se ha instalado" y el archivo no cambia; con la buena: se descarga, se verifica, se sustituye la AppImage y ASTRA se reinicia |
 | Buscar al iniciar | ✅ A los 45 s, aviso "Actualización disponible" en la gota con "Ver" (abre Ajustes › Actualizaciones tras el defecto 59) |
+
+### Ronda de ADR 0010 en Windows 11 (el PC del usuario; ajustes guardados antes y restaurados después)
+
+| Prueba | Resultado |
+|---|---|
+| `check.cmd` con Rust 1.99 | ❌ → ✅ Clippy nuevo (`chunks_exact_to_as_chunks`); se usa `as_chunks` |
+| Mirar la pantalla | ✅ `screen captured width=2560 height=1440 excluded=true`: la gota no sale en la captura (`WDA_EXCLUDEFROMCAPTURE`) y vuelve a verse al momento |
+| Clip → diálogo Abrir "Adjuntar al chat" (encima de todo) → elegir un archivo | ❌ → ✅ Cerraba la gota (defecto 64); ahora sigue abierta con el archivo en el campo |
+| Pregunta con captura + README.md a LM Studio sin servidor | ✅ "El servidor local no responde…"; la captura se borra al enviarse; `chat.json` guardado |
+| Cerrar ASTRA (`check.cmd`) y volver a abrirlo | ✅ La conversación sigue en la gota |
+| Ajustes › Gota, IA ("Borrar el chat tras: 30 min") y Actualizaciones (sin servidor) | ✅ (Mica en Windows) |
+| Notch con la hora | ✅ Reloj y "19:28" en el notch cerrado |
+| "Nueva conversación" desde la paleta | ✅ Borra `chat.json` y las capturas |

@@ -33,7 +33,7 @@
   "panel": {
     "pages": "Views",
     "settings": "Settings",
-    "ask": "Ask Claude",
+    "ask": "Ask the AI",
     "notice": {
       "more": "and {count} more",
       "dismiss": "Dismiss",
@@ -43,7 +43,7 @@
       "approval": "Permission",
       "notice": "Note",
       "notifications": "Notifications",
-      "agent": "Claude Code",
+      "agent": "Coding agents",
       "media": "Music",
       "integrations": "Integrations",
       "clock": "Clock",
@@ -532,8 +532,8 @@
         "media": "Music",
         "system": "System",
         "integrations": "Integrations",
-        "chat": "Claude",
-        "agent": "Claude Code"
+        "chat": "AI chat",
+        "agent": "Coding agents"
       },
       "templates": {
         "night": "Quiet night",
@@ -554,7 +554,7 @@
       "subtitle": "Shortcuts that work from any app.",
       "off": "Off",
       "palette": "Command palette",
-      "paletteHint": "Opens the drop with a search field: actions, clipboard or a question for Claude.",
+      "paletteHint": "Opens the drop with a search field: actions, clipboard or a question for the AI.",
       "media": "Play / pause",
       "mediaHint": "For whatever is playing.",
       "note": "If another app already uses a shortcut, Windows will not register it: pick another.",
@@ -612,7 +612,7 @@
       "clipboard": "Clipboard history lives in memory and is cleared when you quit. What apps mark as private (passwords) is left out.",
       "leavesTitle": "Leaves your PC",
       "leavesNote": "Each one only if you turn it on, and straight to the service, through no one else.",
-      "chat": "Chat: what you ask (and the file you attach) goes to Anthropic with your key.",
+      "chat": "Chat: what you ask, the files you attach and the screenshots you take go to the AI you choose (Anthropic, OpenAI, Google or OpenRouter) with your key, or stay on your PC with Ollama or LM Studio. The conversation is kept on your PC until you end it or the time you chose passes.",
       "integrations": "Integrations: ASTRA checks each service you connect with your token, as you would on its website.",
       "logs": "Logs stay on your PC and hide keys and tokens.",
       "keywords": "privacy security data telemetry keys"
@@ -936,8 +936,8 @@
     }
   },
   "palette": {
-    "placeholder": "Search for an action or ask Claude…",
-    "ask": "Ask Claude: “{text}”",
+    "placeholder": "Search for an action or ask the AI…",
+    "ask": "Ask the AI: “{text}”",
     "copy": "Copy",
     "empty": "Nothing matches",
     "actions": {
@@ -948,7 +948,7 @@
       "terminal": "Open Claude Code's terminal",
       "dndOn": "Turn on Do not disturb",
       "dndOff": "Turn off Do not disturb",
-      "newChat": "New conversation with Claude",
+      "newChat": "New conversation with the AI",
       "settings": "Open Settings",
       "integrations": "Integration settings",
       "clipClear": "Clear clipboard history",
