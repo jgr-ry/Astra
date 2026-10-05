@@ -112,7 +112,11 @@ impl Service {
             self.publish();
             self.tick.notify_one();
         }
-        if let (Some(alert), false) = (out.alert, self.paused.load(Ordering::Relaxed)) {
+        let announce = |a: Alert| match a {
+            Alert::Finished | Alert::Error => self.core.general.lock().announce_agent_finished,
+            Alert::Approval | Alert::Question => true,
+        };
+        if let Some(alert) = out.alert.filter(|a| !self.paused.load(Ordering::Relaxed) && announce(*a)) {
             // A question or a permission request needs the user, whatever they
             // are doing; "finished" is news and waits out a full-screen game.
             let urgent = matches!(alert, Alert::Approval | Alert::Question);
@@ -189,12 +193,13 @@ fn ensure_hook_exe(core: &AppCore) {
 
 pub fn start(app: &AppHandle, core: Arc<AppCore>) {
     ensure_hook_exe(&core);
+    let paused = core.general.lock().do_not_disturb;
     let svc = Arc::new(Service {
         app: app.clone(),
         core,
         agents: Mutex::new(Agents::default()),
         pending: Mutex::new(HashMap::new()),
-        paused: AtomicBool::new(false),
+        paused: AtomicBool::new(paused),
         tick: Notify::new(),
     });
     let _ = SERVICE.set(svc.clone());

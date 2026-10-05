@@ -7,7 +7,8 @@
     "tooltip": "ASTRA",
     "showBubble": "Show Bubble",
     "quit": "Quit ASTRA",
-    "pause": "Do not disturb"
+    "pause": "Do not disturb",
+    "settings": "Settings…"
   },
   "bubble": {
     "a11y": {

@@ -1,0 +1,243 @@
+//! ASTRA Settings: its window and the commands behind it.
+//!
+//! The window is created on demand and destroyed on close (a WebView2 costs
+//! tens of MB; Settings is opened rarely). It is created from an async task,
+//! never from a synchronous handler, which on Windows can deadlock WebView2.
+//!
+//! Every change is validated by deserialising it into the domain's type, saved
+//! atomically, applied live, and announced (`astra://settings-changed`) so
+//! every window redraws with it.
+
+use std::path::Path;
+use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use astra_core::claude_hooks::{self, HookPreview, HookStatus};
+use astra_core::config::{self, AppearanceConfig, ConfigDomain, DeveloperConfig, GeneralConfig, MotionConfig};
+use astra_core::i18n::{self, Catalog, ResolvedLanguage};
+use serde::Serialize;
+use serde_json::{json, Value};
+use tauri::window::{Color, Effect, EffectsBuilder};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
+
+use crate::{agents, tray, AppCore};
+
+pub const LABEL: &str = "settings";
+const AUTOSTART_NAME: &str = "ASTRA";
+
+pub fn open(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window(LABEL) {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let title = app.state::<Arc<AppCore>>().catalog.lock().t("settings.title", &[]);
+        let built = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("settings.html".into()))
+            .title(title)
+            .inner_size(920.0, 640.0)
+            .min_inner_size(760.0, 520.0)
+            .center()
+            .transparent(true)
+            .effects(EffectsBuilder::new().effect(Effect::Mica).build())
+            .background_color(Color(0, 0, 0, 0))
+            .theme(None)
+            .focused(true)
+            .build();
+        if let Err(err) = built {
+            tracing::error!(target: "ui", %err, "cannot open Settings");
+        }
+    });
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LanguageOption {
+    tag: &'static str,
+    /// The language's own name ("Español").
+    name: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsSnapshot {
+    version: &'static str,
+    general: GeneralConfig,
+    appearance: AppearanceConfig,
+    motion: MotionConfig,
+    developer: DeveloperConfig,
+    language: ResolvedLanguage,
+    languages: Vec<LanguageOption>,
+    system_reduced_motion: bool,
+    autostart: bool,
+    paths: Value,
+}
+
+fn snapshot(core: &AppCore) -> SettingsSnapshot {
+    SettingsSnapshot {
+        version: env!("CARGO_PKG_VERSION"),
+        general: core.general.lock().clone(),
+        appearance: core.appearance.lock().clone(),
+        motion: core.motion.lock().clone(),
+        developer: core.developer.lock().clone(),
+        language: core.language.lock().clone(),
+        languages: i18n::supported()
+            .into_iter()
+            .map(|tag| LanguageOption {
+                tag,
+                name: Catalog::bundled(tag).t("$language", &[]),
+            })
+            .collect(),
+        system_reduced_motion: core.system_reduced_motion,
+        autostart: astra_platform::autostart::autostart_command(AUTOSTART_NAME).is_some(),
+        paths: json!({
+            "data": core.paths.root.display().to_string(),
+            "logs": core.paths.logs.display().to_string(),
+        }),
+    }
+}
+
+#[tauri::command]
+pub fn settings_get(core: State<'_, Arc<AppCore>>) -> SettingsSnapshot {
+    snapshot(&core)
+}
+
+fn save<T: ConfigDomain>(dir: &Path, value: &T) -> Result<(), String> {
+    config::save(dir, value).map_err(|e| e.to_string())
+}
+
+fn parse<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, String> {
+    serde_json::from_value(value).map_err(|e| e.to_string())
+}
+
+/// Replaces one domain with `value`, saves it and applies it at once.
+#[tauri::command]
+pub fn settings_set(
+    app: AppHandle,
+    core: State<'_, Arc<AppCore>>,
+    domain: String,
+    value: Value,
+) -> Result<SettingsSnapshot, String> {
+    let dir = core.paths.config.clone();
+    match domain.as_str() {
+        "general" => {
+            let next: GeneralConfig = parse(value)?;
+            save(&dir, &next)?;
+            let previous = std::mem::replace(&mut *core.general.lock(), next.clone());
+            agents::set_paused(next.do_not_disturb);
+            if previous.do_not_disturb != next.do_not_disturb || previous.language != next.language {
+                apply_language(&app, &core, &next);
+            }
+        }
+        "appearance" => {
+            let next: AppearanceConfig = parse(value)?;
+            save(&dir, &next)?;
+            *core.appearance.lock() = next;
+        }
+        "motion" => {
+            let next: MotionConfig = parse(value)?;
+            save(&dir, &next)?;
+            *core.motion.lock() = next;
+        }
+        "developer" => {
+            let next: DeveloperConfig = parse(value)?;
+            save(&dir, &next)?;
+            *core.developer.lock() = next;
+        }
+        other => return Err(format!("unknown settings domain: {other}")),
+    }
+    tracing::info!(target: "core", domain, "settings changed");
+    let snap = snapshot(&core);
+    let _ = app.emit("astra://settings-changed", &snap);
+    Ok(snap)
+}
+
+/// A new language (or do-not-disturb state) reaches the tray and every window now.
+fn apply_language(app: &AppHandle, core: &AppCore, general: &GeneralConfig) {
+    let system = astra_platform::ui_languages();
+    let language = i18n::resolve(&general.language, &system, &i18n::supported());
+    let catalog = Catalog::bundled(&language.tag);
+    tray::refresh(app, &catalog, general.do_not_disturb);
+    *core.catalog.lock() = catalog;
+    *core.language.lock() = language;
+    if let Some(w) = app.get_webview_window(LABEL) {
+        let _ = w.set_title(&core.catalog.lock().t("settings.title", &[]));
+    }
+}
+
+/// Start with Windows (HKCU Run key, no admin rights).
+#[tauri::command]
+pub fn autostart_set(enabled: bool) -> Result<bool, String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let command = format!("\"{}\"", exe.display());
+    let ok = astra_platform::autostart::set_autostart(AUTOSTART_NAME, enabled.then_some(command.as_str()));
+    tracing::info!(target: "core", enabled, ok, "start with Windows");
+    if ok {
+        Ok(enabled)
+    } else {
+        Err("registry".into())
+    }
+}
+
+/// Opens one of ASTRA's own folders in Explorer. Only these two: nothing the
+/// UI passes in becomes a path.
+#[tauri::command]
+pub fn open_folder(core: State<'_, Arc<AppCore>>, which: String) {
+    let path = match which.as_str() {
+        "logs" => core.paths.logs.clone(),
+        "data" => core.paths.root.clone(),
+        _ => return,
+    };
+    if let Err(err) = std::process::Command::new("explorer.exe").arg(&path).spawn() {
+        tracing::warn!(target: "ui", %err, "cannot open folder");
+    }
+}
+
+#[tauri::command]
+pub fn third_party_notices() -> &'static str {
+    include_str!("../../../THIRD_PARTY_NOTICES.md")
+}
+
+// ── Claude Code hooks ───────────────────────────────────────────────────────
+
+fn claude_settings() -> Result<std::path::PathBuf, String> {
+    dirs::home_dir()
+        .map(|h| claude_hooks::settings_path(&h))
+        .ok_or_else(|| "no home folder".into())
+}
+
+fn unix_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+pub fn claude_hooks_status(core: State<'_, Arc<AppCore>>) -> Result<HookStatus, String> {
+    Ok(claude_hooks::status(&claude_settings()?, &agents::hook_exe_path(&core)))
+}
+
+#[tauri::command]
+pub fn claude_hooks_preview(core: State<'_, Arc<AppCore>>, install: bool) -> Result<HookPreview, String> {
+    claude_hooks::preview(&claude_settings()?, &agents::hook_exe_path(&core), install, unix_secs())
+}
+
+/// Writes exactly the previewed change (same fingerprint), after a backup.
+#[tauri::command]
+pub fn claude_hooks_apply(core: State<'_, Arc<AppCore>>, install: bool, fingerprint: String) -> Result<String, String> {
+    let result = claude_hooks::write(
+        &claude_settings()?,
+        &agents::hook_exe_path(&core),
+        install,
+        &fingerprint,
+        unix_secs(),
+    );
+    match &result {
+        Ok(backup) => tracing::info!(target: "agents", install, backup, "Claude Code settings updated"),
+        Err(err) => tracing::warn!(target: "agents", install, err, "Claude Code settings not changed"),
+    }
+    result
+}

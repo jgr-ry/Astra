@@ -1,30 +1,54 @@
-//! Notification-area icon. The only place (besides Settings, later) to quit ASTRA.
+//! Notification-area icon: Show, Settings, Do not disturb, Quit.
 
+use std::sync::Arc;
+
+use astra_core::config::{self, GeneralConfig};
 use astra_core::i18n::Catalog;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter, Manager, Wry};
 
-use crate::{agents, surface};
+use crate::{agents, settings, surface, AppCore};
 
-pub fn build(app: &AppHandle, catalog: &Catalog) -> tauri::Result<()> {
+const ID: &str = "astra";
+
+fn menu(app: &AppHandle, catalog: &Catalog, do_not_disturb: bool) -> tauri::Result<Menu<Wry>> {
     let show = MenuItem::with_id(app, "show", catalog.t("tray.showBubble", &[]), true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "settings", catalog.t("tray.settings", &[]), true, None::<&str>)?;
     // Do not disturb: nothing opens by itself and agents ask in their terminal.
-    let pause = CheckMenuItem::with_id(app, "pause", catalog.t("tray.pause", &[]), true, false, None::<&str>)?;
+    let pause = CheckMenuItem::with_id(app, "pause", catalog.t("tray.pause", &[]), true, do_not_disturb, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", catalog.t("tray.quit", &[]), true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&show, &pause, &sep, &quit])?;
-    let pause_item = pause.clone();
+    let sep2 = PredefinedMenuItem::separator(app)?;
+    Menu::with_items(app, &[&show, &settings, &sep, &pause, &sep2, &quit])
+}
 
-    let mut builder = TrayIconBuilder::with_id("astra")
+/// Saves do-not-disturb like any other setting, so Settings and the tray agree.
+fn set_do_not_disturb(app: &AppHandle, on: bool) {
+    let core = app.state::<Arc<AppCore>>();
+    let next = GeneralConfig {
+        do_not_disturb: on,
+        ..core.general.lock().clone()
+    };
+    if let Err(err) = config::save(&core.paths.config, &next) {
+        tracing::warn!(target: "core", %err, "cannot save do-not-disturb");
+    }
+    *core.general.lock() = next;
+    agents::set_paused(on);
+    tracing::info!(target: "core", on, "do not disturb");
+    let _ = app.emit("astra://settings-changed", ());
+}
+
+pub fn build(app: &AppHandle, catalog: &Catalog, do_not_disturb: bool) -> tauri::Result<()> {
+    let mut builder = TrayIconBuilder::with_id(ID)
         .tooltip(catalog.t("tray.tooltip", &[]))
-        .menu(&menu)
-        .on_menu_event(move |app: &AppHandle, event| match event.id.as_ref() {
+        .menu(&menu(app, catalog, do_not_disturb)?)
+        .on_menu_event(|app: &AppHandle, event| match event.id.as_ref() {
             "quit" => app.exit(0),
+            "settings" => settings::open(app),
             "pause" => {
-                let paused = pause_item.is_checked().unwrap_or(false);
-                tracing::info!(target: "core", paused, "do not disturb");
-                agents::set_paused(paused);
+                let on = !app.state::<Arc<AppCore>>().general.lock().do_not_disturb;
+                set_do_not_disturb(app, on);
             }
             "show" => {
                 if let Some(s) = surface::surface() {
@@ -38,4 +62,12 @@ pub fn build(app: &AppHandle, catalog: &Catalog) -> tauri::Result<()> {
     }
     builder.build(app)?;
     Ok(())
+}
+
+/// Redraws the menu (new language, do-not-disturb changed elsewhere).
+pub fn refresh(app: &AppHandle, catalog: &Catalog, do_not_disturb: bool) {
+    if let (Some(tray), Ok(menu)) = (app.tray_by_id(ID), menu(app, catalog, do_not_disturb)) {
+        let _ = tray.set_menu(Some(menu));
+        let _ = tray.set_tooltip(Some(catalog.t("tray.tooltip", &[])));
+    }
 }

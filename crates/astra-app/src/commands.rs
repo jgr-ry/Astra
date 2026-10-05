@@ -31,10 +31,10 @@ pub struct BootInfo {
 pub fn surface_boot(core: State<'_, Arc<AppCore>>) -> BootInfo {
     BootInfo {
         version: env!("CARGO_PKG_VERSION"),
-        language: core.language.clone(),
+        language: core.language.lock().clone(),
         theme: core.appearance.lock().theme,
         reduced_motion: core.reduced_motion(),
-        outline: core.developer.outline,
+        outline: core.developer.lock().outline,
         placement: surface::surface().and_then(|s| s.placement()),
     }
 }
@@ -120,4 +120,10 @@ pub fn agent_decline(request_id: String) {
 #[tauri::command]
 pub fn agent_focus_terminal(session_id: String) -> bool {
     agents::focus_terminal(&session_id)
+}
+
+/// Opens ASTRA Settings (from the panel).
+#[tauri::command]
+pub fn open_settings(app: tauri::AppHandle) {
+    crate::settings::open(&app);
 }

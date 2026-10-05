@@ -8,6 +8,7 @@ mod commands;
 mod logging;
 mod media;
 mod paths;
+mod settings;
 mod surface;
 mod tray;
 
@@ -34,9 +35,9 @@ pub struct AppCore {
     pub general: Mutex<GeneralConfig>,
     pub appearance: Mutex<AppearanceConfig>,
     pub motion: Mutex<MotionConfig>,
-    pub developer: DeveloperConfig,
-    pub language: ResolvedLanguage,
-    pub catalog: Catalog,
+    pub developer: Mutex<DeveloperConfig>,
+    pub language: Mutex<ResolvedLanguage>,
+    pub catalog: Mutex<Catalog>,
     pub system_reduced_motion: bool,
 }
 
@@ -119,9 +120,9 @@ pub fn run() {
         general: Mutex::new(general),
         appearance: Mutex::new(appearance),
         motion: Mutex::new(motion),
-        developer,
-        language,
-        catalog,
+        developer: Mutex::new(developer),
+        language: Mutex::new(language),
+        catalog: Mutex::new(catalog),
         system_reduced_motion,
     });
 
@@ -146,13 +147,23 @@ pub fn run() {
             commands::agent_decide,
             commands::agent_decline,
             commands::agent_focus_terminal,
+            settings::settings_get,
+            settings::settings_set,
+            settings::autostart_set,
+            settings::open_folder,
+            settings::third_party_notices,
+            settings::claude_hooks_status,
+            settings::claude_hooks_preview,
+            settings::claude_hooks_apply,
+            commands::open_settings,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
             surface::start(&handle, setup_core.clone());
             media::start(&handle, setup_core.clone());
             agents::start(&handle, setup_core.clone());
-            tray::build(&handle, &setup_core.catalog)?;
+            let dnd = setup_core.general.lock().do_not_disturb;
+            tray::build(&handle, &setup_core.catalog.lock(), dnd)?;
             if app.get_webview_window(surface::LABEL).is_none() {
                 tracing::error!(target: "ui", "no surface window: running without UI");
             }

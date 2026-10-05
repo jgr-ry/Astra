@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "surface",
-  "description": "The surface window (Bubble / Notch) may only listen to events. Everything that touches the system goes through ASTRA's own commands.",
-  "windows": ["surface"],
+  "description": "ASTRA's windows (the surface and Settings) may only listen to events. Everything that touches the system goes through ASTRA's own commands.",
+  "windows": ["surface", "settings"],
   "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
 }

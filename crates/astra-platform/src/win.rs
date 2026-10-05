@@ -188,34 +188,30 @@ pub fn primary_button() -> (bool, bool) {
 // ── Windows ──────────────────────────────────────────────────────────────────
 
 /// Clicks never take focus away from the user's app (WS_EX_NOACTIVATE) and the
-/// window stays out of Alt-Tab and the taskbar (WS_EX_TOOLWINDOW). The window is
-/// also made layered once and for all, so toggling click-through below never
-/// changes how it is composited.
+/// window stays out of Alt-Tab and the taskbar (WS_EX_TOOLWINDOW).
 pub fn make_non_activating(w: RawWindow) {
     unsafe {
         let h = hwnd(w);
         let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
-        let want = ex | WS_EX_NOACTIVATE.0 as isize | WS_EX_TOOLWINDOW.0 as isize | WS_EX_LAYERED.0 as isize;
+        let want = ex | WS_EX_NOACTIVATE.0 as isize | WS_EX_TOOLWINDOW.0 as isize;
         SetWindowLongPtrW(h, GWL_EXSTYLE, want);
     }
 }
 
-/// Lets the mouse pass through the window (`true`) or not, touching only
-/// WS_EX_TRANSPARENT.
+/// Lets the mouse pass through the window (`true`) or not.
 ///
-/// Tauri's `set_ignore_cursor_events` is deliberately not used: tao rebuilds the
-/// whole extended style from its own flags, which drops WS_EX_NOACTIVATE and
-/// WS_EX_TOOLWINDOW and toggles WS_EX_LAYERED on every call.
+/// A top-level window is only click-through with WS_EX_TRANSPARENT *and*
+/// WS_EX_LAYERED, and a layered window without layered attributes lets every
+/// click through, so both go on and off together (as tao does). Unlike tao's
+/// `set_ignore_cursor_events`, which rebuilds the whole extended style from its
+/// own flags, this keeps WS_EX_NOACTIVATE and WS_EX_TOOLWINDOW in place.
 pub fn set_click_through(w: RawWindow, through: bool) {
     unsafe {
         let h = hwnd(w);
         let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
-        let base = ex | WS_EX_NOACTIVATE.0 as isize | WS_EX_TOOLWINDOW.0 as isize | WS_EX_LAYERED.0 as isize;
-        let want = if through {
-            base | WS_EX_TRANSPARENT.0 as isize
-        } else {
-            base & !(WS_EX_TRANSPARENT.0 as isize)
-        };
+        let base = ex | WS_EX_NOACTIVATE.0 as isize | WS_EX_TOOLWINDOW.0 as isize;
+        let pass = WS_EX_TRANSPARENT.0 as isize | WS_EX_LAYERED.0 as isize;
+        let want = if through { base | pass } else { base & !pass };
         if want != ex {
             SetWindowLongPtrW(h, GWL_EXSTYLE, want);
         }
