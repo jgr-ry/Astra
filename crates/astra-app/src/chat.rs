@@ -7,16 +7,29 @@
 //! Everything happens here, not in the UI: API keys are read from Credential
 //! Manager just before each request and never cross to the UI, and file bytes
 //! never cross the IPC boundary either (the UI only names the file).
+//!
+//! The conversation outlives the drop and ASTRA itself: it is kept in
+//! `state/chat.json` (on screen and as sent to the AI) until the user ends it
+//! or leaves it unused for the minutes chosen in Settings › AI (ADR 0010).
+//! Files come from the drop, from the attach button (the system's Open
+//! dialog) or from a screen capture the user asked for; each goes with the
+//! question it was attached to.
 
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
-use astra_core::ai::{self, ChatContext, Conversation, SseParser, StreamEvent, ANTHROPIC_KEY};
+use astra_core::ai::{self, Conversation, SseParser, StreamEvent, ANTHROPIC_KEY};
 use astra_core::ai_providers::{self as providers, AiProvider, ChatSseParser};
+use astra_core::chat::{self as saved, Line, SavedChat, Transcript};
 use astra_core::config::AiProviderSetting;
+use astra_core::screenshot;
+use base64::Engine;
 use parking_lot::Mutex;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_dialog::DialogExt;
 
 use crate::{surface, AppCore};
 
@@ -51,6 +64,10 @@ pub enum ChatEvent {
         turn: u64,
         message: String,
     },
+    /// The conversation was forgotten (left unused for too long).
+    Cleared {
+        turn: u64,
+    },
 }
 
 /// A failed attempt: its code, and whether any text had already been shown
@@ -66,34 +83,185 @@ impl From<String> for Failure {
     }
 }
 
+type Task = tauri::async_runtime::JoinHandle<()>;
+
 #[derive(Default)]
 struct Chat {
     conversation: Mutex<Conversation>,
+    /// What is on screen.
+    transcript: Mutex<Transcript>,
+    /// Unix seconds of the last question or answer.
+    last_active: AtomicU64,
     /// The answer being written, with its turn.
-    task: Mutex<Option<(u64, tauri::async_runtime::JoinHandle<()>)>>,
+    task: Mutex<Option<(u64, Task)>>,
+    /// Forgets the conversation once it has been left alone long enough.
+    timer: Mutex<Option<Task>>,
 }
 
 static CHAT: OnceLock<Arc<Chat>> = OnceLock::new();
-/// Files the user really dropped on the drop. The UI names a file to attach;
-/// only one of these may be read, so the UI can never pick an arbitrary path.
-static DROPPED: Mutex<Vec<std::path::PathBuf>> = Mutex::new(Vec::new());
+/// Files the user really gave the chat: dropped on the drop, picked in the
+/// Open dialog, or a capture ASTRA made at their request. The UI names files
+/// to attach; only these may be read, so the UI can never pick an arbitrary path.
+static ALLOWED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 /// One question is set up at a time: two quick sends must not both push a
 /// question and both start an answer.
 static SENDING: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
+/// One write of `chat.json` at a time, always of the latest state.
+static WRITING: Mutex<()> = Mutex::new(());
+/// Where the chat is kept, and where captures wait until they are sent.
+static FILES: OnceLock<(PathBuf, PathBuf)> = OnceLock::new();
 
-pub fn allow_files(paths: &[std::path::PathBuf]) {
-    let mut d = DROPPED.lock();
+const FILE: &str = "chat.json";
+const CAPTURES: &str = "captures";
+/// A saved chat larger than this is not read back (it was not written by ASTRA).
+const MAX_SAVED: u64 = 64 * 1024 * 1024;
+
+pub fn allow_files(paths: &[PathBuf]) {
+    let mut d = ALLOWED.lock();
     d.extend(paths.iter().cloned());
     let extra = d.len().saturating_sub(32);
     d.drain(..extra);
+}
+
+fn allowed(path: &Path) -> bool {
+    ALLOWED.lock().iter().any(|d| d.as_os_str() == path.as_os_str())
 }
 
 fn chat() -> Arc<Chat> {
     CHAT.get_or_init(Arc::default).clone()
 }
 
+fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+/// Sends the event to the drop, and keeps what is on screen up to date.
 fn emit(app: &AppHandle, e: ChatEvent) {
+    {
+        let c = chat();
+        let mut t = c.transcript.lock();
+        match &e {
+            ChatEvent::Provider { turn, provider, model } => t.provider(*turn, provider, model),
+            ChatEvent::Switched { turn, from, reason } => t.switched(*turn, from, reason),
+            ChatEvent::Delta { turn, text } => t.delta(*turn, text),
+            ChatEvent::Searching { turn } => t.searching(*turn),
+            ChatEvent::Done { turn, cut } => t.done(*turn, *cut),
+            ChatEvent::Error { turn, message } => t.error(*turn, message),
+            ChatEvent::Cleared { .. } => {}
+        }
+    }
     let _ = app.emit_to(surface::LABEL, "astra://chat", e);
+}
+
+fn chat_file() -> Option<&'static Path> {
+    FILES.get().map(|(f, _)| f.as_path())
+}
+
+fn captures_dir() -> Option<&'static Path> {
+    FILES.get().map(|(_, c)| c.as_path())
+}
+
+/// Writes the chat as it is now (or removes the file when there is none).
+/// Off the async workers; the latest state always wins.
+fn save() {
+    let Some(path) = chat_file() else { return };
+    tauri::async_runtime::spawn_blocking(move || {
+        let _writing = WRITING.lock();
+        let c = chat();
+        let s = SavedChat {
+            schema_version: saved::SCHEMA_VERSION,
+            last_active: c.last_active.load(Ordering::Relaxed),
+            conversation: c.conversation.lock().clone(),
+            transcript: c.transcript.lock().clone(),
+        };
+        if s.is_empty() {
+            match std::fs::remove_file(path) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                    tracing::warn!(target: "ai", "chat file not removed: {e}");
+                }
+                _ => {}
+            }
+            return;
+        }
+        let r = serde_json::to_vec(&s)
+            .map_err(std::io::Error::other)
+            .and_then(|bytes| astra_core::backup::write_atomic(path, &bytes));
+        if let Err(e) = r {
+            tracing::warn!(target: "ai", "chat not saved: {e}");
+        }
+    });
+}
+
+/// At start: the chat kept from last time, unless it was left alone too long.
+/// Captures never sent are removed.
+pub fn restore(app: &AppHandle, core: &AppCore) {
+    let file = core.paths.state.join(FILE);
+    let captures = core.paths.state.join(CAPTURES);
+    let _ = std::fs::remove_dir_all(&captures);
+    let _ = FILES.set((file.clone(), captures));
+    let Ok(meta) = std::fs::metadata(&file) else { return };
+    let read = (meta.len() <= MAX_SAVED)
+        .then(|| std::fs::read(&file).ok())
+        .flatten()
+        .and_then(|b| serde_json::from_slice::<SavedChat>(&b).ok());
+    let keep = core.ai.lock().keep_chat_minutes;
+    match read {
+        Some(s) if !s.is_empty() && !saved::expired(s.last_active, now(), keep) => {
+            let c = chat();
+            *c.conversation.lock() = s.conversation;
+            let mut t = s.transcript;
+            t.settle();
+            tracing::info!(target: "ai", lines = t.lines().len(), "chat restored");
+            *c.transcript.lock() = t;
+            c.last_active.store(s.last_active, Ordering::Relaxed);
+            arm(app);
+        }
+        other => {
+            tracing::info!(target: "ai", expired = other.is_some(), "saved chat forgotten");
+            let _ = std::fs::remove_file(&file);
+        }
+    }
+}
+
+/// (Re)starts the clock that forgets an unused conversation. Called after
+/// each answer, at start and when the setting changes. It looks at the wall
+/// clock at least once a minute, so time spent asleep counts too.
+pub fn arm(app: &AppHandle) {
+    let c = chat();
+    let mut timer = c.timer.lock();
+    if let Some(t) = timer.take() {
+        t.abort();
+    }
+    if c.conversation.lock().is_empty() && c.transcript.lock().is_empty() {
+        return;
+    }
+    let keep = app.state::<Arc<AppCore>>().ai.lock().keep_chat_minutes;
+    if keep == 0 {
+        return;
+    }
+    let app = app.clone();
+    let chat = c.clone();
+    *timer = Some(tauri::async_runtime::spawn(async move {
+        loop {
+            let left = saved::remaining(chat.last_active.load(Ordering::Relaxed), now(), keep).unwrap_or(0);
+            if left == 0 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_secs(left.min(60))).await;
+        }
+        // An answer still being written is use: its end starts the clock again.
+        if chat.task.lock().is_some() {
+            return;
+        }
+        chat.conversation.lock().clear();
+        chat.transcript.lock().clear();
+        chat.timer.lock().take();
+        save();
+        tracing::info!(target: "ai", keep, "chat forgotten after its time without use");
+        emit(&app, ChatEvent::Cleared { turn: 0 });
+    }));
 }
 
 /// Whether the chat has an AI to ask: a key for a cloud one switched on, or a
@@ -219,11 +387,12 @@ pub fn ai_key_set(key: String) -> Result<bool, String> {
     Ok(true)
 }
 
-/// Sends one message; the reply arrives as `astra://chat` events for `turn`,
-/// which the UI chooses (so no event can arrive before it knows its turn).
-/// Async: reading and encoding an attached file never blocks the UI thread.
+/// Sends one message with the files attached to it; the reply arrives as
+/// `astra://chat` events for `turn`, which the UI chooses (so no event can
+/// arrive before it knows its turn). Async: reading and encoding the files
+/// never blocks the UI thread.
 #[tauri::command]
-pub async fn chat_send(app: AppHandle, text: String, context: Option<ChatContext>, turn: u64) -> Result<u64, String> {
+pub async fn chat_send(app: AppHandle, text: String, files: Vec<String>, turn: u64) -> Result<u64, String> {
     let core = app.state::<Arc<AppCore>>().inner().clone();
     if !core.features.lock().chat {
         return Err("disabled".into());
@@ -232,12 +401,15 @@ pub async fn chat_send(app: AppHandle, text: String, context: Option<ChatContext
     if text.is_empty() {
         return Err("empty".into());
     }
-    if let Some(ChatContext::File { path }) = &context {
-        let p = std::path::Path::new(path);
-        if p.is_dir() {
+    if files.len() > ai::MAX_FILES {
+        return Err("too-many".into());
+    }
+    let files: Vec<PathBuf> = files.into_iter().map(PathBuf::from).collect();
+    for f in &files {
+        if f.is_dir() {
             return Err("unsupported".into());
         }
-        if !DROPPED.lock().iter().any(|d| d.as_os_str() == p.as_os_str()) {
+        if !allowed(f) {
             return Err("not-dropped".into());
         }
     }
@@ -260,13 +432,29 @@ pub async fn chat_send(app: AppHandle, text: String, context: Option<ChatContext
         // A new question while the last answer is still coming: that answer stops.
         previous.abort();
         c.conversation.lock().pop_user();
+        c.transcript.lock().settle();
     }
-    // The attachment is read and encoded off the async workers and the UI thread.
+    // The files are read and encoded off the async workers and the UI thread.
     let conv_chat = c.clone();
-    tauri::async_runtime::spawn_blocking(move || conv_chat.conversation.lock().push_user(&text, context.as_ref()))
-        .await
-        .map_err(|_| "api".to_string())??;
-    tracing::info!(target: "ai", turn, providers = order.len(), "chat request");
+    let names: Vec<String> = files
+        .iter()
+        .map(|f| f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default())
+        .collect();
+    let sent = files.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let refs: Vec<&Path> = sent.iter().map(PathBuf::as_path).collect();
+        conv_chat.conversation.lock().push_user(&text, &refs)?;
+        conv_chat.transcript.lock().ask(turn, &text, names);
+        Ok::<(), String>(())
+    })
+    .await
+    .map_err(|_| "api".to_string())??;
+    // A capture is in the conversation now: its file is not needed any more.
+    for f in &files {
+        discard_capture(f);
+    }
+    c.last_active.store(now(), Ordering::Relaxed);
+    tracing::info!(target: "ai", turn, providers = order.len(), files = files.len(), "chat request");
     let task_chat = c.clone();
     let task = tauri::async_runtime::spawn(async move {
         let result = answer(&app, &task_chat, turn, &order, &claude_model, web_search).await;
@@ -274,6 +462,8 @@ pub async fn chat_send(app: AppHandle, text: String, context: Option<ChatContext
         match result {
             Ok(Reply { text: reply, cut }) if !reply.trim().is_empty() => {
                 conv.push_assistant(&reply);
+                // Only what can still be sent is kept.
+                conv.compact();
                 drop(conv);
                 emit(&app, ChatEvent::Done { turn, cut });
             }
@@ -295,25 +485,146 @@ pub async fn chat_send(app: AppHandle, text: String, context: Option<ChatContext
                 emit(&app, ChatEvent::Error { turn, message });
             }
         }
-        let mut slot = task_chat.task.lock();
-        if slot.as_ref().is_some_and(|(t, _)| *t == turn) {
-            slot.take();
+        task_chat.last_active.store(now(), Ordering::Relaxed);
+        {
+            let mut slot = task_chat.task.lock();
+            if slot.as_ref().is_some_and(|(t, _)| *t == turn) {
+                slot.take();
+            }
         }
+        save();
+        arm(&app);
     });
     *c.task.lock() = Some((turn, task));
     Ok(turn)
 }
 
-/// The Chat feature was switched off: the conversation and the files the user
-/// dropped are forgotten.
-pub fn forget() {
+/// The Chat feature was switched off: the answer being written stops (no
+/// more network). The conversation itself is kept, as when the drop closes.
+pub fn stop() {
     let c = chat();
     let running = c.task.lock().take();
     if let Some((_, task)) = running {
         task.abort();
+        c.conversation.lock().pop_user();
+        c.transcript.lock().settle();
+        save();
     }
-    c.conversation.lock().clear();
-    DROPPED.lock().clear();
+}
+
+/// What the chat holds now, for a drop that (re)loads: the lines on screen,
+/// and the turn of the answer still being written, if one is.
+#[derive(Debug, Clone, Serialize)]
+pub struct History {
+    lines: Vec<Line>,
+    turn: Option<u64>,
+}
+
+#[tauri::command]
+pub fn chat_history() -> History {
+    let c = chat();
+    let turn = c.task.lock().as_ref().map(|(t, _)| *t);
+    let lines = c.transcript.lock().lines().to_vec();
+    History { lines, turn }
+}
+
+/// A file the user gave the chat.
+#[derive(Debug, Clone, Serialize)]
+pub struct Attached {
+    path: String,
+    name: String,
+    /// A small picture of a screen capture (`data:` URL), for the field.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    preview: Option<String>,
+}
+
+fn attached(path: &Path, preview: Option<String>) -> Attached {
+    Attached {
+        path: path.display().to_string(),
+        name: path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
+        preview,
+    }
+}
+
+/// The system's Open dialog, over the drop: the files picked may be sent.
+#[tauri::command]
+pub async fn chat_pick_files(app: AppHandle) -> Result<Vec<Attached>, String> {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    if !core.features.lock().chat {
+        return Err("disabled".into());
+    }
+    let title = core.catalog.lock().t("chat.pickTitle", &[]);
+    let window = app.get_webview_window(surface::LABEL);
+    let dialog = app.dialog().clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        let mut d = dialog.file().set_title(&title);
+        if let Some(w) = window.as_ref() {
+            d = d.set_parent(w);
+        }
+        d.blocking_pick_files()
+    })
+    .await
+    .map_err(|_| "unreadable".to_string())?;
+    let paths: Vec<PathBuf> = picked
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|p| p.into_path().ok())
+        .filter(|p| p.is_file())
+        .collect();
+    tracing::info!(target: "ai", files = paths.len(), "files picked for the chat");
+    allow_files(&paths);
+    Ok(paths.iter().map(|p| attached(p, None)).collect())
+}
+
+/// A picture of the monitor the drop is on, without ASTRA, made only now that
+/// the user asked. It waits in ASTRA's folder until it is sent or discarded.
+#[tauri::command]
+pub async fn chat_capture(app: AppHandle) -> Result<Attached, String> {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    if !core.features.lock().chat {
+        return Err("disabled".into());
+    }
+    if astra_platform::capture::method().is_none() {
+        return Err("capture".into());
+    }
+    let win = app.get_webview_window(surface::LABEL).ok_or("capture")?;
+    let monitor = win.current_monitor().ok().flatten().ok_or("capture")?;
+    let (pos, size) = (*monitor.position(), *monitor.size());
+    let exclude = crate::host::raw_of(&win).unwrap_or(0);
+    let dir = captures_dir().ok_or("capture")?.to_path_buf();
+    let (path, preview) = tauri::async_runtime::spawn_blocking(move || {
+        let shot = astra_platform::capture::screen(pos.x, pos.y, size.width, size.height, exclude)?;
+        let image = screenshot::png(&screenshot::shrink(&shot, screenshot::MAX_EDGE))?;
+        let small = screenshot::png(&screenshot::shrink(&shot, screenshot::PREVIEW_EDGE))?;
+        std::fs::create_dir_all(&dir).map_err(|_| "capture".to_string())?;
+        let stamp = chrono::Local::now().format("%Y-%m-%d %H.%M.%S");
+        let path = dir.join(format!("screenshot {stamp}.png"));
+        astra_core::backup::write_atomic(&path, &image).map_err(|_| "capture".to_string())?;
+        let preview = format!(
+            "data:image/png;base64,{}",
+            base64::engine::general_purpose::STANDARD.encode(small)
+        );
+        Ok::<_, String>((path, preview))
+    })
+    .await
+    .map_err(|_| "capture".to_string())??;
+    allow_files(std::slice::from_ref(&path));
+    Ok(attached(&path, Some(preview)))
+}
+
+/// A file taken out of the field before sending: a capture is deleted.
+#[tauri::command]
+pub fn chat_discard(path: String) {
+    discard_capture(Path::new(&path));
+}
+
+/// Deletes `path` if it is one of ASTRA's own captures (never anything else).
+fn discard_capture(path: &Path) {
+    let Some(dir) = captures_dir() else { return };
+    if path.parent() == Some(dir) && path.extension().is_some_and(|e| e == "png") {
+        let _ = std::fs::remove_file(path);
+        ALLOWED.lock().retain(|p| p != path);
+    }
 }
 
 /// Asks each AI in turn until one answers (or one fails in a way another
@@ -538,22 +849,33 @@ pub fn chat_cancel(app: AppHandle) {
         c.conversation.lock().pop_user();
         tracing::info!(target: "ai", "chat cancelled");
         emit(&app, ChatEvent::Done { turn: 0, cut: false });
+        c.transcript.lock().settle();
+        c.last_active.store(now(), Ordering::Relaxed);
+        save();
+        arm(&app);
     }
 }
 
-/// Starts a new conversation.
+/// Ends the conversation: it is forgotten, here and on disk, with the files
+/// given to it.
 #[tauri::command]
 pub fn chat_reset() {
-    reset();
-}
-
-pub fn reset() {
     let c = chat();
     let running = c.task.lock().take();
     if let Some((_, task)) = running {
         task.abort();
     }
+    if let Some(t) = c.timer.lock().take() {
+        t.abort();
+    }
     c.conversation.lock().clear();
+    c.transcript.lock().clear();
+    ALLOWED.lock().clear();
+    if let Some(dir) = captures_dir() {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+    save();
+    tracing::info!(target: "ai", "chat ended");
 }
 
 /// Lets the drop take the keyboard (typing a question) or gives it back.

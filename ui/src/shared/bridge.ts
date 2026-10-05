@@ -261,6 +261,11 @@ export interface PlatformInfo {
   fullscreen: boolean;
   /** A session's terminal can be brought to the front. */
   terminal: boolean;
+  /**
+   * The chat can look at the screen; "exclude": the system leaves the drop
+   * out of the picture, "hide": the page hides itself for the moment.
+   */
+  capture: "exclude" | "hide" | null;
 }
 
 export interface DeviceStatus {
@@ -292,6 +297,8 @@ export interface AiConfig {
   providers: AiProviderSetting[];
   /** Out of tokens or credit: the next one answers. */
   fallback: boolean;
+  /** Minutes without use after which the chat is forgotten; 0: until ended. */
+  keepChatMinutes: number;
 }
 
 export type ProviderId = "stripe" | "github" | "vercel" | "resend" | "notion" | "calcom" | "n8n";
@@ -358,8 +365,26 @@ export type SettingsDomain =
   | "features"
   | "notifications";
 
-/** Something the user attached to a question. */
-export type ChatContext = { kind: "file"; path: string };
+/** A file given to the chat (dropped, picked or a screen capture). */
+export interface Attached {
+  path: string;
+  name: string;
+  /** A screen capture's small picture (`data:` URL). */
+  preview?: string;
+}
+
+/** One message on screen, as Rust keeps it (crates/astra-core/src/chat.rs). */
+export interface ChatLine {
+  role: "user" | "assistant";
+  text: string;
+  status: "streaming" | "searching" | "done" | "error";
+  error?: string;
+  provider?: AiProviderId;
+  model?: string;
+  switched?: { from: AiProviderId; reason: string }[];
+  cut?: boolean;
+  files?: string[];
+}
 
 export type ChatEvent =
   | { kind: "provider"; turn: number; provider: AiProviderId; model: string }
@@ -367,7 +392,8 @@ export type ChatEvent =
   | { kind: "delta"; turn: number; text: string }
   | { kind: "searching"; turn: number }
   | { kind: "done"; turn: number; cut?: boolean }
-  | { kind: "error"; turn: number; message: string };
+  | { kind: "error"; turn: number; message: string }
+  | { kind: "cleared"; turn: number };
 
 /** Coding agents whose hooks ASTRA installs (crates/astra-core/src/agent_hooks.rs). */
 export type AgentTool = "claude" | "codex" | "cursor";
@@ -581,9 +607,17 @@ export const notificationsBridge = {
 export const chatBridge = {
   keyPresent: () => call<boolean>("ai_key_present"),
   /** `turn` is chosen here, so no reply event can arrive before the UI knows it. */
-  send: (text: string, context: ChatContext | null, turn: number) => attempt<number>("chat_send", { text, context, turn }),
+  send: (text: string, files: string[], turn: number) => attempt<number>("chat_send", { text, files, turn }),
   cancel: () => call<void>("chat_cancel"),
   reset: () => call<void>("chat_reset"),
+  /** The conversation kept so far, and the turn still being answered. */
+  history: () => call<{ lines: ChatLine[]; turn: number | null }>("chat_history"),
+  /** The system's Open dialog. */
+  pickFiles: () => attempt<Attached[]>("chat_pick_files"),
+  /** A picture of the drop's monitor, without ASTRA. */
+  capture: () => attempt<Attached>("chat_capture"),
+  /** A capture taken out of the field before sending is deleted. */
+  discard: (path: string) => call<void>("chat_discard", { path }),
   /** The drop takes the keyboard (to type) or gives it back. */
   setFocusable: (focusable: boolean) => call<void>("surface_set_focusable", { focusable }),
 };

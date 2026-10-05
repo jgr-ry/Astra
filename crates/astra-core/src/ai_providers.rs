@@ -334,9 +334,9 @@ mod tests {
     #[test]
     fn the_conversation_converts_text_and_images() {
         let mut conv = Conversation::default();
-        conv.push_user("Hola", None).unwrap();
+        conv.push_user("Hola", &[]).unwrap();
         conv.push_assistant("¿Qué tal?");
-        conv.push_user("Bien", None).unwrap();
+        conv.push_user("Bien", &[]).unwrap();
         let m = chat_messages(&conv).unwrap();
         assert_eq!(m[0]["role"], "system");
         assert_eq!(m[1], json!({ "role": "user", "content": "Hola" }));
@@ -352,13 +352,7 @@ mod tests {
         let png = dir.path().join("a.png");
         std::fs::write(&png, [0x89, b'P', b'N', b'G']).unwrap();
         let mut conv = Conversation::default();
-        conv.push_user(
-            "¿Qué es?",
-            Some(&crate::ai::ChatContext::File {
-                path: png.display().to_string(),
-            }),
-        )
-        .unwrap();
+        conv.push_user("¿Qué es?", &[png.as_path()]).unwrap();
         let m = chat_messages(&conv).unwrap();
         let parts = m[1]["content"].as_array().unwrap();
         assert!(parts[0]["image_url"]["url"]
@@ -368,13 +362,7 @@ mod tests {
         let pdf = dir.path().join("a.pdf");
         std::fs::write(&pdf, b"%PDF-1.4").unwrap();
         let mut conv = Conversation::default();
-        conv.push_user(
-            "Resume",
-            Some(&crate::ai::ChatContext::File {
-                path: pdf.display().to_string(),
-            }),
-        )
-        .unwrap();
+        conv.push_user("Resume", &[pdf.as_path()]).unwrap();
         assert_eq!(chat_messages(&conv).unwrap_err(), "fileUnsupported");
     }
 

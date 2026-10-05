@@ -96,6 +96,7 @@ export function demoSnapshot(): SettingsSnapshot {
       webSearch: true,
       active: "anthropic",
       fallback: true,
+      keepChatMinutes: 30,
       providers: [
         { id: "anthropic", enabled: true, model: "", url: "" },
         { id: "openai", enabled: true, model: "gpt-5", url: "" },
@@ -154,8 +155,8 @@ export function demoSnapshot(): SettingsSnapshot {
     },
     // `?wayland` shows Settings as Linux on Wayland sees it.
     platform: new URLSearchParams(location.search).has("wayland")
-      ? { os: "linux", drop: false, notifications: false, hotkeys: false, clipboard: false, fullscreen: false, terminal: false }
-      : { os: "windows", drop: true, notifications: true, hotkeys: true, clipboard: true, fullscreen: true, terminal: true },
+      ? { os: "linux", drop: false, notifications: false, hotkeys: false, clipboard: false, fullscreen: false, terminal: false, capture: null }
+      : { os: "windows", drop: true, notifications: true, hotkeys: true, clipboard: true, fullscreen: true, terminal: true, capture: "exclude" },
     readOnly: [],
     appearance: { theme: "system" },
     motion: { preset: "full", followSystem: true },

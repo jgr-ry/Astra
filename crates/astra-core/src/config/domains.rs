@@ -117,7 +117,10 @@ fn complete<T: Copy + PartialEq>(list: &mut Vec<Shown<T>>, all: &[T], default: i
     });
     for &id in all {
         if !list.iter().any(|s| s.id == id) {
-            list.push(Shown { id, visible: default(id) });
+            list.push(Shown {
+                id,
+                visible: default(id),
+            });
         }
     }
 }
@@ -306,7 +309,13 @@ pub struct AiConfig {
     pub providers: Vec<AiProviderSetting>,
     /// Out of tokens, credit or reach: ask the next one that is set up.
     pub fallback: bool,
+    /// Minutes without a question or an answer after which the conversation
+    /// is forgotten; 0 keeps it until the user ends it.
+    pub keep_chat_minutes: u32,
 }
+
+/// The longest a chat may be kept without use (a week).
+pub const MAX_KEEP_CHAT_MINUTES: u32 = 7 * 24 * 60;
 
 impl Default for AiConfig {
     fn default() -> Self {
@@ -319,6 +328,7 @@ impl Default for AiConfig {
                 .map(AiProviderSetting::new)
                 .collect(),
             fallback: true,
+            keep_chat_minutes: 30,
         }
     }
 }
@@ -384,6 +394,7 @@ impl AiConfig {
         if let Some(a) = self.providers.iter_mut().find(|p| p.id == self.active) {
             a.enabled = true;
         }
+        self.keep_chat_minutes = self.keep_chat_minutes.min(MAX_KEEP_CHAT_MINUTES);
         self
     }
 
@@ -574,10 +585,28 @@ mod tests {
         )
         .unwrap();
         let g = g.sanitized();
-        assert_eq!(g.pages[0], Shown { id: PanelPage::Chat, visible: true });
-        assert_eq!(g.pages[1], Shown { id: PanelPage::Media, visible: false });
+        assert_eq!(
+            g.pages[0],
+            Shown {
+                id: PanelPage::Chat,
+                visible: true
+            }
+        );
+        assert_eq!(
+            g.pages[1],
+            Shown {
+                id: PanelPage::Media,
+                visible: false
+            }
+        );
         assert_eq!(g.pages.len(), PanelPage::ALL.len());
-        assert_eq!(g.notch_items[0], Shown { id: NotchItem::Clock, visible: true });
+        assert_eq!(
+            g.notch_items[0],
+            Shown {
+                id: NotchItem::Clock,
+                visible: true
+            }
+        );
         assert_eq!(g.notch_items.len(), NotchItem::ALL.len());
         assert_eq!(g.drop_gap, GeneralConfig::MAX_DROP_GAP);
         // Written back the way the UI reads it.

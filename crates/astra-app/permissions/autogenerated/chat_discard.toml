@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-chat-discard"
+description = "Enables the chat_discard command without any pre-configured scope."
+commands.allow = ["chat_discard"]
+
+[[permission]]
+identifier = "deny-chat-discard"
+description = "Denies the chat_discard command without any pre-configured scope."
+commands.deny = ["chat_discard"]

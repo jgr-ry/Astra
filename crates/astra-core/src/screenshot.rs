@@ -1,0 +1,133 @@
+//! A screen capture made small enough to send to an AI: scaled down (area
+//! averaging) so its long edge is at most [`MAX_EDGE`] and saved as PNG, plus
+//! a small preview for the chat field. Pure: the platform layer supplies the
+//! pixels.
+
+/// Anthropic's vision guide: images whose long edge is over 1568 px are
+/// scaled down by the API anyway, at the cost of time.
+pub const MAX_EDGE: u32 = 1568;
+/// The preview shown in the chat before sending.
+pub const PREVIEW_EDGE: u32 = 320;
+
+/// RGB pixels, 3 bytes each, row after row.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Rgb {
+    pub width: u32,
+    pub height: u32,
+    pub data: Vec<u8>,
+}
+
+/// The size that fits in `max` on its long edge, keeping the shape.
+pub fn fit(width: u32, height: u32, max: u32) -> (u32, u32) {
+    let long = width.max(height);
+    if long <= max || long == 0 {
+        return (width, height);
+    }
+    let scale = f64::from(max) / f64::from(long);
+    let w = (f64::from(width) * scale).round().max(1.0) as u32;
+    let h = (f64::from(height) * scale).round().max(1.0) as u32;
+    (w, h)
+}
+
+/// Scales down by averaging each target pixel's area of the source (sharp
+/// text, no aliasing). Never scales up.
+pub fn shrink(src: &Rgb, max: u32) -> Rgb {
+    let (w, h) = fit(src.width, src.height, max);
+    if (w, h) == (src.width, src.height) {
+        return src.clone();
+    }
+    let sw = src.width as usize;
+    let mut data = Vec::with_capacity(w as usize * h as usize * 3);
+    // Source bounds of target column/row `i`: [i*S/T, (i+1)*S/T), at least one pixel.
+    let span = |i: u32, s: u32, t: u32| -> (usize, usize) {
+        let a = (u64::from(i) * u64::from(s) / u64::from(t)) as usize;
+        let b = ((u64::from(i) + 1) * u64::from(s) / u64::from(t)) as usize;
+        (a, b.max(a + 1).min(s as usize))
+    };
+    let cols: Vec<(usize, usize)> = (0..w).map(|x| span(x, src.width, w)).collect();
+    for y in 0..h {
+        let (y0, y1) = span(y, src.height, h);
+        for &(x0, x1) in &cols {
+            let mut sum = [0u32; 3];
+            for row in y0..y1 {
+                let line = &src.data[(row * sw + x0) * 3..(row * sw + x1) * 3];
+                for px in line.chunks_exact(3) {
+                    sum[0] += u32::from(px[0]);
+                    sum[1] += u32::from(px[1]);
+                    sum[2] += u32::from(px[2]);
+                }
+            }
+            let n = ((y1 - y0) * (x1 - x0)) as u32;
+            data.extend(sum.map(|s| ((s + n / 2) / n) as u8));
+        }
+    }
+    Rgb {
+        width: w,
+        height: h,
+        data,
+    }
+}
+
+/// The image as a PNG file.
+pub fn png(img: &Rgb) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    {
+        let mut enc = png::Encoder::new(&mut out, img.width, img.height);
+        enc.set_color(png::ColorType::Rgb);
+        enc.set_depth(png::BitDepth::Eight);
+        enc.set_compression(png::Compression::Fast);
+        let mut w = enc.write_header().map_err(|e| e.to_string())?;
+        w.write_image_data(&img.data).map_err(|e| e.to_string())?;
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sizes_keep_their_shape_and_small_ones_stay() {
+        assert_eq!(fit(2560, 1440, MAX_EDGE), (1568, 882));
+        assert_eq!(fit(1080, 1920, MAX_EDGE), (882, 1568));
+        assert_eq!(fit(1280, 720, MAX_EDGE), (1280, 720));
+        assert_eq!(fit(0, 0, MAX_EDGE), (0, 0));
+    }
+
+    #[test]
+    fn shrinking_averages_each_area() {
+        // 4×2: left half black, right half white → 2×1: one black, one white.
+        let mut data = Vec::new();
+        for _ in 0..2 {
+            data.extend([0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255]);
+        }
+        let img = Rgb {
+            width: 4,
+            height: 2,
+            data,
+        };
+        let small = shrink(&img, 2);
+        assert_eq!((small.width, small.height), (2, 1));
+        assert_eq!(small.data, vec![0, 0, 0, 255, 255, 255]);
+        // An odd ratio still covers every source pixel once.
+        let img = Rgb {
+            width: 5,
+            height: 3,
+            data: vec![90; 5 * 3 * 3],
+        };
+        let small = shrink(&img, 3);
+        assert_eq!((small.width, small.height), (3, 2));
+        assert!(small.data.iter().all(|&v| v == 90));
+    }
+
+    #[test]
+    fn png_starts_with_its_signature() {
+        let img = Rgb {
+            width: 2,
+            height: 2,
+            data: vec![10; 12],
+        };
+        let bytes = png(&img).unwrap();
+        assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
+    }
+}

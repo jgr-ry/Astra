@@ -89,6 +89,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "parking_lot",
+ "png 0.18.1",
  "serde",
  "serde_json",
  "tempfile",

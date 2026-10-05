@@ -91,7 +91,6 @@
 
 .chat-file {
   flex: none;
-  align-self: flex-start;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -395,4 +394,97 @@
 .chat-ai-option:focus-visible {
   outline: 2px solid #0a84ff;
   outline-offset: 2px;
+}
+
+/* ── Files and the screen ─────────────────────────────────────────────── */
+
+.chat-tool {
+  flex: none;
+  appearance: none;
+  border: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.62);
+  cursor: default;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+
+.chat-tool:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.chat-tool:disabled {
+  opacity: 0.3;
+}
+
+.chat-tool svg,
+.chat-msg-files svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chat-tool:focus-visible {
+  outline: 2px solid #0a84ff;
+  outline-offset: 1px;
+}
+
+.chat-files {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chat-file {
+  max-width: 220px;
+}
+
+.chat-file[data-shot] {
+  padding-left: 4px;
+}
+
+.chat-file img {
+  flex: none;
+  height: 30px;
+  max-width: 54px;
+  object-fit: cover;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.chat-field-error {
+  flex: none;
+  font-size: 12px;
+  color: #ff8a93;
+}
+
+.chat-msg-files {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 3px;
+  font-size: 11.5px;
+  color: #ddd2ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-msg-files svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
 }

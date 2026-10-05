@@ -289,6 +289,10 @@ pub fn run() {
             chat::chat_send,
             chat::chat_cancel,
             chat::chat_reset,
+            chat::chat_history,
+            chat::chat_pick_files,
+            chat::chat_capture,
+            chat::chat_discard,
             chat::surface_set_focusable,
             commands::integrations_snapshot,
             commands::integration_key_set,
@@ -321,6 +325,8 @@ pub fn run() {
             let handle = app.handle().clone();
             settings::warm_keys();
             power::init(&setup_core);
+            // Before the drop loads: it asks for the chat kept from last time.
+            chat::restore(&handle, &setup_core);
             // Automations listen first, so they hear the others start.
             automations::start(&handle, setup_core.clone());
             surface::start(&handle, setup_core.clone());

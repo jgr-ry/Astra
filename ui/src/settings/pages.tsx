@@ -31,7 +31,7 @@ import {
   type SettingsSnapshot,
   type ThemePref,
 } from "../shared/bridge";
-import { AI_NAMES, isLocal } from "../shared/ai";
+import { AI_NAMES, isLocal, KEEP_CHAT_MINUTES, keepLabel } from "../shared/ai";
 import type { Args } from "../shared/i18n";
 import { Sounds } from "../shared/sound";
 import type { NotchItemId } from "../panel/notch";
@@ -59,7 +59,7 @@ export function keyLabel(combo: string, t: (k: string) => string): string {
 /** Can this system do it? (Linux is a beta: no Windows notifications, no
  * global shortcuts or clipboard history, and on Wayland no drop.) A missing
  * `platform` (an older snapshot, the browser demo) means Windows: everything. */
-export function can(snap: SettingsSnapshot, what: keyof Omit<PlatformInfo, "os">): boolean {
+export function can(snap: SettingsSnapshot, what: keyof Omit<PlatformInfo, "os" | "capture">): boolean {
   return snap.platform?.[what] ?? true;
 }
 
@@ -799,6 +799,11 @@ export function AiPage(props: P): JSX.Element {
     void props.store.update("ai", { providers: list });
   };
   const usable = () => s().ai.providers.filter((p) => p.enabled);
+  const keepOptions = () => {
+    const now = s().ai.keepChatMinutes;
+    const list = KEEP_CHAT_MINUTES.includes(now) ? KEEP_CHAT_MINUTES : [...KEEP_CHAT_MINUTES.slice(0, -1), now, 0].sort((a, b) => (a || Infinity) - (b || Infinity));
+    return list.map((m) => ({ value: String(m), label: keepLabel(props.store.catalog().t, m) }));
+  };
 
   return (
     <Page title={t("ai.title")} subtitle={t("ai.subtitle")}>
@@ -814,6 +819,16 @@ export function AiPage(props: P): JSX.Element {
         </Row>
         <Row label={t("ai.fallback")} description={t("ai.fallbackHint")}>
           <Toggle label={t("ai.fallback")} checked={s().ai.fallback} onChange={(v) => void props.store.update("ai", { fallback: v })} />
+        </Row>
+      </Group>
+      <Group title={t("ai.chatTitle")}>
+        <Row label={t("ai.keep")} description={t("ai.keepHint")}>
+          <Select
+            label={t("ai.keep")}
+            value={String(s().ai.keepChatMinutes)}
+            options={keepOptions()}
+            onChange={(v) => void props.store.update("ai", { keepChatMinutes: Number(v) })}
+          />
         </Row>
       </Group>
       <For each={ids()}>

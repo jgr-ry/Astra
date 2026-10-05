@@ -355,10 +355,10 @@
       "webSearch": "Search the web",
       "webSearchHint": "Claude can search when a question needs it (billed separately on your Anthropic account).",
       "sentTitle": "What is sent",
-      "sent1": "Only what you type and send, and the file you drag onto the drop to ask about. Nothing is sent on its own.",
+      "sent1": "Only what you type and send, the files you attach (dropped on the drop or with the paperclip) and the screenshot you ask for with its button, which you see before sending. Nothing is sent on its own.",
       "sent2": "It goes straight from your PC to the AI you choose, with your key. ASTRA has no servers.",
-      "sent3": "The conversation lives in memory and is gone when you close it or quit ASTRA.",
-      "keywords": "ai claude chat api key model openai gpt gemini openrouter ollama lm studio local fallback",
+      "sent3": "The conversation is kept in ASTRA's folder on this PC until you end it or it goes unused for the time you chose; then it is deleted. Screenshots are deleted as soon as they are sent.",
+      "keywords": "ai claude chat key api model openai gpt gemini openrouter ollama lm studio local fallback conversation keep clear minutes screenshot screen files attach",
       "active": "Chat AI",
       "activeHint": "The one that answers first. You can also change it from the chat.",
       "activeTag": "in use",
@@ -399,7 +399,15 @@
         "rateLimited": "Too many requests; try again in a moment.",
         "overloaded": "The service is overloaded."
       },
-      "sent4": "With a local model (Ollama, LM Studio), nothing leaves your computer."
+      "sent4": "With a local model (Ollama, LM Studio), nothing leaves your computer.",
+      "chatTitle": "Conversation",
+      "keep": "Clear the chat after",
+      "keepHint": "Time without questions or answers. Until then the conversation is kept on this PC even if you close the drop or ASTRA; “New conversation” ends it sooner.",
+      "keepMinutes": "{n} min",
+      "keepHours": "{n} h",
+      "keepDay": "1 day",
+      "keepDays": "{n} days",
+      "keepNever": "Never (until I end it)"
     },
     "automations": {
       "title": "Automations",
@@ -773,12 +781,12 @@
       "generic": "Couldn't answer.",
       "noKey": "The API key is missing.",
       "refusal": "The AI can't help with this.",
-      "tooLarge": "The file is too large.",
+      "tooLarge": "A file is too large (images up to 5 MB, PDFs up to 20 MB, 20 MB per question).",
       "unsupported": "That kind of file can't be read.",
       "unreadable": "The file couldn't be read.",
       "network": "No connection to the AI.",
       "badKey": "The API key isn't valid.",
-      "notDropped": "A file can only be attached by dropping it on the drop.",
+      "notDropped": "That file can no longer be attached: add it again.",
       "rateLimited": "Too many requests in a row. Try again in a moment.",
       "overloaded": "The AI is overloaded right now. Try again in a moment.",
       "billing": "Your account with this AI has no credit.",
@@ -788,9 +796,11 @@
       "noModel": "Choose a model for this AI in Settings.",
       "model": "That model isn't available: choose another one in Settings.",
       "offline": "The local server isn't responding. Is Ollama or LM Studio running?",
-      "fileUnsupported": "This AI can't read that file (only Claude reads PDFs)."
+      "fileUnsupported": "This AI can't read that file (only Claude reads PDFs).",
+      "tooMany": "At most 5 files per question.",
+      "capture": "The screen could not be captured."
     },
-    "dropHere": "Drop the file to ask about it",
+    "dropHere": "Drop the files to ask about them",
     "chooseAi": "{name} · choose AI",
     "ais": "AIs",
     "aiNoKey": "Key missing",
@@ -811,7 +821,16 @@
       "noModel": "no model chosen",
       "fileUnsupported": "can't read that file"
     },
-    "cut": "The reply was cut short by its length. Ask it to go on if you need the rest."
+    "cut": "The reply was cut short by its length. Ask it to go on if you need the rest.",
+    "placeholderFiles": "What do you want to know about these files?",
+    "placeholderScreen": "What do you want to know about your screen?",
+    "attach": "Attach files",
+    "capture": "Look at the screen",
+    "captureHint": "Takes a screenshot of the drop's screen (without ASTRA) to ask about it. You see it here first, and it is only sent when you press Send.",
+    "screen": "Screenshot",
+    "pickTitle": "Attach to the chat",
+    "keepHint": "Ends this conversation. Otherwise it is cleared after {time} without use.",
+    "keepForever": "Ends this conversation (it is kept until you do)."
   },
   "integrations": {
     "payment": "Payment",

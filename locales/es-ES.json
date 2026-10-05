@@ -355,10 +355,10 @@
       "webSearch": "Buscar en la web",
       "webSearchHint": "Claude puede buscar cuando la pregunta lo necesita (se cobra aparte en tu cuenta de Anthropic).",
       "sentTitle": "Qué se envía",
-      "sent1": "Solo lo que escribes y envías, y el archivo que arrastras a la gota para preguntar por él. Nada se manda solo.",
+      "sent1": "Solo lo que escribes y envías, los archivos que adjuntas (soltándolos en la gota o con el clip) y la captura de pantalla que pides con su botón, que ves antes de enviarla. Nada se manda solo.",
       "sent2": "Va directo de tu PC a la IA que elijas, con tu clave. ASTRA no tiene servidores.",
-      "sent3": "La conversación vive en memoria y se borra al cerrarla o salir de ASTRA.",
-      "keywords": "ia claude chat clave api modelo openai gpt gemini openrouter ollama lm studio local respaldo",
+      "sent3": "La conversación se guarda en la carpeta de ASTRA de este PC hasta que la terminas o pasa el tiempo elegido sin usarla; entonces se borra. Las capturas se borran en cuanto se envían.",
+      "keywords": "ia claude chat clave api modelo openai gpt gemini openrouter ollama lm studio local respaldo conversación guardar borrar minutos captura pantalla archivos adjuntar",
       "active": "IA del chat",
       "activeHint": "La que responde primero. También se cambia desde el chat.",
       "activeTag": "en uso",
@@ -399,7 +399,15 @@
         "rateLimited": "Demasiadas peticiones; prueba en un momento.",
         "overloaded": "El servicio está saturado."
       },
-      "sent4": "Con un modelo local (Ollama, LM Studio), nada sale de tu equipo."
+      "sent4": "Con un modelo local (Ollama, LM Studio), nada sale de tu equipo.",
+      "chatTitle": "Conversación",
+      "keep": "Borrar el chat tras",
+      "keepHint": "Tiempo sin preguntas ni respuestas. Hasta entonces la conversación se guarda en este PC aunque cierres la gota o ASTRA; «Nueva conversación» la termina antes.",
+      "keepMinutes": "{n} min",
+      "keepHours": "{n} h",
+      "keepDay": "1 día",
+      "keepDays": "{n} días",
+      "keepNever": "Nunca (hasta que la termine)"
     },
     "automations": {
       "title": "Automatizaciones",
@@ -773,12 +781,12 @@
       "generic": "No se pudo responder.",
       "noKey": "Falta la clave de API.",
       "refusal": "La IA no puede ayudar con esto.",
-      "tooLarge": "El archivo es demasiado grande.",
+      "tooLarge": "Un archivo es demasiado grande (imágenes hasta 5 MB, PDF hasta 20 MB, 20 MB por pregunta).",
       "unsupported": "Ese tipo de archivo no se puede leer.",
       "unreadable": "No se pudo leer el archivo.",
       "network": "Sin conexión con la IA.",
       "badKey": "La clave de API no es válida.",
-      "notDropped": "Ese archivo solo se puede adjuntar soltándolo sobre la gota.",
+      "notDropped": "Ese archivo ya no se puede adjuntar: añádelo de nuevo.",
       "rateLimited": "Demasiadas peticiones seguidas. Prueba de nuevo en un momento.",
       "overloaded": "La IA está saturada ahora mismo. Prueba de nuevo en un momento.",
       "billing": "Tu cuenta de la IA no tiene saldo.",
@@ -788,9 +796,11 @@
       "noModel": "Elige un modelo para esta IA en Ajustes.",
       "model": "Ese modelo no está disponible: elige otro en Ajustes.",
       "offline": "El servidor local no responde. ¿Está abierto Ollama o LM Studio?",
-      "fileUnsupported": "Esta IA no puede leer ese archivo (los PDF solo los lee Claude)."
+      "fileUnsupported": "Esta IA no puede leer ese archivo (los PDF solo los lee Claude).",
+      "tooMany": "Como mucho 5 archivos por pregunta.",
+      "capture": "No se pudo capturar la pantalla."
     },
-    "dropHere": "Suelta el archivo para preguntar por él",
+    "dropHere": "Suelta los archivos para preguntar por ellos",
     "chooseAi": "{name} · elegir IA",
     "ais": "IAs",
     "aiNoKey": "Falta la clave",
@@ -811,7 +821,16 @@
       "noModel": "sin modelo elegido",
       "fileUnsupported": "no lee ese archivo"
     },
-    "cut": "La respuesta se cortó por su longitud. Pide que continúe si la necesitas entera."
+    "cut": "La respuesta se cortó por su longitud. Pide que continúe si la necesitas entera.",
+    "placeholderFiles": "¿Qué quieres saber de estos archivos?",
+    "placeholderScreen": "¿Qué quieres saber de tu pantalla?",
+    "attach": "Adjuntar archivos",
+    "capture": "Mirar la pantalla",
+    "captureHint": "Hace una captura de la pantalla de la gota (sin ASTRA) para preguntar por ella. La ves aquí antes de enviarla y solo se envía si pulsas Enviar.",
+    "screen": "Captura de pantalla",
+    "pickTitle": "Adjuntar al chat",
+    "keepHint": "Termina esta conversación. Si no, se borra sola tras {time} sin usarla.",
+    "keepForever": "Termina esta conversación (se guarda hasta que lo hagas)."
   },
   "integrations": {
     "payment": "Pago",

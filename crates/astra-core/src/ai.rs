@@ -42,15 +42,18 @@ Answer in the user's language. Be direct and brief by default: a few short parag
 go longer only when the user asks for detail. Write plain text: no headings, no bold, no tables. \
 Short lists may use '•'. Code goes in plain lines.";
 
-/// Something attached to the first message of a conversation.
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-pub enum ChatContext {
-    File { path: String },
-}
+/// Most files one message carries.
+pub const MAX_FILES: usize = 5;
+/// The files of one message together (bytes on disk).
+const MAX_MESSAGE_FILES: u64 = 20 * 1024 * 1024;
+/// Encoded attachments one request carries (the Messages API takes 32 MB per
+/// request): older ones beyond this are left out, named only, newest first.
+const MAX_REQUEST_ATTACHMENTS: usize = 24 * 1024 * 1024;
+/// What an attachment left out of a request is replaced with.
+const LEFT_OUT: &str = "(The contents of the file attached here are no longer included: the conversation grew too large.)";
 
 /// The conversation so far, in the provider's message format.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Conversation {
     messages: Vec<Value>,
 }
@@ -64,13 +67,21 @@ impl Conversation {
         self.messages.clear();
     }
 
-    /// Adds the user's turn; the context rides with the first message only.
-    pub fn push_user(&mut self, text: &str, context: Option<&ChatContext>) -> Result<(), String> {
+    /// Adds the user's turn with the files attached to it (any turn).
+    pub fn push_user(&mut self, text: &str, files: &[&Path]) -> Result<(), String> {
+        if files.len() > MAX_FILES {
+            return Err("too-many".into());
+        }
+        let mut total = 0;
+        for f in files {
+            total += std::fs::metadata(f).map_err(|_| "unreadable".to_string())?.len();
+        }
+        if total > MAX_MESSAGE_FILES {
+            return Err("too-large".into());
+        }
         let mut content: Vec<Value> = Vec::new();
-        if self.messages.is_empty() {
-            if let Some(ChatContext::File { path }) = context {
-                content.extend(file_blocks(Path::new(path))?);
-            }
+        for f in files {
+            content.extend(file_blocks(f)?);
         }
         content.push(json!({ "type": "text", "text": text }));
         self.messages.push(json!({ "role": "user", "content": content }));
@@ -89,17 +100,38 @@ impl Conversation {
         }
     }
 
-    /// The messages worth sending: the last MAX_HISTORY, starting with a user turn.
-    pub fn recent_messages(&self) -> &[Value] {
-        self.recent()
-    }
-
-    fn recent(&self) -> &[Value] {
+    /// The messages worth sending: the last MAX_HISTORY, starting with a user
+    /// turn, with the attachments that fit in one request (the newest).
+    pub fn recent_messages(&self) -> Vec<Value> {
         let mut start = self.messages.len().saturating_sub(MAX_HISTORY);
         while start < self.messages.len() && self.messages[start].get("role").and_then(Value::as_str) != Some("user") {
             start += 1;
         }
-        &self.messages[start..]
+        let mut out = self.messages[start..].to_vec();
+        let mut budget = MAX_REQUEST_ATTACHMENTS;
+        for m in out.iter_mut().rev() {
+            let Some(blocks) = m.get_mut("content").and_then(Value::as_array_mut) else {
+                continue;
+            };
+            for b in blocks.iter_mut().rev() {
+                let size = b.pointer("/source/data").and_then(Value::as_str).map_or(0, str::len);
+                if size == 0 {
+                    continue;
+                }
+                if size <= budget {
+                    budget -= size;
+                } else {
+                    *b = json!({ "type": "text", "text": LEFT_OUT });
+                }
+            }
+        }
+        out
+    }
+
+    /// Keeps only what can still be sent (see [`Self::recent_messages`]): what
+    /// is kept on disk between sessions stays small.
+    pub fn compact(&mut self) {
+        self.messages = self.recent_messages();
     }
 
     pub fn request(&self, model: &str, web_search: bool) -> Value {
@@ -108,7 +140,7 @@ impl Conversation {
             "max_tokens": MAX_TOKENS,
             "system": SYSTEM_PROMPT,
             "stream": true,
-            "messages": self.recent(),
+            "messages": self.recent_messages(),
         });
         if web_search {
             body["tools"] = json!([{ "type": "web_search_20250305", "name": "web_search", "max_uses": 5 }]);
@@ -418,9 +450,9 @@ data: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\
     #[test]
     fn the_request_carries_the_conversation() {
         let mut c = Conversation::default();
-        c.push_user("hi", None).unwrap();
+        c.push_user("hi", &[]).unwrap();
         c.push_assistant("hello");
-        c.push_user("and?", None).unwrap();
+        c.push_user("and?", &[]).unwrap();
         let r = c.request("claude-opus-5-5", true);
         assert_eq!(r["stream"], true);
         assert_eq!(r["messages"].as_array().unwrap().len(), 3);
@@ -431,27 +463,57 @@ data: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\
     }
 
     #[test]
-    fn files_become_blocks_on_the_first_message_only() {
+    fn files_ride_with_any_message() {
         let dir = tempfile::tempdir().unwrap();
         let txt = dir.path().join("notes.md");
         std::fs::write(&txt, "# Notes\nhello").unwrap();
         let png = dir.path().join("pic.png");
         std::fs::write(&png, [0x89, b'P', b'N', b'G']).unwrap();
         let mut c = Conversation::default();
-        let ctx = ChatContext::File {
-            path: txt.display().to_string(),
-        };
-        c.push_user("summarise", Some(&ctx)).unwrap();
+        c.push_user("summarise", &[txt.as_path()]).unwrap();
         let first = c.request("m", false)["messages"][0]["content"].clone();
         assert!(first[0]["text"].as_str().unwrap().contains("hello"));
         assert_eq!(first[2]["text"], "summarise");
         c.push_assistant("ok");
-        c.push_user("more", Some(&ctx)).unwrap();
+        c.push_user("more", &[]).unwrap();
         assert_eq!(c.request("m", false)["messages"][2]["content"].as_array().unwrap().len(), 1);
+        // Any turn may carry files, several at once.
+        c.push_assistant("ok");
+        c.push_user("and these?", &[txt.as_path(), png.as_path()]).unwrap();
+        let last = c.request("m", false)["messages"][4]["content"].clone();
+        assert_eq!(last.as_array().unwrap().len(), 5);
+        assert_eq!(last[2]["type"], "image");
+        let six = [png.as_path(); MAX_FILES + 1];
+        assert_eq!(c.push_user("too many", &six).unwrap_err(), "too-many");
 
         let blocks = file_blocks(&png).unwrap();
         assert_eq!(blocks[0]["type"], "image");
         assert_eq!(blocks[0]["source"]["media_type"], "image/png");
+    }
+
+    #[test]
+    fn old_attachments_are_left_out_when_a_request_would_be_too_large() {
+        let mut c = Conversation::default();
+        let big = "A".repeat(MAX_REQUEST_ATTACHMENTS / 2 + 1);
+        let image =
+            |data: &str| json!({ "type": "image", "source": { "type": "base64", "media_type": "image/png", "data": data } });
+        for q in ["first", "second", "third"] {
+            c.messages
+                .push(json!({ "role": "user", "content": [image(&big), { "type": "text", "text": q }] }));
+            c.push_assistant("ok");
+        }
+        let sent = c.recent_messages();
+        // The newest file is sent; the two before it no longer fit.
+        assert_eq!(sent[4]["content"][0]["type"], "image");
+        assert_eq!(sent[2]["content"][0]["text"], LEFT_OUT);
+        assert_eq!(sent[0]["content"][0]["text"], LEFT_OUT);
+        assert_eq!(sent[0]["content"][1]["text"], "first");
+        // What is kept between sessions is what can still be sent.
+        c.compact();
+        assert_eq!(c.recent_messages(), sent);
+        let json = serde_json::to_string(&c).unwrap();
+        assert!(json.len() < MAX_REQUEST_ATTACHMENTS);
+        assert_eq!(serde_json::from_str::<Conversation>(&json).unwrap(), c);
     }
 
     #[test]
@@ -476,7 +538,7 @@ data: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\
     fn long_conversations_send_only_recent_turns() {
         let mut c = Conversation::default();
         for i in 0..30 {
-            c.push_user(&format!("q{i}"), None).unwrap();
+            c.push_user(&format!("q{i}"), &[]).unwrap();
             c.push_assistant(&format!("a{i}"));
         }
         let body = c.request("m", false);

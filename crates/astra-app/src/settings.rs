@@ -154,6 +154,9 @@ pub struct PlatformInfo {
     pub fullscreen: bool,
     /// A session's terminal can be brought to the front.
     pub terminal: bool,
+    /// The chat can look at the screen: how the drop keeps out of the picture
+    /// ("exclude": the system leaves it out; "hide": the page hides itself).
+    pub capture: Option<&'static str>,
 }
 
 pub fn platform() -> PlatformInfo {
@@ -166,6 +169,7 @@ pub fn platform() -> PlatformInfo {
             clipboard: true,
             fullscreen: true,
             terminal: true,
+            capture: astra_platform::capture::method().map(|m| m.id()),
         };
     }
     // Linux: X11 shows the pointer and the active window; Wayland neither.
@@ -178,6 +182,7 @@ pub fn platform() -> PlatformInfo {
         clipboard: false,
         fullscreen: x11,
         terminal: false,
+        capture: astra_platform::capture::method().map(|m| m.id()),
     }
 }
 
@@ -413,6 +418,8 @@ pub fn settings_set(
                 return Err("unknownModel".into());
             }
             store(&core, &core.ai, next)?;
+            // How long an unused chat is kept may have changed.
+            crate::chat::arm(&app);
         }
         "features" => {
             let next: FeaturesConfig = parse(value)?;

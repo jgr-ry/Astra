@@ -13,6 +13,7 @@ pub mod automations;
 pub mod backup;
 pub mod bubble;
 pub mod bus;
+pub mod chat;
 pub mod config;
 pub mod diff;
 pub mod geometry;
@@ -21,6 +22,7 @@ pub mod integrations;
 pub mod media;
 pub mod motion;
 pub mod redact;
+pub mod screenshot;
 pub mod state;
 pub mod tokens;
 

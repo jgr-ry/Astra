@@ -3,12 +3,12 @@
 // The name above the field picks the AI; each answer says who wrote it, and
 // which AI could not (out of credit…) when another one stepped in.
 
-import { createEffect, createSignal, Index, on, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
-import { settingsBridge, type AiConfig, type AiProviderId } from "../../shared/bridge";
+import { createEffect, createSignal, For, Index, on, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
+import { settingsBridge, type AiConfig, type AiProviderId, type PlatformInfo } from "../../shared/bridge";
 import { keyboard } from "../../shared/keyboard";
-import { AI_NAMES, aiLabel, isLocal } from "../../shared/ai";
+import { AI_NAMES, aiLabel, isCapture, isLocal, keepLabel } from "../../shared/ai";
 import type { Catalog } from "../../shared/i18n";
-import type { ChatStore } from "../../state/chat";
+import { MAX_FILES, type ChatStore } from "../../state/chat";
 import type { ViewSpec } from "../Panel";
 import "./chat.css";
 
@@ -32,6 +32,8 @@ export function chatView(
   close: () => void,
   dragging: Accessor<boolean>,
   ai: AiChoice,
+  /** Whether (and how) the chat can look at the screen here. */
+  capture: Accessor<PlatformInfo["capture"]>,
 ): ViewSpec {
   const [height, setHeight] = createSignal(MIN_HEIGHT);
   return {
@@ -39,17 +41,21 @@ export function chatView(
     get size() {
       return { width: WIDTH, height: height() };
     },
-    // Typing (even the first question) or waiting for an answer: the mouse
-    // may be anywhere.
+    // Typing (even the first question), files waiting, the Open dialog up or
+    // an answer coming: the mouse may be anywhere.
     get stay() {
-      return chat.busy() || chat.messages().length > 0 || chat.draft().trim().length > 0;
+      return (
+        chat.busy() ||
+        chat.picking() ||
+        chat.messages().length > 0 ||
+        chat.attachments().length > 0 ||
+        chat.draft().trim().length > 0
+      );
     },
-    render: () => <ChatPanel catalog={catalog} chat={chat} open={open} close={close} onHeight={setHeight} dragging={dragging} ai={ai} />,
+    render: () => (
+      <ChatPanel catalog={catalog} chat={chat} open={open} close={close} onHeight={setHeight} dragging={dragging} ai={ai} capture={capture} />
+    ),
   };
-}
-
-function fileName(path: string): string {
-  return path.split(/[\\/]/).pop() ?? path;
 }
 
 function ChatPanel(props: {
@@ -60,6 +66,7 @@ function ChatPanel(props: {
   onHeight: (h: number) => void;
   dragging: Accessor<boolean>;
   ai: AiChoice;
+  capture: Accessor<PlatformInfo["capture"]>;
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string>) => props.catalog.t(k, a);
   const [choosing, setChoosing] = createSignal(false);
@@ -169,8 +176,19 @@ function ChatPanel(props: {
     model: "model",
     offline: "offline",
     fileUnsupported: "fileUnsupported",
+    "too-many": "tooMany",
+    capture: "capture",
   };
   const errorText = (e?: string) => t(`chat.error.${(e && ERRORS[e]) || "generic"}`);
+  const fileLabel = (name: string) => (isCapture(name) ? t("chat.screen") : name);
+  const placeholder = () => {
+    const files = props.chat.attachments();
+    if (files.length === 0) return t("chat.placeholder");
+    if (files.every((f) => isCapture(f.name))) return t("chat.placeholderScreen");
+    return t(files.length > 1 ? "chat.placeholderFiles" : "chat.placeholderFile");
+  };
+  const full = () => props.chat.picking() || props.chat.attachments().length >= MAX_FILES;
+  const keep = () => props.ai.config()?.keepChatMinutes ?? 30;
 
   return (
     <div class="chat" data-dragging={props.dragging() ? "" : undefined}>
@@ -206,7 +224,7 @@ function ChatPanel(props: {
             ref={input}
             rows={1}
             class="chat-input"
-            placeholder={props.chat.attachment() ? t("chat.placeholderFile") : t("chat.placeholder")}
+            placeholder={placeholder()}
             value={draft()}
             onPointerDown={takeKeyboard}
             onFocus={takeKeyboard}
@@ -217,6 +235,31 @@ function ChatPanel(props: {
             }}
             onKeyDown={onKey}
           />
+          <button
+            class="chat-tool"
+            aria-label={t("chat.attach")}
+            title={t("chat.attach")}
+            disabled={full()}
+            onClick={() => void props.chat.pickFiles()}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.5 11.2l-8.1 8.1a5.2 5.2 0 0 1-7.4-7.4l8.4-8.4a3.4 3.4 0 0 1 4.9 4.9l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7" />
+            </svg>
+          </button>
+          <Show when={props.capture()}>
+            <button
+              class="chat-tool"
+              aria-label={t("chat.capture")}
+              title={t("chat.captureHint")}
+              disabled={full()}
+              onClick={() => void props.chat.capture(props.capture() === "hide")}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="12.5" rx="2.2" />
+                <path d="M8.5 20.5h7M12 16.5v4" />
+              </svg>
+            </button>
+          </Show>
           <Show
             when={props.chat.busy()}
             fallback={
@@ -260,14 +303,32 @@ function ChatPanel(props: {
           </div>
         </Show>
 
-        <Show when={props.chat.attachment()}>
-          {(path) => (
-            <div class="chat-file">
-              <span>{fileName(path())}</span>
-              <button aria-label={t("chat.removeFile")} onClick={() => props.chat.attach(null)}>
-                ×
-              </button>
-            </div>
+        <Show when={props.chat.attachments().length > 0}>
+          <div class="chat-files">
+            <For each={props.chat.attachments()}>
+              {(f) => (
+                <div class="chat-file" data-shot={f.preview ? "" : undefined} title={f.preview ? t("chat.screen") : f.name}>
+                  <Show when={f.preview} fallback={<span>{f.name}</span>}>
+                    {(src) => (
+                      <>
+                        <img src={src()} alt={t("chat.screen")} />
+                        <span>{t("chat.screen")}</span>
+                      </>
+                    )}
+                  </Show>
+                  <button aria-label={t("chat.removeFile")} onClick={() => props.chat.detach(f.path)}>
+                    ×
+                  </button>
+                </div>
+              )}
+            </For>
+          </div>
+        </Show>
+        <Show when={props.chat.fieldError()}>
+          {(e) => (
+            <span class="chat-field-error" role="alert">
+              {errorText(e())}
+            </span>
           )}
         </Show>
 
@@ -285,6 +346,14 @@ function ChatPanel(props: {
             <Index each={props.chat.messages()}>
               {(m) => (
                 <div class="chat-msg" data-role={m().role} data-status={m().status}>
+                  <Show when={m().files?.length}>
+                    <span class="chat-msg-files">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20.5 11.2l-8.1 8.1a5.2 5.2 0 0 1-7.4-7.4l8.4-8.4a3.4 3.4 0 0 1 4.9 4.9l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7" />
+                      </svg>
+                      {m().files!.map(fileLabel).join(" · ")}
+                    </span>
+                  </Show>
                   <Show when={m().status === "searching" && !m().text}>
                     <span class="chat-searching">{t("chat.searching")}</span>
                   </Show>
@@ -324,7 +393,11 @@ function ChatPanel(props: {
         </div>
 
         <Show when={props.chat.messages().length > 0 && !props.chat.busy()}>
-          <button class="chat-new" onClick={() => props.chat.reset()}>
+          <button
+            class="chat-new"
+            title={keep() > 0 ? t("chat.keepHint", { time: keepLabel(t, keep()) }) : t("chat.keepForever")}
+            onClick={() => props.chat.reset()}
+          >
             {t("chat.new")}
           </button>
         </Show>

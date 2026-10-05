@@ -21,7 +21,7 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
         crate::agents::set_enabled(next.agents);
     }
     if previous.chat != next.chat && !next.chat {
-        crate::chat::forget();
+        crate::chat::stop();
     }
     if previous.integrations != next.integrations {
         crate::integrations::refresh_all();

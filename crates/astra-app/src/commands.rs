@@ -33,11 +33,10 @@ pub struct BootInfo {
 #[tauri::command(async)]
 pub fn surface_boot(core: State<'_, Arc<AppCore>>) -> BootInfo {
     // A (re)loaded page starts with nothing open: Rust forgets what the last
-    // page reported, and the chat starts over (the page shows none).
+    // page reported. The chat is kept (the page asks for it: `chat_history`).
     if let Some(s) = surface::surface() {
         s.reset();
     }
-    crate::chat::reset();
     // One lock at a time: a guard taken inside a struct literal lives until
     // the end of it, and parking_lot mutexes are not re-entrant.
     let outline = core.developer.lock().outline;

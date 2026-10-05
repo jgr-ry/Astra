@@ -2,7 +2,7 @@
 //
 // Everything follows Settings live: language, features, motion, battery saver,
 // the drop's shape. Nothing reloads the page (only the developer outline does).
-import { createEffect, createMemo, createSignal, on as onChange, onCleanup } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import { render } from "solid-js/web";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { Activity } from "./bodies/bubble/Activity";
@@ -232,11 +232,8 @@ async function main() {
           revealPanel();
         } else if (p.type === "drop") {
           setDragging(false);
-          const file = p.paths[0];
-          if (file) {
-            chat.reset();
-            chat.attach(file);
-          }
+          // Added to the files waiting in the field: the conversation goes on.
+          for (const file of p.paths) chat.attach(file);
           setChosen("chat");
         } else if (p.type === "leave") {
           setDragging(false);
@@ -260,8 +257,6 @@ async function main() {
       ),
     );
     const current = createMemo(() => chooseView(available(), chosen()));
-    // A chat switched off while it was on show: back to the first view.
-    createEffect(onChange(features, (f) => !f.chat && chat.reset(), { defer: true }));
 
     // Notch mode: what the closed notch shows — an agent waiting for an
     // answer first, then the user's items in the user's order (panel/notch.ts).
@@ -314,7 +309,7 @@ async function main() {
         config: () => snap()?.ai ?? null,
         keys: () => snap()?.aiKeys ?? {},
         models: () => snap()?.models ?? [],
-      }),
+      }, () => snap()?.platform?.capture ?? null),
       palette: paletteView(
         catalog,
         createMemo(() =>
@@ -377,9 +372,6 @@ async function main() {
             setChosen(pendingView);
             pendingView = null;
           } else if (p === "hidden" || (!isOpen && chosen() === "palette")) setChosen(null);
-          // A file dropped and then left without a question is not kept for
-          // a later one (it would be sent without being shown).
-          if (p === "hidden" && chat.messages().length === 0) chat.attach(null);
         }}
       />
     );
