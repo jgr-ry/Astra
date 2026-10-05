@@ -128,6 +128,31 @@ impl Service {
     }
 }
 
+/// The GitHub card as it was sent, read back to compare with the next poll.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct GithubCard {
+    login: String,
+    repos: i64,
+    stars: i64,
+    #[serde(default)]
+    prs: Vec<core_int::PullRequest>,
+    #[serde(default)]
+    reviews: Vec<core_int::PullRequest>,
+}
+
+impl GithubCard {
+    fn into_summary(self) -> core_int::GithubSummary {
+        core_int::GithubSummary {
+            login: self.login,
+            repos: self.repos,
+            stars: self.stars,
+            prs: self.prs,
+            reviews: self.reviews,
+        }
+    }
+}
+
 /// GET or POST with a timeout; a non-2xx status becomes its short reason.
 async fn fetch(req: reqwest::RequestBuilder) -> Result<Value, String> {
     let r = req.send().await.map_err(|_| "network".to_string())?;
@@ -176,6 +201,7 @@ async fn poll(svc: &Service, p: Provider) {
                     http.get(url)
                         .header("Authorization", &bearer)
                         .header("Accept", "application/vnd.github+json")
+                        .header("X-GitHub-Api-Version", "2022-11-28")
                         .header("User-Agent", "ASTRA")
                 };
                 let user = fetch(gh("https://api.github.com/user")).await?;
@@ -184,10 +210,44 @@ async fn poll(svc: &Service, p: Provider) {
                 ))
                 .await
                 .unwrap_or(json!([]));
-                Ok((
-                    serde_json::to_value(core_int::github(&user, &repos)).unwrap_or_default(),
-                    None,
-                ))
+                let mut summary = core_int::github(&user, &repos);
+                // Open pull requests: the user's own (with CI) and those waiting
+                // for their review. A failed search leaves the rest standing.
+                let search = |q: &str| {
+                    gh(&format!(
+                        "https://api.github.com/search/issues?q={q}&per_page=10&sort=updated"
+                    ))
+                };
+                if let Ok(mine) = fetch(search("is:pr+is:open+archived:false+author:@me")).await {
+                    summary.prs = core_int::github_prs(&mine, 6);
+                }
+                if let Ok(asked) = fetch(search("is:pr+is:open+archived:false+review-requested:@me")).await {
+                    summary.reviews = core_int::github_prs(&asked, 6);
+                }
+                for pr in summary.prs.iter_mut().take(4) {
+                    let base = format!("https://api.github.com/repos/{}", pr.repo);
+                    let Ok(detail) = fetch(gh(&format!("{base}/pulls/{}", pr.number))).await else {
+                        continue;
+                    };
+                    let Some(sha) = detail.pointer("/head/sha").and_then(Value::as_str) else {
+                        continue;
+                    };
+                    let runs = fetch(gh(&format!("{base}/commits/{sha}/check-runs?per_page=50")))
+                        .await
+                        .unwrap_or(Value::Null);
+                    let status = fetch(gh(&format!("{base}/commits/{sha}/status")))
+                        .await
+                        .unwrap_or(Value::Null);
+                    pr.ci = core_int::github_ci(&runs, &status);
+                }
+                let before: Option<core_int::GithubSummary> = svc
+                    .cards
+                    .lock()
+                    .get(p.id())
+                    .and_then(|c| serde_json::from_value::<GithubCard>(c.data.clone()).ok())
+                    .map(|c| c.into_summary());
+                let happening = core_int::github_news(before.as_ref(), &summary);
+                Ok((serde_json::to_value(summary).unwrap_or_default(), happening))
             }
             Provider::Vercel => {
                 let list = fetch(

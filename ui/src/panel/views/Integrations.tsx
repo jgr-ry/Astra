@@ -94,12 +94,35 @@ function describe(catalog: Catalog, id: ProviderId, card: IntegrationCard): Line
         open: url(last.url ? `https://${last.url}` : "https://vercel.com/dashboard"),
       };
     }
-    case "github":
+    case "github": {
+      const prs: { title: string; url: string; ci: "pending" | "success" | "failure" | null }[] = d.prs ?? [];
+      const reviews: { title: string; url: string }[] = d.reviews ?? [];
+      const failing = prs.find((p) => p.ci === "failure");
+      const running = prs.filter((p) => p.ci === "pending").length;
+      const passing = prs.filter((p) => p.ci === "success").length;
+      // What needs the user first: a review, then a red CI; else how CI is going.
+      if (reviews.length > 0)
+        return {
+          main: t("reviews", { count: reviews.length }),
+          sub: reviews[0].title,
+          state: "neutral",
+          open: url("https://github.com/pulls/review-requested"),
+        };
+      if (prs.length > 0)
+        return {
+          main: failing ? failing.title : t("prs", { count: prs.length }),
+          sub: failing
+            ? t("ciFailed")
+            : sep(running > 0 && t("ciRunning", { count: running }), passing > 0 && t("ciPassed", { count: passing })) || d.login,
+          state: failing ? "bad" : running > 0 ? "neutral" : passing > 0 ? "ok" : "neutral",
+          open: url(failing?.url || "https://github.com/pulls"),
+        };
       return {
         main: t("repos", { count: Number(d.repos ?? 0) }),
         sub: sep(t("stars", { count: Number(d.stars ?? 0) }), d.login),
         open: url(d.login ? `https://github.com/${d.login}` : "https://github.com"),
       };
+    }
     case "calcom": {
       // The next one, whatever order the service sent them in.
       const next = [...(d.bookings ?? [])]

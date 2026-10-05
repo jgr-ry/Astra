@@ -618,7 +618,7 @@
       "about": {
         "stripe": "Saldo y últimos pagos.",
         "vercel": "Último despliegue y su estado.",
-        "github": "Repositorios y estrellas.",
+        "github": "Tus pull requests y su CI, las revisiones que te piden y un aviso cuando la CI termina.",
         "calcom": "Próxima reunión.",
         "n8n": "Última ejecución de workflow (instancia propia o cloud).",
         "resend": "Últimos correos enviados.",
@@ -627,7 +627,7 @@
       "keyHint": {
         "stripe": "Clave secreta o restringida (sk_… / rk_…)",
         "vercel": "Token de Vercel",
-        "github": "Token personal de GitHub",
+        "github": "Token de GitHub (lectura: repos, pull requests, checks y estados)",
         "calcom": "Clave de API de Cal.com",
         "n8n": "Clave de API de n8n",
         "resend": "Clave de API de Resend (re_…)",
@@ -761,6 +761,23 @@
       "queued": "en cola",
       "failed": "fallido",
       "canceled": "cancelado"
+    },
+    "reviews": {
+      "one": "{count} revisión pendiente",
+      "other": "{count} revisiones pendientes"
+    },
+    "prs": {
+      "one": "{count} pull request abierta",
+      "other": "{count} pull requests abiertas"
+    },
+    "ciFailed": "La CI ha fallado",
+    "ciRunning": {
+      "one": "{count} CI en curso",
+      "other": "{count} CI en curso"
+    },
+    "ciPassed": {
+      "one": "{count} CI en verde",
+      "other": "{count} CI en verde"
     }
   },
   "palette": {

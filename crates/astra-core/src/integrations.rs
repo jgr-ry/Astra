@@ -71,7 +71,8 @@ impl Provider {
             Provider::Vercel => (5, 30),
             Provider::Stripe => (6, 30),
             Provider::Resend => (6, 60),
-            Provider::Github => (7, 300),
+            // Pull requests and CI: news within a minute and a half.
+            Provider::Github => (7, 90),
             Provider::Calcom => (8, 300),
             Provider::Notion => (9, 300),
         }
@@ -157,6 +158,32 @@ pub struct GithubSummary {
     pub login: String,
     pub repos: i64,
     pub stars: i64,
+    /// The user's open pull requests (with their CI).
+    pub prs: Vec<PullRequest>,
+    /// Open pull requests waiting for the user's review.
+    pub reviews: Vec<PullRequest>,
+}
+
+/// A pull request's checks, summed up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Ci {
+    Pending,
+    Success,
+    Failure,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PullRequest {
+    pub id: i64,
+    /// "owner/name".
+    pub repo: String,
+    pub number: i64,
+    pub title: String,
+    pub url: String,
+    pub draft: bool,
+    pub ci: Option<Ci>,
 }
 
 pub fn github(user: &Value, repos: &Value) -> GithubSummary {
@@ -175,7 +202,106 @@ pub fn github(user: &Value, repos: &Value) -> GithubSummary {
             .flatten()
             .filter_map(|r| r.get("stargazers_count").and_then(Value::as_i64))
             .sum(),
+        prs: Vec::new(),
+        reviews: Vec::new(),
     }
+}
+
+/// Pull requests from a search (`/search/issues?q=is:pr+…`), at most `max`.
+pub fn github_prs(search: &Value, max: usize) -> Vec<PullRequest> {
+    search
+        .get("items")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|i| i.get("pull_request").is_some())
+        .filter_map(|i| {
+            let repo = i
+                .get("repository_url")
+                .and_then(Value::as_str)?
+                .rsplitn(3, '/')
+                .take(2)
+                .collect::<Vec<_>>();
+            let [name, owner] = repo.as_slice() else { return None };
+            Some(PullRequest {
+                id: i.get("id").and_then(Value::as_i64)?,
+                repo: format!("{owner}/{name}"),
+                number: i.get("number").and_then(Value::as_i64)?,
+                title: i.get("title").and_then(Value::as_str).unwrap_or("").to_string(),
+                url: i.get("html_url").and_then(Value::as_str).unwrap_or("").to_string(),
+                draft: i.get("draft").and_then(Value::as_bool).unwrap_or(false),
+                ci: None,
+            })
+        })
+        .take(max)
+        .collect()
+}
+
+/// A commit's CI from its check runs (GitHub Actions and apps) and its
+/// commit statuses (older integrations). None = no checks at all.
+pub fn github_ci(check_runs: &Value, status: &Value) -> Option<Ci> {
+    let mut any = false;
+    let mut pending = false;
+    let mut failed = false;
+    for run in check_runs.get("check_runs").and_then(Value::as_array).into_iter().flatten() {
+        any = true;
+        match run.get("status").and_then(Value::as_str) {
+            Some("completed") => {
+                if matches!(
+                    run.get("conclusion").and_then(Value::as_str),
+                    Some("failure" | "timed_out" | "action_required" | "startup_failure")
+                ) {
+                    failed = true;
+                }
+            }
+            _ => pending = true,
+        }
+    }
+    if status.get("total_count").and_then(Value::as_i64).unwrap_or(0) > 0 {
+        any = true;
+        match status.get("state").and_then(Value::as_str) {
+            Some("failure" | "error") => failed = true,
+            Some("pending") => pending = true,
+            _ => {}
+        }
+    }
+    match (any, failed, pending) {
+        (false, _, _) => None,
+        (_, true, _) => Some(Ci::Failure),
+        (_, _, true) => Some(Ci::Pending),
+        _ => Some(Ci::Success),
+    }
+}
+
+/// What changed since the last look: a pull request's CI finishing, or a new
+/// review request. Failures first. `before` = None on the first look (nothing
+/// is news then).
+pub fn github_news(before: Option<&GithubSummary>, now: &GithubSummary) -> Option<Happening> {
+    let before = before?;
+    let finished = now.prs.iter().filter_map(|pr| {
+        let was = before.prs.iter().find(|b| b.id == pr.id)?.ci;
+        match (was, pr.ci) {
+            (Some(Ci::Pending), Some(c @ (Ci::Success | Ci::Failure))) => Some((pr, c)),
+            _ => None,
+        }
+    });
+    let mut finished: Vec<_> = finished.collect();
+    finished.sort_by_key(|(_, c)| *c != Ci::Failure);
+    if let Some((pr, c)) = finished.first() {
+        return Some(Happening {
+            success: *c == Ci::Success,
+            label: pr.title.clone(),
+            detail: Some(format!("{}#{}", pr.repo, pr.number)),
+        });
+    }
+    now.reviews
+        .iter()
+        .find(|r| !before.reviews.iter().any(|b| b.id == r.id))
+        .map(|r| Happening {
+            success: true,
+            label: r.title.clone(),
+            detail: Some(format!("{}#{}", r.repo, r.number)),
+        })
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -472,6 +598,61 @@ mod tests {
     }
 
     #[test]
+    fn github_reads_pull_requests_ci_and_news() {
+        let search = json!({ "items": [
+            { "id": 11, "number": 7, "title": "Notch mode", "html_url": "https://github.com/jgr-ry/Astra/pull/7",
+              "repository_url": "https://api.github.com/repos/jgr-ry/Astra", "pull_request": {}, "draft": false },
+            { "id": 12, "number": 3, "title": "An issue, not a PR", "repository_url": "https://api.github.com/repos/a/b" }
+        ]});
+        let prs = github_prs(&search, 5);
+        assert_eq!(prs.len(), 1);
+        assert_eq!((prs[0].repo.as_str(), prs[0].number), ("jgr-ry/Astra", 7));
+
+        let runs = |list: Value| json!({ "check_runs": list });
+        let none = json!({ "total_count": 0, "state": "pending" });
+        assert_eq!(github_ci(&runs(json!([])), &none), None);
+        assert_eq!(
+            github_ci(
+                &runs(json!([{ "status": "in_progress" }, { "status": "completed", "conclusion": "success" }])),
+                &none
+            ),
+            Some(Ci::Pending)
+        );
+        assert_eq!(
+            github_ci(
+                &runs(json!([{ "status": "completed", "conclusion": "failure" }, { "status": "queued" }])),
+                &none
+            ),
+            Some(Ci::Failure)
+        );
+        assert_eq!(
+            github_ci(
+                &runs(json!([{ "status": "completed", "conclusion": "skipped" }])),
+                &json!({ "total_count": 1, "state": "success" })
+            ),
+            Some(Ci::Success)
+        );
+        assert_eq!(
+            github_ci(&runs(json!([])), &json!({ "total_count": 2, "state": "error" })),
+            Some(Ci::Failure)
+        );
+
+        let mut before = github(&json!({ "login": "jgr" }), &json!([]));
+        before.prs = prs.clone();
+        before.prs[0].ci = Some(Ci::Pending);
+        let mut now = before.clone();
+        assert_eq!(github_news(None, &now), None, "the first look is never news");
+        assert_eq!(github_news(Some(&before), &now), None);
+        now.prs[0].ci = Some(Ci::Failure);
+        let news = github_news(Some(&before), &now).unwrap();
+        assert!(!news.success);
+        assert_eq!(news.detail.as_deref(), Some("jgr-ry/Astra#7"));
+        let mut asked = before.clone();
+        asked.reviews = prs;
+        assert!(github_news(Some(&before), &asked).unwrap().success);
+    }
+
+    #[test]
     fn github_counts_repos_and_stars() {
         let g = github(
             &json!({ "login": "jgr-ry", "public_repos": 4, "owned_private_repos": 2 }),
@@ -482,7 +663,9 @@ mod tests {
             GithubSummary {
                 login: "jgr-ry".into(),
                 repos: 6,
-                stars: 10
+                stars: 10,
+                prs: Vec::new(),
+                reviews: Vec::new(),
             }
         );
     }

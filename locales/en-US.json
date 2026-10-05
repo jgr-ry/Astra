@@ -618,7 +618,7 @@
       "about": {
         "stripe": "Balance and latest payments.",
         "vercel": "Latest deployment and its state.",
-        "github": "Repositories and stars.",
+        "github": "Your pull requests and their CI, the reviews you're asked for, and a heads-up when CI finishes.",
         "calcom": "Next meeting.",
         "n8n": "Latest workflow run (self-hosted or cloud).",
         "resend": "Latest emails sent.",
@@ -627,7 +627,7 @@
       "keyHint": {
         "stripe": "Secret or restricted key (sk_… / rk_…)",
         "vercel": "Vercel token",
-        "github": "GitHub personal token",
+        "github": "GitHub token (read: repos, pull requests, checks and statuses)",
         "calcom": "Cal.com API key",
         "n8n": "n8n API key",
         "resend": "Resend API key (re_…)",
@@ -761,6 +761,23 @@
       "queued": "queued",
       "failed": "failed",
       "canceled": "canceled"
+    },
+    "reviews": {
+      "one": "{count} review waiting",
+      "other": "{count} reviews waiting"
+    },
+    "prs": {
+      "one": "{count} open pull request",
+      "other": "{count} open pull requests"
+    },
+    "ciFailed": "CI failed",
+    "ciRunning": {
+      "one": "{count} CI running",
+      "other": "{count} CI running"
+    },
+    "ciPassed": {
+      "one": "{count} CI passed",
+      "other": "{count} CI passed"
     }
   },
   "palette": {
