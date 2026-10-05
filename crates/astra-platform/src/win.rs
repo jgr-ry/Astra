@@ -16,12 +16,12 @@ use windows::Win32::Devices::Display::{
 };
 use windows::Win32::Foundation::{ERROR_SUCCESS, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
-use windows::Win32::Graphics::Dwm::{DwmFlush, DwmGetWindowAttribute, DWMWA_CLOAKED};
+use windows::Win32::Graphics::Dwm::{DwmFlush, DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::Graphics::Gdi::{
     EnumDisplayMonitors, GetMonitorInfoW, MonitorFromWindow, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW, MONITOR_DEFAULTTONULL,
 };
 use windows::Win32::System::Ole::RevokeDragDrop;
-use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
+use windows::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
 use windows::Win32::UI::Input::{
     GetRawInputData, RegisterRawInputDevices, HRAWINPUT, RAWINPUT, RAWINPUTDEVICE, RAWINPUTHEADER, RIDEV_INPUTSINK, RIDEV_REMOVE,
@@ -38,6 +38,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     RI_MOUSE_RIGHT_BUTTON_DOWN, SMTO_ABORTIFHUNG, SM_SWAPBUTTON, SPI_GETCLIENTAREAANIMATION, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE,
     SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_DISPLAYCHANGE, WM_DPICHANGED,
     WM_INPUT, WM_NCHITTEST, WM_SETTINGCHANGE, WS_CAPTION, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+    WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU,
 };
 
 use crate::RawWindow;
@@ -221,13 +222,48 @@ pub fn over_caption_button(own_window: RawWindow, p: Point) -> bool {
                         let len = GetClassNameW(h, &mut class).max(0) as usize;
                         tracing::debug!(target: "windows", class = %String::from_utf16_lossy(&class[..len]), hit, "window under the top edge");
                     }
-                    return matches!(hit as u32, HTMINBUTTON | HTMAXBUTTON | HTCLOSE | HTHELP);
+                    if matches!(hit as u32, HTMINBUTTON | HTMAXBUTTON | HTCLOSE | HTHELP) {
+                        return true;
+                    }
+                    // Windows that draw their own title bar (Mica, tabs, WebView
+                    // apps) often answer "client" for their buttons, which DWM
+                    // handles: assume them where Windows puts them.
+                    return in_caption_buttons(h, pt);
                 }
             }
             h = GetWindow(h, GW_HWNDNEXT).unwrap_or_default();
         }
         false
     }
+}
+
+/// Whether `pt` falls where a window with minimise / maximise / close buttons
+/// shows them: the top-right corner of its visible frame, 46 × 32 logical
+/// pixels per button, as Windows 11 draws them.
+unsafe fn in_caption_buttons(h: HWND, pt: POINT) -> bool {
+    let style = GetWindowLongPtrW(h, GWL_STYLE);
+    if style & WS_SYSMENU.0 as isize == 0 {
+        return false;
+    }
+    let buttons = if style & (WS_MINIMIZEBOX.0 | WS_MAXIMIZEBOX.0) as isize != 0 {
+        3
+    } else {
+        1
+    };
+    let mut r = RECT::default();
+    let visible = DwmGetWindowAttribute(
+        h,
+        DWMWA_EXTENDED_FRAME_BOUNDS,
+        &mut r as *mut RECT as *mut _,
+        std::mem::size_of::<RECT>() as u32,
+    );
+    if visible.is_err() && GetWindowRect(h, &mut r).is_err() {
+        return false;
+    }
+    let scale = GetDpiForWindow(h).max(96) as f64 / 96.0;
+    let width = (46.0 * buttons as f64 * scale).round() as i32;
+    let height = (32.0 * scale).round() as i32;
+    (r.right - width..r.right).contains(&pt.x) && (r.top..r.top + height).contains(&pt.y)
 }
 
 /// True while the *primary* button is held. GetAsyncKeyState reads physical
