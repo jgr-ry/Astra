@@ -134,6 +134,9 @@ impl Service {
     }
 }
 
+/// What GitHub last said was wrong (logged once).
+static GITHUB_ERRORS: Mutex<String> = Mutex::new(String::new());
+
 /// When the contribution calendar was last read, and how often it is.
 static GITHUB_ACTIVITY_AT: Mutex<Option<std::time::Instant>> = Mutex::new(None);
 const GITHUB_ACTIVITY_EVERY: Duration = Duration::from_secs(30 * 60);
@@ -218,7 +221,22 @@ async fn poll(svc: &Service, p: Provider) {
                     .and_then(|c| serde_json::from_value(c.data.clone()).ok());
                 let answer = fetch(graphql(core_int::GITHUB_PULSE_QUERY)).await?;
                 if let Some(errors) = answer.get("errors").and_then(Value::as_array) {
-                    tracing::debug!(target: "integrations", count = errors.len(), "GitHub answered with errors");
+                    // GitHub's own words (no secrets), once per kind: a token that may
+                    // not read some repository or field says so here.
+                    let said: Vec<String> = errors
+                        .iter()
+                        .take(3)
+                        .map(|e| {
+                            let path = e.get("path").map(Value::to_string).unwrap_or_default();
+                            format!("{} {path}", e.get("message").and_then(Value::as_str).unwrap_or(""))
+                        })
+                        .collect();
+                    let said = said.join(" | ");
+                    let mut last = GITHUB_ERRORS.lock();
+                    if *last != said {
+                        tracing::info!(target: "integrations", count = errors.len(), first = %said, "GitHub answered with errors");
+                        last.clone_from(&said);
+                    }
                 }
                 let mut summary = core_int::github_pulse(&answer, before.as_ref()).ok_or_else(|| github_reason(&answer))?;
                 let due = GITHUB_ACTIVITY_AT

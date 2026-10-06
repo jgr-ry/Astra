@@ -892,8 +892,14 @@
     "aiSettings": "AI settings…",
     "answeredBy": "Answered by {name}",
     "tried": "Tried {name}",
-    "switched": "{from} couldn't; {to} answered",
-    "switchedFailed": "{from} couldn't; neither could {to}",
+    "switched": {
+      "one": "{from} couldn't; {to} answered",
+      "other": "{from} couldn't; {to} answered"
+    },
+    "switchedFailed": {
+      "one": "{from} couldn't; neither could {to}",
+      "other": "{from} couldn't; neither could {to}"
+    },
     "reason": {
       "billing": "no credit",
       "rateLimited": "usage limit",

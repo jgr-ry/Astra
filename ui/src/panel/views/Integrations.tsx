@@ -54,8 +54,8 @@ export function integrationsView(catalog: Catalog, store: IntegrationsStore): Vi
 function githubHeight(g: GithubData | null): number {
   const rows = (g?.prs.length ?? 0) + (g?.reviews.length ?? 0) + (g?.repos.length ?? 0);
   const sections = [g?.prs.length, g?.reviews.length, g?.repos.length].filter(Boolean).length;
-  const grid = g?.activity ? 108 : 0;
-  return Math.min(MAX_HEIGHT, 58 + grid + sections * 26 + rows * 40 + (rows === 0 ? 40 : 0) + 30);
+  const grid = g?.activity ? 132 : 0;
+  return Math.min(MAX_HEIGHT, 62 + grid + sections * 28 + rows * 40 + (rows === 0 ? 40 : 0) + 30);
 }
 
 function Integrations(props: {

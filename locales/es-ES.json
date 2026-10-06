@@ -892,8 +892,14 @@
     "aiSettings": "Ajustes de IA…",
     "answeredBy": "Respondió {name}",
     "tried": "Lo intentó {name}",
-    "switched": "{from} no pudo; respondió {to}",
-    "switchedFailed": "{from} no pudo; {to} tampoco",
+    "switched": {
+      "one": "{from} no pudo; respondió {to}",
+      "other": "{from} no pudieron; respondió {to}"
+    },
+    "switchedFailed": {
+      "one": "{from} no pudo; {to} tampoco",
+      "other": "{from} no pudieron; {to} tampoco"
+    },
     "reason": {
       "billing": "sin saldo",
       "rateLimited": "límite de uso",

@@ -84,7 +84,7 @@ function ChatPanel(props: {
   ai: AiChoice;
   capture: Accessor<PlatformInfo["capture"]>;
 }): JSX.Element {
-  const t = (k: string, a?: Record<string, string>) => props.catalog.t(k, a);
+  const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(k, a);
   const [choosing, setChoosing] = createSignal(false);
   const active = () => props.ai.config()?.active ?? "anthropic";
   // The AIs the user switched on, in their order; a cloud one without a key is
@@ -444,10 +444,9 @@ function ChatPanel(props: {
                       {/* "Answered by" only when it did: a last AI that failed too is "tried". */}
                       {m().switched?.length
                         ? t(m().status === "error" ? "chat.switchedFailed" : "chat.switched", {
-                            from: m()
-                              .switched!.map((s) => `${AI_NAMES[s.from]} (${t(`chat.reason.${s.reason}`)})`)
-                              .join(", "),
+                            from: props.catalog.list(m().switched!.map((s) => `${AI_NAMES[s.from]} (${t(`chat.reason.${s.reason}`)})`)),
                             to: aiLabel(m().provider!, m().model, props.ai.models()),
+                            count: m().switched!.length,
                           })
                         : t(m().status === "error" ? "chat.tried" : "chat.answeredBy", {
                             name: aiLabel(m().provider!, m().model, props.ai.models()),

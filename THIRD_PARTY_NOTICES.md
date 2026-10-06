@@ -8,8 +8,10 @@ its header.
 <https://github.com/Louis-CFM/coucou>
 
 Portions of ASTRA (Windows window styles, click-through polling, cursor helpers, spring
-integration) are adapted from Coucou's Windows/Tauri code. Only source code licensed under
-MIT is used. No Coucou name, character, icon, sound or artwork is used (see Coucou's
+integration) are adapted from Coucou's Windows/Tauri code, and the GitHub overview (its
+GraphQL queries, the pull request / default-branch CI / review-request model and its news
+rules, the contribution calendar) from Coucou's macOS `GitHubPulse` and `GitHubActivity`.
+Only source code licensed under MIT is used. No Coucou name, character, icon, sound or artwork is used (see Coucou's
 `LICENSE-ASSETS.md`).
 
 ```
