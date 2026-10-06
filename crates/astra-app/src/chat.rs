@@ -373,7 +373,14 @@ pub async fn ai_models(app: AppHandle, provider: String) -> Result<Vec<String>, 
     list_models(&core, p).await
 }
 
+/// The provider's chat models (not its speech, image or embedding ones).
 async fn list_models(core: &AppCore, p: AiProvider) -> Result<Vec<String>, String> {
+    let ids = all_models(core, p).await?;
+    let chat: Vec<String> = ids.iter().filter(|m| providers::chat_model(p, m)).cloned().collect();
+    Ok(if chat.is_empty() { ids } else { chat })
+}
+
+async fn all_models(core: &AppCore, p: AiProvider) -> Result<Vec<String>, String> {
     if p == AiProvider::Anthropic {
         return Ok(ai::MODELS.iter().map(|(m, _)| (*m).to_string()).collect());
     }
@@ -951,14 +958,14 @@ async fn answer(
                 (true, _) => acts::function_tools(&specs),
             };
             let mut result = attempt(app, chat, turn, p, &model, web_search, &tools).await;
+            // Busy for a moment ("high demand", 503/529): once more after a breath,
+            // before trying the next AI (or, after an action, before giving up).
+            if matches!(&result, Err(f) if !f.streamed && f.code == "overloaded") {
+                tracing::info!(target: "ai", provider = p.id.id(), round, "busy: asking once more");
+                tokio::time::sleep(OVERLOADED_WAIT).await;
+                result = attempt(app, chat, turn, p, &model, web_search, &tools).await;
+            }
             if round == 0 {
-                // Busy for a moment ("high demand", 503/529): once more after a breath,
-                // before trying the next AI.
-                if matches!(&result, Err(f) if !f.streamed && f.code == "overloaded") {
-                    tracing::info!(target: "ai", provider = p.id.id(), "busy: asking once more");
-                    tokio::time::sleep(OVERLOADED_WAIT).await;
-                    result = attempt(app, chat, turn, p, &model, web_search, &tools).await;
-                }
                 // The model cannot call tools: the same question without them.
                 if matches!(&result, Err(f) if !f.streamed && f.code == "noTools") && use_tools {
                     tracing::info!(target: "ai", provider = p.id.id(), model, "model cannot use actions");

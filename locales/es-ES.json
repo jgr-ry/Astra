@@ -1020,7 +1020,8 @@
         "mute": "Silenciar el sonido",
         "unmute": "Quitar el silencio",
         "now": "Volumen al {n} %",
-        "muted": "Sonido silenciado"
+        "muted": "Sonido silenciado",
+        "check": "Mirar el volumen"
       },
       "dndOn": "Activar No molestar",
       "dndOff": "Quitar No molestar",

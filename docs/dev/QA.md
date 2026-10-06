@@ -106,6 +106,10 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 76 | Chat | Media | **Señalado por Jose.** "Todas dicen que no tienen saldo": el chat solo enseñaba el motivo de la última IA, y cualquier 429 con "quota" (también el límite del plan gratis de Gemini) se leía como "sin saldo". | Cada IA con su motivo y su arreglo; `insufficient_quota`/sin créditos ≠ `RESOURCE_EXHAUSTED` (esperar) ≠ límite 0 (otro modelo); el plan Pro/Max explicado. | `errors_say_whether_to_try_the_next_ai` (ampliado) + prueba en vivo |
 | 77 | GitHub | Media | **Señalado por Jose.** La ficha solo enseñaba repos y estrellas si no había PRs, y hasta 16 llamadas REST cada 90 s; los fallos no quedaban en el registro. | Una consulta GraphQL (PRs con CI y revisión, revisiones, CI de la rama principal), calendario cada 30 min, página propia; fallo registrado una vez por motivo. | `github_reads_pull_requests_reviews_and_repositories`, `github_news_is_what_changed_worst_first_and_never_a_failed_section`, `github_activity_keeps_the_last_weeks_with_their_levels` |
 | 78 | UI (vista previa / Wayland) | Baja | **Encontrado al probar.** Con la página haciendo de puntero, pulsar un botón que se reemplaza a sí mismo (la ficha de GitHub abriendo su página) contaba como pulsación fuera y cerraba el panel. | La pulsación cuenta al bajar el botón, como en Rust. | prueba en el navegador |
+| 79 | Chat | Media | **Encontrado en la prueba en vivo (Windows).** "Repetir" después de una respuesta fallida volvía a preguntar la pregunta *anterior*: la fallida se había quitado de la conversación y "la última pregunta" era otra. | La pregunta fallida se guarda aparte (también en disco) y es la que se repite o se edita; antes, se comprueba que coincide con la que se ve. | `a_failed_question_is_the_one_asked_again` + prueba en vivo |
+| 80 | Chat (Gemini) | Media | **Encontrado en la prueba en vivo (Windows).** Gemini 3.8 Flash contestaba 503 "high demand" durante minutos y el chat pasaba directamente a "está saturada". | Una IA saturada se reintenta una vez a los 2,5 s antes de pasar a la siguiente. | prueba en vivo (el reintento consta en el registro) |
+| 81 | Compilación | Baja | **Encontrado en el PC.** El clippy de Rust 1.99 del PC pide `as_chunks` en vez de `chunks_exact` y quita un `format!` inútil que el 1.97 de la nube no veía. | Cambiado; la nube pasa también el clippy de 1.99 para Windows antes de enviar. | `check.cmd` |
+| 82 | Chat (campo) | Baja | **Encontrado en la prueba en vivo (Linux).** Con archivos en el campo, el texto de ayuda ("What do you want to know about these files?") ocupaba dos líneas. | Textos más cortos ("Pregunta por estos archivos…"). | prueba en vivo |
 
 ## Lo que se revisó y está bien
 
@@ -121,8 +125,40 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 - Los formatos de respuesta de los servicios (Stripe, Vercel, Cal.com, Resend, Notion, n8n, GitHub) y de las IAs se probaron con datos de su documentación, no contra cuentas reales (no se usan claves del usuario en las pruebas).
 - `RequestAccessAsync` (permiso de notificaciones de Windows) sigue esperando sin plazo: es el diálogo de consentimiento y se espera al usuario, fuera del hilo de la UI.
 - Linux sigue en beta (ADR 0009): sin notificaciones, atajos globales ni historial del portapapeles.
+- Acciones del chat (ADR 0014): en Linux no hay páginas de Configuración ni captura como acción (la página tendría que esconderse); el volumen necesita `wpctl` o `pactl` y el portapapeles `wl-copy`, `xclip` o `xsel`. La búsqueda de archivos es propia (2,5 s como mucho, tus carpetas): no usa el índice de Windows. Las apps no muestran icono en Linux.
+- En X11 (Xvfb), un clic muy corto en la gota puede no contarse (se lee el botón por sondeo); con un clic normal funciona.
 
 ## Pruebas en vivo
+
+### Ronda de ADR 0014 en Windows 11 (el PC del usuario; Claude y OpenAI sin créditos de API, responde Gemini)
+
+| Prueba | Resultado |
+|---|---|
+| `check.cmd` | ❌ 0f94674: clippy 1.99 (defecto 81) · ✅ b0cd514 |
+| "Ábreme la calculadora" | ✅ Gemini 3.8 Flash pide `open_app`; tarjeta "Abrir Calculadora" con el icono real de la app; al permitir se abre la Calculadora y Gemini contesta "Ya he abierto la Calculadora." (la llamada vuelve con su firma de pensamiento). 164 apps en la lista de Inicio |
+| Gemini saturado (503 "high demand", también con 3.7 Flash) | Encontrado (defecto 80): reintento una vez, en cualquier ronda |
+| "Repetir" tras un fallo | Encontrado (defecto 79) con 0f94674; ✅ con b0cd514 se repite la pregunta que falló |
+| "Busca en mi ordenador el archivo ASTRA_ARCHITECTURE" | ✅ 2 resultados en 0,48 s (Descargas y Escritorio › Astra), sin entrar en `node_modules` ni `target`; "Mostrar en su carpeta" abre el Explorador con el archivo seleccionado |
+| "Abre la configuración de Bluetooth" + **Siempre** | ✅ `ms-settings:bluetooth` abre Configuración › Bluetooth y dispositivos; Ajustes › IA marca "Siempre" para ese tipo y ofrece "Volver a preguntar" (devuelto a "Preguntar") |
+| Volumen sin cambiarlo (`change: 0`) | ✅ Core Audio: "100 %, silenciado"; el volumen y el silencio quedan como estaban |
+| Ajustes › IA › Gemini › Modelo | Encontrado: la lista incluía modelos de voz (`…-tts`); ahora solo los de chat |
+| Ajustes del usuario | ✅ Iguales a la copia salvo el modelo de Gemini, devuelto a `gemini-3.8-flash` |
+
+### Ronda de ADR 0014 en Linux (Xvfb + openbox + xcompmgr, X11; IA local simulada que llama herramientas como Gemini)
+
+| Prueba | Resultado |
+|---|---|
+| Respuesta con formato | ✅ negritas, `código`, enlace, lista y bloque de código con "Copy"; barra Copiar / Repetir |
+| "abre writer" | ✅ Tarjeta "Open LibreOffice Writer — Needs your permission"; al permitir, Writer se abre y la tarjeta queda "Done"; la IA recibe `{"ok":true,"opened":"LibreOffice Writer"}` en un mensaje `tool` |
+| "busca mis facturas" | ✅ Tarjeta que avisa "The names and folders it finds will be sent to Ollama"; 3 resultados (carpeta, PDF y TXT) con carpeta, tamaño y fecha |
+| "lee la factura" | ✅ La IA pide `read_file` con la ruta encontrada; el contenido va tras el resultado |
+| `open_file` de `/etc/passwd` (nunca encontrado) | ✅ Rechazado sin preguntar: "Only files a search found, or that you attached, can be opened." |
+| Arrastrar 3 archivos (PNG, PDF, ZIP) desde otra ventana | ✅ Antes de soltar: miniatura de la imagen, icono del PDF, el ZIP en rojo, "Drop to add 2 files" y "fotos.zip can't be added: a format that can't be read." Al soltar: dos fichas (miniatura y tamaño) y el aviso del ZIP |
+| Modelo sin herramientas (400 "does not support tools") | ✅ Se pregunta otra vez sin herramientas; "This model can't do things on your PC" bajo la respuesta |
+| Reiniciar ASTRA | ✅ Las tarjetas vuelven con la conversación |
+| ↑ con el campo vacío / editar y enviar | ✅ "Editing your last question"; la pregunta cambia y se responde otra vez |
+| Repetir | ✅ La respuesta se escribe de nuevo |
+| Ajustes › IA y Avisos (navegador) | ✅ "Actions on your PC" con Ask / Always / Never por tipo y "Ask again"; "What makes a sound" con ▶ y su interruptor |
 
 ### Windows 11 (PC de escritorio, dos monitores, No molestar de Windows activo)
 

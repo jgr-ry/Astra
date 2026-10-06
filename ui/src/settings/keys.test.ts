@@ -65,7 +65,7 @@ describe.each([
     }
     for (const k of ["openApp", "openSettings", "openLink", "searchFiles", "openFile", "reveal", "readFile", "media", "dndOn", "dndOff", "screenshot", "clipboard"])
       expect(has(`chat.act.${k}`), k).toBe(true);
-    for (const k of ["set", "up", "down", "mute", "unmute", "now", "muted"]) expect(has(`chat.act.volume.${k}`), k).toBe(true);
+    for (const k of ["set", "up", "down", "check", "mute", "unmute", "now", "muted"]) expect(has(`chat.act.volume.${k}`), k).toBe(true);
     for (const k of ["playPause", "play", "pause", "next", "previous"]) expect(has(`chat.mediaAction.${k}`), k).toBe(true);
     for (const k of ["ask", "running", "done", "denied", "failed"]) expect(has(`chat.actState.${k}`), k).toBe(true);
     for (const k of ["searchFiles", "readFile", "screenshot"]) expect(has(`chat.actShare.${k}`), k).toBe(true);

@@ -502,8 +502,8 @@ pub fn suggested_model(body: &str) -> Option<String> {
     (id.len() >= 3).then_some(id)
 }
 
-/// Not a chat model: embeddings, speech, images, video, search tools…
-fn chat_model(p: AiProvider, id: &str) -> bool {
+/// A chat model (not embeddings, speech, images, video, search tools…).
+pub fn chat_model(p: AiProvider, id: &str) -> bool {
     const NOT_CHAT: &[&str] = &[
         "embed",
         "tts",

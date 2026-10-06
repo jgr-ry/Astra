@@ -1020,7 +1020,8 @@
         "mute": "Mute the sound",
         "unmute": "Unmute the sound",
         "now": "Volume at {n}%",
-        "muted": "Sound muted"
+        "muted": "Sound muted",
+        "check": "Check the volume"
       },
       "dndOn": "Turn on Do not disturb",
       "dndOff": "Turn off Do not disturb",

@@ -659,7 +659,8 @@ function actionTitle(t: (k: string, a?: Record<string, string | number>) => stri
       if (v.label === "mute" || v.label === "unmute") return t(`chat.act.volume.${v.label}`);
       if (/^[+-]/.test(v.label)) {
         const n = Number(v.label);
-        return t(n >= 0 ? "chat.act.volume.up" : "chat.act.volume.down", { n: Math.abs(n) });
+        if (n === 0) return t("chat.act.volume.check");
+        return t(n > 0 ? "chat.act.volume.up" : "chat.act.volume.down", { n: Math.abs(n) });
       }
       return t("chat.act.volume.set", { n: v.label });
     }
