@@ -490,7 +490,7 @@ async fn perform(
             let p = PathBuf::from(path);
             let blocks = blocking(move || ai::file_blocks(&p)).await?;
             Ok(Done {
-                result: json!(format!("The file's contents follow this result.")),
+                result: json!("The file's contents follow this result."),
                 extra: blocks,
             })
         }

@@ -585,6 +585,18 @@ pub async fn chat_retry(app: AppHandle, turn: u64, provider: Option<String>) -> 
     let _sending = SENDING.get_or_init(|| tokio::sync::Mutex::new(())).lock().await;
     let c = chat();
     stop_running(&c);
+    // The question on screen must be the one asked again.
+    let shown = c
+        .transcript
+        .lock()
+        .lines()
+        .iter()
+        .rev()
+        .find(|l| l.role == saved::Role::User)
+        .map(|l| l.text.clone());
+    if shown.is_none() || c.conversation.lock().last_question() != shown {
+        return Err("nothing".into());
+    }
     if !c.conversation.lock().reopen_last() || !c.transcript.lock().retry(turn) {
         return Err("nothing".into());
     }
@@ -608,6 +620,17 @@ pub async fn chat_edit(app: AppHandle, text: String, turn: u64) -> Result<u64, S
     let _sending = SENDING.get_or_init(|| tokio::sync::Mutex::new(())).lock().await;
     let c = chat();
     stop_running(&c);
+    let shown = c
+        .transcript
+        .lock()
+        .lines()
+        .iter()
+        .rev()
+        .find(|l| l.role == saved::Role::User)
+        .map(|l| l.text.clone());
+    if shown.is_none() || c.conversation.lock().last_question() != shown {
+        return Err("nothing".into());
+    }
     if !c.conversation.lock().edit_last(&text) || !c.transcript.lock().edit(turn, &text) {
         return Err("nothing".into());
     }
@@ -877,6 +900,9 @@ struct Finished {
     said: bool,
 }
 
+/// How long to wait before asking a busy AI once more.
+const OVERLOADED_WAIT: Duration = Duration::from_millis(2500);
+
 /// Models that said they cannot call tools (asked again without them).
 static NO_TOOLS: Mutex<Vec<(AiProvider, String)>> = Mutex::new(Vec::new());
 
@@ -926,6 +952,13 @@ async fn answer(
             };
             let mut result = attempt(app, chat, turn, p, &model, web_search, &tools).await;
             if round == 0 {
+                // Busy for a moment ("high demand", 503/529): once more after a breath,
+                // before trying the next AI.
+                if matches!(&result, Err(f) if !f.streamed && f.code == "overloaded") {
+                    tracing::info!(target: "ai", provider = p.id.id(), "busy: asking once more");
+                    tokio::time::sleep(OVERLOADED_WAIT).await;
+                    result = attempt(app, chat, turn, p, &model, web_search, &tools).await;
+                }
                 // The model cannot call tools: the same question without them.
                 if matches!(&result, Err(f) if !f.streamed && f.code == "noTools") && use_tools {
                     tracing::info!(target: "ai", provider = p.id.id(), model, "model cannot use actions");

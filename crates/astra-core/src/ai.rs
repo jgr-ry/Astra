@@ -55,15 +55,39 @@ const LEFT_OUT: &str = "(The contents of the file attached here are no longer in
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Conversation {
     messages: Vec<Value>,
+    /// The last question, taken back when its answer failed or was stopped:
+    /// asking it again (or editing it) sends this one, not an earlier one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    failed: Option<Value>,
 }
 
 impl Conversation {
     pub fn is_empty(&self) -> bool {
-        self.messages.is_empty()
+        self.messages.is_empty() && self.failed.is_none()
     }
 
     pub fn clear(&mut self) {
         self.messages.clear();
+        self.failed = None;
+    }
+
+    /// The words of the question that would be asked again (the failed one, or
+    /// the last one answered).
+    pub fn last_question(&self) -> Option<String> {
+        let m = self
+            .failed
+            .as_ref()
+            .or_else(|| self.messages.iter().rev().find(|m| asked(m)))?;
+        match m.get("content")? {
+            Value::String(s) => Some(s.clone()),
+            Value::Array(blocks) => blocks
+                .iter()
+                .rev()
+                .find(|b| b.get("type").and_then(Value::as_str) == Some("text"))
+                .and_then(|b| b.get("text").and_then(Value::as_str))
+                .map(str::to_string),
+            _ => None,
+        }
     }
 
     /// Adds the user's turn with the files attached to it (any turn).
@@ -84,6 +108,7 @@ impl Conversation {
         }
         content.push(json!({ "type": "text", "text": text }));
         self.messages.push(json!({ "role": "user", "content": content }));
+        self.failed = None;
         Ok(())
     }
 
@@ -116,14 +141,20 @@ impl Conversation {
         }
         while let Some(m) = self.messages.pop() {
             if asked(&m) {
+                self.failed = Some(m);
                 break;
             }
         }
     }
 
     /// Forgets everything after the last question (its answer, its tool
-    /// calls), to ask it again. False when there is no question.
+    /// calls), to ask it again; a question whose answer failed comes back.
+    /// False when there is no question.
     pub fn reopen_last(&mut self) -> bool {
+        if let Some(q) = self.failed.take() {
+            self.messages.push(q);
+            return true;
+        }
         match self.messages.iter().rposition(asked) {
             Some(i) => {
                 self.messages.truncate(i + 1);
@@ -993,5 +1024,31 @@ event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
         assert_eq!(attachment_problem("big.png", MAX_IMAGE + 1, false), Some("too-large"));
         assert_eq!(attachment_problem("ok.png", 10, false), None);
         assert_eq!(attachment_problem("notes.md", MAX_INLINE_TEXT + 1, false), Some("too-large"));
+    }
+
+    #[test]
+    fn a_failed_question_is_the_one_asked_again() {
+        let mut c = Conversation::default();
+        c.push_user("primera", &[]).unwrap();
+        c.push_assistant("uno");
+        c.push_user("segunda", &[]).unwrap();
+        // Its answer failed: the question is taken back, but kept to ask again.
+        c.pop_user();
+        assert_eq!(c.messages.len(), 2);
+        assert_eq!(c.last_question().as_deref(), Some("segunda"));
+        assert!(c.reopen_last());
+        assert_eq!(c.messages.len(), 3);
+        assert_eq!(c.last_question().as_deref(), Some("segunda"));
+        // Failed again, then edited: the edit is of that question.
+        c.pop_user();
+        assert!(c.edit_last("segunda, otra vez"));
+        assert_eq!(c.messages.len(), 3);
+        assert_eq!(c.messages[2]["content"][0]["text"], "segunda, otra vez");
+        // Kept on disk too; a new question replaces it.
+        c.pop_user();
+        let back: Conversation = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        assert_eq!(back.last_question().as_deref(), Some("segunda, otra vez"));
+        c.push_user("tercera", &[]).unwrap();
+        assert!(c.failed.is_none());
     }
 }
