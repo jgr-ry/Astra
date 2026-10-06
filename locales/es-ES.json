@@ -717,7 +717,7 @@
       "keyHint": {
         "stripe": "Clave secreta o restringida (sk_… / rk_…)",
         "vercel": "Token de Vercel",
-        "github": "Token de GitHub (lectura: repos, pull requests, checks y estados)",
+        "github": "Token de GitHub (solo lectura: contenido, pull requests, checks y estados)",
         "calcom": "Clave de API de Cal.com",
         "n8n": "Clave de API de n8n",
         "resend": "Clave de API de Resend (re_…)",

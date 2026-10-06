@@ -231,3 +231,12 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | Ajustes › IA e Integraciones | ✅ Sin variables de entorno, GitHub CLI ni IAs locales en este PC: no sale "En este PC" |
 | Ajustes del usuario al terminar | ✅ Iguales a la copia previa, más `grabDepth: 14` (el valor por defecto nuevo) |
 | No probado en este PC | El fundido de portadas al cambiar de canción (habría cambiado la canción de Jose) y guardar una clave copiada (habría escrito en su almacén de credenciales); probados en el navegador y en Linux |
+
+### Ronda de ADR 0013 en Windows 11 (el PC del usuario)
+
+| Prueba | Resultado |
+|---|---|
+| `check.cmd` (5e0bc63 y 40c2fac) | ✅ |
+| Chat: "Hola, ¿me oyes?" con Claude (activa), OpenAI y Gemini | ✅ Claude y OpenAI sin créditos de API (lo dice cada una); Gemini cambió solo a `gemini-3.8-flash` (sugerido por su propio error), lo guardó y respondió |
+| GitHub con la cuenta de Jose | ✅ Ficha "Sin pull requests abiertas · 85 contribuciones este año"; página con el calendario y la CI de sus repos |
+| Errores de GraphQL | Encontrado: "Resource not accessible by personal access token" en `defaultBranchRef` de algunos repos: el token de grano fino necesita **Contents: read** para leer la rama principal. La plantilla de "Crear clave" lo pide ahora; a un token ya creado se le añade en GitHub (Settings › Developer settings › Fine-grained tokens › Edit) |

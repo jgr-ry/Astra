@@ -717,7 +717,7 @@
       "keyHint": {
         "stripe": "Secret or restricted key (sk_… / rk_…)",
         "vercel": "Vercel token",
-        "github": "GitHub token (read: repos, pull requests, checks and statuses)",
+        "github": "GitHub token (read only: contents, pull requests, checks and statuses)",
         "calcom": "Cal.com API key",
         "n8n": "n8n API key",
         "resend": "Resend API key (re_…)",
