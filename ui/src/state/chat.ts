@@ -1,9 +1,20 @@
 // The conversation shown in the drop. Rust holds the real one (and the key),
 // keeps it between sessions and forgets it when the user ends it or leaves it
-// unused; this shows it and follows the streamed reply.
+// unused; this shows it and follows the streamed reply, the actions the AI
+// asks for (ADR 0014) and the files waiting in the field.
 
 import { createSignal, type Accessor } from "solid-js";
-import { chatBridge, IS_TAURI, on, type AiProviderId, type Attached, type ChatEvent, type ChatLine } from "../shared/bridge";
+import {
+  chatBridge,
+  IS_TAURI,
+  on,
+  type ActionView,
+  type AiProviderId,
+  type Attached,
+  type ChatEvent,
+  type ChatLine,
+  type Chip,
+} from "../shared/bridge";
 
 export interface ChatMessage {
   id: number;
@@ -21,6 +32,12 @@ export interface ChatMessage {
   cut?: boolean;
   /** The names of the files sent with a question. */
   files?: string[];
+  /** The same files as shown (kind, small picture). */
+  attached?: Chip[];
+  /** What the AI did on the computer while answering. */
+  actions?: ActionView[];
+  /** The model answering cannot use actions. */
+  noActions?: boolean;
 }
 
 /** Most files one question carries (crates/astra-core/src/ai.rs, MAX_FILES). */
@@ -28,6 +45,13 @@ export const MAX_FILES = 5;
 
 /** Failures that are about the files: the question stays in the field to fix them. */
 const FILE_ERRORS = new Set(["too-large", "too-many", "unsupported", "unreadable", "not-dropped"]);
+
+export interface ChatHooks {
+  /** Every event of the conversation (sounds, opening the drop for a card). */
+  onEvent?: (e: ChatEvent) => void;
+  /** Files reached the field (dropped, picked). */
+  onFiles?: () => void;
+}
 
 export interface ChatStore {
   messages: Accessor<ChatMessage[]>;
@@ -37,18 +61,29 @@ export interface ChatStore {
   attachments: Accessor<Attached[]>;
   /** Adds a file (a dropped path, or one picked or captured); at most MAX_FILES. */
   attach(file: Attached | string): void;
+  /** Adds dropped files, described by Rust first (kind, size, picture). */
+  attachDropped(paths: string[]): Promise<void>;
   /** Takes a file out of the field (a capture is deleted). */
   detach(path: string): void;
+  /** Files being dragged over the drop, as far as they are known. */
+  dragging: Accessor<Attached[]>;
+  setDragging(paths: string[] | null): void;
   /** The Open dialog is up, or the screen is being captured: the panel stays. */
   picking: Accessor<boolean>;
   pickFiles(): Promise<void>;
   /** A picture of the screen; `hide` when the page must hide itself for it. */
   capture(hide: boolean): Promise<void>;
-  /** Why the last question could not go (a file problem), for the field. */
+  /** Why the last question could not go (a file problem), for the field… */
   fieldError: Accessor<string | null>;
+  /** …and the file it is about. */
+  fieldFile: Accessor<string | null>;
   /** What is typed in the field and not sent yet (kept across view changes). */
   draft: Accessor<string>;
   setDraft(text: string): void;
+  /** The last question is being edited in the field. */
+  editing: Accessor<boolean>;
+  startEdit(): void;
+  stopEdit(): void;
   /** The chat was opened from the keyboard: its field should take it. */
   focusRequested: Accessor<boolean>;
   requestFocus(): void;
@@ -59,6 +94,12 @@ export interface ChatStore {
    * from the palette never carries a file the user did not see there.
    */
   send(text: string, withAttachments?: boolean): Promise<void>;
+  /** The last question again (of `provider` first, when given). */
+  retry(provider?: AiProviderId): Promise<void>;
+  /** The user's answer on an action's card. */
+  answer(id: string, answer: "once" | "always" | "no"): void;
+  /** A file a search found, added to the field. */
+  attachFound(path: string): Promise<void>;
   cancel(): void;
   /** Ends the conversation (here and in Rust, on disk too). */
   reset(): void;
@@ -88,16 +129,32 @@ const frames = (n: number) =>
     step(n);
   });
 
-export function createChatStore(): ChatStore {
+/** An action's card, new or changed; a new one sits where the text has got to. */
+export function withAction(m: ChatMessage, view: ActionView): ChatMessage {
+  const list = m.actions ?? [];
+  const i = list.findIndex((a) => a.id === view.id);
+  const next = i === -1 ? [...list, { ...view, at: m.text.length }] : list.map((a, k) => (k === i ? { ...view, at: a.at } : a));
+  return { ...m, actions: next };
+}
+
+export function createChatStore(hooks: ChatHooks = {}): ChatStore {
   const [messages, setMessages] = createSignal<ChatMessage[]>([]);
   const [busy, setBusy] = createSignal(false);
   const [keyPresent, setKeyPresent] = createSignal<boolean | null>(null);
   const [attachments, setAttachments] = createSignal<Attached[]>([]);
   const [picking, setPicking] = createSignal(false);
-  const [fieldError, setFieldError] = createSignal<string | null>(null);
+  const [fieldError, setFieldErrorCode] = createSignal<string | null>(null);
+  const [fieldFile, setFieldFile] = createSignal<string | null>(null);
   const [draft, setDraft] = createSignal("");
+  const [editing, setEditing] = createSignal(false);
   const [focusRequested, setFocusRequested] = createSignal(false);
+  const [dragging, setDraggingFiles] = createSignal<Attached[]>([]);
   let turn = 0;
+
+  const setFieldError = (code: string | null, file: string | null = null) => {
+    setFieldErrorCode(code);
+    setFieldFile(code ? file : null);
+  };
 
   const refreshKey = () => {
     if (!IS_TAURI) return void setKeyPresent(true);
@@ -147,14 +204,27 @@ export function createChatStore(): ChatStore {
         updateLast((m) => ({ ...m, status: "error", error: e.message }));
         setBusy(false);
         break;
+      case "action":
+        updateLast((m) => withAction(m, e.action));
+        break;
+      case "noActions":
+        updateLast((m) => ({ ...m, noActions: true }));
+        break;
       case "cleared":
         // Left unused for the time chosen in Settings: what is typed or
         // attached and not sent yet stays.
         setMessages([]);
         setBusy(false);
+        setEditing(false);
         turn = 0;
         break;
     }
+    hooks.onEvent?.(e);
+  });
+
+  // What Rust found out about the files being dragged (kind, size, picture).
+  const unlistenDrag = on<Attached[]>("astra://drag-files", (files) => {
+    if (dragging().length > 0) setDraggingFiles(files);
   });
 
   const attach = (file: Attached | string) => {
@@ -163,12 +233,30 @@ export function createChatStore(): ChatStore {
     if (list.some((a) => a.path === f.path)) return;
     if (list.length >= MAX_FILES) {
       setFieldError("too-many");
-      if (f.preview) void chatBridge.discard(f.path);
+      if (f.preview && f.kind === "screen") void chatBridge.discard(f.path);
       return;
     }
     setFieldError(null);
     setAttachments([...list, f]);
   };
+
+  /** Files with a problem leave the field, and the field says why. */
+  const keepGood = (files: Attached[]) => {
+    for (const f of files) {
+      if (f.problem) {
+        setAttachments((l) => l.filter((a) => a.path !== f.path));
+        setFieldError(f.problem, f.name);
+      } else {
+        setAttachments((l) => l.map((a) => (a.path === f.path ? { ...a, ...f } : a)));
+      }
+    }
+  };
+
+  const restartLast = () =>
+    setMessages((ms) => {
+      const last = ms[ms.length - 1];
+      return last?.role === "assistant" ? [...ms.slice(0, -1), { id: ids++, role: "assistant", text: "", status: "streaming" }] : ms;
+    });
 
   return {
     messages,
@@ -176,11 +264,22 @@ export function createChatStore(): ChatStore {
     keyPresent,
     attachments,
     attach,
+    async attachDropped(paths) {
+      for (const p of paths) attach(p);
+      hooks.onFiles?.();
+      if (!IS_TAURI) return;
+      const described = await chatBridge.describe(paths);
+      if (described) keepGood(described);
+    },
     detach(path) {
       const f = attachments().find((a) => a.path === path);
       setAttachments((list) => list.filter((a) => a.path !== path));
       setFieldError(null);
-      if (f?.preview) void chatBridge.discard(path);
+      if (f?.kind === "screen" || (f?.preview && !f.kind)) void chatBridge.discard(path);
+    },
+    dragging,
+    setDragging(paths) {
+      setDraggingFiles(paths ? paths.map((p) => ({ path: p, name: fileName(p) })) : []);
     },
     picking,
     async pickFiles() {
@@ -188,7 +287,13 @@ export function createChatStore(): ChatStore {
       setPicking(true);
       try {
         const r = await chatBridge.pickFiles();
-        if (r.ok) r.value.forEach(attach);
+        if (r.ok) {
+          const good = r.value.filter((f) => !f.problem);
+          good.forEach(attach);
+          const bad = r.value.find((f) => f.problem);
+          if (bad) setFieldError(bad.problem!, bad.name);
+          if (good.length) hooks.onFiles?.();
+        }
       } finally {
         setPicking(false);
       }
@@ -204,7 +309,7 @@ export function createChatStore(): ChatStore {
           await frames(3);
         }
         const r = await chatBridge.capture();
-        if (r.ok) attach(r.value);
+        if (r.ok) attach({ kind: "screen", ...r.value });
         else setFieldError("capture");
       } finally {
         if (root) root.style.visibility = "";
@@ -212,27 +317,65 @@ export function createChatStore(): ChatStore {
       }
     },
     fieldError,
+    fieldFile,
     draft,
     setDraft,
+    editing,
+    startEdit() {
+      const last = [...messages()].reverse().find((m) => m.role === "user");
+      if (!last || busy()) return;
+      setDraft(last.text);
+      setEditing(true);
+      setFocusRequested(true);
+    },
+    stopEdit() {
+      if (editing()) setDraft("");
+      setEditing(false);
+    },
     focusRequested,
     requestFocus: () => setFocusRequested(true),
     focusHandled: () => setFocusRequested(false),
     async send(text, withAttachments = true) {
       const q = text.trim();
       if (!q || busy()) return;
+      if (editing() && withAttachments) {
+        setEditing(false);
+        setMessages((ms) => {
+          const n = ms.length;
+          if (n < 2 || ms[n - 2].role !== "user") return ms;
+          return [...ms.slice(0, n - 2), { ...ms[n - 2], text: q }, { id: ids++, role: "assistant", text: "", status: "streaming" }];
+        });
+        setBusy(true);
+        turn = nextTurn();
+        const r = await chatBridge.edit(q, turn);
+        if (!r.ok) {
+          setBusy(false);
+          updateLast((m) => ({ ...m, status: "error", error: r.error }));
+        }
+        return;
+      }
       const files = withAttachments ? attachments() : [];
       setFieldError(null);
+      const attached: Chip[] = files.map((f) => ({ name: f.name, kind: f.kind ?? "other", preview: f.preview }));
       setMessages((ms) => [
         ...ms,
-        { id: ids++, role: "user", text: q, status: "done", files: files.length ? files.map((f) => f.name) : undefined },
+        {
+          id: ids++,
+          role: "user",
+          text: q,
+          status: "done",
+          files: files.length ? files.map((f) => f.name) : undefined,
+          attached: attached.length ? attached : undefined,
+        },
         { id: ids++, role: "assistant", text: "", status: "streaming" },
       ]);
       if (withAttachments) setAttachments([]);
       setBusy(true);
-      if (!IS_TAURI) return demoReply(q, (t) => updateLast((m) => ({ ...m, text: m.text + t })), () => {
-        updateLast((m) => ({ ...m, status: "done" }));
-        setBusy(false);
-      });
+      if (!IS_TAURI)
+        return demoReply(q, (t) => updateLast((m) => ({ ...m, text: m.text + t })), () => {
+          updateLast((m) => ({ ...m, status: "done" }));
+          setBusy(false);
+        });
       // The turn is set before asking, so even an error that comes back
       // before the reply to this call is recognised as ours.
       turn = nextTurn();
@@ -251,6 +394,32 @@ export function createChatStore(): ChatStore {
         updateLast((m) => ({ ...m, status: "error", error: r.error }));
       }
     },
+    async retry(provider) {
+      if (busy() || !IS_TAURI) return;
+      restartLast();
+      setBusy(true);
+      turn = nextTurn();
+      const r = await chatBridge.retry(turn, provider ?? null);
+      if (!r.ok) {
+        setBusy(false);
+        updateLast((m) => ({ ...m, status: "error", error: r.error }));
+      }
+    },
+    answer(id, answer) {
+      // The card shows the answer at once; Rust confirms with its own event.
+      updateLast((m) => ({
+        ...m,
+        actions: (m.actions ?? []).map((a) => (a.id === id ? { ...a, status: answer === "no" ? "denied" : "running" } : a)),
+      }));
+      void chatBridge.answerAction(id, answer);
+    },
+    async attachFound(path) {
+      const r = await chatBridge.attachFound(path);
+      if (r.ok) {
+        if (r.value.problem) setFieldError(r.value.problem, r.value.name);
+        else attach(r.value);
+      }
+    },
     cancel() {
       void chatBridge.cancel();
       updateLast((m) => ({ ...m, status: "done" }));
@@ -262,17 +431,24 @@ export function createChatStore(): ChatStore {
       setAttachments([]);
       setFieldError(null);
       setDraft("");
+      setEditing(false);
       setBusy(false);
       turn = 0;
     },
     refreshKey,
-    dispose: () => void unlisten.then((f) => f()),
+    dispose: () => {
+      void unlisten.then((f) => f());
+      void unlistenDrag.then((f) => f());
+    },
   };
 }
 
 /** Browser preview: a reply typed out word by word. */
 function demoReply(q: string, push: (t: string) => void, done: () => void): void {
-  const words = `Claro. Sobre "${q}": esto es una respuesta de prueba escrita poco a poco, como llegará la de verdad desde Claude, para ver el panel crecer con el texto.`.split(" ");
+  const words =
+    `Claro. Sobre **"${q}"**: esto es una respuesta de prueba escrita poco a poco, como llegará la de verdad, para ver el panel crecer con el texto.\n\n- Con *formato*\n- Y \`código\``.split(
+      " ",
+    );
   let i = 0;
   const timer = window.setInterval(() => {
     if (i >= words.length) {

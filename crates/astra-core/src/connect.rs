@@ -293,7 +293,13 @@ mod tests {
     fn the_github_template_asks_only_for_reading() {
         let t = GITHUB_TOKEN_TEMPLATE;
         assert!(t.starts_with("https://github.com/settings/personal-access-tokens/new?"));
-        for p in ["contents=read", "pull_requests=read", "checks=read", "statuses=read", "expires_in=90"] {
+        for p in [
+            "contents=read",
+            "pull_requests=read",
+            "checks=read",
+            "statuses=read",
+            "expires_in=90",
+        ] {
             assert!(t.contains(p), "{p}");
         }
         assert!(!t.contains("=write"));

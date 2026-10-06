@@ -117,6 +117,8 @@ version = "0.1.0"
 dependencies = [
  "astra-core",
  "dbus",
+ "gdk-pixbuf",
+ "gio",
  "keyring",
  "libc",
  "serde",

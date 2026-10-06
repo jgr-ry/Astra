@@ -29,6 +29,14 @@
     "allow-chat-pick-files",
     "allow-chat-capture",
     "allow-chat-discard",
+    "allow-chat-retry",
+    "allow-chat-edit",
+    "allow-chat-describe",
+    "allow-chat-attach-found",
+    "allow-chat-copy",
+    "allow-chat-action-answer",
+    "allow-chat-open-found",
+    "allow-chat-open-link",
     "allow-integrations-snapshot",
     "allow-integrations-refresh",
     "allow-integration-open-n8n",
@@ -36,6 +44,7 @@
     "allow-system-sample",
     "allow-clipboard-items",
     "allow-clipboard-copy",
-    "allow-notifications-dismiss"
+    "allow-notifications-dismiss",
+    "allow-sounds-quiet"
   ]
 }

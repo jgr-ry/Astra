@@ -292,15 +292,20 @@
       "fullscreenTitle": "Full screen",
       "agentsTitle": "Agents",
       "windowsOff": "Off in Features: turn them on to see them in the drop.",
-      "each": "Hear each one",
-      "eachHint": "ASTRA's own sounds, made on the fly: no file from any other app.",
-      "cue": {
-        "attention": "Needs you",
-        "finished": "Finished",
-        "notification": "Notification",
-        "notice": "Note",
-        "success": "Success",
-        "error": "Error"
+      "whatTitle": "What makes a sound",
+      "whatNote": "Hear each sound with ▶ and switch off the ones you don't want. They're ASTRA's own, made on the fly: no other app's files.",
+      "listen": "Listen: {what}",
+      "what": {
+        "agentNeeds": "An agent needs you (permission or a question)",
+        "agentFinished": "An agent finishes",
+        "agentError": "An agent fails or hits its limit",
+        "chatReply": "The chat's answer is ready (if you weren't looking)",
+        "chatAsk": "The chat asks permission for an action",
+        "chatAction": "The chat finishes an action",
+        "chatFiles": "Files land in the chat",
+        "notification": "Windows notifications",
+        "notice": "Notes from your automations",
+        "integration": "Integrations (payments, deploys…)"
       }
     },
     "claude": {
@@ -370,10 +375,10 @@
       "webSearch": "Search the web",
       "webSearchHint": "Claude can search when a question needs it (billed separately on your Anthropic account).",
       "sentTitle": "What is sent",
-      "sent1": "Only what you type and send, the files you attach (dropped on the drop or with the paperclip) and the screenshot you ask for with its button, which you see before sending. Nothing is sent on its own.",
+      "sent1": "Only what you type and send, the files you attach (dropped on the drop or with the clip), the screenshot you ask for with its button, and what an action shares when you allow it (the names a search finds, a file it reads, a screenshot). Nothing is sent on its own.",
       "sent2": "It goes straight from your PC to the AI you choose, with your key. ASTRA has no servers.",
       "sent3": "The conversation is kept in ASTRA's folder on this PC until you end it or it goes unused for the time you chose; then it is deleted. Screenshots are deleted as soon as they are sent.",
-      "keywords": "ai claude chat key api model openai gpt gemini openrouter ollama lm studio local fallback conversation keep clear minutes screenshot screen files attach",
+      "keywords": "ai claude chat key api model openai gpt gemini openrouter ollama lm studio local fallback conversation keep clear minutes screenshot screen files attach actions open apps search files volume music permission",
       "active": "Chat AI",
       "activeHint": "The one that answers first. You can also change it from the chat.",
       "activeTag": "in use",
@@ -423,7 +428,45 @@
       "keepDay": "1 day",
       "keepDays": "{n} days",
       "keepNever": "Never (until I end it)",
-      "free": "free"
+      "free": "free",
+      "actionsTitle": "Actions on your PC",
+      "actionsNote": "Before each action the chat shows a card to allow it (once or always) or not. It never opens programs or scripts as files, and only opens or reads files a search found or that you attached.",
+      "actions": "Let the chat do things on your PC",
+      "actionsHint": "Open apps and sections, find and open your files, control the music and the volume…",
+      "action": {
+        "openApp": "Open apps",
+        "openSettings": "Open Windows Settings",
+        "openLink": "Open web pages and app links",
+        "searchFiles": "Search your files",
+        "openFile": "Open files it found",
+        "readFile": "Read files it found",
+        "media": "Control the music",
+        "volume": "Change the volume",
+        "doNotDisturb": "Turn Do not disturb on or off",
+        "screenshot": "Look at your screen",
+        "clipboard": "Copy to the clipboard"
+      },
+      "actionHint": {
+        "openApp": "Any installed app, Store apps included.",
+        "openSettings": "Bluetooth, display, sound, Wi-Fi…",
+        "openLink": "Web pages (https) and links of Spotify, Steam, Discord, WhatsApp, Teams…",
+        "searchFiles": "In Desktop, Documents, Downloads, Pictures, Music and Videos. The names it finds are sent to the AI.",
+        "openFile": "With their usual app, or shown in their folder.",
+        "readFile": "Its contents are sent to the AI.",
+        "media": "Play, pause, next…",
+        "volume": "The PC's main volume.",
+        "doNotDisturb": "ASTRA's Do not disturb.",
+        "screenshot": "The screenshot (without ASTRA) is sent to the AI.",
+        "clipboard": "Text it leaves ready to paste."
+      },
+      "policy": {
+        "ask": "Ask",
+        "always": "Always",
+        "never": "Never",
+        "resetLabel": "Ask again",
+        "resetHint": "Now without asking: {list}.",
+        "reset": "Always ask"
+      }
     },
     "automations": {
       "title": "Automations",
@@ -853,7 +896,7 @@
   },
   "chat": {
     "placeholder": "Ask anything…",
-    "placeholderFile": "What do you want to know about this file?",
+    "placeholderFile": "Ask about this file…",
     "send": "Send",
     "stop": "Stop",
     "thinking": "Thinking",
@@ -913,8 +956,8 @@
       "fileUnsupported": "can't read that file"
     },
     "cut": "The reply was cut short by its length. Ask it to go on if you need the rest.",
-    "placeholderFiles": "What do you want to know about these files?",
-    "placeholderScreen": "What do you want to know about your screen?",
+    "placeholderFiles": "Ask about these files…",
+    "placeholderScreen": "Ask about your screen…",
     "attach": "Attach files",
     "capture": "Look at the screen",
     "captureHint": "Takes a screenshot of the drop's screen (without ASTRA) to ask about it. You see it here first, and it is only sent when you press Send.",
@@ -946,7 +989,109 @@
         "rateLimited": "free plan limit reached (per minute or per day); try again in a while."
       }
     },
-    "addCredit": "Add credit"
+    "addCredit": "Add credit",
+    "copy": "Copy",
+    "copied": "Copied",
+    "code": "code",
+    "retry": "Retry",
+    "retryOther": "Another AI",
+    "retryWith": "Ask {name}",
+    "edit": "Edit the question",
+    "editing": "Editing your last question (its files stay)",
+    "cancelEdit": "Cancel",
+    "noActions": "This model can't do things on your PC: try another AI or model.",
+    "allow": "Allow",
+    "always": "Always",
+    "deny": "No",
+    "alwaysHint": "Allow this kind of action without asking (change it in Settings › AI).",
+    "act": {
+      "openApp": "Open {label}",
+      "openSettings": "Open Windows Settings: {label}",
+      "openLink": "Open {label}",
+      "searchFiles": "Search your files for “{label}”",
+      "openFile": "Open {label}",
+      "reveal": "Show {label} in its folder",
+      "readFile": "Read {label}",
+      "media": "Music: {label}",
+      "volume": {
+        "set": "Set the volume to {n}%",
+        "up": "Turn the volume up {n}",
+        "down": "Turn the volume down {n}",
+        "mute": "Mute the sound",
+        "unmute": "Unmute the sound",
+        "now": "Volume at {n}%",
+        "muted": "Sound muted"
+      },
+      "dndOn": "Turn on Do not disturb",
+      "dndOff": "Turn off Do not disturb",
+      "screenshot": "Look at your screen",
+      "clipboard": "Copy to the clipboard"
+    },
+    "mediaAction": {
+      "playPause": "play or pause",
+      "play": "play",
+      "pause": "pause",
+      "next": "next",
+      "previous": "previous"
+    },
+    "actState": {
+      "ask": "Needs your permission",
+      "running": "Working…",
+      "done": "Done",
+      "denied": "Not allowed",
+      "failed": "Couldn't do it"
+    },
+    "actShare": {
+      "searchFiles": "The names and folders it finds will be sent to {ai}.",
+      "readFile": "The file's contents will be sent to {ai}.",
+      "screenshot": "The screenshot (without ASTRA) will be sent to {ai}."
+    },
+    "actError": {
+      "off": "This action is off in Settings › AI.",
+      "noApp": "No installed app has that name.",
+      "ambiguous": "Several match: {detail}.",
+      "notAllowed": "Only files a search found, or that you attached, can be opened.",
+      "notFound": "It isn't there any more.",
+      "program": "Programs and scripts are never opened from the chat.",
+      "fileUnsupported": "This AI can't read that file (only Claude reads PDFs).",
+      "too-large": "It's too large to read.",
+      "unsupported": "It isn't a format that can be read.",
+      "noMedia": "Nothing is playing or paused.",
+      "noAudio": "The volume couldn't be changed.",
+      "notInstalled": "No installed app opens that link.",
+      "clipboard": "Couldn't copy.",
+      "capture": "Couldn't capture the screen.",
+      "invalid": "The AI asked for something that isn't valid.",
+      "stopped": "It was stopped.",
+      "system": "The system couldn't do it."
+    },
+    "found": {
+      "count": {
+        "one": "{count} result",
+        "other": "{count} results"
+      },
+      "none": "Nothing with that name.",
+      "more": {
+        "one": "Show {count} more",
+        "other": "Show {count} more"
+      },
+      "reveal": "Show in its folder",
+      "attach": "Attach to the chat"
+    },
+    "drop": {
+      "title": {
+        "one": "Drop to add {count} file",
+        "other": "Drop to add {count} files"
+      },
+      "bad": {
+        "one": "{names} can't be added: {why}.",
+        "other": "{names} can't be added: {why}."
+      },
+      "why": {
+        "unsupported": "a format that can't be read",
+        "tooLarge": "too large"
+      }
+    }
   },
   "integrations": {
     "payment": "Payment",
@@ -1108,7 +1253,10 @@
         "systemOff": "System animations are off: ASTRA uses reduced motion."
       },
       "ai": {
-        "keyStored": "Kept in the system keyring (Secret Service)."
+        "keyStored": "Kept in the system keyring (Secret Service).",
+        "actionHint": {
+          "openApp": "Any app in the applications menu."
+        }
       },
       "shortcuts": {
         "note": "If another app already uses a shortcut, the system won't register it: pick another."

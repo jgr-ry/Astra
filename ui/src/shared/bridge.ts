@@ -199,6 +199,8 @@ export const bridge = {
   agentEditorAvailable: () => call<boolean>("agent_editor_available"),
   /** Why Windows wants quiet now, if it does. */
   quiet: () => call<"doNotDisturb" | "quietTime" | "presenting" | null>("system_quiet"),
+  /** ASTRA's sounds keep quiet now (Do not disturb, Windows' quiet, a game full screen). */
+  soundsQuiet: () => call<boolean>("sounds_quiet"),
 };
 
 export type BatterySaver = "auto" | "onBattery" | "off";
@@ -230,7 +232,22 @@ export interface GeneralConfig {
   grabDepth: number;
   /** Look for a newer ASTRA a little after start (with a release server). */
   checkUpdates: boolean;
+  /** What makes no sound (`agentNeeds`, `chatReply`…). */
+  mutedSounds: SoundEvent[];
 }
+
+/** What can make a sound, each muted on its own (crates/astra-core/src/config/domains.rs). */
+export type SoundEvent =
+  | "agentNeeds"
+  | "agentFinished"
+  | "agentError"
+  | "notification"
+  | "notice"
+  | "integration"
+  | "chatReply"
+  | "chatAsk"
+  | "chatAction"
+  | "chatFiles";
 
 /** What ASTRA does at all; off = fully off (crates/astra-core/src/config/domains.rs). */
 export interface FeaturesConfig {
@@ -308,6 +325,60 @@ export interface AiConfig {
   fallback: boolean;
   /** Minutes without use after which the chat is forgotten; 0: until ended. */
   keepChatMinutes: number;
+  /** What the AI may do on the computer (ADR 0014). */
+  actions: ActionsConfig;
+}
+
+/** The chat's actions (crates/astra-core/src/actions.rs). */
+export type ActionKind =
+  | "openApp"
+  | "openSettings"
+  | "openLink"
+  | "searchFiles"
+  | "openFile"
+  | "readFile"
+  | "media"
+  | "volume"
+  | "doNotDisturb"
+  | "screenshot"
+  | "clipboard";
+export type ActionPolicy = "ask" | "always" | "never";
+
+export interface ActionsConfig {
+  enabled: boolean;
+  /** A kind not listed asks. */
+  policies: Partial<Record<ActionKind, ActionPolicy>>;
+}
+
+export type FileKind = "any" | "document" | "image" | "video" | "audio" | "folder";
+
+export interface FoundFile {
+  name: string;
+  path: string;
+  dir: boolean;
+  size: number;
+  /** Unix seconds. */
+  modified: number;
+  kind: FileKind;
+}
+
+/** An action on its card (crates/astra-core/src/actions.rs, `ActionView`). */
+export interface ActionView {
+  id: string;
+  kind: ActionKind;
+  status: "ask" | "running" | "done" | "failed" | "denied";
+  label: string;
+  detail?: string;
+  /** "reveal": show a file in its folder (rather than open it). */
+  variant?: string;
+  error?: string;
+  /** The app's icon (`data:` URL). */
+  icon?: string;
+  found?: FoundFile[];
+  /** Where in the reply's text it happened (UTF-16 units). */
+  at: number;
+  /** The AI that gets what it shares (a search's names, a file, the screen). */
+  provider?: AiProviderId;
 }
 
 export type ProviderId = "stripe" | "github" | "vercel" | "resend" | "notion" | "calcom" | "n8n";
@@ -363,6 +434,8 @@ export interface SettingsSnapshot {
   /** Settings files written by a newer ASTRA (read only). */
   readOnly: string[];
   paths: { data: string; logs: string };
+  /** The chat's actions this computer can do. */
+  actions?: ActionKind[];
 }
 
 export type SettingsDomain =
@@ -376,11 +449,26 @@ export type SettingsDomain =
   | "features"
   | "notifications";
 
-/** A file given to the chat (dropped, picked or a screen capture). */
+/** What a file is, for the chat. */
+export type AttachedKind = "image" | "pdf" | "text" | "screen" | "folder" | "other";
+
+/** A file given to (or dragged over) the chat: dropped, picked, a capture. */
 export interface Attached {
   path: string;
   name: string;
-  /** A screen capture's small picture (`data:` URL). */
+  kind?: AttachedKind;
+  /** Bytes. */
+  size?: number;
+  /** Why it cannot go ("unsupported", "too-large"), known before sending. */
+  problem?: string;
+  /** A small picture of an image or a capture (`data:` URL). */
+  preview?: string;
+}
+
+/** A file sent with a question, as the conversation shows it. */
+export interface Chip {
+  name: string;
+  kind: AttachedKind;
   preview?: string;
 }
 
@@ -395,6 +483,9 @@ export interface ChatLine {
   switched?: { from: AiProviderId; reason: string }[];
   cut?: boolean;
   files?: string[];
+  attached?: Chip[];
+  actions?: ActionView[];
+  noActions?: boolean;
 }
 
 export type ChatEvent =
@@ -404,7 +495,9 @@ export type ChatEvent =
   | { kind: "searching"; turn: number }
   | { kind: "done"; turn: number; cut?: boolean }
   | { kind: "error"; turn: number; message: string }
-  | { kind: "cleared"; turn: number };
+  | { kind: "cleared"; turn: number }
+  | { kind: "action"; turn: number; action: ActionView }
+  | { kind: "noActions"; turn: number };
 
 /** Coding agents whose hooks ASTRA installs (crates/astra-core/src/agent_hooks.rs). */
 export type AgentTool = "claude" | "codex" | "cursor";
@@ -675,6 +768,22 @@ export const chatBridge = {
   capture: () => attempt<Attached>("chat_capture"),
   /** A capture taken out of the field before sending is deleted. */
   discard: (path: string) => call<void>("chat_discard", { path }),
+  /** The last question again, of the same AIs or of `provider` first. */
+  retry: (turn: number, provider: AiProviderId | null) => attempt<number>("chat_retry", { turn, provider }),
+  /** The last question with new words (its files stay), answered again. */
+  edit: (text: string, turn: number) => attempt<number>("chat_edit", { text, turn }),
+  /** Files given to the chat, described (kind, size, a small picture). */
+  describe: (paths: string[]) => call<Attached[]>("chat_describe", { paths }),
+  /** A file a search found, added to the field. */
+  attachFound: (path: string) => attempt<Attached>("chat_attach_found", { path }),
+  /** Text from the chat to the clipboard. */
+  copy: (text: string) => call<boolean>("chat_copy", { text }),
+  /** The user's answer on an action's card. */
+  answerAction: (id: string, answer: "once" | "always" | "no") => attempt<void>("chat_action_answer", { id, answer }),
+  /** Opens (or shows in its folder) a file a search found. */
+  openFound: (path: string, reveal: boolean) => attempt<void>("chat_open_found", { path, reveal }),
+  /** A link in an answer, clicked: web pages and e-mail only. */
+  openLink: (url: string) => call<void>("chat_open_link", { url }),
   /** The drop takes the keyboard (to type) or gives it back. */
   setFocusable: (focusable: boolean) => call<void>("surface_set_focusable", { focusable }),
 };
@@ -691,6 +800,7 @@ export type EventName =
   | "astra://settings-page"
   | "astra://update"
   | "astra://chat"
+  | "astra://drag-files"
   | "astra://integrations"
   | "astra://hotkey"
   | "astra://notice"

@@ -5,6 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::actions::{ActionView, Status as ActionStatus};
 use crate::ai::Conversation;
 
 pub const SCHEMA_VERSION: u32 = 1;
@@ -25,6 +26,18 @@ pub enum Status {
     Searching,
     Done,
     Error,
+}
+
+/// A file sent with a question, as shown: its name, what it is, and a small
+/// picture of an image.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Chip {
+    pub name: String,
+    /// `image`, `pdf`, `text`, `screen` or `other`.
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preview: Option<String>,
 }
 
 /// An AI that could not answer, and why ("billing"…).
@@ -54,6 +67,15 @@ pub struct Line {
     /// The names of the files sent with a question (never their paths).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub files: Vec<String>,
+    /// The same files as shown (kind, small picture).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attached: Vec<Chip>,
+    /// What the AI did on the computer while answering.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub actions: Vec<ActionView>,
+    /// The model answering cannot use ASTRA's actions.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_actions: bool,
 }
 
 impl Line {
@@ -68,7 +90,16 @@ impl Line {
             switched: Vec::new(),
             cut: false,
             files: Vec::new(),
+            attached: Vec::new(),
+            actions: Vec::new(),
+            no_actions: false,
         }
+    }
+
+    /// The reply as it was before it started (to be written again).
+    fn restart(&mut self) {
+        let fresh = Line::new(Role::Assistant, "", Status::Streaming);
+        *self = fresh;
     }
 }
 
@@ -97,9 +128,10 @@ impl Transcript {
     }
 
     /// A question, and the reply that starts.
-    pub fn ask(&mut self, turn: u64, text: &str, files: Vec<String>) {
+    pub fn ask(&mut self, turn: u64, text: &str, files: Vec<Chip>) {
         let mut q = Line::new(Role::User, text, Status::Done);
-        q.files = files;
+        q.files = files.iter().map(|f| f.name.clone()).collect();
+        q.attached = files;
         self.lines.push(q);
         self.lines.push(Line::new(Role::Assistant, "", Status::Streaming));
         self.turn = turn;
@@ -159,12 +191,71 @@ impl Transcript {
         }
     }
 
+    /// An action the reply did (or wants to do), new or changed. A new one
+    /// sits where the reply's text has got to.
+    pub fn action(&mut self, turn: u64, view: &ActionView) {
+        if let Some(l) = self.reply(turn) {
+            match l.actions.iter_mut().find(|a| a.id == view.id) {
+                Some(a) => {
+                    let at = a.at;
+                    *a = view.clone();
+                    a.at = at;
+                }
+                None => {
+                    let mut v = view.clone();
+                    v.at = l.text.encode_utf16().count();
+                    l.actions.push(v);
+                }
+            }
+        }
+    }
+
+    /// The model answering cannot use actions.
+    pub fn no_actions(&mut self, turn: u64) {
+        if let Some(l) = self.reply(turn) {
+            l.no_actions = true;
+        }
+    }
+
+    /// The last answer is written again (asked again, maybe of another AI).
+    /// False when there is no answered question to ask again.
+    pub fn retry(&mut self, turn: u64) -> bool {
+        let n = self.lines.len();
+        if n < 2 || self.lines[n - 1].role != Role::Assistant || self.lines[n - 2].role != Role::User {
+            return false;
+        }
+        self.lines[n - 1].restart();
+        self.turn = turn;
+        true
+    }
+
+    /// The last question with new words (its files stay), answered again.
+    pub fn edit(&mut self, turn: u64, text: &str) -> bool {
+        if !self.retry(turn) {
+            return false;
+        }
+        let n = self.lines.len();
+        self.lines[n - 2].text = text.to_string();
+        true
+    }
+
     /// Nothing is being written any more (read back from disk, or the answer
     /// was stopped): a reply still marked as coming is finished as it is.
     pub fn settle(&mut self) {
         for l in &mut self.lines {
             if matches!(l.status, Status::Streaming | Status::Searching) {
                 l.status = Status::Done;
+            }
+            // Nobody can answer a card any more, and nothing is running.
+            for a in &mut l.actions {
+                match a.status {
+                    ActionStatus::Ask => a.status = ActionStatus::Denied,
+                    ActionStatus::Running => {
+                        a.status = ActionStatus::Failed;
+                        a.error.get_or_insert_with(|| "stopped".into());
+                    }
+                    _ => {}
+                }
             }
         }
     }
@@ -205,7 +296,15 @@ mod tests {
     #[test]
     fn the_transcript_follows_its_own_turn_only() {
         let mut t = Transcript::default();
-        t.ask(7, "hola", vec!["nota.md".into()]);
+        t.ask(
+            7,
+            "hola",
+            vec![Chip {
+                name: "nota.md".into(),
+                kind: "text".into(),
+                preview: None,
+            }],
+        );
         t.provider(7, "anthropic", "claude-opus-5-5");
         t.delta(7, "Ho");
         t.delta(6, "late");
@@ -263,5 +362,50 @@ mod tests {
         // A file from a newer ASTRA or a hand edit still reads.
         let s: SavedChat = serde_json::from_str(r#"{"lastActive":5,"future":true}"#).unwrap();
         assert!(s.is_empty());
+    }
+
+    #[test]
+    fn actions_sit_where_they_happened_and_answers_can_be_written_again() {
+        use crate::actions::{ActionKind, ActionView, Status as A};
+        let view = |id: &str, status: A| ActionView {
+            id: id.into(),
+            kind: ActionKind::OpenApp,
+            status,
+            label: "Spotify".into(),
+            detail: None,
+            variant: None,
+            error: None,
+            icon: None,
+            found: Vec::new(),
+            at: 0,
+            provider: None,
+        };
+        let mut t = Transcript::default();
+        t.ask(1, "abre spotify", vec![]);
+        t.delta(1, "Voy ñ.");
+        t.action(1, &view("a", A::Ask));
+        t.action(1, &view("a", A::Done));
+        t.delta(1, " Listo.");
+        let l = &t.lines()[1];
+        assert_eq!(l.actions.len(), 1);
+        assert_eq!(l.actions[0].status, A::Done);
+        // UTF-16 units, as the page counts them.
+        assert_eq!(l.actions[0].at, "Voy ñ.".encode_utf16().count());
+        t.no_actions(1);
+        t.done(1, false);
+        assert!(t.retry(2));
+        let l = &t.lines()[1];
+        assert!(l.text.is_empty() && l.actions.is_empty() && !l.no_actions);
+        assert_eq!(l.status, Status::Streaming);
+        // Late events of the old turn are ignored.
+        t.delta(1, "x");
+        assert!(t.lines()[1].text.is_empty());
+        assert!(t.edit(3, "abre steam"));
+        assert_eq!(t.lines()[0].text, "abre steam");
+        // A card nobody answered after a restart is a "no".
+        t.action(3, &view("b", A::Ask));
+        t.settle();
+        assert_eq!(t.lines()[1].actions[0].status, A::Denied);
+        assert!(!Transcript::default().retry(1));
     }
 }

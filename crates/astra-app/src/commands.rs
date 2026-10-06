@@ -288,6 +288,18 @@ pub fn system_quiet() -> Option<astra_platform::power::Quiet> {
     astra_platform::power::quiet()
 }
 
+/// Whether ASTRA's sounds should keep quiet now: its own Do not disturb,
+/// Windows' quiet (when followed), or a game or video full screen in front
+/// with game mode on.
+#[tauri::command]
+pub fn sounds_quiet(core: tauri::State<'_, std::sync::Arc<crate::AppCore>>) -> bool {
+    let (dnd, follow, game) = {
+        let g = core.general.lock();
+        (g.do_not_disturb, g.follow_windows_quiet, g.game_mode)
+    };
+    dnd || (follow && astra_platform::power::quiet().is_some()) || (game && crate::surface::fullscreen_in_front())
+}
+
 /// Ask every switched-on integration now (the panel's refresh button).
 #[tauri::command]
 pub fn integrations_refresh() {

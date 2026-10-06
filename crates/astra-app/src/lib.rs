@@ -3,6 +3,7 @@
 //! Boot order (ASTRA_ARCHITECTURE.md §5.4.1): paths + logging → single instance →
 //! configuration → bus/state → language → surface (Bubble) → services → tray.
 
+mod actions;
 mod agents;
 mod automations;
 mod backup;
@@ -298,6 +299,15 @@ pub fn run() {
             chat::chat_pick_files,
             chat::chat_capture,
             chat::chat_discard,
+            chat::chat_retry,
+            chat::chat_edit,
+            chat::chat_describe,
+            chat::chat_attach_found,
+            chat::chat_copy,
+            actions::chat_action_answer,
+            actions::chat_open_found,
+            actions::chat_open_link,
+            commands::sounds_quiet,
             chat::surface_set_focusable,
             commands::integrations_snapshot,
             commands::integration_key_set,

@@ -32,13 +32,42 @@ import {
   type ProviderId,
   type SettingsSnapshot,
   type ThemePref,
+  type ActionKind,
+  type ActionPolicy,
+  type SoundEvent,
 } from "../shared/bridge";
 import { AI_NAMES, isLocal, KEEP_CHAT_MINUTES, keepLabel } from "../shared/ai";
 import type { Args } from "../shared/i18n";
 import { Sounds, type Cue } from "../shared/sound";
 
-/** Every sound, to hear each one (Settings › Alerts and quiet). */
-const CUES: Cue[] = ["attention", "finished", "notification", "notice", "success", "error"];
+/** What can make a sound, with the sound it makes (Settings › Alerts and quiet). */
+const SOUND_EVENTS: { id: SoundEvent; cue: Cue }[] = [
+  { id: "agentNeeds", cue: "attention" },
+  { id: "agentFinished", cue: "finished" },
+  { id: "agentError", cue: "error" },
+  { id: "chatReply", cue: "message" },
+  { id: "chatAsk", cue: "attention" },
+  { id: "chatAction", cue: "action" },
+  { id: "chatFiles", cue: "drop" },
+  { id: "notification", cue: "notification" },
+  { id: "notice", cue: "notice" },
+  { id: "integration", cue: "success" },
+];
+
+/** The chat's actions, in the order Settings lists them. */
+const ACTION_KINDS: ActionKind[] = [
+  "openApp",
+  "openSettings",
+  "openLink",
+  "searchFiles",
+  "openFile",
+  "readFile",
+  "media",
+  "volume",
+  "doNotDisturb",
+  "screenshot",
+  "clipboard",
+];
 import type { NotchItemId } from "../panel/notch";
 import type { PageId } from "../panel/router";
 import { FEATURES } from "./meta";
@@ -482,17 +511,35 @@ export function NotificationsPage(props: P): JSX.Element {
             {t("notifications.test")}
           </Button>
         </Row>
-        <Row label={t("notifications.each")} description={t("notifications.eachHint")} disabled={!s().general.sounds}>
-          <div class="sound-chips">
-            <For each={CUES}>
-              {(cue) => (
-                <Button disabled={!s().general.sounds || s().general.soundVolume === 0} onClick={() => test(cue)}>
-                  {t(`notifications.cue.${cue}`)}
-                </Button>
-              )}
-            </For>
-          </div>
-        </Row>
+      </Group>
+
+      <Group title={t("notifications.whatTitle")} note={t("notifications.whatNote")}>
+        <For each={SOUND_EVENTS.filter((e) => e.id !== "notification" || can(s(), "notifications"))}>
+          {(e) => {
+            const muted = () => (s().general.mutedSounds ?? []).includes(e.id);
+            const setOn = (on: boolean) => {
+              const rest = (s().general.mutedSounds ?? []).filter((m) => m !== e.id);
+              void props.store.update("general", { mutedSounds: on ? rest : [...rest, e.id] });
+            };
+            return (
+              <Row label={t(`notifications.what.${e.id}`)} disabled={!s().general.sounds}>
+                <button
+                  class="sound-play"
+                  aria-label={t("notifications.listen", { what: t(`notifications.what.${e.id}`) })}
+                  title={t("notifications.listen", { what: t(`notifications.what.${e.id}`) })}
+                  disabled={!s().general.sounds || s().general.soundVolume === 0}
+                  onClick={() => test(e.cue)}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M8 5.5v13l10.5-6.5z" />
+                  </svg>
+                </button>
+                <span class="row-gap" />
+                <Toggle label={t(`notifications.what.${e.id}`)} checked={!muted()} disabled={!s().general.sounds} onChange={setOn} />
+              </Row>
+            );
+          }}
+        </For>
       </Group>
 
       <Show when={can(s(), "notifications")}>
@@ -924,6 +971,7 @@ export function AiPage(props: P): JSX.Element {
           />
         </Row>
       </Group>
+      <ActionsGroup store={props.store} />
       <For each={ids()}>
         {(id, i) => <AiProviderGroup store={props.store} id={id} index={i()} count={ids().length} move={move} found={found} />}
       </For>
@@ -936,6 +984,65 @@ export function AiPage(props: P): JSX.Element {
         </div>
       </Group>
     </Page>
+  );
+}
+
+/** What the chat may do on the computer, and whether it asks first (ADR 0014). */
+function ActionsGroup(props: P): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  const actions = () => s().ai.actions ?? { enabled: true, policies: {} };
+  const possible = () => ACTION_KINDS.filter((k) => (s().actions ?? ACTION_KINDS).includes(k));
+  const policy = (k: ActionKind): ActionPolicy => actions().policies[k] ?? "ask";
+  const set = (k: ActionKind, p: ActionPolicy) =>
+    void props.store.update("ai", { actions: { ...actions(), policies: { ...actions().policies, [k]: p } } });
+  const always = () => possible().filter((k) => policy(k) === "always");
+  return (
+    <>
+      <Group title={t("ai.actionsTitle")} note={t("ai.actionsNote")}>
+        <Row label={t("ai.actions")} description={t("ai.actionsHint")}>
+          <Toggle
+            label={t("ai.actions")}
+            checked={actions().enabled}
+            onChange={(v) => void props.store.update("ai", { actions: { ...actions(), enabled: v } })}
+          />
+        </Row>
+        <Show when={actions().enabled}>
+          <For each={possible()}>
+            {(k) => (
+              <Row label={t(`ai.action.${k}`)} description={t(`ai.actionHint.${k}`)}>
+                <Segmented
+                  label={t(`ai.action.${k}`)}
+                  value={policy(k)}
+                  options={[
+                    { value: "ask", label: t("ai.policy.ask") },
+                    { value: "always", label: t("ai.policy.always") },
+                    { value: "never", label: t("ai.policy.never") },
+                  ]}
+                  onChange={(v) => set(k, v)}
+                />
+              </Row>
+            )}
+          </For>
+          <Show when={always().length > 0}>
+            <Row label={t("ai.policy.resetLabel")} description={t("ai.policy.resetHint", { list: props.store.catalog().list(always().map((k) => t(`ai.action.${k}`))) })}>
+              <Button
+                onClick={() =>
+                  void props.store.update("ai", {
+                    actions: {
+                      ...actions(),
+                      policies: Object.fromEntries(Object.entries(actions().policies).filter(([, v]) => v !== "always")),
+                    },
+                  })
+                }
+              >
+                {t("ai.policy.reset")}
+              </Button>
+            </Row>
+          </Show>
+        </Show>
+      </Group>
+    </>
   );
 }
 

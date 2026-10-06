@@ -104,57 +104,166 @@ pub fn valid_url(url: &str) -> bool {
             .any(|c| c.is_whitespace() || c.is_control() || matches!(c, '@' | '\\' | '"'))
 }
 
+/// Gemini's documented stand-in for a thought signature it never gave (a
+/// tool call another AI made, or one kept from an earlier ASTRA): its
+/// validation lets such calls through.
+pub const GEMINI_SKIP_SIGNATURE: &str = "skip_thought_signature_validator";
+
 /// The conversation as Chat Completions messages: the system prompt first,
-/// text as text, images as `image_url` data URLs. A PDF only Claude can read.
-pub fn chat_messages(conv: &Conversation) -> Result<Vec<Value>, String> {
-    let mut out = vec![json!({ "role": "system", "content": SYSTEM_PROMPT })];
+/// text as text, images as `image_url` data URLs (a PDF only Claude can read),
+/// tool calls as `tool_calls` and their results as `tool` messages.
+pub fn chat_messages(conv: &Conversation, provider: AiProvider, tools: bool) -> Result<Vec<Value>, String> {
+    let system = if tools {
+        format!("{SYSTEM_PROMPT} {}", crate::actions::PROMPT)
+    } else {
+        SYSTEM_PROMPT.to_string()
+    };
+    let mut out = vec![json!({ "role": "system", "content": system })];
     for m in conv.recent_messages() {
         let role = m.get("role").and_then(Value::as_str).unwrap_or("user");
-        let content = match m.get("content") {
-            Some(Value::String(s)) => Value::String(s.clone()),
-            Some(Value::Array(blocks)) => {
-                let mut parts = Vec::new();
-                for b in blocks {
-                    match b.get("type").and_then(Value::as_str) {
-                        Some("text") => parts.push(json!({ "type": "text", "text": b.get("text").cloned().unwrap_or_default() })),
-                        Some("image") => {
-                            let src = &b["source"];
-                            let media = src.get("media_type").and_then(Value::as_str).unwrap_or("image/png");
-                            let data = src.get("data").and_then(Value::as_str).unwrap_or("");
-                            parts.push(
-                                json!({ "type": "image_url", "image_url": { "url": format!("data:{media};base64,{data}") } }),
-                            );
-                        }
-                        Some("document") => return Err("fileUnsupported".into()),
-                        _ => {}
-                    }
-                }
-                // Text only: a plain string suits every server, local ones included.
-                if parts.iter().all(|p| p["type"] == "text") {
-                    Value::String(
-                        parts
-                            .iter()
-                            .filter_map(|p| p["text"].as_str())
-                            .collect::<Vec<_>>()
-                            .join("\n\n"),
-                    )
-                } else {
-                    Value::Array(parts)
-                }
+        let blocks = match m.get("content") {
+            Some(Value::String(s)) => {
+                out.push(json!({ "role": role, "content": s }));
+                continue;
             }
+            Some(Value::Array(blocks)) => blocks,
             _ => continue,
         };
-        out.push(json!({ "role": role, "content": content }));
+        if role == "assistant" {
+            out.push(assistant_message(blocks, provider));
+            continue;
+        }
+        // Tool results first (they answer the calls just before), then
+        // anything else the turn carries (a question, a picture a tool took).
+        let mut later: Vec<Value> = Vec::new();
+        for b in blocks {
+            if b.get("type").and_then(Value::as_str) == Some("tool_result") {
+                let id = b.get("tool_use_id").and_then(Value::as_str).unwrap_or_default();
+                let (text, extra) = match b.get("content") {
+                    Some(Value::String(s)) => (s.clone(), Vec::new()),
+                    Some(Value::Array(parts)) => {
+                        let text: Vec<&str> = parts.iter().filter_map(|p| p.get("text").and_then(Value::as_str)).collect();
+                        let rest: Vec<Value> = parts
+                            .iter()
+                            .filter(|p| p.get("type").and_then(Value::as_str) != Some("text"))
+                            .cloned()
+                            .collect();
+                        (text.join("\n"), rest)
+                    }
+                    _ => (String::new(), Vec::new()),
+                };
+                out.push(json!({ "role": "tool", "tool_call_id": id, "content": text }));
+                // A tool message is text only: what a tool showed goes in a user message after.
+                if !extra.is_empty() {
+                    later.push(json!({ "type": "text", "text": "(What the tool above returned:)" }));
+                    later.extend(extra);
+                }
+            } else {
+                later.push(b.clone());
+            }
+        }
+        if !later.is_empty() {
+            out.push(json!({ "role": "user", "content": user_content(&later)? }));
+        }
     }
     Ok(out)
 }
 
-pub fn chat_request(conv: &Conversation, model: &str) -> Result<Value, String> {
-    Ok(json!({
+/// A user turn's blocks as Chat Completions content.
+fn user_content(blocks: &[Value]) -> Result<Value, String> {
+    let mut parts = Vec::new();
+    for b in blocks {
+        match b.get("type").and_then(Value::as_str) {
+            Some("text") => parts.push(json!({ "type": "text", "text": b.get("text").cloned().unwrap_or_default() })),
+            Some("image") => {
+                let src = &b["source"];
+                let media = src.get("media_type").and_then(Value::as_str).unwrap_or("image/png");
+                let data = src.get("data").and_then(Value::as_str).unwrap_or("");
+                parts.push(json!({ "type": "image_url", "image_url": { "url": format!("data:{media};base64,{data}") } }));
+            }
+            Some("document") => return Err("fileUnsupported".into()),
+            _ => {}
+        }
+    }
+    // Text only: a plain string suits every server, local ones included.
+    Ok(if parts.iter().all(|p| p["type"] == "text") {
+        Value::String(
+            parts
+                .iter()
+                .filter_map(|p| p["text"].as_str())
+                .collect::<Vec<_>>()
+                .join("\n\n"),
+        )
+    } else {
+        Value::Array(parts)
+    })
+}
+
+/// A stored reply as a Chat Completions assistant message.
+fn assistant_message(blocks: &[Value], provider: AiProvider) -> Value {
+    let text: Vec<&str> = blocks
+        .iter()
+        .filter(|b| b.get("type").and_then(Value::as_str) == Some("text"))
+        .filter_map(|b| b.get("text").and_then(Value::as_str))
+        .collect();
+    let mut calls: Vec<Value> = Vec::new();
+    for b in blocks
+        .iter()
+        .filter(|b| b.get("type").and_then(Value::as_str) == Some("tool_use"))
+    {
+        let mut call = json!({
+            "id": b.get("id").and_then(Value::as_str).unwrap_or("call"),
+            "type": "function",
+            "function": {
+                "name": b.get("name").and_then(Value::as_str).unwrap_or_default(),
+                "arguments": b.get("input").map(Value::to_string).unwrap_or_else(|| "{}".into()),
+            },
+        });
+        if provider == AiProvider::Gemini {
+            match b.get("extra") {
+                Some(extra) => call["extra_content"] = extra.clone(),
+                // Gemini validates the first call of each step only.
+                None if calls.is_empty() => {
+                    call["extra_content"] = json!({ "google": { "thought_signature": GEMINI_SKIP_SIGNATURE } });
+                }
+                None => {}
+            }
+        }
+        calls.push(call);
+    }
+    let joined = text.join("\n\n");
+    if calls.is_empty() {
+        return json!({ "role": "assistant", "content": joined });
+    }
+    json!({
+        "role": "assistant",
+        "content": if joined.is_empty() { Value::Null } else { Value::String(joined) },
+        "tool_calls": calls,
+    })
+}
+
+/// The request; `tools` in Chat Completions' format (none: the AI only talks).
+pub fn chat_request(conv: &Conversation, model: &str, provider: AiProvider, tools: &[Value]) -> Result<Value, String> {
+    let mut body = json!({
         "model": model,
         "stream": true,
-        "messages": chat_messages(conv)?,
-    }))
+        "messages": chat_messages(conv, provider, !tools.is_empty())?,
+    });
+    if !tools.is_empty() {
+        body["tools"] = Value::Array(tools.to_vec());
+    }
+    Ok(body)
+}
+
+/// A tool call as it streams in, piece by piece.
+#[derive(Debug, Default, Clone)]
+struct PartialCall {
+    index: Option<u64>,
+    id: Option<String>,
+    name: String,
+    arguments: String,
+    /// The provider's own data on the call (Gemini's `extra_content`).
+    extra: Option<Value>,
 }
 
 /// Incremental parser for Chat Completions' server-sent events
@@ -165,6 +274,9 @@ pub struct ChatSseParser {
     finished: bool,
     /// `finish_reason: "length"` seen.
     cut: bool,
+    /// The reply's text so far, and its tool calls.
+    text: String,
+    calls: Vec<PartialCall>,
 }
 
 impl ChatSseParser {
@@ -219,8 +331,17 @@ impl ChatSseParser {
             };
             if let Some(t) = choice.pointer("/delta/content").and_then(Value::as_str) {
                 if !t.is_empty() {
+                    self.text.push_str(t);
                     out.push(StreamEvent::Text(t.to_string()));
                 }
+            }
+            for tc in choice
+                .pointer("/delta/tool_calls")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                self.tool_call_delta(tc);
             }
             if let Some(reason) = choice.get("finish_reason").and_then(Value::as_str) {
                 if reason == "content_filter" && !self.finished {
@@ -256,6 +377,79 @@ impl ChatSseParser {
         }
         out
     }
+
+    /// A piece of a tool call: the first names it, the rest add to its
+    /// arguments. Matched by `index` (OpenAI), else by `id`, else the last one.
+    fn tool_call_delta(&mut self, tc: &Value) {
+        let index = tc.get("index").and_then(Value::as_u64);
+        let id = tc.get("id").and_then(Value::as_str).filter(|i| !i.is_empty());
+        let at = match (index, id) {
+            (Some(i), _) => self.calls.iter().position(|c| c.index == Some(i)),
+            (None, Some(id)) => self.calls.iter().position(|c| c.id.as_deref() == Some(id)),
+            (None, None) => self.calls.len().checked_sub(1),
+        };
+        let at = match at {
+            Some(at) => at,
+            None => {
+                if self.calls.len() >= 32 {
+                    return;
+                }
+                self.calls.push(PartialCall {
+                    index,
+                    ..PartialCall::default()
+                });
+                self.calls.len() - 1
+            }
+        };
+        let call = &mut self.calls[at];
+        if let Some(id) = id {
+            call.id = Some(id.to_string());
+        }
+        if let Some(name) = tc.pointer("/function/name").and_then(Value::as_str) {
+            if !name.is_empty() {
+                call.name = name.to_string();
+            }
+        }
+        match tc.pointer("/function/arguments") {
+            Some(Value::String(a)) => call.arguments.push_str(a),
+            // Some servers send the arguments as an object, whole.
+            Some(v @ Value::Object(_)) => call.arguments = v.to_string(),
+            _ => {}
+        }
+        if let Some(extra) = tc.get("extra_content").filter(|e| !e.is_null()) {
+            call.extra = Some(extra.clone());
+        }
+    }
+
+    /// The reply as content blocks (the conversation's format): its text,
+    /// then a `tool_use` per call (`extra` keeps the provider's own data).
+    pub fn take_content(&mut self) -> Vec<Value> {
+        let mut blocks = Vec::new();
+        let text = std::mem::take(&mut self.text);
+        if !text.is_empty() {
+            blocks.push(json!({ "type": "text", "text": text }));
+        }
+        for (n, c) in std::mem::take(&mut self.calls).into_iter().enumerate() {
+            if c.name.is_empty() {
+                continue;
+            }
+            let input: Value = serde_json::from_str(if c.arguments.trim().is_empty() { "{}" } else { &c.arguments })
+                .ok()
+                .filter(Value::is_object)
+                .unwrap_or_else(|| json!({}));
+            let mut b = json!({
+                "type": "tool_use",
+                "id": c.id.unwrap_or_else(|| format!("call_{n}")),
+                "name": c.name,
+                "input": input,
+            });
+            if let Some(extra) = c.extra {
+                b["extra"] = extra;
+            }
+            blocks.push(b);
+        }
+        blocks
+    }
 }
 
 /// A failed request as a short code the UI translates (`chat.error.<code>`).
@@ -271,7 +465,16 @@ pub fn error_code(status: u16, body: &str) -> &'static str {
         || lower.contains("credit balance")
         || lower.contains("insufficient credits")
         || lower.contains("requires more credits");
+    // A model that cannot call tools: OpenRouter ("No endpoints found that
+    // support tool use"), Ollama ("… does not support tools"), others alike.
+    let no_tools = lower.contains("support tool")
+        || lower.contains("does not support tools")
+        || lower.contains("tools are not supported")
+        || lower.contains("tool use is not supported")
+        || lower.contains("function calling is not enabled")
+        || lower.contains("tool calling is not supported");
     match status {
+        400 | 404 | 422 | 500 if no_tools => "noTools",
         401 | 403 => "unauthorized",
         // Gemini answers a wrong key with 400 INVALID_ARGUMENT.
         400 if lower.contains("api_key_invalid") || lower.contains("api key not valid") => "unauthorized",
@@ -460,11 +663,11 @@ mod tests {
         conv.push_user("Hola", &[]).unwrap();
         conv.push_assistant("¿Qué tal?");
         conv.push_user("Bien", &[]).unwrap();
-        let m = chat_messages(&conv).unwrap();
+        let m = chat_messages(&conv, AiProvider::Openai, false).unwrap();
         assert_eq!(m[0]["role"], "system");
         assert_eq!(m[1], json!({ "role": "user", "content": "Hola" }));
         assert_eq!(m[2], json!({ "role": "assistant", "content": "¿Qué tal?" }));
-        let req = chat_request(&conv, "gpt-x").unwrap();
+        let req = chat_request(&conv, "gpt-x", AiProvider::Openai, &[]).unwrap();
         assert_eq!(req["stream"], true);
         assert_eq!(req["model"], "gpt-x");
     }
@@ -476,7 +679,7 @@ mod tests {
         std::fs::write(&png, [0x89, b'P', b'N', b'G']).unwrap();
         let mut conv = Conversation::default();
         conv.push_user("¿Qué es?", &[png.as_path()]).unwrap();
-        let m = chat_messages(&conv).unwrap();
+        let m = chat_messages(&conv, AiProvider::Openai, false).unwrap();
         let parts = m[1]["content"].as_array().unwrap();
         assert!(parts[0]["image_url"]["url"]
             .as_str()
@@ -486,7 +689,10 @@ mod tests {
         std::fs::write(&pdf, b"%PDF-1.4").unwrap();
         let mut conv = Conversation::default();
         conv.push_user("Resume", &[pdf.as_path()]).unwrap();
-        assert_eq!(chat_messages(&conv).unwrap_err(), "fileUnsupported");
+        assert_eq!(
+            chat_messages(&conv, AiProvider::Openai, false).unwrap_err(),
+            "fileUnsupported"
+        );
     }
 
     #[test]
@@ -669,5 +875,111 @@ data: [DONE]\n\n";
         let local = ids(&["nomic-embed-text", "llama3.2"]);
         assert_eq!(pick_model(AiProvider::Ollama, &local, "", None).as_deref(), Some("llama3.2"));
         assert_eq!(pick_model(AiProvider::Ollama, &[], "", None), None);
+    }
+
+    #[test]
+    fn tool_calls_stream_in_pieces_and_keep_geminis_signature() {
+        // OpenAI: the call named first, its arguments in pieces, matched by index.
+        let stream = "data: {\"choices\":[{\"delta\":{\"content\":\"Voy\"}}]}\n\
+data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"type\":\"function\",\"function\":{\"name\":\"open_app\",\"arguments\":\"\"}}]}}]}\n\
+data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"name\\\":\"}}]}}]}\n\
+data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"Spotify\\\"}\"}}]}}]}\n\
+data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":1,\"id\":\"call_b\",\"function\":{\"name\":\"media\",\"arguments\":\"{\\\"action\\\":\\\"next\\\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\
+data: [DONE]\n";
+        for size in [1, 9, 4000] {
+            let mut p = ChatSseParser::default();
+            let chars: Vec<char> = stream.chars().collect();
+            for chunk in chars.chunks(size) {
+                p.push(&chunk.iter().collect::<String>());
+            }
+            p.finish();
+            let blocks = p.take_content();
+            assert_eq!(blocks[0], json!({ "type": "text", "text": "Voy" }));
+            assert_eq!(blocks[1]["input"], json!({ "name": "Spotify" }));
+            assert_eq!(blocks[1]["id"], "call_a");
+            assert_eq!(blocks[2]["name"], "media");
+            assert_eq!(blocks[2]["input"]["action"], "next");
+        }
+        // Gemini: the whole call at once, no index, with its thought signature.
+        let mut p = ChatSseParser::default();
+        p.push("data: {\"choices\":[{\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"extra_content\":{\"google\":{\"thought_signature\":\"SIG\"}},\"function\":{\"arguments\":\"{\\\"query\\\":\\\"factura\\\"}\",\"name\":\"search_files\"},\"id\":\"function-call-1\",\"type\":\"function\"}]},\"finish_reason\":\"tool_calls\",\"index\":0}]}\n\ndata: [DONE]\n\n");
+        let blocks = p.take_content();
+        assert_eq!(blocks.len(), 1);
+        assert_eq!(blocks[0]["extra"]["google"]["thought_signature"], "SIG");
+
+        // Sent back: the call with its signature, then its result as a tool message.
+        let mut conv = Conversation::default();
+        conv.push_user("busca mi factura", &[]).unwrap();
+        conv.push_assistant_blocks(blocks);
+        conv.push_tool_results(vec![crate::ai::tool_result(
+            "function-call-1",
+            json!("{\"found\":[]}"),
+            false,
+        )]);
+        let tools = vec![json!({ "type": "function", "function": { "name": "search_files" } })];
+        let req = chat_request(&conv, "gemini-x", AiProvider::Gemini, &tools).unwrap();
+        let m = req["messages"].as_array().unwrap();
+        assert!(m[0]["content"].as_str().unwrap().contains("act on the user's computer"));
+        assert_eq!(m[2]["role"], "assistant");
+        assert_eq!(m[2]["content"], Value::Null);
+        assert_eq!(m[2]["tool_calls"][0]["extra_content"]["google"]["thought_signature"], "SIG");
+        assert_eq!(m[2]["tool_calls"][0]["function"]["arguments"], "{\"query\":\"factura\"}");
+        assert_eq!(
+            m[3],
+            json!({ "role": "tool", "tool_call_id": "function-call-1", "content": "{\"found\":[]}" })
+        );
+        assert_eq!(req["tools"][0]["function"]["name"], "search_files");
+    }
+
+    #[test]
+    fn calls_without_a_signature_get_geminis_documented_stand_in() {
+        let mut conv = Conversation::default();
+        conv.push_user("abre spotify", &[]).unwrap();
+        conv.push_assistant_blocks(vec![
+            json!({ "type": "tool_use", "id": "toolu_1", "name": "open_app", "input": { "name": "Spotify" } }),
+            json!({ "type": "tool_use", "id": "toolu_2", "name": "media", "input": { "action": "play" } }),
+        ]);
+        conv.push_tool_results(vec![
+            crate::ai::tool_result("toolu_1", json!("ok"), false),
+            crate::ai::tool_result(
+                "toolu_2",
+                json!([{ "type": "text", "text": "screen" }, { "type": "image", "source": { "type": "base64", "media_type": "image/png", "data": "AAAA" } }]),
+                false,
+            ),
+        ]);
+        let m = chat_messages(&conv, AiProvider::Gemini, true).unwrap();
+        let calls = m[2]["tool_calls"].as_array().unwrap();
+        assert_eq!(
+            calls[0]["extra_content"]["google"]["thought_signature"],
+            GEMINI_SKIP_SIGNATURE
+        );
+        assert!(calls[1].get("extra_content").is_none());
+        assert_eq!(m[3]["role"], "tool");
+        assert_eq!(m[4]["content"], "screen");
+        // What a tool showed (a picture) follows as a user message.
+        assert_eq!(m[5]["role"], "user");
+        assert_eq!(m[5]["content"][1]["type"], "image_url");
+        // Other providers get no Google data.
+        let m = chat_messages(&conv, AiProvider::Openai, true).unwrap();
+        assert!(m[2]["tool_calls"][0].get("extra_content").is_none());
+    }
+
+    #[test]
+    fn a_model_without_tools_says_so() {
+        assert_eq!(
+            error_code(
+                404,
+                r#"{"error":{"message":"No endpoints found that support tool use. To learn more about provider routing, visit: https://openrouter.ai/docs/provider-routing","code":404}}"#
+            ),
+            "noTools"
+        );
+        assert_eq!(
+            error_code(
+                400,
+                r#"{"error":{"message":"registry.ollama.ai/library/gemma3:4b does not support tools","type":"api_error"}}"#
+            ),
+            "noTools"
+        );
+        assert_eq!(error_code(404, "model not found"), "model");
     }
 }

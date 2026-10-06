@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-chat-attach-found"
+description = "Enables the chat_attach_found command without any pre-configured scope."
+commands.allow = ["chat_attach_found"]
+
+[[permission]]
+identifier = "deny-chat-attach-found"
+description = "Denies the chat_attach_found command without any pre-configured scope."
+commands.deny = ["chat_attach_found"]

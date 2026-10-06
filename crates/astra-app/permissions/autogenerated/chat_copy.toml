@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-chat-copy"
+description = "Enables the chat_copy command without any pre-configured scope."
+commands.allow = ["chat_copy"]
+
+[[permission]]
+identifier = "deny-chat-copy"
+description = "Denies the chat_copy command without any pre-configured scope."
+commands.deny = ["chat_copy"]

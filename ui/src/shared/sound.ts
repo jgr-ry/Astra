@@ -5,7 +5,7 @@
 // each fading at its own pace, plus a tiny filtered click for the strike.
 // Short, soft and quiet by default.
 
-export type Cue = "attention" | "finished" | "error" | "notice" | "notification" | "success";
+export type Cue = "attention" | "finished" | "error" | "notice" | "notification" | "success" | "message" | "action" | "drop";
 
 /** What the note is struck on: overtone ratio, loudness and how long it rings (× the note's length). */
 type Timbre = [ratio: number, amp: number, ring: number][];
@@ -67,6 +67,18 @@ const CUES: Record<Cue, Note[]> = {
   success: [
     { f: 1568, at: 0, len: 0.5, timbre: BELL, gain: 0.55 },
     { f: 2093, at: 0.085, len: 0.75, timbre: BELL, gain: 0.5 },
+  ],
+  // The chat's answer is ready (and you were not looking): two glass notes, a fourth apart.
+  message: [
+    { f: 784, at: 0, len: 0.38, timbre: GLASS, gain: 0.6 },
+    { f: 1046.5, at: 0.09, len: 0.62, timbre: GLASS, gain: 0.55 },
+  ],
+  // Something the chat did on the computer is done: one short, light tick.
+  action: [{ f: 1318.5, at: 0, len: 0.2, timbre: WOOD, gain: 0.5 }],
+  // Files landed in the chat: a soft pop that settles.
+  drop: [
+    { f: 622, at: 0, len: 0.26, timbre: WOOD, gain: 0.8, pop: 0.72 },
+    { f: 932, at: 0.055, len: 0.3, timbre: GLASS, gain: 0.32 },
   ],
 };
 

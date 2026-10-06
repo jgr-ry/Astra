@@ -97,6 +97,7 @@ export function demoSnapshot(): SettingsSnapshot {
       active: "anthropic",
       fallback: true,
       keepChatMinutes: 30,
+      actions: { enabled: true, policies: { openApp: "always" } },
       providers: [
         { id: "anthropic", enabled: true, model: "", url: "" },
         { id: "openai", enabled: true, model: "gpt-5", url: "" },
@@ -127,6 +128,7 @@ export function demoSnapshot(): SettingsSnapshot {
       gameMode: true,
       sounds: true,
       soundVolume: 40,
+      mutedSounds: [],
       autoCloseSecs: 5,
       notchScreen: "primary",
       batterySaver: "auto",
@@ -160,6 +162,7 @@ export function demoSnapshot(): SettingsSnapshot {
       ? { os: "linux", drop: false, notifications: false, hotkeys: false, clipboard: false, fullscreen: false, terminal: false, capture: null }
       : { os: "windows", drop: true, notifications: true, hotkeys: true, clipboard: true, fullscreen: true, terminal: true, capture: "exclude" },
     readOnly: [],
+    actions: ["openApp", "openSettings", "openLink", "searchFiles", "openFile", "readFile", "media", "volume", "doNotDisturb", "screenshot", "clipboard"],
     // `?updates` shows the page with a release server set up.
     updates: { current: "0.1.0", configured: new URLSearchParams(location.search).has("updates"), host: "github.com", supported: true },
     appearance: { theme: "system" },

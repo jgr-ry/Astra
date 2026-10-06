@@ -204,12 +204,18 @@ pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>) {
         tracing::error!(target: "windows", "surface window has no HWND");
         return;
     };
-    // Files dropped on the drop: only these may be read for the chat.
-    win.on_window_event(|event| {
-        if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
+    // Files dragged over the drop are described (what they are, whether they
+    // can go) before they land; only files dropped may be read for the chat.
+    let drag_app = app.clone();
+    win.on_window_event(move |event| match event {
+        tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Enter { paths, .. }) => {
+            crate::chat::preview_drag(&drag_app, paths);
+        }
+        tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => {
             tracing::info!(target: "ui", files = paths.len(), "files dropped on the drop");
             crate::chat::allow_files(paths);
         }
+        _ => {}
     });
     let _ = HOST.set(host.clone());
     host.prepare(on_display_change, on_press);

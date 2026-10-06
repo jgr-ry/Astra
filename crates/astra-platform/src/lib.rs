@@ -7,6 +7,7 @@
 pub mod agents;
 pub mod autostart;
 pub mod capture;
+pub mod desktop;
 pub mod keys;
 pub mod media;
 pub mod notifications;

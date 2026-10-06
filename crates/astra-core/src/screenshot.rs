@@ -68,6 +68,23 @@ pub fn shrink(src: &Rgb, max: u32) -> Rgb {
     }
 }
 
+/// RGBA pixels (an icon, a thumbnail) as a PNG file.
+pub fn png_rgba(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, String> {
+    if width == 0 || height == 0 || rgba.len() != width as usize * height as usize * 4 {
+        return Err("size".into());
+    }
+    let mut out = Vec::new();
+    {
+        let mut enc = png::Encoder::new(&mut out, width, height);
+        enc.set_color(png::ColorType::Rgba);
+        enc.set_depth(png::BitDepth::Eight);
+        enc.set_compression(png::Compression::Fast);
+        let mut w = enc.write_header().map_err(|e| e.to_string())?;
+        w.write_image_data(rgba).map_err(|e| e.to_string())?;
+    }
+    Ok(out)
+}
+
 /// The image as a PNG file.
 pub fn png(img: &Rgb) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();

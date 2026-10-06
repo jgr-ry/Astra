@@ -5,6 +5,7 @@
 //! and the Windows platform layer sit on top of it; the UI never talks to it
 //! directly, only through the app's commands and presentation events.
 
+pub mod actions;
 pub mod agent_hooks;
 pub mod agents;
 pub mod ai;
@@ -17,6 +18,7 @@ pub mod chat;
 pub mod config;
 pub mod connect;
 pub mod diff;
+pub mod files;
 pub mod geometry;
 pub mod i18n;
 pub mod integrations;

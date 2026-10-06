@@ -172,6 +172,26 @@ pub async fn clipboard_copy(app: AppHandle, id: u64) -> Result<bool, String> {
     let Some(text) = HISTORY.lock().iter().find(|i| i.id == id).map(|i| i.text.clone()) else {
         return Ok(false);
     };
+    write_text(&app, text).await
+}
+
+/// Puts text on the clipboard: through ASTRA's window on Windows (the
+/// clipboard needs an owner), the session's clipboard tool on Linux.
+pub async fn write_text(app: &AppHandle, text: String) -> Result<bool, String> {
+    #[cfg(not(windows))]
+    let written = {
+        let _ = app;
+        tauri::async_runtime::spawn_blocking(move || astra_platform::desktop::set_clipboard(&text).is_ok())
+            .await
+            .map_err(|e| e.to_string())
+    };
+    #[cfg(windows)]
+    let written = write_with_window(app, text).await;
+    written
+}
+
+#[cfg(windows)]
+async fn write_with_window(app: &AppHandle, text: String) -> Result<bool, String> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     let handle = app.clone();
     app.run_on_main_thread(move || {

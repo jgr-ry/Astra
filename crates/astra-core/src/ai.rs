@@ -36,11 +36,10 @@ pub const MODELS: &[(&str, &str)] = &[
     ("claude-haiku-4-5-20251001", "Claude Haiku 4.5"),
 ];
 
-pub const SYSTEM_PROMPT: &str =
-    "You are ASTRA's assistant. You live in a small black panel at the top of the user's Windows screen. \
+pub const SYSTEM_PROMPT: &str = "You are ASTRA's assistant. You live in a small black panel at the top of the user's screen. \
 Answer in the user's language. Be direct and brief by default: a few short paragraphs at most, because the panel is small; \
-go longer only when the user asks for detail. Write plain text: no headings, no bold, no tables. \
-Short lists may use '•'. Code goes in plain lines.";
+go longer only when the user asks for detail. You may use light Markdown: **bold**, *italics*, short lists, `code`, \
+fenced code blocks and links; no headings and no tables.";
 
 /// Most files one message carries.
 pub const MAX_FILES: usize = 5;
@@ -93,18 +92,76 @@ impl Conversation {
         self.messages.push(json!({ "role": "assistant", "content": text }));
     }
 
-    /// Takes back the last user turn (the request failed or was cancelled).
-    pub fn pop_user(&mut self) {
-        if self.messages.last().and_then(|m| m.get("role")).and_then(Value::as_str) == Some("user") {
-            self.messages.pop();
+    /// Keeps a reply as its content blocks: text, and the tools it called
+    /// (`tool_use`, with a provider's own extra data in `extra`).
+    pub fn push_assistant_blocks(&mut self, blocks: Vec<Value>) {
+        if !blocks.is_empty() {
+            self.messages.push(json!({ "role": "assistant", "content": blocks }));
         }
     }
 
-    /// The messages worth sending: the last MAX_HISTORY, starting with a user
-    /// turn, with the attachments that fit in one request (the newest).
+    /// What the tools called in the last reply gave back (`tool_result` blocks).
+    pub fn push_tool_results(&mut self, results: Vec<Value>) {
+        if !results.is_empty() {
+            self.messages.push(json!({ "role": "user", "content": results }));
+        }
+    }
+
+    /// Takes back the turn still being answered — the question and any tool
+    /// calls and results after it — when it failed or was stopped. A turn
+    /// already answered (it ends with a reply that calls no tool) stays.
+    pub fn pop_user(&mut self) {
+        if self.messages.last().is_some_and(final_reply) {
+            return;
+        }
+        while let Some(m) = self.messages.pop() {
+            if asked(&m) {
+                break;
+            }
+        }
+    }
+
+    /// Forgets everything after the last question (its answer, its tool
+    /// calls), to ask it again. False when there is no question.
+    pub fn reopen_last(&mut self) -> bool {
+        match self.messages.iter().rposition(asked) {
+            Some(i) => {
+                self.messages.truncate(i + 1);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Replaces the words of the last question (its files stay), and forgets
+    /// its answer.
+    pub fn edit_last(&mut self, text: &str) -> bool {
+        if !self.reopen_last() {
+            return false;
+        }
+        let Some(content) = self.messages.last_mut().and_then(|m| m.get_mut("content")) else {
+            return false;
+        };
+        match content {
+            Value::Array(blocks) => match blocks
+                .iter_mut()
+                .rev()
+                .find(|b| b.get("type").and_then(Value::as_str) == Some("text"))
+            {
+                Some(b) => b["text"] = json!(text),
+                None => blocks.push(json!({ "type": "text", "text": text })),
+            },
+            other => *other = json!(text),
+        }
+        true
+    }
+
+    /// The messages worth sending: the last MAX_HISTORY, starting with a
+    /// question (never with tool results whose call was left out), with the
+    /// attachments that fit in one request (the newest).
     pub fn recent_messages(&self) -> Vec<Value> {
         let mut start = self.messages.len().saturating_sub(MAX_HISTORY);
-        while start < self.messages.len() && self.messages[start].get("role").and_then(Value::as_str) != Some("user") {
+        while start < self.messages.len() && !asked(&self.messages[start]) {
             start += 1;
         }
         let mut out = self.messages[start..].to_vec();
@@ -129,24 +186,160 @@ impl Conversation {
     }
 
     /// Keeps only what can still be sent (see [`Self::recent_messages`]): what
-    /// is kept on disk between sessions stays small.
+    /// is kept on disk between sessions stays small. The web searches of
+    /// finished turns go (their results are large and only that turn needed
+    /// them); the replies' text and the tools they called stay.
     pub fn compact(&mut self) {
         self.messages = self.recent_messages();
+        for m in &mut self.messages {
+            if m.get("role").and_then(Value::as_str) != Some("assistant") {
+                continue;
+            }
+            let Some(blocks) = m.get_mut("content").and_then(Value::as_array_mut) else {
+                continue;
+            };
+            blocks.retain(|b| {
+                !matches!(
+                    b.get("type").and_then(Value::as_str),
+                    Some("server_tool_use" | "web_search_tool_result")
+                )
+            });
+            for b in blocks.iter_mut() {
+                if let Some(o) = b.as_object_mut() {
+                    o.remove("citations");
+                }
+            }
+            blocks.retain(|b| {
+                b.get("type").and_then(Value::as_str) != Some("text") || b["text"].as_str().is_some_and(|t| !t.is_empty())
+            });
+            if blocks.is_empty() {
+                blocks.push(json!({ "type": "text", "text": "(searched the web)" }));
+            }
+        }
     }
 
-    pub fn request(&self, model: &str, web_search: bool) -> Value {
+    /// The Messages API request. `tools`: ASTRA's actions the AI may ask for
+    /// (Anthropic's tool format), besides the web search.
+    pub fn request(&self, model: &str, web_search: bool, tools: &[Value]) -> Value {
+        let mut messages = self.recent_messages();
+        for m in &mut messages {
+            for b in m.get_mut("content").and_then(Value::as_array_mut).into_iter().flatten() {
+                anthropic_block(b);
+            }
+        }
+        let system = if tools.is_empty() {
+            SYSTEM_PROMPT.to_string()
+        } else {
+            format!("{SYSTEM_PROMPT} {}", crate::actions::PROMPT)
+        };
         let mut body = json!({
             "model": model,
             "max_tokens": MAX_TOKENS,
-            "system": SYSTEM_PROMPT,
+            "system": system,
             "stream": true,
-            "messages": self.recent_messages(),
+            "messages": messages,
         });
+        let mut all: Vec<Value> = Vec::new();
         if web_search {
-            body["tools"] = json!([{ "type": "web_search_20250305", "name": "web_search", "max_uses": 5 }]);
+            all.push(json!({ "type": "web_search_20250305", "name": "web_search", "max_uses": 5 }));
+        }
+        all.extend(tools.iter().cloned());
+        if !all.is_empty() {
+            body["tools"] = Value::Array(all);
         }
         body
     }
+}
+
+/// A question the user asked (not the results of tools sent back as "user").
+fn asked(m: &Value) -> bool {
+    if m.get("role").and_then(Value::as_str) != Some("user") {
+        return false;
+    }
+    match m.get("content") {
+        Some(Value::Array(blocks)) => !blocks
+            .iter()
+            .all(|b| b.get("type").and_then(Value::as_str) == Some("tool_result")),
+        _ => true,
+    }
+}
+
+/// A reply that ends its turn: it calls no tool.
+fn final_reply(m: &Value) -> bool {
+    m.get("role").and_then(Value::as_str) == Some("assistant")
+        && !m
+            .get("content")
+            .and_then(Value::as_array)
+            .is_some_and(|b| b.iter().any(|b| b.get("type").and_then(Value::as_str) == Some("tool_use")))
+}
+
+/// Anthropic's ids allow letters, digits, `_` and `-` only: another AI's are
+/// made to fit (the same way for a call and its result).
+pub fn anthropic_id(id: &str) -> String {
+    let clean: String = id
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .take(64)
+        .collect();
+    if clean.is_empty() {
+        "call".into()
+    } else {
+        clean
+    }
+}
+
+/// A stored block as the Messages API takes it: another provider's extra data
+/// (Gemini's thought signature) left out, ids made to fit.
+fn anthropic_block(b: &mut Value) {
+    let Some(o) = b.as_object_mut() else { return };
+    o.remove("extra");
+    for key in ["id", "tool_use_id"] {
+        if let Some(id) = o.get(key).and_then(Value::as_str).map(anthropic_id) {
+            o.insert(key.into(), json!(id));
+        }
+    }
+}
+
+/// What a file is, for the chat's chips: `image`, `pdf`, `text` or `other`
+/// (a format no AI here reads: an archive, a program, an Office file…).
+pub fn attachment_kind(name: &str) -> &'static str {
+    let ext = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
+    match ext.as_str() {
+        "png" | "jpg" | "jpeg" | "gif" | "webp" => "image",
+        "pdf" => "pdf",
+        e if NOT_TEXT.contains(&e) => "other",
+        _ => "text",
+    }
+}
+
+/// Formats that are never text: refused before they are dropped, not after.
+const NOT_TEXT: &[&str] = &[
+    "zip", "rar", "7z", "gz", "tar", "exe", "msi", "dll", "iso", "img", "bin", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
+    "odt", "ods", "odp", "mp3", "wav", "flac", "m4a", "ogg", "mp4", "mkv", "mov", "avi", "webm", "psd", "ai", "heic", "bmp",
+    "tif", "tiff", "ico", "ttf", "otf", "woff", "woff2", "class", "jar", "apk", "dmg", "pkg", "deb", "rpm", "appimage", "sqlite",
+    "db",
+];
+
+/// Why a file cannot go to the chat, before it is read: a folder, a format
+/// no AI here reads, or too large for its kind (the limits [`file_blocks`]
+/// applies when it is sent).
+pub fn attachment_problem(name: &str, size: u64, dir: bool) -> Option<&'static str> {
+    if dir {
+        return Some("unsupported");
+    }
+    let limit = match attachment_kind(name) {
+        "image" => MAX_IMAGE,
+        "pdf" => MAX_PDF,
+        "text" => MAX_INLINE_TEXT,
+        _ => return Some("unsupported"),
+    };
+    (size > limit).then_some("too-large")
 }
 
 /// PDF → `document`, image → `image`, text/code → inline text.
@@ -261,11 +454,17 @@ pub fn take_utf8(pending: &mut Vec<u8>) -> String {
     out
 }
 
-/// Incremental parser for the Messages API's server-sent events.
+/// Incremental parser for the Messages API's server-sent events. Besides the
+/// events, it keeps the reply's content blocks as they were sent (text, tool
+/// calls with their whole input, web searches), for a turn that goes on after
+/// a tool runs.
 #[derive(Debug, Default)]
 pub struct SseParser {
     buffer: String,
     stop_reason: Option<String>,
+    blocks: Vec<Value>,
+    /// A tool call's input as it arrives (`input_json_delta`), per block.
+    inputs: Vec<String>,
 }
 
 impl SseParser {
@@ -299,18 +498,51 @@ impl SseParser {
             let Ok(v) = serde_json::from_str::<Value>(&data) else {
                 continue;
             };
+            let index = v.get("index").and_then(Value::as_u64).map(|i| i as usize);
             match v.get("type").and_then(Value::as_str).unwrap_or_default() {
                 "content_block_delta" => {
                     let delta = &v["delta"];
-                    if delta.get("type").and_then(Value::as_str) == Some("text_delta") {
-                        if let Some(t) = delta.get("text").and_then(Value::as_str) {
-                            out.push(StreamEvent::Text(t.to_string()));
+                    match delta.get("type").and_then(Value::as_str) {
+                        Some("text_delta") => {
+                            if let Some(t) = delta.get("text").and_then(Value::as_str) {
+                                if let Some(b) = index.and_then(|i| self.blocks.get_mut(i)) {
+                                    let text = format!("{}{t}", b["text"].as_str().unwrap_or_default());
+                                    b["text"] = json!(text);
+                                }
+                                out.push(StreamEvent::Text(t.to_string()));
+                            }
                         }
+                        Some("input_json_delta") => {
+                            if let (Some(i), Some(part)) = (index, delta.get("partial_json").and_then(Value::as_str)) {
+                                if let Some(input) = self.inputs.get_mut(i) {
+                                    input.push_str(part);
+                                }
+                            }
+                        }
+                        _ => {}
                     }
                 }
                 "content_block_start" => {
-                    if v["content_block"].get("type").and_then(Value::as_str) == Some("server_tool_use") {
+                    let block = v["content_block"].clone();
+                    if block.get("type").and_then(Value::as_str) == Some("server_tool_use") {
                         out.push(StreamEvent::Searching);
+                    }
+                    if let Some(i) = index.filter(|i| *i < 256) {
+                        if self.blocks.len() <= i {
+                            self.blocks.resize(i + 1, Value::Null);
+                            self.inputs.resize(i + 1, String::new());
+                        }
+                        self.blocks[i] = block;
+                    }
+                }
+                "content_block_stop" => {
+                    if let Some(i) = index {
+                        if let (Some(b), Some(input)) = (self.blocks.get_mut(i), self.inputs.get_mut(i)) {
+                            if !input.trim().is_empty() {
+                                b["input"] = serde_json::from_str(input).unwrap_or_else(|_| json!({}));
+                            }
+                            input.clear();
+                        }
                     }
                 }
                 "message_delta" => {
@@ -318,7 +550,7 @@ impl SseParser {
                         self.stop_reason = Some(r.to_string());
                     }
                 }
-                "message_stop" => out.push(StreamEvent::Done(self.stop_reason.take())),
+                "message_stop" => out.push(StreamEvent::Done(self.stop_reason.clone())),
                 "error" => {
                     let msg = v["error"].get("message").and_then(Value::as_str).unwrap_or("error");
                     let kind = v["error"].get("type").and_then(Value::as_str).unwrap_or_default();
@@ -340,6 +572,41 @@ impl SseParser {
         }
         self.push("\n\n")
     }
+
+    /// The reply's content blocks, as sent (empty text blocks left out).
+    pub fn take_content(&mut self) -> Vec<Value> {
+        self.inputs.clear();
+        std::mem::take(&mut self.blocks)
+            .into_iter()
+            .filter(|b| !b.is_null())
+            .filter(|b| {
+                b.get("type").and_then(Value::as_str) != Some("text") || b["text"].as_str().is_some_and(|t| !t.is_empty())
+            })
+            .collect()
+    }
+
+    /// Why the reply ended (`end_turn`, `tool_use`, `pause_turn`…), once it has.
+    pub fn stop_reason(&self) -> Option<&str> {
+        self.stop_reason.as_deref()
+    }
+}
+
+/// The tool calls in a reply's content blocks.
+pub fn tool_calls(blocks: &[Value]) -> Vec<&Value> {
+    blocks
+        .iter()
+        .filter(|b| b.get("type").and_then(Value::as_str) == Some("tool_use"))
+        .collect()
+}
+
+/// A tool's result for the conversation: text, or text with an image or a
+/// file's blocks (a screenshot, a file read).
+pub fn tool_result(id: &str, content: Value, is_error: bool) -> Value {
+    let mut r = json!({ "type": "tool_result", "tool_use_id": id, "content": content });
+    if is_error {
+        r["is_error"] = json!(true);
+    }
+    r
 }
 
 /// The API's own message for a failed request ("invalid x-api-key"…).
@@ -453,13 +720,13 @@ data: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\
         c.push_user("hi", &[]).unwrap();
         c.push_assistant("hello");
         c.push_user("and?", &[]).unwrap();
-        let r = c.request("claude-opus-5-5", true);
+        let r = c.request("claude-opus-5-5", true, &[]);
         assert_eq!(r["stream"], true);
         assert_eq!(r["messages"].as_array().unwrap().len(), 3);
         assert_eq!(r["tools"][0]["name"], "web_search");
         c.pop_user();
-        assert_eq!(c.request("m", false)["messages"].as_array().unwrap().len(), 2);
-        assert!(c.request("m", false).get("tools").is_none());
+        assert_eq!(c.request("m", false, &[])["messages"].as_array().unwrap().len(), 2);
+        assert!(c.request("m", false, &[]).get("tools").is_none());
     }
 
     #[test]
@@ -471,16 +738,19 @@ data: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\
         std::fs::write(&png, [0x89, b'P', b'N', b'G']).unwrap();
         let mut c = Conversation::default();
         c.push_user("summarise", &[txt.as_path()]).unwrap();
-        let first = c.request("m", false)["messages"][0]["content"].clone();
+        let first = c.request("m", false, &[])["messages"][0]["content"].clone();
         assert!(first[0]["text"].as_str().unwrap().contains("hello"));
         assert_eq!(first[2]["text"], "summarise");
         c.push_assistant("ok");
         c.push_user("more", &[]).unwrap();
-        assert_eq!(c.request("m", false)["messages"][2]["content"].as_array().unwrap().len(), 1);
+        assert_eq!(
+            c.request("m", false, &[])["messages"][2]["content"].as_array().unwrap().len(),
+            1
+        );
         // Any turn may carry files, several at once.
         c.push_assistant("ok");
         c.push_user("and these?", &[txt.as_path(), png.as_path()]).unwrap();
-        let last = c.request("m", false)["messages"][4]["content"].clone();
+        let last = c.request("m", false, &[])["messages"][4]["content"].clone();
         assert_eq!(last.as_array().unwrap().len(), 5);
         assert_eq!(last[2]["type"], "image");
         let six = [png.as_path(); MAX_FILES + 1];
@@ -541,7 +811,7 @@ data: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\
             c.push_user(&format!("q{i}"), &[]).unwrap();
             c.push_assistant(&format!("a{i}"));
         }
-        let body = c.request("m", false);
+        let body = c.request("m", false, &[]);
         let msgs = body["messages"].as_array().unwrap();
         assert_eq!(msgs.len(), MAX_HISTORY);
         assert_eq!(msgs[0]["role"], "user");
@@ -591,5 +861,137 @@ data: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\
         let ev = p.push(&"x".repeat(MAX_SSE_BUFFER + 1));
         assert!(matches!(&ev[0], StreamEvent::Error { .. }));
         assert!(p.push("").is_empty());
+    }
+
+    #[test]
+    fn a_turn_with_tools_is_kept_sent_and_taken_back_whole() {
+        let mut c = Conversation::default();
+        c.push_user("hola", &[]).unwrap();
+        c.push_assistant("hola");
+        c.push_user("abre spotify", &[]).unwrap();
+        c.push_assistant_blocks(vec![
+            json!({ "type": "text", "text": "Abro Spotify." }),
+            json!({ "type": "tool_use", "id": "function-call:1", "name": "open_app", "input": { "name": "Spotify" }, "extra": { "google": { "thought_signature": "sig" } } }),
+        ]);
+        c.push_tool_results(vec![tool_result("function-call:1", json!("{\"ok\":true}"), false)]);
+        let tools = vec![json!({ "name": "open_app", "description": "d", "input_schema": { "type": "object" } })];
+        let r = c.request("m", true, &tools);
+        let msgs = r["messages"].as_array().unwrap();
+        assert_eq!(msgs.len(), 5);
+        // Another AI's id made to fit, the same for the call and its result; its extra data left out.
+        assert_eq!(msgs[3]["content"][1]["id"], "function-call_1");
+        assert!(msgs[3]["content"][1].get("extra").is_none());
+        assert_eq!(msgs[4]["content"][0]["tool_use_id"], "function-call_1");
+        assert_eq!(r["tools"][0]["name"], "web_search");
+        assert_eq!(r["tools"][1]["name"], "open_app");
+        assert!(r["system"].as_str().unwrap().contains("act on the user's computer"));
+        // Stored as it came (the signature is for Gemini).
+        assert_eq!(c.messages[3]["content"][1]["extra"]["google"]["thought_signature"], "sig");
+
+        // The turn failed: question, call and result all go; the first exchange stays.
+        c.pop_user();
+        assert_eq!(c.messages.len(), 2);
+        // An answered turn is never taken back.
+        c.pop_user();
+        assert_eq!(c.messages.len(), 2);
+    }
+
+    #[test]
+    fn the_last_question_can_be_asked_again_or_edited() {
+        let mut c = Conversation::default();
+        let dir = tempfile::tempdir().unwrap();
+        let txt = dir.path().join("a.md");
+        std::fs::write(&txt, "x").unwrap();
+        c.push_user("primera", &[]).unwrap();
+        c.push_assistant("uno");
+        c.push_user("segunda", &[txt.as_path()]).unwrap();
+        c.push_assistant_blocks(vec![json!({ "type": "tool_use", "id": "t1", "name": "media", "input": {} })]);
+        c.push_tool_results(vec![tool_result("t1", json!("ok"), false)]);
+        c.push_assistant("hecho");
+        assert!(c.reopen_last());
+        assert_eq!(c.messages.len(), 3);
+        assert!(c.edit_last("segunda, corregida"));
+        let last = c.messages.last().unwrap()["content"].as_array().unwrap().clone();
+        // The file stays with the question; only its words change.
+        assert_eq!(last.len(), 3);
+        assert_eq!(last[2]["text"], "segunda, corregida");
+        assert!(!Conversation::default().reopen_last());
+    }
+
+    #[test]
+    fn history_never_starts_with_tool_results() {
+        let mut c = Conversation::default();
+        for i in 0..10 {
+            c.push_user(&format!("q{i}"), &[]).unwrap();
+            c.push_assistant_blocks(vec![
+                json!({ "type": "tool_use", "id": format!("t{i}"), "name": "media", "input": {} }),
+            ]);
+            c.push_tool_results(vec![tool_result(&format!("t{i}"), json!("ok"), false)]);
+            c.push_assistant(&format!("a{i}"));
+        }
+        let sent = c.recent_messages();
+        assert!(sent.len() <= MAX_HISTORY);
+        assert!(asked(&sent[0]));
+    }
+
+    #[test]
+    fn a_streamed_tool_call_is_rebuilt_whole() {
+        let stream = "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n\
+event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"Voy.\"}}\n\n\
+event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\n\
+event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01\",\"name\":\"open_app\",\"input\":{}}}\n\n\
+event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\"}}\n\n\
+event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"name\\\": \\\"Spo\"}}\n\n\
+event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"tify\\\"}\"}}\n\n\
+event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\n\
+event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"tool_use\"}}\n\n\
+event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
+        for size in [1, 7, 5000] {
+            let mut p = SseParser::default();
+            let chars: Vec<char> = stream.chars().collect();
+            let mut done = None;
+            for chunk in chars.chunks(size) {
+                for e in p.push(&chunk.iter().collect::<String>()) {
+                    if let StreamEvent::Done(r) = e {
+                        done = r;
+                    }
+                }
+            }
+            assert_eq!(done.as_deref(), Some("tool_use"));
+            assert_eq!(p.stop_reason(), Some("tool_use"));
+            let content = p.take_content();
+            assert_eq!(content[0], json!({ "type": "text", "text": "Voy." }));
+            let calls = tool_calls(&content);
+            assert_eq!(calls.len(), 1);
+            assert_eq!(calls[0]["input"], json!({ "name": "Spotify" }));
+            assert_eq!(calls[0]["id"], "toolu_01");
+        }
+    }
+
+    #[test]
+    fn finished_turns_drop_their_web_searches() {
+        let mut c = Conversation::default();
+        c.push_user("¿tiempo?", &[]).unwrap();
+        c.push_assistant_blocks(vec![
+            json!({ "type": "server_tool_use", "id": "srvtoolu_1", "name": "web_search", "input": { "query": "x" } }),
+            json!({ "type": "web_search_tool_result", "tool_use_id": "srvtoolu_1", "content": [{ "encrypted_content": "big" }] }),
+            json!({ "type": "text", "text": "Soleado.", "citations": [{ "type": "web_search_result_location" }] }),
+        ]);
+        c.compact();
+        assert_eq!(c.messages[1]["content"], json!([{ "type": "text", "text": "Soleado." }]));
+    }
+
+    #[test]
+    fn files_say_what_they_are_and_why_not_before_they_are_dropped() {
+        assert_eq!(attachment_kind("Foto.JPG"), "image");
+        assert_eq!(attachment_kind("informe.pdf"), "pdf");
+        assert_eq!(attachment_kind("main.rs"), "text");
+        assert_eq!(attachment_kind("Makefile"), "text");
+        assert_eq!(attachment_kind("CV.docx"), "other");
+        assert_eq!(attachment_problem("CV.docx", 10, false), Some("unsupported"));
+        assert_eq!(attachment_problem("Fotos", 0, true), Some("unsupported"));
+        assert_eq!(attachment_problem("big.png", MAX_IMAGE + 1, false), Some("too-large"));
+        assert_eq!(attachment_problem("ok.png", 10, false), None);
+        assert_eq!(attachment_problem("notes.md", MAX_INLINE_TEXT + 1, false), Some("too-large"));
     }
 }

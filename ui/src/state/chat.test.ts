@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({
   sent: [] as { text: string; files: string[]; turn: number }[],
   discarded: [] as string[],
-  listener: null as ((e: unknown) => void) | null,
+  listeners: {} as Record<string, (e: unknown) => void>,
+  retried: [] as { turn: number; provider: string | null }[],
+  edited: [] as { text: string; turn: number }[],
+  answered: [] as { id: string; answer: string }[],
   history: { lines: [] as unknown[], turn: null as number | null },
   sendError: null as string | null,
   capture: { ok: true, value: { path: "/state/captures/screenshot 2026-10-05 10.00.00.png", name: "screenshot 2026-10-05 10.00.00.png", preview: "data:image/png;base64,AA" } } as
@@ -13,8 +16,8 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("../shared/bridge", () => ({
   IS_TAURI: true,
-  on: async (_name: string, handler: (e: unknown) => void) => {
-    h.listener = handler;
+  on: async (name: string, handler: (e: unknown) => void) => {
+    h.listeners[name] = handler;
     return () => {};
   },
   chatBridge: {
@@ -29,18 +32,39 @@ vi.mock("../shared/bridge", () => ({
     pickFiles: async () => ({ ok: true, value: [{ path: "C:/a.txt", name: "a.txt" }] }),
     capture: async () => h.capture,
     discard: async (path: string) => void h.discarded.push(path),
+    retry: async (turn: number, provider: string | null) => {
+      h.retried.push({ turn, provider });
+      return { ok: true, value: turn };
+    },
+    edit: async (text: string, turn: number) => {
+      h.edited.push({ text, turn });
+      return { ok: true, value: turn };
+    },
+    describe: async (paths: string[]) =>
+      paths.map((p) =>
+        p.endsWith(".zip")
+          ? { path: p, name: p.split("/").pop(), kind: "other", size: 9, problem: "unsupported" }
+          : { path: p, name: p.split("/").pop(), kind: "image", size: 2048, preview: "data:image/png;base64,AA" },
+      ),
+    answerAction: async (id: string, answer: string) => {
+      h.answered.push({ id, answer });
+      return { ok: true, value: undefined };
+    },
   },
 }));
 
 import { createChatStore, MAX_FILES } from "./chat";
 
-const emit = (e: unknown) => h.listener?.(e);
+const emit = (e: unknown) => h.listeners["astra://chat"]?.(e);
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 describe("chat store", () => {
   beforeEach(() => {
     h.sent.length = 0;
     h.discarded.length = 0;
+    h.retried.length = 0;
+    h.edited.length = 0;
+    h.answered.length = 0;
     h.history = { lines: [], turn: null };
     h.sendError = null;
   });
@@ -156,5 +180,66 @@ describe("chat store", () => {
     expect(chat.attachments()).toEqual([]);
     expect(chat.draft()).toBe("");
     expect(chat.busy()).toBe(false);
+  });
+
+  it("an action's card sits where the answer had got to, and the user's answer shows at once", async () => {
+    const events: string[] = [];
+    const chat = createChatStore({ onEvent: (e) => events.push((e as { kind: string }).kind) });
+    await chat.send("abre spotify");
+    const turn = h.sent[0].turn;
+    emit({ kind: "delta", turn, text: "Voy." });
+    const card = { id: "t1", kind: "openApp", status: "ask", label: "Spotify", at: 0 };
+    emit({ kind: "action", turn, action: card });
+    expect(chat.messages()[1].actions).toEqual([{ ...card, at: 4 }]);
+    chat.answer("t1", "always");
+    expect(h.answered).toEqual([{ id: "t1", answer: "always" }]);
+    expect(chat.messages()[1].actions![0].status).toBe("running");
+    emit({ kind: "action", turn, action: { ...card, status: "done" } });
+    emit({ kind: "delta", turn, text: " Listo." });
+    // Still where it was when it appeared.
+    expect(chat.messages()[1].actions![0]).toMatchObject({ status: "done", at: 4 });
+    emit({ kind: "noActions", turn });
+    expect(chat.messages()[1].noActions).toBe(true);
+    expect(events).toEqual(["delta", "action", "action", "delta", "noActions"]);
+  });
+
+  it("the last answer can be asked again, of another AI too, and the last question edited", async () => {
+    const chat = createChatStore();
+    await chat.send("hola");
+    emit({ kind: "delta", turn: h.sent[0].turn, text: "Hola" });
+    emit({ kind: "done", turn: h.sent[0].turn });
+    await chat.retry("gemini");
+    expect(h.retried[0].provider).toBe("gemini");
+    expect(chat.messages()[1]).toMatchObject({ text: "", status: "streaming" });
+    emit({ kind: "delta", turn: h.retried[0].turn, text: "¡Hola!" });
+    emit({ kind: "done", turn: h.retried[0].turn });
+    expect(chat.messages()[1].text).toBe("¡Hola!");
+    chat.startEdit();
+    expect(chat.editing()).toBe(true);
+    expect(chat.draft()).toBe("hola");
+    await chat.send("hola, ¿qué tal?");
+    expect(h.edited[0].text).toBe("hola, ¿qué tal?");
+    expect(h.sent.length).toBe(1);
+    expect(chat.messages().map((m) => m.text)).toEqual(["hola, ¿qué tal?", ""]);
+    expect(chat.editing()).toBe(false);
+  });
+
+  it("dropped files are described; one that cannot go leaves the field and says why", async () => {
+    let landed = 0;
+    const chat = createChatStore({ onFiles: () => landed++ });
+    await chat.attachDropped(["C:/fotos/playa.png", "C:/x/archive.zip"]);
+    expect(landed).toBe(1);
+    expect(chat.attachments()).toEqual([
+      { path: "C:/fotos/playa.png", name: "playa.png", kind: "image", size: 2048, preview: "data:image/png;base64,AA" },
+    ]);
+    expect(chat.fieldError()).toBe("unsupported");
+    expect(chat.fieldFile()).toBe("archive.zip");
+    // What is being dragged: names at once, details when Rust has them.
+    chat.setDragging(["C:/a/b.pdf"]);
+    expect(chat.dragging()).toEqual([{ path: "C:/a/b.pdf", name: "b.pdf" }]);
+    h.listeners["astra://drag-files"]?.([{ path: "C:/a/b.pdf", name: "b.pdf", kind: "pdf", size: 10 }]);
+    expect(chat.dragging()[0].kind).toBe("pdf");
+    chat.setDragging(null);
+    expect(chat.dragging()).toEqual([]);
   });
 });

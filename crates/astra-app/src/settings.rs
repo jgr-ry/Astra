@@ -151,6 +151,8 @@ pub struct SettingsSnapshot {
     platform: PlatformInfo,
     /// This version, and whether (and from where) it can update itself.
     updates: crate::updates::UpdatesInfo,
+    /// The chat's actions this computer can do (`openApp`…).
+    actions: Vec<&'static str>,
     /// Settings files written by a newer ASTRA (read only).
     read_only: Vec<&'static str>,
     paths: Value,
@@ -327,6 +329,7 @@ pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
         device: crate::power::status(core),
         platform: platform(),
         updates: crate::updates::info(),
+        actions: crate::actions::possible(core).into_iter().map(|k| k.id()).collect(),
         read_only,
         paths: json!({
             "data": core.paths.root.display().to_string(),
@@ -379,6 +382,41 @@ fn from_surface(core: &AppCore, domain: &str, value: &Value) -> Result<Value, St
     let wanted = value.get(field).cloned().ok_or_else(|| "invalid".to_string())?;
     current[field] = wanted;
     Ok(current.take())
+}
+
+/// Do not disturb on or off from the chat (an action the user allowed), as
+/// the drop's own switch does.
+pub fn set_do_not_disturb(app: &AppHandle, core: &AppCore, on: bool) -> Result<(), String> {
+    let mut next = core.general.lock().clone();
+    if next.do_not_disturb == on {
+        return Ok(());
+    }
+    next.do_not_disturb = on;
+    store(core, &core.general, next.clone())?;
+    agents::set_paused(on);
+    apply_language(app, core, &next);
+    broadcast(app, core);
+    tracing::info!(target: "core", on, "do not disturb set from the chat");
+    Ok(())
+}
+
+/// "Always" on a chat card: that kind of action no longer asks (Settings › AI
+/// can take it back). Only Rust writes this, answering a real card.
+pub fn set_action_policy(
+    app: &AppHandle,
+    core: &AppCore,
+    kind: astra_core::actions::ActionKind,
+    policy: astra_core::actions::Policy,
+) {
+    let mut next = core.ai.lock().clone();
+    next.actions.policies.insert(kind, policy);
+    match store(core, &core.ai, next) {
+        Ok(_) => {
+            tracing::info!(target: "ai", kind = kind.id(), ?policy, "action policy set from the chat");
+            broadcast(app, core);
+        }
+        Err(e) => tracing::warn!(target: "ai", "action policy not saved: {e}"),
+    }
 }
 
 /// Replaces one domain with `value`, saves it and applies it at once.

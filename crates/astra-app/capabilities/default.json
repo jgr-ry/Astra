@@ -9,7 +9,6 @@
     "allow-ui-log",
     "allow-settings-set",
     "allow-app-quit",
-    "allow-system-quiet",
     "allow-clipboard-clear",
     "allow-notifications-snapshot"
   ]

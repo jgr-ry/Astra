@@ -55,7 +55,24 @@ describe.each([
     for (const q of ["doNotDisturb", "quietTime", "presenting"]) expect(has(`settings.notifications.quietNow.${q}`), q).toBe(true);
     for (const b of ["auto", "onBattery", "off"]) expect(has(`settings.system.batterySaverHint.${b}`), b).toBe(true);
     for (const g of ["fine", "normal", "wide"]) expect(has(`settings.drop.grabSize.${g}`), g).toBe(true);
-    for (const c of ["attention", "finished", "notification", "notice", "success", "error"]) expect(has(`settings.notifications.cue.${c}`), c).toBe(true);
+    for (const e of ["agentNeeds", "agentFinished", "agentError", "chatReply", "chatAsk", "chatAction", "chatFiles", "notification", "notice", "integration"])
+      expect(has(`settings.notifications.what.${e}`), e).toBe(true);
+    // The chat's actions (crates/astra-core/src/actions.rs): their names, cards and failures.
+    const kinds = ["openApp", "openSettings", "openLink", "searchFiles", "openFile", "readFile", "media", "volume", "doNotDisturb", "screenshot", "clipboard"];
+    for (const k of kinds) {
+      expect(has(`settings.ai.action.${k}`), k).toBe(true);
+      expect(has(`settings.ai.actionHint.${k}`), k).toBe(true);
+    }
+    for (const k of ["openApp", "openSettings", "openLink", "searchFiles", "openFile", "reveal", "readFile", "media", "dndOn", "dndOff", "screenshot", "clipboard"])
+      expect(has(`chat.act.${k}`), k).toBe(true);
+    for (const k of ["set", "up", "down", "mute", "unmute", "now", "muted"]) expect(has(`chat.act.volume.${k}`), k).toBe(true);
+    for (const k of ["playPause", "play", "pause", "next", "previous"]) expect(has(`chat.mediaAction.${k}`), k).toBe(true);
+    for (const k of ["ask", "running", "done", "denied", "failed"]) expect(has(`chat.actState.${k}`), k).toBe(true);
+    for (const k of ["searchFiles", "readFile", "screenshot"]) expect(has(`chat.actShare.${k}`), k).toBe(true);
+    for (const c of ["off", "noApp", "ambiguous", "notAllowed", "notFound", "program", "fileUnsupported", "too-large", "unsupported", "noMedia", "noAudio", "notInstalled", "clipboard", "capture", "invalid", "stopped", "system"])
+      expect(has(`chat.actError.${c}`), c).toBe(true);
+    for (const w of ["unsupported", "tooLarge"]) expect(has(`chat.drop.why.${w}`), w).toBe(true);
+    for (const p of ["ask", "always", "never"]) expect(has(`settings.ai.policy.${p}`), p).toBe(true);
     for (const c of ["billing", "rateLimited", "model", "noModel", "unauthorized", "noKey", "network", "offline", "overloaded", "fileUnsupported"])
       expect(has(`chat.why.${c}`), c).toBe(true);
     for (const k of ["ctrl", "alt", "shift", "space"]) expect(has(`settings.keys.${k}`), k).toBe(true);

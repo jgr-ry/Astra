@@ -292,15 +292,20 @@
       "fullscreenTitle": "Pantalla completa",
       "agentsTitle": "Agentes",
       "windowsOff": "Apagadas en Funciones: enciéndelas para verlas en la gota.",
-      "each": "Escuchar cada uno",
-      "eachHint": "Sonidos propios de ASTRA, hechos al vuelo: ningún archivo de otra app.",
-      "cue": {
-        "attention": "Te necesita",
-        "finished": "Terminado",
-        "notification": "Notificación",
-        "notice": "Nota",
-        "success": "Bien",
-        "error": "Error"
+      "whatTitle": "Qué suena",
+      "whatNote": "Escucha cada sonido con ▶ y apaga los que no quieras. Son de ASTRA, hechos al vuelo: ningún archivo de otra app.",
+      "listen": "Escuchar: {what}",
+      "what": {
+        "agentNeeds": "Un agente te necesita (permiso o pregunta)",
+        "agentFinished": "Un agente termina",
+        "agentError": "Un agente falla o llega a su límite",
+        "chatReply": "La respuesta del chat está lista (si no lo estabas mirando)",
+        "chatAsk": "El chat pide permiso para una acción",
+        "chatAction": "El chat termina una acción",
+        "chatFiles": "Llegan archivos al chat",
+        "notification": "Notificaciones de Windows",
+        "notice": "Avisos de tus automatizaciones",
+        "integration": "Integraciones (pagos, despliegues…)"
       }
     },
     "claude": {
@@ -370,10 +375,10 @@
       "webSearch": "Buscar en la web",
       "webSearchHint": "Claude puede buscar cuando la pregunta lo necesita (se cobra aparte en tu cuenta de Anthropic).",
       "sentTitle": "Qué se envía",
-      "sent1": "Solo lo que escribes y envías, los archivos que adjuntas (soltándolos en la gota o con el clip) y la captura de pantalla que pides con su botón, que ves antes de enviarla. Nada se manda solo.",
+      "sent1": "Solo lo que escribes y envías, los archivos que adjuntas (soltándolos en la gota o con el clip), la captura de pantalla que pides con su botón y lo que comparte una acción cuando la permites (los nombres que encuentra una búsqueda, un archivo que lee, una captura). Nada se manda solo.",
       "sent2": "Va directo de tu PC a la IA que elijas, con tu clave. ASTRA no tiene servidores.",
       "sent3": "La conversación se guarda en la carpeta de ASTRA de este PC hasta que la terminas o pasa el tiempo elegido sin usarla; entonces se borra. Las capturas se borran en cuanto se envían.",
-      "keywords": "ia claude chat clave api modelo openai gpt gemini openrouter ollama lm studio local respaldo conversación guardar borrar minutos captura pantalla archivos adjuntar",
+      "keywords": "ia claude chat clave api modelo openai gpt gemini openrouter ollama lm studio local respaldo conversación guardar borrar minutos captura pantalla archivos adjuntar acciones abrir apps buscar archivos volumen música permiso",
       "active": "IA del chat",
       "activeHint": "La que responde primero. También se cambia desde el chat.",
       "activeTag": "en uso",
@@ -423,7 +428,45 @@
       "keepDay": "1 día",
       "keepDays": "{n} días",
       "keepNever": "Nunca (hasta que la termine)",
-      "free": "gratis"
+      "free": "gratis",
+      "actionsTitle": "Acciones en tu PC",
+      "actionsNote": "Antes de cada acción, el chat te enseña una tarjeta para permitirla (una vez o siempre) o no. Nunca abre programas ni scripts como archivos, y solo abre o lee archivos que encontró una búsqueda o que adjuntaste.",
+      "actions": "Dejar que el chat haga cosas en tu PC",
+      "actionsHint": "Abrir apps y apartados, buscar y abrir tus archivos, controlar la música y el volumen…",
+      "action": {
+        "openApp": "Abrir apps",
+        "openSettings": "Abrir Configuración de Windows",
+        "openLink": "Abrir webs y enlaces de apps",
+        "searchFiles": "Buscar en tus archivos",
+        "openFile": "Abrir archivos encontrados",
+        "readFile": "Leer archivos encontrados",
+        "media": "Controlar la música",
+        "volume": "Cambiar el volumen",
+        "doNotDisturb": "Poner o quitar No molestar",
+        "screenshot": "Mirar tu pantalla",
+        "clipboard": "Copiar al portapapeles"
+      },
+      "actionHint": {
+        "openApp": "Cualquier app instalada, también las de la Store.",
+        "openSettings": "Bluetooth, pantalla, sonido, Wi-Fi…",
+        "openLink": "Webs (https) y enlaces de Spotify, Steam, Discord, WhatsApp, Teams…",
+        "searchFiles": "En Escritorio, Documentos, Descargas, Imágenes, Música y Vídeos. Los nombres que encuentre se envían a la IA.",
+        "openFile": "Con su app de siempre, o mostrarlos en su carpeta.",
+        "readFile": "Su contenido se envía a la IA.",
+        "media": "Reproducir, pausar, siguiente…",
+        "volume": "El volumen principal del PC.",
+        "doNotDisturb": "El No molestar de ASTRA.",
+        "screenshot": "La captura (sin ASTRA) se envía a la IA.",
+        "clipboard": "Texto que te deja listo para pegar."
+      },
+      "policy": {
+        "ask": "Preguntar",
+        "always": "Siempre",
+        "never": "Nunca",
+        "resetLabel": "Volver a preguntar",
+        "resetHint": "Ahora sin preguntar: {list}.",
+        "reset": "Preguntar siempre"
+      }
     },
     "automations": {
       "title": "Automatizaciones",
@@ -853,7 +896,7 @@
   },
   "chat": {
     "placeholder": "Pregunta lo que quieras…",
-    "placeholderFile": "¿Qué quieres saber de este archivo?",
+    "placeholderFile": "Pregunta por este archivo…",
     "send": "Enviar",
     "stop": "Detener",
     "thinking": "Pensando",
@@ -913,8 +956,8 @@
       "fileUnsupported": "no lee ese archivo"
     },
     "cut": "La respuesta se cortó por su longitud. Pide que continúe si la necesitas entera.",
-    "placeholderFiles": "¿Qué quieres saber de estos archivos?",
-    "placeholderScreen": "¿Qué quieres saber de tu pantalla?",
+    "placeholderFiles": "Pregunta por estos archivos…",
+    "placeholderScreen": "Pregunta por tu pantalla…",
     "attach": "Adjuntar archivos",
     "capture": "Mirar la pantalla",
     "captureHint": "Hace una captura de la pantalla de la gota (sin ASTRA) para preguntar por ella. La ves aquí antes de enviarla y solo se envía si pulsas Enviar.",
@@ -946,7 +989,109 @@
         "rateLimited": "límite del plan gratis alcanzado (por minuto o por día); prueba en un rato."
       }
     },
-    "addCredit": "Añadir créditos"
+    "addCredit": "Añadir créditos",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "code": "código",
+    "retry": "Repetir",
+    "retryOther": "Otra IA",
+    "retryWith": "Preguntar a {name}",
+    "edit": "Editar la pregunta",
+    "editing": "Editando tu última pregunta (sus archivos se mantienen)",
+    "cancelEdit": "Cancelar",
+    "noActions": "Este modelo no puede hacer acciones en tu PC: prueba con otra IA u otro modelo.",
+    "allow": "Permitir",
+    "always": "Siempre",
+    "deny": "No",
+    "alwaysHint": "Permitir este tipo de acción sin preguntar (se cambia en Ajustes › IA).",
+    "act": {
+      "openApp": "Abrir {label}",
+      "openSettings": "Abrir Configuración de Windows: {label}",
+      "openLink": "Abrir {label}",
+      "searchFiles": "Buscar «{label}» en tus archivos",
+      "openFile": "Abrir {label}",
+      "reveal": "Mostrar {label} en su carpeta",
+      "readFile": "Leer {label}",
+      "media": "Música: {label}",
+      "volume": {
+        "set": "Poner el volumen al {n} %",
+        "up": "Subir el volumen {n}",
+        "down": "Bajar el volumen {n}",
+        "mute": "Silenciar el sonido",
+        "unmute": "Quitar el silencio",
+        "now": "Volumen al {n} %",
+        "muted": "Sonido silenciado"
+      },
+      "dndOn": "Activar No molestar",
+      "dndOff": "Quitar No molestar",
+      "screenshot": "Mirar tu pantalla",
+      "clipboard": "Copiar al portapapeles"
+    },
+    "mediaAction": {
+      "playPause": "reproducir o pausar",
+      "play": "reproducir",
+      "pause": "pausar",
+      "next": "siguiente",
+      "previous": "anterior"
+    },
+    "actState": {
+      "ask": "Necesita tu permiso",
+      "running": "En marcha…",
+      "done": "Hecho",
+      "denied": "No permitido",
+      "failed": "No se pudo"
+    },
+    "actShare": {
+      "searchFiles": "Los nombres y carpetas que encuentre se enviarán a {ai}.",
+      "readFile": "El contenido del archivo se enviará a {ai}.",
+      "screenshot": "La captura (sin ASTRA) se enviará a {ai}."
+    },
+    "actError": {
+      "off": "Esta acción está apagada en Ajustes › IA.",
+      "noApp": "No encontré ninguna app con ese nombre.",
+      "ambiguous": "Hay varias: {detail}.",
+      "notAllowed": "Solo se abren archivos que encontró una búsqueda o que adjuntaste.",
+      "notFound": "Ya no está ahí.",
+      "program": "Los programas y scripts no se abren desde el chat.",
+      "fileUnsupported": "Esta IA no puede leer ese archivo (los PDF solo los lee Claude).",
+      "too-large": "Es demasiado grande para leerlo.",
+      "unsupported": "No es un formato que se pueda leer.",
+      "noMedia": "No hay nada sonando ni en pausa.",
+      "noAudio": "No se pudo cambiar el volumen.",
+      "notInstalled": "No hay ninguna app instalada para ese enlace.",
+      "clipboard": "No se pudo copiar.",
+      "capture": "No se pudo capturar la pantalla.",
+      "invalid": "La IA pidió algo que no es válido.",
+      "stopped": "Se detuvo.",
+      "system": "El sistema no pudo hacerlo."
+    },
+    "found": {
+      "count": {
+        "one": "{count} resultado",
+        "other": "{count} resultados"
+      },
+      "none": "No encontré nada con ese nombre.",
+      "more": {
+        "one": "Ver {count} más",
+        "other": "Ver {count} más"
+      },
+      "reveal": "Mostrar en su carpeta",
+      "attach": "Adjuntar al chat"
+    },
+    "drop": {
+      "title": {
+        "one": "Suelta para añadir {count} archivo",
+        "other": "Suelta para añadir {count} archivos"
+      },
+      "bad": {
+        "one": "{names} no se puede añadir: {why}.",
+        "other": "{names} no se pueden añadir: {why}."
+      },
+      "why": {
+        "unsupported": "formato que no se puede leer",
+        "tooLarge": "demasiado grande"
+      }
+    }
   },
   "integrations": {
     "payment": "Pago",
@@ -1108,7 +1253,10 @@
         "systemOff": "Las animaciones del sistema están desactivadas: ASTRA usa movimiento reducido."
       },
       "ai": {
-        "keyStored": "Guardada en el llavero del sistema (Secret Service)."
+        "keyStored": "Guardada en el llavero del sistema (Secret Service).",
+        "actionHint": {
+          "openApp": "Cualquier app del menú de aplicaciones."
+        }
       },
       "shortcuts": {
         "note": "Si otra app ya usa un atajo, el sistema no deja registrarlo: elige otro."

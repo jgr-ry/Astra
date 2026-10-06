@@ -14,20 +14,26 @@
 //! Files come from the drop, from the attach button (the system's Open
 //! dialog) or from a screen capture the user asked for; each goes with the
 //! question it was attached to.
+//!
+//! The AI may also ask to act on the computer (ADR 0014): each tool call is
+//! run by `crate::actions` (after the user allows it) and its result sent
+//! back, until the AI answers in words — a few rounds at most.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
+use astra_core::actions::{self as acts, ActionView};
 use astra_core::ai::{self, Conversation, SseParser, StreamEvent, ANTHROPIC_KEY};
 use astra_core::ai_providers::{self as providers, AiProvider, ChatSseParser};
-use astra_core::chat::{self as saved, Line, SavedChat, Transcript};
+use astra_core::chat::{self as saved, Chip, Line, SavedChat, Transcript};
 use astra_core::config::AiProviderSetting;
 use astra_core::screenshot;
 use base64::Engine;
 use parking_lot::Mutex;
 use serde::Serialize;
+use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 
@@ -66,6 +72,15 @@ pub enum ChatEvent {
     },
     /// The conversation was forgotten (left unused for too long).
     Cleared {
+        turn: u64,
+    },
+    /// An action the AI asked for: waiting for the user, running, done…
+    Action {
+        turn: u64,
+        action: ActionView,
+    },
+    /// The model answering cannot use ASTRA's actions.
+    NoActions {
         turn: u64,
     },
 }
@@ -123,10 +138,14 @@ const CAPTURES: &str = "captures";
 const MAX_SAVED: u64 = 64 * 1024 * 1024;
 
 pub fn allow_files(paths: &[PathBuf]) {
-    let mut d = ALLOWED.lock();
-    d.extend(paths.iter().cloned());
-    let extra = d.len().saturating_sub(32);
-    d.drain(..extra);
+    {
+        let mut d = ALLOWED.lock();
+        d.extend(paths.iter().cloned());
+        let extra = d.len().saturating_sub(32);
+        d.drain(..extra);
+    }
+    // The AI may open them again, or show them in their folder.
+    crate::actions::know(paths);
 }
 
 fn allowed(path: &Path) -> bool {
@@ -155,10 +174,23 @@ fn emit(app: &AppHandle, e: ChatEvent) {
             ChatEvent::Searching { turn } => t.searching(*turn),
             ChatEvent::Done { turn, cut } => t.done(*turn, *cut),
             ChatEvent::Error { turn, message } => t.error(*turn, message),
+            ChatEvent::Action { turn, action } => t.action(*turn, action),
+            ChatEvent::NoActions { turn } => t.no_actions(*turn),
             ChatEvent::Cleared { .. } => {}
         }
     }
     let _ = app.emit_to(surface::LABEL, "astra://chat", e);
+}
+
+/// An action's card, new or changed.
+pub fn emit_action(app: &AppHandle, turn: u64, view: &ActionView) {
+    emit(
+        app,
+        ChatEvent::Action {
+            turn,
+            action: view.clone(),
+        },
+    );
 }
 
 /// This user's business only (Linux; on Windows the folder already is).
@@ -409,6 +441,83 @@ pub fn ai_key_set(key: String) -> Result<bool, String> {
     Ok(true)
 }
 
+/// Who to ask, in order (the chosen AI first unless `first` names another),
+/// with Claude's model and whether it may search the web.
+async fn plan(core: &AppCore, first: Option<AiProvider>) -> Result<(Vec<AiProviderSetting>, String, bool), String> {
+    // Which keys are stored (cached; read off the async workers if not yet).
+    let keys = tauri::async_runtime::spawn_blocking(crate::settings::ai_keys)
+        .await
+        .unwrap_or_default();
+    let ai = core.ai.lock().clone();
+    let has = |p: AiProvider| keys.get(p.id()).copied().unwrap_or(false);
+    let mut order = ai.fallback_order(has);
+    if let Some(f) = first {
+        // Asked again of another AI: that one first (if it can answer at all), the rest after.
+        let setting = ai.providers.iter().find(|s| s.id == f).cloned().ok_or("invalid")?;
+        if f.key_name().is_some() && !has(f) {
+            return Err("no-key".into());
+        }
+        order.retain(|s| s.id != f);
+        order.insert(0, setting);
+    }
+    if order.is_empty() {
+        return Err("no-key".into());
+    }
+    Ok((order, ai.model.clone(), ai.web_search))
+}
+
+/// The answer being written stops; its turn is taken back.
+fn stop_running(c: &Chat) {
+    let running = c.task.lock().take();
+    if let Some((_, previous)) = running {
+        previous.abort();
+        crate::actions::cancel_all();
+        c.conversation.lock().pop_user();
+        c.transcript.lock().settle();
+    }
+}
+
+/// Starts writing the answer to the last question of the conversation.
+fn start(app: AppHandle, c: Arc<Chat>, turn: u64, order: Vec<AiProviderSetting>, claude_model: String, web_search: bool) {
+    c.last_active.store(now(), Ordering::Relaxed);
+    let task_chat = c.clone();
+    let task = tauri::async_runtime::spawn(async move {
+        let result = answer(&app, &task_chat, turn, &order, &claude_model, web_search).await;
+        match result {
+            Ok(Finished { cut, said: true }) => {
+                // Only what can still be sent is kept.
+                task_chat.conversation.lock().compact();
+                emit(&app, ChatEvent::Done { turn, cut });
+            }
+            Ok(_) => {
+                task_chat.conversation.lock().pop_user();
+                emit(
+                    &app,
+                    ChatEvent::Error {
+                        turn,
+                        message: "empty".into(),
+                    },
+                );
+            }
+            Err(message) => {
+                task_chat.conversation.lock().pop_user();
+                tracing::warn!(target: "ai", turn, message, "chat failed");
+                emit(&app, ChatEvent::Error { turn, message });
+            }
+        }
+        task_chat.last_active.store(now(), Ordering::Relaxed);
+        {
+            let mut slot = task_chat.task.lock();
+            if slot.as_ref().is_some_and(|(t, _)| *t == turn) {
+                slot.take();
+            }
+        }
+        save();
+        arm(&app);
+    });
+    *c.task.lock() = Some((turn, task));
+}
+
 /// Sends one message with the files attached to it; the reply arrives as
 /// `astra://chat` events for `turn`, which the UI chooses (so no event can
 /// arrive before it knows its turn). Async: reading and encoding the files
@@ -435,38 +544,19 @@ pub async fn chat_send(app: AppHandle, text: String, files: Vec<String>, turn: u
             return Err("not-dropped".into());
         }
     }
-    // Which keys are stored (cached; read off the async workers if not yet).
-    let keys = tauri::async_runtime::spawn_blocking(crate::settings::ai_keys)
-        .await
-        .unwrap_or_default();
-    let (order, claude_model, web_search) = {
-        let ai = core.ai.lock();
-        let order = ai.fallback_order(|p| keys.get(p.id()).copied().unwrap_or(false));
-        (order, ai.model.clone(), ai.web_search)
-    };
-    if order.is_empty() {
-        return Err("no-key".into());
-    }
+    let (order, claude_model, web_search) = plan(&core, None).await?;
     let _sending = SENDING.get_or_init(|| tokio::sync::Mutex::new(())).lock().await;
     let c = chat();
-    let running = c.task.lock().take();
-    if let Some((_, previous)) = running {
-        // A new question while the last answer is still coming: that answer stops.
-        previous.abort();
-        c.conversation.lock().pop_user();
-        c.transcript.lock().settle();
-    }
+    // A new question while the last answer is still coming: that answer stops.
+    stop_running(&c);
     // The files are read and encoded off the async workers and the UI thread.
     let conv_chat = c.clone();
-    let names: Vec<String> = files
-        .iter()
-        .map(|f| f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default())
-        .collect();
     let sent = files.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let refs: Vec<&Path> = sent.iter().map(PathBuf::as_path).collect();
+        let chips: Vec<Chip> = sent.iter().map(|f| chip(f)).collect();
         conv_chat.conversation.lock().push_user(&text, &refs)?;
-        conv_chat.transcript.lock().ask(turn, &text, names);
+        conv_chat.transcript.lock().ask(turn, &text, chips);
         Ok::<(), String>(())
     })
     .await
@@ -475,49 +565,54 @@ pub async fn chat_send(app: AppHandle, text: String, files: Vec<String>, turn: u
     for f in &files {
         discard_capture(f);
     }
-    c.last_active.store(now(), Ordering::Relaxed);
     tracing::info!(target: "ai", turn, providers = order.len(), files = files.len(), "chat request");
-    let task_chat = c.clone();
-    let task = tauri::async_runtime::spawn(async move {
-        let result = answer(&app, &task_chat, turn, &order, &claude_model, web_search).await;
-        let mut conv = task_chat.conversation.lock();
-        match result {
-            Ok(Reply { text: reply, cut }) if !reply.trim().is_empty() => {
-                conv.push_assistant(&reply);
-                // Only what can still be sent is kept.
-                conv.compact();
-                drop(conv);
-                emit(&app, ChatEvent::Done { turn, cut });
-            }
-            Ok(_) => {
-                conv.pop_user();
-                drop(conv);
-                emit(
-                    &app,
-                    ChatEvent::Error {
-                        turn,
-                        message: "empty".into(),
-                    },
-                );
-            }
-            Err(message) => {
-                conv.pop_user();
-                drop(conv);
-                tracing::warn!(target: "ai", turn, message, "chat failed");
-                emit(&app, ChatEvent::Error { turn, message });
-            }
-        }
-        task_chat.last_active.store(now(), Ordering::Relaxed);
-        {
-            let mut slot = task_chat.task.lock();
-            if slot.as_ref().is_some_and(|(t, _)| *t == turn) {
-                slot.take();
-            }
-        }
-        save();
-        arm(&app);
-    });
-    *c.task.lock() = Some((turn, task));
+    start(app, c, turn, order, claude_model, web_search);
+    Ok(turn)
+}
+
+/// Asks the last question again — of the same AIs, or of `provider` first.
+#[tauri::command]
+pub async fn chat_retry(app: AppHandle, turn: u64, provider: Option<String>) -> Result<u64, String> {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    if !core.features.lock().chat {
+        return Err("disabled".into());
+    }
+    let first = match provider {
+        Some(p) => Some(AiProvider::parse(&p).ok_or("invalid")?),
+        None => None,
+    };
+    let (order, claude_model, web_search) = plan(&core, first).await?;
+    let _sending = SENDING.get_or_init(|| tokio::sync::Mutex::new(())).lock().await;
+    let c = chat();
+    stop_running(&c);
+    if !c.conversation.lock().reopen_last() || !c.transcript.lock().retry(turn) {
+        return Err("nothing".into());
+    }
+    tracing::info!(target: "ai", turn, first = first.map(AiProvider::id), "chat asked again");
+    start(app, c, turn, order, claude_model, web_search);
+    Ok(turn)
+}
+
+/// The last question with new words (its files stay), answered again.
+#[tauri::command]
+pub async fn chat_edit(app: AppHandle, text: String, turn: u64) -> Result<u64, String> {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    if !core.features.lock().chat {
+        return Err("disabled".into());
+    }
+    let text = text.trim().to_string();
+    if text.is_empty() {
+        return Err("empty".into());
+    }
+    let (order, claude_model, web_search) = plan(&core, None).await?;
+    let _sending = SENDING.get_or_init(|| tokio::sync::Mutex::new(())).lock().await;
+    let c = chat();
+    stop_running(&c);
+    if !c.conversation.lock().edit_last(&text) || !c.transcript.lock().edit(turn, &text) {
+        return Err("nothing".into());
+    }
+    tracing::info!(target: "ai", turn, "chat question edited");
+    start(app, c, turn, order, claude_model, web_search);
     Ok(turn)
 }
 
@@ -525,11 +620,8 @@ pub async fn chat_send(app: AppHandle, text: String, files: Vec<String>, turn: u
 /// more network). The conversation itself is kept, as when the drop closes.
 pub fn stop() {
     let c = chat();
-    let running = c.task.lock().take();
-    if let Some((_, task)) = running {
-        task.abort();
-        c.conversation.lock().pop_user();
-        c.transcript.lock().settle();
+    if c.task.lock().is_some() {
+        stop_running(&c);
         save();
     }
 }
@@ -550,22 +642,127 @@ pub fn chat_history() -> History {
     History { lines, turn }
 }
 
-/// A file the user gave the chat.
+/// A file given to (or dragged over) the chat, as the field shows it.
 #[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Attached {
     path: String,
     name: String,
-    /// A small picture of a screen capture (`data:` URL), for the field.
+    /// `image`, `pdf`, `text`, `screen` or `other`.
+    kind: String,
+    /// Bytes (0 for a folder).
+    size: u64,
+    /// Why it cannot go (`unsupported`, `too-large`), known before sending.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    problem: Option<String>,
+    /// A small picture of an image or a capture (`data:` URL).
     #[serde(skip_serializing_if = "Option::is_none")]
     preview: Option<String>,
 }
 
-fn attached(path: &Path, preview: Option<String>) -> Attached {
+/// Field previews and the conversation's chips (smaller: they are kept).
+const FIELD_PREVIEW: u32 = 96;
+const CHIP_PREVIEW: u32 = 56;
+
+fn is_capture(path: &Path) -> bool {
+    captures_dir().is_some_and(|d| path.parent() == Some(d))
+}
+
+fn png_url(bytes: &[u8]) -> String {
+    format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    )
+}
+
+/// What a file is, how large, whether it can go, and a small picture of an
+/// image. Reads only the image's pixels for the picture (blocking).
+fn describe(path: &Path, preview: u32) -> Attached {
+    let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let meta = std::fs::metadata(path).ok();
+    let dir = meta.as_ref().is_some_and(std::fs::Metadata::is_dir);
+    let size = meta.as_ref().filter(|m| m.is_file()).map_or(0, std::fs::Metadata::len);
+    let kind = if is_capture(path) {
+        "screen"
+    } else if dir {
+        "folder"
+    } else {
+        ai::attachment_kind(&name)
+    };
+    let problem = if meta.is_none() {
+        Some("unreadable")
+    } else {
+        ai::attachment_problem(&name, size, dir)
+    };
+    let picture = (problem.is_none() && matches!(kind, "image" | "screen"))
+        .then(|| astra_platform::desktop::thumbnail(path, preview))
+        .flatten()
+        .map(|b| png_url(&b));
     Attached {
         path: path.display().to_string(),
-        name: path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
-        preview,
+        name,
+        kind: kind.to_string(),
+        size,
+        problem: problem.map(str::to_string),
+        preview: picture,
     }
+}
+
+/// A sent file as the conversation shows it.
+fn chip(path: &Path) -> Chip {
+    let a = describe(path, CHIP_PREVIEW);
+    Chip {
+        name: a.name,
+        kind: a.kind,
+        preview: a.preview,
+    }
+}
+
+/// The files given to the chat, described for the field (kind, size, picture).
+/// Only files the user really gave it.
+#[tauri::command]
+pub async fn chat_describe(paths: Vec<String>) -> Vec<Attached> {
+    let paths: Vec<PathBuf> = paths
+        .into_iter()
+        .take(ai::MAX_FILES * 2)
+        .map(PathBuf::from)
+        .filter(|p| allowed(p))
+        .collect();
+    tauri::async_runtime::spawn_blocking(move || paths.iter().map(|p| describe(p, FIELD_PREVIEW)).collect())
+        .await
+        .unwrap_or_default()
+}
+
+/// Files are being dragged over the drop: what they are, before they are dropped.
+pub fn preview_drag(app: &AppHandle, paths: &[PathBuf]) {
+    let paths: Vec<PathBuf> = paths.iter().take(8).cloned().collect();
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let files: Vec<Attached> = paths.iter().map(|p| describe(p, FIELD_PREVIEW)).collect();
+        let _ = app.emit_to(surface::LABEL, "astra://drag-files", files);
+    });
+}
+
+/// A file a search found, added to the field by the user (a click on it).
+#[tauri::command]
+pub async fn chat_attach_found(path: String) -> Result<Attached, String> {
+    let path = PathBuf::from(path);
+    if !crate::actions::is_known(&path) || !path.is_file() {
+        return Err("notAllowed".into());
+    }
+    allow_files(std::slice::from_ref(&path));
+    tauri::async_runtime::spawn_blocking(move || describe(&path, FIELD_PREVIEW))
+        .await
+        .map_err(|_| "unreadable".to_string())
+}
+
+/// Copies text from the chat (an answer, a block of code) to the clipboard.
+#[tauri::command]
+pub async fn chat_copy(app: AppHandle, text: String) -> Result<bool, String> {
+    if text.len() > 1_000_000 {
+        return Err("too-large".into());
+    }
+    crate::input::write_text(&app, text).await
 }
 
 /// The system's Open dialog, over the drop: the files picked may be sent.
@@ -595,7 +792,35 @@ pub async fn chat_pick_files(app: AppHandle) -> Result<Vec<Attached>, String> {
         .collect();
     tracing::info!(target: "ai", files = paths.len(), "files picked for the chat");
     allow_files(&paths);
-    Ok(paths.iter().map(|p| attached(p, None)).collect())
+    tauri::async_runtime::spawn_blocking(move || paths.iter().map(|p| describe(p, FIELD_PREVIEW)).collect())
+        .await
+        .map_err(|_| "unreadable".to_string())
+}
+
+/// A picture of the monitor the drop is on, without ASTRA, as PNG (scaled
+/// for the AI), and a small one. Only when the user asked (the capture
+/// button, or an action they allowed).
+async fn capture_screen(app: &AppHandle) -> Result<(Vec<u8>, Vec<u8>), String> {
+    if astra_platform::capture::method().is_none() {
+        return Err("capture".into());
+    }
+    let win = app.get_webview_window(surface::LABEL).ok_or("capture")?;
+    let monitor = win.current_monitor().ok().flatten().ok_or("capture")?;
+    let (pos, size) = (*monitor.position(), *monitor.size());
+    let exclude = crate::host::raw_of(&win).unwrap_or(0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let shot = astra_platform::capture::screen(pos.x, pos.y, size.width, size.height, exclude)?;
+        let image = screenshot::png(&screenshot::shrink(&shot, screenshot::MAX_EDGE))?;
+        let small = screenshot::png(&screenshot::shrink(&shot, screenshot::PREVIEW_EDGE))?;
+        Ok::<_, String>((image, small))
+    })
+    .await
+    .map_err(|_| "capture".to_string())?
+}
+
+/// The screen for an action the user allowed (ASTRA left out by the system).
+pub async fn screen_png(app: &AppHandle) -> Result<Vec<u8>, String> {
+    capture_screen(app).await.map(|(image, _)| image)
 }
 
 /// A picture of the monitor the drop is on, without ASTRA, made only now that
@@ -606,34 +831,29 @@ pub async fn chat_capture(app: AppHandle) -> Result<Attached, String> {
     if !core.features.lock().chat {
         return Err("disabled".into());
     }
-    if astra_platform::capture::method().is_none() {
-        return Err("capture".into());
-    }
-    let win = app.get_webview_window(surface::LABEL).ok_or("capture")?;
-    let monitor = win.current_monitor().ok().flatten().ok_or("capture")?;
-    let (pos, size) = (*monitor.position(), *monitor.size());
-    let exclude = crate::host::raw_of(&win).unwrap_or(0);
+    let (image, small) = capture_screen(&app).await?;
     let dir = captures_dir().ok_or("capture")?.to_path_buf();
-    let (path, preview) = tauri::async_runtime::spawn_blocking(move || {
-        let shot = astra_platform::capture::screen(pos.x, pos.y, size.width, size.height, exclude)?;
-        let image = screenshot::png(&screenshot::shrink(&shot, screenshot::MAX_EDGE))?;
-        let small = screenshot::png(&screenshot::shrink(&shot, screenshot::PREVIEW_EDGE))?;
+    let path = tauri::async_runtime::spawn_blocking(move || {
         std::fs::create_dir_all(&dir).map_err(|_| "capture".to_string())?;
         private(&dir, 0o700);
         let stamp = chrono::Local::now().format("%Y-%m-%d %H.%M.%S");
         let path = dir.join(format!("screenshot {stamp}.png"));
         astra_core::backup::write_atomic(&path, &image).map_err(|_| "capture".to_string())?;
         private(&path, 0o600);
-        let preview = format!(
-            "data:image/png;base64,{}",
-            base64::engine::general_purpose::STANDARD.encode(small)
-        );
-        Ok::<_, String>((path, preview))
+        Ok::<_, String>(path)
     })
     .await
     .map_err(|_| "capture".to_string())??;
     allow_files(std::slice::from_ref(&path));
-    Ok(attached(&path, Some(preview)))
+    let size = std::fs::metadata(&path).map_or(0, |m| m.len());
+    Ok(Attached {
+        name: path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
+        path: path.display().to_string(),
+        kind: "screen".into(),
+        size,
+        problem: None,
+        preview: Some(png_url(&small)),
+    })
 }
 
 /// A file taken out of the field before sending: a capture is deleted.
@@ -651,8 +871,23 @@ fn discard_capture(path: &Path) {
     }
 }
 
+/// How an answer ended: cut short, and whether it said (or did) anything.
+struct Finished {
+    cut: bool,
+    said: bool,
+}
+
+/// Models that said they cannot call tools (asked again without them).
+static NO_TOOLS: Mutex<Vec<(AiProvider, String)>> = Mutex::new(Vec::new());
+
+fn tools_refused(p: AiProvider, model: &str) -> bool {
+    NO_TOOLS.lock().iter().any(|(q, m)| *q == p && m == model)
+}
+
 /// Asks each AI in turn until one answers (or one fails in a way another
-/// would not fix). Returns the whole reply.
+/// would not fix). The AI may call ASTRA's actions on the way: each is run
+/// (once the user allows it) and its result sent back, until it answers.
+/// The conversation holds the whole turn afterwards.
 async fn answer(
     app: &AppHandle,
     chat: &Chat,
@@ -660,10 +895,13 @@ async fn answer(
     order: &[AiProviderSetting],
     claude_model: &str,
     web_search: bool,
-) -> Result<Reply, String> {
+) -> Result<Finished, String> {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    let kinds = crate::actions::offered(&core);
+    let specs = acts::specs(&kinds);
     let mut last = String::from("no-key");
     for (i, p) in order.iter().enumerate() {
-        let model = if p.id == AiProvider::Anthropic {
+        let mut model = if p.id == AiProvider::Anthropic {
             claude_model.to_string()
         } else {
             p.model.clone()
@@ -676,26 +914,116 @@ async fn answer(
                 model: model.clone(),
             },
         );
-        let mut result = attempt(app, chat, turn, p, &model, web_search).await;
-        // No model set, or the one set is retired or not free: pick one from
-        // the provider's own list (or its suggestion), keep it, and try again.
-        if let Err(f) = &result {
-            if !f.streamed && p.id != AiProvider::Anthropic && matches!(f.code.as_str(), "model" | "noModel") {
-                if let Some(next) = resolve_model(app, p, &model, f.hint.as_deref()).await {
-                    emit(
-                        app,
-                        ChatEvent::Provider {
-                            turn,
-                            provider: p.id.id().to_string(),
-                            model: next.clone(),
-                        },
-                    );
-                    result = attempt(app, chat, turn, p, &next, web_search).await;
+        let mut said = false;
+        let mut done_actions = 0usize;
+        let mut round = 0usize;
+        let mut use_tools = !specs.is_empty() && !tools_refused(p.id, &model);
+        let outcome: Result<Finished, Failure> = loop {
+            let tools: Vec<Value> = match (use_tools, p.id) {
+                (false, _) => Vec::new(),
+                (true, AiProvider::Anthropic) => acts::anthropic_tools(&specs),
+                (true, _) => acts::function_tools(&specs),
+            };
+            let mut result = attempt(app, chat, turn, p, &model, web_search, &tools).await;
+            if round == 0 {
+                // The model cannot call tools: the same question without them.
+                if matches!(&result, Err(f) if !f.streamed && f.code == "noTools") && use_tools {
+                    tracing::info!(target: "ai", provider = p.id.id(), model, "model cannot use actions");
+                    NO_TOOLS.lock().push((p.id, model.clone()));
+                    use_tools = false;
+                    emit(app, ChatEvent::NoActions { turn });
+                    result = attempt(app, chat, turn, p, &model, web_search, &[]).await;
+                }
+                // No model set, or the one set is retired or not free: pick one from
+                // the provider's own list (or its suggestion), keep it, and try again.
+                if let Err(f) = &result {
+                    if !f.streamed && p.id != AiProvider::Anthropic && matches!(f.code.as_str(), "model" | "noModel") {
+                        if let Some(next) = resolve_model(app, p, &model, f.hint.as_deref()).await {
+                            model = next;
+                            emit(
+                                app,
+                                ChatEvent::Provider {
+                                    turn,
+                                    provider: p.id.id().to_string(),
+                                    model: model.clone(),
+                                },
+                            );
+                            result = attempt(app, chat, turn, p, &model, web_search, &tools).await;
+                        }
+                    }
                 }
             }
-        }
-        match result {
-            Ok(reply) => return Ok(reply),
+            let reply = match result {
+                Ok(reply) => reply,
+                // After an action, another AI must not start over: the turn fails here.
+                Err(mut f) => {
+                    if round > 0 {
+                        f.streamed = true;
+                    }
+                    break Err(f);
+                }
+            };
+            said |= !reply.text.trim().is_empty();
+            let calls: Vec<Value> = ai::tool_calls(&reply.content).into_iter().cloned().collect();
+            let paused = reply.stop.as_deref() == Some("pause_turn");
+            if calls.is_empty() && !paused {
+                let mut conv = chat.conversation.lock();
+                if reply.content.is_empty() {
+                    if !reply.text.trim().is_empty() {
+                        conv.push_assistant(&reply.text);
+                    }
+                } else {
+                    conv.push_assistant_blocks(reply.content);
+                }
+                break Ok(Finished { cut: reply.cut, said });
+            }
+            chat.conversation.lock().push_assistant_blocks(reply.content);
+            round += 1;
+            if calls.is_empty() {
+                // A long web search paused the turn: carry on where it stopped.
+                if round >= acts::MAX_ROUNDS {
+                    break Ok(Finished { cut: true, said });
+                }
+                continue;
+            }
+            let to = crate::actions::For {
+                app,
+                turn,
+                provider: p.id,
+            };
+            let mut results: Vec<Value> = Vec::new();
+            let mut extra: Vec<Value> = Vec::new();
+            for call in &calls {
+                if done_actions >= acts::MAX_ACTIONS || round > acts::MAX_ROUNDS {
+                    let id = call.get("id").and_then(Value::as_str).unwrap_or("call");
+                    results.push(ai::tool_result(
+                        id,
+                        Value::String(acts::result_text(&serde_json::json!({
+                            "error": "limit",
+                            "message": "No more actions in this answer: tell the user what was done and what is left."
+                        }))),
+                        true,
+                    ));
+                    continue;
+                }
+                done_actions += 1;
+                let outcome = crate::actions::run(&to, call).await;
+                results.push(outcome.result);
+                extra.extend(outcome.extra);
+            }
+            said = true;
+            results.extend(extra);
+            chat.conversation.lock().push_tool_results(results);
+            if round > acts::MAX_ROUNDS + 1 {
+                // It kept calling after being told to stop: the turn ends here.
+                chat.conversation
+                    .lock()
+                    .push_assistant("(Stopped: too many actions in one answer.)");
+                break Ok(Finished { cut: true, said });
+            }
+        };
+        match outcome {
+            Ok(f) => return Ok(f),
             Err(f) => {
                 tracing::info!(target: "ai", turn, provider = p.id.id(), code = %f.code, streamed = f.streamed, "attempt failed");
                 let more = i + 1 < order.len();
@@ -741,14 +1069,17 @@ async fn resolve_model(app: &AppHandle, p: &AiProviderSetting, failed: &str, hin
     Some(next)
 }
 
-/// A whole answer.
+/// One round of an answer: its text, its content blocks (with any tool
+/// calls), and why it stopped.
 struct Reply {
     text: String,
     /// Cut short by the model's length limit.
     cut: bool,
+    content: Vec<Value>,
+    stop: Option<String>,
 }
 
-/// One AI, one try.
+/// One AI, one try. `tools`: the actions it may call, in its own format.
 async fn attempt(
     app: &AppHandle,
     chat: &Chat,
@@ -756,6 +1087,7 @@ async fn attempt(
     p: &AiProviderSetting,
     model: &str,
     web_search: bool,
+    tools: &[Value],
 ) -> Result<Reply, Failure> {
     let key = match p.id.key_name() {
         // The secret store can be slow (a locked keyring): off the async workers.
@@ -773,14 +1105,14 @@ async fn attempt(
     }
     let http = client(Duration::from_secs(90))?;
     let request = if p.id == AiProvider::Anthropic {
-        let body = chat.conversation.lock().request(model, web_search);
+        let body = chat.conversation.lock().request(model, web_search, tools);
         http.post(ai::ANTHROPIC_ENDPOINT)
             .header("x-api-key", key.unwrap_or_default())
             .header("anthropic-version", ai::ANTHROPIC_VERSION)
             .header("content-type", "application/json")
             .json(&body)
     } else {
-        let body = providers::chat_request(&chat.conversation.lock(), model)?;
+        let body = providers::chat_request(&chat.conversation.lock(), model, p.id, tools)?;
         let mut req = http
             .post(format!("{}/chat/completions", p.id.base_url(&p.url)))
             .header("content-type", "application/json")
@@ -824,6 +1156,7 @@ async fn attempt(
 trait Parser {
     fn feed(&mut self, chunk: &str) -> Vec<StreamEvent>;
     fn end(&mut self) -> Vec<StreamEvent>;
+    fn content(&mut self) -> Vec<Value>;
 }
 
 impl Parser for SseParser {
@@ -832,6 +1165,9 @@ impl Parser for SseParser {
     }
     fn end(&mut self) -> Vec<StreamEvent> {
         self.finish()
+    }
+    fn content(&mut self) -> Vec<Value> {
+        self.take_content()
     }
 }
 
@@ -842,9 +1178,12 @@ impl Parser for ChatSseParser {
     fn end(&mut self) -> Vec<StreamEvent> {
         self.finish()
     }
+    fn content(&mut self) -> Vec<Value> {
+        self.take_content()
+    }
 }
 
-/// Streams the reply, emitting text as it arrives. Returns the whole text.
+/// Streams the reply, emitting text as it arrives. Returns the whole round.
 async fn stream<P: Parser>(app: &AppHandle, turn: u64, mut response: reqwest::Response, mut parser: P) -> Result<Reply, Failure> {
     let mut pending: Vec<u8> = Vec::new();
     let mut reply = String::new();
@@ -900,12 +1239,19 @@ async fn stream<P: Parser>(app: &AppHandle, turn: u64, mut response: reqwest::Re
                     return Ok(Reply {
                         cut: ai::truncated(reason.as_deref()),
                         text: reply,
+                        content: parser.content(),
+                        stop: reason,
                     });
                 }
             }
         }
         if ended {
-            return Ok(Reply { text: reply, cut: false });
+            return Ok(Reply {
+                text: reply,
+                cut: false,
+                content: parser.content(),
+                stop: None,
+            });
         }
     }
 }
@@ -917,6 +1263,7 @@ pub fn chat_cancel(app: AppHandle) {
     let running = c.task.lock().take();
     if let Some((_, task)) = running {
         task.abort();
+        crate::actions::cancel_all();
         c.conversation.lock().pop_user();
         tracing::info!(target: "ai", "chat cancelled");
         emit(&app, ChatEvent::Done { turn: 0, cut: false });
@@ -928,7 +1275,7 @@ pub fn chat_cancel(app: AppHandle) {
 }
 
 /// Ends the conversation: it is forgotten, here and on disk, with the files
-/// given to it.
+/// given to it and those its searches found.
 #[tauri::command]
 pub fn chat_reset() {
     let c = chat();
@@ -942,6 +1289,7 @@ pub fn chat_reset() {
     c.conversation.lock().clear();
     c.transcript.lock().clear();
     ALLOWED.lock().clear();
+    crate::actions::forget();
     if let Some(dir) = captures_dir() {
         let _ = std::fs::remove_dir_all(dir);
     }

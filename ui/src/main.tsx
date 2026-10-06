@@ -44,6 +44,7 @@ import {
 } from "./shared/bridge";
 import { Catalog } from "./shared/i18n";
 import { Sounds, type Cue } from "./shared/sound";
+import type { SoundEvent } from "./shared/bridge";
 import { applyTheme } from "./shared/theme";
 import { behaveLikeAnApp } from "./shared/appwindow";
 import "./global.css";
@@ -142,9 +143,13 @@ async function main() {
       sounds.enabled = snap()?.general.sounds ?? true;
       sounds.volume = snap()?.general.soundVolume ?? 40;
     });
-    const cue = async (c: Cue) => {
+    /** A sound for something that happened, unless it is muted (Settings ›
+     *  Alerts and quiet) or something asks for quiet: Do not disturb,
+     *  Windows' quiet, a game full screen with game mode on. */
+    const cue = async (event: SoundEvent, c: Cue) => {
       if (dnd() || !sounds.enabled) return;
-      if ((snap()?.general.followWindowsQuiet ?? true) && (await bridge.quiet())) return;
+      if (snap()?.general.mutedSounds?.includes(event)) return;
+      if (await bridge.soundsQuiet()) return;
       sounds.play(c);
     };
 
@@ -165,22 +170,42 @@ async function main() {
 
     const media = createMediaStore();
     const agents = createAgentsStore(() => snap()?.platform?.terminal !== false);
-    const chat = createChatStore();
+    // The chat: a sound when an answer is ready and the chat is not in view,
+    // when an action needs the user (the drop opens on it) or is done, and
+    // when files land in its field.
+    const chatInView = () => open() && current() === "chat";
+    const chat = createChatStore({
+      onEvent: (e) => {
+        if (e.kind === "done" && e.turn !== 0 && !chatInView()) {
+          suggest("chat");
+          void cue("chatReply", "message");
+        } else if (e.kind === "action" && e.action.status === "ask") {
+          void cue("chatAsk", "attention");
+          if (!chatInView()) {
+            setChosen("chat");
+            if (!dnd()) revealPanel();
+          }
+        } else if (e.kind === "action" && e.action.status === "done") {
+          void cue("chatAction", "action");
+        }
+      },
+      onFiles: () => void cue("chatFiles", "drop"),
+    });
     const notifications = createNotificationsStore(catalog, () => {
       suggest("notifications");
-      void cue("notification");
+      void cue("notification", "notification");
     });
     // Something happened in an integration: its tiles come first when the drop opens.
     const integrations = createIntegrationsStore((_, what) => {
       suggest("integrations");
-      void cue(what.success ? "success" : "error");
+      void cue("integration", what.success ? "success" : "error");
     });
 
     // Coding agents: a sound for what needs you and for what is done.
     let lastApproval: string | null = null;
     createEffect(() => {
       const a = agents.approval() ?? agents.question();
-      if (a && a.requestId !== lastApproval) void cue("attention");
+      if (a && a.requestId !== lastApproval) void cue("agentNeeds", "attention");
       lastApproval = a?.requestId ?? null;
     });
     const seen = new Map<string, AgentState>();
@@ -188,9 +213,9 @@ async function main() {
       for (const s of agents.sessions()) {
         const before = seen.get(s.id);
         if (before !== undefined && before !== s.state) {
-          if (s.state === "question") void cue("attention");
-          else if (s.state === "finished") void cue("finished");
-          else if (s.state === "error" || s.state === "rateLimited") void cue("error");
+          if (s.state === "question") void cue("agentNeeds", "attention");
+          else if (s.state === "finished") void cue("agentFinished", "finished");
+          else if (s.state === "error" || s.state === "rateLimited") void cue("agentError", "error");
         }
         seen.set(s.id, s.state);
       }
@@ -212,7 +237,7 @@ async function main() {
     void on<Notice>("astra://notice", (n) => {
       setNotices((l) => [n, ...l].slice(0, 5));
       suggest("notice");
-      void cue("notice");
+      void cue("notice", "notice");
     });
     void on<{ view: ViewId }>("astra://show-view", (e) => setChosen(e.view));
     // The global shortcut opens the drop on the command palette.
@@ -229,16 +254,20 @@ async function main() {
         if (!features().chat) return;
         const p = e.payload;
         if (p.type === "enter") {
+          // What is coming: names now, kind and pictures as Rust reads them.
+          chat.setDragging(p.paths);
           setDragging(true);
           setChosen("chat");
           revealPanel();
         } else if (p.type === "drop") {
           setDragging(false);
+          chat.setDragging(null);
           // Added to the files waiting in the field: the conversation goes on.
-          for (const file of p.paths) chat.attach(file);
+          void chat.attachDropped(p.paths);
           setChosen("chat");
         } else if (p.type === "leave") {
           setDragging(false);
+          chat.setDragging(null);
         }
       });
     }

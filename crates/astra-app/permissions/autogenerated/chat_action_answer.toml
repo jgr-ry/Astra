@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-chat-action-answer"
+description = "Enables the chat_action_answer command without any pre-configured scope."
+commands.allow = ["chat_action_answer"]
+
+[[permission]]
+identifier = "deny-chat-action-answer"
+description = "Denies the chat_action_answer command without any pre-configured scope."
+commands.deny = ["chat_action_answer"]

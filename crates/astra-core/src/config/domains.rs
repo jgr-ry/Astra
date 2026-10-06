@@ -163,7 +163,23 @@ pub struct GeneralConfig {
     pub grab_depth: u8,
     /// Look for a newer ASTRA a little after start (only with a release server).
     pub check_updates: bool,
+    /// What makes no sound (`agentNeeds`, `chatReply`…); the rest sounds.
+    pub muted_sounds: Vec<String>,
 }
+
+/// What can make a sound (Settings › Alerts and quiet), each muted on its own.
+pub const SOUND_EVENTS: &[&str] = &[
+    "agentNeeds",
+    "agentFinished",
+    "agentError",
+    "notification",
+    "notice",
+    "integration",
+    "chatReply",
+    "chatAsk",
+    "chatAction",
+    "chatFiles",
+];
 
 impl GeneralConfig {
     pub const AUTO_CLOSE_RANGE: std::ops::RangeInclusive<u32> = 3..=60;
@@ -181,6 +197,9 @@ impl GeneralConfig {
             .clamp(*Self::AUTO_CLOSE_RANGE.start(), *Self::AUTO_CLOSE_RANGE.end());
         self.drop_gap = self.drop_gap.min(Self::MAX_DROP_GAP);
         self.grab_depth = self.grab_depth.clamp(*Self::GRAB_RANGE.start(), *Self::GRAB_RANGE.end());
+        self.muted_sounds.retain(|m| SOUND_EVENTS.contains(&m.as_str()));
+        self.muted_sounds.sort();
+        self.muted_sounds.dedup();
         complete(&mut self.pages, &PanelPage::ALL, |_| true);
         complete(&mut self.notch_items, &NotchItem::ALL, NotchItem::shown_by_default);
         self
@@ -213,6 +232,7 @@ impl Default for GeneralConfig {
             drop_gap: 3,
             grab_depth: 14,
             check_updates: true,
+            muted_sounds: Vec::new(),
         }
     }
 }
@@ -324,6 +344,8 @@ pub struct AiConfig {
     /// Minutes without a question or an answer after which the conversation
     /// is forgotten; 0 keeps it until the user ends it.
     pub keep_chat_minutes: u32,
+    /// What the AI may do on the computer, and whether it asks first (ADR 0014).
+    pub actions: crate::actions::ActionsConfig,
 }
 
 /// The longest a chat may be kept without use (a week).
@@ -341,6 +363,7 @@ impl Default for AiConfig {
                 .collect(),
             fallback: true,
             keep_chat_minutes: 30,
+            actions: crate::actions::ActionsConfig::default(),
         }
     }
 }
