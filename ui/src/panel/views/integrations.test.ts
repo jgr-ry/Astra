@@ -28,7 +28,11 @@ suite("integration tiles", () => {
     expect(going.state).toBe("neutral");
     const green = describe(c, "github", card({ login: "me", prs: [pr("b", "success")], reviews: [] }));
     expect(green.state).toBe("ok");
-    const none = describe(c, "github", card({ login: "me", repos: 3, stars: 7, prs: [], reviews: [] }));
+    // No pull requests: a red default branch first, else the year's contributions.
+    const main = describe(c, "github", card({ login: "me", prs: [], reviews: [], repos: [{ repo: "me/site", url: "", branch: "main", ci: "failure" }] }));
+    expect([main.main, main.state]).toEqual(["site", "bad"]);
+    const none = describe(c, "github", card({ login: "me", prs: [], reviews: [], repos: [], activity: { total: 42, weeks: [] } }));
+    expect(none.sub).toContain("42");
     expect(none.sub).toContain("me");
   });
 

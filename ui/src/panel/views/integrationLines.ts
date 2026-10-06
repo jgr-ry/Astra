@@ -25,6 +25,27 @@ function when(catalog: Catalog, iso: string): string {
 
 export type Line = { main: string; sub?: string; state?: "ok" | "bad" | "neutral"; open?: () => void };
 
+/** The GitHub card (crates/astra-core/src/integrations.rs `GithubSummary`). */
+export type Ci = "pending" | "success" | "failure" | null;
+export interface GithubPr {
+  id: string;
+  repo: string;
+  number: number;
+  title: string;
+  url: string;
+  draft: boolean;
+  ci: Ci;
+  review: "approved" | "changesRequested" | "required" | null;
+  author?: string | null;
+}
+export interface GithubData {
+  login: string;
+  prs: GithubPr[];
+  reviews: GithubPr[];
+  repos: { repo: string; url: string; branch: string; ci: Ci }[];
+  activity?: { total: number; weeks: { date: string; count: number; level: number }[][] } | null;
+}
+
 export function describe(catalog: Catalog, id: ProviderId, card: IntegrationCard): Line {
   const t = (k: string, a?: Args) => catalog.t(`integrations.${k}`, a);
   const d = (card.data ?? {}) as Record<string, any>;
@@ -52,32 +73,28 @@ export function describe(catalog: Catalog, id: ProviderId, card: IntegrationCard
       };
     }
     case "github": {
-      const prs: { title: string; url: string; ci: "pending" | "success" | "failure" | null }[] = d.prs ?? [];
-      const reviews: { title: string; url: string }[] = d.reviews ?? [];
+      const g = card.data as GithubData | null;
+      const prs = g?.prs ?? [];
+      const reviews = g?.reviews ?? [];
       const failing = prs.find((p) => p.ci === "failure");
+      const redMain = (g?.repos ?? []).find((r) => r.ci === "failure");
       const running = prs.filter((p) => p.ci === "pending").length;
       const passing = prs.filter((p) => p.ci === "success").length;
-      // What needs the user first: a review, then a red CI; else how CI is going.
-      if (reviews.length > 0)
-        return {
-          main: t("reviews", { count: reviews.length }),
-          sub: reviews[0].title,
-          state: "neutral",
-          open: url("https://github.com/pulls/review-requested"),
-        };
+      // What needs the user first: a review, then a red CI (theirs, then a
+      // default branch); else how their pull requests are doing.
+      if (reviews.length > 0) return { main: t("reviews", { count: reviews.length }), sub: reviews[0].title, state: "neutral" };
+      if (failing) return { main: failing.title, sub: t("ciFailed"), state: "bad" };
+      if (redMain) return { main: redMain.repo.split("/")[1] ?? redMain.repo, sub: t("mainFailed", { branch: redMain.branch }), state: "bad" };
       if (prs.length > 0)
         return {
-          main: failing ? failing.title : t("prs", { count: prs.length }),
-          sub: failing
-            ? t("ciFailed")
-            : sep(running > 0 && t("ciRunning", { count: running }), passing > 0 && t("ciPassed", { count: passing })) || d.login,
-          state: failing ? "bad" : running > 0 ? "neutral" : passing > 0 ? "ok" : "neutral",
-          open: url(failing?.url || "https://github.com/pulls"),
+          main: t("prs", { count: prs.length }),
+          sub: sep(running > 0 && t("ciRunning", { count: running }), passing > 0 && t("ciPassed", { count: passing })) || g?.login,
+          state: running > 0 ? "neutral" : passing > 0 ? "ok" : "neutral",
         };
       return {
-        main: t("repos", { count: Number(d.repos ?? 0) }),
-        sub: sep(t("stars", { count: Number(d.stars ?? 0) }), d.login),
-        open: url(d.login ? `https://github.com/${d.login}` : "https://github.com"),
+        main: t("noPrs"),
+        sub: sep(g?.activity && t("contributions", { count: g.activity.total }), g?.login),
+        state: (g?.repos ?? []).some((r) => r.ci === "success") ? "ok" : "neutral",
       };
     }
     case "calcom": {

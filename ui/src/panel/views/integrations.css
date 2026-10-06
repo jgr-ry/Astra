@@ -153,3 +153,183 @@
 :root[data-reduced] .int-refresh[data-spin] svg {
   animation: none;
 }
+
+/* GitHub in full (a tile opened): pull requests, reviews, repositories' CI and
+   the contribution calendar. */
+.gh {
+  position: absolute;
+  inset: 0;
+  padding: 16px 18px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gh-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gh-back,
+.gh-link {
+  appearance: none;
+  border: none;
+  background: none;
+  color: rgba(255, 255, 255, 0.75);
+  font: 600 12px/1 var(--astra-font);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  cursor: default;
+}
+
+.gh-back:hover,
+.gh-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.gh-back svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gh-login {
+  flex: 1;
+  text-align: center;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.gh-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gh-activity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0 8px;
+}
+
+.gh-grid {
+  display: flex;
+  gap: 3px;
+}
+
+.gh-week {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.gh-week i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.gh-week i[data-level="1"] {
+  background: #0e4429;
+}
+
+.gh-week i[data-level="2"] {
+  background: #006d32;
+}
+
+.gh-week i[data-level="3"] {
+  background: #26a641;
+}
+
+.gh-week i[data-level="4"] {
+  background: #39d353;
+}
+
+.gh-caption {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.gh-title {
+  margin: 6px 4px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.gh-row {
+  appearance: none;
+  border: none;
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  cursor: default;
+  transition: background 160ms ease;
+}
+
+.gh-row:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.gh-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.gh-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.gh-main,
+.gh-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gh-main {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gh-sub {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.gh-empty {
+  padding: 18px 4px;
+  text-align: center;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
+}

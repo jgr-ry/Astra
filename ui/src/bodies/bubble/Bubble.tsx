@@ -77,19 +77,22 @@ export function Bubble(props: Props): JSX.Element {
       const move = (e: MouseEvent) => ctl.setCursor(e.clientX, e.clientY, false);
       const leave = () => ctl.setCursor(0, 400, true);
       const click = (e: MouseEvent) => {
-        // Same rule as Rust: a press on the drawn shape is a tap, anywhere else
-        // (outside the open panel's content) is an outside press.
+        // Same rule as Rust, on the press (as Rust does): a press on the drawn
+        // shape is a tap, anywhere else (outside the open panel's content) is an
+        // outside press. On the press, not the click: a button that replaces
+        // itself (a tile opening its page) is no longer in the page by then.
+        if (e.button !== 0) return;
         if (content.contains(e.target as Node) && ctl.machine.expanded) return;
         if (ctl.contains(e.clientX, e.clientY)) ctl.tap(e.clientX);
         else ctl.outsidePress();
       };
       document.addEventListener("mousemove", move);
       document.addEventListener("mouseleave", leave);
-      document.addEventListener("click", click);
+      document.addEventListener("mousedown", click);
       cleanupDev = () => {
         document.removeEventListener("mousemove", move);
         document.removeEventListener("mouseleave", leave);
-        document.removeEventListener("click", click);
+        document.removeEventListener("mousedown", click);
       };
     }
 

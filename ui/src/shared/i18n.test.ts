@@ -24,10 +24,10 @@ describe("i18n", () => {
   it("picks the plural form for a count", () => {
     const es = new Catalog("es-ES");
     const en = new Catalog("en-US");
-    expect(es.t("integrations.repos", { count: 1 })).toBe("1 repositorio");
-    expect(es.t("integrations.repos", { count: 3 })).toBe("3 repositorios");
-    expect(en.t("integrations.repos", { count: 1 })).toBe("1 repository");
-    expect(en.t("integrations.repos", { count: 1200 })).toBe("1,200 repositories");
+    expect(es.t("integrations.contributions", { count: 1 })).toBe("1 contribución este año");
+    expect(es.t("integrations.contributions", { count: 3 })).toBe("3 contribuciones este año");
+    expect(en.t("integrations.contributions", { count: 1 })).toBe("1 contribution this year");
+    expect(en.t("integrations.contributions", { count: 1200 })).toBe("1,200 contributions this year");
   });
 
   it("formats numbers, percentages and sizes the language's way", () => {

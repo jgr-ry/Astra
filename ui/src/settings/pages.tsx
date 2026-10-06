@@ -35,7 +35,10 @@ import {
 } from "../shared/bridge";
 import { AI_NAMES, isLocal, KEEP_CHAT_MINUTES, keepLabel } from "../shared/ai";
 import type { Args } from "../shared/i18n";
-import { Sounds } from "../shared/sound";
+import { Sounds, type Cue } from "../shared/sound";
+
+/** Every sound, to hear each one (Settings › Alerts and quiet). */
+const CUES: Cue[] = ["attention", "finished", "notification", "notice", "success", "error"];
 import type { NotchItemId } from "../panel/notch";
 import type { PageId } from "../panel/router";
 import { FEATURES } from "./meta";
@@ -47,6 +50,9 @@ import { ConnectRow, FoundOnThisPc, importFound, useFound, type FoundItem } from
 type P = { store: SettingsStore };
 
 const tr = (p: P) => (k: string, a?: Args) => p.store.catalog().t(`settings.${k}`, a);
+
+/** OpenRouter names the free variant of a model with ":free". */
+const isFree = (model: string) => model.endsWith(":free");
 
 /** "Ctrl+Alt+Space" in the user's words ("Ctrl+Alt+Espacio"). */
 export function keyLabel(combo: string, t: (k: string) => string): string {
@@ -383,10 +389,10 @@ export function NotificationsPage(props: P): JSX.Element {
     if (a) setWin((w) => ({ ...w, access: a }));
     void load();
   };
-  const test = () => {
+  const test = (cue: Cue = "notification") => {
     sounds.enabled = true;
     sounds.volume = s().general.soundVolume;
-    sounds.play("notification");
+    sounds.play(cue);
   };
   // Apps seen this session plus any muted earlier (named by id if not seen).
   const apps = () => {
@@ -472,9 +478,20 @@ export function NotificationsPage(props: P): JSX.Element {
             onCommit={(v) => void props.store.update("general", { soundVolume: v })}
           />
           <span class="row-gap" />
-          <Button disabled={!s().general.sounds || s().general.soundVolume === 0} onClick={test}>
+          <Button disabled={!s().general.sounds || s().general.soundVolume === 0} onClick={() => test()}>
             {t("notifications.test")}
           </Button>
+        </Row>
+        <Row label={t("notifications.each")} description={t("notifications.eachHint")} disabled={!s().general.sounds}>
+          <div class="sound-chips">
+            <For each={CUES}>
+              {(cue) => (
+                <Button disabled={!s().general.sounds || s().general.soundVolume === 0} onClick={() => test(cue)}>
+                  {t(`notifications.cue.${cue}`)}
+                </Button>
+              )}
+            </For>
+          </div>
         </Row>
       </Group>
 
@@ -703,8 +720,13 @@ function AiProviderGroup(
   };
   const modelOptions = () => {
     const current = setting().model;
-    const list = models().includes(current) || !current ? models() : [current, ...models()];
-    return [{ value: "", label: t("ai.pickModel") }, ...list.map((m) => ({ value: m, label: m }))];
+    let list = models().includes(current) || !current ? models() : [current, ...models()];
+    // OpenRouter: its free models first, and said so.
+    if (props.id === "openrouter") list = [...list.filter(isFree), ...list.filter((m) => !isFree(m))];
+    return [
+      { value: "", label: t("ai.pickModel") },
+      ...list.map((m) => ({ value: m, label: isFree(m) ? `${m} · ${t("ai.free")}` : m })),
+    ];
   };
   const state = () => {
     if (local) return { on: setting().enabled, text: setting().url };

@@ -291,7 +291,17 @@
       "keywords": "avisos notificaciones sonidos volumen silencio no molestar concentración pantalla completa juego modo banners windows",
       "fullscreenTitle": "Pantalla completa",
       "agentsTitle": "Agentes",
-      "windowsOff": "Apagadas en Funciones: enciéndelas para verlas en la gota."
+      "windowsOff": "Apagadas en Funciones: enciéndelas para verlas en la gota.",
+      "each": "Escuchar cada uno",
+      "eachHint": "Sonidos propios de ASTRA, hechos al vuelo: ningún archivo de otra app.",
+      "cue": {
+        "attention": "Te necesita",
+        "finished": "Terminado",
+        "notification": "Notificación",
+        "notice": "Nota",
+        "success": "Bien",
+        "error": "Error"
+      }
     },
     "claude": {
       "title": "Agentes de código",
@@ -375,7 +385,7 @@
       "moveDown": "Bajar",
       "server": "Dirección del servidor",
       "pickModel": "Elige un modelo",
-      "modelMissing": "Escribe el modelo o carga la lista.",
+      "modelMissing": "Sin modelo: ASTRA elegirá uno de la lista al preguntar, o elígelo tú.",
       "modelPlaceholder": "Nombre del modelo",
       "loadModels": "Cargar modelos",
       "loading": "Cargando…",
@@ -387,10 +397,10 @@
         "openrouter": "Clave de OpenRouter (sk-or-…)"
       },
       "about": {
-        "anthropic": "Claude, de Anthropic. Lee PDF e imágenes y puede buscar en la web. Clave en platform.claude.com.",
-        "openai": "Los modelos GPT de OpenAI. Clave en platform.openai.com → API keys.",
-        "gemini": "Gemini, de Google. Clave en aistudio.google.com → API keys.",
-        "openrouter": "Cientos de modelos (GPT, Gemini, Llama, Mistral, DeepSeek…) con una sola clave de openrouter.ai.",
+        "anthropic": "Claude, de Anthropic, por su API. Lee PDF e imágenes y puede buscar en la web. Ojo: el plan Pro o Max no incluye la API; se paga aparte, por uso, con créditos en platform.claude.com.",
+        "openai": "Los modelos GPT de OpenAI, por su API. ChatGPT (gratis o de pago) no incluye la API: necesita créditos en platform.openai.com.",
+        "gemini": "Gemini, de Google. Su API tiene plan gratis (con límites por minuto y por día). Clave en aistudio.google.com.",
+        "openrouter": "Cientos de modelos con una sola cuenta de openrouter.ai, y muchos gratis (los que acaban en «:free», con límite diario).",
         "ollama": "Modelos que corren en tu PC con Ollama. Nada sale de tu equipo.",
         "lmstudio": "Modelos que corren en tu PC con LM Studio (activa su servidor local). Nada sale de tu equipo."
       },
@@ -412,7 +422,8 @@
       "keepHours": "{n} h",
       "keepDay": "1 día",
       "keepDays": "{n} días",
-      "keepNever": "Nunca (hasta que la termine)"
+      "keepNever": "Nunca (hasta que la termine)",
+      "free": "gratis"
     },
     "automations": {
       "title": "Automatizaciones",
@@ -904,7 +915,32 @@
     "screen": "Captura de pantalla",
     "pickTitle": "Adjuntar al chat",
     "keepHint": "Termina esta conversación. Si no, se borra sola tras {time} sin usarla.",
-    "keepForever": "Termina esta conversación (se guarda hasta que lo hagas)."
+    "keepForever": "Termina esta conversación (se guarda hasta que lo hagas).",
+    "why": {
+      "billing": "sin créditos de API.",
+      "rateLimited": "ha llegado a su límite de uso; prueba en un momento.",
+      "overloaded": "está saturada ahora mismo; prueba en un momento.",
+      "network": "sin conexión.",
+      "offline": "el servidor local no responde: ¿está abierto?",
+      "noKey": "falta la clave.",
+      "unauthorized": "la clave no es válida.",
+      "model": "ningún modelo disponible: elige uno en Ajustes.",
+      "noModel": "no tiene modelo elegido.",
+      "fileUnsupported": "no lee ese tipo de archivo.",
+      "anthropic": {
+        "billing": "sin créditos de API. El plan Pro o Max sirve en claude.ai y en Claude Code, pero la API (la que usa ASTRA) se paga aparte, por uso."
+      },
+      "openai": {
+        "billing": "sin créditos de API. ChatGPT, gratis o de pago, no incluye la API: se paga aparte, por uso."
+      },
+      "openrouter": {
+        "billing": "sin créditos. Elige un modelo gratis (acaban en «:free») en Ajustes."
+      },
+      "gemini": {
+        "rateLimited": "límite del plan gratis alcanzado (por minuto o por día); prueba en un rato."
+      }
+    },
+    "addCredit": "Añadir créditos"
   },
   "integrations": {
     "payment": "Pago",
@@ -913,10 +949,6 @@
     "deployed": "Desplegado",
     "deployFailed": "Falló",
     "deployCanceled": "Cancelado",
-    "repos": {
-      "one": "{count} repositorio",
-      "other": "{count} repositorios"
-    },
     "noBookings": "Sin reuniones próximas",
     "meeting": "Reunión",
     "noRuns": "Sin ejecuciones",
@@ -938,10 +970,6 @@
       "bad-url": "URL de n8n no válida",
       "error": "Error",
       "no-key": "Falta la clave · toca para añadirla"
-    },
-    "stars": {
-      "one": "{count} estrella",
-      "other": "{count} estrellas"
     },
     "refresh": "Actualizar",
     "emailEvent": {
@@ -973,6 +1001,39 @@
     "ciPassed": {
       "one": "{count} CI en verde",
       "other": "{count} CI en verde"
+    },
+    "noPrs": "Sin pull requests abiertas",
+    "mainFailed": "La CI de {branch} ha fallado",
+    "contributions": {
+      "one": "{count} contribución este año",
+      "other": "{count} contribuciones este año"
+    },
+    "github": {
+      "back": "Integraciones",
+      "open": "Abrir GitHub",
+      "mine": "Tus pull requests",
+      "toReview": "Para revisar",
+      "repos": "CI de tus repositorios",
+      "activity": {
+        "one": "{count} contribución en el último año",
+        "other": "{count} contribuciones en el último año"
+      },
+      "draft": "borrador",
+      "by": "de @{name}",
+      "review": {
+        "approved": "aprobada",
+        "changesRequested": "piden cambios",
+        "required": "falta revisión"
+      },
+      "ci": {
+        "pending": "CI en curso",
+        "success": "CI en verde",
+        "failure": "CI fallando",
+        "none": "sin CI"
+      },
+      "empty": "Nada pendiente en GitHub.",
+      "less": "Menos",
+      "more": "Más"
     }
   },
   "palette": {

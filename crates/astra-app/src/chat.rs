@@ -75,11 +75,17 @@ pub enum ChatEvent {
 struct Failure {
     code: String,
     streamed: bool,
+    /// The model the provider suggested instead (a retired one's successor).
+    hint: Option<String>,
 }
 
 impl From<String> for Failure {
     fn from(code: String) -> Self {
-        Failure { code, streamed: false }
+        Failure {
+            code,
+            streamed: false,
+            hint: None,
+        }
     }
 }
 
@@ -332,6 +338,10 @@ pub fn ai_provider_key_set(provider: String, key: String) -> Result<bool, String
 pub async fn ai_models(app: AppHandle, provider: String) -> Result<Vec<String>, String> {
     let core = app.state::<Arc<AppCore>>().inner().clone();
     let p = AiProvider::parse(&provider).ok_or_else(|| "invalid".to_string())?;
+    list_models(&core, p).await
+}
+
+async fn list_models(core: &AppCore, p: AiProvider) -> Result<Vec<String>, String> {
     if p == AiProvider::Anthropic {
         return Ok(ai::MODELS.iter().map(|(m, _)| (*m).to_string()).collect());
     }
@@ -666,7 +676,24 @@ async fn answer(
                 model: model.clone(),
             },
         );
-        let result = attempt(app, chat, turn, p, &model, web_search).await;
+        let mut result = attempt(app, chat, turn, p, &model, web_search).await;
+        // No model set, or the one set is retired or not free: pick one from
+        // the provider's own list (or its suggestion), keep it, and try again.
+        if let Err(f) = &result {
+            if !f.streamed && p.id != AiProvider::Anthropic && matches!(f.code.as_str(), "model" | "noModel") {
+                if let Some(next) = resolve_model(app, p, &model, f.hint.as_deref()).await {
+                    emit(
+                        app,
+                        ChatEvent::Provider {
+                            turn,
+                            provider: p.id.id().to_string(),
+                            model: next.clone(),
+                        },
+                    );
+                    result = attempt(app, chat, turn, p, &next, web_search).await;
+                }
+            }
+        }
         match result {
             Ok(reply) => return Ok(reply),
             Err(f) => {
@@ -689,6 +716,29 @@ async fn answer(
         }
     }
     Err(last)
+}
+
+/// A model for `p` instead of `failed` (none set, retired, not free), saved
+/// in Settings so the next question uses it straight away.
+async fn resolve_model(app: &AppHandle, p: &AiProviderSetting, failed: &str, hint: Option<&str>) -> Option<String> {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    let ids = list_models(&core, p.id).await.unwrap_or_default();
+    let next = providers::pick_model(p.id, &ids, failed, hint)?;
+    if next == failed {
+        return None;
+    }
+    let saved = {
+        let mut ai = core.ai.lock();
+        if let Some(s) = ai.providers.iter_mut().find(|s| s.id == p.id) {
+            s.model.clone_from(&next);
+        }
+        ai.clone()
+    };
+    if core.save(&saved).is_ok() {
+        crate::settings::broadcast(app, &core);
+    }
+    tracing::info!(target: "ai", provider = p.id.id(), failed, model = %next, "model picked");
+    Some(next)
 }
 
 /// A whole answer.
@@ -757,7 +807,11 @@ async fn attempt(
         } else {
             providers::error_code(status.as_u16(), &text)
         };
-        return Err(code.to_string().into());
+        return Err(Failure {
+            code: code.to_string(),
+            streamed: false,
+            hint: providers::suggested_model(&text),
+        });
     }
     if p.id == AiProvider::Anthropic {
         stream(app, turn, response, SseParser::default()).await
@@ -815,6 +869,7 @@ async fn stream<P: Parser>(app: &AppHandle, turn: u64, mut response: reqwest::Re
                     return Err(Failure {
                         code: "network".into(),
                         streamed: !reply.is_empty(),
+                        hint: None,
                     });
                 }
             }
@@ -831,6 +886,7 @@ async fn stream<P: Parser>(app: &AppHandle, turn: u64, mut response: reqwest::Re
                     return Err(Failure {
                         code,
                         streamed: !reply.is_empty(),
+                        hint: None,
                     });
                 }
                 StreamEvent::Done(reason) => {
@@ -838,6 +894,7 @@ async fn stream<P: Parser>(app: &AppHandle, turn: u64, mut response: reqwest::Re
                         return Err(Failure {
                             code: "refusal".into(),
                             streamed: !reply.is_empty(),
+                            hint: None,
                         });
                     }
                     return Ok(Reply {

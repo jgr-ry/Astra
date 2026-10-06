@@ -63,6 +63,15 @@ pub fn connect_open(account_id: String) -> Result<(), String> {
         .ok_or_else(|| "open".to_string())
 }
 
+/// Opens the page where credit for an AI's API is bought (from the chat).
+#[tauri::command]
+pub fn ai_billing_open(provider: String) -> Result<(), String> {
+    let page = account(&provider)?.billing_page().ok_or("invalid")?;
+    astra_platform::open::open_url(page)
+        .then_some(())
+        .ok_or_else(|| "open".to_string())
+}
+
 /// The masked key on the clipboard, if it is one of this account's.
 #[tauri::command(async)]
 pub fn connect_clipboard(account_id: String) -> Result<Option<String>, String> {

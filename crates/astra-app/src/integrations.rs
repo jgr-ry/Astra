@@ -116,6 +116,12 @@ impl Service {
     }
 
     fn fail(&self, p: Provider, reason: &str) {
+        // Said once per kind of failure (not at every poll), so the log tells
+        // why a tile is empty without filling up.
+        let was = self.cards.lock().get(p.id()).and_then(|c| c.error.clone());
+        if was.as_deref() != Some(reason) {
+            tracing::info!(target: "integrations", provider = p.id(), reason, "poll failed");
+        }
         let data = self.cards.lock().get(p.id()).map(|c| c.data.clone()).unwrap_or(Value::Null);
         tracing::debug!(target: "integrations", provider = p.id(), reason, "poll failed");
         self.set(p, data, Some(reason.to_string()), None);
@@ -128,28 +134,26 @@ impl Service {
     }
 }
 
-/// The GitHub card as it was sent, read back to compare with the next poll.
-#[derive(serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct GithubCard {
-    login: String,
-    repos: i64,
-    stars: i64,
-    #[serde(default)]
-    prs: Vec<core_int::PullRequest>,
-    #[serde(default)]
-    reviews: Vec<core_int::PullRequest>,
-}
+/// When the contribution calendar was last read, and how often it is.
+static GITHUB_ACTIVITY_AT: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+const GITHUB_ACTIVITY_EVERY: Duration = Duration::from_secs(30 * 60);
 
-impl GithubCard {
-    fn into_summary(self) -> core_int::GithubSummary {
-        core_int::GithubSummary {
-            login: self.login,
-            repos: self.repos,
-            stars: self.stars,
-            prs: self.prs,
-            reviews: self.reviews,
-        }
+/// A GraphQL answer without a viewer: a token GitHub refused, or one that may
+/// not read what the query asks.
+fn github_reason(answer: &Value) -> String {
+    let text = answer
+        .get("errors")
+        .map(Value::to_string)
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if text.contains("bad credentials") || text.contains("unauthorized") {
+        "unauthorized".into()
+    } else if text.contains("rate limit") {
+        "rate-limited".into()
+    } else if text.contains("resource not accessible") || text.contains("forbidden") {
+        "forbidden".into()
+    } else {
+        "bad-response".into()
     }
 }
 
@@ -199,63 +203,37 @@ async fn poll(svc: &Service, p: Provider) {
                 Ok((serde_json::to_value(s).unwrap_or_default(), happening))
             }
             Provider::Github => {
-                let gh = |url: &str| {
-                    http.get(url)
+                // One GraphQL query for pull requests, reviews and repositories;
+                // the contribution calendar every half hour (Coucou's cadence).
+                let graphql = |query: &str| {
+                    http.post("https://api.github.com/graphql")
                         .header("Authorization", &bearer)
-                        .header("Accept", "application/vnd.github+json")
-                        .header("X-GitHub-Api-Version", "2022-11-28")
                         .header("User-Agent", "ASTRA")
+                        .json(&json!({ "query": query }))
                 };
-                let user = fetch(gh("https://api.github.com/user")).await?;
-                let repos = fetch(gh(
-                    "https://api.github.com/user/repos?per_page=100&affiliation=owner&sort=pushed",
-                ))
-                .await
-                .unwrap_or(json!([]));
-                let mut summary = core_int::github(&user, &repos);
                 let before: Option<core_int::GithubSummary> = svc
                     .cards
                     .lock()
                     .get(p.id())
-                    .and_then(|c| serde_json::from_value::<GithubCard>(c.data.clone()).ok())
-                    .map(|c| c.into_summary());
-                // Open pull requests: the user's own (with CI) and those waiting
-                // for their review. What fails to load keeps the last answer.
-                let search = |q: &str| {
-                    gh(&format!(
-                        "https://api.github.com/search/issues?q={q}&per_page=10&sort=updated"
-                    ))
-                };
-                let mut gaps = core_int::GithubGaps::default();
-                match fetch(search("is:pr+is:open+archived:false+author:@me")).await {
-                    Ok(mine) => summary.prs = core_int::github_prs(&mine, 6),
-                    Err(_) => gaps.prs = true,
+                    .and_then(|c| serde_json::from_value(c.data.clone()).ok());
+                let answer = fetch(graphql(core_int::GITHUB_PULSE_QUERY)).await?;
+                if let Some(errors) = answer.get("errors").and_then(Value::as_array) {
+                    tracing::debug!(target: "integrations", count = errors.len(), "GitHub answered with errors");
                 }
-                match fetch(search("is:pr+is:open+archived:false+review-requested:@me")).await {
-                    Ok(asked) => summary.reviews = core_int::github_prs(&asked, 6),
-                    Err(_) => gaps.reviews = true,
-                }
-                core_int::github_carry_over(before.as_ref(), &mut summary, &gaps);
-                let mut unread = core_int::GithubGaps::default();
-                for pr in summary.prs.iter_mut().take(4) {
-                    let base = format!("https://api.github.com/repos/{}", pr.repo);
-                    let sha = fetch(gh(&format!("{base}/pulls/{}", pr.number)))
+                let mut summary = core_int::github_pulse(&answer, before.as_ref()).ok_or_else(|| github_reason(&answer))?;
+                let due = GITHUB_ACTIVITY_AT
+                    .lock()
+                    .is_none_or(|t| t.elapsed() >= GITHUB_ACTIVITY_EVERY || summary.activity.is_none());
+                if due {
+                    if let Some(a) = fetch(graphql(core_int::GITHUB_ACTIVITY_QUERY))
                         .await
                         .ok()
-                        .and_then(|d| d.pointer("/head/sha").and_then(Value::as_str).map(str::to_string));
-                    let Some(sha) = sha else {
-                        unread.ci.push(pr.id);
-                        continue;
-                    };
-                    let runs = fetch(gh(&format!("{base}/commits/{sha}/check-runs?per_page=50"))).await;
-                    let status = fetch(gh(&format!("{base}/commits/{sha}/status"))).await;
-                    if runs.is_err() && status.is_err() {
-                        unread.ci.push(pr.id);
-                        continue;
+                        .and_then(|v| core_int::github_activity(&v))
+                    {
+                        summary.activity = Some(a);
+                        *GITHUB_ACTIVITY_AT.lock() = Some(std::time::Instant::now());
                     }
-                    pr.ci = core_int::github_ci(&runs.unwrap_or(Value::Null), &status.unwrap_or(Value::Null));
                 }
-                core_int::github_carry_over(before.as_ref(), &mut summary, &unread);
                 let happening = core_int::github_news(before.as_ref(), &summary);
                 Ok((serde_json::to_value(summary).unwrap_or_default(), happening))
             }

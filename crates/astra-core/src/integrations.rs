@@ -169,19 +169,27 @@ pub fn stripe(balance: &Value, charges: &Value) -> StripeSummary {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+/// GitHub at a glance, as Coucou shows it (adapted from its `GitHubPulse`,
+/// MIT): your open pull requests with their CI and review, the ones waiting
+/// for your review, the CI of your recently pushed repositories' default
+/// branch, and your contribution calendar. One GraphQL query (plus the
+/// calendar every half hour) instead of a dozen REST calls.
+#[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GithubSummary {
     pub login: String,
-    pub repos: i64,
-    pub stars: i64,
-    /// The user's open pull requests (with their CI).
+    /// The user's open pull requests (with their CI and review).
     pub prs: Vec<PullRequest>,
     /// Open pull requests waiting for the user's review.
     pub reviews: Vec<PullRequest>,
+    /// The default branch's CI of the user's most recently pushed repositories.
+    pub repos: Vec<RepoCi>,
+    /// The contribution calendar (the last weeks), when it has been read.
+    #[serde(default)]
+    pub activity: Option<Activity>,
 }
 
-/// A pull request's checks, summed up.
+/// Checks summed up (GitHub's `statusCheckRollup`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Ci {
@@ -190,10 +198,42 @@ pub enum Ci {
     Failure,
 }
 
+impl Ci {
+    fn from_rollup(state: Option<&str>) -> Option<Ci> {
+        match state?.to_ascii_uppercase().as_str() {
+            "PENDING" | "EXPECTED" => Some(Ci::Pending),
+            "SUCCESS" => Some(Ci::Success),
+            "ERROR" | "FAILURE" => Some(Ci::Failure),
+            _ => None,
+        }
+    }
+}
+
+/// Where a pull request's review stands (`reviewDecision`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Review {
+    Approved,
+    ChangesRequested,
+    Required,
+}
+
+impl Review {
+    fn from_decision(d: Option<&str>) -> Option<Review> {
+        match d? {
+            "APPROVED" => Some(Review::Approved),
+            "CHANGES_REQUESTED" => Some(Review::ChangesRequested),
+            "REVIEW_REQUIRED" => Some(Review::Required),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PullRequest {
-    pub id: i64,
+    /// "owner/name#number".
+    pub id: String,
     /// "owner/name".
     pub repo: String,
     pub number: i64,
@@ -201,150 +241,275 @@ pub struct PullRequest {
     pub url: String,
     pub draft: bool,
     pub ci: Option<Ci>,
+    pub review: Option<Review>,
+    /// Who opened it (review requests).
+    #[serde(default)]
+    pub author: Option<String>,
+    /// Its last commit: a new commit with CI already finished is news too.
+    #[serde(default)]
+    pub head: Option<String>,
 }
 
-pub fn github(user: &Value, repos: &Value) -> GithubSummary {
-    let n = |k: &str| user.get(k).and_then(Value::as_i64).unwrap_or(0);
-    let private = user
-        .get("owned_private_repos")
-        .or_else(|| user.get("total_private_repos"))
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
-    GithubSummary {
-        login: user.get("login").and_then(Value::as_str).unwrap_or("").to_string(),
-        repos: n("public_repos") + private,
-        stars: repos
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|r| r.get("stargazers_count").and_then(Value::as_i64))
-            .sum(),
-        prs: Vec::new(),
-        reviews: Vec::new(),
+#[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RepoCi {
+    /// "owner/name".
+    pub repo: String,
+    pub url: String,
+    pub branch: String,
+    pub ci: Option<Ci>,
+    #[serde(default)]
+    pub head: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Activity {
+    /// Contributions in the last year.
+    pub total: i64,
+    /// The last [`ACTIVITY_WEEKS`] weeks, oldest first, each Sunday to Saturday.
+    pub weeks: Vec<Vec<Day>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Day {
+    /// "YYYY-MM-DD".
+    pub date: String,
+    pub count: i64,
+    /// 0 (none) to 4 (most), GitHub's own quartiles.
+    pub level: u8,
+}
+
+/// How many weeks of the calendar the drop keeps.
+pub const ACTIVITY_WEEKS: usize = 26;
+
+/// Your pull requests, review requests and repositories (Coucou's query).
+pub const GITHUB_PULSE_QUERY: &str = r#"query {
+  viewer {
+    login
+    pullRequests(states: OPEN, first: 20, orderBy: {field: UPDATED_AT, direction: DESC}) {
+      nodes {
+        number title url isDraft reviewDecision
+        repository { nameWithOwner }
+        commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }
+      }
     }
+    repositories(first: 10, ownerAffiliations: [OWNER], orderBy: {field: PUSHED_AT, direction: DESC}) {
+      nodes {
+        nameWithOwner url isArchived
+        defaultBranchRef { name target { ... on Commit { oid statusCheckRollup { state } } } }
+      }
+    }
+  }
+  reviewRequested: search(query: "is:pr is:open review-requested:@me archived:false", type: ISSUE, first: 20) {
+    nodes { ... on PullRequest { number title url isDraft author { login } repository { nameWithOwner } } }
+  }
+}"#;
+
+/// The contribution calendar (read every half hour).
+pub const GITHUB_ACTIVITY_QUERY: &str = r#"query {
+  viewer {
+    contributionsCollection {
+      contributionCalendar {
+        totalContributions
+        weeks { contributionDays { date contributionCount contributionLevel } }
+      }
+    }
+  }
+}"#;
+
+fn str_at<'a>(v: &'a Value, path: &str) -> Option<&'a str> {
+    v.pointer(path).and_then(Value::as_str)
 }
 
-/// Pull requests from a search (`/search/issues?q=is:pr+…`), at most `max`.
-pub fn github_prs(search: &Value, max: usize) -> Vec<PullRequest> {
-    search
-        .get("items")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter(|i| i.get("pull_request").is_some())
-        .filter_map(|i| {
-            let repo = i
-                .get("repository_url")
-                .and_then(Value::as_str)?
-                .rsplitn(3, '/')
-                .take(2)
-                .collect::<Vec<_>>();
-            let [name, owner] = repo.as_slice() else { return None };
-            Some(PullRequest {
-                id: i.get("id").and_then(Value::as_i64)?,
-                repo: format!("{owner}/{name}"),
-                number: i.get("number").and_then(Value::as_i64)?,
-                title: i.get("title").and_then(Value::as_str).unwrap_or("").to_string(),
-                url: i.get("html_url").and_then(Value::as_str).unwrap_or("").to_string(),
-                draft: i.get("draft").and_then(Value::as_bool).unwrap_or(false),
-                ci: None,
-            })
-        })
-        .take(max)
-        .collect()
-}
-
-/// A commit's CI from its check runs (GitHub Actions and apps) and its
-/// commit statuses (older integrations). None = no checks at all.
-pub fn github_ci(check_runs: &Value, status: &Value) -> Option<Ci> {
-    let mut any = false;
-    let mut pending = false;
-    let mut failed = false;
-    for run in check_runs.get("check_runs").and_then(Value::as_array).into_iter().flatten() {
-        any = true;
-        match run.get("status").and_then(Value::as_str) {
-            Some("completed") => {
-                if matches!(
-                    run.get("conclusion").and_then(Value::as_str),
-                    Some("failure" | "timed_out" | "action_required" | "startup_failure")
-                ) {
-                    failed = true;
+/// A pull request node from either list; duplicates (the same one twice) dropped.
+fn pull_requests(nodes: Option<&Value>, mine: bool) -> Option<Vec<PullRequest>> {
+    let nodes = nodes?.as_array()?;
+    let mut seen = std::collections::HashSet::new();
+    Some(
+        nodes
+            .iter()
+            .filter_map(|n| {
+                let repo = str_at(n, "/repository/nameWithOwner")?.to_string();
+                let number = n.get("number")?.as_i64()?;
+                let id = format!("{repo}#{number}");
+                if !seen.insert(id.clone()) {
+                    return None;
                 }
-            }
-            _ => pending = true,
-        }
-    }
-    if status.get("total_count").and_then(Value::as_i64).unwrap_or(0) > 0 {
-        any = true;
-        match status.get("state").and_then(Value::as_str) {
-            Some("failure" | "error") => failed = true,
-            Some("pending") => pending = true,
-            _ => {}
-        }
-    }
-    match (any, failed, pending) {
-        (false, _, _) => None,
-        (_, true, _) => Some(Ci::Failure),
-        (_, _, true) => Some(Ci::Pending),
-        _ => Some(Ci::Success),
-    }
+                let last = n.pointer("/commits/nodes").and_then(Value::as_array).and_then(|c| c.last());
+                Some(PullRequest {
+                    id,
+                    repo,
+                    number,
+                    title: n.get("title").and_then(Value::as_str).unwrap_or("").to_string(),
+                    url: n.get("url").and_then(Value::as_str).unwrap_or("").to_string(),
+                    draft: n.get("isDraft").and_then(Value::as_bool).unwrap_or(false),
+                    ci: last.and_then(|c| Ci::from_rollup(str_at(c, "/commit/statusCheckRollup/state"))),
+                    review: if mine {
+                        Review::from_decision(n.get("reviewDecision").and_then(Value::as_str))
+                    } else {
+                        Some(Review::Required)
+                    },
+                    author: str_at(n, "/author/login").map(str::to_string),
+                    head: last.and_then(|c| str_at(c, "/commit/oid")).map(str::to_string),
+                })
+            })
+            .collect(),
+    )
 }
 
-/// What a GitHub poll could not read this time (a rate limit, a timeout).
-#[derive(Debug, Default)]
-pub struct GithubGaps {
-    pub prs: bool,
-    pub reviews: bool,
-    /// Pull requests (by id) whose checks could not be read.
-    pub ci: Vec<i64>,
-}
-
-/// Fills what this poll could not read with the last poll's answer, so a
-/// failed request is never news: a review list that came back empty once does
-/// not make every review "new" on the next poll, and a pull request whose
-/// checks did not load keeps its last CI (Pending → Success still tells).
-pub fn github_carry_over(before: Option<&GithubSummary>, now: &mut GithubSummary, gaps: &GithubGaps) {
-    let Some(before) = before else { return };
-    if gaps.prs {
-        now.prs = before.prs.clone();
-    }
-    if gaps.reviews {
-        now.reviews = before.reviews.clone();
-    }
-    for pr in now.prs.iter_mut().filter(|pr| gaps.ci.contains(&pr.id)) {
-        pr.ci = before.prs.iter().find(|b| b.id == pr.id).and_then(|b| b.ci);
-    }
-}
-
-/// What changed since the last look: a pull request's CI finishing, or a new
-/// review request. Failures first. `before` = None on the first look (nothing
-/// is news then).
-pub fn github_news(before: Option<&GithubSummary>, now: &GithubSummary) -> Option<Happening> {
-    let before = before?;
-    let finished = now.prs.iter().filter_map(|pr| {
-        let was = before.prs.iter().find(|b| b.id == pr.id)?.ci;
-        match (was, pr.ci) {
-            (Some(Ci::Pending), Some(c @ (Ci::Success | Ci::Failure))) => Some((pr, c)),
-            _ => None,
-        }
-    });
-    let mut finished: Vec<_> = finished.collect();
-    finished.sort_by_key(|(_, c)| *c != Ci::Failure);
-    if let Some((pr, c)) = finished.first() {
-        return Some(Happening {
-            success: *c == Ci::Success,
-            label: pr.title.clone(),
-            detail: Some(format!("{}#{}", pr.repo, pr.number)),
-        });
-    }
-    now.reviews
-        .iter()
-        .find(|r| !before.reviews.iter().any(|b| b.id == r.id))
-        .map(|r| Happening {
-            success: true,
-            label: r.title.clone(),
-            detail: Some(format!("{}#{}", r.repo, r.number)),
+/// The pulse query's answer. A section GitHub could not answer this time
+/// (`null` beside an `errors` list, a rate limit) keeps the last poll's, so
+/// a failed request is never news. None when there is no viewer at all.
+pub fn github_pulse(answer: &Value, before: Option<&GithubSummary>) -> Option<GithubSummary> {
+    let viewer = answer.pointer("/data/viewer").filter(|v| v.is_object())?;
+    let prs = pull_requests(viewer.pointer("/pullRequests/nodes"), true)
+        .or_else(|| before.map(|b| b.prs.clone()))
+        .unwrap_or_default();
+    let reviews = pull_requests(answer.pointer("/data/reviewRequested/nodes"), false)
+        .or_else(|| before.map(|b| b.reviews.clone()))
+        .unwrap_or_default();
+    let repos = viewer
+        .pointer("/repositories/nodes")
+        .and_then(Value::as_array)
+        .map(|nodes| {
+            nodes
+                .iter()
+                .filter(|n| !n.get("isArchived").and_then(Value::as_bool).unwrap_or(false))
+                .filter_map(|n| {
+                    let branch = n.get("defaultBranchRef").filter(|b| b.is_object())?;
+                    Some(RepoCi {
+                        repo: n.get("nameWithOwner")?.as_str()?.to_string(),
+                        url: n.get("url").and_then(Value::as_str).unwrap_or("").to_string(),
+                        branch: branch.get("name").and_then(Value::as_str).unwrap_or("").to_string(),
+                        ci: Ci::from_rollup(str_at(branch, "/target/statusCheckRollup/state")),
+                        head: str_at(branch, "/target/oid").map(str::to_string),
+                    })
+                })
+                .collect()
         })
+        .or_else(|| before.map(|b| b.repos.clone()))
+        .unwrap_or_default();
+    Some(GithubSummary {
+        login: viewer.get("login").and_then(Value::as_str).unwrap_or("").to_string(),
+        prs,
+        reviews,
+        repos,
+        activity: before.and_then(|b| b.activity.clone()),
+    })
+}
+
+/// The calendar query's answer, cut to the last [`ACTIVITY_WEEKS`] weeks.
+pub fn github_activity(answer: &Value) -> Option<Activity> {
+    let cal = answer.pointer("/data/viewer/contributionsCollection/contributionCalendar")?;
+    let weeks: Vec<Vec<Day>> = cal
+        .get("weeks")?
+        .as_array()?
+        .iter()
+        .filter_map(|w| {
+            let days: Vec<Day> = w
+                .get("contributionDays")?
+                .as_array()?
+                .iter()
+                .filter_map(|d| {
+                    Some(Day {
+                        date: d.get("date")?.as_str()?.to_string(),
+                        count: d.get("contributionCount")?.as_i64()?,
+                        level: match d.get("contributionLevel").and_then(Value::as_str) {
+                            Some("FIRST_QUARTILE") => 1,
+                            Some("SECOND_QUARTILE") => 2,
+                            Some("THIRD_QUARTILE") => 3,
+                            Some("FOURTH_QUARTILE") => 4,
+                            _ => 0,
+                        },
+                    })
+                })
+                .collect();
+            (!days.is_empty()).then_some(days)
+        })
+        .collect();
+    let skip = weeks.len().saturating_sub(ACTIVITY_WEEKS);
+    Some(Activity {
+        total: cal.get("totalContributions").and_then(Value::as_i64).unwrap_or(0),
+        weeks: weeks.into_iter().skip(skip).collect(),
+    })
+}
+
+/// Something worth a heads-up, worst first.
+fn github_events(before: &GithubSummary, now: &GithubSummary) -> Vec<(u8, Happening)> {
+    let mut out = Vec::new();
+    for pr in &now.prs {
+        let prev = before.prs.iter().find(|b| b.id == pr.id);
+        let same_commit = prev.is_some_and(|p| p.head == pr.head);
+        let (failed, passed) = match (prev, same_commit) {
+            // Same commit: a change of state.
+            (Some(p), true) => (
+                pr.ci == Some(Ci::Failure) && p.ci != Some(Ci::Failure),
+                pr.ci == Some(Ci::Success) && p.ci == Some(Ci::Pending),
+            ),
+            // A new pull request or a new commit whose CI already finished
+            // between two polls (a fast CI).
+            _ => (pr.ci == Some(Ci::Failure), pr.ci == Some(Ci::Success)),
+        };
+        let detail = Some(format!("{}#{}", pr.repo, pr.number));
+        if failed {
+            out.push((
+                0,
+                Happening {
+                    success: false,
+                    label: pr.title.clone(),
+                    detail,
+                },
+            ));
+        } else if passed {
+            out.push((
+                3,
+                Happening {
+                    success: true,
+                    label: pr.title.clone(),
+                    detail,
+                },
+            ));
+        }
+    }
+    for repo in &now.repos {
+        let prev = before.repos.iter().find(|b| b.repo == repo.repo);
+        let failed = match prev {
+            Some(p) if p.head == repo.head => repo.ci == Some(Ci::Failure) && p.ci != Some(Ci::Failure),
+            _ => repo.ci == Some(Ci::Failure),
+        };
+        if failed {
+            out.push((
+                1,
+                Happening {
+                    success: false,
+                    label: repo.repo.clone(),
+                    detail: Some(repo.branch.clone()),
+                },
+            ));
+        }
+    }
+    for r in now.reviews.iter().filter(|r| !before.reviews.iter().any(|b| b.id == r.id)) {
+        out.push((
+            2,
+            Happening {
+                success: true,
+                label: r.title.clone(),
+                detail: Some(format!("{}#{}", r.repo, r.number)),
+            },
+        ));
+    }
+    out.sort_by_key(|(rank, _)| *rank);
+    out
+}
+
+/// What changed since the last look, the most important first: a red CI on
+/// one of your pull requests, a red default branch, a new review request, a
+/// pull request's CI going green. `before` = None on the first look
+/// (nothing is news then).
+pub fn github_news(before: Option<&GithubSummary>, now: &GithubSummary) -> Option<Happening> {
+    github_events(before?, now).into_iter().next().map(|(_, h)| h)
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -640,124 +805,147 @@ mod tests {
         assert_eq!(s.payments[1].status, "failed");
     }
 
-    #[test]
-    fn github_reads_pull_requests_ci_and_news() {
-        let search = json!({ "items": [
-            { "id": 11, "number": 7, "title": "Notch mode", "html_url": "https://github.com/jgr-ry/Astra/pull/7",
-              "repository_url": "https://api.github.com/repos/jgr-ry/Astra", "pull_request": {}, "draft": false },
-            { "id": 12, "number": 3, "title": "An issue, not a PR", "repository_url": "https://api.github.com/repos/a/b" }
-        ]});
-        let prs = github_prs(&search, 5);
-        assert_eq!(prs.len(), 1);
-        assert_eq!((prs[0].repo.as_str(), prs[0].number), ("jgr-ry/Astra", 7));
-
-        let runs = |list: Value| json!({ "check_runs": list });
-        let none = json!({ "total_count": 0, "state": "pending" });
-        assert_eq!(github_ci(&runs(json!([])), &none), None);
-        assert_eq!(
-            github_ci(
-                &runs(json!([{ "status": "in_progress" }, { "status": "completed", "conclusion": "success" }])),
-                &none
-            ),
-            Some(Ci::Pending)
-        );
-        assert_eq!(
-            github_ci(
-                &runs(json!([{ "status": "completed", "conclusion": "failure" }, { "status": "queued" }])),
-                &none
-            ),
-            Some(Ci::Failure)
-        );
-        assert_eq!(
-            github_ci(
-                &runs(json!([{ "status": "completed", "conclusion": "skipped" }])),
-                &json!({ "total_count": 1, "state": "success" })
-            ),
-            Some(Ci::Success)
-        );
-        assert_eq!(
-            github_ci(&runs(json!([])), &json!({ "total_count": 2, "state": "error" })),
-            Some(Ci::Failure)
-        );
-
-        let mut before = github(&json!({ "login": "jgr" }), &json!([]));
-        before.prs = prs.clone();
-        before.prs[0].ci = Some(Ci::Pending);
-        let mut now = before.clone();
-        assert_eq!(github_news(None, &now), None, "the first look is never news");
-        assert_eq!(github_news(Some(&before), &now), None);
-        now.prs[0].ci = Some(Ci::Failure);
-        let news = github_news(Some(&before), &now).unwrap();
-        assert!(!news.success);
-        assert_eq!(news.detail.as_deref(), Some("jgr-ry/Astra#7"));
-        let mut asked = before.clone();
-        asked.reviews = prs;
-        assert!(github_news(Some(&before), &asked).unwrap().success);
-    }
-
-    #[test]
-    fn a_failed_github_request_is_never_news() {
-        let search = json!({ "items": [
-            { "id": 11, "number": 7, "title": "Notch mode", "html_url": "",
-              "repository_url": "https://api.github.com/repos/jgr-ry/Astra", "pull_request": {} }
-        ]});
-        let mut first = github(&json!({ "login": "jgr" }), &json!([]));
-        first.prs = github_prs(&search, 5);
-        first.prs[0].ci = Some(Ci::Pending);
-        first.reviews = github_prs(&search, 5);
-
-        // Second poll: both searches fail (a rate limit). Nothing is lost…
-        let mut second = github(&json!({ "login": "jgr" }), &json!([]));
-        let gaps = GithubGaps {
-            prs: true,
-            reviews: true,
-            ..GithubGaps::default()
-        };
-        github_carry_over(Some(&first), &mut second, &gaps);
-        assert_eq!(second, first);
-        // …and the third poll (searches back) sees no "new" review.
-        let mut third = second.clone();
-        third.reviews = github_prs(&search, 5);
-        assert_eq!(github_news(Some(&second), &third), None);
-
-        // The checks fail to load once: the CI stays Pending, then finishing tells.
-        let mut unread = first.clone();
-        unread.prs[0].ci = None;
-        github_carry_over(
-            Some(&first),
-            &mut unread,
-            &GithubGaps {
-                ci: vec![11],
-                ..GithubGaps::default()
+    fn pulse_answer(pr_ci: &str, pr_head: &str, main_ci: Value, reviews: Value) -> Value {
+        json!({ "data": {
+            "viewer": {
+                "login": "jgr-ry",
+                "pullRequests": { "nodes": [
+                    { "number": 7, "title": "Notch mode", "url": "https://github.com/jgr-ry/Astra/pull/7", "isDraft": false,
+                      "reviewDecision": "CHANGES_REQUESTED", "repository": { "nameWithOwner": "jgr-ry/Astra" },
+                      "commits": { "nodes": [ { "commit": { "oid": pr_head, "statusCheckRollup": { "state": pr_ci } } } ] } },
+                    { "number": 7, "title": "Notch mode (twice)", "url": "", "repository": { "nameWithOwner": "jgr-ry/Astra" } },
+                    { "number": 2, "title": "No checks", "url": "", "isDraft": true, "reviewDecision": null,
+                      "repository": { "nameWithOwner": "jgr-ry/site" }, "commits": { "nodes": [ { "commit": { "oid": "b1", "statusCheckRollup": null } } ] } }
+                ]},
+                "repositories": { "nodes": [
+                    { "nameWithOwner": "jgr-ry/Astra", "url": "https://github.com/jgr-ry/Astra", "isArchived": false,
+                      "defaultBranchRef": { "name": "main", "target": { "oid": "m1", "statusCheckRollup": main_ci } } },
+                    { "nameWithOwner": "jgr-ry/old", "url": "", "isArchived": true,
+                      "defaultBranchRef": { "name": "main", "target": { "oid": "o1" } } },
+                    { "nameWithOwner": "jgr-ry/empty", "url": "", "isArchived": false, "defaultBranchRef": null }
+                ]}
             },
-        );
-        assert_eq!(unread.prs[0].ci, Some(Ci::Pending));
-        let mut done = unread.clone();
-        done.prs[0].ci = Some(Ci::Success);
-        assert!(github_news(Some(&unread), &done).unwrap().success);
-
-        // The very first poll has nothing to carry over.
-        let mut fresh = github(&json!({ "login": "jgr" }), &json!([]));
-        github_carry_over(None, &mut fresh, &gaps);
-        assert!(fresh.prs.is_empty());
+            "reviewRequested": reviews
+        }})
     }
 
     #[test]
-    fn github_counts_repos_and_stars() {
-        let g = github(
-            &json!({ "login": "jgr-ry", "public_repos": 4, "owned_private_repos": 2 }),
-            &json!([{ "stargazers_count": 3 }, { "stargazers_count": 7 }]),
-        );
+    fn github_reads_pull_requests_reviews_and_repositories() {
+        let reviews = json!({ "nodes": [
+            { "number": 4, "title": "Fix the relay", "url": "https://github.com/a/b/pull/4", "isDraft": false,
+              "author": { "login": "ana" }, "repository": { "nameWithOwner": "a/b" } },
+            {}
+        ]});
+        let g = github_pulse(&pulse_answer("PENDING", "h1", json!({ "state": "SUCCESS" }), reviews), None).unwrap();
+        assert_eq!(g.login, "jgr-ry");
+        assert_eq!(g.prs.len(), 2, "the same pull request twice counts once");
+        assert_eq!(g.prs[0].id, "jgr-ry/Astra#7");
         assert_eq!(
-            g,
-            GithubSummary {
-                login: "jgr-ry".into(),
-                repos: 6,
-                stars: 10,
-                prs: Vec::new(),
-                reviews: Vec::new(),
-            }
+            (g.prs[0].ci, g.prs[0].review),
+            (Some(Ci::Pending), Some(Review::ChangesRequested))
         );
+        assert_eq!((g.prs[1].ci, g.prs[1].draft, g.prs[1].review), (None, true, None));
+        assert_eq!(g.reviews.len(), 1);
+        assert_eq!(g.reviews[0].author.as_deref(), Some("ana"));
+        // Archived and empty repositories are left out.
+        assert_eq!(g.repos.len(), 1);
+        assert_eq!((g.repos[0].branch.as_str(), g.repos[0].ci), ("main", Some(Ci::Success)));
+        assert_eq!(
+            github_pulse(&json!({ "errors": [ { "message": "Bad credentials" } ] }), None),
+            None
+        );
+    }
+
+    #[test]
+    fn github_news_is_what_changed_worst_first_and_never_a_failed_section() {
+        let rv = || json!({ "nodes": [] });
+        let before = github_pulse(&pulse_answer("PENDING", "h1", json!({ "state": "SUCCESS" }), rv()), None).unwrap();
+        assert_eq!(github_news(None, &before), None, "the first look is never news");
+        assert_eq!(github_news(Some(&before), &before), None);
+
+        // Same commit, CI goes red: news, and before the default branch passing.
+        let red = github_pulse(
+            &pulse_answer("FAILURE", "h1", json!({ "state": "SUCCESS" }), rv()),
+            Some(&before),
+        )
+        .unwrap();
+        let n = github_news(Some(&before), &red).unwrap();
+        assert!(!n.success);
+        assert_eq!(n.detail.as_deref(), Some("jgr-ry/Astra#7"));
+        // A new commit whose CI already passed between two polls still tells.
+        let fast = github_pulse(
+            &pulse_answer("SUCCESS", "h2", json!({ "state": "SUCCESS" }), rv()),
+            Some(&before),
+        )
+        .unwrap();
+        assert!(github_news(Some(&before), &fast).unwrap().success);
+        // The default branch turning red.
+        let main = github_pulse(
+            &pulse_answer("PENDING", "h1", json!({ "state": "FAILURE" }), rv()),
+            Some(&before),
+        )
+        .unwrap();
+        let n = github_news(Some(&before), &main).unwrap();
+        assert_eq!(
+            (n.success, n.label.as_str(), n.detail.as_deref()),
+            (false, "jgr-ry/Astra", Some("main"))
+        );
+        // A new review request.
+        let asked = github_pulse(
+            &pulse_answer(
+                "PENDING",
+                "h1",
+                json!({ "state": "SUCCESS" }),
+                json!({ "nodes": [ { "number": 4, "title": "Fix", "url": "", "repository": { "nameWithOwner": "a/b" } } ] }),
+            ),
+            Some(&before),
+        )
+        .unwrap();
+        assert!(github_news(Some(&before), &asked).unwrap().success);
+        // The review search failing once (null, a rate limit) keeps the last
+        // list: nothing is lost, and nothing is "new" when it comes back.
+        let gap = github_pulse(
+            &pulse_answer("PENDING", "h1", json!({ "state": "SUCCESS" }), Value::Null),
+            Some(&asked),
+        )
+        .unwrap();
+        assert_eq!(gap.reviews, asked.reviews);
+        assert_eq!(github_news(Some(&gap), &asked), None);
+    }
+
+    #[test]
+    fn github_activity_keeps_the_last_weeks_with_their_levels() {
+        const LEVELS: [&str; 7] = [
+            "NONE",
+            "FIRST_QUARTILE",
+            "SECOND_QUARTILE",
+            "THIRD_QUARTILE",
+            "FOURTH_QUARTILE",
+            "NONE",
+            "X",
+        ];
+        let week = |n: i64| {
+            let days: Vec<Value> = (0..7usize)
+                .map(|d| json!({ "date": format!("2026-W{n}-{d}"), "contributionCount": d, "contributionLevel": LEVELS[d] }))
+                .collect();
+            json!({ "contributionDays": days })
+        };
+        let weeks: Vec<Value> = (0..53).map(week).collect();
+        let a = github_activity(
+            &json!({ "data": { "viewer": { "contributionsCollection": { "contributionCalendar": {
+            "totalContributions": 321, "weeks": weeks } } } } }),
+        )
+        .unwrap();
+        assert_eq!(a.total, 321);
+        assert_eq!(a.weeks.len(), ACTIVITY_WEEKS);
+        assert_eq!(a.weeks.last().unwrap()[0].date, "2026-W52-0");
+        let levels: Vec<u8> = a.weeks[0].iter().map(|d| d.level).collect();
+        assert_eq!(levels, vec![0, 1, 2, 3, 4, 0, 0]);
+        // A pulse keeps the calendar it had.
+        let mut g = github_pulse(&pulse_answer("PENDING", "h1", json!(null), json!({ "nodes": [] })), None).unwrap();
+        g.activity = Some(a.clone());
+        let next = github_pulse(&pulse_answer("PENDING", "h1", json!(null), json!({ "nodes": [] })), Some(&g)).unwrap();
+        assert_eq!(next.activity, Some(a));
     }
 
     #[test]

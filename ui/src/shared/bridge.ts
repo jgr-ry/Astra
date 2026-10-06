@@ -184,6 +184,8 @@ export const bridge = {
   mediaSnapshot: () => call<MediaPayload>("media_snapshot"),
   mediaCommand: (action: MediaAction) => call<void>("media_command", { action }),
   mediaSeek: (positionMs: number) => call<void>("media_seek", { positionMs }),
+  /** Opens the page where credit for that AI's API is bought. */
+  aiBillingOpen: (provider: AiProviderId) => call<void>("ai_billing_open", { provider }),
   agentsSnapshot: () => call<AgentsPayload>("agents_snapshot"),
   agentAck: (requestId: string) => call<void>("agent_ack", { requestId }),
   agentDecide: (requestId: string, decision: "allow" | "deny") => call<void>("agent_decide", { requestId, decision }),

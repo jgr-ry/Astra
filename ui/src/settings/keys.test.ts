@@ -55,6 +55,9 @@ describe.each([
     for (const q of ["doNotDisturb", "quietTime", "presenting"]) expect(has(`settings.notifications.quietNow.${q}`), q).toBe(true);
     for (const b of ["auto", "onBattery", "off"]) expect(has(`settings.system.batterySaverHint.${b}`), b).toBe(true);
     for (const g of ["fine", "normal", "wide"]) expect(has(`settings.drop.grabSize.${g}`), g).toBe(true);
+    for (const c of ["attention", "finished", "notification", "notice", "success", "error"]) expect(has(`settings.notifications.cue.${c}`), c).toBe(true);
+    for (const c of ["billing", "rateLimited", "model", "noModel", "unauthorized", "noKey", "network", "offline", "overloaded", "fileUnsupported"])
+      expect(has(`chat.why.${c}`), c).toBe(true);
     for (const k of ["ctrl", "alt", "shift", "space"]) expect(has(`settings.keys.${k}`), k).toBe(true);
     for (const m of ["full", "balanced", "minimal", "reduced"]) expect(has(`settings.motion.note.${m}`), m).toBe(true);
     for (const s of ["on", "off", "stale", "problem", "unknown"]) expect(has(`settings.claude.state.${s}`), s).toBe(true);

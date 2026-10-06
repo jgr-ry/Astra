@@ -62,6 +62,7 @@ const COMMANDS: &[&str] = &[
     "connect_import",
     "connect_openrouter",
     "connect_cancel",
+    "ai_billing_open",
     "dev_logs",
     "dev_events",
     "notifications_request_access",

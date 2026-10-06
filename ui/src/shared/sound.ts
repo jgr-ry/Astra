@@ -1,49 +1,78 @@
-// ASTRA's alert sounds: short tones synthesised with Web Audio — no recorded
-// files (and none of Coucou's, whose sounds are not ours to use). Soft glass
-// chimes with a fast attack and an exponential tail, quiet by default.
+// ASTRA's alert sounds, synthesised with Web Audio: no recorded files (none of
+// Coucou's, whose sounds are reserved by its author, and none of Apple's).
+// Each cue is a few struck notes. A note is a handful of sine partials with
+// the overtone ratios of a real object — a glass, a wooden bar, a small bell —
+// each fading at its own pace, plus a tiny filtered click for the strike.
+// Short, soft and quiet by default.
 
 export type Cue = "attention" | "finished" | "error" | "notice" | "notification" | "success";
+
+/** What the note is struck on: overtone ratio, loudness and how long it rings (× the note's length). */
+type Timbre = [ratio: number, amp: number, ring: number][];
+
+const GLASS: Timbre = [
+  [1, 1, 1],
+  [2.32, 0.32, 0.55],
+  [4.25, 0.14, 0.3],
+];
+// A marimba-like bar: the strong 4th and 10th partials of a tuned bar.
+const WOOD: Timbre = [
+  [1, 1, 1],
+  [3.93, 0.22, 0.28],
+  [9.2, 0.06, 0.12],
+];
+const BELL: Timbre = [
+  [1, 1, 1],
+  [2.76, 0.36, 0.5],
+  [5.4, 0.16, 0.3],
+  [8.93, 0.07, 0.18],
+];
 
 interface Note {
   /** Hz. */
   f: number;
   /** Start, seconds after the cue begins. */
   at: number;
-  /** Length of the tail, seconds. */
+  /** How long it rings, seconds. */
   len: number;
+  timbre: Timbre;
   /** Relative loudness 0–1. */
   gain?: number;
+  /** Starts this much lower and slides up within 30 ms: a soft "pop". */
+  pop?: number;
 }
 
 const CUES: Record<Cue, Note[]> = {
-  // Two rising notes: something needs you (permission, question).
+  // Something needs you (a permission, a question): two wooden notes, rising.
   attention: [
-    { f: 659.25, at: 0, len: 0.32 },
-    { f: 880, at: 0.11, len: 0.42 },
+    { f: 784, at: 0, len: 0.42, timbre: WOOD },
+    { f: 1046.5, at: 0.13, len: 0.6, timbre: WOOD },
   ],
-  // A warm descending pair: done.
+  // An agent finished: a small glass arpeggio going up.
   finished: [
-    { f: 1046.5, at: 0, len: 0.35, gain: 0.8 },
-    { f: 783.99, at: 0.09, len: 0.5 },
+    { f: 1046.5, at: 0, len: 0.5, timbre: GLASS, gain: 0.7 },
+    { f: 1318.5, at: 0.075, len: 0.55, timbre: GLASS, gain: 0.65 },
+    { f: 1568, at: 0.15, len: 0.8, timbre: GLASS, gain: 0.7 },
   ],
-  // Low and short: something failed.
+  // Something failed: two low, muted knocks going down.
   error: [
-    { f: 392, at: 0, len: 0.22 },
-    { f: 311.13, at: 0.12, len: 0.32 },
+    { f: 370, at: 0, len: 0.22, timbre: WOOD, gain: 0.9 },
+    { f: 293.7, at: 0.12, len: 0.32, timbre: WOOD },
   ],
-  // One soft drop of a note: a note from an automation.
-  notice: [{ f: 987.77, at: 0, len: 0.38, gain: 0.8 }],
-  // Lighter still: a Windows notification.
-  notification: [{ f: 1174.66, at: 0, len: 0.28, gain: 0.6 }],
-  // Bright pair: a payment, a deploy that went well.
+  // A note from an automation: one soft pop.
+  notice: [{ f: 1175, at: 0, len: 0.45, timbre: GLASS, gain: 0.75, pop: 0.7 }],
+  // A Windows notification: a light tap on a glass.
+  notification: [{ f: 1568, at: 0, len: 0.32, timbre: GLASS, gain: 0.5 }],
+  // A payment, a deploy that went well: a bright bell pair.
   success: [
-    { f: 1318.51, at: 0, len: 0.25, gain: 0.7 },
-    { f: 1567.98, at: 0.07, len: 0.4, gain: 0.7 },
+    { f: 1568, at: 0, len: 0.5, timbre: BELL, gain: 0.55 },
+    { f: 2093, at: 0.085, len: 0.75, timbre: BELL, gain: 0.5 },
   ],
 };
 
 export class Sounds {
   private ctx: AudioContext | null = null;
+  private noise: AudioBuffer | null = null;
   private last = new Map<Cue, number>();
   enabled = true;
   /** 0–100. */
@@ -59,38 +88,68 @@ export class Sounds {
       this.ctx ??= new AudioContext();
       const ctx = this.ctx;
       if (ctx.state === "suspended") void ctx.resume();
+      // A gentle low-pass takes the edge off the highest partials.
+      const soften = ctx.createBiquadFilter();
+      soften.type = "lowpass";
+      soften.frequency.value = 9000;
       const master = ctx.createGain();
       // Perceived loudness is roughly logarithmic: square the slider.
-      master.gain.value = 0.22 * (this.volume / 100) ** 2;
+      master.gain.value = 0.2 * (this.volume / 100) ** 2;
+      soften.connect(master);
       master.connect(ctx.destination);
       const t0 = ctx.currentTime + 0.01;
-      for (const n of CUES[cue]) {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = n.f;
-        // A faint octave above gives the glassy edge.
-        const over = ctx.createOscillator();
-        const og = ctx.createGain();
-        over.type = "sine";
-        over.frequency.value = n.f * 2;
-        og.gain.value = 0.18;
-        const start = t0 + n.at;
-        const peak = n.gain ?? 1;
-        g.gain.setValueAtTime(0.0001, start);
-        g.gain.exponentialRampToValueAtTime(peak, start + 0.008);
-        g.gain.exponentialRampToValueAtTime(0.0001, start + n.len);
-        osc.connect(g);
-        over.connect(og);
-        og.connect(g);
-        g.connect(master);
-        for (const o of [osc, over]) {
-          o.start(start);
-          o.stop(start + n.len + 0.02);
-        }
-      }
+      for (const n of CUES[cue]) this.strike(ctx, soften, t0 + n.at, n);
     } catch {
       // No audio device, or audio blocked: silence is fine.
     }
   }
+
+  private strike(ctx: AudioContext, out: AudioNode, start: number, n: Note): void {
+    const peak = n.gain ?? 1;
+    const end = start + n.len;
+    for (const [ratio, amp, ring] of n.timbre) {
+      const f = n.f * ratio;
+      if (f > 16000) continue;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine";
+      if (n.pop) {
+        osc.frequency.setValueAtTime(f * n.pop, start);
+        osc.frequency.exponentialRampToValueAtTime(f, start + 0.03);
+      } else {
+        osc.frequency.value = f;
+      }
+      const stop = start + Math.max(0.05, n.len * ring);
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.exponentialRampToValueAtTime(peak * amp, start + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, stop);
+      osc.connect(g);
+      g.connect(out);
+      osc.start(start);
+      osc.stop(stop + 0.02);
+    }
+    // The strike: 12 ms of noise, band-passed around the note's upper partials.
+    this.noise ??= whiteNoise(ctx);
+    const click = ctx.createBufferSource();
+    click.buffer = this.noise;
+    const band = ctx.createBiquadFilter();
+    band.type = "bandpass";
+    band.frequency.value = Math.min(12000, n.f * 3);
+    band.Q.value = 1.2;
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.12 * peak, start);
+    cg.gain.exponentialRampToValueAtTime(0.0001, start + 0.012);
+    click.connect(band);
+    band.connect(cg);
+    cg.connect(out);
+    click.start(start);
+    click.stop(Math.min(end, start + 0.03));
+  }
+}
+
+function whiteNoise(ctx: AudioContext): AudioBuffer {
+  const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.03), ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  return buf;
 }

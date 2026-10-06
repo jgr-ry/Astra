@@ -61,6 +61,17 @@ impl Account {
         })
     }
 
+    /// Where credit for its API is bought (the chat links it when an AI has
+    /// none left). Gemini's API has a free tier; local AIs need none.
+    pub fn billing_page(self) -> Option<&'static str> {
+        match self {
+            Account::Ai(AiProvider::Anthropic) => Some("https://platform.claude.com/settings/billing"),
+            Account::Ai(AiProvider::Openai) => Some("https://platform.openai.com/settings/organization/billing/"),
+            Account::Ai(AiProvider::Openrouter) => Some("https://openrouter.ai/settings/credits"),
+            _ => None,
+        }
+    }
+
     /// Whether `text` (trimmed) looks like this account's key. Only accounts
     /// whose keys carry a recognisable prefix can be told apart: a copied
     /// password or sentence is never taken for a key.
@@ -233,7 +244,7 @@ mod tests {
         assert_eq!(Account::parse("weather"), None);
         for a in Account::all() {
             assert!(!a.secret().is_empty(), "{} has somewhere to keep its key", a.id());
-            if let Some(page) = a.key_page() {
+            for page in [a.key_page(), a.billing_page()].into_iter().flatten() {
                 assert!(page.starts_with("https://"), "{page}");
             }
         }

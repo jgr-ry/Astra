@@ -307,6 +307,7 @@ pub fn run() {
             connect::connect_import,
             connect::connect_openrouter,
             connect::connect_cancel,
+            connect::ai_billing_open,
             commands::open_url,
             commands::system_sample,
             input::clipboard_items,

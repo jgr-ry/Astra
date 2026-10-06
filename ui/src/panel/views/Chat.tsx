@@ -4,7 +4,7 @@
 // which AI could not (out of credit…) when another one stepped in.
 
 import { createEffect, createSignal, For, Index, on, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
-import { settingsBridge, type AiConfig, type AiProviderId, type PlatformInfo } from "../../shared/bridge";
+import { bridge, settingsBridge, type AiConfig, type AiProviderId, type PlatformInfo } from "../../shared/bridge";
 import { keyboard } from "../../shared/keyboard";
 import { AI_NAMES, aiLabel, isCapture, isLocal, keepLabel } from "../../shared/ai";
 import type { Catalog } from "../../shared/i18n";
@@ -21,6 +21,13 @@ const CHROME = 66;
 const FIELD = 46;
 
 /** What the chat needs to know about the AIs (from the settings snapshot). */
+
+/** Failures that belong to one AI (shown per AI, with its fix), not to the question. */
+const AI_FAILURES = new Set(["billing", "rateLimited", "overloaded", "network", "offline", "noKey", "unauthorized", "model", "noModel", "fileUnsupported"]);
+/** AIs whose API credit can be bought from a link (crates/astra-core/src/connect.rs). */
+const BILLING = new Set<AiProviderId>(["anthropic", "openai", "openrouter"]);
+/** Failures fixed in Settings › AI. */
+const SETTINGS_FIX = new Set(["noKey", "unauthorized", "model", "noModel", "offline"]);
 export interface AiChoice {
   config: Accessor<AiConfig | null>;
   keys: Accessor<Record<string, boolean>>;
@@ -192,6 +199,17 @@ function ChatPanel(props: {
     capture: "capture",
   };
   const errorText = (e?: string) => t(`chat.error.${(e && ERRORS[e]) || "generic"}`);
+  // Why each AI could not answer, in its own words when it has them ("Claude:
+  // no API credit — Pro and Max don't include the API"), with the fix at hand.
+  const why = (provider: AiProviderId, code: string) => {
+    const own = `chat.why.${provider}.${code}`;
+    return props.catalog.has(own) ? t(own) : props.catalog.has(`chat.why.${code}`) ? t(`chat.why.${code}`) : errorText(code);
+  };
+  const failures = (m: { switched?: { from: AiProviderId; reason: string }[]; provider?: AiProviderId; error?: string }) => {
+    const all = [...(m.switched ?? [])];
+    if (m.provider && m.error && AI_FAILURES.has(m.error)) all.push({ from: m.provider, reason: m.error });
+    return all;
+  };
   const fileLabel = (name: string) => (isCapture(name) ? t("chat.screen") : name);
   const placeholder = () => {
     const files = props.chat.attachments();
@@ -387,7 +405,41 @@ function ChatPanel(props: {
                     </span>
                   </Show>
                   {m().text}
-                  <Show when={m().role === "assistant" && m().provider && (m().switched?.length || m().provider !== active())}>
+                  <Show when={m().role === "assistant" && m().status === "error" && failures(m()).length > 0}>
+                    <ul class="chat-fails" role="alert">
+                      <For each={failures(m())}>
+                        {(f) => (
+                          <li>
+                            <span>
+                              <strong>{AI_NAMES[f.from]}</strong>: {why(f.from, f.reason)}
+                            </span>
+                            <Show
+                              when={f.reason === "billing" && BILLING.has(f.from)}
+                              fallback={
+                                <Show when={SETTINGS_FIX.has(f.reason)}>
+                                  <button class="chat-fix" onClick={() => void settingsBridge.open("ai")}>
+                                    {t("chat.aiSettings")}
+                                  </button>
+                                </Show>
+                              }
+                            >
+                              <button class="chat-fix" onClick={() => void bridge.aiBillingOpen(f.from)}>
+                                {t("chat.addCredit")}
+                              </button>
+                            </Show>
+                          </li>
+                        )}
+                      </For>
+                    </ul>
+                  </Show>
+                  <Show
+                    when={
+                      m().role === "assistant" &&
+                      m().provider &&
+                      m().status !== "error" &&
+                      (m().switched?.length || m().provider !== active())
+                    }
+                  >
                     <span class="chat-by">
                       {/* "Answered by" only when it did: a last AI that failed too is "tried". */}
                       {m().switched?.length
@@ -405,7 +457,7 @@ function ChatPanel(props: {
                   <Show when={m().cut}>
                     <span class="chat-by">{t("chat.cut")}</span>
                   </Show>
-                  <Show when={m().status === "error"}>
+                  <Show when={m().status === "error" && failures(m()).length === 0}>
                     <span class="chat-error" role="alert">
                       {errorText(m().error)}
                     </span>

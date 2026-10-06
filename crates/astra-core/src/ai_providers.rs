@@ -259,14 +259,25 @@ impl ChatSseParser {
 }
 
 /// A failed request as a short code the UI translates (`chat.error.<code>`).
+///
+/// "Out of quota" means two different things: OpenAI's `insufficient_quota`
+/// (no credit left: pay) and Google's `RESOURCE_EXHAUSTED` (the free tier's
+/// per-minute or per-day limit: wait). A free-tier limit of 0 means the model
+/// is not free at all: another model is the fix, so it reads as "model".
 pub fn error_code(status: u16, body: &str) -> &'static str {
     let lower = body.to_ascii_lowercase();
+    let no_credit = lower.contains("insufficient_quota")
+        || lower.contains("no credits")
+        || lower.contains("credit balance")
+        || lower.contains("insufficient credits")
+        || lower.contains("requires more credits");
     match status {
         401 | 403 => "unauthorized",
         // Gemini answers a wrong key with 400 INVALID_ARGUMENT.
         400 if lower.contains("api_key_invalid") || lower.contains("api key not valid") => "unauthorized",
         402 => "billing",
-        429 if lower.contains("insufficient_quota") || lower.contains("quota") || lower.contains("credit") => "billing",
+        429 if no_credit => "billing",
+        429 if lower.contains("limit: 0") => "model",
         429 => "rateLimited",
         404 => "model",
         413 => "tooLong",
@@ -274,6 +285,118 @@ pub fn error_code(status: u16, body: &str) -> &'static str {
         500..=599 => "overloaded",
         _ => "api",
     }
+}
+
+/// The model a provider suggests instead of a retired one ("… Please update
+/// your code to use models/gemini-x-flash …").
+pub fn suggested_model(body: &str) -> Option<String> {
+    let at = body.find("use models/")? + "use models/".len();
+    let id: String = body[at..]
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '.' | '_'))
+        .collect();
+    let id = id.trim_end_matches('.').to_string();
+    (id.len() >= 3).then_some(id)
+}
+
+/// Not a chat model: embeddings, speech, images, video, search tools…
+fn chat_model(p: AiProvider, id: &str) -> bool {
+    const NOT_CHAT: &[&str] = &[
+        "embed",
+        "tts",
+        "transcribe",
+        "audio",
+        "realtime",
+        "image",
+        "dall-e",
+        "whisper",
+        "moderation",
+        "search",
+        "computer-use",
+        "live",
+        "aqa",
+        "imagen",
+        "veo",
+        "learnlm",
+        "robotics",
+        "native",
+    ];
+    let lower = id.to_ascii_lowercase();
+    if NOT_CHAT.iter().any(|w| lower.contains(w)) {
+        return false;
+    }
+    match p {
+        AiProvider::Gemini => lower.starts_with("gemini"),
+        AiProvider::Openai => {
+            lower.starts_with("gpt-") || (lower.starts_with('o') && lower.chars().nth(1).is_some_and(|c| c.is_ascii_digit()))
+        }
+        _ => true,
+    }
+}
+
+/// "gemini-3.8-flash" → [3, 8]; "gpt-5-mini" → [5]: newer first when sorting.
+fn version(id: &str) -> Vec<u32> {
+    id.split(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .find(|part| part.chars().next().is_some_and(|c| c.is_ascii_digit()))
+        .map(|v| v.split('.').filter_map(|n| n.parse().ok()).collect())
+        .unwrap_or_default()
+}
+
+/// A model to use when none is set or the one set was refused: the one the
+/// provider suggested, else a sensible default from its own list — Gemini's
+/// current Flash (free), OpenAI's newest "mini", a free OpenRouter model, the
+/// first local one. `failed` is never chosen again.
+pub fn pick_model(p: AiProvider, ids: &[String], failed: &str, hint: Option<&str>) -> Option<String> {
+    let usable: Vec<&str> = ids
+        .iter()
+        .map(String::as_str)
+        .filter(|m| *m != failed && chat_model(p, m))
+        .collect();
+    if let Some(h) = hint.filter(|h| *h != failed) {
+        if ids.is_empty() || usable.contains(&h) {
+            return Some(h.to_string());
+        }
+    }
+    let newest = |list: Vec<&str>| -> Option<String> {
+        list.into_iter()
+            .max_by(|a, b| version(a).cmp(&version(b)).then_with(|| b.len().cmp(&a.len())))
+            .map(str::to_string)
+    };
+    let stable = |m: &&str| !["preview", "exp", "lite", "thinking", "nano"].iter().any(|w| m.contains(w));
+    let picked = match p {
+        AiProvider::Gemini => usable
+            .iter()
+            .find(|m| **m == "gemini-flash-latest")
+            .map(|m| m.to_string())
+            .or_else(|| {
+                newest(
+                    usable
+                        .iter()
+                        .copied()
+                        .filter(|m| m.contains("flash"))
+                        .filter(stable)
+                        .collect(),
+                )
+            })
+            .or_else(|| newest(usable.iter().copied().filter(|m| m.contains("flash")).collect())),
+        AiProvider::Openai => newest(usable.iter().copied().filter(|m| m.contains("mini")).filter(stable).collect()),
+        AiProvider::Openrouter => {
+            let free: Vec<&str> = usable.iter().copied().filter(|m| m.ends_with(":free")).collect();
+            const FAMILIES: &[&str] = &["deepseek/", "meta-llama/", "qwen/", "google/gemma", "mistralai/"];
+            FAMILIES
+                .iter()
+                .find_map(|f| free.iter().find(|m| m.starts_with(f)))
+                .or_else(|| free.first())
+                .map(|m| m.to_string())
+        }
+        _ => None,
+    };
+    picked.or_else(|| usable.first().map(|m| m.to_string()))
+}
+
+/// Free on OpenRouter (its own naming: the `:free` variant of a model).
+pub fn free_model(id: &str) -> bool {
+    id.ends_with(":free")
 }
 
 /// Failures worth trying the next AI for: this one is out of tokens or
@@ -404,6 +527,22 @@ data: [DONE]\n\n";
     fn errors_say_whether_to_try_the_next_ai() {
         assert_eq!(error_code(429, r#"{"error":{"code":"insufficient_quota"}}"#), "billing");
         assert_eq!(error_code(429, "{}"), "rateLimited");
+        // OpenAI without credit, as it really answers.
+        assert_eq!(
+            error_code(429, "You have no credits remaining. Add credits to continue using the API"),
+            "billing"
+        );
+        // Gemini's free tier: a limit reached is a wait, not a bill…
+        let gemini_limit = r#"[{"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details.","status":"RESOURCE_EXHAUSTED"}}]"#;
+        assert_eq!(error_code(429, gemini_limit), "rateLimited");
+        // …and a limit of 0 is a model that is not free: pick another.
+        assert_eq!(
+            error_code(
+                429,
+                "Quota exceeded for metric: generate_content_free_tier_requests, limit: 0, model: gemini-x-pro"
+            ),
+            "model"
+        );
         assert_eq!(error_code(402, ""), "billing");
         assert_eq!(error_code(404, ""), "model");
         assert_eq!(error_code(400, "maximum context length"), "tooLong");
@@ -459,5 +598,76 @@ data: [DONE]\n\n";
         let mut ev = p.push("data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"content_filter\"}]}\ndata: [DONE]\n");
         ev.extend(p.finish());
         assert_eq!(ev, vec![StreamEvent::Done(Some("refusal".into()))]);
+    }
+
+    #[test]
+    fn a_retired_model_names_its_successor() {
+        let body = r#"[{"error":{"code":404,"message":"This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.8-flash for the latest features.","status":"NOT_FOUND"}}]"#;
+        assert_eq!(suggested_model(body).as_deref(), Some("gemini-3.8-flash"));
+        assert_eq!(suggested_model("model not found"), None);
+    }
+
+    #[test]
+    fn a_sensible_model_is_picked_from_the_providers_own_list() {
+        let ids = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let gemini = ids(&[
+            "gemini-2.5-flash",
+            "gemini-3.8-flash",
+            "gemini-3.8-flash-lite",
+            "gemini-3.9-flash-preview",
+            "gemini-3.8-pro",
+            "text-embedding-004",
+            "gemini-3.8-flash-tts",
+        ]);
+        // The retired one is never picked again; the newest stable Flash is.
+        assert_eq!(
+            pick_model(AiProvider::Gemini, &gemini, "gemini-2.5-flash", None).as_deref(),
+            Some("gemini-3.8-flash")
+        );
+        // The provider's suggestion wins when it is in the list (or the list is unknown).
+        assert_eq!(
+            pick_model(AiProvider::Gemini, &gemini, "gemini-2.5-flash", Some("gemini-3.8-pro")).as_deref(),
+            Some("gemini-3.8-pro")
+        );
+        assert_eq!(
+            pick_model(AiProvider::Gemini, &[], "x", Some("gemini-4-flash")).as_deref(),
+            Some("gemini-4-flash")
+        );
+        let mut with_alias = gemini.clone();
+        with_alias.push("gemini-flash-latest".into());
+        assert_eq!(
+            pick_model(AiProvider::Gemini, &with_alias, "", None).as_deref(),
+            Some("gemini-flash-latest")
+        );
+
+        let openai = ids(&[
+            "gpt-4o-mini",
+            "gpt-5",
+            "gpt-5-mini",
+            "gpt-5-nano",
+            "gpt-image-1",
+            "whisper-1",
+            "o3",
+        ]);
+        assert_eq!(
+            pick_model(AiProvider::Openai, &openai, "", None).as_deref(),
+            Some("gpt-5-mini")
+        );
+
+        let router = ids(&[
+            "anthropic/claude-x",
+            "openai/gpt-5",
+            "deepseek/deepseek-chat:free",
+            "agentica/coder:free",
+        ]);
+        assert_eq!(
+            pick_model(AiProvider::Openrouter, &router, "", None).as_deref(),
+            Some("deepseek/deepseek-chat:free")
+        );
+        assert!(free_model("deepseek/deepseek-chat:free") && !free_model("openai/gpt-5"));
+
+        let local = ids(&["nomic-embed-text", "llama3.2"]);
+        assert_eq!(pick_model(AiProvider::Ollama, &local, "", None).as_deref(), Some("llama3.2"));
+        assert_eq!(pick_model(AiProvider::Ollama, &[], "", None), None);
     }
 }

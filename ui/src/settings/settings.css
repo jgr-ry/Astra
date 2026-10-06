@@ -1055,3 +1055,11 @@ select {
 .group .connect-note[data-kind="error"] {
   padding: 0 14px 10px;
 }
+
+.sound-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 340px;
+}

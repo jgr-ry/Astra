@@ -35,7 +35,7 @@ export function createIntegrationsStore(onHappening: (p: ProviderId, what: Happe
     apply({
       cards: {
         stripe: { data: { balance: 184250, currency: "eur", payments: [{ id: "ch_1", amount: 4900, currency: "eur", description: "Plan Pro · Ana", createdAtMs: now - 3600_000, status: "succeeded" }] }, error: null, updatedAtMs: now },
-        github: { data: { login: "jgr-ry", repos: 12, stars: 87 }, error: null, updatedAtMs: now },
+        github: { data: demoGithub(now), error: null, updatedAtMs: now },
         vercel: { data: { deployments: [{ id: "d1", project: "astra-web", url: "astra-web.vercel.app", state: "READY", createdAtMs: now - 600_000, branch: "main", commitMessage: "feat: hero" }] }, error: null, updatedAtMs: now },
         calcom: { data: { bookings: [{ id: "1", title: "Demo con Luis", start: new Date(now + 5400_000).toISOString(), status: "accepted", attendee: "Luis" }] }, error: null, updatedAtMs: now },
         n8n: { data: { id: "7", workflow: "Leads → CRM", status: "error", detail: "HTTP Request: timeout" }, error: null, updatedAtMs: now },
@@ -52,3 +52,27 @@ export function createIntegrationsStore(onHappening: (p: ProviderId, what: Happe
     dispose: () => void unlisten.then((f) => f()),
   };
 }
+
+/** A made-up GitHub card for the browser preview. */
+function demoGithub(now: number): Record<string, unknown> {
+  const weeks = Array.from({ length: 26 }, (_, w) =>
+    Array.from({ length: 7 }, (_, d) => {
+      const level = (w * 7 + d) % 9 < 4 ? 0 : ((w + d) % 4) + 1;
+      return { date: new Date(now - ((25 - w) * 7 + (6 - d)) * 86_400_000).toISOString().slice(0, 10), count: level * 2, level };
+    }),
+  );
+  const pr = (n: number, title: string, ci: string | null, review: string | null, draft = false) => ({
+    id: `jgr-ry/Astra#${n}`, repo: "jgr-ry/Astra", number: n, title, url: `https://github.com/jgr-ry/Astra/pull/${n}`, draft, ci, review,
+  });
+  return {
+    login: "jgr-ry",
+    prs: [pr(31, "Gota que cae y zona de clic", "pending", "required"), pr(29, "Chat: modelos gratis", "success", "approved", true)],
+    reviews: [{ ...pr(12, "Relay: Windows Terminal", null, "required"), repo: "ana/relay", id: "ana/relay#12", author: "ana" }],
+    repos: [
+      { repo: "jgr-ry/Astra", url: "https://github.com/jgr-ry/Astra", branch: "main", ci: "success" },
+      { repo: "jgr-ry/site", url: "https://github.com/jgr-ry/site", branch: "main", ci: "failure" },
+    ],
+    activity: { total: 412, weeks },
+  };
+}
+

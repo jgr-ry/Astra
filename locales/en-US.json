@@ -291,7 +291,17 @@
       "keywords": "alerts notifications sounds volume quiet do not disturb focus full screen game mode banners windows",
       "fullscreenTitle": "Full screen",
       "agentsTitle": "Agents",
-      "windowsOff": "Off in Features: turn them on to see them in the drop."
+      "windowsOff": "Off in Features: turn them on to see them in the drop.",
+      "each": "Hear each one",
+      "eachHint": "ASTRA's own sounds, made on the fly: no file from any other app.",
+      "cue": {
+        "attention": "Needs you",
+        "finished": "Finished",
+        "notification": "Notification",
+        "notice": "Note",
+        "success": "Success",
+        "error": "Error"
+      }
     },
     "claude": {
       "title": "Coding agents",
@@ -375,7 +385,7 @@
       "moveDown": "Move down",
       "server": "Server address",
       "pickModel": "Choose a model",
-      "modelMissing": "Type the model or load the list.",
+      "modelMissing": "No model: ASTRA will pick one from the list when you ask, or choose it yourself.",
       "modelPlaceholder": "Model name",
       "loadModels": "Load models",
       "loading": "Loading…",
@@ -387,10 +397,10 @@
         "openrouter": "OpenRouter key (sk-or-…)"
       },
       "about": {
-        "anthropic": "Claude, by Anthropic. Reads PDFs and images and can search the web. Key at platform.claude.com.",
-        "openai": "OpenAI's GPT models. Key at platform.openai.com → API keys.",
-        "gemini": "Gemini, by Google. Key at aistudio.google.com → API keys.",
-        "openrouter": "Hundreds of models (GPT, Gemini, Llama, Mistral, DeepSeek…) with a single openrouter.ai key.",
+        "anthropic": "Claude, by Anthropic, through its API. Reads PDFs and images and can search the web. Note: a Pro or Max plan doesn't include the API; it is paid separately, per use, with credit at platform.claude.com.",
+        "openai": "OpenAI's GPT models, through its API. ChatGPT (free or paid) doesn't include the API: it needs credit at platform.openai.com.",
+        "gemini": "Gemini, by Google. Its API has a free plan (with per-minute and per-day limits). Key at aistudio.google.com.",
+        "openrouter": "Hundreds of models with one openrouter.ai account, many of them free (those ending in “:free”, with a daily limit).",
         "ollama": "Models running on your PC with Ollama. Nothing leaves your computer.",
         "lmstudio": "Models running on your PC with LM Studio (turn on its local server). Nothing leaves your computer."
       },
@@ -412,7 +422,8 @@
       "keepHours": "{n} h",
       "keepDay": "1 day",
       "keepDays": "{n} days",
-      "keepNever": "Never (until I end it)"
+      "keepNever": "Never (until I end it)",
+      "free": "free"
     },
     "automations": {
       "title": "Automations",
@@ -904,7 +915,32 @@
     "screen": "Screenshot",
     "pickTitle": "Attach to the chat",
     "keepHint": "Ends this conversation. Otherwise it is cleared after {time} without use.",
-    "keepForever": "Ends this conversation (it is kept until you do)."
+    "keepForever": "Ends this conversation (it is kept until you do).",
+    "why": {
+      "billing": "no API credit.",
+      "rateLimited": "hit its usage limit; try again in a moment.",
+      "overloaded": "is overloaded right now; try again in a moment.",
+      "network": "no connection.",
+      "offline": "the local server doesn't answer: is it running?",
+      "noKey": "no key.",
+      "unauthorized": "the key isn't valid.",
+      "model": "no model available: pick one in Settings.",
+      "noModel": "no model chosen.",
+      "fileUnsupported": "can't read that kind of file.",
+      "anthropic": {
+        "billing": "no API credit. A Pro or Max plan covers claude.ai and Claude Code, but the API (what ASTRA uses) is paid separately, per use."
+      },
+      "openai": {
+        "billing": "no API credit. ChatGPT, free or paid, doesn't include the API: it's paid separately, per use."
+      },
+      "openrouter": {
+        "billing": "no credit. Pick a free model (they end in “:free”) in Settings."
+      },
+      "gemini": {
+        "rateLimited": "free plan limit reached (per minute or per day); try again in a while."
+      }
+    },
+    "addCredit": "Add credit"
   },
   "integrations": {
     "payment": "Payment",
@@ -913,10 +949,6 @@
     "deployed": "Deployed",
     "deployFailed": "Failed",
     "deployCanceled": "Canceled",
-    "repos": {
-      "one": "{count} repository",
-      "other": "{count} repositories"
-    },
     "noBookings": "No upcoming meetings",
     "meeting": "Meeting",
     "noRuns": "No runs",
@@ -938,10 +970,6 @@
       "bad-url": "Invalid n8n URL",
       "error": "Error",
       "no-key": "Falta la clave · toca para añadirla"
-    },
-    "stars": {
-      "one": "{count} star",
-      "other": "{count} stars"
     },
     "refresh": "Refresh",
     "emailEvent": {
@@ -973,6 +1001,39 @@
     "ciPassed": {
       "one": "{count} CI passed",
       "other": "{count} CI passed"
+    },
+    "noPrs": "No open pull requests",
+    "mainFailed": "CI failed on {branch}",
+    "contributions": {
+      "one": "{count} contribution this year",
+      "other": "{count} contributions this year"
+    },
+    "github": {
+      "back": "Integrations",
+      "open": "Open GitHub",
+      "mine": "Your pull requests",
+      "toReview": "To review",
+      "repos": "Your repositories' CI",
+      "activity": {
+        "one": "{count} contribution in the last year",
+        "other": "{count} contributions in the last year"
+      },
+      "draft": "draft",
+      "by": "by @{name}",
+      "review": {
+        "approved": "approved",
+        "changesRequested": "changes requested",
+        "required": "review required"
+      },
+      "ci": {
+        "pending": "CI running",
+        "success": "CI passing",
+        "failure": "CI failing",
+        "none": "no CI"
+      },
+      "empty": "Nothing waiting on GitHub.",
+      "less": "Less",
+      "more": "More"
     }
   },
   "palette": {
