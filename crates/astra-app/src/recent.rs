@@ -1,0 +1,391 @@
+//! The Files page (ADR 0015): new screenshots and finished downloads (and,
+//! later, files from the phone) in the drop, newest first, with what can be
+//! done with each — open it, show it in its folder, drag it to another app,
+//! read its text, ask the AI about it.
+//!
+//! Watches only the top of the screenshots and Downloads folders, with the
+//! system's own change notifications (no polling), and only while its feature
+//! is on. Nothing found here is opened by itself; programs are never opened
+//! from here (only shown in their folder). The list is kept in
+//! `state/recent.json` (paths only).
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use astra_core::recent::{self, Recent, RecentFile, Source};
+use base64::Engine;
+use notify::{EventKind, RecursiveMode, Watcher};
+use parking_lot::Mutex;
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, State};
+
+use crate::{surface, AppCore};
+
+const FILE: &str = "recent.json";
+/// A file is taken once its size has not changed for this long (a download
+/// manager may still be writing after renaming).
+const SETTLE: Duration = Duration::from_millis(1500);
+
+static LIST: Mutex<Recent> = Mutex::new(Recent { items: Vec::new() });
+/// The folder watchers (dropping one stops it).
+static WATCHERS: Mutex<Vec<(Source, notify::RecommendedWatcher)>> = Mutex::new(Vec::new());
+/// A file is being dragged out of the drop right now.
+static DRAGGING_OUT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn dragging_out() -> bool {
+    DRAGGING_OUT.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Path → thumbnail (`data:` URL), for the page.
+static THUMBS: Mutex<Vec<(String, Option<String>)>> = Mutex::new(Vec::new());
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FilesPayload {
+    pub items: Vec<RecentFile>,
+    /// Path → thumbnail, for the pictures listed.
+    pub thumbs: std::collections::BTreeMap<String, String>,
+    /// What just arrived (the drop opens on it).
+    pub arrived: Option<RecentFile>,
+    /// Text can be read from pictures here.
+    pub ocr: bool,
+    /// Files can be dragged out to other apps here.
+    pub drag: bool,
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64)
+}
+
+fn thumb(path: &str) -> Option<String> {
+    if let Some((_, t)) = THUMBS.lock().iter().find(|(p, _)| p == path) {
+        return t.clone();
+    }
+    let png = astra_platform::desktop::thumbnail(Path::new(path), 160);
+    let url = png.map(|b| {
+        format!(
+            "data:image/png;base64,{}",
+            base64::engine::general_purpose::STANDARD.encode(b)
+        )
+    });
+    let mut thumbs = THUMBS.lock();
+    if thumbs.len() > 60 {
+        thumbs.remove(0);
+    }
+    thumbs.push((path.to_string(), url.clone()));
+    url
+}
+
+fn payload(arrived: Option<RecentFile>) -> FilesPayload {
+    let items = LIST.lock().items.clone();
+    let mut thumbs = std::collections::BTreeMap::new();
+    for f in items.iter().filter(|f| f.image).take(12) {
+        if let Some(t) = thumb(&f.path) {
+            thumbs.insert(f.path.clone(), t);
+        }
+    }
+    FilesPayload {
+        items,
+        thumbs,
+        arrived,
+        ocr: astra_platform::ocr::available(),
+        drag: astra_platform::desktop::drag_available(),
+    }
+}
+
+fn save(core: &AppCore) {
+    let list = LIST.lock().clone();
+    if let Ok(bytes) = serde_json::to_vec(&list) {
+        let _ = astra_core::backup::write_atomic(&core.paths.state.join(FILE), &bytes);
+    }
+}
+
+fn emit(app: &AppHandle, arrived: Option<RecentFile>) {
+    let app2 = app.clone();
+    // Thumbnails come from the shell: off the event's thread.
+    tauri::async_runtime::spawn_blocking(move || {
+        let p = payload(arrived);
+        let _ = app2.emit_to(surface::LABEL, "astra://files", p);
+    });
+}
+
+fn entry(path: &Path, source: Source) -> Option<RecentFile> {
+    let meta = std::fs::metadata(path).ok()?;
+    if !meta.is_file() {
+        return None;
+    }
+    let name = path.file_name()?.to_string_lossy().to_string();
+    let ext = path
+        .extension()
+        .map(|e| e.to_string_lossy().to_ascii_lowercase())
+        .unwrap_or_default();
+    Some(RecentFile {
+        path: path.display().to_string(),
+        name: name.clone(),
+        size: meta.len(),
+        source,
+        at: now_ms(),
+        image: recent::is_image(&name),
+        program: astra_core::actions::runs_something(&ext),
+    })
+}
+
+fn wanted(source: Source, name: &str) -> bool {
+    match source {
+        Source::Screenshot => recent::screenshot(name),
+        Source::Download | Source::Phone => recent::finished_download(name),
+    }
+}
+
+/// A file appeared (or was renamed to its final name): taken once it settles.
+fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
+    let Some(name) = path.file_name().map(|n| n.to_string_lossy().to_string()) else {
+        return;
+    };
+    if !wanted(source, &name) {
+        return;
+    }
+    let (app, core) = (app.clone(), core.clone());
+    tauri::async_runtime::spawn(async move {
+        let before = std::fs::metadata(&path).map(|m| m.len()).ok();
+        tokio::time::sleep(SETTLE).await;
+        let after = std::fs::metadata(&path).map(|m| m.len()).ok();
+        if before.is_none() || before != after {
+            return;
+        }
+        let Some(f) = entry(&path, source) else { return };
+        // Still on: the feature may have gone off meanwhile.
+        let on = {
+            let feat = core.features.lock();
+            match source {
+                Source::Screenshot => feat.screenshots,
+                Source::Download => feat.downloads,
+                Source::Phone => feat.phone,
+            }
+        };
+        if !on || !LIST.lock().push(f.clone()) {
+            return;
+        }
+        crate::actions::know(&[PathBuf::from(&f.path)]);
+        tracing::info!(target: "core", ?source, "a new file in the drop");
+        save(&core);
+        emit(&app, Some(f));
+        if !core.general.lock().do_not_disturb {
+            if let Some(s) = surface::surface() {
+                s.alert(false);
+            }
+        }
+    });
+}
+
+fn watch(app: &AppHandle, core: &Arc<AppCore>, source: Source, dir: PathBuf) {
+    let (a, c, top) = (app.clone(), core.clone(), dir.clone());
+    let handler = move |res: notify::Result<notify::Event>| {
+        let Ok(ev) = res else { return };
+        // Created, or renamed to its name (browsers rename .crdownload when done).
+        let fresh = matches!(
+            ev.kind,
+            EventKind::Create(_) | EventKind::Modify(notify::event::ModifyKind::Name(_))
+        );
+        if !fresh {
+            return;
+        }
+        for p in ev.paths {
+            // Right in the folder (not deeper: the watch is not recursive anyway).
+            if p.parent() == Some(top.as_path()) {
+                seen(&a, &c, p, source);
+            }
+        }
+    };
+    match notify::recommended_watcher(handler) {
+        Ok(mut w) => match w.watch(&dir, RecursiveMode::NonRecursive) {
+            Ok(()) => {
+                tracing::info!(target: "core", ?source, "watching for new files");
+                WATCHERS.lock().push((source, w));
+            }
+            Err(err) => tracing::warn!(target: "core", ?source, %err, "cannot watch the folder"),
+        },
+        Err(err) => tracing::warn!(target: "core", %err, "no folder watcher"),
+    }
+}
+
+/// The folder for a source, if it exists (the screenshots folder appears with
+/// the first screenshot: looked for again a minute later).
+fn folder(source: Source) -> Option<PathBuf> {
+    match source {
+        Source::Screenshot => astra_platform::folders::screenshots(),
+        Source::Download => astra_platform::folders::downloads(),
+        Source::Phone => None,
+    }
+}
+
+fn start(app: &AppHandle, core: &Arc<AppCore>, source: Source) {
+    if WATCHERS.lock().iter().any(|(s, _)| *s == source) {
+        return;
+    }
+    let Some(dir) = folder(source) else { return };
+    if dir.is_dir() {
+        watch(app, core, source, dir);
+        return;
+    }
+    // Not there yet: try again later, while the feature stays on.
+    let (app, core) = (app.clone(), core.clone());
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::time::sleep(Duration::from_secs(60)).await;
+            let on = {
+                let f = core.features.lock();
+                match source {
+                    Source::Screenshot => f.screenshots,
+                    Source::Download => f.downloads,
+                    Source::Phone => false,
+                }
+            };
+            if !on || WATCHERS.lock().iter().any(|(s, _)| *s == source) {
+                return;
+            }
+            if dir.is_dir() {
+                watch(&app, &core, source, dir);
+                return;
+            }
+        }
+    });
+}
+
+fn stop(source: Source) {
+    WATCHERS.lock().retain(|(s, _)| *s != source);
+}
+
+/// At start, and when Features change.
+pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
+    let (shots, downloads) = {
+        let f = core.features.lock();
+        (f.screenshots, f.downloads)
+    };
+    for (source, on) in [(Source::Screenshot, shots), (Source::Download, downloads)] {
+        if on {
+            start(app, core, source);
+        } else {
+            stop(source);
+        }
+    }
+}
+
+pub fn init(app: &AppHandle, core: &Arc<AppCore>) {
+    let saved: Option<Recent> = std::fs::read(core.paths.state.join(FILE))
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok());
+    if let Some(mut list) = saved {
+        list.prune(|p| Path::new(p).is_file());
+        for f in &list.items {
+            crate::actions::know(&[PathBuf::from(&f.path)]);
+        }
+        *LIST.lock() = list;
+    }
+    apply(app, core);
+}
+
+/// Only what the list holds can be acted on (never a path the page made up).
+fn listed(path: &str) -> Result<RecentFile, String> {
+    LIST.lock().get(path).cloned().ok_or_else(|| "gone".to_string())
+}
+
+#[tauri::command]
+pub async fn files_list() -> FilesPayload {
+    tauri::async_runtime::spawn_blocking(|| {
+        LIST.lock().prune(|p| Path::new(p).is_file());
+        payload(None)
+    })
+    .await
+    .unwrap_or_else(|_| FilesPayload {
+        items: Vec::new(),
+        thumbs: Default::default(),
+        arrived: None,
+        ocr: false,
+        drag: false,
+    })
+}
+
+/// Opens it with its app (a program is only shown in its folder).
+#[tauri::command]
+pub async fn files_open(path: String, reveal: bool) -> Result<(), String> {
+    let f = listed(&path)?;
+    let p = PathBuf::from(&f.path);
+    tauri::async_runtime::spawn_blocking(move || {
+        if reveal || f.program {
+            astra_platform::desktop::reveal(&p)
+        } else {
+            astra_platform::desktop::open_path(&p)
+        }
+    })
+    .await
+    .map_err(|_| "system".to_string())?
+}
+
+/// Takes it off the list (the file stays where it is).
+#[tauri::command]
+pub fn files_forget(app: AppHandle, core: State<'_, Arc<AppCore>>, path: String) {
+    if LIST.lock().remove(&path) {
+        save(&core);
+        emit(&app, None);
+    }
+}
+
+/// Reads the text in a picture and puts it on the clipboard; returns it.
+#[tauri::command]
+pub async fn files_text(app: AppHandle, path: String) -> Result<String, String> {
+    let f = listed(&path)?;
+    if !f.image {
+        return Err("notImage".into());
+    }
+    let text = tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+        let bytes = std::fs::read(&f.path).map_err(|_| "gone".to_string())?;
+        let (w, h, rgba) = astra_core::screenshot::decode_png_rgba(&bytes).or_else(|_| {
+            // Not a PNG: the shell's own picture of it, as large as it goes.
+            astra_platform::desktop::thumbnail(Path::new(&f.path), 2560)
+                .ok_or_else(|| "image".to_string())
+                .and_then(|png| astra_core::screenshot::decode_png_rgba(&png))
+        })?;
+        Ok(astra_platform::ocr::recognize(&rgba, w, h)?.text)
+    })
+    .await
+    .map_err(|_| "system".to_string())??;
+    if text.trim().is_empty() {
+        return Err("noText".into());
+    }
+    if !crate::input::write_text(&app, text.clone()).await? {
+        return Err("clipboard".into());
+    }
+    Ok(text)
+}
+
+/// Drags it out of the drop to another app (the mouse button is down).
+#[tauri::command]
+pub fn files_drag(app: AppHandle, path: String) -> Result<(), String> {
+    let f = listed(&path)?;
+    #[cfg(windows)]
+    {
+        use tauri::Manager;
+        let window = app.get_webview_window(surface::LABEL).ok_or("system")?;
+        let hwnd = window.hwnd().map_err(|_| "system")?.0 as isize;
+        let done = app.clone();
+        app.run_on_main_thread(move || {
+            DRAGGING_OUT.store(true, std::sync::atomic::Ordering::Relaxed);
+            // Modal: returns when the file is dropped somewhere or the drag is cancelled.
+            if let Err(err) = astra_platform::desktop::drag_file(hwnd, Path::new(&f.path)) {
+                tracing::warn!(target: "core", %err, "drag out failed");
+            }
+            DRAGGING_OUT.store(false, std::sync::atomic::Ordering::Relaxed);
+            let _ = done.emit_to(surface::LABEL, "astra://drag-out", true);
+        })
+        .map_err(|_| "system".to_string())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (app, f);
+        Err("unsupported".into())
+    }
+}

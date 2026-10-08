@@ -16,6 +16,8 @@ export type ViewId =
   | "clock"
   | "timer"
   | "sound"
+  | "files"
+  | "fileArrived"
   | "system"
   | "chat"
   | "palette";
@@ -37,20 +39,22 @@ export interface Availability {
   notifications?: boolean;
   /** Each app's volume can be read here (the Sound page). */
   sound?: boolean;
+  /** Screenshots, downloads or the phone are on (the Files page). */
+  files?: boolean;
   /** Features switched off leave the drop (both on unless said otherwise). */
   system?: boolean;
   chat?: boolean;
 }
 
 /** The panel's pages the user can show, hide and order (Settings › Drop). */
-export type PageId = "notifications" | "agent" | "media" | "integrations" | "clock" | "timer" | "sound" | "system" | "chat";
+export type PageId = "notifications" | "agent" | "media" | "integrations" | "clock" | "timer" | "sound" | "files" | "system" | "chat";
 export interface PageSetting {
   id: PageId;
   visible: boolean;
 }
 
 /** The default order (the same as Rust's `PanelPage::ALL`). */
-export const DEFAULT_PAGES: PageSetting[] = (["notifications", "agent", "media", "integrations", "clock", "timer", "sound", "system", "chat"] as PageId[]).map(
+export const DEFAULT_PAGES: PageSetting[] = (["notifications", "agent", "media", "integrations", "clock", "timer", "sound", "files", "system", "chat"] as PageId[]).map(
   (id) => ({ id, visible: true }),
 );
 
@@ -71,6 +75,7 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
     clock: true,
     timer: true,
     sound: !!a.sound,
+    files: !!a.files,
     system: a.system !== false,
     chat: a.chat !== false,
   };
@@ -93,6 +98,7 @@ export function chooseView(available: ViewId[], chosen: ViewId | null, arrived =
   if (available[0] === "approval" || available[0] === "question") return available[0];
   if (chosen === "palette") return chosen;
   if (chosen === "arrived") return arrived ? "arrived" : available.includes("notifications") ? "notifications" : available[0];
+  if (chosen === "fileArrived") return available.includes("files") ? "fileArrived" : available[0];
   return chosen !== null && available.includes(chosen) ? chosen : available[0];
 }
 

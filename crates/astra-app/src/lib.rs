@@ -20,6 +20,7 @@ mod notifications;
 mod paths;
 mod power;
 mod probe;
+mod recent;
 mod settings;
 mod sound;
 mod surface;
@@ -354,6 +355,11 @@ pub fn run() {
             sound::sound_set_app,
             sound::sound_set_main,
             sound::sound_set_mic,
+            recent::files_list,
+            recent::files_open,
+            recent::files_forget,
+            recent::files_text,
+            recent::files_drag,
             automations::automations_get,
             automations::automations_set,
             automations::automations_run,
@@ -381,6 +387,7 @@ pub fn run() {
             input::apply(&handle, &setup_core);
             notifications::init(&handle, &setup_core);
             timer::init(&handle, &setup_core);
+            recent::init(&handle, &setup_core);
             updates::start(&handle, &setup_core);
             let dnd = setup_core.general.lock().do_not_disturb;
             tray::build(&handle, &setup_core.catalog.lock(), dnd)?;

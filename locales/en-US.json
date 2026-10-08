@@ -54,7 +54,9 @@
       "question": "Question",
       "arrived": "Notification",
       "timer": "Timer",
-      "sound": "Sound"
+      "sound": "Sound",
+      "files": "Files",
+      "fileArrived": "New file"
     }
   },
   "agent": {
@@ -222,7 +224,8 @@
         "system": "System",
         "chat": "AI chat",
         "timer": "Timer",
-        "sound": "Sound (each app's volume)"
+        "sound": "Sound (each app's volume)",
+        "files": "Files (screenshots, downloads, from the phone)"
       },
       "pageOff": "Off in Features",
       "notchTitle": "Closed notch",
@@ -331,7 +334,8 @@
         "notification": "Windows notifications",
         "notice": "Notes from your automations",
         "integration": "Integrations (payments, deploys…)",
-        "timerDone": "The timer ends"
+        "timerDone": "The timer ends",
+        "fileArrived": "A screenshot or a download arrives"
       },
       "arrival": "When a notification arrives",
       "arrivalHint": "Just that one: the drop opens on the new one, the list a tap away. With Do not disturb it stays closed.",
@@ -842,7 +846,11 @@
       "systemHint": "Processor, memory, disk and battery in the drop, and game mode.",
       "automations": "Automations",
       "automationsHint": "Your “when… then…” rules.",
-      "keywords": "features enable disable turn off on modules music media spotify clipboard system chat agents integrations palette automations notifications"
+      "keywords": "features enable disable turn off on modules music media spotify clipboard system chat agents integrations palette automations notifications",
+      "screenshots": "Screenshots",
+      "screenshotsHint": "Every screenshot you save (Win+Shift+S, Snipping Tool) shows in the drop: copy its text, ask the AI about it or drag it to another app. Only your screenshots folder is watched, on your PC.",
+      "downloads": "Downloads",
+      "downloadsHint": "When a download finishes it shows in the drop to open, show or drag. Downloaded programs are only shown in their folder, never opened from here."
     },
     "platform": {
       "unavailable": "Not available on Linux yet (beta).",
@@ -1390,5 +1398,39 @@
     "muteApp": "Mute {app}",
     "unmuteApp": "Unmute {app}",
     "appVolume": "{app} volume"
+  },
+  "files": {
+    "title": "Files",
+    "dragHint": "Drag them into any app",
+    "empty": "Your screenshots, finished downloads and what the phone sends will show here.",
+    "copyText": "Copy text",
+    "reading": "Reading…",
+    "copied": {
+      "one": "Text copied ({count} character)",
+      "other": "Text copied ({count} characters)"
+    },
+    "ask": "Ask the AI",
+    "open": "Open",
+    "reveal": "Show in its folder",
+    "programHint": "A program: shown in its folder, never opened from here",
+    "forget": "Remove from the list (the file stays)",
+    "seeAll": "See all",
+    "source": {
+      "screenshot": "Screenshot",
+      "download": "Download",
+      "phone": "From the phone"
+    },
+    "arrived": {
+      "screenshot": "New screenshot",
+      "download": "Download finished",
+      "phone": "Received from the phone"
+    },
+    "error": {
+      "noText": "No text in the picture",
+      "noLanguage": "Text recognition for your language is missing: Windows Settings › Time & language › Language",
+      "tooBig": "The picture is too big",
+      "gone": "The file is no longer there",
+      "other": "That did not work"
+    }
   }
 }

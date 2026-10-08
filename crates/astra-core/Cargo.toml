@@ -18,6 +18,10 @@ tokio.workspace = true
 base64 = "0.22"
 # Screen captures for the chat (the version Tauri's tray already brings).
 png = "0.18"
+# Calendar feeds (ADR 0015): time zones and RRULE expansion for the Today page.
+chrono = { version = "0.4.45", default-features = false, features = ["std", "clock"] }
+chrono-tz = "0.10.4"
+rrule = "0.14.0"
 
 [dev-dependencies]
 tempfile = "3"

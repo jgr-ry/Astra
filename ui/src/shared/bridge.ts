@@ -263,7 +263,8 @@ export type SoundEvent =
   | "chatAsk"
   | "chatAction"
   | "chatFiles"
-  | "timerDone";
+  | "timerDone"
+  | "fileArrived";
 
 /** What ASTRA does at all; off = fully off (crates/astra-core/src/config/domains.rs). */
 export interface FeaturesConfig {
@@ -276,6 +277,12 @@ export interface FeaturesConfig {
   system: boolean;
   automations: boolean;
   notifications: boolean;
+  /** New screenshots in the drop. */
+  screenshots: boolean;
+  /** Finished downloads in the drop. */
+  downloads: boolean;
+  /** Files to and from the phone (LocalSend). */
+  phone: boolean;
 }
 export type FeatureId = keyof FeaturesConfig;
 
@@ -815,6 +822,46 @@ export const timerBridge = {
   add: (minutes: number) => call<TimerView>("timer_add", { minutes }),
 };
 
+// ── Files page (crates/astra-app/src/recent.rs) ─────────────────────────────────
+
+export type FileSource = "screenshot" | "download" | "phone";
+
+export interface RecentFile {
+  path: string;
+  name: string;
+  size: number;
+  source: FileSource;
+  /** When it arrived (Unix ms). */
+  at: number;
+  image: boolean;
+  /** A program or script: only shown in its folder. */
+  program: boolean;
+}
+
+export interface FilesPayload {
+  items: RecentFile[];
+  /** Path → thumbnail (`data:` URL). */
+  thumbs: Record<string, string>;
+  /** What just arrived (the drop opens on it). */
+  arrived: RecentFile | null;
+  /** Text can be read from pictures here. */
+  ocr: boolean;
+  /** Files can be dragged out to other apps here. */
+  drag: boolean;
+}
+
+export const filesBridge = {
+  list: () => call<FilesPayload>("files_list"),
+  /** Opens it (or shows it in its folder: always for programs). */
+  open: (path: string, reveal: boolean) => attempt<void>("files_open", { path, reveal }),
+  /** Off the list (the file stays). */
+  forget: (path: string) => call<void>("files_forget", { path }),
+  /** Reads the text in a picture onto the clipboard. */
+  text: (path: string) => attempt<string>("files_text", { path }),
+  /** Drags it out to another app (call with the button down). */
+  drag: (path: string) => attempt<void>("files_drag", { path }),
+};
+
 // ── Sound page (crates/astra-app/src/sound.rs) ─────────────────────────────────
 
 export interface AppSound {
@@ -900,7 +947,8 @@ export type EventName =
   | "astra://show-view"
   | "astra://automations-ran"
   | "astra://notifications"
-  | "astra://timer";
+  | "astra://timer"
+  | "astra://files";
 
 export async function on<T>(name: EventName, handler: (payload: T) => void): Promise<() => void> {
   if (!IS_TAURI) return () => {};

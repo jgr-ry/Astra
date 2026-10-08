@@ -59,6 +59,11 @@ const COMMANDS: &[&str] = &[
     "sound_set_app",
     "sound_set_main",
     "sound_set_mic",
+    "files_list",
+    "files_open",
+    "files_forget",
+    "files_text",
+    "files_drag",
     // Both windows.
     "ui_log",
     "settings_set",

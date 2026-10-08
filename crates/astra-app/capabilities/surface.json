@@ -58,6 +58,11 @@
     "allow-sound-set-app",
     "allow-sound-set-main",
     "allow-sound-set-mic",
+    "allow-files-list",
+    "allow-files-open",
+    "allow-files-forget",
+    "allow-files-text",
+    "allow-files-drag",
     "allow-sounds-quiet"
   ]
 }

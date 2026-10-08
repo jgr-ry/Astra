@@ -54,7 +54,9 @@
       "question": "Pregunta",
       "arrived": "Notificación",
       "timer": "Temporizador",
-      "sound": "Sonido"
+      "sound": "Sonido",
+      "files": "Archivos",
+      "fileArrived": "Archivo nuevo"
     }
   },
   "agent": {
@@ -222,7 +224,8 @@
         "system": "Sistema",
         "chat": "Chat con IA",
         "timer": "Temporizador",
-        "sound": "Sonido (volumen de cada app)"
+        "sound": "Sonido (volumen de cada app)",
+        "files": "Archivos (capturas, descargas, del móvil)"
       },
       "pageOff": "Apagada en Funciones",
       "notchTitle": "Notch cerrado",
@@ -331,7 +334,8 @@
         "notification": "Notificaciones de Windows",
         "notice": "Avisos de tus automatizaciones",
         "integration": "Integraciones (pagos, despliegues…)",
-        "timerDone": "El temporizador termina"
+        "timerDone": "El temporizador termina",
+        "fileArrived": "Llega una captura o una descarga"
       },
       "arrival": "Al llegar una notificación",
       "arrivalHint": "Solo esa: la gota se abre con la nueva y la lista queda a un toque. Con No molestar no se abre.",
@@ -842,7 +846,11 @@
       "systemHint": "Procesador, memoria, disco y batería en la gota, y el modo juego.",
       "automations": "Automatizaciones",
       "automationsHint": "Tus reglas «cuando… entonces…».",
-      "keywords": "funciones activar desactivar apagar módulos encender música multimedia spotify portapapeles sistema chat agentes integraciones paleta automatizaciones notificaciones"
+      "keywords": "funciones activar desactivar apagar módulos encender música multimedia spotify portapapeles sistema chat agentes integraciones paleta automatizaciones notificaciones",
+      "screenshots": "Capturas",
+      "screenshotsHint": "Cada captura que guardas (Win+Mayús+S, Recortes) aparece en la gota: copia su texto, pregúntale a la IA o arrástrala a otra app. Mira solo tu carpeta de capturas, en tu PC.",
+      "downloads": "Descargas",
+      "downloadsHint": "Cuando termina una descarga aparece en la gota para abrirla, mostrarla o arrastrarla. Los programas descargados solo se muestran en su carpeta, nunca se abren desde aquí."
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
@@ -1390,5 +1398,39 @@
     "muteApp": "Silenciar {app}",
     "unmuteApp": "Activar el sonido de {app}",
     "appVolume": "Volumen de {app}"
+  },
+  "files": {
+    "title": "Archivos",
+    "dragHint": "Arrástralos a cualquier app",
+    "empty": "Aquí aparecerán tus capturas, las descargas que terminen y lo que te llegue del móvil.",
+    "copyText": "Copiar texto",
+    "reading": "Leyendo…",
+    "copied": {
+      "one": "Texto copiado ({count} carácter)",
+      "other": "Texto copiado ({count} caracteres)"
+    },
+    "ask": "Preguntar a la IA",
+    "open": "Abrir",
+    "reveal": "Mostrar en su carpeta",
+    "programHint": "Es un programa: se muestra en su carpeta, no se abre desde aquí",
+    "forget": "Quitar de la lista (el archivo se queda)",
+    "seeAll": "Ver todos",
+    "source": {
+      "screenshot": "Captura",
+      "download": "Descarga",
+      "phone": "Del móvil"
+    },
+    "arrived": {
+      "screenshot": "Captura nueva",
+      "download": "Descarga terminada",
+      "phone": "Recibido del móvil"
+    },
+    "error": {
+      "noText": "No hay texto en la imagen",
+      "noLanguage": "Falta el reconocimiento de texto de tu idioma: Configuración de Windows › Hora e idioma › Idioma",
+      "tooBig": "La imagen es demasiado grande",
+      "gone": "El archivo ya no está ahí",
+      "other": "No se pudo hacer"
+    }
   }
 }

@@ -46,6 +46,20 @@ pub fn file_icon(path: &Path, size: u32) -> Option<Vec<u8>> {
     imp::file_icon(path, size)
 }
 
+/// Files can be dragged out of ASTRA's window to other apps here.
+pub fn drag_available() -> bool {
+    cfg!(windows)
+}
+
+/// Starts dragging a file out of ASTRA's window (the button is down): the
+/// shell's own drag (`SHDoDragDrop` with the file's shell data object), so it
+/// lands in any app as if dragged from Explorer. Returns when it is dropped or
+/// cancelled. **Call on the window's UI thread** (OLE).
+#[cfg(windows)]
+pub fn drag_file(window: crate::RawWindow, path: &Path) -> Result<(), String> {
+    imp::drag_file(window, path)
+}
+
 /// Opens a link with its handler (`https:`, `ms-settings:`, `spotify:`…).
 /// Callers check the link first (`astra_core::actions::link_scheme`).
 pub fn open_uri(uri: &str) -> Result<(), String> {
@@ -302,6 +316,30 @@ mod imp {
 
     pub fn file_icon(path: &Path, size: u32) -> Option<Vec<u8>> {
         image(HSTRING::from(path.as_os_str()), size, SIIGBF_ICONONLY)
+    }
+
+    pub fn drag_file(window: crate::RawWindow, path: &Path) -> Result<(), String> {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::System::Com::IDataObject;
+        use windows::Win32::System::Ole::{IDropSource, DROPEFFECT_COPY, DROPEFFECT_LINK};
+        use windows::Win32::UI::Shell::{BHID_DataObject, SHDoDragDrop};
+        unsafe {
+            let item: IShellItem =
+                SHCreateItemFromParsingName(&HSTRING::from(path.as_os_str()), None).map_err(|_| "gone".to_string())?;
+            let data: IDataObject = item.BindToHandler(None, &BHID_DataObject).map_err(|e| format!("drag: {e}"))?;
+            // No drop source of our own: the shell's default one (and its drag image).
+            match SHDoDragDrop(
+                Some(HWND(window as *mut c_void)),
+                &data,
+                None::<&IDropSource>,
+                DROPEFFECT_COPY | DROPEFFECT_LINK,
+            ) {
+                Ok(_) => Ok(()),
+                // DRAGDROP_S_CANCEL and DRAGDROP_S_DROP are both fine.
+                Err(e) if e.code().is_ok() => Ok(()),
+                Err(e) => Err(format!("drag: {e}")),
+            }
+        }
     }
 
     fn endpoint() -> Result<windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume, String> {

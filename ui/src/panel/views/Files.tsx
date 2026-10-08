@@ -1,0 +1,227 @@
+// The Files page (ADR 0015): screenshots, downloads and what the phone sent,
+// newest first, each with what can be done with it. A picture's text can be
+// copied (read on the PC), anything can go to the chat or be dragged to
+// another app; programs are only shown in their folder, never opened from here.
+// When one arrives, the drop opens on it alone (`fileArrivedView`).
+
+import { createSignal, For, Show, type JSX } from "solid-js";
+import type { RecentFile } from "../../shared/bridge";
+import type { Catalog } from "../../shared/i18n";
+import type { FilesStore } from "../../state/files";
+import type { ViewSpec } from "../Panel";
+import "./files.css";
+
+const ROW = 56;
+const MAX_HEIGHT = 440;
+
+export interface FileHooks {
+  /** The chat is on: "Ask the AI" sends the file there. */
+  canAsk: () => boolean;
+  ask: (f: RecentFile) => void;
+  close: () => void;
+}
+
+export function filesView(catalog: Catalog, store: FilesStore, hooks: FileHooks): ViewSpec {
+  return {
+    id: "files",
+    get size() {
+      const n = Math.max(1, store.items().length);
+      return { width: 440, height: Math.min(MAX_HEIGHT, 66 + n * ROW + 20) };
+    },
+    render: () => <FilesPanel catalog={catalog} store={store} hooks={hooks} />,
+  };
+}
+
+export function fileArrivedView(catalog: Catalog, store: FilesStore, hooks: FileHooks & { seeAll: () => void }): ViewSpec {
+  return {
+    id: "fileArrived",
+    get size() {
+      return { width: 440, height: store.arrived()?.image ? 168 : 128 };
+    },
+    render: () => <Arrived catalog={catalog} store={store} hooks={hooks} />,
+  };
+}
+
+const EXT = (name: string) => (name.includes(".") ? name.split(".").pop()!.slice(0, 4).toUpperCase() : "");
+
+/** A small picture of the file: its thumbnail, or its extension on a tile. */
+function Preview(props: { store: FilesStore; f: RecentFile; big?: boolean }): JSX.Element {
+  return (
+    <span class="fl-preview" classList={{ "fl-big": !!props.big }} aria-hidden="true">
+      <Show when={props.store.thumb(props.f.path)} fallback={<span class="fl-ext">{EXT(props.f.name) || "?"}</span>}>
+        {(src) => <img src={src()} alt="" draggable={false} />}
+      </Show>
+    </span>
+  );
+}
+
+/** What can be done with a file, and a line saying what just happened. */
+function useActions(catalog: Catalog, store: FilesStore, hooks: FileHooks) {
+  const t = (k: string, a?: Record<string, string | number>) => catalog.t(`files.${k}`, a);
+  const [note, setNote] = createSignal<string | null>(null);
+  const [reading, setReading] = createSignal<string | null>(null);
+  let timer = 0;
+  const say = (text: string) => {
+    setNote(text);
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => setNote(null), 4500);
+  };
+  return {
+    t,
+    note,
+    reading,
+    async copyText(f: RecentFile) {
+      setReading(f.path);
+      const r = await store.text(f);
+      setReading(null);
+      if (r.ok) say(t("copied", { count: r.text.length }));
+      else say(t(`error.${["noText", "noLanguage", "tooBig", "gone"].includes(r.error) ? r.error : "other"}`));
+    },
+    async open(f: RecentFile, reveal: boolean) {
+      if (!(await store.open(f, reveal))) say(t("error.gone"));
+      else hooks.close();
+    },
+  };
+}
+
+function Buttons(props: { catalog: Catalog; store: FilesStore; hooks: FileHooks; f: RecentFile; a: ReturnType<typeof useActions> }): JSX.Element {
+  const t = props.a.t;
+  return (
+    <>
+      <Show when={props.f.image && props.store.ocr()}>
+        <button class="fl-btn" disabled={props.a.reading() === props.f.path} onClick={() => void props.a.copyText(props.f)}>
+          {props.a.reading() === props.f.path ? t("reading") : t("copyText")}
+        </button>
+      </Show>
+      <Show when={props.hooks.canAsk()}>
+        <button class="fl-btn" onClick={() => props.hooks.ask(props.f)}>
+          {t("ask")}
+        </button>
+      </Show>
+      <Show
+        when={!props.f.program}
+        fallback={
+          <button class="fl-btn" title={t("programHint")} onClick={() => void props.a.open(props.f, true)}>
+            {t("reveal")}
+          </button>
+        }
+      >
+        <button class="fl-btn" onClick={() => void props.a.open(props.f, false)}>
+          {t("open")}
+        </button>
+        <button class="fl-icon" aria-label={t("reveal")} title={t("reveal")} onClick={() => void props.a.open(props.f, true)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" />
+          </svg>
+        </button>
+      </Show>
+    </>
+  );
+}
+
+function sourceLabel(t: (k: string) => string, f: RecentFile): string {
+  return t(`source.${f.source}`);
+}
+
+function FilesPanel(props: { catalog: Catalog; store: FilesStore; hooks: FileHooks }): JSX.Element {
+  const a = useActions(props.catalog, props.store, props.hooks);
+  const t = a.t;
+  return (
+    <div class="fl">
+      <div class="fl-head">
+        <span class="fl-title">{t("title")}</span>
+        <Show when={props.store.canDrag() && props.store.items().length > 0}>
+          <span class="fl-hint">{t("dragHint")}</span>
+        </Show>
+      </div>
+      <Show when={a.note()}>
+        <div class="fl-note" role="status">
+          {a.note()}
+        </div>
+      </Show>
+      <div class="fl-list scrolls" role="list">
+        <Show when={props.store.items().length > 0} fallback={<div class="fl-empty">{t("empty")}</div>}>
+          <For each={props.store.items()}>
+            {(f) => (
+              <div
+                class="fl-row"
+                role="listitem"
+                draggable={props.store.canDrag()}
+                onDragStart={(e) => {
+                  // The system's own drag, as from Explorer (lands in any app).
+                  e.preventDefault();
+                  props.store.drag(f);
+                }}
+              >
+                <Preview store={props.store} f={f} />
+                <div class="fl-body">
+                  <span class="fl-name" title={f.name}>
+                    {f.name}
+                  </span>
+                  <span class="fl-meta">
+                    {sourceLabel(t, f)} · {props.catalog.bytes(f.size)} · {props.catalog.ago(f.at, Date.now(), "short")}
+                  </span>
+                </div>
+                <div class="fl-actions">
+                  <Buttons catalog={props.catalog} store={props.store} hooks={props.hooks} f={f} a={a} />
+                  <button class="fl-icon" aria-label={t("forget")} title={t("forget")} onClick={() => props.store.forget(f)}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M7.4 6 6 7.4 10.6 12 6 16.6 7.4 18l4.6-4.6 4.6 4.6 1.4-1.4-4.6-4.6L18 7.4 16.6 6 12 10.6Z" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            )}
+          </For>
+        </Show>
+      </div>
+    </div>
+  );
+}
+
+function Arrived(props: { catalog: Catalog; store: FilesStore; hooks: FileHooks & { seeAll: () => void } }): JSX.Element {
+  const a = useActions(props.catalog, props.store, props.hooks);
+  const t = a.t;
+  return (
+    <Show when={props.store.arrived()}>
+      {(f) => (
+        <div class="fl-one">
+          <div
+            class="fl-one-main"
+            draggable={props.store.canDrag()}
+            onDragStart={(e) => {
+              e.preventDefault();
+              props.store.drag(f());
+            }}
+          >
+            <Preview store={props.store} f={f()} big={f().image} />
+            <div class="fl-body">
+              <span class="fl-kind">{t(`arrived.${f().source}`)}</span>
+              <span class="fl-name" title={f().name}>
+                {f().name}
+              </span>
+              <span class="fl-meta">
+                {props.catalog.bytes(f().size)}
+                <Show when={props.store.canDrag()}> · {t("dragHint")}</Show>
+              </span>
+            </div>
+          </div>
+          <div class="fl-one-actions">
+            <Show when={a.note()}>
+              <span class="fl-one-note" role="status">
+                {a.note()}
+              </span>
+            </Show>
+            <span class="fl-grow" />
+            <Buttons catalog={props.catalog} store={props.store} hooks={props.hooks} f={f()} a={a} />
+            <Show when={props.store.items().length > 1}>
+              <button class="fl-btn" onClick={() => props.hooks.seeAll()}>
+                {t("seeAll")}
+              </button>
+            </Show>
+          </div>
+        </div>
+      )}
+    </Show>
+  );
+}

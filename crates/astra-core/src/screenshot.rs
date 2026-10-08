@@ -99,9 +99,54 @@ pub fn png(img: &Rgb) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
+/// The largest picture read back (pixels), so a huge file cannot exhaust memory.
+pub const MAX_DECODE: u64 = 64_000_000;
+
+/// A PNG file's pixels as RGBA (8 bits; greyscale, RGB and palettes expanded).
+pub fn decode_png_rgba(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>), String> {
+    let mut dec = png::Decoder::new(std::io::Cursor::new(bytes));
+    dec.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+    let mut reader = dec.read_info().map_err(|_| "image".to_string())?;
+    let (w, h) = (reader.info().width, reader.info().height);
+    if u64::from(w) * u64::from(h) > MAX_DECODE {
+        return Err("tooBig".into());
+    }
+    let mut buf = vec![0; reader.output_buffer_size().ok_or("image")?];
+    let frame = reader.next_frame(&mut buf).map_err(|_| "image".to_string())?;
+    let data = &buf[..frame.buffer_size()];
+    let rgba = match frame.color_type {
+        png::ColorType::Rgba => data.to_vec(),
+        png::ColorType::Rgb => data.as_chunks::<3>().0.iter().flat_map(|p| [p[0], p[1], p[2], 255]).collect(),
+        png::ColorType::GrayscaleAlpha => data
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .flat_map(|p| [p[0], p[0], p[0], p[1]])
+            .collect(),
+        png::ColorType::Grayscale => data.iter().flat_map(|&g| [g, g, g, 255]).collect(),
+        png::ColorType::Indexed => return Err("image".into()),
+    };
+    Ok((w, h, rgba))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_png_reads_back_as_rgba() {
+        let img = Rgb {
+            width: 2,
+            height: 1,
+            data: vec![10, 20, 30, 40, 50, 60],
+        };
+        let (w, h, px) = decode_png_rgba(&png(&img).unwrap()).unwrap();
+        assert_eq!((w, h), (2, 1));
+        assert_eq!(px, vec![10, 20, 30, 255, 40, 50, 60, 255]);
+        let rgba = png_rgba(1, 1, &[1, 2, 3, 4]).unwrap();
+        assert_eq!(decode_png_rgba(&rgba).unwrap().2, vec![1, 2, 3, 4]);
+        assert!(decode_png_rgba(b"not a png").is_err());
+    }
 
     #[test]
     fn sizes_keep_their_shape_and_small_ones_stay() {

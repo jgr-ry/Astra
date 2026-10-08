@@ -208,6 +208,9 @@ pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>) {
     // can go) before they land; only files dropped may be read for the chat.
     let drag_app = app.clone();
     win.on_window_event(move |event| match event {
+        // A file being dragged out of the drop (Files page) passes over it: not
+        // something arriving for the chat.
+        tauri::WindowEvent::DragDrop(_) if crate::recent::dragging_out() => {}
         tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Enter { paths, .. }) => {
             crate::chat::preview_drag(&drag_app, paths);
         }

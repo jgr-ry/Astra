@@ -19,6 +19,8 @@ import { systemView } from "./panel/views/System";
 import { clockView } from "./panel/views/Clock";
 import { timerView } from "./panel/views/Timer";
 import { soundView } from "./panel/views/Sound";
+import { fileArrivedView, filesView, type FileHooks } from "./panel/views/Files";
+import { createFilesStore } from "./state/files";
 import { mediaView } from "./panel/views/Media";
 import { noticeView, type Notice } from "./panel/views/Notice";
 import { arrivedView, notificationsView } from "./panel/views/Notifications";
@@ -76,6 +78,9 @@ const ALL_ON: FeaturesConfig = {
   system: true,
   automations: true,
   notifications: true,
+  screenshots: true,
+  downloads: true,
+  phone: false,
 };
 
 let revealOnStart: (() => void) | null = null;
@@ -207,6 +212,11 @@ async function main() {
       suggest("timer");
       void cue("timerDone", "timer");
     });
+    // A screenshot or a download arrived: the drop opens on it (Rust opens it).
+    const files = createFilesStore(() => {
+      suggest("fileArrived");
+      void cue("fileArrived", "drop");
+    });
     // Something happened in an integration: its tiles come first when the drop opens.
     const integrations = createIntegrationsStore((_, what) => {
       suggest("integrations");
@@ -296,6 +306,7 @@ async function main() {
           system: features().system,
           chat: features().chat,
           sound: snap()?.platform?.sound ?? !IS_TAURI,
+          files: features().screenshots || features().downloads || features().phone,
         },
         snap()?.general.pages,
       ),
@@ -336,6 +347,16 @@ async function main() {
         notchItems(),
       );
     });
+    // What the Files page does with the chat and the panel.
+    const fileHooks: FileHooks = {
+      canAsk: () => features().chat,
+      ask: (f) => {
+        setChosen("chat");
+        void chat.attachFound(f.path);
+        chat.requestFocus();
+      },
+      close: () => closePanel(),
+    };
     const setDnd = (value: boolean) => {
       const s = snap();
       if (s) void settingsBridge.set("general", { ...s.general, doNotDisturb: value });
@@ -360,6 +381,8 @@ async function main() {
       clock: clockView(catalog, open, () => features().chat && setChosen("chat")),
       timer: timerView(catalog, timer, () => snap()?.general.pomodoro ?? { focus: 25, shortBreak: 5, longBreak: 15, rounds: 4 }),
       sound: soundView(catalog, open, () => current() === "sound"),
+      files: filesView(catalog, files, fileHooks),
+      fileArrived: fileArrivedView(catalog, files, { ...fileHooks, seeAll: () => setChosen("files") }),
       system: systemView(catalog, open, saving),
       chat: chatView(catalog, chat, open, () => closePanel(), dragging, {
         config: () => snap()?.ai ?? null,
@@ -422,7 +445,7 @@ async function main() {
         outline={outline}
         view={views[current()]}
         pager={{
-          count: current() === "palette" || current() === "arrived" ? 0 : available().length,
+          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" ? 0 : available().length,
           index: available().indexOf(current()),
           select: (i) => setChosen(available()[i] ?? null),
           label: (i) => catalog.t(`panel.view.${available()[i] ?? "clock"}`),
@@ -440,7 +463,10 @@ async function main() {
           const isOpen = p === "expanded" || p === "interactive";
           if (isOpen && (current() === "notifications" || current() === "arrived")) notifications.markRead();
           // What just arrived is shown alone once; afterwards it is in the list.
-          if (p === "hidden") notifications.clearArrived();
+          if (p === "hidden") {
+            notifications.clearArrived();
+            files.clearArrived();
+          }
           if (!isOpen && pendingView) {
             setChosen(pendingView);
             pendingView = null;

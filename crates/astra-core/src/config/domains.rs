@@ -70,13 +70,14 @@ pub enum PanelPage {
     Clock,
     Timer,
     Sound,
+    Files,
     System,
     Chat,
 }
 
 impl PanelPage {
     /// Every page, in the order they come by default.
-    pub const ALL: [PanelPage; 9] = [
+    pub const ALL: [PanelPage; 10] = [
         PanelPage::Notifications,
         PanelPage::Agent,
         PanelPage::Media,
@@ -84,6 +85,7 @@ impl PanelPage {
         PanelPage::Clock,
         PanelPage::Timer,
         PanelPage::Sound,
+        PanelPage::Files,
         PanelPage::System,
         PanelPage::Chat,
     ];
@@ -215,6 +217,7 @@ pub const SOUND_EVENTS: &[&str] = &[
     "chatAction",
     "chatFiles",
     "timerDone",
+    "fileArrived",
 ];
 
 impl GeneralConfig {
@@ -749,6 +752,12 @@ pub struct FeaturesConfig {
     pub automations: bool,
     /// Windows notifications shown in the drop (needs Windows' permission).
     pub notifications: bool,
+    /// New screenshots in the drop (watches the screenshots folder).
+    pub screenshots: bool,
+    /// Finished downloads in the drop (watches Downloads).
+    pub downloads: bool,
+    /// Files to and from the phone (LocalSend on the home network). Off until asked for.
+    pub phone: bool,
 }
 
 impl Default for FeaturesConfig {
@@ -763,6 +772,9 @@ impl Default for FeaturesConfig {
             system: true,
             automations: true,
             notifications: false,
+            screenshots: true,
+            downloads: true,
+            phone: false,
         }
     }
 }

@@ -56,6 +56,7 @@ const SOUND_EVENTS: { id: SoundEvent; cue: Cue }[] = [
   { id: "notice", cue: "notice" },
   { id: "integration", cue: "success" },
   { id: "timerDone", cue: "timer" },
+  { id: "fileArrived", cue: "drop" },
 ];
 
 /** The pomodoro's lengths offered (minutes; rounds for `rounds`). */

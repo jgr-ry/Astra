@@ -35,5 +35,8 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
     if previous.notifications != next.notifications {
         crate::notifications::set_enabled(app, core, next.notifications);
     }
+    if previous.screenshots != next.screenshots || previous.downloads != next.downloads {
+        crate::recent::apply(app, core);
+    }
     tracing::info!(target: "core", ?next, "features");
 }
