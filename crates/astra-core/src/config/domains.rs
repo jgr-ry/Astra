@@ -243,10 +243,6 @@ pub struct GeneralConfig {
     pub muted_sounds: Vec<String>,
     /// What a click on the closed drop or notch opens.
     pub tap_opens: TapOpens,
-    /// The pomodoro's lengths (the timer page).
-    pub pomodoro: crate::timer::Pomodoro,
-    /// Do not disturb while a pomodoro's focus runs (back off after it).
-    pub focus_quiet: bool,
     /// The Today page's city and calendars.
     pub today: TodayConfig,
     /// This PC's name for phones (LocalSend); empty: the PC's own name.
@@ -295,7 +291,6 @@ impl GeneralConfig {
         self.muted_sounds.dedup();
         complete(&mut self.pages, &PanelPage::ALL, |_| true);
         complete(&mut self.notch_items, &NotchItem::ALL, NotchItem::shown_by_default);
-        self.pomodoro = self.pomodoro.sanitized();
         self.today = self.today.sanitized();
         self.phone_name = self
             .phone_name
@@ -337,8 +332,6 @@ impl Default for GeneralConfig {
             check_updates: true,
             muted_sounds: Vec::new(),
             tap_opens: TapOpens::Media,
-            pomodoro: crate::timer::Pomodoro::default(),
-            focus_quiet: true,
             today: TodayConfig {
                 remind_minutes: 10,
                 ..TodayConfig::default()

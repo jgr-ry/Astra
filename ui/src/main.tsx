@@ -423,7 +423,7 @@ async function main() {
         today,
         () => snap()?.general.today?.place?.name ?? null,
       ),
-      timer: timerView(catalog, timer, () => snap()?.general.pomodoro ?? { focus: 25, shortBreak: 5, longBreak: 15, rounds: 4 }),
+      timer: timerView(catalog, timer),
       sound: soundView(catalog, open, () => current() === "sound"),
       files: filesView(catalog, files, fileHooks),
       fileArrived: fileArrivedView(catalog, files, { ...fileHooks, seeAll: () => setChosen("files") }),
@@ -462,7 +462,6 @@ async function main() {
             timer: {
               state: timer.view().state,
               start: (s) => timer.start(s),
-              pomodoro: () => timer.pomodoro(),
               pause: () => timer.pause(),
               resume: () => timer.resume(),
               stop: () => timer.stop(),

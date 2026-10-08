@@ -263,20 +263,6 @@
       "tapOpensHint": "Qué se abre al pulsar la gota o el notch cerrado. Los permisos de los agentes siempre van primero.",
       "tapMedia": "La música si suena",
       "tapFirst": "La primera página",
-      "timerTitle": "Temporizador",
-      "timerNote": "El pomodoro alterna concentración y descansos; tras la última ronda viene un descanso largo. Después de cada descanso, la siguiente ronda espera a que la empieces.",
-      "timer": {
-        "focus": "Concentración",
-        "shortBreak": "Descanso",
-        "longBreak": "Descanso largo",
-        "rounds": "Rondas antes del descanso largo",
-        "minutes": {
-          "one": "{count} min",
-          "other": "{count} min"
-        },
-        "quiet": "No molestar mientras te concentras",
-        "quietHint": "ASTRA se calla durante la concentración y vuelve a avisar al terminar. Si ya tenías No molestar puesto, no lo toca."
-      },
       "pageUnavailable": "No disponible en este sistema",
       "screenChosen": "Las que elija",
       "screenN": "Pantalla {n}",
@@ -1359,7 +1345,6 @@
         "one": "Temporizador de {count} minuto",
         "other": "Temporizador de {count} minutos"
       },
-      "pomodoro": "Empezar un pomodoro",
       "timerPause": "Pausar el temporizador",
       "timerResume": "Seguir con el temporizador",
       "timerStop": "Parar el temporizador"
@@ -1374,7 +1359,7 @@
       "integrations": "integraciones stripe github vercel n8n resend notion cal.com",
       "clipboard": "portapapeles copiar borrar historial",
       "quit": "salir cerrar apagar",
-      "timer": "temporizador cuenta atrás pomodoro alarma minutos concentración"
+      "timer": "temporizador cuenta atrás alarma minutos"
     }
   },
   "system": {
@@ -1463,9 +1448,6 @@
   },
   "timer": {
     "countdown": "Temporizador",
-    "focusRound": "Concentración · ronda {round} de {rounds}",
-    "break": "Descanso",
-    "longBreak": "Descanso largo",
     "minutes": {
       "one": "{count} min",
       "other": "{count} min"
@@ -1473,18 +1455,12 @@
     "less": "Menos minutos",
     "more": "Más minutos",
     "start": "Empezar",
-    "pomodoro": "Pomodoro",
-    "pomodoroHint": "{focus} min de concentración, {rest} de descanso",
-    "ready": "Ronda {round} lista",
-    "readyHint": "Empieza la siguiente cuando quieras.",
-    "startRound": "Empezar ronda",
     "stop": "Parar",
     "paused": "En pausa",
     "endsAt": "Termina a las {time}",
     "resume": "Seguir",
     "pause": "Pausar",
     "plusOne": "+1 min",
-    "skip": "Saltar",
     "up": "Se acabó el tiempo",
     "upHint": "El temporizador de {time} ha terminado.",
     "again": "Otra vez",
@@ -1651,7 +1627,7 @@
     "v0_2_0": {
       "1": "Notificaciones rehechas: salta solo la nueva, la lista entera está en la gota y al pulsar una se abre su app.",
       "2": "Un clic en el notch abre la música si está sonando (puedes cambiarlo en Ajustes › Gota).",
-      "3": "Temporizador y pomodoro, con la cuenta atrás en el notch.",
+      "3": "Temporizador, con la cuenta atrás en el notch.",
       "4": "Sonido: el volumen de cada app y silenciar el micrófono.",
       "5": "Archivos: tus capturas y descargas recientes; copia el texto de una captura o arrástralas a cualquier app.",
       "6": "Hoy: el tiempo de tu ciudad y tus próximos eventos (Ajustes › Hoy).",

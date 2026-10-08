@@ -130,8 +130,6 @@ export function demoSnapshot(): SettingsSnapshot {
       soundVolume: 40,
       mutedSounds: [],
       tapOpens: "media",
-      pomodoro: { focus: 25, shortBreak: 5, longBreak: 15, rounds: 4 },
-      focusQuiet: true,
       today: { place: null, fahrenheit: false, calendars: [], remindMinutes: 10 },
       phoneName: "",
       autoCloseSecs: 5,

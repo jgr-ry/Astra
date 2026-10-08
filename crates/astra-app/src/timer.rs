@@ -1,9 +1,7 @@
-//! The timer page (ADR 0015): a countdown or a pomodoro that keeps running
-//! with the drop closed (and across a restart: it lives in `state/timer.json`),
-//! wakes up when its time comes, says so in the drop with a sound, and — if
-//! the user wants — keeps ASTRA in Do not disturb while a pomodoro's focus runs.
+//! The timer page (ADR 0015): a countdown that keeps running with the drop
+//! closed (and across a restart: it lives in `state/timer.json`), wakes up when
+//! its time comes and says so in the drop with a sound.
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -19,8 +17,6 @@ const FILE: &str = "timer.json";
 
 static STATE: Mutex<Timer> = Mutex::new(Timer::Idle);
 static WAKE: Notify = Notify::const_new();
-/// The pomodoro switched Do not disturb on (and so switches it off after).
-static QUIETED: AtomicBool = AtomicBool::new(false);
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -36,9 +32,8 @@ fn now_ms() -> u64 {
         .map_or(0, |d| d.as_millis() as u64)
 }
 
-fn view(core: &AppCore) -> View {
-    let p = core.general.lock().pomodoro;
-    STATE.lock().view(&p, now_ms())
+fn view() -> View {
+    STATE.lock().view(now_ms())
 }
 
 fn save(core: &AppCore, t: &Timer) {
@@ -50,38 +45,20 @@ fn save(core: &AppCore, t: &Timer) {
     }
 }
 
-/// Do not disturb follows a pomodoro's focus (when the user wants it, and only
-/// if it was off: a Do not disturb the user set is left alone).
-fn quiet_for(app: &AppHandle, core: &Arc<AppCore>, t: &Timer) {
-    let (wanted, dnd) = {
-        let g = core.general.lock();
-        (g.focus_quiet, g.do_not_disturb)
-    };
-    if wanted && t.focusing() && !dnd && !QUIETED.load(Ordering::Relaxed) {
-        if crate::settings::set_do_not_disturb(app, core, true).is_ok() {
-            QUIETED.store(true, Ordering::Relaxed);
-        }
-    } else if !t.focusing() && QUIETED.swap(false, Ordering::Relaxed) {
-        let _ = crate::settings::set_do_not_disturb(app, core, false);
-    }
-}
-
 fn changed(app: &AppHandle, core: &Arc<AppCore>, t: Timer, ended: Option<Ended>) -> View {
     *STATE.lock() = t;
     save(core, &t);
-    quiet_for(app, core, &t);
     WAKE.notify_one();
-    let v = view(core);
+    let v = view();
     let _ = app.emit_to(surface::LABEL, "astra://timer", TimerEvent { view: v, ended });
     v
 }
 
-/// Its time came: the next phase (or idle), a sound and the drop.
+/// Its time came: idle again, a sound and the drop.
 fn fire(app: &AppHandle, core: &Arc<AppCore>) {
-    let p = core.general.lock().pomodoro;
-    let (next, ended) = STATE.lock().tick(&p, now_ms());
+    let (next, ended) = STATE.lock().tick(now_ms());
     let Some(ended) = ended else { return };
-    tracing::info!(target: "core", phase = ?ended.phase, next = ?ended.next, "timer ended");
+    tracing::info!(target: "core", total = ended.total, "timer ended");
     changed(app, core, next, Some(ended));
     if !core.general.lock().do_not_disturb {
         if let Some(s) = surface::surface() {
@@ -91,13 +68,12 @@ fn fire(app: &AppHandle, core: &Arc<AppCore>) {
 }
 
 /// At start: the timer as it was left. One that ended while ASTRA was closed
-/// moves on quietly (no sound for something long past).
+/// is just over (no sound for something long past); one that cannot be read
+/// (a pomodoro round from an earlier build) is dropped.
 pub fn init(app: &AppHandle, core: &Arc<AppCore>) {
     let path = core.paths.state.join(FILE);
-    let saved: Option<Timer> = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok());
-    if let Some(t) = saved {
-        let p = core.general.lock().pomodoro;
-        let (t, _) = t.tick(&p, now_ms());
+    if let Ok(bytes) = std::fs::read(&path) {
+        let t = serde_json::from_slice::<Timer>(&bytes).map_or(Timer::Idle, |t| t.tick(now_ms()).0);
         *STATE.lock() = t;
         save(core, &t);
     }
@@ -120,22 +96,14 @@ pub fn init(app: &AppHandle, core: &Arc<AppCore>) {
 }
 
 #[tauri::command]
-pub fn timer_get(core: State<'_, Arc<AppCore>>) -> View {
-    view(&core)
+pub fn timer_get() -> View {
+    view()
 }
 
-/// Starts a countdown of `seconds`, or a pomodoro (its next round if one waits).
+/// Starts a countdown of `seconds`.
 #[tauri::command]
-pub fn timer_start(app: AppHandle, core: State<'_, Arc<AppCore>>, pomodoro: bool, seconds: Option<u64>) -> Result<View, String> {
-    let now = now_ms();
-    let t = if pomodoro {
-        let p = core.general.lock().pomodoro;
-        STATE.lock().pomodoro(&p, now)
-    } else {
-        let secs = seconds.ok_or("seconds")?;
-        Timer::countdown(secs.saturating_mul(1000), now)
-    };
-    Ok(changed(&app, &core, t, None))
+pub fn timer_start(app: AppHandle, core: State<'_, Arc<AppCore>>, seconds: u64) -> View {
+    changed(&app, &core, Timer::countdown(seconds.saturating_mul(1000), now_ms()), None)
 }
 
 #[tauri::command]
@@ -153,14 +121,6 @@ pub fn timer_resume(app: AppHandle, core: State<'_, Arc<AppCore>>) -> View {
 #[tauri::command]
 pub fn timer_stop(app: AppHandle, core: State<'_, Arc<AppCore>>) -> View {
     changed(&app, &core, Timer::Idle, None)
-}
-
-/// Ends the current phase now (a pomodoro moves on to what comes next).
-#[tauri::command]
-pub fn timer_skip(app: AppHandle, core: State<'_, Arc<AppCore>>) -> View {
-    let p = core.general.lock().pomodoro;
-    let (t, _) = STATE.lock().finish(&p, now_ms());
-    changed(&app, &core, t, None)
 }
 
 /// A few minutes more.

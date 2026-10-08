@@ -240,10 +240,6 @@ export interface GeneralConfig {
   mutedSounds: SoundEvent[];
   /** What a click on the closed drop or notch opens. */
   tapOpens: TapOpens;
-  /** The pomodoro's lengths (minutes) and rounds. */
-  pomodoro: Pomodoro;
-  /** Do not disturb while a pomodoro's focus runs. */
-  focusQuiet: boolean;
   /** The Today page's city and calendars. */
   today: TodayConfig;
   /** This PC's name for phones (LocalSend); empty: the PC's own name. */
@@ -271,13 +267,6 @@ export interface TodayConfig {
   calendars: CalendarEntry[];
   /** A notice this many minutes before each event (0: none). */
   remindMinutes: number;
-}
-
-export interface Pomodoro {
-  focus: number;
-  shortBreak: number;
-  longBreak: number;
-  rounds: number;
 }
 
 /** What can make a sound, each muted on its own (crates/astra-core/src/config/domains.rs). */
@@ -835,34 +824,28 @@ export const notificationsBridge = {
 
 // ── Timer (crates/astra-app/src/timer.rs) ──────────────────────────────────────
 
-export type TimerPhase = "countdown" | "focus" | "break" | "longBreak";
-
 export interface TimerView {
-  state: "idle" | "running" | "paused" | "ready";
-  phase: TimerPhase | null;
+  state: "idle" | "running" | "paused";
   /** Left now (ms). */
   left: number;
   total: number;
   /** When it ends while running (Unix ms). */
   endsAt: number | null;
-  round: number;
-  rounds: number;
 }
 
 export interface TimerEvent {
   view: TimerView;
-  /** What just ended by itself. */
-  ended: { phase: TimerPhase; next: TimerPhase | null; round: number } | null;
+  /** The countdown that just ended by itself (its whole length, ms). */
+  ended: { total: number } | null;
 }
 
 export const timerBridge = {
   get: () => call<TimerView>("timer_get"),
-  /** A countdown of `seconds`, or a pomodoro (its next round if one waits). */
-  start: (pomodoro: boolean, seconds?: number) => call<TimerView>("timer_start", { pomodoro, seconds }),
+  /** A countdown of `seconds`. */
+  start: (seconds: number) => call<TimerView>("timer_start", { seconds }),
   pause: () => call<TimerView>("timer_pause"),
   resume: () => call<TimerView>("timer_resume"),
   stop: () => call<TimerView>("timer_stop"),
-  skip: () => call<TimerView>("timer_skip"),
   add: (minutes: number) => call<TimerView>("timer_add", { minutes }),
 };
 

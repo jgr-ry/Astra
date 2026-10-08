@@ -17,7 +17,8 @@
 
 ## Temporizador
 
-- Estado en Rust (`astra-core::timer`, testeado): cuenta atrás o pomodoro (25/5, largo de 15 cada 4, configurable). Sigue con la gota cerrada y tras reiniciar (`state/timer.json`). Al acabar: la gota se abre, suena y la página dice "Otra vez". No molestar opcional mientras dura la concentración. El notch enseña el tiempo con un anillo.
+- Estado en Rust (`astra-core::timer`, testeado): una cuenta atrás (de 1 s a 24 h). Sigue con la gota cerrada y tras reiniciar (`state/timer.json`). Al acabar: la gota se abre, suena y la página dice "Otra vez". El notch enseña el tiempo con un anillo.
+- **Sin pomodoro**: lo hubo (concentración, descansos, No molestar mientras dura) y se quitó a petición de Jose el mismo día, antes de publicar 0.2.0: no le era útil. Un `state/timer.json` de esas compilaciones se lee igual (una ronda en marcha sigue como cuenta atrás; una ronda esperando se descarta) y los campos `pomodoro`/`focusQuiet` de `general.json` se ignoran.
 
 ## Sonido por app
 

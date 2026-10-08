@@ -5,12 +5,12 @@
 import { createSignal, onCleanup, type Accessor } from "solid-js";
 import { IS_TAURI, on, timerBridge, type TimerEvent, type TimerView } from "../shared/bridge";
 
-const IDLE: TimerView = { state: "idle", phase: null, left: 0, total: 0, endsAt: null, round: 0, rounds: 4 };
+const IDLE: TimerView = { state: "idle", left: 0, total: 0, endsAt: null };
 
 export interface TimerStore {
   view: Accessor<TimerView>;
   /** What ended last by itself and when (Unix ms), for "time's up" on the page. */
-  ended: Accessor<{ phase: TimerEvent["view"]["phase"]; total: number; at: number } | null>;
+  ended: Accessor<{ total: number; at: number } | null>;
   /** Back to choosing a length (after "time's up"). */
   dismissEnded(): void;
   /** Left now (ms), counting down while it runs. */
@@ -18,11 +18,9 @@ export interface TimerStore {
   /** How much is done, 0–1 (for the ring). */
   done: Accessor<number>;
   start(seconds: number): void;
-  pomodoro(): void;
   pause(): void;
   resume(): void;
   stop(): void;
-  skip(): void;
   add(minutes: number): void;
 }
 
@@ -38,7 +36,7 @@ export function clock(ms: number): string {
 
 export function createTimerStore(onEnded: (e: TimerEvent) => void): TimerStore {
   const [view, setView] = createSignal<TimerView>(IDLE);
-  const [ended, setEnded] = createSignal<{ phase: TimerView["phase"]; total: number; at: number } | null>(null);
+  const [ended, setEnded] = createSignal<{ total: number; at: number } | null>(null);
   const [now, setNow] = createSignal(Date.now());
   let ticker = 0;
   const follow = (v: TimerView | null) => {
@@ -50,10 +48,9 @@ export function createTimerStore(onEnded: (e: TimerEvent) => void): TimerStore {
     if (v.state === "running") ticker = window.setInterval(() => setNow(Date.now()), 1000);
   };
   const unlisten = on<TimerEvent>("astra://timer", (e) => {
-    const before = view();
     follow(e.view);
     if (e.ended) {
-      setEnded({ phase: e.ended.phase, total: before.total, at: Date.now() });
+      setEnded({ total: e.ended.total, at: Date.now() });
       onEnded(e);
     } else if (e.view.state !== "idle") setEnded(null);
   });
@@ -80,12 +77,8 @@ export function createTimerStore(onEnded: (e: TimerEvent) => void): TimerStore {
       return v.total > 0 ? Math.min(1, Math.max(0, 1 - left() / v.total)) : 0;
     },
     start(seconds) {
-      if (!IS_TAURI) return local({ state: "running", phase: "countdown", total: seconds * 1000, left: seconds * 1000, endsAt: Date.now() + seconds * 1000 });
-      void timerBridge.start(false, seconds).then(follow);
-    },
-    pomodoro() {
-      if (!IS_TAURI) return local({ state: "running", phase: "focus", total: 25 * 60_000, left: 25 * 60_000, endsAt: Date.now() + 25 * 60_000, round: 1 });
-      void timerBridge.start(true).then(follow);
+      if (!IS_TAURI) return local({ state: "running", total: seconds * 1000, left: seconds * 1000, endsAt: Date.now() + seconds * 1000 });
+      void timerBridge.start(seconds).then(follow);
     },
     pause() {
       if (!IS_TAURI) return local({ state: "paused", left: left(), endsAt: null });
@@ -98,10 +91,6 @@ export function createTimerStore(onEnded: (e: TimerEvent) => void): TimerStore {
     stop() {
       if (!IS_TAURI) return follow(IDLE);
       void timerBridge.stop().then(follow);
-    },
-    skip() {
-      if (!IS_TAURI) return follow(IDLE);
-      void timerBridge.skip().then(follow);
     },
     add(minutes) {
       if (!IS_TAURI) return local({ total: view().total + minutes * 60_000, endsAt: (view().endsAt ?? Date.now()) + minutes * 60_000, left: view().left + minutes * 60_000 });

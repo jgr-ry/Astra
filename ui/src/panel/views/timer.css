@@ -8,15 +8,6 @@
   --tm-accent: #7cc4ff;
 }
 
-.tm[data-phase="break"],
-.tm[data-phase="longBreak"] {
-  --tm-accent: #7be0a8;
-}
-
-.tm[data-phase="focus"] {
-  --tm-accent: #ff9f7a;
-}
-
 .tm-ring {
   position: relative;
   flex: none;
@@ -134,28 +125,4 @@
   text-align: center;
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
-}
-
-.tm-pomodoro {
-  appearance: none;
-  border: none;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 7px 12px;
-  border-radius: 12px;
-  background: rgba(255, 159, 122, 0.14);
-  color: #ffc4ac;
-  font: 600 12.5px/1.2 var(--astra-font);
-  text-align: left;
-  transition: background 160ms ease;
-}
-
-.tm-pomodoro:hover {
-  background: rgba(255, 159, 122, 0.22);
-}
-
-.tm-pomodoro small {
-  font-weight: 500;
-  color: rgba(255, 196, 172, 0.7);
 }

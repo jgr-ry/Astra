@@ -52,7 +52,6 @@
     "allow-timer-pause",
     "allow-timer-resume",
     "allow-timer-stop",
-    "allow-timer-skip",
     "allow-timer-add",
     "allow-sound-mixer",
     "allow-sound-set-app",

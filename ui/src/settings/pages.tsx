@@ -32,7 +32,6 @@ import {
   type NotchScreen,
   type Arrival,
   type TapOpens,
-  type Pomodoro,
   type Place,
   type TodayConfig,
   type NotificationAccess,
@@ -64,14 +63,6 @@ const SOUND_EVENTS: { id: SoundEvent; cue: Cue }[] = [
   { id: "timerDone", cue: "timer" },
   { id: "fileArrived", cue: "drop" },
   { id: "eventSoon", cue: "notice" },
-];
-
-/** The pomodoro's lengths offered (minutes; rounds for `rounds`). */
-const POMODORO_ROWS: { key: keyof Pomodoro; options: number[] }[] = [
-  { key: "focus", options: [15, 20, 25, 30, 45, 50, 60, 90] },
-  { key: "shortBreak", options: [3, 5, 10, 15] },
-  { key: "longBreak", options: [10, 15, 20, 30] },
-  { key: "rounds", options: [2, 3, 4, 5, 6, 8] },
 ];
 
 /** The chat's actions, in the order Settings lists them. */
@@ -432,28 +423,6 @@ export function DropPage(props: P): JSX.Element {
           label={(id) => t(`drop.notchItem.${id}`)}
           onChange={(notchItems) => void props.store.update("general", { notchItems })}
         />
-      </Group>
-      <Group title={t("drop.timerTitle")} note={t("drop.timerNote")}>
-        <For each={POMODORO_ROWS}>
-          {(r) => {
-            const value = () => s().general.pomodoro[r.key];
-            return (
-              <Row label={t(`drop.timer.${r.key}`)}>
-                <Select
-                  label={t(`drop.timer.${r.key}`)}
-                  value={String(value())}
-                  options={[...new Set([...r.options, value()])]
-                    .sort((a, b) => a - b)
-                    .map((n) => ({ value: String(n), label: r.key === "rounds" ? String(n) : t("drop.timer.minutes", { count: n }) }))}
-                  onChange={(v) => void props.store.update("general", { pomodoro: { ...s().general.pomodoro, [r.key]: Number(v) } })}
-                />
-              </Row>
-            );
-          }}
-        </For>
-        <Row label={t("drop.timer.quiet")} description={t("drop.timer.quietHint")}>
-          <Toggle label={t("drop.timer.quiet")} checked={s().general.focusQuiet} onChange={(v) => void props.store.update("general", { focusQuiet: v })} />
-        </Row>
       </Group>
       <Group title={t("drop.howTitle")}>
         <Show

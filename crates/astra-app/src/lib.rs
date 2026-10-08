@@ -354,7 +354,6 @@ pub fn run() {
             timer::timer_pause,
             timer::timer_resume,
             timer::timer_stop,
-            timer::timer_skip,
             timer::timer_add,
             sound::sound_mixer,
             sound::sound_set_app,

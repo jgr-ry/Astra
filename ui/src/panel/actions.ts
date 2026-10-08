@@ -33,9 +33,8 @@ export function buildActions(
     close: () => void;
     /** The timer (its page shows what it does). */
     timer?: {
-      state: "idle" | "running" | "paused" | "ready";
+      state: "idle" | "running" | "paused";
       start: (seconds: number) => void;
-      pomodoro: () => void;
       pause: () => void;
       resume: () => void;
       stop: () => void;
@@ -91,11 +90,10 @@ export function buildActions(
       f();
       tm.show();
     };
-    if (tm.state === "idle" || tm.state === "ready") {
+    if (tm.state === "idle") {
       for (const m of [5, 10, 25]) {
         list.push({ id: `timer-${m}`, label: catalog.t("palette.actions.timerFor", { count: m }), keywords: words("timer"), icon: ring, run: then(() => tm.start(m * 60)) });
       }
-      list.push({ id: "pomodoro", label: t("pomodoro"), keywords: words("timer"), icon: ring, run: then(tm.pomodoro) });
     }
     if (tm.state === "running") list.push({ id: "timer-pause", label: t("timerPause"), keywords: words("timer"), icon: "M8 5h3v14H8ZM13 5h3v14h-3Z", run: then(tm.pause) });
     if (tm.state === "paused") list.push({ id: "timer-resume", label: t("timerResume"), keywords: words("timer"), icon: "M8 5.5v13l10-6.5Z", run: then(tm.resume) });

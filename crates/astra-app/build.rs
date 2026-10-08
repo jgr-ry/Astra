@@ -53,7 +53,6 @@ const COMMANDS: &[&str] = &[
     "timer_pause",
     "timer_resume",
     "timer_stop",
-    "timer_skip",
     "timer_add",
     "sound_mixer",
     "sound_set_app",
