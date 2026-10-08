@@ -30,6 +30,8 @@ pub struct RecentFile {
 
 /// How many the page keeps.
 pub const MAX: usize = 30;
+/// The same file reported again within this long is the same arrival.
+pub const SAME_FILE_MS: u64 = 10_000;
 
 /// Extensions of files still being written by a browser or a download manager.
 const PARTIAL: &[&str] = &[
@@ -83,9 +85,14 @@ pub struct Recent {
 }
 
 impl Recent {
-    /// Adds (or brings to the top) a file; false when it was already the newest.
+    /// Adds (or brings to the top) a file; false when it is the newest already,
+    /// seen a moment ago (one file can raise several events).
     pub fn push(&mut self, f: RecentFile) -> bool {
-        if self.items.first().is_some_and(|x| x.path == f.path && x.size == f.size) {
+        if self
+            .items
+            .first()
+            .is_some_and(|x| x.path == f.path && x.size == f.size && f.at.saturating_sub(x.at) < SAME_FILE_MS)
+        {
             return false;
         }
         self.items.retain(|x| x.path != f.path);
@@ -162,7 +169,8 @@ mod tests {
         let mut r = Recent::default();
         assert!(r.push(f("a", 1)));
         assert!(r.push(f("b", 2)));
-        assert!(!r.push(f("b", 3)), "the same file again is not news");
+        assert!(!r.push(f("b", 3)), "the same file again at once is not news");
+        assert!(r.push(f("b", 3 + SAME_FILE_MS)), "made again later, it is");
         assert!(r.push(f("a", 4)));
         assert_eq!(r.items.iter().map(|x| x.path.as_str()).collect::<Vec<_>>(), ["a", "b"]);
         for i in 0..40 {
