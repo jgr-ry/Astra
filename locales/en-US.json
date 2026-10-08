@@ -203,7 +203,11 @@
       "notchHow1": "The notch lives at the top centre of your main screen. It shows, small, what you choose below (alerts, agents, music or the time).",
       "notchHow2": "Hover over it to wake it and click to open it. Click outside to close it.",
       "screen": "Screen",
-      "screenHint": "With several screens, where the notch lives.",
+      "screenHint": {
+        "primary": "With several screens, where the notch lives: always on the main one.",
+        "cursor": "With several screens, where the notch lives: it moves to the screen the pointer is on.",
+        "chosen": "A notch on each screen you choose below. It opens on the one the pointer is on."
+      },
       "screenPrimary": "Main",
       "screenCursor": "Where the pointer is",
       "autoClose": "Close by itself",
@@ -272,7 +276,11 @@
         "quiet": "Do not disturb while you focus",
         "quietHint": "ASTRA keeps quiet while you focus and speaks again when it ends. If Do not disturb was already on, it is left alone."
       },
-      "pageUnavailable": "Not available on this system"
+      "pageUnavailable": "Not available on this system",
+      "screenChosen": "The ones I choose",
+      "screenN": "Screen {n}",
+      "screenMain": "main",
+      "notchHow1Chosen": "There is a notch at the top centre of each chosen screen. It wakes and opens on the one the pointer is on; on the others it waits at rest."
     },
     "notifications": {
       "title": "Alerts and quiet",

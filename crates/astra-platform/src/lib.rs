@@ -13,6 +13,7 @@ pub mod desktop;
 pub mod folders;
 pub mod keys;
 pub mod media;
+pub mod mirror;
 pub mod notifications;
 pub mod ocr;
 pub mod open;

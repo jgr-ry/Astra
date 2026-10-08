@@ -204,7 +204,7 @@ export const bridge = {
 };
 
 export type BatterySaver = "auto" | "onBattery" | "off";
-export type NotchScreen = "primary" | "cursor";
+export type NotchScreen = "primary" | "cursor" | "chosen";
 /** What a click on the closed drop or notch opens. */
 export type TapOpens = "media" | "first";
 
@@ -221,6 +221,8 @@ export interface GeneralConfig {
   /** An open panel with the pointer away closes after this many seconds. */
   autoCloseSecs: number;
   notchScreen: NotchScreen;
+  /** The screens the notch is on ("chosen"), by screen key; none: the main one. */
+  notchMonitors: string[];
   batterySaver: BatterySaver;
   /** Windows' Do not disturb / Focus also quiets ASTRA. */
   followWindowsQuiet: boolean;
@@ -350,6 +352,17 @@ export interface PlatformInfo {
   capture: "exclude" | "hide" | null;
   /** Each app's volume and the microphone (the Sound page). */
   sound?: boolean;
+  /** The resting notch can be drawn on other screens too (Windows). */
+  mirrors?: boolean;
+}
+
+/** A screen connected now (crates/astra-app/src/surface.rs `Screen`). */
+export interface Screen {
+  key: string;
+  name: string | null;
+  primary: boolean;
+  width: number;
+  height: number;
 }
 
 export interface DeviceStatus {
@@ -487,6 +500,8 @@ export interface SettingsSnapshot {
   device: DeviceStatus;
   /** What this system lets ASTRA do (Linux is a beta). */
   platform: PlatformInfo;
+  /** The screens connected now. */
+  screens?: Screen[];
   /** This version, and whether (and from where) it updates itself. */
   updates?: UpdatesInfo;
   /** Settings files written by a newer ASTRA (read only). */

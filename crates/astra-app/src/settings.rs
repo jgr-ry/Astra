@@ -151,6 +151,8 @@ pub struct SettingsSnapshot {
     device: crate::power::DeviceStatus,
     /// What this system lets ASTRA do (Linux is a beta: less than Windows).
     platform: PlatformInfo,
+    /// The screens connected now (for the notch's screens).
+    screens: Vec<crate::surface::Screen>,
     /// This version, and whether (and from where) it can update itself.
     updates: crate::updates::UpdatesInfo,
     /// The chat's actions this computer can do (`openApp`…).
@@ -183,6 +185,8 @@ pub struct PlatformInfo {
     pub capture: Option<&'static str>,
     /// Each app's volume and the microphone (the Sound page).
     pub sound: bool,
+    /// The resting notch can be drawn on other screens too.
+    pub mirrors: bool,
 }
 
 /// Checked once: on Linux it asks `pactl`.
@@ -203,6 +207,7 @@ pub fn platform() -> PlatformInfo {
             terminal: true,
             capture: astra_platform::capture::method().map(|m| m.id()),
             sound: sound_available(),
+            mirrors: astra_platform::mirror::available(),
         };
     }
     // Linux: X11 shows the pointer and the active window; Wayland neither.
@@ -217,6 +222,7 @@ pub fn platform() -> PlatformInfo {
         terminal: false,
         capture: astra_platform::capture::method().map(|m| m.id()),
         sound: sound_available(),
+        mirrors: astra_platform::mirror::available(),
     }
 }
 
@@ -340,6 +346,7 @@ pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
         autostart: astra_platform::autostart::autostart_command(AUTOSTART_NAME).is_some(),
         device: crate::power::status(core),
         platform: platform(),
+        screens: crate::surface::screens(),
         updates: crate::updates::info(),
         actions: crate::actions::possible(core).into_iter().map(|k| k.id()).collect(),
         read_only,

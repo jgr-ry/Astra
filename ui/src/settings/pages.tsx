@@ -305,6 +305,21 @@ export function DropPage(props: P): JSX.Element {
   const s = () => props.store.snap()!;
   // Where the drop cannot follow the pointer (Wayland) the notch is what shows.
   const mode = () => (can(s(), "drop") ? s().general.displayMode : "notch");
+  // The notch on several screens: where the system can draw it, with more than one.
+  const manyScreens = () => (s().platform?.mirrors ?? false) && (s().screens?.length ?? 0) > 1;
+  /** The screens chosen now (none saved, or none of them connected: the main one). */
+  const chosenKeys = () => {
+    const present = (s().screens ?? []).map((x) => x.key);
+    const saved = (s().general.notchMonitors ?? []).filter((k) => present.includes(k));
+    if (saved.length > 0) return saved;
+    const main = (s().screens ?? []).find((x) => x.primary) ?? s().screens?.[0];
+    return main ? [main.key] : [];
+  };
+  const setChosen = (key: string, on: boolean) => {
+    const now = chosenKeys().filter((k) => k !== key);
+    const next = on ? [...now, key] : now;
+    if (next.length > 0) void props.store.update("general", { notchMonitors: next });
+  };
   return (
     <Page title={t("drop.title")} subtitle={t("drop.subtitle")}>
       <Group note={can(s(), "drop") ? undefined : t("platform.notchOnly")}>
@@ -320,17 +335,35 @@ export function DropPage(props: P): JSX.Element {
           />
         </Row>
         <Show when={mode() === "notch"}>
-          <Row label={t("drop.screen")} description={t("drop.screenHint")}>
+          <Row label={t("drop.screen")} description={t(`drop.screenHint.${s().general.notchScreen}`)}>
             <Segmented<NotchScreen>
               label={t("drop.screen")}
               value={s().general.notchScreen}
               options={[
                 { value: "primary", label: t("drop.screenPrimary") },
                 { value: "cursor", label: t("drop.screenCursor") },
+                ...(manyScreens() ? [{ value: "chosen" as const, label: t("drop.screenChosen") }] : []),
               ]}
               onChange={(v) => void props.store.update("general", { notchScreen: v })}
             />
           </Row>
+          <Show when={s().general.notchScreen === "chosen"}>
+            <For each={s().screens ?? []}>
+              {(screen, i) => (
+                <Row
+                  label={screen.name ?? t("drop.screenN", { n: i() + 1 })}
+                  description={`${screen.width} × ${screen.height}${screen.primary ? ` · ${t("drop.screenMain")}` : ""}`}
+                >
+                  <Toggle
+                    label={screen.name ?? t("drop.screenN", { n: i() + 1 })}
+                    checked={chosenKeys().includes(screen.key)}
+                    disabled={chosenKeys().length === 1 && chosenKeys()[0] === screen.key}
+                    onChange={(on) => setChosen(screen.key, on)}
+                  />
+                </Row>
+              )}
+            </For>
+          </Show>
         </Show>
         <Row label={t("drop.tapOpens")} description={t("drop.tapOpensHint")}>
           <Segmented<TapOpens>
@@ -434,7 +467,13 @@ export function DropPage(props: P): JSX.Element {
           }
         >
           <div class="howto">
-            <p>{s().general.notchScreen === "cursor" ? t("drop.notchHow1Cursor") : t("drop.notchHow1")}</p>
+            <p>
+              {s().general.notchScreen === "cursor"
+                ? t("drop.notchHow1Cursor")
+                : s().general.notchScreen === "chosen"
+                  ? t("drop.notchHow1Chosen")
+                  : t("drop.notchHow1")}
+            </p>
             <p>{t("drop.notchHow2")}</p>
             <p>{t("drop.how3")}</p>
           </div>

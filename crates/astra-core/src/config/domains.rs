@@ -31,6 +31,9 @@ pub enum NotchScreen {
     Primary,
     /// Whichever monitor the pointer is on.
     Cursor,
+    /// On each monitor chosen (`notch_monitors`): the drop where the pointer
+    /// is, the resting notch drawn on the others.
+    Chosen,
 }
 
 /// The Today page: the city for the weather and the calendars (ADR 0015).
@@ -248,6 +251,8 @@ pub struct GeneralConfig {
     pub today: TodayConfig,
     /// This PC's name for phones (LocalSend); empty: the PC's own name.
     pub phone_name: String,
+    /// The monitors the notch is on (`NotchScreen::Chosen`), by `monitor_key`.
+    pub notch_monitors: Vec<String>,
 }
 
 /// What can make a sound (Settings › Alerts and quiet), each muted on its own.
@@ -274,6 +279,7 @@ impl GeneralConfig {
     /// Fine, normal and wide (Settings › Drop); a hand-edited value is kept in this range.
     pub const GRAB_DEPTHS: [u8; 3] = [6, 14, 22];
     pub const GRAB_RANGE: std::ops::RangeInclusive<u8> = 4..=24;
+    pub const MAX_NOTCH_MONITORS: usize = 8;
 
     /// Out-of-range values (a hand-edited file) brought back in range, and the
     /// page lists completed (every page and notch item exactly once).
@@ -338,6 +344,7 @@ impl Default for GeneralConfig {
                 ..TodayConfig::default()
             },
             phone_name: String::new(),
+            notch_monitors: Vec::new(),
         }
     }
 }

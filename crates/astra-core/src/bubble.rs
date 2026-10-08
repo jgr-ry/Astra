@@ -66,9 +66,74 @@ pub fn surface_rect(m: &Monitor, height: f64) -> (i32, i32, i32, i32) {
     )
 }
 
+/// How a monitor is remembered in Settings: its device path (stable across
+/// boots) or, without one, its name for this session.
+pub fn monitor_key(m: &Monitor) -> String {
+    m.device_path.clone().unwrap_or_else(|| m.gdi_name.clone())
+}
+
+/// The monitors chosen for the notch (by key), in screen order; none chosen
+/// (or none of them connected now): the primary.
+pub fn chosen_monitors(monitors: &[Monitor], keys: &[String]) -> Vec<usize> {
+    let chosen: Vec<usize> = (0..monitors.len())
+        .filter(|&i| keys.contains(&monitor_key(&monitors[i])))
+        .collect();
+    if !chosen.is_empty() {
+        return chosen;
+    }
+    monitors
+        .iter()
+        .position(|m| m.primary)
+        .or((!monitors.is_empty()).then_some(0))
+        .into_iter()
+        .collect()
+}
+
+/// Where the notch lives with several chosen screens: the one under the
+/// pointer if it is chosen, else where it already is, else the first chosen.
+pub fn chosen_home(chosen: &[usize], under_pointer: Option<usize>, active: Option<usize>) -> Option<usize> {
+    under_pointer
+        .filter(|i| chosen.contains(i))
+        .or(active.filter(|i| chosen.contains(i)))
+        .or(chosen.first().copied())
+}
+
+/// The resting notch drawn on a monitor that does not hold the drop: its
+/// window in physical pixels (x, y, width, height), the notch's outline
+/// (`width`, `height`, `radius`, `ear`, logical) centred at the top.
+pub fn mirror_rect(m: &Monitor, width: f64, height: f64, ear: f64) -> (i32, i32, i32, i32) {
+    let w = ((width + 2.0 * ear) * m.scale).ceil();
+    let h = (height * m.scale).ceil();
+    let x = m.bounds.left() + (m.bounds.width - w) / 2.0;
+    (x.round() as i32, m.bounds.top().round() as i32, w as i32, h as i32)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_notch_can_live_on_chosen_screens() {
+        let mut ms = layout();
+        ms[0].gdi_name = "main".into();
+        ms[1].device_path = Some("dell".into());
+        let keys = |k: &[&str]| k.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(monitor_key(&ms[1]), "dell");
+        assert_eq!(monitor_key(&ms[0]), "main");
+        assert_eq!(chosen_monitors(&ms, &keys(&["main", "dell"])), vec![0, 1]);
+        // Nothing chosen, or a monitor that is not connected: the primary.
+        assert_eq!(chosen_monitors(&ms, &[]), vec![0]);
+        assert_eq!(chosen_monitors(&ms, &keys(&["gone"])), vec![0]);
+        assert_eq!(chosen_monitors(&[], &[]), Vec::<usize>::new());
+        // It follows the pointer among the chosen ones, and stays put elsewhere.
+        assert_eq!(chosen_home(&[0, 1], Some(1), Some(0)), Some(1));
+        assert_eq!(chosen_home(&[0, 1], Some(2), Some(1)), Some(1));
+        assert_eq!(chosen_home(&[0, 1], Some(2), None), Some(0));
+        assert_eq!(chosen_home(&[1], Some(0), Some(0)), Some(1));
+        assert_eq!(chosen_home(&[], Some(0), None), None);
+        // The mirror: centred at the top, in the monitor's own pixels (150 %).
+        assert_eq!(mirror_rect(&ms[1], 168.0, 28.0, 6.0), (2560 + 825, 0, 270, 42));
+    }
 
     fn mon(x: f64, y: f64, w: f64, h: f64, scale: f64, primary: bool) -> Monitor {
         Monitor {

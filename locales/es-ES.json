@@ -203,7 +203,11 @@
       "notchHow1": "El notch vive arriba en el centro de tu pantalla principal. Enseña en pequeño lo que elijas abajo (avisos, agentes, música o la hora).",
       "notchHow2": "Pasa el ratón por encima para despertarlo y haz clic para abrirlo. Clic fuera para cerrarlo.",
       "screen": "Pantalla",
-      "screenHint": "Con varias pantallas, dónde vive el notch.",
+      "screenHint": {
+        "primary": "Con varias pantallas, dónde vive el notch: siempre en la principal.",
+        "cursor": "Con varias pantallas, dónde vive el notch: se va a la pantalla donde esté el ratón.",
+        "chosen": "Un notch en cada pantalla que elijas abajo. Se abre en la que tengas el ratón."
+      },
       "screenPrimary": "Principal",
       "screenCursor": "La del ratón",
       "autoClose": "Cerrar sola",
@@ -272,7 +276,11 @@
         "quiet": "No molestar mientras te concentras",
         "quietHint": "ASTRA se calla durante la concentración y vuelve a avisar al terminar. Si ya tenías No molestar puesto, no lo toca."
       },
-      "pageUnavailable": "No disponible en este sistema"
+      "pageUnavailable": "No disponible en este sistema",
+      "screenChosen": "Las que elija",
+      "screenN": "Pantalla {n}",
+      "screenMain": "principal",
+      "notchHow1Chosen": "Hay un notch arriba en el centro de cada pantalla elegida. Se despierta y se abre en la que tengas el ratón; en las demás espera en reposo."
     },
     "notifications": {
       "title": "Avisos y silencio",

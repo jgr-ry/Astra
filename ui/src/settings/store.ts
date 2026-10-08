@@ -136,6 +136,7 @@ export function demoSnapshot(): SettingsSnapshot {
       phoneName: "",
       autoCloseSecs: 5,
       notchScreen: "primary",
+      notchMonitors: [],
       batterySaver: "auto",
       followWindowsQuiet: true,
       pages: DEFAULT_PAGES,
@@ -168,7 +169,11 @@ export function demoSnapshot(): SettingsSnapshot {
     // `?wayland` shows Settings as Linux on Wayland sees it.
     platform: new URLSearchParams(location.search).has("wayland")
       ? { os: "linux", drop: false, notifications: false, hotkeys: false, clipboard: false, fullscreen: false, terminal: false, capture: null }
-      : { os: "windows", drop: true, notifications: true, hotkeys: true, clipboard: true, fullscreen: true, terminal: true, capture: "exclude" },
+      : { os: "windows", drop: true, notifications: true, hotkeys: true, clipboard: true, fullscreen: true, terminal: true, capture: "exclude", mirrors: true },
+    screens: [
+      { key: "DELL", name: "DELL U2720Q", primary: true, width: 2560, height: 1440 },
+      { key: "LG", name: null, primary: false, width: 1920, height: 1080 },
+    ],
     readOnly: [],
     actions: ["openApp", "openSettings", "openLink", "searchFiles", "openFile", "readFile", "media", "volume", "doNotDisturb", "screenshot", "clipboard"],
     // `?updates` shows the page with a release server set up.

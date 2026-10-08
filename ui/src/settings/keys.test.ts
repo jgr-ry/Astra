@@ -63,6 +63,7 @@ describe.each([
     for (const q of ["doNotDisturb", "quietTime", "presenting"]) expect(has(`settings.notifications.quietNow.${q}`), q).toBe(true);
     for (const b of ["auto", "onBattery", "off"]) expect(has(`settings.system.batterySaverHint.${b}`), b).toBe(true);
     for (const g of ["fine", "normal", "wide"]) expect(has(`settings.drop.grabSize.${g}`), g).toBe(true);
+    for (const n of ["primary", "cursor", "chosen"]) expect(has(`settings.drop.screenHint.${n}`), n).toBe(true);
     for (const e of ["agentNeeds", "agentFinished", "agentError", "chatReply", "chatAsk", "chatAction", "chatFiles", "notification", "notice", "integration", "timerDone", "fileArrived", "eventSoon", "phoneOffer"])
       expect(has(`settings.notifications.what.${e}`), e).toBe(true);
     // The chat's actions (crates/astra-core/src/actions.rs): their names, cards and failures.

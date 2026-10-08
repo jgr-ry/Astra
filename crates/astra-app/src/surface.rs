@@ -50,6 +50,10 @@ const ACTIVE_PERIOD: Duration = Duration::from_millis(8);
 const CURSOR_EVERY: Duration = Duration::from_millis(15);
 /// How often full-screen apps are checked for while the surface is up.
 const FULLSCREEN_EVERY: Duration = Duration::from_millis(1000);
+/// How often the notch on the other chosen screens is looked at (a full-screen
+/// app may have come or gone there).
+const MIRROR_EVERY: Duration = Duration::from_millis(500);
+const MIRROR_GRACE: Duration = Duration::from_millis(350);
 
 /// The body's shape in window-logical pixels, pushed by the UI.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -103,6 +107,40 @@ static HOST: OnceLock<Host> = OnceLock::new();
 /// The monitor layout the driver last read (refreshed on display changes), so
 /// other services never query the display configuration themselves.
 static MONITORS: Mutex<Vec<Monitor>> = Mutex::new(Vec::new());
+
+/// A screen as Settings lists it (Settings › Drop › Screens).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Screen {
+    /// How the choice is remembered (`bubble::monitor_key`).
+    pub key: String,
+    /// The monitor's own name, when the system gives it.
+    pub name: Option<String>,
+    pub primary: bool,
+    /// Its resolution (physical pixels).
+    pub width: u32,
+    pub height: u32,
+}
+
+/// The screens connected now, left to right.
+pub fn screens() -> Vec<Screen> {
+    let mut list: Vec<Monitor> = MONITORS.lock().clone();
+    list.sort_by(|a, b| {
+        a.bounds
+            .left()
+            .total_cmp(&b.bounds.left())
+            .then(a.bounds.top().total_cmp(&b.bounds.top()))
+    });
+    list.iter()
+        .map(|m| Screen {
+            key: bubble::monitor_key(m),
+            name: m.name.clone(),
+            primary: m.primary,
+            width: m.bounds.width.round() as u32,
+            height: m.bounds.height.round() as u32,
+        })
+        .collect()
+}
 
 /// Is a full-screen app (game, video, presentation) in front on the monitor the
 /// user is on? The foreground window is checked now; the layout is cached.
@@ -275,6 +313,11 @@ struct Driver {
     held: bool,
     /// Last caption-button check: where, when, and whether one was there.
     caption: Option<(Point, Instant, bool)>,
+    /// The resting notch drawn on the other chosen screens, as last shown.
+    mirrors: Vec<astra_platform::mirror::Mirror>,
+    last_mirror_check: Instant,
+    /// The screen the drop just moved to, and when.
+    mirror_grace: Option<(usize, Instant)>,
 }
 
 impl Driver {
@@ -307,19 +350,91 @@ impl Driver {
             revealed_at: None,
             notch: false,
             held: false,
+            mirrors: Vec::new(),
+            last_mirror_check: Instant::now() - MIRROR_EVERY,
+            mirror_grace: None,
         }
     }
 
-    /// Where the notch lives: the main monitor, or (if the user chose so) the
-    /// one under the pointer.
+    /// Where the notch lives: the main monitor, the one under the pointer, or
+    /// (chosen screens) the chosen one under the pointer, else where it is.
     fn home(&self) -> Option<usize> {
-        let cursor_screen = self.core.general.lock().notch_screen == NotchScreen::Cursor;
-        let under = cursor_screen
-            .then(|| astra_platform::cursor().and_then(|p| bubble::monitor_for(&self.monitors, p)))
-            .flatten();
-        under
-            .or_else(|| self.monitors.iter().position(|m| m.primary))
-            .or((!self.monitors.is_empty()).then_some(0))
+        let (screen, keys) = {
+            let g = self.core.general.lock();
+            (g.notch_screen, g.notch_monitors.clone())
+        };
+        let under = || astra_platform::cursor().and_then(|p| bubble::monitor_for(&self.monitors, p));
+        let primary = || {
+            self.monitors
+                .iter()
+                .position(|m| m.primary)
+                .or((!self.monitors.is_empty()).then_some(0))
+        };
+        match screen {
+            NotchScreen::Primary => primary(),
+            NotchScreen::Cursor => under().or_else(primary),
+            NotchScreen::Chosen => bubble::chosen_home(&bubble::chosen_monitors(&self.monitors, &keys), under(), self.active),
+        }
+    }
+
+    /// The resting notch on each chosen screen that does not hold the drop
+    /// (none behind a full-screen app, when the user hides it for those).
+    fn wanted_mirrors(&self) -> Vec<astra_platform::mirror::Mirror> {
+        if !self.notch || !self.global || !astra_platform::mirror::available() {
+            return Vec::new();
+        }
+        let (screen, keys, hide) = {
+            let g = self.core.general.lock();
+            (g.notch_screen, g.notch_monitors.clone(), g.hide_in_fullscreen)
+        };
+        if screen != NotchScreen::Chosen {
+            return Vec::new();
+        }
+        let n = &physics().notch;
+        // The screen the drop just moved to keeps its mirror a moment, while
+        // the real notch comes out over it (no blink).
+        let arriving = self
+            .mirror_grace
+            .filter(|(_, at)| at.elapsed() < MIRROR_GRACE)
+            .map(|(i, _)| i);
+        bubble::chosen_monitors(&self.monitors, &keys)
+            .into_iter()
+            .filter(|&i| Some(i) != self.active || arriving == Some(i))
+            .filter(|&i| !(hide && self.host.fullscreen_on(self.monitors[i].bounds)))
+            .map(|i| {
+                let m = &self.monitors[i];
+                let (x, y, width, height) = bubble::mirror_rect(m, n.width, n.height, n.ear);
+                astra_platform::mirror::Mirror {
+                    x,
+                    y,
+                    width,
+                    height,
+                    scale: m.scale,
+                    notch_width: n.width,
+                    notch_height: n.height,
+                    radius: n.radius,
+                    ear: n.ear,
+                }
+            })
+            .collect()
+    }
+
+    /// Shows the mirrors wanted now (looked at twice a second, or at once when
+    /// the drop moved); drawn on the UI thread, which owns their windows.
+    fn update_mirrors(&mut self, now: Instant, force: bool) {
+        if !force && now.duration_since(self.last_mirror_check) < MIRROR_EVERY {
+            return;
+        }
+        self.last_mirror_check = now;
+        if force {
+            self.mirror_grace = self.active.map(|i| (i, now));
+        }
+        let want = self.wanted_mirrors();
+        if want != self.mirrors {
+            tracing::debug!(target: "windows", count = want.len(), "notch on other screens");
+            self.mirrors = want.clone();
+            let _ = self.win.run_on_main_thread(move || astra_platform::mirror::set(&want));
+        }
     }
 
     fn monitor(&self) -> Option<&Monitor> {
@@ -629,6 +744,7 @@ impl Driver {
         // the drop stays in, and clicks go to the button.
         let over_buttons = !notch && !expanded && zone.is_some() && self.over_caption_button(cursor, now);
         let zone = if over_buttons { None } else { zone };
+        let was = self.active;
         if notch {
             // "Where the pointer is": the notch follows to another screen, but
             // never while it is open (the panel would vanish under the user).
@@ -649,6 +765,7 @@ impl Driver {
                 }
             }
         }
+        self.update_mirrors(now, self.active != was);
 
         let in_zone = zone.is_some() && zone == self.active;
         let full = match self.active {

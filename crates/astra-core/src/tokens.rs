@@ -48,11 +48,22 @@ pub struct DropTokens {
     pub hide_after: f64,
 }
 
+/// The resting notch (Notch mode): Rust draws it on the other chosen screens.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NotchTokens {
+    pub width: f64,
+    pub height: f64,
+    pub radius: f64,
+    pub ear: f64,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct PhysicsTokens {
     pub springs: Springs,
     #[serde(rename = "drop")]
     pub drop_: DropTokens,
+    pub notch: NotchTokens,
 }
 
 /// The parsed tokens. The JSON ships inside the binary, so a parse failure is a
@@ -68,6 +79,7 @@ mod tests {
     fn physics_tokens_parse_and_are_sane() {
         let t = super::physics();
         assert!(t.springs.morph.response > 0.0 && t.springs.morph.damping > 0.0);
+        assert!(t.notch.width > t.notch.radius * 2.0 && t.notch.height > t.notch.ear);
         assert!(t.springs.reduced.damping >= 1.0, "reduced motion never overshoots");
         assert!(t.drop_.wake_depth >= t.drop_.zone_depth);
         // The widest click zone (Settings › Drop) stays well inside the zone.
