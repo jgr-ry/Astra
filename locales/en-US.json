@@ -47,7 +47,7 @@
       "agent": "Coding agents",
       "media": "Music",
       "integrations": "Integrations",
-      "clock": "Clock",
+      "clock": "Today",
       "system": "System",
       "chat": "Chat",
       "palette": "Commands",
@@ -220,7 +220,7 @@
         "agent": "Coding agents",
         "media": "Music",
         "integrations": "Integrations",
-        "clock": "Time",
+        "clock": "Today (time, weather and calendar)",
         "system": "System",
         "chat": "AI chat",
         "timer": "Timer",
@@ -236,7 +236,8 @@
         "agents": "Agents working or done",
         "media": "Music playing",
         "clock": "Time",
-        "timer": "Timer (time left)"
+        "timer": "Timer (time left)",
+        "event": "Next event (when it starts soon)"
       },
       "moveUp": "Move up",
       "moveDown": "Move down",
@@ -335,13 +336,67 @@
         "notice": "Notes from your automations",
         "integration": "Integrations (payments, deploys…)",
         "timerDone": "The timer ends",
-        "fileArrived": "A screenshot or a download arrives"
+        "fileArrived": "A screenshot or a download arrives",
+        "eventSoon": "A calendar event is about to start"
       },
       "arrival": "When a notification arrives",
       "arrivalHint": "Just that one: the drop opens on the new one, the list a tap away. With Do not disturb it stays closed.",
       "arrivalOne": "Just that one",
       "arrivalList": "The list",
       "arrivalClosed": "Stay closed"
+    },
+    "today": {
+      "title": "Today",
+      "keywords": "today weather city temperature degrees celsius fahrenheit calendar events agenda ical ics google outlook icloud reminder meeting",
+      "subtitle": "The time, your city's weather and your next events, on the drop's Today page.",
+      "weather": "Weather",
+      "weatherNote": "ASTRA asks Open-Meteo for the weather with the coordinates of the city you pick only, never the PC's location. It updates every half hour.",
+      "city": "City",
+      "cityNone": "None: the Today page shows the time only.",
+      "cityPlaceholder": "Search for your city",
+      "search": "Search",
+      "searching": "Searching…",
+      "noPlaces": "No city has that name.",
+      "choose": "Choose",
+      "remove": "Remove",
+      "units": "Temperature in",
+      "calendars": "Calendars",
+      "calendarsNote": "Up to 3. Each calendar's private link is kept encrypted in Windows Credential Manager (on Linux, in the system keyring), never in a file, and is only used to read your events every 15 minutes.",
+      "linkStored": "Link stored securely",
+      "full": "You have 3 calendars. Remove one to add another.",
+      "addCalendar": "Add a calendar",
+      "addHint": "Paste its private address in iCal format (it starts with https:// or webcal://).",
+      "linkPlaceholder": "https://…/basic.ics",
+      "add": "Add",
+      "checking": "Checking…",
+      "added": {
+        "one": "“{name}” added: {count} event in the next 7 days.",
+        "other": "“{name}” added: {count} events in the next 7 days."
+      },
+      "remind": "Remind me before each event",
+      "remindHint": "A notice in the drop and, if you like, a sound (Notifications).",
+      "remindNone": "Don't remind me",
+      "remindBefore": {
+        "one": "{count} minute before",
+        "other": "{count} minutes before"
+      },
+      "howTitle": "Where to find the private link",
+      "howGoogle": "Google Calendar",
+      "howGoogleHint": "On calendar.google.com: Settings › your calendar › Integrate calendar › “Secret address in iCal format”.",
+      "howOutlook": "Outlook",
+      "howOutlookHint": "On outlook.com: Settings › Calendar › Shared calendars › Publish a calendar. Pick the calendar and “Can view all details”, select Publish and copy the ICS link.",
+      "howOther": "Others (iCloud, Proton, Fastmail…)",
+      "howOtherHint": "Any .ics subscription link works. Anyone with the link can see your calendar: keep it to yourself.",
+      "error": {
+        "badLink": "That link isn't valid. It has to start with https:// or webcal://.",
+        "notFound": "That link doesn't lead to a calendar. You may have reset it: copy the new one.",
+        "notCalendar": "That link isn't a calendar in iCal format.",
+        "tooBig": "That calendar is too big to read (over 8 MB).",
+        "keyStore": "Credential Manager didn't answer. The link wasn't saved.",
+        "network": "Couldn't connect. Check your connection and try again.",
+        "noLink": "A calendar's link is missing. Remove it and add it again.",
+        "weather": "Open-Meteo answered something unexpected. Try again later."
+      }
     },
     "claude": {
       "title": "Coding agents",
@@ -1431,6 +1486,35 @@
       "tooBig": "The picture is too big",
       "gone": "The file is no longer there",
       "other": "That did not work"
+    }
+  },
+  "today": {
+    "reminderTitle": "Starts in {count} min",
+    "calendarN": "Calendar {n}",
+    "soon": {
+      "one": "{count} min",
+      "other": "{count} min"
+    },
+    "now": "Now",
+    "inMinutes": {
+      "one": "in {count} min",
+      "other": "in {count} min"
+    },
+    "tomorrow": "Tomorrow",
+    "allDay": "All day",
+    "events": "Next events",
+    "untitled": "(No title)",
+    "credit": "Weather data by Open-Meteo.com",
+    "sky": {
+      "clear": "Clear",
+      "partly": "Partly cloudy",
+      "cloudy": "Cloudy",
+      "fog": "Fog",
+      "drizzle": "Drizzle",
+      "rain": "Rain",
+      "snow": "Snow",
+      "showers": "Showers",
+      "storm": "Thunderstorm"
     }
   }
 }

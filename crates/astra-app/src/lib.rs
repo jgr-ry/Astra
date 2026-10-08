@@ -26,6 +26,7 @@ mod sound;
 mod surface;
 mod system;
 mod timer;
+mod today;
 mod tray;
 mod updates;
 
@@ -360,6 +361,10 @@ pub fn run() {
             recent::files_forget,
             recent::files_text,
             recent::files_drag,
+            today::today_snapshot,
+            today::today_search_place,
+            today::today_add_calendar,
+            today::today_remove_calendar,
             automations::automations_get,
             automations::automations_set,
             automations::automations_run,
@@ -388,6 +393,7 @@ pub fn run() {
             notifications::init(&handle, &setup_core);
             timer::init(&handle, &setup_core);
             recent::init(&handle, &setup_core);
+            today::init(&handle, &setup_core);
             updates::start(&handle, &setup_core);
             let dnd = setup_core.general.lock().do_not_disturb;
             tray::build(&handle, &setup_core.catalog.lock(), dnd)?;

@@ -242,6 +242,31 @@ export interface GeneralConfig {
   pomodoro: Pomodoro;
   /** Do not disturb while a pomodoro's focus runs. */
   focusQuiet: boolean;
+  /** The Today page's city and calendars. */
+  today: TodayConfig;
+}
+
+/** A city from Open-Meteo's geocoding. */
+export interface Place {
+  name: string;
+  admin: string | null;
+  country: string | null;
+  latitude: number;
+  longitude: number;
+}
+
+export interface CalendarEntry {
+  /** 1–3: which secret holds its link. */
+  slot: number;
+  name: string;
+}
+
+export interface TodayConfig {
+  place: Place | null;
+  fahrenheit: boolean;
+  calendars: CalendarEntry[];
+  /** A notice this many minutes before each event (0: none). */
+  remindMinutes: number;
 }
 
 export interface Pomodoro {
@@ -264,7 +289,8 @@ export type SoundEvent =
   | "chatAction"
   | "chatFiles"
   | "timerDone"
-  | "fileArrived";
+  | "fileArrived"
+  | "eventSoon";
 
 /** What ASTRA does at all; off = fully off (crates/astra-core/src/config/domains.rs). */
 export interface FeaturesConfig {
@@ -822,6 +848,45 @@ export const timerBridge = {
   add: (minutes: number) => call<TimerView>("timer_add", { minutes }),
 };
 
+// ── Today page (crates/astra-app/src/today.rs) ─────────────────────────────────
+
+export interface Weather {
+  temperature: number;
+  /** WMO weather code. */
+  code: number;
+  isDay: boolean;
+  high: number;
+  low: number;
+  tomorrow: { code: number; high: number; low: number } | null;
+}
+
+export interface DayEvent {
+  uid: string;
+  title: string;
+  location: string | null;
+  /** Unix ms. */
+  start: number;
+  end: number;
+  allDay: boolean;
+  /** The calendar's name. */
+  calendar: string;
+}
+
+export interface TodayPayload {
+  weather: Weather | null;
+  weatherError: string | null;
+  events: DayEvent[];
+  calendarError: string | null;
+}
+
+export const todayBridge = {
+  snapshot: () => call<TodayPayload>("today_snapshot"),
+  searchPlace: (query: string) => attempt<Place[]>("today_search_place", { query }),
+  /** Checks the link is a calendar and keeps it in the system's secret store. */
+  addCalendar: (slot: number, link: string) => attempt<{ name: string; upcoming: number }>("today_add_calendar", { slot, link }),
+  removeCalendar: (slot: number) => attempt<void>("today_remove_calendar", { slot }),
+};
+
 // ── Files page (crates/astra-app/src/recent.rs) ─────────────────────────────────
 
 export type FileSource = "screenshot" | "download" | "phone";
@@ -948,7 +1013,8 @@ export type EventName =
   | "astra://automations-ran"
   | "astra://notifications"
   | "astra://timer"
-  | "astra://files";
+  | "astra://files"
+  | "astra://today";
 
 export async function on<T>(name: EventName, handler: (payload: T) => void): Promise<() => void> {
   if (!IS_TAURI) return () => {};

@@ -21,6 +21,7 @@ import {
   PrivacyPage,
   SystemPage,
   BackupsPage,
+  TodayPage,
 } from "./pages";
 
 interface Category {
@@ -36,6 +37,7 @@ const STYLE: Record<PageId, { color: string; icon: string }> = {
   appearance: { color: "#bf5af2", icon: "M12 3a9 9 0 1 0 0 18V3Z M12 3a9 9 0 0 1 0 18" },
   drop: { color: "#3a3a3c", icon: "M12 3.5c3.2 4.2 5.5 7.4 5.5 10.2a5.5 5.5 0 0 1-11 0c0-2.8 2.3-6 5.5-10.2Z" },
   notifications: { color: "#ff453a", icon: "M12 4a5 5 0 0 0-5 5v3.5L5.5 15h13L17 12.5V9a5 5 0 0 0-5-5Zm-2 13a2 2 0 0 0 4 0" },
+  today: { color: "#0a84ff", icon: "M5 6.5h14v13H5ZM5 10.5h14M9 4v4M15 4v4M8.5 14h2M13.5 14h2M8.5 17h2" },
   claude: { color: "#ff9f0a", icon: "M5 7l4 5-4 5M11 17h8" },
   integrations: { color: "#30b0c7", icon: "M9.5 14.5l5-5M8 11l-2 2a3.2 3.2 0 0 0 4.5 4.5l2-2M16 13l2-2a3.2 3.2 0 0 0-4.5-4.5l-2 2" },
   ai: { color: "#5e5ce6", icon: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8ZM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z" },
@@ -184,6 +186,9 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
             </Match>
             <Match when={current() === "notifications"}>
               <NotificationsPage store={props.store} />
+            </Match>
+            <Match when={current() === "today"}>
+              <TodayPage store={props.store} />
             </Match>
             <Match when={current() === "claude"}>
               <ClaudeCodePage store={props.store} />

@@ -12,6 +12,7 @@ import {
   notificationsBridge,
   settingsBridge,
   systemBridge,
+  todayBridge,
   type BackupFile,
   type BackupSummary,
   type BatterySaver,
@@ -29,6 +30,8 @@ import {
   type Arrival,
   type TapOpens,
   type Pomodoro,
+  type Place,
+  type TodayConfig,
   type NotificationAccess,
   type NotificationsPayload,
   type PlatformInfo,
@@ -57,6 +60,7 @@ const SOUND_EVENTS: { id: SoundEvent; cue: Cue }[] = [
   { id: "integration", cue: "success" },
   { id: "timerDone", cue: "timer" },
   { id: "fileArrived", cue: "drop" },
+  { id: "eventSoon", cue: "notice" },
 ];
 
 /** The pomodoro's lengths offered (minutes; rounds for `rounds`). */
@@ -83,7 +87,7 @@ const ACTION_KINDS: ActionKind[] = [
 ];
 import type { NotchItemId } from "../panel/notch";
 import type { PageId } from "../panel/router";
-import { FEATURES } from "./meta";
+import { FEATURES, TODAY_ERRORS } from "./meta";
 import type { SettingsStore } from "./store";
 import logoUrl from "../assets/astra-logo.svg";
 import { Button, Group, Page, Row, Segmented, Select, Slider, Toggle } from "./controls";
@@ -1228,6 +1232,206 @@ export function IntegrationsPage(props: P): JSX.Element {
           </Group>
         )}
       </For>
+    </Page>
+  );
+}
+
+/** Minutes before an event for its notice (0: none). */
+const REMIND_OPTIONS = [0, 5, 10, 15, 30];
+
+/** "Sevilla, Andalucía, España", without repeats ("Madrid, Madrid"). */
+export function placeLabel(p: Place): string {
+  const parts = [p.name, p.admin, p.country].filter((x): x is string => !!x);
+  return parts.filter((x, i) => parts.indexOf(x) === i).join(", ");
+}
+
+/** The Today page of the drop: the city for the weather and up to three
+ *  calendars. A calendar link is a secret: it goes to Rust, which checks it
+ *  and keeps it in the system's secret store; the page only gets a name back. */
+export function TodayPage(props: P): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  const today = () => s().general.today;
+  const save = (patch: Partial<TodayConfig>) => void props.store.update("general", { today: { ...today(), ...patch } });
+  const why = (code: string) => ((TODAY_ERRORS as readonly string[]).includes(code) ? t(`today.error.${code}`) : props.store.describe(code));
+
+  // The city.
+  const [query, setQuery] = createSignal("");
+  const [found, setFound] = createSignal<Place[] | null>(null);
+  const [searching, setSearching] = createSignal(false);
+  const [placeError, setPlaceError] = createSignal<string | null>(null);
+  const search = async () => {
+    const q = query().trim();
+    if (q.length < 2 || searching()) return;
+    setSearching(true);
+    const r = await todayBridge.searchPlace(q);
+    setSearching(false);
+    setFound(r.ok ? r.value : null);
+    setPlaceError(r.ok || r.error === NOT_IN_ASTRA ? null : why(r.error));
+  };
+  const choose = (p: Place) => {
+    save({ place: p });
+    setFound(null);
+    setQuery("");
+  };
+
+  // The calendars.
+  const [link, setLink] = createSignal("");
+  const [adding, setAdding] = createSignal(false);
+  const [calError, setCalError] = createSignal<string | null>(null);
+  const [added, setAdded] = createSignal<string | null>(null);
+  // What the last reading said, for a calendar that stopped working.
+  const [status, { refetch }] = createResource(() => todayBridge.snapshot());
+  const slot = () => [1, 2, 3].find((n) => !today().calendars.some((c) => c.slot === n)) ?? null;
+  const add = async () => {
+    const free = slot();
+    if (free === null || !link().trim() || adding()) return;
+    setAdding(true);
+    setCalError(null);
+    setAdded(null);
+    const r = await todayBridge.addCalendar(free, link());
+    setAdding(false);
+    if (r.ok) {
+      setLink("");
+      setAdded(t("today.added", { name: r.value.name, count: r.value.upcoming }));
+      await props.store.refresh();
+      window.setTimeout(() => void refetch(), 4000);
+    } else if (r.error !== NOT_IN_ASTRA) {
+      setCalError(why(r.error));
+    }
+  };
+  const remove = async (n: number) => {
+    setAdded(null);
+    setCalError(null);
+    await todayBridge.removeCalendar(n);
+    await props.store.refresh();
+    window.setTimeout(() => void refetch(), 2000);
+  };
+  const lastError = () => {
+    const e = status()?.calendarError;
+    return e && today().calendars.length > 0 && !calError() && !added() ? why(e) : null;
+  };
+
+  return (
+    <Page title={t("today.title")} subtitle={t("today.subtitle")}>
+      <Group title={t("today.weather")} note={t("today.weatherNote")}>
+        <Show
+          when={today().place}
+          fallback={<Row label={t("today.city")} description={t("today.cityNone")} />}
+        >
+          {(p) => (
+            <Row label={t("today.city")} description={placeLabel(p())}>
+              <Button kind="danger" onClick={() => save({ place: null })}>
+                {t("today.remove")}
+              </Button>
+            </Row>
+          )}
+        </Show>
+        <div class="row">
+          <input
+            class="field"
+            type="search"
+            autocomplete="off"
+            spellcheck={false}
+            maxLength={80}
+            placeholder={t("today.cityPlaceholder")}
+            aria-label={t("today.city")}
+            value={query()}
+            onInput={(e) => setQuery(e.currentTarget.value)}
+            onKeyDown={(e) => e.key === "Enter" && void search()}
+          />
+          <Button kind="primary" disabled={query().trim().length < 2 || searching()} onClick={() => void search()}>
+            {searching() ? t("today.searching") : t("today.search")}
+          </Button>
+        </div>
+        <Show when={found()}>
+          {(list) => (
+            <Show when={list().length > 0} fallback={<Row label={t("today.noPlaces")} />}>
+              <For each={list()}>
+                {(p) => (
+                  <Row label={p.name} description={placeLabel(p).slice(p.name.length + 2) || undefined}>
+                    <Button onClick={() => choose(p)}>{t("today.choose")}</Button>
+                  </Row>
+                )}
+              </For>
+            </Show>
+          )}
+        </Show>
+        <Row label={t("today.units")}>
+          <Segmented
+            label={t("today.units")}
+            value={today().fahrenheit ? "f" : "c"}
+            options={[
+              { value: "c", label: "°C" },
+              { value: "f", label: "°F" },
+            ]}
+            onChange={(v) => save({ fahrenheit: v === "f" })}
+          />
+        </Row>
+      </Group>
+      <Show when={placeError()}>
+        <div class="banner" data-kind="error">
+          {placeError()}
+        </div>
+      </Show>
+      <Group title={t("today.calendars")} note={t("today.calendarsNote")}>
+        <For each={today().calendars}>
+          {(c) => (
+            <Row label={c.name} description={t("today.linkStored")}>
+              <Button kind="danger" onClick={() => void remove(c.slot)}>
+                {t("today.remove")}
+              </Button>
+            </Row>
+          )}
+        </For>
+        <Show
+          when={slot() !== null}
+          fallback={<Row label={t("today.full")} />}
+        >
+          <Row label={t("today.addCalendar")} description={t("today.addHint")} />
+          <div class="row">
+            <input
+              class="field"
+              type="password"
+              autocomplete="off"
+              spellcheck={false}
+              placeholder={t("today.linkPlaceholder")}
+              aria-label={t("today.addCalendar")}
+              value={link()}
+              onInput={(e) => setLink(e.currentTarget.value)}
+              onKeyDown={(e) => e.key === "Enter" && void add()}
+            />
+            <Button kind="primary" disabled={!link().trim() || adding()} onClick={() => void add()}>
+              {adding() ? t("today.checking") : t("today.add")}
+            </Button>
+          </div>
+        </Show>
+        <Row label={t("today.remind")} description={t("today.remindHint")}>
+          <Select
+            label={t("today.remind")}
+            value={String(today().remindMinutes)}
+            options={REMIND_OPTIONS.map((m) => ({ value: String(m), label: m === 0 ? t("today.remindNone") : t("today.remindBefore", { count: m }) }))}
+            onChange={(v) => save({ remindMinutes: Number(v) })}
+          />
+        </Row>
+      </Group>
+      <Show when={calError() ?? lastError()}>
+        {(e) => (
+          <div class="banner" data-kind="error">
+            {e()}
+          </div>
+        )}
+      </Show>
+      <Show when={added()}>
+        <div class="banner" data-kind="info" role="status">
+          {added()}
+        </div>
+      </Show>
+      <Group title={t("today.howTitle")}>
+        <Row label={t("today.howGoogle")} description={t("today.howGoogleHint")} />
+        <Row label={t("today.howOutlook")} description={t("today.howOutlookHint")} />
+        <Row label={t("today.howOther")} description={t("today.howOtherHint")} />
+      </Group>
     </Page>
   );
 }

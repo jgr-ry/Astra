@@ -39,6 +39,7 @@ const PAGES: &[&str] = &[
     "motion",
     "drop",
     "notifications",
+    "today",
     "media",
     "claude",
     "integrations",
@@ -410,6 +411,15 @@ pub fn set_do_not_disturb(app: &AppHandle, core: &AppCore, on: bool) -> Result<(
     Ok(())
 }
 
+/// Saves `general` from Rust (a calendar added in Settings) and applies it.
+pub fn save_general(app: &AppHandle, core: &AppCore, next: GeneralConfig) -> Result<(), String> {
+    let next = next.sanitized();
+    store(core, &core.general, next.clone())?;
+    apply_language(app, core, &next);
+    broadcast(app, core);
+    Ok(())
+}
+
 /// "Silence this app" from the drop: added to the muted apps and applied.
 pub fn mute_notifications_app(app: &AppHandle, core: &Arc<AppCore>, app_id: &str) -> Result<(), String> {
     let mut next = core.notifications.lock().clone();
@@ -467,6 +477,9 @@ pub fn settings_set(
             }
             if previous.battery_saver != next.battery_saver {
                 crate::power::update(&app, &core);
+            }
+            if previous.today != next.today {
+                crate::today::refresh();
             }
         }
         "appearance" => {

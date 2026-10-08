@@ -47,7 +47,7 @@
       "agent": "Agentes de código",
       "media": "Música",
       "integrations": "Integraciones",
-      "clock": "Reloj",
+      "clock": "Hoy",
       "system": "Sistema",
       "chat": "Chat",
       "palette": "Comandos",
@@ -220,7 +220,7 @@
         "agent": "Agentes de código",
         "media": "Música",
         "integrations": "Integraciones",
-        "clock": "Hora",
+        "clock": "Hoy (hora, tiempo y calendario)",
         "system": "Sistema",
         "chat": "Chat con IA",
         "timer": "Temporizador",
@@ -236,7 +236,8 @@
         "agents": "Agentes trabajando o terminados",
         "media": "Música sonando",
         "clock": "Hora",
-        "timer": "Temporizador (lo que queda)"
+        "timer": "Temporizador (lo que queda)",
+        "event": "Próximo evento (cuando falta poco)"
       },
       "moveUp": "Subir",
       "moveDown": "Bajar",
@@ -335,13 +336,67 @@
         "notice": "Avisos de tus automatizaciones",
         "integration": "Integraciones (pagos, despliegues…)",
         "timerDone": "El temporizador termina",
-        "fileArrived": "Llega una captura o una descarga"
+        "fileArrived": "Llega una captura o una descarga",
+        "eventSoon": "Un evento de tu calendario está a punto de empezar"
       },
       "arrival": "Al llegar una notificación",
       "arrivalHint": "Solo esa: la gota se abre con la nueva y la lista queda a un toque. Con No molestar no se abre.",
       "arrivalOne": "Solo esa",
       "arrivalList": "La lista",
       "arrivalClosed": "No abrir"
+    },
+    "today": {
+      "title": "Hoy",
+      "keywords": "hoy tiempo clima ciudad temperatura grados celsius fahrenheit calendario eventos agenda ical ics google outlook icloud aviso recordatorio reunión",
+      "subtitle": "La hora, el tiempo de tu ciudad y tus próximos eventos, en la página Hoy de la gota.",
+      "weather": "El tiempo",
+      "weatherNote": "ASTRA pide el tiempo a Open-Meteo solo con las coordenadas de la ciudad que elijas, nunca con la ubicación del PC. Se actualiza cada media hora.",
+      "city": "Ciudad",
+      "cityNone": "Ninguna: la página Hoy muestra solo la hora.",
+      "cityPlaceholder": "Busca tu ciudad",
+      "search": "Buscar",
+      "searching": "Buscando…",
+      "noPlaces": "No hay ninguna ciudad con ese nombre.",
+      "choose": "Elegir",
+      "remove": "Quitar",
+      "units": "Temperatura en",
+      "calendars": "Calendarios",
+      "calendarsNote": "Hasta 3. El enlace privado de cada calendario se guarda cifrado en el Administrador de credenciales de Windows (en Linux, en el llavero del sistema), nunca en un archivo, y solo sirve para leer tus eventos cada 15 minutos.",
+      "linkStored": "Enlace guardado de forma segura",
+      "full": "Ya tienes 3 calendarios. Quita uno para añadir otro.",
+      "addCalendar": "Añadir un calendario",
+      "addHint": "Pega su dirección privada en formato iCal (empieza por https:// o webcal://).",
+      "linkPlaceholder": "https://…/basic.ics",
+      "add": "Añadir",
+      "checking": "Comprobando…",
+      "added": {
+        "one": "«{name}» añadido: {count} evento en los próximos 7 días.",
+        "other": "«{name}» añadido: {count} eventos en los próximos 7 días."
+      },
+      "remind": "Avisar antes de cada evento",
+      "remindHint": "Un aviso en la gota y, si quieres, un sonido (Notificaciones).",
+      "remindNone": "No avisar",
+      "remindBefore": {
+        "one": "{count} minuto antes",
+        "other": "{count} minutos antes"
+      },
+      "howTitle": "Dónde está el enlace privado",
+      "howGoogle": "Google Calendar",
+      "howGoogleHint": "En calendar.google.com: Configuración › tu calendario › Integrar el calendario › «Dirección secreta en formato iCal».",
+      "howOutlook": "Outlook",
+      "howOutlookHint": "En outlook.com: Configuración › Calendario › Calendarios compartidos › Publicar un calendario. Elige el calendario y «Puede ver todos los detalles», pulsa Publicar y copia el enlace ICS.",
+      "howOther": "Otros (iCloud, Proton, Fastmail…)",
+      "howOtherHint": "Sirve cualquier enlace de suscripción .ics. Quien tenga el enlace puede ver tu calendario: no lo compartas.",
+      "error": {
+        "badLink": "Ese enlace no es válido. Tiene que empezar por https:// o webcal://.",
+        "notFound": "Ese enlace no lleva a ningún calendario. Puede que lo hayas restablecido: copia el nuevo.",
+        "notCalendar": "Ese enlace no es un calendario en formato iCal.",
+        "tooBig": "Ese calendario es demasiado grande para leerlo (más de 8 MB).",
+        "keyStore": "El Administrador de credenciales no respondió. El enlace no se ha guardado.",
+        "network": "No se pudo conectar. Comprueba la conexión e inténtalo de nuevo.",
+        "noLink": "Falta el enlace de un calendario. Quítalo y vuelve a añadirlo.",
+        "weather": "Open-Meteo ha respondido algo inesperado. Inténtalo más tarde."
+      }
     },
     "claude": {
       "title": "Agentes de código",
@@ -1431,6 +1486,35 @@
       "tooBig": "La imagen es demasiado grande",
       "gone": "El archivo ya no está ahí",
       "other": "No se pudo hacer"
+    }
+  },
+  "today": {
+    "reminderTitle": "Empieza en {count} min",
+    "calendarN": "Calendario {n}",
+    "soon": {
+      "one": "{count} min",
+      "other": "{count} min"
+    },
+    "now": "Ahora",
+    "inMinutes": {
+      "one": "en {count} min",
+      "other": "en {count} min"
+    },
+    "tomorrow": "Mañana",
+    "allDay": "Todo el día",
+    "events": "Próximos eventos",
+    "untitled": "(Sin título)",
+    "credit": "Datos del tiempo de Open-Meteo.com",
+    "sky": {
+      "clear": "Despejado",
+      "partly": "Parcialmente nuboso",
+      "cloudy": "Nublado",
+      "fog": "Niebla",
+      "drizzle": "Llovizna",
+      "rain": "Lluvia",
+      "snow": "Nieve",
+      "showers": "Chubascos",
+      "storm": "Tormenta"
     }
   }
 }

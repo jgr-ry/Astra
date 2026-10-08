@@ -3,7 +3,7 @@ import en from "../../../locales/en-US.json";
 import es from "../../../locales/es-ES.json";
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES, type ViewId } from "../panel/router";
-import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURES, PAGES } from "./meta";
+import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURES, PAGES, TODAY_ERRORS } from "./meta";
 
 type T = { [k: string]: string | T };
 const flat = (t: T, p = "", out: Set<string> = new Set()) => {
@@ -41,6 +41,7 @@ describe.each([
     for (const c of ERROR_CODES) expect(has(`settings.errors.${c}`), c).toBe(true);
     for (const c of [...BACKUP_ERRORS, "generic"]) expect(has(`settings.backups.error.${c}`), c).toBe(true);
     for (const c of CONNECT_ERRORS) expect(has(`settings.connect.error.${c}`), c).toBe(true);
+    for (const c of TODAY_ERRORS) expect(has(`settings.today.error.${c}`), c).toBe(true);
   });
 
   it("every view of the drop (page dots)", () => {
@@ -55,7 +56,7 @@ describe.each([
     for (const q of ["doNotDisturb", "quietTime", "presenting"]) expect(has(`settings.notifications.quietNow.${q}`), q).toBe(true);
     for (const b of ["auto", "onBattery", "off"]) expect(has(`settings.system.batterySaverHint.${b}`), b).toBe(true);
     for (const g of ["fine", "normal", "wide"]) expect(has(`settings.drop.grabSize.${g}`), g).toBe(true);
-    for (const e of ["agentNeeds", "agentFinished", "agentError", "chatReply", "chatAsk", "chatAction", "chatFiles", "notification", "notice", "integration"])
+    for (const e of ["agentNeeds", "agentFinished", "agentError", "chatReply", "chatAsk", "chatAction", "chatFiles", "notification", "notice", "integration", "timerDone", "fileArrived", "eventSoon"])
       expect(has(`settings.notifications.what.${e}`), e).toBe(true);
     // The chat's actions (crates/astra-core/src/actions.rs): their names, cards and failures.
     const kinds = ["openApp", "openSettings", "openLink", "searchFiles", "openFile", "readFile", "media", "volume", "doNotDisturb", "screenshot", "clipboard"];
@@ -75,6 +76,7 @@ describe.each([
     for (const p of ["ask", "always", "never"]) expect(has(`settings.ai.policy.${p}`), p).toBe(true);
     for (const c of ["billing", "rateLimited", "model", "noModel", "unauthorized", "noKey", "network", "offline", "overloaded", "fileUnsupported"])
       expect(has(`chat.why.${c}`), c).toBe(true);
+    for (const k of ["clear", "partly", "cloudy", "fog", "drizzle", "rain", "snow", "showers", "storm"]) expect(has(`today.sky.${k}`), k).toBe(true);
     for (const k of ["ctrl", "alt", "shift", "space"]) expect(has(`settings.keys.${k}`), k).toBe(true);
     for (const m of ["full", "balanced", "minimal", "reduced"]) expect(has(`settings.motion.note.${m}`), m).toBe(true);
     for (const s of ["on", "off", "stale", "problem", "unknown"]) expect(has(`settings.claude.state.${s}`), s).toBe(true);

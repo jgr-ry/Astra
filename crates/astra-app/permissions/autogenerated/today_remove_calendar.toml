@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-today-remove-calendar"
+description = "Enables the today_remove_calendar command without any pre-configured scope."
+commands.allow = ["today_remove_calendar"]
+
+[[permission]]
+identifier = "deny-today-remove-calendar"
+description = "Denies the today_remove_calendar command without any pre-configured scope."
+commands.deny = ["today_remove_calendar"]

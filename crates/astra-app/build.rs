@@ -64,6 +64,10 @@ const COMMANDS: &[&str] = &[
     "files_forget",
     "files_text",
     "files_drag",
+    "today_snapshot",
+    "today_search_place",
+    "today_add_calendar",
+    "today_remove_calendar",
     // Both windows.
     "ui_log",
     "settings_set",

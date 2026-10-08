@@ -33,6 +33,45 @@ pub enum NotchScreen {
     Cursor,
 }
 
+/// The Today page: the city for the weather and the calendars (ADR 0015).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct TodayConfig {
+    /// The city for the weather (none: no weather, nothing is asked).
+    pub place: Option<crate::weather::Place>,
+    pub fahrenheit: bool,
+    /// The calendars added; each link is a secret (`calendar-<slot>`), never here.
+    pub calendars: Vec<CalendarEntry>,
+    /// A notice this many minutes before each event (0: none).
+    pub remind_minutes: u32,
+}
+
+impl TodayConfig {
+    /// At most this many calendars.
+    pub const MAX_CALENDARS: u8 = 3;
+    pub const REMIND_MINUTES: [u32; 5] = [0, 5, 10, 15, 30];
+
+    pub fn sanitized(mut self) -> Self {
+        self.calendars.retain(|c| (1..=Self::MAX_CALENDARS).contains(&c.slot));
+        self.calendars.sort_by_key(|c| c.slot);
+        self.calendars.dedup_by_key(|c| c.slot);
+        for c in &mut self.calendars {
+            c.name = c.name.chars().take(60).collect();
+        }
+        self.remind_minutes = self.remind_minutes.min(120);
+        self
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CalendarEntry {
+    /// 1–3: which secret holds its link.
+    pub slot: u8,
+    /// Its name (the feed's own, or "Calendario 2").
+    pub name: String,
+}
+
 /// What a click on the closed drop or notch opens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -106,13 +145,16 @@ pub enum NotchItem {
     Clock,
     /// The timer counting down.
     Timer,
+    /// The next event, a few minutes before it starts.
+    Event,
 }
 
 impl NotchItem {
-    pub const ALL: [NotchItem; 5] = [
+    pub const ALL: [NotchItem; 6] = [
         NotchItem::Notices,
         NotchItem::Agents,
         NotchItem::Timer,
+        NotchItem::Event,
         NotchItem::Media,
         NotchItem::Clock,
     ];
@@ -202,6 +244,8 @@ pub struct GeneralConfig {
     pub pomodoro: crate::timer::Pomodoro,
     /// Do not disturb while a pomodoro's focus runs (back off after it).
     pub focus_quiet: bool,
+    /// The Today page's city and calendars.
+    pub today: TodayConfig,
 }
 
 /// What can make a sound (Settings › Alerts and quiet), each muted on its own.
@@ -218,6 +262,7 @@ pub const SOUND_EVENTS: &[&str] = &[
     "chatFiles",
     "timerDone",
     "fileArrived",
+    "eventSoon",
 ];
 
 impl GeneralConfig {
@@ -242,6 +287,7 @@ impl GeneralConfig {
         complete(&mut self.pages, &PanelPage::ALL, |_| true);
         complete(&mut self.notch_items, &NotchItem::ALL, NotchItem::shown_by_default);
         self.pomodoro = self.pomodoro.sanitized();
+        self.today = self.today.sanitized();
         self
     }
 }
@@ -276,6 +322,10 @@ impl Default for GeneralConfig {
             tap_opens: TapOpens::Media,
             pomodoro: crate::timer::Pomodoro::default(),
             focus_quiet: true,
+            today: TodayConfig {
+                remind_minutes: 10,
+                ..TodayConfig::default()
+            },
         }
     }
 }

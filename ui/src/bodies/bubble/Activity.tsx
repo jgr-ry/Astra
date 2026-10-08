@@ -13,7 +13,9 @@ export type Activity =
   /** The time (when the user put the clock in the notch). */
   | { kind: "clock"; time: string }
   /** The timer counting down: what is left, and a ring that empties as it goes. */
-  | { kind: "timer"; left: string; done: number; paused: boolean };
+  | { kind: "timer"; left: string; done: number; paused: boolean }
+  /** An event starts soon: how long until it. */
+  | { kind: "event"; soon: string };
 
 export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Element {
   return (
@@ -55,6 +57,11 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
                   </svg>
                 )}
               </Match>
+              <Match when={a().kind === "event"}>
+                <svg class="act-glyph" viewBox="0 0 24 24" aria-hidden="true">
+                  <path class="act-stroke" d="M5 6.5h14v13H5ZM5 10.5h14M9 4v4M15 4v4" />
+                </svg>
+              </Match>
               <Match when={a().kind === "clock"}>
                 <svg class="act-glyph" viewBox="0 0 24 24" aria-hidden="true">
                   <path class="act-stroke" d="M12 7v5l3 2M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z" />
@@ -93,6 +100,9 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
               </Match>
               <Match when={a().kind === "timer" && (a() as Extract<Activity, { kind: "timer" }>)}>
                 {(tm) => <span class="act-time">{tm().left}</span>}
+              </Match>
+              <Match when={a().kind === "event" && (a() as Extract<Activity, { kind: "event" }>)}>
+                {(ev) => <span class="act-time">{ev().soon}</span>}
               </Match>
             </Switch>
           </span>

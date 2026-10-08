@@ -11,6 +11,7 @@ export const PAGES = [
   "drop",
   "appearance",
   "notifications",
+  "today",
   "claude",
   "ai",
   "integrations",
@@ -30,6 +31,7 @@ export const SECTION_OF: Record<(typeof PAGES)[number], string | null> = {
   drop: "look",
   appearance: "look",
   notifications: "look",
+  today: "look",
   claude: "tools",
   ai: "tools",
   integrations: "tools",
@@ -60,6 +62,9 @@ export const FEATURES: FeatureId[] = ["media", "agents", "chat", "integrations",
 export const CONNECT_ERRORS = ["notFound", "ghSignedOut", "timeout", "denied", "network", "api", "open"] as const;
 
 export const ERROR_CODES = ["invalid", "invalidShortcut", "unknownModel", "readOnly", "disk", "autostart", "keyStore"];
+
+/** Why a city or a calendar can't be used (crates/astra-app/src/today.rs). */
+export const TODAY_ERRORS = ["badLink", "notFound", "notCalendar", "tooBig", "keyStore", "network", "noLink", "weather"] as const;
 
 /** Why a backup can't be made or restored (crates/astra-core/src/backup.rs, astra-app/src/backup.rs). */
 export const BACKUP_ERRORS = ["invalid", "disk", "tooLarge", "notABackup", "fromFuture", "badFile", "nothing"];

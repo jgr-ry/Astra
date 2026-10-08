@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-today-search-place"
+description = "Enables the today_search_place command without any pre-configured scope."
+commands.allow = ["today_search_place"]
+
+[[permission]]
+identifier = "deny-today-search-place"
+description = "Denies the today_search_place command without any pre-configured scope."
+commands.deny = ["today_search_place"]

@@ -63,6 +63,7 @@
     "allow-files-forget",
     "allow-files-text",
     "allow-files-drag",
+    "allow-today-snapshot",
     "allow-sounds-quiet"
   ]
 }

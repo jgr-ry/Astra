@@ -21,6 +21,7 @@ import { timerView } from "./panel/views/Timer";
 import { soundView } from "./panel/views/Sound";
 import { fileArrivedView, filesView, type FileHooks } from "./panel/views/Files";
 import { createFilesStore } from "./state/files";
+import { createTodayStore, soonest } from "./state/today";
 import { mediaView } from "./panel/views/Media";
 import { noticeView, type Notice } from "./panel/views/Notice";
 import { arrivedView, notificationsView } from "./panel/views/Notifications";
@@ -212,6 +213,16 @@ async function main() {
       suggest("timer");
       void cue("timerDone", "timer");
     });
+    // The weather and the next events (Today), and a clock for "in 8 min" in
+    // the notch that ticks only while an event is less than an hour away.
+    const today = createTodayStore();
+    const [minute, setMinute] = createSignal(Date.now());
+    createEffect(() => {
+      const n = Date.now();
+      if (!today().events.some((e) => !e.allDay && e.start > n && e.start - n < 3_600_000)) return;
+      const timer = window.setInterval(() => setMinute(Date.now()), 30_000);
+      onCleanup(() => window.clearInterval(timer));
+    });
     // A screenshot or a download arrived: the drop opens on it (Rust opens it).
     const files = createFilesStore(() => {
       suggest("fileArrived");
@@ -259,7 +270,8 @@ async function main() {
     void on<Notice>("astra://notice", (n) => {
       setNotices((l) => [n, ...l].slice(0, 5));
       suggest("notice");
-      void cue("notice", "notice");
+      // A reminder of an event (Today) has a sound of its own in Settings.
+      void cue(n.id.startsWith("event-") ? "eventSoon" : "notice", "notice");
     });
     void on<{ view: ViewId }>("astra://show-view", (e) => setChosen(e.view));
     // The global shortcut opens the drop on the command palette.
@@ -343,6 +355,11 @@ async function main() {
             timer.view().state === "running" || timer.view().state === "paused"
               ? { left: timerClock(timer.left()), done: timer.done(), paused: timer.view().state === "paused" }
               : null,
+          event: (() => {
+            const n = Math.max(minute(), Date.now());
+            const e = soonest(today().events, n, 15 * 60_000);
+            return e ? { soon: catalog.t("today.soon", { count: Math.max(1, Math.ceil((e.start - n) / 60_000)) }) } : null;
+          })(),
         },
         notchItems(),
       );
@@ -378,7 +395,13 @@ async function main() {
       agent: agentView(catalog, agents),
       media: mediaView(catalog, media, open),
       integrations: integrationsView(catalog, integrations),
-      clock: clockView(catalog, open, () => features().chat && setChosen("chat")),
+      clock: clockView(
+        catalog,
+        open,
+        () => features().chat && setChosen("chat"),
+        today,
+        () => snap()?.general.today?.place?.name ?? null,
+      ),
       timer: timerView(catalog, timer, () => snap()?.general.pomodoro ?? { focus: 25, shortBreak: 5, longBreak: 15, rounds: 4 }),
       sound: soundView(catalog, open, () => current() === "sound"),
       files: filesView(catalog, files, fileHooks),

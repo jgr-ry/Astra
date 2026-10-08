@@ -146,6 +146,7 @@ fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
         return;
     };
     if !wanted(source, &name) {
+        tracing::debug!(target: "core", ?source, "not a file to show");
         return;
     }
     let (app, core) = (app.clone(), core.clone());
@@ -154,6 +155,7 @@ fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
         tokio::time::sleep(SETTLE).await;
         let after = std::fs::metadata(&path).map(|m| m.len()).ok();
         if before.is_none() || before != after {
+            tracing::debug!(target: "core", ?before, ?after, "a new file still changing or gone");
             return;
         }
         let Some(f) = entry(&path, source) else { return };
@@ -184,7 +186,14 @@ fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
 fn watch(app: &AppHandle, core: &Arc<AppCore>, source: Source, dir: PathBuf) {
     let (a, c, top) = (app.clone(), core.clone(), dir.clone());
     let handler = move |res: notify::Result<notify::Event>| {
-        let Ok(ev) = res else { return };
+        let ev = match res {
+            Ok(ev) => ev,
+            Err(err) => {
+                tracing::warn!(target: "core", ?source, %err, "folder watch error");
+                return;
+            }
+        };
+        tracing::debug!(target: "core", ?source, kind = ?ev.kind, paths = ?ev.paths, "folder event");
         // Created, or renamed to its name (browsers rename .crdownload when done).
         let fresh = matches!(
             ev.kind,
@@ -195,8 +204,15 @@ fn watch(app: &AppHandle, core: &Arc<AppCore>, source: Source, dir: PathBuf) {
         }
         for p in ev.paths {
             // Right in the folder (not deeper: the watch is not recursive anyway).
-            if p.parent() == Some(top.as_path()) {
-                seen(&a, &c, p, source);
+            if p.parent() != Some(top.as_path()) {
+                tracing::debug!(target: "core", path = %p.display(), "not right in the watched folder");
+                continue;
+            }
+            // A panic here would silence the watcher for good (its lock is poisoned).
+            let (a, c) = (a.clone(), c.clone());
+            let handled = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || seen(&a, &c, p, source)));
+            if handled.is_err() {
+                tracing::warn!(target: "core", ?source, "a new file could not be handled");
             }
         }
     };

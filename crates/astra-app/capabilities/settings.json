@@ -5,6 +5,10 @@
   "windows": ["settings"],
   "permissions": [
     "allow-settings-get",
+    "allow-today-snapshot",
+    "allow-today-search-place",
+    "allow-today-add-calendar",
+    "allow-today-remove-calendar",
     "allow-autostart-set",
     "allow-open-folder",
     "allow-third-party-notices",
