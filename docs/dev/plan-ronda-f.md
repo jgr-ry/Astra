@@ -1,6 +1,6 @@
 # Plan — undécima ronda (ronda F): instalador, configuración inicial y revisión
 
-> Estado: **propuesto** (9 oct 2026), pendiente de las respuestas de Jose. Licencias: fuera de esta ronda (Jose: "ya lo iremos viendo cuando acabemos la app").
+> Estado: **aprobado** (9 oct 2026). Jose eligió: setup con Idioma → Gota o notch → Funciones → Iniciar con Windows y tema → Conectar una IA → Listo; WebView2 dentro del instalador (`embedBootstrapper`); el setup solo en instalaciones nuevas (+ botón en Ajustes); prueba en su PC como un PC nuevo y desinstalar al acabar. Licencias: fuera de esta ronda (Jose: "ya lo iremos viendo cuando acabemos la app").
 
 ## Qué pidió Jose
 
@@ -41,6 +41,10 @@ Un instalador que instale los requisitos y después la app, todo seguido; la pri
 | F-4 | Idiomas | Los que tiene ASTRA (español, inglés); con Windows en otro idioma recomienda inglés | No hay más catálogos |
 | F-5 | Versión | Sigue 0.2.0 (no publicada) | Nadie la tiene aún |
 | F-6 | Licencias | Fuera | Jose: al acabar la app |
+| F-7 | Pantallas del setup | Idioma → Gota o notch → Funciones → Iniciar con Windows y tema → Conectar una IA (opcional) → Listo | Elegido por Jose |
+| F-8 | WebView2 | `embedBootstrapper` (+1,8 MB; internet solo si falta) | Elegido por Jose |
+| F-9 | Quién ve el setup | Solo instalaciones nuevas; "Repetir la configuración inicial" en Ajustes | Elegido por Jose |
+| F-10 | Prueba en el PC de Jose | Instalar como PC nuevo (su configuración apartada con copia), setup, desinstalar, devolver su configuración | Elegido por Jose |
 
 ## Siempre / Nunca
 
@@ -55,4 +59,4 @@ Licencias, firma de código (SmartScreen), instalador MSI, Microsoft Store, inst
 
 | Fase | Estado | Commit |
 |---|---|---|
-| 0–6 | pendiente de aprobación | — |
+| 0–6 | aprobado, en marcha | — |
