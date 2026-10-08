@@ -623,12 +623,16 @@ fn apply_language(app: &AppHandle, core: &AppCore, general: &GeneralConfig) {
     let language = i18n::resolve(&general.language, &system, &i18n::supported());
     let catalog = Catalog::bundled(&language.tag);
     let title = catalog.t("settings.title", &[]);
+    let setup_title = catalog.t("setup.title", &[]);
     // The tray is rebuilt on the main thread; no lock of ours is held meanwhile.
     tray::refresh(app, &catalog, general.do_not_disturb);
     *core.catalog.lock() = catalog;
     *core.language.lock() = language;
     if let Some(w) = app.get_webview_window(LABEL) {
         let _ = w.set_title(&title);
+    }
+    if let Some(w) = app.get_webview_window(crate::setup::LABEL) {
+        let _ = w.set_title(&setup_title);
     }
 }
 

@@ -1447,6 +1447,9 @@
     "setup": {
       "ai": {
         "subtitle": "Opcional: para preguntar desde la gota. La clave se guarda en el llavero del sistema, nunca en un archivo."
+      },
+      "language": {
+        "recommended": "Recomendado · es el idioma de tu sistema"
       }
     }
   },
@@ -1693,7 +1696,11 @@
       "subtitle": "Así se usa:",
       "note": "Todo lo demás (atajos, integraciones, automatizaciones, el móvil…) está en Ajustes.",
       "settings": "Abrir Ajustes",
-      "start": "Empezar"
+      "start": "Empezar",
+      "how": {
+        "bubble2": "Haz clic en la gota para abrirla; clic fuera para cerrarla.",
+        "notch1": "El notch vive arriba en el centro de la pantalla y enseña en pequeño lo que pasa: avisos, agentes, música o la hora."
+      }
     }
   }
 }

@@ -413,7 +413,7 @@ function DoneStep(props: P): JSX.Element {
   const { t, st } = words(props.store);
   const s = () => props.store.snap()!;
   const notch = () => !can(s(), "drop") || s().general.displayMode === "notch";
-  const how = () => (notch() ? [st("drop.notchHow1"), st("drop.notchHow2")] : [st("drop.how1"), st("drop.how2"), st("drop.how3")]);
+  const how = () => (notch() ? [t("done.how.notch1"), st("drop.notchHow2")] : [st("drop.how1"), t("done.how.bubble2"), st("drop.how3")]);
   return (
     <div class="setup-done">
       <span class="setup-done-mark" aria-hidden="true">

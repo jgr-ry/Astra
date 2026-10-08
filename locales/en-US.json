@@ -1447,6 +1447,9 @@
     "setup": {
       "ai": {
         "subtitle": "Optional: to ask from the drop. The key is kept in the system keyring, never in a file."
+      },
+      "language": {
+        "recommended": "Recommended · it's your system's language"
       }
     }
   },
@@ -1693,7 +1696,11 @@
       "subtitle": "This is how it works:",
       "note": "Everything else (shortcuts, integrations, automations, your phone…) is in Settings.",
       "settings": "Open Settings",
-      "start": "Start"
+      "start": "Start",
+      "how": {
+        "bubble2": "Click the drop to open it; click outside to close it.",
+        "notch1": "The notch lives at the top centre of the screen and shows what is going on in small: notices, agents, music or the time."
+      }
     }
   }
 }
