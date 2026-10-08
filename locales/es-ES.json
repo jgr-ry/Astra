@@ -159,7 +159,10 @@
       "quit": "Salir de ASTRA",
       "quitHint": "Cierra ASTRA hasta que lo vuelvas a abrir o inicies sesión.",
       "quitButton": "Salir",
-      "keywords": "idioma language inicio windows arranque salir cerrar"
+      "keywords": "idioma language inicio windows arranque salir cerrar",
+      "setupAgain": "Configuración inicial",
+      "setupAgainHint": "Vuelve a elegir el idioma, la forma, las funciones y la IA.",
+      "setupAgainButton": "Repetir"
     },
     "appearance": {
       "title": "Apariencia",
@@ -1440,6 +1443,11 @@
       "drop": {
         "pageUnavailable": "Necesita pactl (PulseAudio o PipeWire)"
       }
+    },
+    "setup": {
+      "ai": {
+        "subtitle": "Opcional: para preguntar desde la gota. La clave se guarda en el llavero del sistema, nunca en un archivo."
+      }
     }
   },
   "updates": {
@@ -1637,6 +1645,55 @@
       "6": "Hoy: el tiempo de tu ciudad y tus próximos eventos (Ajustes › Hoy).",
       "7": "Móvil ↔ PC con LocalSend, por tu wifi (enciéndelo en Funciones).",
       "8": "El notch en las pantallas que elijas (Ajustes › Gota)."
+    }
+  },
+  "setup": {
+    "title": "Configurar ASTRA",
+    "step": "Paso {n} de {count}",
+    "next": "Siguiente",
+    "back": "Atrás",
+    "skip": "Saltar la configuración",
+    "language": {
+      "title": "¿En qué idioma?",
+      "subtitle": "Puedes cambiarlo cuando quieras en Ajustes › General.",
+      "recommended": "Recomendado · es el idioma de tu Windows",
+      "recommendedOther": "Recomendado · ASTRA aún no está en {name}"
+    },
+    "shape": {
+      "title": "¿Gota o notch?",
+      "subtitle": "ASTRA vive en el borde de arriba de la pantalla. Elige cómo se ve.",
+      "bubble": "Gota",
+      "bubbleText": "Sale del borde de arriba cuando acercas el ratón, lo sigue y se abre donde haces clic.",
+      "notch": "Notch",
+      "notchText": "Una pestaña fija arriba en el centro que te enseña en pequeño la música, tus agentes o la hora."
+    },
+    "features": {
+      "title": "¿Qué quieres en ASTRA?",
+      "subtitle": "Lo que apagues no gasta nada: ni red ni memoria. Todo esto y más, en Ajustes › Funciones."
+    },
+    "start": {
+      "title": "Arranque y aspecto",
+      "subtitle": "ASTRA puede abrirse sola al encender el PC y seguir el tema que prefieras.",
+      "recommended": "Recomendado"
+    },
+    "ai": {
+      "title": "Conecta una IA",
+      "subtitle": "Opcional: para preguntar desde la gota. La clave se guarda en el Administrador de credenciales de Windows, nunca en un archivo.",
+      "connected": "Conectada",
+      "use": "Usar {name}",
+      "active": "Es la que usará el chat",
+      "local": "{name} funciona en tu PC, sin claves. Ábrelo y pulsa Comprobar.",
+      "check": "Comprobar",
+      "localFound": "{name} está abierto en este PC.",
+      "localMissing": "No encuentro {name} abierto en este PC.",
+      "later": "Puedes saltarte este paso: el chat te dirá cómo conectarla cuando la necesites."
+    },
+    "done": {
+      "title": "¡Listo!",
+      "subtitle": "Así se usa:",
+      "note": "Todo lo demás (atajos, integraciones, automatizaciones, el móvil…) está en Ajustes.",
+      "settings": "Abrir Ajustes",
+      "start": "Empezar"
     }
   }
 }

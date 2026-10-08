@@ -182,6 +182,7 @@ export function demoSnapshot(): SettingsSnapshot {
     motion: { preset: "full", followSystem: true },
     developer: { outline: false, verbose: false },
     language: { tag: navigator.language.startsWith("es") ? "es-ES" : "en-US", source: "system", detected: navigator.language },
+    recommendedLanguage: "es-ES",
     languages: [
       { tag: "en-US", name: "English" },
       { tag: "es-ES", name: "Español" },

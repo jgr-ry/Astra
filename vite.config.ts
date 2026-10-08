@@ -18,6 +18,7 @@ export default defineConfig({
       input: {
         index: resolve(__dirname, "ui/index.html"),
         settings: resolve(__dirname, "ui/settings.html"),
+        setup: resolve(__dirname, "ui/setup.html"),
       },
     },
   },

@@ -23,6 +23,7 @@ mod power;
 mod probe;
 mod recent;
 mod settings;
+mod setup;
 mod sound;
 mod surface;
 mod system;
@@ -398,6 +399,8 @@ pub fn run() {
             backup::backup_discard,
             updates::update_check,
             updates::update_install,
+            setup::setup_open,
+            setup::setup_finish,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -418,6 +421,7 @@ pub fn run() {
             today::init(&handle, &setup_core);
             phone::apply(&handle, &setup_core);
             whatsnew::init(&setup_core, already_set_up);
+            setup::init(&handle, &setup_core, already_set_up);
             updates::start(&handle, &setup_core);
             let dnd = setup_core.general.lock().do_not_disturb;
             let catalog = setup_core.catalog.lock().clone();

@@ -1,0 +1,26 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "setup",
+  "description": "The first-run setup window: the settings it asks about (language, drop or notch, features, start with Windows, theme) and connecting an AI (keys write only, as in Settings).",
+  "windows": ["setup"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-ui-log",
+    "allow-settings-get",
+    "allow-settings-set",
+    "allow-autostart-set",
+    "allow-notifications-request-access",
+    "allow-ai-key-set",
+    "allow-ai-provider-key-set",
+    "allow-ai-models",
+    "allow-connect-open",
+    "allow-connect-clipboard",
+    "allow-connect-detect",
+    "allow-connect-import",
+    "allow-connect-openrouter",
+    "allow-connect-cancel",
+    "allow-open-settings",
+    "allow-setup-finish"
+  ]
+}

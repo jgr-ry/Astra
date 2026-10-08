@@ -159,7 +159,10 @@
       "quit": "Quit ASTRA",
       "quitHint": "Closes ASTRA until you open it again or sign in.",
       "quitButton": "Quit",
-      "keywords": "language startup windows sign in quit exit"
+      "keywords": "language startup windows sign in quit exit",
+      "setupAgain": "First-run setup",
+      "setupAgainHint": "Choose the language, the shape, the features and the AI again.",
+      "setupAgainButton": "Run again"
     },
     "appearance": {
       "title": "Appearance",
@@ -1440,6 +1443,11 @@
       "drop": {
         "pageUnavailable": "Needs pactl (PulseAudio or PipeWire)"
       }
+    },
+    "setup": {
+      "ai": {
+        "subtitle": "Optional: to ask from the drop. The key is kept in the system keyring, never in a file."
+      }
     }
   },
   "updates": {
@@ -1637,6 +1645,55 @@
       "6": "Today: your city's weather and your next events (Settings › Today).",
       "7": "Phone ↔ PC with LocalSend, over your Wi-Fi (turn it on in Features).",
       "8": "The notch on the screens you choose (Settings › Drop)."
+    }
+  },
+  "setup": {
+    "title": "Set up ASTRA",
+    "step": "Step {n} of {count}",
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip setup",
+    "language": {
+      "title": "Which language?",
+      "subtitle": "You can change it any time in Settings › General.",
+      "recommended": "Recommended · it's your Windows language",
+      "recommendedOther": "Recommended · ASTRA isn't in {name} yet"
+    },
+    "shape": {
+      "title": "Drop or notch?",
+      "subtitle": "ASTRA lives at the top edge of the screen. Choose how it looks.",
+      "bubble": "Drop",
+      "bubbleText": "Comes out of the top edge when the pointer gets close, follows it and opens where you click.",
+      "notch": "Notch",
+      "notchText": "A tab fixed at the top centre that shows your music, your agents or the time in small."
+    },
+    "features": {
+      "title": "What do you want in ASTRA?",
+      "subtitle": "What you switch off costs nothing: no network, no memory. All this and more in Settings › Features."
+    },
+    "start": {
+      "title": "Start and look",
+      "subtitle": "ASTRA can open by itself when you turn on the PC and follow the theme you prefer.",
+      "recommended": "Recommended"
+    },
+    "ai": {
+      "title": "Connect an AI",
+      "subtitle": "Optional: to ask from the drop. The key is kept in Windows' Credential Manager, never in a file.",
+      "connected": "Connected",
+      "use": "Use {name}",
+      "active": "The chat will use it",
+      "local": "{name} runs on your PC, no key needed. Open it and press Check.",
+      "check": "Check",
+      "localFound": "{name} is open on this PC.",
+      "localMissing": "{name} isn't open on this PC.",
+      "later": "You can skip this step: the chat will tell you how to connect one when you need it."
+    },
+    "done": {
+      "title": "All set!",
+      "subtitle": "This is how it works:",
+      "note": "Everything else (shortcuts, integrations, automations, your phone…) is in Settings.",
+      "settings": "Open Settings",
+      "start": "Start"
     }
   }
 }

@@ -13,7 +13,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use astra_core::agent_hooks::{self, HookPreview, HookStatus, Tool};
 use astra_core::config::{
-    AiConfig, AppearanceConfig, DeveloperConfig, FeaturesConfig, GeneralConfig, IntegrationsConfig, MotionConfig,
+    AiConfig, AppearanceConfig, DeveloperConfig, FeaturesConfig, GeneralConfig, IntegrationsConfig, LanguagePref, MotionConfig,
     NotificationsConfig, ShortcutsConfig,
 };
 use astra_core::i18n::{self, Catalog, ResolvedLanguage};
@@ -27,7 +27,7 @@ use crate::{agents, tray, AppCore};
 pub const LABEL: &str = "settings";
 /// Same as `additionalBrowserArgs` in tauri.conf.json. Autoplay without a
 /// gesture: ASTRA's alert sounds play when something happens, not on a click.
-const BROWSER_ARGS: &str =
+pub(crate) const BROWSER_ARGS: &str =
     "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
 const AUTOSTART_NAME: &str = "ASTRA";
 
@@ -106,7 +106,7 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
 
 /// The window theme for ASTRA's theme: Windows' own for "system", so the
 /// Mica material and title bar always match the page.
-fn window_theme(theme: astra_core::config::Theme) -> Option<tauri::Theme> {
+pub(crate) fn window_theme(theme: astra_core::config::Theme) -> Option<tauri::Theme> {
     match theme {
         astra_core::config::Theme::System => None,
         astra_core::config::Theme::Dark => Some(tauri::Theme::Dark),
@@ -145,6 +145,9 @@ pub struct SettingsSnapshot {
     n8n_url_present: bool,
     models: Vec<LanguageOption>,
     language: ResolvedLanguage,
+    /// What "Automatic" would pick from Windows' languages (the setup
+    /// recommends it, whatever was chosen since).
+    recommended_language: String,
     languages: &'static [LanguageOption],
     /// Windows' regional format (dates, times, numbers), e.g. "es-ES".
     region_locale: String,
@@ -368,6 +371,7 @@ pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
             })
             .collect(),
         language,
+        recommended_language: i18n::resolve(&LanguagePref::Auto, &astra_platform::ui_languages(), &i18n::supported()).tag,
         languages: languages(),
         region_locale: astra_platform::region_locale(),
         system_reduced_motion: core.system_reduced_motion.load(std::sync::atomic::Ordering::Relaxed),
@@ -517,7 +521,8 @@ pub fn settings_set(
     domain: String,
     value: Value,
 ) -> Result<SettingsSnapshot, String> {
-    let value = if window.label() == LABEL {
+    // Settings and the first-run setup write whole domains; the drop only its two switches.
+    let value = if window.label() == LABEL || window.label() == crate::setup::LABEL {
         value
     } else {
         from_surface(&core, &domain, &value)?

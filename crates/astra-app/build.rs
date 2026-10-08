@@ -118,6 +118,8 @@ const COMMANDS: &[&str] = &[
     "backup_discard",
     "update_check",
     "update_install",
+    "setup_open",
+    "setup_finish",
 ];
 
 fn main() {

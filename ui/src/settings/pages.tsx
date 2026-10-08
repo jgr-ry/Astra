@@ -11,6 +11,7 @@ import {
   NOT_IN_ASTRA,
   notificationsBridge,
   settingsBridge,
+  setupBridge,
   systemBridge,
   todayBridge,
   phoneBridge,
@@ -180,6 +181,9 @@ export function GeneralPage(props: P): JSX.Element {
         </Row>
         <Row label={t("general.autostart")} description={t("general.autostartHint")}>
           <Toggle label={t("general.autostart")} checked={s().autostart} onChange={(v) => void props.store.setAutostart(v)} />
+        </Row>
+        <Row label={t("general.setupAgain")} description={t("general.setupAgainHint")}>
+          <Button onClick={() => void setupBridge.open()}>{t("general.setupAgainButton")}</Button>
         </Row>
       </Group>
       <Group>

@@ -481,6 +481,8 @@ export interface SettingsSnapshot {
   motion: { preset: MotionPreset; followSystem: boolean };
   developer: { outline: boolean; verbose: boolean };
   language: ResolvedLanguage;
+  /** What "Automatic" would pick from Windows' languages (the setup recommends it). */
+  recommendedLanguage: string;
   languages: { tag: string; name: string }[];
   /** Windows' regional format ("es-ES"): the 12/24-hour clock comes from here. */
   regionLocale: string;
@@ -820,6 +822,15 @@ export const notificationsBridge = {
   open: (id: number) => attempt<void>("notifications_open", { id }),
   /** ASTRA stops showing this app's notifications (Settings brings it back). */
   mute: (appId: string) => attempt<void>("notifications_mute", { appId }),
+};
+
+// ── First-run setup (crates/astra-app/src/setup.rs) ────────────────────────────
+
+export const setupBridge = {
+  /** Settings › General › "Run again". */
+  open: () => call<void>("setup_open"),
+  /** Done (or skipped): the window goes and the drop says hello. */
+  finish: (skipped: boolean) => call<void>("setup_finish", { skipped }),
 };
 
 // ── Timer (crates/astra-app/src/timer.rs) ──────────────────────────────────────

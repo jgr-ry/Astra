@@ -46,11 +46,22 @@ function files(dir: string): string[] {
   });
 }
 
-function used(window: "surface" | "settings"): Set<string> {
+type Window = "surface" | "settings" | "setup";
+
+/** Which window a source file is part of. The setup window is built from its
+ *  own files and the Settings pieces it imports (store, connecting a key). */
+function windowsOf(rel: string): Window[] {
+  if (rel.startsWith("setup/")) return ["setup"];
+  if (rel === "settings/store.ts" || rel === "settings/connect.tsx") return ["settings", "setup"];
+  if (rel.startsWith("settings/")) return ["settings"];
+  return ["surface"];
+}
+
+function used(window: Window): Set<string> {
   const out = new Set<string>();
   for (const f of files(join(root, "ui/src"))) {
     const rel = relative(join(root, "ui/src"), f).replaceAll("\\", "/");
-    if (rel === "shared/bridge.ts" || rel.startsWith("settings/") !== (window === "settings")) continue;
+    if (rel === "shared/bridge.ts" || !windowsOf(rel).includes(window)) continue;
     const text = readFileSync(f, "utf8");
     for (const [method, cmd] of methods) if (new RegExp(`\\b${method.replace(".", "\\.")}\\(`).test(text)) out.add(cmd);
   }
@@ -67,7 +78,7 @@ describe("command permissions", () => {
     for (const cmd of methods.values()) expect(registered, cmd).toContain(cmd);
   });
 
-  for (const window of ["surface", "settings"] as const) {
+  for (const window of ["surface", "settings", "setup"] as const) {
     it(`${window} may call what it uses, and only that`, () => {
       const need = used(window);
       const have = granted(window);

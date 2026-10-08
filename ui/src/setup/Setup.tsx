@@ -1,0 +1,432 @@
+// The first-run setup (ADR 0016): language (the one of Windows recommended),
+// drop or notch, what to use, start with Windows and theme, an AI to connect
+// (optional), and how it works. Every choice is saved as it is made, through
+// the same store as Settings; "Skip setup" leaves the rest as it is.
+
+import { createSignal, For, Match, Show, Switch, type JSX } from "solid-js";
+import logoUrl from "../assets/astra-logo.svg";
+import { AI_NAMES, isLocal } from "../shared/ai";
+import {
+  IS_TAURI,
+  notificationsBridge,
+  settingsBridge,
+  setupBridge,
+  type AccountId,
+  type AiProviderId,
+  type DisplayMode,
+  type FeatureId,
+  type FeaturesConfig,
+  type PlatformInfo,
+  type SettingsSnapshot,
+  type ThemePref,
+} from "../shared/bridge";
+import type { Args } from "../shared/i18n";
+import { ConnectRow, useFound } from "../settings/connect";
+import { Button, Group, Row, Segmented, Toggle } from "../settings/controls";
+import type { SettingsStore } from "../settings/store";
+
+const STEPS = ["language", "shape", "features", "start", "ai", "done"] as const;
+type Step = (typeof STEPS)[number];
+
+/** What the setup offers to switch (the rest is in Settings › Features). */
+const OFFERED: FeatureId[] = ["media", "agents", "chat", "notifications", "screenshots", "downloads", "integrations", "phone", "clipboard"];
+const AIS: AiProviderId[] = ["anthropic", "openai", "gemini", "openrouter", "ollama", "lmstudio"];
+
+type P = { store: SettingsStore };
+
+/** Can this system do it? A snapshot without `platform` is Windows (as in Settings). */
+function can(snap: SettingsSnapshot, what: keyof Omit<PlatformInfo, "os" | "capture">): boolean {
+  return snap.platform?.[what] ?? true;
+}
+
+function words(store: SettingsStore) {
+  return {
+    t: (k: string, a?: Args) => store.catalog().t(`setup.${k}`, a),
+    st: (k: string, a?: Args) => store.catalog().t(`settings.${k}`, a),
+  };
+}
+
+export function Setup(props: P): JSX.Element {
+  const { t } = words(props.store);
+  const [index, setIndex] = createSignal(0);
+  const step = (): Step => STEPS[index()];
+  const go = (to: number) => setIndex(Math.max(0, Math.min(STEPS.length - 1, to)));
+  const finish = (skipped: boolean) => {
+    if (IS_TAURI) void setupBridge.finish(skipped);
+    else go(0);
+  };
+  return (
+    <div class="setup">
+      <header class="setup-head">
+        <span class="setup-brand">
+          <img src={logoUrl} alt="" />
+          ASTRA
+        </span>
+        <ol class="setup-dots" aria-label={t("step", { n: index() + 1, count: STEPS.length })}>
+          <For each={STEPS}>{(_, i) => <li data-on={i() <= index() ? "" : undefined} />}</For>
+        </ol>
+        <Show when={step() !== "done"} fallback={<span />}>
+          <button class="setup-skip" onClick={() => finish(true)}>
+            {t("skip")}
+          </button>
+        </Show>
+      </header>
+
+      <main class="setup-main" data-step={step()}>
+        <Switch>
+          <Match when={step() === "language"}>
+            <LanguageStep store={props.store} />
+          </Match>
+          <Match when={step() === "shape"}>
+            <ShapeStep store={props.store} />
+          </Match>
+          <Match when={step() === "features"}>
+            <FeaturesStep store={props.store} />
+          </Match>
+          <Match when={step() === "start"}>
+            <StartStep store={props.store} />
+          </Match>
+          <Match when={step() === "ai"}>
+            <AiStep store={props.store} />
+          </Match>
+          <Match when={step() === "done"}>
+            <DoneStep store={props.store} />
+          </Match>
+        </Switch>
+      </main>
+
+      <footer class="setup-foot">
+        <span class="setup-count">{t("step", { n: index() + 1, count: STEPS.length })}</span>
+        <span class="setup-grow" />
+        <Show when={index() > 0}>
+          <Button onClick={() => go(index() - 1)}>{t("back")}</Button>
+        </Show>
+        <Show
+          when={step() !== "done"}
+          fallback={
+            <>
+              <Button onClick={() => void settingsBridge.open()}>{t("done.settings")}</Button>
+              <Button kind="primary" onClick={() => finish(false)}>
+                {t("done.start")}
+              </Button>
+            </>
+          }
+        >
+          <Button kind="primary" onClick={() => go(index() + 1)}>
+            {t("next")}
+          </Button>
+        </Show>
+      </footer>
+    </div>
+  );
+}
+
+function Title(props: { title: string; subtitle: string }): JSX.Element {
+  return (
+    <div class="setup-title">
+      <h1>{props.title}</h1>
+      <p>{props.subtitle}</p>
+    </div>
+  );
+}
+
+const primary = (tag: string) => tag.split(/[-_]/)[0].toLowerCase();
+
+function LanguageStep(props: P): JSX.Element {
+  const { t } = words(props.store);
+  const s = () => props.store.snap()!;
+  const recommended = () => s().recommendedLanguage;
+  // The language of Windows, in the language on show ("Deutsch" → "alemán").
+  const windowsName = () => {
+    const d = s().language.detected;
+    if (!d) return null;
+    try {
+      return new Intl.DisplayNames([props.store.catalog().tag], { type: "language" }).of(d) ?? d;
+    } catch {
+      return d;
+    }
+  };
+  // Windows in a language ASTRA does not have yet: said, and English recommended.
+  const badge = () => {
+    const d = s().language.detected;
+    const name = windowsName();
+    const have = !d || s().languages.some((l) => primary(l.tag) === primary(d));
+    return !have && name ? t("language.recommendedOther", { name }) : t("language.recommended");
+  };
+  // The recommended one stays "Automatic" (it follows Windows); another is a choice.
+  const choose = (tag: string) =>
+    void props.store.update("general", { language: tag === recommended() ? { mode: "auto" } : { mode: "manual", tag } });
+  return (
+    <>
+      <Title title={t("language.title")} subtitle={t("language.subtitle")} />
+      <div class="setup-choices" role="radiogroup" aria-label={t("language.title")}>
+        <For each={[...s().languages].sort((a, b) => Number(b.tag === recommended()) - Number(a.tag === recommended()))}>
+          {(l) => (
+            <button
+              class="setup-choice"
+              role="radio"
+              aria-checked={s().language.tag === l.tag}
+              data-on={s().language.tag === l.tag ? "" : undefined}
+              onClick={() => choose(l.tag)}
+            >
+              <span class="setup-choice-name">{l.name}</span>
+              <Show when={l.tag === recommended()}>
+                <span class="setup-badge">{badge()}</span>
+              </Show>
+            </button>
+          )}
+        </For>
+      </div>
+    </>
+  );
+}
+
+/** A screen's top edge with the drop or the notch on it. */
+function ShapePicture(props: { mode: DisplayMode }): JSX.Element {
+  return (
+    <svg class="setup-picture" viewBox="0 0 220 120" aria-hidden="true">
+      <rect class="setup-screen" x="1" y="1" width="218" height="118" rx="10" />
+      <Show
+        when={props.mode === "bubble"}
+        fallback={<path class="setup-shape" d="M78 1h64c-5 0-7 2-7 6v12c0 6-4 9-10 9H95c-6 0-10-3-10-9V7c0-4-2-6-7-6Z" />}
+      >
+        <path class="setup-shape" d="M96 1h28c-5 0-7 2-7 6v6c0 3 2 5 5 8a13 13 0 1 1-24 0c3-3 5-5 5-8V7c0-4-2-6-7-6Z" />
+        <circle class="setup-pointer" cx="127" cy="47" r="3" />
+      </Show>
+    </svg>
+  );
+}
+
+function ShapeStep(props: P): JSX.Element {
+  const { t, st } = words(props.store);
+  const s = () => props.store.snap()!;
+  const drop = () => can(s(), "drop");
+  const mode = () => (drop() ? s().general.displayMode : "notch");
+  const options: DisplayMode[] = ["bubble", "notch"];
+  return (
+    <>
+      <Title title={t("shape.title")} subtitle={drop() ? t("shape.subtitle") : st("platform.notchOnly")} />
+      <div class="setup-choices setup-choices-wide" role="radiogroup" aria-label={t("shape.title")}>
+        <For each={options}>
+          {(m) => (
+            <button
+              class="setup-choice setup-choice-card"
+              role="radio"
+              aria-checked={mode() === m}
+              data-on={mode() === m ? "" : undefined}
+              disabled={m === "bubble" && !drop()}
+              onClick={() => void props.store.update("general", { displayMode: m })}
+            >
+              <ShapePicture mode={m} />
+              <span class="setup-choice-name">{t(`shape.${m}`)}</span>
+              <span class="setup-choice-text">{t(`shape.${m}Text`)}</span>
+            </button>
+          )}
+        </For>
+      </div>
+    </>
+  );
+}
+
+function FeaturesStep(props: P): JSX.Element {
+  const { t, st } = words(props.store);
+  const s = () => props.store.snap()!;
+  const offered = () =>
+    OFFERED.filter((id) => (id !== "notifications" || can(s(), "notifications")) && (id !== "clipboard" || can(s(), "clipboard")));
+  const set = (id: FeatureId, on: boolean) => {
+    void props.store.update("features", { [id]: on } as Partial<FeaturesConfig>);
+    // Windows asks the user once before ASTRA may read notifications.
+    if (id === "notifications" && on) void notificationsBridge.requestAccess();
+  };
+  return (
+    <>
+      <Title title={t("features.title")} subtitle={t("features.subtitle")} />
+      <div class="setup-scroll">
+        <Group>
+          <For each={offered()}>
+            {(id) => (
+              <Row label={st(`features.${id}`)} description={st(`features.${id}Hint`)}>
+                <Toggle label={st(`features.${id}`)} checked={s().features[id]} onChange={(v) => set(id, v)} />
+              </Row>
+            )}
+          </For>
+        </Group>
+      </div>
+    </>
+  );
+}
+
+function StartStep(props: P): JSX.Element {
+  const { t, st } = words(props.store);
+  const s = () => props.store.snap()!;
+  return (
+    <>
+      <Title title={t("start.title")} subtitle={t("start.subtitle")} />
+      <Group>
+        <Row label={st("general.autostart")} description={`${t("start.recommended")} · ${st("general.autostartHint")}`}>
+          <Toggle label={st("general.autostart")} checked={s().autostart} onChange={(v) => void props.store.setAutostart(v)} />
+        </Row>
+        <Row label={st("appearance.theme")} description={st("appearance.themeHint")}>
+          <Segmented<ThemePref>
+            label={st("appearance.theme")}
+            value={s().appearance.theme}
+            options={[
+              { value: "system", label: st("appearance.system") },
+              { value: "light", label: st("appearance.light") },
+              { value: "dark", label: st("appearance.dark") },
+            ]}
+            onChange={(v) => void props.store.update("appearance", { theme: v })}
+          />
+        </Row>
+      </Group>
+    </>
+  );
+}
+
+function AiStep(props: P): JSX.Element {
+  const { t, st } = words(props.store);
+  const s = () => props.store.snap()!;
+  const found = useFound();
+  const [picked, setPicked] = createSignal<AiProviderId>(s().ai.active);
+  const [note, setNote] = createSignal<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [key, setKey] = createSignal("");
+  const [local, setLocal] = createSignal<boolean | null>(null);
+  const stored = (id: AiProviderId) => s().aiKeys[id] === true;
+  const ready = (id: AiProviderId) => (isLocal(id) ? s().ai.providers.find((p) => p.id === id)?.enabled === true && local() !== false : stored(id));
+  // The chat asks this one first.
+  const use = (id: AiProviderId) =>
+    props.store.update("ai", { active: id, providers: s().ai.providers.map((p) => (p.id === id ? { ...p, enabled: true } : p)) });
+  const pick = (id: AiProviderId) => {
+    setPicked(id);
+    setNote(null);
+    setKey("");
+    setLocal(null);
+  };
+  const save = async () => {
+    const id = picked();
+    const value = key().trim();
+    if (!value) return;
+    const r = id === "anthropic" ? await settingsBridge.aiKeySet(value) : await settingsBridge.aiProviderKeySet(id, value);
+    setKey("");
+    if (r.ok) {
+      await use(id);
+      setNote({ kind: "ok", text: st("ai.saved") });
+    } else setNote({ kind: "error", text: r.error === "invalid" ? st("ai.invalid") : props.store.describe(r.error) });
+    await props.store.refresh();
+  };
+  const check = async () => {
+    const r = await settingsBridge.aiModels(picked());
+    setLocal(r.ok);
+  };
+  return (
+    <>
+      <Title title={t("ai.title")} subtitle={t("ai.subtitle")} />
+      <div class="setup-ais" role="radiogroup" aria-label={t("ai.title")}>
+        <For each={AIS}>
+          {(id) => (
+            <button class="setup-ai" role="radio" aria-checked={picked() === id} data-on={picked() === id ? "" : undefined} onClick={() => pick(id)}>
+              <span>{AI_NAMES[id]}</span>
+              <Show when={!isLocal(id) && stored(id)}>
+                <span class="setup-ai-ok" aria-label={t("ai.connected")}>
+                  ✓
+                </span>
+              </Show>
+            </button>
+          )}
+        </For>
+      </div>
+      <div class="setup-ai-panel">
+        <p class="setup-ai-about">{st(`ai.about.${picked()}`)}</p>
+        <Show
+          when={!isLocal(picked())}
+          fallback={
+            <div class="setup-ai-row">
+              <span class="setup-ai-state">
+                {local() === null ? t("ai.local", { name: AI_NAMES[picked()] }) : local() ? t("ai.localFound", { name: AI_NAMES[picked()] }) : t("ai.localMissing", { name: AI_NAMES[picked()] })}
+              </span>
+              <Show when={local()} fallback={<Button onClick={() => void check()}>{t("ai.check")}</Button>}>
+                <Show when={s().ai.active !== picked()} fallback={<span class="setup-ai-active">{t("ai.active")}</span>}>
+                  <Button kind="primary" onClick={() => void use(picked())}>
+                    {t("ai.use", { name: AI_NAMES[picked()] })}
+                  </Button>
+                </Show>
+              </Show>
+            </div>
+          }
+        >
+          <Show
+            when={!stored(picked())}
+            fallback={
+              <div class="setup-ai-row">
+                <span class="setup-ai-state">✓ {t("ai.connected")}</span>
+                <Show when={s().ai.active !== picked()} fallback={<span class="setup-ai-active">{t("ai.active")}</span>}>
+                  <Button kind="primary" onClick={() => void use(picked())}>
+                    {t("ai.use", { name: AI_NAMES[picked()] })}
+                  </Button>
+                </Show>
+              </div>
+            }
+          >
+            <ConnectRow
+              store={props.store}
+              account={picked() as AccountId}
+              name={AI_NAMES[picked()]}
+              found={found}
+              onConnected={async () => {
+                await use(picked());
+                await props.store.refresh();
+              }}
+            />
+            <div class="setup-ai-row">
+              <input
+                class="field"
+                type="password"
+                autocomplete="off"
+                spellcheck={false}
+                placeholder={st(`ai.keyHint.${picked()}`)}
+                value={key()}
+                onInput={(e) => setKey(e.currentTarget.value)}
+                onKeyDown={(e) => e.key === "Enter" && void save()}
+              />
+              <Button kind="primary" disabled={!key().trim()} onClick={() => void save()}>
+                {st("ai.save")}
+              </Button>
+            </div>
+          </Show>
+        </Show>
+        <Show when={note()}>
+          {(n) => (
+            <p class="connect-note" data-kind={n().kind}>
+              {n().text}
+            </p>
+          )}
+        </Show>
+        <Show when={!ready(picked())}>
+          <p class="setup-later">{t("ai.later")}</p>
+        </Show>
+      </div>
+    </>
+  );
+}
+
+function DoneStep(props: P): JSX.Element {
+  const { t, st } = words(props.store);
+  const s = () => props.store.snap()!;
+  const notch = () => !can(s(), "drop") || s().general.displayMode === "notch";
+  const how = () => (notch() ? [st("drop.notchHow1"), st("drop.notchHow2")] : [st("drop.how1"), st("drop.how2"), st("drop.how3")]);
+  return (
+    <div class="setup-done">
+      <span class="setup-done-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M5 12.5 10 17 19 7.5" />
+        </svg>
+      </span>
+      <h1>{t("done.title")}</h1>
+      <p class="setup-done-sub">{t("done.subtitle")}</p>
+      <ul class="setup-how">
+        <For each={how()}>{(line) => <li>{line}</li>}</For>
+      </ul>
+      <p class="setup-later">{t("done.note")}</p>
+    </div>
+  );
+}
