@@ -17,6 +17,9 @@ pub struct Monitor {
     pub device_path: Option<String>,
     /// GDI name (`\\.\DISPLAY1`): stable within a session only.
     pub gdi_name: String,
+    /// The monitor's own name ("DELL U2720Q"), when the system gives it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     pub primary: bool,
     /// Full bounds and work area (without the taskbar), physical pixels.
     pub bounds: Rect,
@@ -71,6 +74,7 @@ mod tests {
         Monitor {
             device_path: None,
             gdi_name: format!("m{x}"),
+            name: None,
             primary,
             bounds: Rect::new(x, y, w, h),
             work: Rect::new(x, y, w, h - 48.0),

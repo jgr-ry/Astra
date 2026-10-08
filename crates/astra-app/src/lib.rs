@@ -19,6 +19,7 @@ mod media;
 mod notifications;
 mod paths;
 mod power;
+mod probe;
 mod settings;
 mod surface;
 mod system;
@@ -190,6 +191,11 @@ fn load_features(
 }
 
 pub fn run() {
+    // `--probe <file>`: a read-only check of this PC, then out (tools\dev\probe.cmd).
+    if let Some(out) = probe::requested() {
+        probe::run(&out);
+        return;
+    }
     // Before any thread or GTK starts (Linux: XWayland on GNOME).
     host::prepare_environment();
     let paths = Paths::resolve();

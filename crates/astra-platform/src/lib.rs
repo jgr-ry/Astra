@@ -5,12 +5,16 @@
 //! struct. Other systems get inert stand-ins so the workspace still type-checks.
 
 pub mod agents;
+pub mod audio;
 pub mod autostart;
+pub mod bluetooth;
 pub mod capture;
 pub mod desktop;
+pub mod folders;
 pub mod keys;
 pub mod media;
 pub mod notifications;
+pub mod ocr;
 pub mod open;
 pub mod power;
 pub mod secrets;

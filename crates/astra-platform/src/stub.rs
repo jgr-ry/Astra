@@ -13,6 +13,7 @@ pub fn monitors() -> Vec<Monitor> {
     vec![Monitor {
         device_path: None,
         gdi_name: "stub".into(),
+        name: None,
         primary: true,
         bounds: Rect::new(0.0, 0.0, 1920.0, 1080.0),
         work: Rect::new(0.0, 0.0, 1920.0, 1040.0),

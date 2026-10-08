@@ -63,8 +63,9 @@ fn rect(r: RECT) -> Rect {
 
 // ── Monitors ─────────────────────────────────────────────────────────────────
 
-/// `\\.\DISPLAYn` → `monitorDevicePath`, which survives reboots and renumbering.
-fn device_paths() -> Vec<(String, String)> {
+/// `\\.\DISPLAYn` → `monitorDevicePath` (which survives reboots and
+/// renumbering) and the monitor's friendly name.
+fn device_paths() -> Vec<(String, String, String)> {
     let mut out = Vec::new();
     unsafe {
         let (mut paths, mut modes) = (0u32, 0u32);
@@ -105,6 +106,7 @@ fn device_paths() -> Vec<(String, String)> {
             out.push((
                 wide_to_string(&source.viewGdiDeviceName),
                 wide_to_string(&target.monitorDevicePath),
+                wide_to_string(&target.monitorFriendlyDeviceName),
             ));
         }
     }
@@ -139,13 +141,13 @@ pub fn monitors() -> Vec<Monitor> {
                 1.0
             };
             let gdi_name = wide_to_string(&info.szDevice);
-            let device_path = paths
-                .iter()
-                .find(|(g, _)| g.eq_ignore_ascii_case(&gdi_name))
-                .map(|(_, p)| p.clone());
+            let known = paths.iter().find(|(g, _, _)| g.eq_ignore_ascii_case(&gdi_name));
+            let device_path = known.map(|(_, p, _)| p.clone());
+            let name = known.map(|(_, _, n)| n.trim().to_string()).filter(|n| !n.is_empty());
             Some(Monitor {
                 device_path,
                 gdi_name,
+                name,
                 primary: info.monitorInfo.dwFlags & MONITORINFOF_PRIMARY != 0,
                 bounds: rect(info.monitorInfo.rcMonitor),
                 work: rect(info.monitorInfo.rcWork),

@@ -332,6 +332,8 @@ mod linux {
                 Monitor {
                     device_path: None,
                     gdi_name: m.name().cloned().unwrap_or_default(),
+                    // GDK names outputs by connector ("HDMI-1"): readable enough.
+                    name: m.name().cloned(),
                     primary: primary == Some(*p),
                     bounds: Rect::new(f64::from(p.x), f64::from(p.y), f64::from(s.width), f64::from(s.height)),
                     work: Rect::new(

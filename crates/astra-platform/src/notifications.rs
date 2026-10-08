@@ -97,7 +97,7 @@ pub fn settings_key(app_id: &str) -> Option<String> {
     ok.then(|| format!(r"Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\{app_id}"))
 }
 
-pub use imp::{access, banner, request_access, set_banner};
+pub use imp::{access, banner, current, request_access, set_banner};
 
 #[cfg(windows)]
 mod imp {
@@ -245,6 +245,20 @@ mod imp {
         })
     }
 
+    /// The notifications in Windows' list right now (one read, for the probe).
+    pub fn current() -> Result<Vec<WinNotification>, String> {
+        com();
+        let listener = UserNotificationListener::Current().map_err(|e| e.to_string())?;
+        if !matches!(listener.GetAccessStatus().map(status), Ok(Access::Allowed)) {
+            return Err("denied".into());
+        }
+        let raw = listener
+            .GetNotificationsAsync(NotificationKinds::Toast)
+            .and_then(|op| join_within(op, WINDOWS_LIMIT))
+            .map_err(|e| e.to_string())?;
+        Ok(raw.into_iter().filter_map(|n| read(&n)).collect())
+    }
+
     pub(super) fn run(rx: Receiver<Msg>, on_change: NotificationsCallback) {
         com();
         let listener = match UserNotificationListener::Current() {
@@ -378,6 +392,9 @@ mod imp {
     }
     pub fn set_banner(_app_id: &str, _value: Option<u32>) -> bool {
         false
+    }
+    pub fn current() -> Result<Vec<super::WinNotification>, String> {
+        Err("unsupported".into())
     }
     pub(super) fn run(_rx: Receiver<Msg>, _on_change: NotificationsCallback) {}
 }
