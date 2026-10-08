@@ -104,9 +104,14 @@ mod imp {
 
     pub fn screen(x: i32, y: i32, width: u32, height: u32, exclude: RawWindow) -> Result<Rgb, String> {
         let window = HWND(exclude as *mut c_void);
-        let excluded = exclude != 0
-            && method() == Some(Method::Exclude)
-            && unsafe { SetWindowDisplayAffinity(window, WDA_EXCLUDEFROMCAPTURE) }.is_ok();
+        let wanted = exclude != 0 && method() == Some(Method::Exclude);
+        let excluded = wanted && unsafe { SetWindowDisplayAffinity(window, WDA_EXCLUDEFROMCAPTURE) }.is_ok();
+        if wanted && !excluded {
+            // The page did not hide itself (it was told Windows would leave it
+            // out): no picture rather than one with the chat in it.
+            tracing::warn!(target: "windows", "cannot leave ASTRA out of the capture");
+            return Err("capture".into());
+        }
         if excluded {
             // The next two compositions are drawn without the window.
             unsafe {

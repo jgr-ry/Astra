@@ -384,7 +384,8 @@ pub fn restore_banners(_app: &AppHandle, core: &Arc<AppCore>) {
     unsilence(core, None);
 }
 
-#[tauri::command]
+/// Off the main thread: the access check asks a Windows service.
+#[tauri::command(async)]
 pub fn notifications_snapshot(core: State<'_, Arc<AppCore>>) -> NotificationsPayload {
     let on = core.features.lock().notifications;
     let access = if on { win::access() } else { Access::Unspecified };

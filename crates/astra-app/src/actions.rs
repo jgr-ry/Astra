@@ -101,6 +101,8 @@ pub fn is_known(path: &Path) -> bool {
 /// The conversation ended: nothing it found may be opened any more.
 pub fn forget() {
     KNOWN.lock().clear();
+    // The Files page's files may still be asked about ("Ask the AI").
+    crate::recent::know_listed();
     cancel_all();
 }
 

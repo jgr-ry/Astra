@@ -452,12 +452,16 @@ export function DropPage(props: P): JSX.Element {
   );
 }
 
+/** One player for the Settings window: each one keeps an audio context open. */
+let player: Sounds | null = null;
+const settingsSounds = () => (player ??= new Sounds());
+
 const EMPTY_NOTIFICATIONS: NotificationsPayload = { access: "unspecified", items: [], icons: {}, fresh: [], apps: {}, openable: [] };
 
 export function NotificationsPage(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
-  const sounds = new Sounds();
+  const sounds = settingsSounds();
   const [win, setWin] = createSignal<NotificationsPayload>(EMPTY_NOTIFICATIONS);
   const [quiet, setQuiet] = createSignal<string | null>(null);
   const load = async () => {

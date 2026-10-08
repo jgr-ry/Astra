@@ -210,6 +210,7 @@ pub fn run() {
     }
     // Before any thread or GTK starts (Linux: XWayland on GNOME).
     host::prepare_environment();
+    astra_platform::keep_mta();
     let paths = Paths::resolve();
     // Before anything is saved: was ASTRA set up here already (an update)?
     let already_set_up = paths.config.join("general.json").exists();

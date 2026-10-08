@@ -160,7 +160,13 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
             {t("readOnly", {
               list: props.store
                 .catalog()
-                .list(props.store.snap()!.readOnly.map((d) => t(`${d}.title`))),
+                .list(
+                  // Rust names the files ("general.json"): the page's title, or the file.
+                  props.store.snap()!.readOnly.map((d) => {
+                    const page = d.replace(/\.json$/, "");
+                    return props.store.catalog().has(`settings.${page}.title`) ? t(`${page}.title`) : d;
+                  }),
+                ),
             })}
           </div>
         </Show>

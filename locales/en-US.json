@@ -1255,7 +1255,7 @@
       "no-url": "n8n URL missing",
       "bad-url": "Invalid n8n URL",
       "error": "Error",
-      "no-key": "Falta la clave · toca para añadirla"
+      "no-key": "Key missing · tap to add it"
     },
     "refresh": "Refresh",
     "emailEvent": {

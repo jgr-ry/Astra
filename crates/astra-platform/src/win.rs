@@ -14,7 +14,7 @@ use windows::Win32::Devices::Display::{
     DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME, DISPLAYCONFIG_MODE_INFO, DISPLAYCONFIG_PATH_INFO,
     DISPLAYCONFIG_SOURCE_DEVICE_NAME, DISPLAYCONFIG_TARGET_DEVICE_NAME, QDC_ONLY_ACTIVE_PATHS,
 };
-use windows::Win32::Foundation::{ERROR_SUCCESS, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, ERROR_SUCCESS, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::Graphics::Dwm::{DwmFlush, DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::Graphics::Gdi::{
@@ -68,24 +68,38 @@ fn rect(r: RECT) -> Rect {
 fn device_paths() -> Vec<(String, String, String)> {
     let mut out = Vec::new();
     unsafe {
-        let (mut paths, mut modes) = (0u32, 0u32);
-        if GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut paths, &mut modes) != ERROR_SUCCESS {
+        // A screen plugged in between the two calls makes the buffers too
+        // small (a dock connecting its screens one by one): ask again.
+        let mut path_info = Vec::new();
+        let mut done = false;
+        for _ in 0..4 {
+            let (mut paths, mut modes) = (0u32, 0u32);
+            if GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut paths, &mut modes) != ERROR_SUCCESS {
+                return out;
+            }
+            path_info = vec![DISPLAYCONFIG_PATH_INFO::default(); paths as usize];
+            let mut mode_info = vec![DISPLAYCONFIG_MODE_INFO::default(); modes as usize];
+            let r = QueryDisplayConfig(
+                QDC_ONLY_ACTIVE_PATHS,
+                &mut paths,
+                path_info.as_mut_ptr(),
+                &mut modes,
+                mode_info.as_mut_ptr(),
+                None,
+            );
+            if r == ERROR_INSUFFICIENT_BUFFER {
+                continue;
+            }
+            if r != ERROR_SUCCESS {
+                return out;
+            }
+            path_info.truncate(paths as usize);
+            done = true;
+            break;
+        }
+        if !done {
             return out;
         }
-        let mut path_info = vec![DISPLAYCONFIG_PATH_INFO::default(); paths as usize];
-        let mut mode_info = vec![DISPLAYCONFIG_MODE_INFO::default(); modes as usize];
-        if QueryDisplayConfig(
-            QDC_ONLY_ACTIVE_PATHS,
-            &mut paths,
-            path_info.as_mut_ptr(),
-            &mut modes,
-            mode_info.as_mut_ptr(),
-            None,
-        ) != ERROR_SUCCESS
-        {
-            return out;
-        }
-        path_info.truncate(paths as usize);
         for p in &path_info {
             let mut source = DISPLAYCONFIG_SOURCE_DEVICE_NAME::default();
             source.header.r#type = DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME;
@@ -547,6 +561,32 @@ static DISPLAY_CALLBACK: OnceLock<fn()> = OnceLock::new();
 static PRESS_CALLBACK: OnceLock<fn()> = OnceLock::new();
 static HOTKEY_CALLBACK: OnceLock<fn(i32)> = OnceLock::new();
 static CLIPBOARD_CALLBACK: OnceLock<fn(String)> = OnceLock::new();
+/// Wakes the thread that reads the clipboard (`clipboard_reader`).
+static CLIPBOARD_WAKE: OnceLock<std::sync::mpsc::SyncSender<()>> = OnceLock::new();
+
+/// The clipboard is read on a thread of its own, never in the window
+/// procedure: an app that renders its data on request (Remote Desktop, a VM,
+/// a big range in Excel) can keep `GetClipboardData` waiting for seconds, and
+/// on the UI thread that froze every window. Changes that arrive while one is
+/// being read are folded into one more reading.
+fn clipboard_reader() -> Option<&'static std::sync::mpsc::SyncSender<()>> {
+    if let Some(tx) = CLIPBOARD_WAKE.get() {
+        return Some(tx);
+    }
+    let (tx, rx) = std::sync::mpsc::sync_channel::<()>(1);
+    let started = std::thread::Builder::new().name("astra-clipboard".into()).spawn(move || {
+        for () in rx {
+            if let (Some(cb), Some(text)) = (CLIPBOARD_CALLBACK.get(), unsafe { read_clipboard_text(HWND::default()) }) {
+                cb(text);
+            }
+        }
+    });
+    if started.is_err() {
+        return None;
+    }
+    let _ = CLIPBOARD_WAKE.set(tx);
+    CLIPBOARD_WAKE.get()
+}
 static SYSTEM_CALLBACK: OnceLock<fn(crate::SystemEvent)> = OnceLock::new();
 const WM_HOTKEY: u32 = 0x0312;
 const WM_CLIPBOARDUPDATE: u32 = 0x031D;
@@ -622,8 +662,9 @@ unsafe extern "system" fn window_subclass(
         return LRESULT(0);
     }
     if msg == WM_CLIPBOARDUPDATE {
-        if let (Some(cb), Some(text)) = (CLIPBOARD_CALLBACK.get(), unsafe { read_clipboard_text(h) }) {
-            cb(text);
+        if let Some(tx) = clipboard_reader() {
+            // Full: a reading is already queued and will see this change too.
+            let _ = tx.try_send(());
         }
         return LRESULT(0);
     }
@@ -761,12 +802,6 @@ unsafe fn read_clipboard_text(owner: HWND) -> Option<String> {
         RegisterClipboardFormatW(w!("CanIncludeInClipboardHistory")),
         RegisterClipboardFormatW(w!("Clipboard Viewer Ignore")),
     ];
-    if private.iter().any(|f| *f != 0 && IsClipboardFormatAvailable(*f).is_ok()) {
-        return None;
-    }
-    if IsClipboardFormatAvailable(CF_UNICODETEXT.0 as u32).is_err() {
-        return None;
-    }
     // Another app may hold the clipboard for a moment.
     let mut opened = false;
     for _ in 0..5 {
@@ -780,6 +815,14 @@ unsafe fn read_clipboard_text(owner: HWND) -> Option<String> {
         return None;
     }
     let text = (|| {
+        // Asked with the clipboard open, so what is read is what was checked
+        // (a password manager may put a private copy there in between).
+        if private.iter().any(|f| *f != 0 && IsClipboardFormatAvailable(*f).is_ok()) {
+            return None;
+        }
+        if IsClipboardFormatAvailable(CF_UNICODETEXT.0 as u32).is_err() {
+            return None;
+        }
         let handle = GetClipboardData(CF_UNICODETEXT.0 as u32).ok()?;
         let global = HGLOBAL(handle.0);
         let ptr = GlobalLock(global) as *const u16;

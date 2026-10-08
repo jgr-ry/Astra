@@ -116,6 +116,13 @@ fn payload(arrived: Option<RecentFile>) -> FilesPayload {
     }
 }
 
+/// Every file on the Files page may be attached to the chat again (after a
+/// new conversation forgot what the last one had found).
+pub fn know_listed() {
+    let paths: Vec<PathBuf> = LIST.lock().items.iter().map(|f| PathBuf::from(&f.path)).collect();
+    crate::actions::know(&paths);
+}
+
 fn save(core: &AppCore) {
     let _one_at_a_time = SAVING.lock();
     let list = LIST.lock().clone();
@@ -437,13 +444,20 @@ pub async fn files_text(app: AppHandle, path: String) -> Result<String, String> 
     }
     let text = tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
         let bytes = std::fs::read(&f.path).map_err(|_| "gone".to_string())?;
-        let (w, h, rgba) = astra_core::screenshot::decode_png_rgba(&bytes).or_else(|_| {
-            // Not a PNG: the shell's own picture of it, as large as it goes.
-            astra_platform::desktop::thumbnail(Path::new(&f.path), 2560)
-                .ok_or_else(|| "image".to_string())
-                .and_then(|png| astra_core::screenshot::decode_png_rgba(&png))
-        })?;
-        Ok(astra_platform::ocr::recognize(&rgba, w, h)?.text)
+        if let Ok((w, h, rgba)) = astra_core::screenshot::decode_png_rgba(&bytes) {
+            return Ok(astra_platform::ocr::recognize(&rgba, w, h)?.text);
+        }
+        // Not a PNG: decoded by Windows at full size (JPEG, BMP, WebP…). The
+        // shell's thumbnail is far too small to read text from.
+        match astra_platform::ocr::recognize_file(Path::new(&f.path)) {
+            Err(e) if e == "image" => {
+                // A format Windows cannot decode here: the shell's picture of it.
+                let png = astra_platform::desktop::thumbnail(Path::new(&f.path), 2560).ok_or("image")?;
+                let (w, h, rgba) = astra_core::screenshot::decode_png_rgba(&png)?;
+                Ok(astra_platform::ocr::recognize(&rgba, w, h)?.text)
+            }
+            other => Ok(other?.text),
+        }
     })
     .await
     .map_err(|_| "system".to_string())??;

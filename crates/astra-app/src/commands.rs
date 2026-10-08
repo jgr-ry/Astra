@@ -287,7 +287,7 @@ pub fn app_quit(app: tauri::AppHandle) {
 
 /// Whether Windows wants quiet right now (Do not disturb / Focus, quiet time,
 /// a presentation or a full-screen app), for the UI's sounds.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn system_quiet() -> Option<astra_platform::power::Quiet> {
     astra_platform::power::quiet()
 }
@@ -295,7 +295,8 @@ pub fn system_quiet() -> Option<astra_platform::power::Quiet> {
 /// Whether ASTRA's sounds should keep quiet now: its own Do not disturb,
 /// Windows' quiet (when followed), or a game or video full screen in front
 /// with game mode on.
-#[tauri::command]
+/// Off the main thread: these ask Windows' notification service.
+#[tauri::command(async)]
 pub fn sounds_quiet(core: tauri::State<'_, std::sync::Arc<crate::AppCore>>) -> bool {
     let (dnd, follow, game) = {
         let g = core.general.lock();

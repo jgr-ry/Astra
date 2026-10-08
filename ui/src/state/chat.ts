@@ -346,8 +346,10 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
           return [...ms.slice(0, n - 2), { ...ms[n - 2], text: q }, { id: ids++, role: "assistant", text: "", status: "streaming" }];
         });
         setBusy(true);
-        turn = nextTurn();
+        const mine = (turn = nextTurn());
         const r = await chatBridge.edit(q, turn);
+        // Stopped while the question was being prepared: stop what started.
+        if (r.ok && turn !== mine) void chatBridge.cancel();
         if (!r.ok) {
           setBusy(false);
           updateLast((m) => ({ ...m, status: "error", error: r.error }));
@@ -378,8 +380,11 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
         });
       // The turn is set before asking, so even an error that comes back
       // before the reply to this call is recognised as ours.
-      turn = nextTurn();
+      const mine = (turn = nextTurn());
       const r = await chatBridge.send(q, files.map((f) => f.path), turn);
+      // Stopped while the files were being read (the answer had not started
+      // yet, so there was nothing to stop): stop it now that it has.
+      if (r.ok && turn !== mine) void chatBridge.cancel();
       if (!r.ok) {
         setBusy(false);
         if (FILE_ERRORS.has(r.error)) {
@@ -398,8 +403,9 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
       if (busy() || !IS_TAURI) return;
       restartLast();
       setBusy(true);
-      turn = nextTurn();
+      const mine = (turn = nextTurn());
       const r = await chatBridge.retry(turn, provider ?? null);
+      if (r.ok && turn !== mine) void chatBridge.cancel();
       if (!r.ok) {
         setBusy(false);
         updateLast((m) => ({ ...m, status: "error", error: r.error }));
@@ -418,10 +424,13 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
       if (r.ok) {
         if (r.value.problem) setFieldError(r.value.problem, r.value.name);
         else attach(r.value);
-      }
+      } else setFieldError(r.error);
     },
     cancel() {
       void chatBridge.cancel();
+      // What this question still sends (its answer, if it started after this)
+      // belongs to no one now.
+      turn = nextTurn();
       updateLast((m) => ({ ...m, status: "done" }));
       setBusy(false);
     },

@@ -93,13 +93,14 @@ mod imp {
         unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         }
-        let manager = match Manager::RequestAsync().and_then(|op| op.join()) {
-            Ok(m) => m,
-            Err(err) => {
-                tracing::warn!(target: "media", %err, "media sessions unavailable");
-                return;
-            }
-        };
+        let manager =
+            match Manager::RequestAsync().and_then(|op| crate::winrt::join_within(op, std::time::Duration::from_secs(20))) {
+                Ok(m) => m,
+                Err(err) => {
+                    tracing::warn!(target: "media", %err, "media sessions unavailable");
+                    return;
+                }
+            };
         let t = tx.clone();
         let session_token = manager
             .CurrentSessionChanged(&TypedEventHandler::new(move |_, _| {

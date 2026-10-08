@@ -438,7 +438,7 @@ mod imp {
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()
-            .map(|_| ())
+            .map(crate::reap)
             .map_err(|_| "system".to_string())
     }
 
@@ -597,14 +597,15 @@ mod imp {
             .stderr(Stdio::null())
             .spawn()
             .map_err(|_| "system".to_string())?;
-        child
+        let written = child
             .stdin
             .take()
-            .ok_or("system")?
-            .write_all(text.as_bytes())
-            .map_err(|_| "system".to_string())?;
-        // xclip and wl-copy stay behind to serve the text; their exit is not awaited.
-        Ok(())
+            .ok_or("system")
+            .and_then(|mut stdin| stdin.write_all(text.as_bytes()).map_err(|_| "system"));
+        // xclip and wl-copy stay behind to serve the text: their exit is
+        // waited for elsewhere (stdin is closed here, so they get to it).
+        crate::reap(child);
+        written.map_err(str::to_string)
     }
 }
 

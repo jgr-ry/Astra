@@ -16,7 +16,10 @@ pub fn open_url(url: &str) -> bool {
     #[cfg(not(windows))]
     let spawned = Command::new("xdg-open").arg(url).spawn();
     match spawned {
-        Ok(_) => true,
+        Ok(child) => {
+            crate::reap(child);
+            true
+        }
         Err(err) => {
             tracing::warn!(target: "windows", %err, "cannot open a link");
             false
@@ -31,7 +34,10 @@ pub fn open_folder(path: &Path) -> bool {
     #[cfg(not(windows))]
     let spawned = Command::new("xdg-open").arg(path).spawn();
     match spawned {
-        Ok(_) => true,
+        Ok(child) => {
+            crate::reap(child);
+            true
+        }
         Err(err) => {
             tracing::warn!(target: "windows", %err, "cannot open a folder");
             false

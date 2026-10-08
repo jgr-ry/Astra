@@ -69,8 +69,10 @@ export function createSettingsStore(initial: SettingsSnapshot | null, fallbackTa
         setError(null);
         apply(r.value);
       } else {
-        setSnap(before);
+        // Back to what Rust has now, not to the copy from before: something
+        // else (an automation, the drop) may have changed it meanwhile.
         setError(r.error);
+        await refresh();
       }
     },
     async setAutostart(enabled) {

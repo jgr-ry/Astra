@@ -25,6 +25,14 @@ pub fn recognize(rgba: &[u8], width: u32, height: u32) -> Result<Text, String> {
     imp::recognize(rgba, width, height)
 }
 
+/// Reads the text in a picture file of any format Windows can open (JPEG,
+/// BMP, WebP, HEIC with its extension…), decoded at full size up to what the
+/// engine reads. `Err("image")` when Windows cannot decode it.
+pub fn recognize_file(path: &std::path::Path) -> Result<Text, String> {
+    let bytes = std::fs::read(path).map_err(|_| "gone".to_string())?;
+    imp::recognize_file(bytes)
+}
+
 /// Halves a picture until both sides fit `max` (box filter, RGBA).
 pub fn shrink_to(rgba: &[u8], width: u32, height: u32, max: u32) -> (Vec<u8>, u32, u32) {
     let (mut px, mut w, mut h) = (rgba.to_vec(), width, height);
@@ -53,9 +61,12 @@ mod imp {
 
     use windows::core::HSTRING;
     use windows::Globalization::Language;
-    use windows::Graphics::Imaging::{BitmapPixelFormat, SoftwareBitmap};
+    use windows::Graphics::Imaging::{
+        BitmapAlphaMode, BitmapDecoder, BitmapInterpolationMode, BitmapPixelFormat, BitmapTransform, ColorManagementMode,
+        ExifOrientationMode, SoftwareBitmap,
+    };
     use windows::Media::Ocr::OcrEngine;
-    use windows::Storage::Streams::DataWriter;
+    use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
     use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
 
     use super::Text;
@@ -115,14 +126,55 @@ mod imp {
         })
     }
 
-    pub fn recognize(rgba: &[u8], width: u32, height: u32) -> Result<Text, String> {
-        let px = rgba.to_vec();
+    /// The file's picture as RGBA, scaled down (by the decoder) to what the
+    /// engine reads at most.
+    fn decode(bytes: &[u8]) -> Result<(Vec<u8>, u32, u32), String> {
+        let image = |_: windows::core::Error| "image".to_string();
+        let stream = InMemoryRandomAccessStream::new().map_err(image)?;
+        let writer = DataWriter::CreateDataWriter(&stream).map_err(image)?;
+        writer.WriteBytes(bytes).map_err(image)?;
+        writer.StoreAsync().and_then(|op| join_within(op, LIMIT)).map_err(image)?;
+        writer.DetachStream().map_err(image)?;
+        stream.Seek(0).map_err(image)?;
+        let decoder = BitmapDecoder::CreateAsync(&stream)
+            .and_then(|op| join_within(op, LIMIT))
+            .map_err(image)?;
+        let (w, h) = (decoder.PixelWidth().map_err(image)?, decoder.PixelHeight().map_err(image)?);
+        if w == 0 || h == 0 {
+            return Err("image".into());
+        }
+        let max = OcrEngine::MaxImageDimension().unwrap_or(2600).max(64);
+        let scale = (f64::from(max) / f64::from(w.max(h))).min(1.0);
+        let (nw, nh) = (((f64::from(w) * scale) as u32).max(1), ((f64::from(h) * scale) as u32).max(1));
+        let transform = BitmapTransform::new().map_err(image)?;
+        transform.SetScaledWidth(nw).map_err(image)?;
+        transform.SetScaledHeight(nh).map_err(image)?;
+        transform.SetInterpolationMode(BitmapInterpolationMode::Fant).map_err(image)?;
+        let data = decoder
+            .GetPixelDataTransformedAsync(
+                BitmapPixelFormat::Rgba8,
+                BitmapAlphaMode::Ignore,
+                &transform,
+                ExifOrientationMode::IgnoreExifOrientation,
+                ColorManagementMode::DoNotColorManage,
+            )
+            .and_then(|op| join_within(op, LIMIT))
+            .map_err(image)?;
+        let px = data.DetachPixelData().map_err(image)?.to_vec();
+        if px.len() != (nw as usize) * (nh as usize) * 4 {
+            return Err("image".into());
+        }
+        Ok((px, nw, nh))
+    }
+
+    /// Runs `f` on a thread of its own with COM (MTA), as WinRT wants.
+    fn on_ocr_thread<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
         std::thread::Builder::new()
             .name("astra-ocr".into())
             .spawn(move || {
                 // SAFETY: COM is initialised and released on this thread only.
                 let ok = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
-                let r = read(&px, width, height);
+                let r = f();
                 if ok {
                     unsafe { CoUninitialize() };
                 }
@@ -132,6 +184,18 @@ mod imp {
             .join()
             .map_err(|_| "system".to_string())?
     }
+
+    pub fn recognize(rgba: &[u8], width: u32, height: u32) -> Result<Text, String> {
+        let px = rgba.to_vec();
+        on_ocr_thread(move || read(&px, width, height))
+    }
+
+    pub fn recognize_file(bytes: Vec<u8>) -> Result<Text, String> {
+        on_ocr_thread(move || {
+            let (px, w, h) = decode(&bytes)?;
+            read(&px, w, h)
+        })
+    }
 }
 
 #[cfg(not(windows))]
@@ -139,6 +203,10 @@ mod imp {
     use super::Text;
 
     pub fn recognize(_rgba: &[u8], _width: u32, _height: u32) -> Result<Text, String> {
+        Err("unsupported".into())
+    }
+
+    pub fn recognize_file(_bytes: Vec<u8>) -> Result<Text, String> {
         Err("unsupported".into())
     }
 }

@@ -282,12 +282,23 @@ function ApprovalCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
       },
     ),
   );
-  onCleanup(() => kb.release());
+  let closing = 0;
+  onCleanup(() => {
+    kb.release();
+    window.clearTimeout(closing);
+  });
 
   const done = () => {
     settled = true;
     kb.release();
-    window.setTimeout(props.close, 220);
+    // Closes after the answer shows, unless another request took its place
+    // meanwhile (closing then would hide a request that waits for the user).
+    const answered = a()?.requestId;
+    window.clearTimeout(closing);
+    closing = window.setTimeout(() => {
+      const now = a();
+      if (!now || now.requestId === answered) props.close();
+    }, 220);
   };
   const decide = (d: "allow" | "deny") => {
     const shown = a();

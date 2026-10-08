@@ -58,6 +58,30 @@ mod linux;
 #[cfg(target_os = "linux")]
 pub use linux::*;
 
+/// Waits for a started program on a thread of its own, so it does not stay
+/// behind as a zombie (Linux) once it exits; nothing waits for it here.
+pub(crate) fn reap(mut child: std::process::Child) {
+    let _ = std::thread::Builder::new().name("astra-reap".into()).spawn(move || {
+        let _ = child.wait();
+    });
+}
+
+/// Windows: keeps the process's multithreaded COM apartment alive, so a
+/// thread that never set up COM (a Tauri command off the main thread) can
+/// still ask WinRT (`ToastNotificationManager`, the notification listener).
+pub fn keep_mta() {
+    #[cfg(windows)]
+    {
+        static DONE: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+        DONE.get_or_init(|| {
+            // SAFETY: plain call; the cookie is kept for the life of the process.
+            if let Err(err) = unsafe { windows::Win32::System::Com::CoIncrementMTAUsage() } {
+                tracing::warn!(target: "windows", %err, "no process-wide COM apartment");
+            }
+        });
+    }
+}
+
 /// Can ASTRA follow the pointer anywhere on screen? Always on Windows; on
 /// Linux only in an X11 session.
 #[cfg(windows)]

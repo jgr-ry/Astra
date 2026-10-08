@@ -223,10 +223,16 @@ async function main() {
     const today = createTodayStore();
     const [minute, setMinute] = createSignal(Date.now());
     createEffect(() => {
+      minute();
       const n = Date.now();
-      if (!today().events.some((e) => !e.allDay && e.start > n && e.start - n < 3_600_000)) return;
-      const timer = window.setInterval(() => setMinute(Date.now()), 30_000);
-      onCleanup(() => window.clearInterval(timer));
+      const next = Math.min(...today().events.filter((e) => !e.allDay && e.start > n).map((e) => e.start));
+      if (!Number.isFinite(next)) return;
+      // Every half minute within the hour before the next event; until then
+      // one wake-up when that hour starts (the calendars may not be read again
+      // before it: every 60 minutes while saving battery).
+      const wait = next - n < 3_600_000 ? 30_000 : next - n - 3_600_000 + 1_000;
+      const timer = window.setTimeout(() => setMinute(Date.now()), wait);
+      onCleanup(() => window.clearTimeout(timer));
     });
     // A screenshot or a download arrived: the drop opens on it (Rust opens it).
     const files = createFilesStore(() => {
@@ -287,7 +293,9 @@ async function main() {
       // A reminder of an event (Today) has a sound of its own in Settings.
       void cue(n.id.startsWith("event-") ? "eventSoon" : "notice", "notice");
     });
-    void on<{ view: ViewId }>("astra://show-view", (e) => setChosen(e.view));
+    // An automation's "show this page": like anything else from the background,
+    // it never pulls the panel away from what the user is looking at or typing in.
+    void on<{ view: ViewId }>("astra://show-view", (e) => suggest(e.view));
     // The global shortcut opens the drop on the command palette.
     void on<{ action: string }>("astra://hotkey", (e) => {
       if (e.action === "palette" && features().palette) setChosen("palette");

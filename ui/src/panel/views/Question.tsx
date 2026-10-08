@@ -51,7 +51,11 @@ function QuestionCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
   );
   // The keyboard is held apart from `writing`: leaving the field (Enter, Escape,
   // Back) stops writing but the keyboard must still be given back.
-  onCleanup(() => kb.release());
+  let closing = 0;
+  onCleanup(() => {
+    kb.release();
+    window.clearTimeout(closing);
+  });
 
   const item = createMemo(() => q()?.questions[index()] ?? null);
   const count = () => q()?.questions.length ?? 0;
@@ -63,7 +67,13 @@ function QuestionCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
   const done = () => {
     settled = true;
     kb.release();
-    window.setTimeout(props.close, 220);
+    // Closes after the answer shows, unless another request took its place.
+    const answered = q()?.requestId;
+    window.clearTimeout(closing);
+    closing = window.setTimeout(() => {
+      const now = q();
+      if (!now || now.requestId === answered) props.close();
+    }, 220);
   };
   const send = () => {
     const shown = q();
