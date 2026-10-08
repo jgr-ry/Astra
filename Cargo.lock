@@ -137,6 +137,7 @@ dependencies = [
  "libc",
  "openssl",
  "serde",
+ "sha2",
  "tracing",
  "windows",
  "windows-future",

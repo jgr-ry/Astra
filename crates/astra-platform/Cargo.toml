@@ -11,6 +11,8 @@ publish.workspace = true
 astra-core = { path = "../astra-core" }
 serde.workspace = true
 tracing.workspace = true
+# The phone's certificate: the SHA-256 that is signed (already in the tree).
+sha2 = "0.10"
 
 # Same major as Tauri 2.12 / wry / tao, so only one copy is compiled.
 [target.'cfg(windows)'.dependencies]

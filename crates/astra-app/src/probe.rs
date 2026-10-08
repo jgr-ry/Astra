@@ -140,7 +140,14 @@ pub fn run(out: &PathBuf) {
 
     section(&mut r, "phone tls");
     let t = Instant::now();
-    match phone_tls() {
+    // Each step is written down as it starts: if one hangs (a system dialog),
+    // the log says which.
+    let mut step = |what: &str| {
+        let _ = writeln!(r, "step: {what}");
+        let _ = std::fs::write(out, &r);
+    };
+    let result = phone_tls(&mut step);
+    match result {
         Ok(s) => {
             let _ = writeln!(r, "{s} ({} ms)", t.elapsed().as_millis());
         }
@@ -156,8 +163,9 @@ pub fn run(out: &PathBuf) {
 /// The phone's TLS on this system, on loopback only (no firewall prompt): a
 /// new certificate, a server with it and a client presenting it, as with a
 /// phone. Nothing is kept.
-fn phone_tls() -> Result<String, String> {
+fn phone_tls(step: &mut dyn FnMut(&str)) -> Result<String, String> {
     use std::io::{Read, Write};
+    step("certificate");
     let made = astra_platform::certificate::self_signed("ASTRA")?;
     let fp = crate::phone::fingerprint(&made.cert_der);
     let (cert, key) = (
@@ -165,6 +173,7 @@ fn phone_tls() -> Result<String, String> {
         crate::phone::pem("PRIVATE KEY", &made.key_pkcs8_der),
     );
     let identity = || native_tls::Identity::from_pkcs8(cert.as_bytes(), key.as_bytes()).map_err(|e| format!("identity: {e}"));
+    step("server identity");
     let mut server = native_tls::TlsAcceptor::builder(identity()?);
     server.min_protocol_version(Some(native_tls::Protocol::Tlsv12));
     #[cfg(windows)]
@@ -183,6 +192,7 @@ fn phone_tls() -> Result<String, String> {
         let _ = tls.shutdown();
         Ok(())
     });
+    step("client identity");
     let mut client = native_tls::TlsConnector::builder();
     client
         .identity(identity()?)

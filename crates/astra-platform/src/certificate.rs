@@ -3,10 +3,12 @@
 //! other by the SHA-256 of the certificate. RSA-2048 with SHA-256, as
 //! LocalSend makes its own; valid from 2020 to 2070 (it never needs renewing).
 //!
-//! Windows makes it with CNG and CryptoAPI (`NCryptCreatePersistedKey` without
-//! a name, so nothing is kept in the user's key store, then
-//! `CertCreateSelfSignCertificate`); Linux with OpenSSL. The private key comes
-//! back as PKCS#8 for the app to keep in the system's secret store.
+//! The certificate is written by hand (`astra_core::x509`) and signed with the
+//! system's crypto: CNG on Windows (a key with no name, so nothing is kept in
+//! the user's key store and no provider is ever asked for a container — which
+//! `CertCreateSelfSignCertificate` does, and on some PCs that asks for a smart
+//! card), OpenSSL on Linux. The private key comes back as PKCS#8 for the app
+//! to keep in the system's secret store.
 
 /// A certificate (DER) and its private key (PKCS#8 DER).
 pub struct SelfSigned {
@@ -19,18 +21,27 @@ pub fn self_signed(common_name: &str) -> Result<SelfSigned, String> {
     imp::self_signed(common_name)
 }
 
+/// The serial: the start of the public key's SHA-256 (unique per key, as
+/// rcgen does; no random source needed).
+#[cfg(any(windows, target_os = "linux"))]
+fn serial(modulus: &[u8]) -> [u8; 16] {
+    use sha2::Digest;
+    let digest = sha2::Sha256::digest(modulus);
+    let mut out = [0u8; 16];
+    out.copy_from_slice(&digest[..16]);
+    out
+}
+
 #[cfg(windows)]
 mod imp {
     use super::SelfSigned;
-    use windows::core::{HSTRING, PSTR};
-    use windows::Win32::Foundation::SYSTEMTIME;
+    use sha2::Digest;
     use windows::Win32::Security::Cryptography::{
-        szOID_RSA_SHA256RSA, CertCreateSelfSignCertificate, CertFreeCertificateContext, CertStrToNameW, NCryptCreatePersistedKey,
-        NCryptExportKey, NCryptFinalizeKey, NCryptFreeObject, NCryptOpenStorageProvider, NCryptSetProperty, BCRYPT_RSA_ALGORITHM,
-        CERT_CREATE_SELFSIGN_FLAGS, CERT_KEY_SPEC, CERT_X500_NAME_STR, CRYPT_ALGORITHM_IDENTIFIER, CRYPT_INTEGER_BLOB,
-        HCRYPTPROV_OR_NCRYPT_KEY_HANDLE, MS_KEY_STORAGE_PROVIDER, NCRYPT_ALLOW_EXPORT_FLAG, NCRYPT_ALLOW_PLAINTEXT_EXPORT_FLAG,
-        NCRYPT_EXPORT_POLICY_PROPERTY, NCRYPT_FLAGS, NCRYPT_HANDLE, NCRYPT_KEY_HANDLE, NCRYPT_LENGTH_PROPERTY,
-        NCRYPT_PKCS8_PRIVATE_KEY_BLOB, NCRYPT_PROV_HANDLE, NCRYPT_SILENT_FLAG, PKCS_7_ASN_ENCODING, X509_ASN_ENCODING,
+        NCryptCreatePersistedKey, NCryptExportKey, NCryptFinalizeKey, NCryptFreeObject, NCryptOpenStorageProvider,
+        NCryptSetProperty, NCryptSignHash, BCRYPT_PKCS1_PADDING_INFO, BCRYPT_RSAPUBLIC_BLOB, BCRYPT_RSA_ALGORITHM,
+        BCRYPT_SHA256_ALGORITHM, CERT_KEY_SPEC, MS_KEY_STORAGE_PROVIDER, NCRYPT_ALLOW_EXPORT_FLAG,
+        NCRYPT_ALLOW_PLAINTEXT_EXPORT_FLAG, NCRYPT_EXPORT_POLICY_PROPERTY, NCRYPT_FLAGS, NCRYPT_HANDLE, NCRYPT_KEY_HANDLE,
+        NCRYPT_LENGTH_PROPERTY, NCRYPT_PAD_PKCS1_FLAG, NCRYPT_PKCS8_PRIVATE_KEY_BLOB, NCRYPT_PROV_HANDLE, NCRYPT_SILENT_FLAG,
     };
 
     /// Frees a CNG handle when it goes out of scope.
@@ -48,18 +59,22 @@ mod imp {
         move |e| format!("{what}: {}", e.message())
     }
 
-    fn day(year: u16) -> SYSTEMTIME {
-        SYSTEMTIME {
-            wYear: year,
-            wMonth: 1,
-            wDay: 1,
-            ..Default::default()
+    /// Exports a blob of the key (asking its size first).
+    fn export(key: NCRYPT_KEY_HANDLE, kind: windows::core::PCWSTR, what: &str) -> Result<Vec<u8>, String> {
+        let mut len = 0u32;
+        // SAFETY: the size query, then a buffer of that size.
+        unsafe {
+            NCryptExportKey(key, None, kind, None, None, &mut len, NCRYPT_SILENT_FLAG).map_err(err(what))?;
+            let mut out = vec![0u8; len as usize];
+            NCryptExportKey(key, None, kind, None, Some(&mut out), &mut len, NCRYPT_SILENT_FLAG).map_err(err(what))?;
+            out.truncate(len as usize);
+            Ok(out)
         }
     }
 
     pub fn self_signed(common_name: &str) -> Result<SelfSigned, String> {
-        // SAFETY: plain CNG / CryptoAPI calls; every buffer outlives the call
-        // that reads it and every handle is freed by its guard.
+        // SAFETY: plain CNG calls; every buffer outlives the call that reads
+        // it and every handle is freed by its guard.
         unsafe {
             let mut prov = NCRYPT_PROV_HANDLE::default();
             NCryptOpenStorageProvider(&mut prov, MS_KEY_STORAGE_PROVIDER, 0).map_err(err("provider"))?;
@@ -77,76 +92,33 @@ mod imp {
                 .map_err(err("policy"))?;
             NCryptFinalizeKey(key, NCRYPT_SILENT_FLAG).map_err(err("finalize"))?;
 
-            // The subject (and issuer): "CN=<name>".
-            let x500 = HSTRING::from(format!("CN=\"{}\"", common_name.replace('"', "")));
-            let encoding = X509_ASN_ENCODING | PKCS_7_ASN_ENCODING;
-            let mut len = 0u32;
-            CertStrToNameW(encoding, &x500, CERT_X500_NAME_STR, None, None, &mut len, None).map_err(err("name"))?;
-            let mut name = vec![0u8; len as usize];
-            CertStrToNameW(
-                encoding,
-                &x500,
-                CERT_X500_NAME_STR,
-                None,
-                Some(name.as_mut_ptr()),
-                &mut len,
-                None,
-            )
-            .map_err(err("name"))?;
-            name.truncate(len as usize);
-            let subject = CRYPT_INTEGER_BLOB {
-                cbData: len,
-                pbData: name.as_mut_ptr(),
+            // The public key: BCRYPT_RSAKEY_BLOB (six u32), the exponent, the modulus.
+            let public = export(key, BCRYPT_RSAPUBLIC_BLOB, "public key")?;
+            let field = |i: usize| {
+                public
+                    .get(i * 4..i * 4 + 4)
+                    .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize)
             };
+            let (exp_len, mod_len) = (field(2).ok_or("public key")?, field(3).ok_or("public key")?);
+            let exponent = public.get(24..24 + exp_len).ok_or("public key")?;
+            let modulus = public.get(24 + exp_len..24 + exp_len + mod_len).ok_or("public key")?;
 
-            let algorithm = CRYPT_ALGORITHM_IDENTIFIER {
-                pszObjId: PSTR(szOID_RSA_SHA256RSA.0 as *mut u8),
-                Parameters: CRYPT_INTEGER_BLOB::default(),
+            let tbs = astra_core::x509::to_be_signed(&super::serial(modulus), common_name, modulus, exponent);
+            let hash = sha2::Sha256::digest(&tbs);
+            let padding = BCRYPT_PKCS1_PADDING_INFO {
+                pszAlgId: BCRYPT_SHA256_ALGORITHM,
             };
-            let (start, end) = (day(2020), day(2070));
-            let cert = CertCreateSelfSignCertificate(
-                Some(HCRYPTPROV_OR_NCRYPT_KEY_HANDLE(key.0)),
-                &subject,
-                CERT_CREATE_SELFSIGN_FLAGS(0),
-                None,
-                Some(&algorithm),
-                Some(&start),
-                Some(&end),
-                None,
-            );
-            if cert.is_null() {
-                return Err(format!("certificate: {}", windows::core::Error::from_thread().message()));
-            }
-            let c = &*cert;
-            let cert_der = std::slice::from_raw_parts(c.pbCertEncoded, c.cbCertEncoded as usize).to_vec();
-            let _ = CertFreeCertificateContext(Some(cert));
-
+            let info = Some(&padding as *const BCRYPT_PKCS1_PADDING_INFO as *const core::ffi::c_void);
+            let flags = NCRYPT_PAD_PKCS1_FLAG | NCRYPT_SILENT_FLAG;
             let mut len = 0u32;
-            NCryptExportKey(
-                key,
-                None,
-                NCRYPT_PKCS8_PRIVATE_KEY_BLOB,
-                None,
-                None,
-                &mut len,
-                NCRYPT_SILENT_FLAG,
-            )
-            .map_err(err("export"))?;
-            let mut pkcs8 = vec![0u8; len as usize];
-            NCryptExportKey(
-                key,
-                None,
-                NCRYPT_PKCS8_PRIVATE_KEY_BLOB,
-                None,
-                Some(&mut pkcs8),
-                &mut len,
-                NCRYPT_SILENT_FLAG,
-            )
-            .map_err(err("export"))?;
-            pkcs8.truncate(len as usize);
+            NCryptSignHash(key, info, &hash, None, &mut len, flags).map_err(err("sign"))?;
+            let mut signature = vec![0u8; len as usize];
+            NCryptSignHash(key, info, &hash, Some(&mut signature), &mut len, flags).map_err(err("sign"))?;
+            signature.truncate(len as usize);
+
             Ok(SelfSigned {
-                cert_der,
-                key_pkcs8_der: pkcs8,
+                cert_der: astra_core::x509::certificate(&tbs, &signature),
+                key_pkcs8_der: export(key, NCRYPT_PKCS8_PRIVATE_KEY_BLOB, "export")?,
             })
         }
     }
@@ -155,40 +127,22 @@ mod imp {
 #[cfg(target_os = "linux")]
 mod imp {
     use super::SelfSigned;
-    use openssl::asn1::Asn1Time;
-    use openssl::bn::{BigNum, MsbOption};
     use openssl::hash::MessageDigest;
-    use openssl::nid::Nid;
     use openssl::pkey::PKey;
     use openssl::rsa::Rsa;
-    use openssl::x509::{X509Builder, X509NameBuilder};
+    use openssl::sign::Signer;
 
     pub fn self_signed(common_name: &str) -> Result<SelfSigned, String> {
         let e = |what: &'static str| move |err: openssl::error::ErrorStack| format!("{what}: {err}");
-        let key = PKey::from_rsa(Rsa::generate(2048).map_err(e("key"))?).map_err(e("key"))?;
-        let mut name = X509NameBuilder::new().map_err(e("name"))?;
-        name.append_entry_by_nid(Nid::COMMONNAME, common_name).map_err(e("name"))?;
-        let name = name.build();
-        let mut serial = BigNum::new().map_err(e("serial"))?;
-        serial.rand(127, MsbOption::MAYBE_ZERO, false).map_err(e("serial"))?;
-        let mut b = X509Builder::new().map_err(e("certificate"))?;
-        b.set_version(2).map_err(e("certificate"))?;
-        let serial = serial.to_asn1_integer().map_err(e("serial"))?;
-        b.set_serial_number(&serial).map_err(e("certificate"))?;
-        b.set_subject_name(&name).map_err(e("certificate"))?;
-        b.set_issuer_name(&name).map_err(e("certificate"))?;
-        b.set_pubkey(&key).map_err(e("certificate"))?;
-        // 2020-01-01 and 2070-01-01.
-        let (from, until) = (
-            Asn1Time::from_unix(1_577_836_800).map_err(e("time"))?,
-            Asn1Time::from_unix(3_155_760_000).map_err(e("time"))?,
-        );
-        b.set_not_before(&from).map_err(e("time"))?;
-        b.set_not_after(&until).map_err(e("time"))?;
-        b.sign(&key, MessageDigest::sha256()).map_err(e("sign"))?;
-        let cert = b.build();
+        let rsa = Rsa::generate(2048).map_err(e("key"))?;
+        let (modulus, exponent) = (rsa.n().to_vec(), rsa.e().to_vec());
+        let key = PKey::from_rsa(rsa).map_err(e("key"))?;
+        let tbs = astra_core::x509::to_be_signed(&super::serial(&modulus), common_name, &modulus, &exponent);
+        let mut signer = Signer::new(MessageDigest::sha256(), &key).map_err(e("sign"))?;
+        signer.update(&tbs).map_err(e("sign"))?;
+        let signature = signer.sign_to_vec().map_err(e("sign"))?;
         Ok(SelfSigned {
-            cert_der: cert.to_der().map_err(e("encode"))?,
+            cert_der: astra_core::x509::certificate(&tbs, &signature),
             key_pkcs8_der: key.private_key_to_pkcs8().map_err(e("encode"))?,
         })
     }
@@ -213,5 +167,14 @@ mod tests {
         assert!(x.verify(&key).unwrap(), "self-signed with its own key");
         assert!(x.public_key().unwrap().public_eq(&key));
         assert_eq!(key.bits(), 2048);
+        assert_eq!(x.version(), 2, "v3");
+        let cn = x.subject_name().entries_by_nid(openssl::nid::Nid::COMMONNAME).next().unwrap();
+        assert_eq!(cn.data().as_slice(), b"ASTRA");
+        let now = openssl::asn1::Asn1Time::days_from_now(0).unwrap();
+        assert!(x.not_before() < now && x.not_after() > now, "valid now");
+        assert_eq!(
+            x.signature_algorithm().object().nid(),
+            openssl::nid::Nid::SHA256WITHRSAENCRYPTION
+        );
     }
 }
