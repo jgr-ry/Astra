@@ -11,8 +11,8 @@ Revisión de todo el código (núcleo, app, plataforma Windows/Linux, relé de a
 ## Ejecutar las pruebas
 
 ```bash
-cargo test --workspace                 # Rust: 158 tests (núcleo, plataforma, relé como proceso real)
-npm test                               # UI: 95 tests (vitest)
+cargo test --workspace                 # Rust: 250 tests (núcleo, plataforma, app, relé como proceso real)
+npm test                               # UI: 130 tests (vitest)
 npx tsc --noEmit                       # tipos de la UI
 cargo clippy --workspace --all-targets -- -D warnings
 cargo clippy --target x86_64-pc-windows-msvc --workspace --all-targets -- -D warnings   # desde Linux, con el target instalado
@@ -110,6 +110,10 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 80 | Chat (Gemini) | Media | **Encontrado en la prueba en vivo (Windows).** Gemini 3.8 Flash contestaba 503 "high demand" durante minutos y el chat pasaba directamente a "está saturada". | Una IA saturada se reintenta una vez a los 2,5 s antes de pasar a la siguiente. | prueba en vivo (el reintento consta en el registro) |
 | 81 | Compilación | Baja | **Encontrado en el PC.** El clippy de Rust 1.99 del PC pide `as_chunks` en vez de `chunks_exact` y quita un `format!` inútil que el 1.97 de la nube no veía. | Cambiado; la nube pasa también el clippy de 1.99 para Windows antes de enviar. | `check.cmd` |
 | 82 | Chat (campo) | Baja | **Encontrado en la prueba en vivo (Linux).** Con archivos en el campo, el texto de ayuda ("What do you want to know about these files?") ocupaba dos líneas. | Textos más cortos ("Pregunta por estos archivos…"). | prueba en vivo |
+| 83 | Archivos | Alta | **Encontrado en la prueba en vivo (Windows).** Solo llegaba la primera descarga y ninguna captura: el archivo se crea vacío y se escribe después; ASTRA lo miraba una vez a los 1,5 s y, como había cambiado, lo descartaba para siempre. | Se mira hasta que su tamaño deja de cambiar (hasta un minuto). Además, un fallo al tratar un archivo ya no puede dejar sordo al vigilante de la carpeta. | prueba en vivo (`files.cmd`; el registro dice "a new file in the drop" para la captura y la descarga) |
+| 84 | Archivos | Media | **Encontrado en la prueba en vivo (Windows).** Al llegar una captura, la gota se abría en otra página: se abría antes de que la página supiera qué había llegado (la miniatura aún se estaba haciendo). | La gota se abre después de enviar la lista con lo que llegó. | prueba en vivo |
+| 85 | Hoy | Baja | **Encontrado en la prueba en vivo (Windows).** El crédito de Open-Meteo quedaba debajo de los puntos de página y "lun 12 · Todo el…" se cortaba. | Crédito en su propia línea; un evento de todo el día de otro día dice solo el día. | prueba en vivo y en el navegador |
+| 86 | Móvil | Media | **Encontrado en la prueba en Linux.** Sin la carpeta de Descargas configurada (XDG), aceptar un envío terminaba en un error 500. | `~/Downloads` de respaldo, y el motivo al registro. | prueba en vivo con el CLI de LocalSend |
 
 ## Lo que se revisó y está bien
 
@@ -127,8 +131,22 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 - Linux sigue en beta (ADR 0009): sin notificaciones, atajos globales ni historial del portapapeles.
 - Acciones del chat (ADR 0014): en Linux no hay páginas de Configuración ni captura como acción (la página tendría que esconderse); el volumen necesita `wpctl` o `pactl` y el portapapeles `wl-copy`, `xclip` o `xsel`. La búsqueda de archivos es propia (2,5 s como mucho, tus carpetas): no usa el índice de Windows. Las apps no muestran icono en Linux.
 - En X11 (Xvfb), un clic muy corto en la gota puede no contarse (se lee el botón por sondeo); con un clic normal funciona.
+- Móvil (ADR 0015): con el TLS del sistema no se puede fijar el certificado del otro durante el saludo; se comprueba en su primera respuesta, antes de ofrecerle nada. Enviar a un móvil que pide PIN no está hecho. El iPhone solo recibe con LocalSend delante. En Windows la parte de red se probó con la sonda en local; contra un móvil de verdad, falta la prueba de Jose.
+- Las copias del notch en otras pantallas son la forma en reposo: no enseñan la música ni los avisos (eso lo hace el notch de la pantalla donde está el ratón).
 
 ## Pruebas en vivo
+
+### Ronda de ADR 0015 en Linux (Xvfb + openbox + xcompmgr, X11; contra el CLI de LocalSend 1.18.2 compilado de su código)
+
+| Prueba | Resultado |
+|---|---|
+| Sonda TLS del móvil (`astra --probe`) | ✅ certificado nuevo, servidor y cliente con él, misma huella |
+| Encender Móvil | ✅ certificado hecho una vez (la clave al llavero), puerto 53317, multicast en la interfaz |
+| CLI → ASTRA, 2 archivos | ✅ el CLI encuentra ASTRA y comprueba su huella; tarjeta "quiere enviarte 2 archivos"; Aceptar; archivos idénticos (`cmp`) en `Descargas/ASTRA`; "2 archivos recibidos" con Mostrar / Ver en Archivos |
+| CLI → ASTRA, mensaje | ✅ "Mensaje de CLI de prueba" con Copiar y Cerrar |
+| CLI → ASTRA, Rechazar | ✅ el CLI dice "Declined" |
+| ASTRA → CLI (desde Archivos, el botón del móvil) | ✅ el CLI aparece en la lista; con su certificado de cliente obligatorio (LocalSend 1.18), lo recibe entero |
+| Reinicio | ✅ el mismo certificado (no se crea otro) |
 
 ### Ronda de ADR 0014 en Windows 11 (el PC del usuario; Claude y OpenAI sin créditos de API, responde Gemini)
 

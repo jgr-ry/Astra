@@ -879,9 +879,11 @@ async fn prepare(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, query: &str, 
     })
 }
 
+/// Opens the drop on the offer (not over a full-screen game: it waits, and
+/// an offer not answered in time is declined).
 fn open_drop() {
     if let Some(s) = surface::surface() {
-        s.alert(true);
+        s.alert(false);
     }
 }
 
