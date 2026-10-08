@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import en from "../../../locales/en-US.json";
 import es from "../../../locales/es-ES.json";
+import pkg from "../../../package.json";
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES, type ViewId } from "../panel/router";
 import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURES, PAGES, PHONE_ERRORS, TODAY_ERRORS } from "./meta";
@@ -13,7 +14,7 @@ const flat = (t: T, p = "", out: Set<string> = new Set()) => {
   }
   return out;
 };
-const VIEWS: ViewId[] = ["approval", "notice", "notifications", "arrived", "agent", "media", "integrations", "clock", "timer", "sound", "files", "fileArrived", "phone", "system", "chat", "palette"];
+const VIEWS: ViewId[] = ["approval", "notice", "notifications", "arrived", "agent", "media", "integrations", "clock", "timer", "sound", "files", "fileArrived", "phone", "whatsNew", "system", "chat", "palette"];
 
 // Keys built at run time (`settings.${page}.title`…) can't be found by reading
 // the code, so every family is listed here and checked in both languages.
@@ -49,6 +50,9 @@ describe.each([
       expect(has(`phone.failedHint.${r}`), r).toBe(true);
     }
     for (const e of ["busy", "gone", "off", "other"]) expect(has(`phone.sendError.${e}`), e).toBe(true);
+    // This version's news (shown after updating to it).
+    const version = (pkg as { version: string }).version.replace(/\./g, "_");
+    expect(has(`whatsNew.v${version}.1`), version).toBe(true);
   });
 
   it("every view of the drop (page dots)", () => {

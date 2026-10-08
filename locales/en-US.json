@@ -57,7 +57,8 @@
       "sound": "Sound",
       "files": "Files",
       "fileArrived": "New file",
-      "phone": "Phone"
+      "phone": "Phone",
+      "whatsNew": "What's new"
     }
   },
   "agent": {
@@ -1641,6 +1642,21 @@
       "gone": "That device is gone. Look again.",
       "off": "Phone is off in Features.",
       "other": "Couldn't start sending."
+    }
+  },
+  "whatsNew": {
+    "title": "What's new in ASTRA",
+    "features": "See features",
+    "ok": "Got it",
+    "v0_2_0": {
+      "1": "Notifications redone: only the new one pops up, the whole list is in the drop and tapping one opens its app.",
+      "2": "A click on the notch opens the music while it plays (change it in Settings › Drop).",
+      "3": "A timer and a pomodoro, with the countdown in the notch.",
+      "4": "Sound: each app's volume, and muting the microphone.",
+      "5": "Files: your latest screenshots and downloads; copy a screenshot's text or drag them to any app.",
+      "6": "Today: your city's weather and your next events (Settings › Today).",
+      "7": "Phone ↔ PC with LocalSend, over your Wi-Fi (turn it on in Features).",
+      "8": "The notch on the screens you choose (Settings › Drop)."
     }
   }
 }

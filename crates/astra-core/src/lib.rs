@@ -33,6 +33,7 @@ pub mod state;
 pub mod timer;
 pub mod tokens;
 pub mod weather;
+pub mod whatsnew;
 
 pub use bus::{Bus, Event, Source};
 pub use state::StateStore;

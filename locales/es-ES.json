@@ -57,7 +57,8 @@
       "sound": "Sonido",
       "files": "Archivos",
       "fileArrived": "Archivo nuevo",
-      "phone": "Móvil"
+      "phone": "Móvil",
+      "whatsNew": "Novedades"
     }
   },
   "agent": {
@@ -1641,6 +1642,21 @@
       "gone": "Ese dispositivo ya no está. Busca otra vez.",
       "off": "El móvil está apagado en Funciones.",
       "other": "No se pudo empezar el envío."
+    }
+  },
+  "whatsNew": {
+    "title": "Novedades de ASTRA",
+    "features": "Ver funciones",
+    "ok": "Entendido",
+    "v0_2_0": {
+      "1": "Notificaciones rehechas: salta solo la nueva, la lista entera está en la gota y al pulsar una se abre su app.",
+      "2": "Un clic en el notch abre la música si está sonando (puedes cambiarlo en Ajustes › Gota).",
+      "3": "Temporizador y pomodoro, con la cuenta atrás en el notch.",
+      "4": "Sonido: el volumen de cada app y silenciar el micrófono.",
+      "5": "Archivos: tus capturas y descargas recientes; copia el texto de una captura o arrástralas a cualquier app.",
+      "6": "Hoy: el tiempo de tu ciudad y tus próximos eventos (Ajustes › Hoy).",
+      "7": "Móvil ↔ PC con LocalSend, por tu wifi (enciéndelo en Funciones).",
+      "8": "El notch en las pantallas que elijas (Ajustes › Gota)."
     }
   }
 }

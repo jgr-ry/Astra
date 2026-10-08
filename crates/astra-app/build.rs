@@ -76,6 +76,8 @@ const COMMANDS: &[&str] = &[
     "phone_devices",
     "phone_send",
     "phone_set_pin",
+    "whats_new",
+    "whats_new_seen",
     // Both windows.
     "ui_log",
     "settings_set",

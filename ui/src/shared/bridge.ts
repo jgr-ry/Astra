@@ -945,6 +945,14 @@ export const filesBridge = {
   drag: (path: string) => attempt<void>("files_drag", { path }),
 };
 
+// ── What's new (crates/astra-app/src/whatsnew.rs) ─────────────────────────────
+
+export const whatsNewBridge = {
+  /** The version whose news are not seen yet, if any. */
+  pending: () => call<string | null>("whats_new"),
+  seen: () => call<void>("whats_new_seen"),
+};
+
 // ── Phone (crates/astra-app/src/phone.rs) ──────────────────────────────────────
 
 export interface PhoneFile {

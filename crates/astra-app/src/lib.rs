@@ -30,6 +30,7 @@ mod timer;
 mod today;
 mod tray;
 mod updates;
+mod whatsnew;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -204,6 +205,8 @@ pub fn run() {
     // Before any thread or GTK starts (Linux: XWayland on GNOME).
     host::prepare_environment();
     let paths = Paths::resolve();
+    // Before anything is saved: was ASTRA set up here already (an update)?
+    let already_set_up = paths.config.join("general.json").exists();
     paths.ensure();
     // Read before logging starts: it decides the log level. Only a peek: the
     // real load (which may set a broken file aside, and says so) comes below.
@@ -374,6 +377,8 @@ pub fn run() {
             phone::phone_devices,
             phone::phone_send,
             phone::phone_set_pin,
+            whatsnew::whats_new,
+            whatsnew::whats_new_seen,
             automations::automations_get,
             automations::automations_set,
             automations::automations_run,
@@ -404,6 +409,7 @@ pub fn run() {
             recent::init(&handle, &setup_core);
             today::init(&handle, &setup_core);
             phone::apply(&handle, &setup_core);
+            whatsnew::init(&setup_core, already_set_up);
             updates::start(&handle, &setup_core);
             let dnd = setup_core.general.lock().do_not_disturb;
             tray::build(&handle, &setup_core.catalog.lock(), dnd)?;

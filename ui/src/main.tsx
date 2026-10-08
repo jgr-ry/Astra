@@ -24,6 +24,7 @@ import { createFilesStore } from "./state/files";
 import { createTodayStore, soonest } from "./state/today";
 import { createPhoneStore } from "./state/phone";
 import { phoneView } from "./panel/views/Phone";
+import { whatsNewView } from "./panel/views/WhatsNew";
 import { mediaView } from "./panel/views/Media";
 import { noticeView, type Notice } from "./panel/views/Notice";
 import { arrivedView, notificationsView } from "./panel/views/Notifications";
@@ -41,6 +42,7 @@ import {
   IS_TAURI,
   on,
   settingsBridge,
+  whatsNewBridge,
   systemBridge,
   type AgentState,
   type BootInfo,
@@ -236,6 +238,10 @@ async function main() {
       suggest("phone");
       void cue("phoneOffer", "attention");
     });
+    // An update's news: shown once (the drop comes out for it at start).
+    const [news, setNews] = createSignal<string | null>(null);
+    void whatsNewBridge.pending().then((v) => v && setNews(v));
+    if (!IS_TAURI && new URLSearchParams(location.search).has("news")) setNews("0.2.0");
     // Something happened in an integration: its tiles come first when the drop opens.
     const integrations = createIntegrationsStore((_, what) => {
       suggest("integrations");
@@ -328,6 +334,7 @@ async function main() {
           sound: snap()?.platform?.sound ?? !IS_TAURI,
           files: features().screenshots || features().downloads || features().phone,
           phone: features().phone && phone.busy(),
+          whatsNew: news() !== null,
         },
         snap()?.general.pages,
       ),
@@ -421,6 +428,11 @@ async function main() {
       files: filesView(catalog, files, fileHooks),
       fileArrived: fileArrivedView(catalog, files, { ...fileHooks, seeAll: () => setChosen("files") }),
       phone: phoneView(catalog, phone, { seeFiles: () => setChosen("files") }),
+      whatsNew: whatsNewView(catalog, news, () => {
+        setNews(null);
+        void whatsNewBridge.seen();
+        closePanel();
+      }),
       system: systemView(catalog, open, saving),
       chat: chatView(catalog, chat, open, () => closePanel(), dragging, {
         config: () => snap()?.ai ?? null,

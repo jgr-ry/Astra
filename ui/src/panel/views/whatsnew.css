@@ -1,0 +1,95 @@
+/* What's new after an update (WhatsNew.tsx). */
+
+.wn {
+  position: absolute;
+  inset: 0;
+  padding: 16px 18px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: wn-in 360ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@keyframes wn-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wn {
+    animation: none;
+  }
+}
+
+.wn-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wn-badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(10, 132, 255, 0.25);
+  color: #9fd0ff;
+  font: 700 11px/1.2 var(--astra-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.wn-title {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.wn-list {
+  margin: 0;
+  padding: 0 0 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.wn-list li::marker {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.wn-actions {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wn-grow {
+  flex: 1;
+}
+
+.wn-btn {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.92);
+  font: 600 12px/1 var(--astra-font);
+  white-space: nowrap;
+  transition: background 160ms ease;
+}
+
+.wn-btn:hover {
+  background: rgba(255, 255, 255, 0.17);
+}
+
+.wn-primary {
+  background: #0a84ff;
+  color: #fff;
+}
+
+.wn-primary:hover {
+  background: #2a95ff;
+}

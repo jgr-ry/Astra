@@ -71,6 +71,8 @@
     "allow-phone-reveal",
     "allow-phone-devices",
     "allow-phone-send",
+    "allow-whats-new",
+    "allow-whats-new-seen",
     "allow-sounds-quiet"
   ]
 }

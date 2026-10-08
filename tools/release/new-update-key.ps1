@@ -8,7 +8,7 @@
 #
 # Saved with a UTF-8 BOM: Windows PowerShell 5 reads files without one as ANSI.
 param(
-  [string]$Endpoint = 'https://github.com/jgr-ry/Astra/releases/latest/download/latest.json'
+  [string]$Endpoint = 'https://github.com/jgr-ry/astra-releases/releases/latest/download/latest.json'
 )
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
