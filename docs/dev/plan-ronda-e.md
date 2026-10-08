@@ -73,9 +73,9 @@ Bandeja general de archivos, imágenes en el portapapeles, texto seleccionado �
 | 1 | hecha y probada en vivo (aviso de una, lista por app, abrir, silenciar; clic → música) | 5a2a03e |
 | 2 | hecha y probada en vivo (1 min, anillo en el notch, la gota se abre al acabar) | c41aab1, 131e26d |
 | 3 | hecha y probada en vivo (Steam 48 % y vuelta a 100 %); sin Bluetooth | 131e26d |
-| 4a/4b | hecha; en vivo: la primera descarga llega, las siguientes no → diagnóstico en el registro | 622a01e, 1364f67, 6ae1cba, 2002025 |
-| 5a/5b | hecha (tests de parser, tiempo y calendario); prueba en vivo pendiente | 2002025 |
-| 6a/6b | pendiente | |
-| 7 | pendiente | |
-| 8 | pendiente | |
-| 9 | pendiente | |
+| 4a/4b | hecha y probada en vivo: capturas y descargas llegan (QA 83–84), copiar texto (69 caracteres), arrastrar al Bloc de notas | 622a01e, 1364f67, 6ae1cba, 2002025, fd3db69, 438bdb8 |
+| 5a/5b | hecha y probada en vivo: búsqueda de ciudad, tiempo de Sevilla, calendario público de festivos ("Día de la Hispanidad"); QA 85 | 2002025, fd3db69 |
+| 6a/6b | hecha; probada en Linux contra LocalSend 1.18.2 en los dos sentidos (QA 86); en Windows, la sonda | 438bdb8, fa2054e |
+| 7 | hecha (`chosen`, copias nativas del notch) | dcc5918 |
+| 8 | hecha: novedades, 0.2.0, `publish.cmd`, `perf.cmd`; publicar lo hace Jose (clave y contraseña) | f454a61 |
+| 9 | ADR 0015, QA, README, M2 | bab03d1 |

@@ -140,19 +140,36 @@ pub fn run(out: &PathBuf) {
 
     section(&mut r, "phone tls");
     let t = Instant::now();
-    // Each step is written down as it starts: if one hangs (a system dialog),
-    // the log says which.
-    let mut step = |what: &str| {
-        let _ = writeln!(r, "step: {what}");
-        let _ = std::fs::write(out, &r);
-    };
-    let result = phone_tls(&mut step);
+    let _ = std::fs::write(out, &r);
+    // On a thread of its own: each step is noted as it starts, and if one
+    // hangs (a system dialog waiting for someone), the probe gives up after
+    // 20 s, says which step it was and ends — which also closes the dialog.
+    let (tx, rx) = std::sync::mpsc::channel::<Result<String, String>>();
+    let steps = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let noted = steps.clone();
+    std::thread::spawn(move || {
+        let mut step = |what: &str| {
+            if let Ok(mut s) = noted.lock() {
+                s.push(what.to_string());
+            }
+        };
+        let _ = tx.send(phone_tls(&mut step));
+    });
+    let result = rx.recv_timeout(std::time::Duration::from_secs(20));
+    let done: Vec<String> = steps.lock().map(|s| s.clone()).unwrap_or_default();
+    let _ = writeln!(r, "steps: {}", done.join(" > "));
     match result {
-        Ok(s) => {
+        Ok(Ok(s)) => {
             let _ = writeln!(r, "{s} ({} ms)", t.elapsed().as_millis());
         }
-        Err(e) => {
+        Ok(Err(e)) => {
             let _ = writeln!(r, "error: {e}");
+        }
+        Err(_) => {
+            let _ = writeln!(r, "STUCK at: {} (20 s)", done.last().map(String::as_str).unwrap_or("?"));
+            let _ = writeln!(r, "\nRESULT: DONE");
+            let _ = std::fs::write(out, &r);
+            std::process::exit(2);
         }
     }
 
@@ -204,6 +221,7 @@ fn phone_tls(step: &mut dyn FnMut(&str)) -> Result<String, String> {
     let connector = client.build().map_err(|e| format!("client: {e}"))?;
     let tcp = std::net::TcpStream::connect(("127.0.0.1", port)).map_err(|e| format!("connect: {e}"))?;
     let _ = tcp.set_read_timeout(Some(std::time::Duration::from_secs(5)));
+    step("handshake");
     let mut tls = connector
         .connect("localhost", tcp)
         .map_err(|e| format!("handshake (client): {e}"))?;
