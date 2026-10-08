@@ -761,6 +761,14 @@ select {
   font-size: 13px;
 }
 
+/* A short text in a row (a name). */
+.field-short {
+  flex: none;
+  width: 200px;
+  font-family: var(--font);
+  font-size: 13px;
+}
+
 .field-time {
   flex: none;
   width: 92px;

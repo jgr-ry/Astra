@@ -56,7 +56,8 @@
       "timer": "Temporizador",
       "sound": "Sonido",
       "files": "Archivos",
-      "fileArrived": "Archivo nuevo"
+      "fileArrived": "Archivo nuevo",
+      "phone": "Móvil"
     }
   },
   "agent": {
@@ -337,7 +338,8 @@
         "integration": "Integraciones (pagos, despliegues…)",
         "timerDone": "El temporizador termina",
         "fileArrived": "Llega una captura o una descarga",
-        "eventSoon": "Un evento de tu calendario está a punto de empezar"
+        "eventSoon": "Un evento de tu calendario está a punto de empezar",
+        "phoneOffer": "El móvil quiere enviarte algo"
       },
       "arrival": "Al llegar una notificación",
       "arrivalHint": "Solo esa: la gota se abre con la nueva y la lista queda a un toque. Con No molestar no se abre.",
@@ -858,6 +860,47 @@
       },
       "keywords": "integraciones stripe github vercel n8n resend notion cal.com tokens"
     },
+    "phone": {
+      "title": "Móvil",
+      "keywords": "móvil movil teléfono telefono iphone android localsend enviar recibir archivos fotos wifi airdrop pin compartir",
+      "subtitle": "Pasa fotos y archivos entre el móvil y el PC con LocalSend, por tu wifi y sin cuentas.",
+      "thisPc": "Este PC",
+      "state": "Estado",
+      "on": "Visible",
+      "off": "Apagado",
+      "visible": "Los móviles con LocalSend lo ven como «{name}».",
+      "notVisible": "No se ve en la red.",
+      "name": "Nombre",
+      "nameHint": "Cómo aparece en LocalSend. Vacío: el nombre del PC.",
+      "namePlaceholder": "Nombre del PC",
+      "receive": "Recibir",
+      "receiveNote": "ASTRA te pregunta antes de aceptar nada y nunca abre lo que llega. En Windows, lo recibido se marca como descargado de internet.",
+      "folder": "Carpeta",
+      "folderHint": "Descargas › ASTRA",
+      "openFolder": "Abrir",
+      "pin": "PIN",
+      "pinHint": "Opcional: el móvil tendrá que escribirlo para enviarte algo (de 4 a 12 cifras).",
+      "pinOn": "Activado: el móvil tiene que escribirlo para enviarte algo.",
+      "pinPlaceholder": "Nuevo PIN",
+      "pinReplace": "Cambiar el PIN",
+      "pinSaved": "PIN guardado de forma segura.",
+      "pinRemoved": "PIN quitado.",
+      "pinInvalid": "El PIN tiene que tener de 4 a 12 cifras.",
+      "howTitle": "Cómo empezar",
+      "how1": "1. Instala LocalSend en el móvil",
+      "how1Hint": "Es gratis y de código abierto, en la App Store y en Google Play.",
+      "how2": "2. En la misma wifi",
+      "how2Hint": "El móvil y el PC en la misma red. En el iPhone, ten LocalSend abierto mientras envías o recibes.",
+      "how3": "3. Deja pasar a ASTRA",
+      "how3Hint": "La primera vez, Windows pregunta si ASTRA puede usar la red: marca «Redes privadas» y pulsa Permitir.",
+      "how4": "4. Envía",
+      "how4Hint": "Desde el móvil, elige este PC en LocalSend. Desde el PC, el botón del móvil en la página Archivos de la gota.",
+      "error": {
+        "port": "El puerto 53317 está en uso. ¿Tienes LocalSend abierto en este PC? Ciérralo y vuelve a encender Móvil en Funciones.",
+        "certificate": "No se pudo crear el certificado de este PC. Los detalles están en el registro (Ajustes › Desarrollador).",
+        "network": "No se pudo usar la red."
+      }
+    },
     "close": "Cerrar",
     "readOnly": "Algunos ajustes ({list}) no se pueden cambiar en esta sesión: los guardó una versión más nueva de ASTRA o no se pudieron leer al arrancar.",
     "keys": {
@@ -905,7 +948,9 @@
       "screenshots": "Capturas",
       "screenshotsHint": "Cada captura que guardas (Win+Mayús+S, Recortes) aparece en la gota: copia su texto, pregúntale a la IA o arrástrala a otra app. Mira solo tu carpeta de capturas, en tu PC.",
       "downloads": "Descargas",
-      "downloadsHint": "Cuando termina una descarga aparece en la gota para abrirla, mostrarla o arrastrarla. Los programas descargados solo se muestran en su carpeta, nunca se abren desde aquí."
+      "downloadsHint": "Cuando termina una descarga aparece en la gota para abrirla, mostrarla o arrastrarla. Los programas descargados solo se muestran en su carpeta, nunca se abren desde aquí.",
+      "phone": "Móvil (LocalSend)",
+      "phoneHint": "Recibe y envía fotos y archivos entre el móvil y el PC por tu wifi, con la app gratuita LocalSend. Abre un puerto en tu red de casa."
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
@@ -1486,7 +1531,8 @@
       "tooBig": "La imagen es demasiado grande",
       "gone": "El archivo ya no está ahí",
       "other": "No se pudo hacer"
-    }
+    },
+    "sendPhone": "Enviar al móvil"
   },
   "today": {
     "reminderTitle": "Empieza en {count} min",
@@ -1515,6 +1561,78 @@
       "snow": "Nieve",
       "showers": "Chubascos",
       "storm": "Tormenta"
+    }
+  },
+  "phone": {
+    "offer": {
+      "one": "{name} quiere enviarte un archivo",
+      "other": "{name} quiere enviarte {count} archivos"
+    },
+    "more": {
+      "one": "y {count} más",
+      "other": "y {count} más"
+    },
+    "savedIn": "Se guarda en Descargas › ASTRA",
+    "decline": "Rechazar",
+    "accept": "Aceptar",
+    "message": "Mensaje de {name}",
+    "openLink": "Abrir enlace",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyFailed": "No se pudo copiar",
+    "close": "Cerrar",
+    "receiving": "Recibiendo de {name}",
+    "ofFiles": "{done} de {count}",
+    "cancel": "Cancelar",
+    "waiting": "Esperando a {name}",
+    "waitingHint": "Acepta en el móvil para empezar.",
+    "sending": "Enviando a {name}",
+    "received": {
+      "one": "Recibido de {name}",
+      "other": "{count} archivos recibidos de {name}"
+    },
+    "receivedHint": "Están en Archivos y en Descargas › ASTRA.",
+    "show": "Mostrar",
+    "seeFiles": "Ver en Archivos",
+    "sent": {
+      "one": "Enviado a {name}",
+      "other": "{count} archivos enviados a {name}"
+    },
+    "sentNothing": "Listo: {name} no necesitaba nada",
+    "failed": {
+      "rejected": "{name} lo ha rechazado",
+      "busy": "{name} está ocupado con otro envío",
+      "pin": "{name} pide un PIN",
+      "tooMany": "{name} no admite más intentos ahora",
+      "identity": "{name} no es el dispositivo que dice ser",
+      "network": "No se pudo conectar con {name}",
+      "cancelled": "Envío cancelado",
+      "failed": "El envío no se pudo completar"
+    },
+    "failedHint": {
+      "rejected": "",
+      "busy": "Espera a que termine e inténtalo otra vez.",
+      "pin": "ASTRA aún no envía con PIN: quítalo en los ajustes de LocalSend del móvil.",
+      "tooMany": "Espera un minuto.",
+      "identity": "Por seguridad no se ha enviado nada. Busca el móvil otra vez.",
+      "network": "Comprueba que el móvil está en la misma wifi y con LocalSend abierto.",
+      "cancelled": "",
+      "failed": "Lo que llegó entero está en Descargas › ASTRA."
+    },
+    "sendTitle": {
+      "one": "Enviar al móvil",
+      "other": "Enviar {count} archivos al móvil"
+    },
+    "sendHint": "Elige el dispositivo (con LocalSend abierto, en la misma wifi).",
+    "offHint": "El móvil no está disponible: mira Ajustes › Móvil.",
+    "searching": "Buscando…",
+    "noDevices": "No aparece ninguno. Abre LocalSend en el móvil, en la misma wifi, y busca otra vez.",
+    "searchAgain": "Buscar otra vez",
+    "sendError": {
+      "busy": "Ya hay un envío en curso.",
+      "gone": "Ese dispositivo ya no está. Busca otra vez.",
+      "off": "El móvil está apagado en Funciones.",
+      "other": "No se pudo empezar el envío."
     }
   }
 }

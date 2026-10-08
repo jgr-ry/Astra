@@ -25,6 +25,7 @@ pub mod i18n;
 pub mod integrations;
 pub mod media;
 pub mod motion;
+pub mod phone;
 pub mod recent;
 pub mod redact;
 pub mod screenshot;

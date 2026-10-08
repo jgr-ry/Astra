@@ -56,7 +56,8 @@
       "timer": "Timer",
       "sound": "Sound",
       "files": "Files",
-      "fileArrived": "New file"
+      "fileArrived": "New file",
+      "phone": "Phone"
     }
   },
   "agent": {
@@ -337,7 +338,8 @@
         "integration": "Integrations (payments, deploys…)",
         "timerDone": "The timer ends",
         "fileArrived": "A screenshot or a download arrives",
-        "eventSoon": "A calendar event is about to start"
+        "eventSoon": "A calendar event is about to start",
+        "phoneOffer": "The phone wants to send you something"
       },
       "arrival": "When a notification arrives",
       "arrivalHint": "Just that one: the drop opens on the new one, the list a tap away. With Do not disturb it stays closed.",
@@ -858,6 +860,47 @@
       },
       "keywords": "stripe github vercel n8n resend notion cal.com tokens"
     },
+    "phone": {
+      "title": "Phone",
+      "keywords": "phone mobile iphone android localsend send receive files photos wifi airdrop pin share",
+      "subtitle": "Move photos and files between your phone and this PC with LocalSend, over your Wi-Fi and with no accounts.",
+      "thisPc": "This PC",
+      "state": "Status",
+      "on": "Visible",
+      "off": "Off",
+      "visible": "Phones with LocalSend see it as “{name}”.",
+      "notVisible": "Not visible on the network.",
+      "name": "Name",
+      "nameHint": "How it shows in LocalSend. Empty: the PC's name.",
+      "namePlaceholder": "PC name",
+      "receive": "Receiving",
+      "receiveNote": "ASTRA asks before taking anything and never opens what arrives. On Windows, what you receive is marked as downloaded from the internet.",
+      "folder": "Folder",
+      "folderHint": "Downloads › ASTRA",
+      "openFolder": "Open",
+      "pin": "PIN",
+      "pinHint": "Optional: the phone will have to type it to send you anything (4 to 12 digits).",
+      "pinOn": "On: the phone has to type it to send you anything.",
+      "pinPlaceholder": "New PIN",
+      "pinReplace": "Change the PIN",
+      "pinSaved": "PIN stored securely.",
+      "pinRemoved": "PIN removed.",
+      "pinInvalid": "The PIN must have 4 to 12 digits.",
+      "howTitle": "Getting started",
+      "how1": "1. Install LocalSend on the phone",
+      "how1Hint": "It's free and open source, on the App Store and Google Play.",
+      "how2": "2. On the same Wi-Fi",
+      "how2Hint": "The phone and the PC on the same network. On an iPhone, keep LocalSend open while sending or receiving.",
+      "how3": "3. Let ASTRA through",
+      "how3Hint": "The first time, Windows asks whether ASTRA may use the network: tick “Private networks” and select Allow.",
+      "how4": "4. Send",
+      "how4Hint": "From the phone, pick this PC in LocalSend. From the PC, the phone button on the drop's Files page.",
+      "error": {
+        "port": "Port 53317 is in use. Is LocalSend open on this PC? Close it and turn Phone back on in Features.",
+        "certificate": "Couldn't make this PC's certificate. The details are in the log (Settings › Developer).",
+        "network": "Couldn't use the network."
+      }
+    },
     "close": "Close",
     "readOnly": "Some settings ({list}) can't be changed this session: a newer ASTRA saved them, or they couldn't be read at start.",
     "keys": {
@@ -905,7 +948,9 @@
       "screenshots": "Screenshots",
       "screenshotsHint": "Every screenshot you save (Win+Shift+S, Snipping Tool) shows in the drop: copy its text, ask the AI about it or drag it to another app. Only your screenshots folder is watched, on your PC.",
       "downloads": "Downloads",
-      "downloadsHint": "When a download finishes it shows in the drop to open, show or drag. Downloaded programs are only shown in their folder, never opened from here."
+      "downloadsHint": "When a download finishes it shows in the drop to open, show or drag. Downloaded programs are only shown in their folder, never opened from here.",
+      "phone": "Phone (LocalSend)",
+      "phoneHint": "Receive and send photos and files between your phone and this PC over your Wi-Fi, with the free LocalSend app. Opens a port on your home network."
     },
     "platform": {
       "unavailable": "Not available on Linux yet (beta).",
@@ -1486,7 +1531,8 @@
       "tooBig": "The picture is too big",
       "gone": "The file is no longer there",
       "other": "That did not work"
-    }
+    },
+    "sendPhone": "Send to phone"
   },
   "today": {
     "reminderTitle": "Starts in {count} min",
@@ -1515,6 +1561,78 @@
       "snow": "Snow",
       "showers": "Showers",
       "storm": "Thunderstorm"
+    }
+  },
+  "phone": {
+    "offer": {
+      "one": "{name} wants to send you a file",
+      "other": "{name} wants to send you {count} files"
+    },
+    "more": {
+      "one": "and {count} more",
+      "other": "and {count} more"
+    },
+    "savedIn": "Saved to Downloads › ASTRA",
+    "decline": "Decline",
+    "accept": "Accept",
+    "message": "Message from {name}",
+    "openLink": "Open link",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Couldn't copy",
+    "close": "Close",
+    "receiving": "Receiving from {name}",
+    "ofFiles": "{done} of {count}",
+    "cancel": "Cancel",
+    "waiting": "Waiting for {name}",
+    "waitingHint": "Accept on the phone to start.",
+    "sending": "Sending to {name}",
+    "received": {
+      "one": "Received from {name}",
+      "other": "{count} files received from {name}"
+    },
+    "receivedHint": "They're in Files and in Downloads › ASTRA.",
+    "show": "Show",
+    "seeFiles": "See in Files",
+    "sent": {
+      "one": "Sent to {name}",
+      "other": "{count} files sent to {name}"
+    },
+    "sentNothing": "Done: {name} needed nothing",
+    "failed": {
+      "rejected": "{name} declined",
+      "busy": "{name} is busy with another transfer",
+      "pin": "{name} asks for a PIN",
+      "tooMany": "{name} takes no more tries for now",
+      "identity": "{name} isn't the device it claims to be",
+      "network": "Couldn't reach {name}",
+      "cancelled": "Transfer cancelled",
+      "failed": "The transfer couldn't finish"
+    },
+    "failedHint": {
+      "rejected": "",
+      "busy": "Wait for it to finish and try again.",
+      "pin": "ASTRA can't send with a PIN yet: turn it off in LocalSend's settings on the phone.",
+      "tooMany": "Wait a minute.",
+      "identity": "Nothing was sent, to be safe. Look for the phone again.",
+      "network": "Check the phone is on the same Wi-Fi with LocalSend open.",
+      "cancelled": "",
+      "failed": "What arrived whole is in Downloads › ASTRA."
+    },
+    "sendTitle": {
+      "one": "Send to phone",
+      "other": "Send {count} files to phone"
+    },
+    "sendHint": "Pick the device (with LocalSend open, on the same Wi-Fi).",
+    "offHint": "The phone isn't available: see Settings › Phone.",
+    "searching": "Looking…",
+    "noDevices": "None shows up. Open LocalSend on the phone, on the same Wi-Fi, and look again.",
+    "searchAgain": "Look again",
+    "sendError": {
+      "busy": "A transfer is already going on.",
+      "gone": "That device is gone. Look again.",
+      "off": "Phone is off in Features.",
+      "other": "Couldn't start sending."
     }
   }
 }

@@ -18,6 +18,7 @@ mod logging;
 mod media;
 mod notifications;
 mod paths;
+mod phone;
 mod power;
 mod probe;
 mod recent;
@@ -365,6 +366,14 @@ pub fn run() {
             today::today_search_place,
             today::today_add_calendar,
             today::today_remove_calendar,
+            phone::phone_status,
+            phone::phone_answer,
+            phone::phone_cancel,
+            phone::phone_copy,
+            phone::phone_reveal,
+            phone::phone_devices,
+            phone::phone_send,
+            phone::phone_set_pin,
             automations::automations_get,
             automations::automations_set,
             automations::automations_run,
@@ -394,6 +403,7 @@ pub fn run() {
             timer::init(&handle, &setup_core);
             recent::init(&handle, &setup_core);
             today::init(&handle, &setup_core);
+            phone::apply(&handle, &setup_core);
             updates::start(&handle, &setup_core);
             let dnd = setup_core.general.lock().do_not_disturb;
             tray::build(&handle, &setup_core.catalog.lock(), dnd)?;

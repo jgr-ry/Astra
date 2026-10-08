@@ -105,12 +105,19 @@ fn save(core: &AppCore) {
     }
 }
 
-fn emit(app: &AppHandle, arrived: Option<RecentFile>) {
+/// Sends the list to the drop; with `alert`, then opens it (only once the
+/// page knows what arrived, so it opens on that and not on another page).
+fn emit(app: &AppHandle, arrived: Option<RecentFile>, alert: bool) {
     let app2 = app.clone();
     // Thumbnails come from the shell: off the event's thread.
     tauri::async_runtime::spawn_blocking(move || {
         let p = payload(arrived);
         let _ = app2.emit_to(surface::LABEL, "astra://files", p);
+        if alert {
+            if let Some(s) = surface::surface() {
+                s.alert(false);
+            }
+        }
     });
 }
 
@@ -190,12 +197,8 @@ fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
         crate::actions::know(&[PathBuf::from(&f.path)]);
         tracing::info!(target: "core", ?source, "a new file in the drop");
         save(&core);
-        emit(&app, Some(f));
-        if !core.general.lock().do_not_disturb {
-            if let Some(s) = surface::surface() {
-                s.alert(false);
-            }
-        }
+        let alert = !core.general.lock().do_not_disturb;
+        emit(&app, Some(f), alert);
     });
 }
 
@@ -320,6 +323,22 @@ pub fn init(app: &AppHandle, core: &Arc<AppCore>) {
     apply(app, core);
 }
 
+/// A file that came from the phone (saved by `phone`): on the list, no alert
+/// (the drop already shows the transfer).
+pub fn add_received(app: &AppHandle, core: &Arc<AppCore>, path: &Path) {
+    let Some(f) = entry(path, Source::Phone) else { return };
+    if LIST.lock().push(f) {
+        crate::actions::know(&[path.to_path_buf()]);
+        save(core);
+        emit(app, None, false);
+    }
+}
+
+/// A file on the list (for sending it to the phone).
+pub fn listed_file(path: &str) -> Option<RecentFile> {
+    listed(path).ok()
+}
+
 /// Only what the list holds can be acted on (never a path the page made up).
 fn listed(path: &str) -> Result<RecentFile, String> {
     LIST.lock().get(path).cloned().ok_or_else(|| "gone".to_string())
@@ -362,7 +381,7 @@ pub async fn files_open(path: String, reveal: bool) -> Result<(), String> {
 pub fn files_forget(app: AppHandle, core: State<'_, Arc<AppCore>>, path: String) {
     if LIST.lock().remove(&path) {
         save(&core);
-        emit(&app, None);
+        emit(&app, None, false);
     }
 }
 

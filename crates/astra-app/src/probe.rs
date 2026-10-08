@@ -138,8 +138,83 @@ pub fn run(out: &PathBuf) {
         }
     }
 
+    section(&mut r, "phone tls");
+    let t = Instant::now();
+    match phone_tls() {
+        Ok(s) => {
+            let _ = writeln!(r, "{s} ({} ms)", t.elapsed().as_millis());
+        }
+        Err(e) => {
+            let _ = writeln!(r, "error: {e}");
+        }
+    }
+
     let _ = writeln!(r, "\nRESULT: DONE");
     let _ = std::fs::write(out, r);
+}
+
+/// The phone's TLS on this system, on loopback only (no firewall prompt): a
+/// new certificate, a server with it and a client presenting it, as with a
+/// phone. Nothing is kept.
+fn phone_tls() -> Result<String, String> {
+    use std::io::{Read, Write};
+    let made = astra_platform::certificate::self_signed("ASTRA")?;
+    let fp = crate::phone::fingerprint(&made.cert_der);
+    let (cert, key) = (
+        crate::phone::pem("CERTIFICATE", &made.cert_der),
+        crate::phone::pem("PRIVATE KEY", &made.key_pkcs8_der),
+    );
+    let identity = || native_tls::Identity::from_pkcs8(cert.as_bytes(), key.as_bytes()).map_err(|e| format!("identity: {e}"));
+    let mut server = native_tls::TlsAcceptor::builder(identity()?);
+    server.min_protocol_version(Some(native_tls::Protocol::Tlsv12));
+    #[cfg(windows)]
+    server.max_protocol_version(Some(native_tls::Protocol::Tlsv12));
+    let acceptor = server.build().map_err(|e| format!("server: {e}"))?;
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").map_err(|e| format!("bind: {e}"))?;
+    let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+    let serving = std::thread::spawn(move || -> Result<(), String> {
+        let (tcp, _) = listener.accept().map_err(|e| format!("accept: {e}"))?;
+        let _ = tcp.set_read_timeout(Some(std::time::Duration::from_secs(5)));
+        let mut tls = acceptor.accept(tcp).map_err(|e| format!("handshake (server): {e}"))?;
+        let mut buf = [0u8; 512];
+        let _ = tls.read(&mut buf);
+        tls.write_all(b"HTTP/1.0 200 OK\r\nContent-Length: 2\r\n\r\nok")
+            .map_err(|e| e.to_string())?;
+        let _ = tls.shutdown();
+        Ok(())
+    });
+    let mut client = native_tls::TlsConnector::builder();
+    client
+        .identity(identity()?)
+        .danger_accept_invalid_certs(true)
+        .danger_accept_invalid_hostnames(true)
+        .min_protocol_version(Some(native_tls::Protocol::Tlsv12));
+    #[cfg(windows)]
+    client.max_protocol_version(Some(native_tls::Protocol::Tlsv12));
+    let connector = client.build().map_err(|e| format!("client: {e}"))?;
+    let tcp = std::net::TcpStream::connect(("127.0.0.1", port)).map_err(|e| format!("connect: {e}"))?;
+    let _ = tcp.set_read_timeout(Some(std::time::Duration::from_secs(5)));
+    let mut tls = connector
+        .connect("localhost", tcp)
+        .map_err(|e| format!("handshake (client): {e}"))?;
+    let peer = tls
+        .peer_certificate()
+        .map_err(|e| e.to_string())?
+        .ok_or("no certificate")?
+        .to_der()
+        .map_err(|e| e.to_string())?;
+    tls.write_all(b"GET / HTTP/1.0\r\n\r\n").map_err(|e| e.to_string())?;
+    let mut answer = String::new();
+    let _ = tls.read_to_string(&mut answer);
+    serving.join().map_err(|_| "server thread".to_string())??;
+    Ok(format!(
+        "certificate {} bytes, key {} bytes | fingerprint {}… | same certificate seen: {} | answer ok: {}",
+        made.cert_der.len(),
+        made.key_pkcs8_der.len(),
+        &fp[..16],
+        crate::phone::fingerprint(&peer) == fp,
+        answer.ends_with("ok")
+    ))
 }
 
 fn section(r: &mut String, name: &str) {

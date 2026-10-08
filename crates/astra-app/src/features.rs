@@ -38,5 +38,8 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
     if previous.screenshots != next.screenshots || previous.downloads != next.downloads {
         crate::recent::apply(app, core);
     }
+    if previous.phone != next.phone {
+        crate::phone::apply(app, core);
+    }
     tracing::info!(target: "core", ?next, "features");
 }

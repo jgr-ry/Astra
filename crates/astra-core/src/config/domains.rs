@@ -246,6 +246,8 @@ pub struct GeneralConfig {
     pub focus_quiet: bool,
     /// The Today page's city and calendars.
     pub today: TodayConfig,
+    /// This PC's name for phones (LocalSend); empty: the PC's own name.
+    pub phone_name: String,
 }
 
 /// What can make a sound (Settings › Alerts and quiet), each muted on its own.
@@ -263,6 +265,7 @@ pub const SOUND_EVENTS: &[&str] = &[
     "timerDone",
     "fileArrived",
     "eventSoon",
+    "phoneOffer",
 ];
 
 impl GeneralConfig {
@@ -288,6 +291,14 @@ impl GeneralConfig {
         complete(&mut self.notch_items, &NotchItem::ALL, NotchItem::shown_by_default);
         self.pomodoro = self.pomodoro.sanitized();
         self.today = self.today.sanitized();
+        self.phone_name = self
+            .phone_name
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(40)
+            .collect::<String>()
+            .trim()
+            .to_string();
         self
     }
 }
@@ -326,6 +337,7 @@ impl Default for GeneralConfig {
                 remind_minutes: 10,
                 ..TodayConfig::default()
             },
+            phone_name: String::new(),
         }
     }
 }

@@ -19,6 +19,9 @@ export interface FileHooks {
   canAsk: () => boolean;
   ask: (f: RecentFile) => void;
   close: () => void;
+  /** The phone is on: "Send to phone" picks a device. */
+  canSend: () => boolean;
+  send: (f: RecentFile) => void;
 }
 
 export function filesView(catalog: Catalog, store: FilesStore, hooks: FileHooks): ViewSpec {
@@ -112,6 +115,13 @@ function Buttons(props: { catalog: Catalog; store: FilesStore; hooks: FileHooks;
         <button class="fl-icon" aria-label={t("reveal")} title={t("reveal")} onClick={() => void props.a.open(props.f, true)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" />
+          </svg>
+        </button>
+      </Show>
+      <Show when={props.hooks.canSend()}>
+        <button class="fl-icon" aria-label={t("sendPhone")} title={t("sendPhone")} onClick={() => props.hooks.send(props.f)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 2.5h8A1.5 1.5 0 0 1 17.5 4v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5Zm0 1.6V19.9h8V4.1Zm4 3.4 3 3-1.1 1.1-1.1-1.1V15h-1.6v-4.5l-1.1 1.1L9 10.5Z" />
           </svg>
         </button>
       </Show>

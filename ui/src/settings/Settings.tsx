@@ -22,6 +22,7 @@ import {
   SystemPage,
   BackupsPage,
   TodayPage,
+  PhonePage,
 } from "./pages";
 
 interface Category {
@@ -40,6 +41,7 @@ const STYLE: Record<PageId, { color: string; icon: string }> = {
   today: { color: "#0a84ff", icon: "M5 6.5h14v13H5ZM5 10.5h14M9 4v4M15 4v4M8.5 14h2M13.5 14h2M8.5 17h2" },
   claude: { color: "#ff9f0a", icon: "M5 7l4 5-4 5M11 17h8" },
   integrations: { color: "#30b0c7", icon: "M9.5 14.5l5-5M8 11l-2 2a3.2 3.2 0 0 0 4.5 4.5l2-2M16 13l2-2a3.2 3.2 0 0 0-4.5-4.5l-2 2" },
+  phone: { color: "#34c759", icon: "M8 3.5h8a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 19V5A1.5 1.5 0 0 1 8 3.5ZM10.5 17.5h3" },
   ai: { color: "#5e5ce6", icon: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8ZM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z" },
   automations: { color: "#e0a000", icon: "M13 3 5 13.5h6L10 21l8-10.5h-6Z" },
   shortcuts: { color: "#ac8e68", icon: "M4 7h16v10H4ZM7 10h1M10 10h1M13 10h1M16 10h1M8 14h8" },
@@ -198,6 +200,9 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
             </Match>
             <Match when={current() === "integrations"}>
               <IntegrationsPage store={props.store} />
+            </Match>
+            <Match when={current() === "phone"}>
+              <PhonePage store={props.store} />
             </Match>
             <Match when={current() === "ai"}>
               <AiPage store={props.store} />

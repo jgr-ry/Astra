@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-phone-reveal"
+description = "Enables the phone_reveal command without any pre-configured scope."
+commands.allow = ["phone_reveal"]
+
+[[permission]]
+identifier = "deny-phone-reveal"
+description = "Denies the phone_reveal command without any pre-configured scope."
+commands.deny = ["phone_reveal"]

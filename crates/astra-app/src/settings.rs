@@ -43,6 +43,7 @@ const PAGES: &[&str] = &[
     "media",
     "claude",
     "integrations",
+    "phone",
     "ai",
     "automations",
     "plugins",
@@ -480,6 +481,9 @@ pub fn settings_set(
             }
             if previous.today != next.today {
                 crate::today::refresh();
+            }
+            if previous.phone_name != next.phone_name {
+                crate::phone::apply(&app, &core);
             }
         }
         "appearance" => {

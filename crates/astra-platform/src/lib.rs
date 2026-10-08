@@ -8,6 +8,7 @@ pub mod agents;
 pub mod audio;
 pub mod autostart;
 pub mod capture;
+pub mod certificate;
 pub mod desktop;
 pub mod folders;
 pub mod keys;

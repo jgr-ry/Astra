@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-phone-cancel"
+description = "Enables the phone_cancel command without any pre-configured scope."
+commands.allow = ["phone_cancel"]
+
+[[permission]]
+identifier = "deny-phone-cancel"
+description = "Denies the phone_cancel command without any pre-configured scope."
+commands.deny = ["phone_cancel"]

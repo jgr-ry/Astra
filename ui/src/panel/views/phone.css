@@ -1,0 +1,252 @@
+/* The phone in the drop (Phone.tsx). */
+
+.ph {
+  position: absolute;
+  inset: 0;
+  /* Clear of the page dots below. */
+  padding: 16px 16px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: ph-in 340ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@keyframes ph-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.ph-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ph-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 132, 255, 0.22);
+  color: #9fd0ff;
+}
+
+.ph-head[data-error] .ph-icon {
+  background: rgba(255, 69, 58, 0.2);
+  color: #ffb1aa;
+}
+
+.ph-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.ph-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ph-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ph-sub {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ph-files {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 4px 0 50px;
+}
+
+.ph-file {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  height: 22px;
+}
+
+.ph-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ph-size {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.5);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ph-more {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.ph-message {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.ph-bar {
+  height: 6px;
+  margin: 2px 4px 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.ph-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #0a84ff;
+  transition: width 300ms ease;
+}
+
+/* Waiting for the phone: a slow sweep instead of a number. */
+.ph-bar[data-busy] span {
+  animation: ph-sweep 1.6s ease-in-out infinite;
+}
+
+@keyframes ph-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ph,
+  .ph-bar[data-busy] span {
+    animation: none;
+  }
+}
+
+.ph-actions {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ph-grow {
+  flex: 1;
+}
+
+.ph-hint {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.ph-btn {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.92);
+  font: 600 12px/1 var(--astra-font);
+  white-space: nowrap;
+  transition: background 160ms ease;
+}
+
+.ph-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.17);
+}
+
+.ph-btn:disabled {
+  opacity: 0.5;
+}
+
+.ph-primary {
+  background: #0a84ff;
+  color: #fff;
+}
+
+.ph-primary:hover:not(:disabled) {
+  background: #2a95ff;
+}
+
+.ph-devices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  min-height: 0;
+}
+
+.ph-device {
+  appearance: none;
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  transition: background 160ms ease;
+}
+
+.ph-device:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ph-device .ph-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+
+.ph-searching {
+  padding: 10px 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.6);
+}

@@ -22,6 +22,8 @@ import { soundView } from "./panel/views/Sound";
 import { fileArrivedView, filesView, type FileHooks } from "./panel/views/Files";
 import { createFilesStore } from "./state/files";
 import { createTodayStore, soonest } from "./state/today";
+import { createPhoneStore } from "./state/phone";
+import { phoneView } from "./panel/views/Phone";
 import { mediaView } from "./panel/views/Media";
 import { noticeView, type Notice } from "./panel/views/Notice";
 import { arrivedView, notificationsView } from "./panel/views/Notifications";
@@ -81,7 +83,8 @@ const ALL_ON: FeaturesConfig = {
   notifications: true,
   screenshots: true,
   downloads: true,
-  phone: false,
+  // Off until asked for; on in the browser preview, to see it.
+  phone: !IS_TAURI,
 };
 
 let revealOnStart: (() => void) | null = null;
@@ -228,6 +231,11 @@ async function main() {
       suggest("fileArrived");
       void cue("fileArrived", "drop");
     });
+    // The phone (LocalSend): an offer or a message opens the drop on it (Rust opens it).
+    const phone = createPhoneStore(() => {
+      suggest("phone");
+      void cue("phoneOffer", "attention");
+    });
     // Something happened in an integration: its tiles come first when the drop opens.
     const integrations = createIntegrationsStore((_, what) => {
       suggest("integrations");
@@ -319,6 +327,7 @@ async function main() {
           chat: features().chat,
           sound: snap()?.platform?.sound ?? !IS_TAURI,
           files: features().screenshots || features().downloads || features().phone,
+          phone: features().phone && phone.busy(),
         },
         snap()?.general.pages,
       ),
@@ -373,6 +382,11 @@ async function main() {
         chat.requestFocus();
       },
       close: () => closePanel(),
+      canSend: () => features().phone && phone.payload().on,
+      send: (f) => {
+        phone.pick([f.path]);
+        setChosen("phone");
+      },
     };
     const setDnd = (value: boolean) => {
       const s = snap();
@@ -406,6 +420,7 @@ async function main() {
       sound: soundView(catalog, open, () => current() === "sound"),
       files: filesView(catalog, files, fileHooks),
       fileArrived: fileArrivedView(catalog, files, { ...fileHooks, seeAll: () => setChosen("files") }),
+      phone: phoneView(catalog, phone, { seeFiles: () => setChosen("files") }),
       system: systemView(catalog, open, saving),
       chat: chatView(catalog, chat, open, () => closePanel(), dragging, {
         config: () => snap()?.ai ?? null,
@@ -489,6 +504,9 @@ async function main() {
           if (p === "hidden") {
             notifications.clearArrived();
             files.clearArrived();
+            // A finished transfer is not kept; a message stays until closed.
+            const pa = phone.activity()?.state;
+            if (pa === "received" || pa === "sent" || pa === "failed" || (!pa && phone.picking())) phone.close();
           }
           if (!isOpen && pendingView) {
             setChosen(pendingView);

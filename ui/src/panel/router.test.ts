@@ -45,6 +45,13 @@ describe("view router", () => {
     expect(availableViews({ approval: true, agent: false, media: false, notice: true })).toEqual(["approval"]);
   });
 
+  it("the phone waiting for an answer comes first, but never over a permission request", () => {
+    expect(availableViews({ ...none, media: true, notice: true, phone: true }).slice(0, 3)).toEqual(["phone", "notice", "media"]);
+    expect(availableViews({ ...none, approval: true, phone: true })).toEqual(["approval"]);
+    expect(chooseView(availableViews({ ...none, phone: true }), null)).toBe("phone");
+    expect(chooseView(availableViews(none), "phone")).toBe("clock");
+  });
+
   it("features switched off leave the drop; the clock and the timer always stay", () => {
     expect(availableViews({ ...none, system: false, chat: false })).toEqual(["clock", "timer"]);
     expect(availableViews({ ...none, notifications: true })).toEqual(["notifications", "clock", "timer", "system", "chat"]);

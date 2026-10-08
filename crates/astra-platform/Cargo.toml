@@ -38,6 +38,7 @@ windows = { version = "0.62", features = [
   "Win32_Security",
   "Win32_Security_Authorization",
   "Win32_Security_Credentials",
+  "Win32_Security_Cryptography",
   "Win32_Globalization",
   "Win32_UI_HiDpi",
   "Win32_UI_Input",
@@ -70,3 +71,5 @@ x11rb = "0.13"
 dbus = "0.9"
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
 libc = "0.2"
+# The phone feature's certificate (the OpenSSL native-tls already uses here).
+openssl = "0.10"

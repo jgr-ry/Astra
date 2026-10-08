@@ -64,6 +64,13 @@
     "allow-files-text",
     "allow-files-drag",
     "allow-today-snapshot",
+    "allow-phone-status",
+    "allow-phone-answer",
+    "allow-phone-cancel",
+    "allow-phone-copy",
+    "allow-phone-reveal",
+    "allow-phone-devices",
+    "allow-phone-send",
     "allow-sounds-quiet"
   ]
 }

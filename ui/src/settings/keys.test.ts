@@ -3,7 +3,7 @@ import en from "../../../locales/en-US.json";
 import es from "../../../locales/es-ES.json";
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES, type ViewId } from "../panel/router";
-import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURES, PAGES, TODAY_ERRORS } from "./meta";
+import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURES, PAGES, PHONE_ERRORS, TODAY_ERRORS } from "./meta";
 
 type T = { [k: string]: string | T };
 const flat = (t: T, p = "", out: Set<string> = new Set()) => {
@@ -13,7 +13,7 @@ const flat = (t: T, p = "", out: Set<string> = new Set()) => {
   }
   return out;
 };
-const VIEWS: ViewId[] = ["approval", "notice", "notifications", "arrived", "agent", "media", "integrations", "clock", "timer", "sound", "files", "fileArrived", "system", "chat", "palette"];
+const VIEWS: ViewId[] = ["approval", "notice", "notifications", "arrived", "agent", "media", "integrations", "clock", "timer", "sound", "files", "fileArrived", "phone", "system", "chat", "palette"];
 
 // Keys built at run time (`settings.${page}.title`…) can't be found by reading
 // the code, so every family is listed here and checked in both languages.
@@ -42,6 +42,13 @@ describe.each([
     for (const c of [...BACKUP_ERRORS, "generic"]) expect(has(`settings.backups.error.${c}`), c).toBe(true);
     for (const c of CONNECT_ERRORS) expect(has(`settings.connect.error.${c}`), c).toBe(true);
     for (const c of TODAY_ERRORS) expect(has(`settings.today.error.${c}`), c).toBe(true);
+    for (const c of PHONE_ERRORS) expect(has(`settings.phone.error.${c}`), c).toBe(true);
+    // How a transfer with the phone ended (crates/astra-app/src/phone.rs).
+    for (const r of ["rejected", "busy", "pin", "tooMany", "identity", "network", "cancelled", "failed"]) {
+      expect(has(`phone.failed.${r}`), r).toBe(true);
+      expect(has(`phone.failedHint.${r}`), r).toBe(true);
+    }
+    for (const e of ["busy", "gone", "off", "other"]) expect(has(`phone.sendError.${e}`), e).toBe(true);
   });
 
   it("every view of the drop (page dots)", () => {
@@ -56,7 +63,7 @@ describe.each([
     for (const q of ["doNotDisturb", "quietTime", "presenting"]) expect(has(`settings.notifications.quietNow.${q}`), q).toBe(true);
     for (const b of ["auto", "onBattery", "off"]) expect(has(`settings.system.batterySaverHint.${b}`), b).toBe(true);
     for (const g of ["fine", "normal", "wide"]) expect(has(`settings.drop.grabSize.${g}`), g).toBe(true);
-    for (const e of ["agentNeeds", "agentFinished", "agentError", "chatReply", "chatAsk", "chatAction", "chatFiles", "notification", "notice", "integration", "timerDone", "fileArrived", "eventSoon"])
+    for (const e of ["agentNeeds", "agentFinished", "agentError", "chatReply", "chatAsk", "chatAction", "chatFiles", "notification", "notice", "integration", "timerDone", "fileArrived", "eventSoon", "phoneOffer"])
       expect(has(`settings.notifications.what.${e}`), e).toBe(true);
     // The chat's actions (crates/astra-core/src/actions.rs): their names, cards and failures.
     const kinds = ["openApp", "openSettings", "openLink", "searchFiles", "openFile", "readFile", "media", "volume", "doNotDisturb", "screenshot", "clipboard"];

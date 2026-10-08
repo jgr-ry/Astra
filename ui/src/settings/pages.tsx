@@ -13,6 +13,9 @@ import {
   settingsBridge,
   systemBridge,
   todayBridge,
+  phoneBridge,
+  on,
+  type PhonePayload,
   type BackupFile,
   type BackupSummary,
   type BatterySaver,
@@ -87,7 +90,7 @@ const ACTION_KINDS: ActionKind[] = [
 ];
 import type { NotchItemId } from "../panel/notch";
 import type { PageId } from "../panel/router";
-import { FEATURES, TODAY_ERRORS } from "./meta";
+import { FEATURES, PHONE_ERRORS, TODAY_ERRORS } from "./meta";
 import type { SettingsStore } from "./store";
 import logoUrl from "../assets/astra-logo.svg";
 import { Button, Group, Page, Row, Segmented, Select, Slider, Toggle } from "./controls";
@@ -1431,6 +1434,105 @@ export function TodayPage(props: P): JSX.Element {
         <Row label={t("today.howGoogle")} description={t("today.howGoogleHint")} />
         <Row label={t("today.howOutlook")} description={t("today.howOutlookHint")} />
         <Row label={t("today.howOther")} description={t("today.howOtherHint")} />
+      </Group>
+    </Page>
+  );
+}
+
+/** Phone ↔ PC with LocalSend: how this PC is seen, where files go, an
+ *  optional PIN, and how to get started. On and off is in Features. */
+export function PhonePage(props: P): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  const [status, setStatus] = createSignal<PhonePayload | null>(null);
+  onMount(() => {
+    void phoneBridge.status().then((p) => p && setStatus(p));
+    const unlisten = on<PhonePayload>("astra://phone", setStatus);
+    onCleanup(() => void unlisten.then((f) => f()));
+  });
+  const [name, setName] = createSignal(s().general.phoneName);
+  const saveName = () => {
+    const v = name().trim();
+    if (v !== s().general.phoneName) void props.store.update("general", { phoneName: v });
+  };
+  const [pin, setPin] = createSignal("");
+  const [pinNote, setPinNote] = createSignal<string | null>(null);
+  const savePin = async (v: string) => {
+    const r = await phoneBridge.setPin(v);
+    if (r.ok) {
+      setPin("");
+      setPinNote(v ? t("phone.pinSaved") : t("phone.pinRemoved"));
+    } else if (r.error !== NOT_IN_ASTRA) {
+      setPinNote(r.error === "invalid" ? t("phone.pinInvalid") : props.store.describe(r.error));
+    }
+  };
+  const error = () => {
+    const e = status()?.error;
+    return e && s().features.phone ? t(`phone.error.${(PHONE_ERRORS as readonly string[]).includes(e) ? e : "network"}`) : null;
+  };
+  return (
+    <Page title={t("phone.title")} subtitle={t("phone.subtitle")}>
+      <FeatureOff store={props.store} feature="phone" />
+      <Show when={error()}>
+        <div class="banner" data-kind="error">
+          {error()}
+        </div>
+      </Show>
+      <Group title={t("phone.thisPc")}>
+        <Row label={t("phone.state")} description={status()?.on ? t("phone.visible", { name: status()!.name }) : t("phone.notVisible")}>
+          <span class="status" data-state={status()?.on ? "on" : "off"}>
+            {status()?.on ? t("phone.on") : t("phone.off")}
+          </span>
+        </Row>
+        <Row label={t("phone.name")} description={t("phone.nameHint")}>
+          <input
+            class="field field-short"
+            type="text"
+            maxLength={40}
+            spellcheck={false}
+            placeholder={t("phone.namePlaceholder")}
+            value={name()}
+            onInput={(e) => setName(e.currentTarget.value)}
+            onBlur={saveName}
+            onKeyDown={(e) => e.key === "Enter" && saveName()}
+          />
+        </Row>
+      </Group>
+      <Group title={t("phone.receive")} note={t("phone.receiveNote")}>
+        <Row label={t("phone.folder")} description={status()?.folder ?? t("phone.folderHint")}>
+          <Button onClick={() => void phoneBridge.reveal(null)}>{t("phone.openFolder")}</Button>
+        </Row>
+        <Row label={t("phone.pin")} description={status()?.pin ? t("phone.pinOn") : t("phone.pinHint")} />
+        <div class="row">
+          <input
+            class="field"
+            type="password"
+            inputmode="numeric"
+            autocomplete="off"
+            maxLength={12}
+            placeholder={status()?.pin ? t("phone.pinReplace") : t("phone.pinPlaceholder")}
+            value={pin()}
+            onInput={(e) => setPin(e.currentTarget.value.replace(/\D/g, ""))}
+            onKeyDown={(e) => e.key === "Enter" && pin() && void savePin(pin())}
+          />
+          <Button kind="primary" disabled={pin().length < 4} onClick={() => void savePin(pin())}>
+            {t("ai.save")}
+          </Button>
+          <Show when={status()?.pin}>
+            <Button kind="danger" onClick={() => void savePin("")}>
+              {t("ai.remove")}
+            </Button>
+          </Show>
+        </div>
+        <Show when={pinNote()}>
+          <Row label={pinNote()!} />
+        </Show>
+      </Group>
+      <Group title={t("phone.howTitle")}>
+        <Row label={t("phone.how1")} description={t("phone.how1Hint")} />
+        <Row label={t("phone.how2")} description={t("phone.how2Hint")} />
+        <Row label={t("phone.how3")} description={t("phone.how3Hint")} />
+        <Row label={t("phone.how4")} description={t("phone.how4Hint")} />
       </Group>
     </Page>
   );

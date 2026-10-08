@@ -18,6 +18,7 @@ export type ViewId =
   | "sound"
   | "files"
   | "fileArrived"
+  | "phone"
   | "system"
   | "chat"
   | "palette";
@@ -41,6 +42,8 @@ export interface Availability {
   sound?: boolean;
   /** Screenshots, downloads or the phone are on (the Files page). */
   files?: boolean;
+  /** The phone has something to show: an offer, a message, a transfer. */
+  phone?: boolean;
   /** Features switched off leave the drop (both on unless said otherwise). */
   system?: boolean;
   chat?: boolean;
@@ -80,6 +83,8 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
     chat: a.chat !== false,
   };
   const views: ViewId[] = [];
+  // The phone waits for an answer (or shows a transfer): first.
+  if (a.phone) views.push("phone");
   if (a.notice) views.push("notice");
   for (const p of pages) {
     if (p.visible && has[p.id] && !views.includes(p.id)) views.push(p.id);

@@ -244,6 +244,8 @@ export interface GeneralConfig {
   focusQuiet: boolean;
   /** The Today page's city and calendars. */
   today: TodayConfig;
+  /** This PC's name for phones (LocalSend); empty: the PC's own name. */
+  phoneName: string;
 }
 
 /** A city from Open-Meteo's geocoding. */
@@ -290,7 +292,8 @@ export type SoundEvent =
   | "chatFiles"
   | "timerDone"
   | "fileArrived"
-  | "eventSoon";
+  | "eventSoon"
+  | "phoneOffer";
 
 /** What ASTRA does at all; off = fully off (crates/astra-core/src/config/domains.rs). */
 export interface FeaturesConfig {
@@ -927,6 +930,63 @@ export const filesBridge = {
   drag: (path: string) => attempt<void>("files_drag", { path }),
 };
 
+// ── Phone (crates/astra-app/src/phone.rs) ──────────────────────────────────────
+
+export interface PhoneFile {
+  name: string;
+  size: number;
+  /** MIME type, as the phone sent it. */
+  kind: string;
+}
+
+/** What the phone view of the drop shows. */
+export type PhoneActivity =
+  | { state: "offer"; id: string; from: string; model: string | null; files: PhoneFile[]; count: number; total: number }
+  | { state: "message"; id: string; from: string; text: string }
+  | { state: "receiving"; id: string; from: string; count: number; done: number; bytes: number; total: number }
+  | { state: "received"; from: string; count: number; path: string | null }
+  | { state: "sending"; id: string; to: string; count: number; done: number; bytes: number; total: number; waiting: boolean }
+  | { state: "sent"; to: string; count: number }
+  | { state: "failed"; reason: string; to: string | null };
+
+export interface PhonePayload {
+  /** Listening and announced on the network. */
+  on: boolean;
+  /** How phones see this PC. */
+  name: string;
+  /** Why it could not start: "port", "certificate", "network". */
+  error: string | null;
+  activity: PhoneActivity | null;
+  /** Where received files go. */
+  folder: string | null;
+  /** A PIN is asked for. */
+  pin: boolean;
+}
+
+export interface PhoneDevice {
+  /** Its certificate's fingerprint. */
+  id: string;
+  name: string;
+  model: string | null;
+  kind: string | null;
+}
+
+export const phoneBridge = {
+  status: () => call<PhonePayload>("phone_status"),
+  answer: (id: string, accept: boolean) => call<void>("phone_answer", { id, accept }),
+  /** Stops a transfer, declines an offer, or clears what is shown. */
+  cancel: () => call<void>("phone_cancel"),
+  copy: (id: string) => attempt<void>("phone_copy", { id }),
+  /** Shows a received file in its folder (or the folder). */
+  reveal: (path: string | null) => attempt<void>("phone_reveal", { path }),
+  /** Announces this PC and lists the devices that answer (takes a moment). */
+  devices: () => call<PhoneDevice[]>("phone_devices"),
+  /** Sends files of the Files page. */
+  send: (device: string, paths: string[]) => attempt<void>("phone_send", { device, paths }),
+  /** The PIN phones must give (empty: none). Settings only. */
+  setPin: (pin: string) => attempt<void>("phone_set_pin", { pin }),
+};
+
 // ── Sound page (crates/astra-app/src/sound.rs) ─────────────────────────────────
 
 export interface AppSound {
@@ -1014,7 +1074,8 @@ export type EventName =
   | "astra://notifications"
   | "astra://timer"
   | "astra://files"
-  | "astra://today";
+  | "astra://today"
+  | "astra://phone";
 
 export async function on<T>(name: EventName, handler: (payload: T) => void): Promise<() => void> {
   if (!IS_TAURI) return () => {};

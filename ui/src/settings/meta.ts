@@ -15,6 +15,7 @@ export const PAGES = [
   "claude",
   "ai",
   "integrations",
+  "phone",
   "automations",
   "shortcuts",
   "system",
@@ -35,6 +36,7 @@ export const SECTION_OF: Record<(typeof PAGES)[number], string | null> = {
   claude: "tools",
   ai: "tools",
   integrations: "tools",
+  phone: "tools",
   automations: "tools",
   shortcuts: "tools",
   system: "pc",
@@ -55,13 +57,16 @@ export const MOVED: Record<string, (typeof PAGES)[number]> = {
 export type PageId = (typeof PAGES)[number];
 
 /** What can be switched off entirely, in the order Features lists it. */
-export const FEATURES: FeatureId[] = ["media", "agents", "chat", "integrations", "notifications", "screenshots", "downloads", "clipboard", "palette", "system", "automations"];
+export const FEATURES: FeatureId[] = ["media", "agents", "chat", "integrations", "notifications", "screenshots", "downloads", "phone", "clipboard", "palette", "system", "automations"];
 
 /** Codes Rust answers Settings with (crates/astra-app/src/settings.rs and friends). */
 /** Errors from connecting an account (connect.rs) with words of their own; the rest are ERROR_CODES. */
 export const CONNECT_ERRORS = ["notFound", "ghSignedOut", "timeout", "denied", "network", "api", "open"] as const;
 
 export const ERROR_CODES = ["invalid", "invalidShortcut", "unknownModel", "readOnly", "disk", "autostart", "keyStore"];
+
+/** Why the phone (LocalSend) did not start (crates/astra-app/src/phone.rs). */
+export const PHONE_ERRORS = ["port", "certificate", "network"] as const;
 
 /** Why a city or a calendar can't be used (crates/astra-app/src/today.rs). */
 export const TODAY_ERRORS = ["badLink", "notFound", "notCalendar", "tooBig", "keyStore", "network", "noLink", "weather"] as const;
