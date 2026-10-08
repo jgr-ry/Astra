@@ -11,7 +11,7 @@ Revisión de todo el código (núcleo, app, plataforma Windows/Linux, relé de a
 ## Ejecutar las pruebas
 
 ```bash
-cargo test --workspace                 # Rust: 250 tests (núcleo, plataforma, app, relé como proceso real)
+cargo test --workspace                 # Rust: 251 tests (núcleo, plataforma, app, relé como proceso real)
 npm test                               # UI: 130 tests (vitest)
 npx tsc --noEmit                       # tipos de la UI
 cargo clippy --workspace --all-targets -- -D warnings
@@ -114,6 +114,7 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 84 | Archivos | Media | **Encontrado en la prueba en vivo (Windows).** Al llegar una captura, la gota se abría en otra página: se abría antes de que la página supiera qué había llegado (la miniatura aún se estaba haciendo). | La gota se abre después de enviar la lista con lo que llegó. | prueba en vivo |
 | 85 | Hoy | Baja | **Encontrado en la prueba en vivo (Windows).** El crédito de Open-Meteo quedaba debajo de los puntos de página y "lun 12 · Todo el…" se cortaba. | Crédito en su propia línea; un evento de todo el día de otro día dice solo el día. | prueba en vivo y en el navegador |
 | 86 | Móvil | Media | **Encontrado en la prueba en Linux.** Sin la carpeta de Descargas configurada (XDG), aceptar un envío terminaba en un error 500. | `~/Downloads` de respaldo, y el motivo al registro. | prueba en vivo con el CLI de LocalSend |
+| 87 | Móvil (certificado) | Alta | **Encontrado en la prueba en vivo (Windows).** Crear el certificado con `CertCreateSelfSignCertificate` y una clave CNG sin nombre hizo que Windows pidiera una **tarjeta inteligente** (pregunta al proveedor por defecto por la clave). Con la función encendida, a Jose le habría salido ese diálogo. | El certificado se escribe a mano (`astra_core::x509`, DER) y lo firma CNG (`NCryptSignHash`); ningún proveedor se consulta. La sonda tiene un límite de 20 s y anota cada paso. | `a_certificate_and_its_key_are_made` (Linux, con OpenSSL), `der_lengths_and_integers`, la sonda en el PC y el CLI de LocalSend aceptando el certificado nuevo |
 
 ## Lo que se revisó y está bien
 
@@ -135,6 +136,23 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 - Las copias del notch en otras pantallas son la forma en reposo: no enseñan la música ni los avisos (eso lo hace el notch de la pantalla donde está el ratón).
 
 ## Pruebas en vivo
+
+### Ronda de ADR 0015 en Windows 11 (el PC de Jose, dos pantallas; ajustes comparados con la copia al terminar)
+
+| Prueba | Resultado |
+|---|---|
+| Sonda (`probe.cmd`) | ✅ OCR en es-ES, carpetas, sesiones de audio, nombres de monitores (XG27ACDMS, VG279QM1A); TLS del móvil: certificado CNG, servidor y cliente Schannel (TLS 1.2), misma huella, 58 ms |
+| Notificaciones | ✅ la nueva sola (Abrir · × · Ver todas), lista por app, abrir su app, silenciar, borrar un grupo |
+| Clic en el notch | ✅ abre la música si suena; si no, la primera página |
+| Temporizador | ✅ 1 min, anillo en el notch, la gota se abre al acabar |
+| Sonido | ✅ Steam a 48 % y vuelta a 100 % sin tocar el resto |
+| Archivos (`files.cmd`) | ✅ tras los arreglos 83–84: la gota se abre en "Captura nueva" (con miniatura) y luego en "Descarga terminada"; "Copiar texto" → 69 caracteres; arrastrada al Bloc de notas, se abre como pestaña |
+| Hoy | ✅ buscar "Sevilla" (6 resultados), tiempo 30° con su icono, calendario público de festivos → "lun 12 · Día de la Hispanidad"; crédito sobre los puntos (arreglo 85); ciudad y calendario quitados al terminar |
+| Pantallas del notch | ✅ "Las que elija" con las dos pantallas por su nombre; la copia en reposo en la segunda; al ir con el ratón, la gota se abre allí y la copia pasa a la principal; devuelto a "Principal" |
+| Novedades | ✅ al arrancar 0.2.0 sobre la instalación de 0.1: "Novedades de ASTRA 0.2.0" con sus 8 líneas, "Entendido" la guarda; `version.json` vuelto a 0.1.0 para que Jose la vea |
+| Rendimiento (`perf.cmd`, en reposo 31 s) | CPU 0,11 % de todo el PC (16 núcleos); memoria privada 264 MB (working set 488 MB), ASTRA + 7 procesos de WebView2 |
+| Móvil | Apagado (de serie): encenderlo abre el aviso del Firewall de Windows, que decide Jose. Probado con la sonda en local |
+| Encontrado | ⚠ La primera sonda abrió el diálogo "Tarjeta inteligente" de Windows: `CertCreateSelfSignCertificate` pregunta al proveedor por defecto. Corregido (fa2054e): el certificado se escribe a mano y lo firma CNG; la sonda ya no pregunta nada y tiene un límite de 20 s |
 
 ### Ronda de ADR 0015 en Linux (Xvfb + openbox + xcompmgr, X11; contra el CLI de LocalSend 1.18.2 compilado de su código)
 

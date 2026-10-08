@@ -1,7 +1,6 @@
 # Plan — décima ronda (ronda E)
 
-> Estado: **aprobado por Jose** (8 oct 2026): notch en cada pantalla elegida, versiones en un repo público solo para versiones.
-> Al terminar: registro de ejecución abajo y ADR 0015.
+> Estado: **terminado** (8 oct 2026). Aprobado por Jose: notch en cada pantalla elegida, versiones en un repo público solo para versiones. Decisiones y resultado: ADR 0015; registro de ejecución al final.
 
 ## Qué pidió Jose
 
@@ -75,7 +74,14 @@ Bandeja general de archivos, imágenes en el portapapeles, texto seleccionado �
 | 3 | hecha y probada en vivo (Steam 48 % y vuelta a 100 %); sin Bluetooth | 131e26d |
 | 4a/4b | hecha y probada en vivo: capturas y descargas llegan (QA 83–84), copiar texto (69 caracteres), arrastrar al Bloc de notas | 622a01e, 1364f67, 6ae1cba, 2002025, fd3db69, 438bdb8 |
 | 5a/5b | hecha y probada en vivo: búsqueda de ciudad, tiempo de Sevilla, calendario público de festivos ("Día de la Hispanidad"); QA 85 | 2002025, fd3db69 |
-| 6a/6b | hecha; probada en Linux contra LocalSend 1.18.2 en los dos sentidos (QA 86); en Windows, la sonda | 438bdb8, fa2054e |
-| 7 | hecha (`chosen`, copias nativas del notch) | dcc5918 |
-| 8 | hecha: novedades, 0.2.0, `publish.cmd`, `perf.cmd`; publicar lo hace Jose (clave y contraseña) | f454a61 |
-| 9 | ADR 0015, QA, README, M2 | bab03d1 |
+| 6a/6b | hecha; probada en Linux contra LocalSend 1.18.2 en los dos sentidos (QA 86); en Windows, la sonda TLS (QA 87: el certificado ya no pide tarjeta inteligente) | 438bdb8, fa2054e, b3ba94a |
+| 7 | hecha y probada en vivo con sus dos pantallas (`chosen`, copias nativas del notch) | dcc5918 |
+| 8 | hecha y probada (novedades al arrancar; perf: 0,11 % CPU, 264 MB privada); publicar lo hace Jose (clave y contraseña) | f454a61 |
+| 9 | ADR 0015, QA, README, M2, registro | bab03d1 y siguientes |
+
+## Registro de ejecución
+
+- **Hecho**: fases 0–9 (tabla de arriba). Versión 0.2.0.
+- **Cambios sobre el plan**: la batería Bluetooth quedó fuera (E-8: el mando de Jose no da la batería a Windows). LocalSend con el TLS del sistema (no `ring`, que no compila en la comprobación cruzada): la huella del móvil se comprueba en su primera respuesta, no en el saludo. El certificado se escribe a mano tras ver que `CertCreateSelfSignCertificate` pedía una tarjeta inteligente (QA 87). Enviar a un móvil con PIN, sin hacer.
+- **Pendiente de Jose**: probar el móvil con su iPhone (encender Móvil en Funciones y aceptar el aviso del Firewall en "Redes privadas"); crear la clave de versiones (`tools\release\new-update-key.cmd`) y publicar 0.2.0 (`tools\release\publish.cmd`, que crea `jgr-ry/astra-releases`); elegir su ciudad y sus calendarios en Ajustes › Hoy.
+- **Pruebas**: Rust 251 tests (en Linux), UI 130 (vitest), clippy Linux y Windows (1.99), `check.cmd` en el PC; en vivo en Windows (QA, ronda ADR 0015) y en Linux contra el CLI de LocalSend 1.18.2.

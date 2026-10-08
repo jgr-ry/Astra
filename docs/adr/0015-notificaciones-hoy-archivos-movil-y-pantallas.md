@@ -48,7 +48,7 @@ Se habla el **protocolo v2.2 de LocalSend** (descrito en su repositorio; no se c
 |---|---|
 | Descubrimiento | Multicast `224.0.0.167:53317`, un socket por interfaz IPv4 (un socket solo envía por una). Anuncio al arrancar y al buscar (3 veces: 100, 500, 2000 ms); a un anuncio se responde por multicast y el otro se registra por HTTPS. |
 | Servidor | HTTPS en el puerto 53317 (`hyper` + `tokio-native-tls`): `register`, `info`, `prepare-upload`, `upload`, `cancel`. |
-| Identidad | Certificado propio autofirmado RSA-2048/SHA-256 (CNG + `CertCreateSelfSignCertificate` en Windows, sin guardar nada en el almacén de claves; OpenSSL en Linux). La clave privada (PKCS#8) va al almacén de secretos; el certificado, que es público, a `state/phone-cert.der`. Huella = SHA-256 del certificado en hex mayúsculas. |
+| Identidad | Certificado propio autofirmado RSA-2048/SHA-256, **escrito a mano** (`astra_core::x509`, X.509 v3 mínimo) y firmado por CNG en Windows (clave sin nombre: nada queda en el almacén de claves) u OpenSSL en Linux. No se usa `CertCreateSelfSignCertificate`: pregunta al proveedor por defecto y en el PC de Jose abrió el diálogo de "Tarjeta inteligente". La clave privada (PKCS#8) va al almacén de secretos; el certificado, que es público, a `state/phone-cert.der`. Huella = SHA-256 del certificado en hex mayúsculas. |
 | TLS | El del sistema, como el resto de ASTRA (sin `ring`, que no compila en la comprobación cruzada). En Windows se limita a **TLS 1.2**: Schannel firma TLS 1.3 con RSA-PSS, que una clave importada así no puede. |
 | Enviar | Primero `register`: la huella del certificado que contesta debe ser la que el móvil anunció, **antes** de ofrecerle ningún nombre de archivo. native-tls no deja fijar el certificado durante el saludo (LocalSend sí lo hace); por eso se comprueba en la primera respuesta, y otra vez en la de la oferta. Se presenta el certificado propio (LocalSend 1.18 lo exige). |
 | Recibir | Tarjeta **Aceptar / Rechazar** (60 s; sin respuesta, se rechaza). PIN opcional (4–12 cifras, en el almacén de secretos; 3 fallos y esa dirección espera un minuto). Un envío a la vez. Nombres limpiados (sin rutas, sin caracteres que Windows no admite, sin nombres reservados), sin pisar nada ("foto (1).jpg"), nunca más bytes de los anunciados, SHA-256 comprobado si viene. Se guarda en `Descargas\ASTRA`, **nunca se abre**, y en Windows se marca como descargado de internet (`Zone.Identifier`, ZoneId=3). |
@@ -71,7 +71,7 @@ Se habla el **protocolo v2.2 de LocalSend** (descrito en su repositorio; no se c
 
 ## Rendimiento
 
-- `tools\dev\perf.cmd` mide CPU y memoria de ASTRA y sus procesos de WebView2 durante un rato. Lo nuevo no sondea en reposo: carpetas y red por avisos del sistema; el sonido, solo con su página abierta; el tiempo y el calendario, cada 30 y 15 minutos; las copias del notch, una imagen fija.
+- `tools\dev\perf.cmd` mide CPU y memoria de ASTRA y sus procesos de WebView2 durante un rato. En el PC de Jose, en reposo con 0.2.0: **0,11 % de CPU** del PC (16 núcleos) y **264 MB de memoria privada** (ASTRA + 7 procesos de WebView2; working set 488 MB). Lo nuevo no sondea en reposo: carpetas y red por avisos del sistema; el sonido, solo con su página abierta; el tiempo y el calendario, cada 30 y 15 minutos; las copias del notch, una imagen fija.
 
 ## Fuera de esta ronda
 
