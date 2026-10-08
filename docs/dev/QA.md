@@ -11,8 +11,8 @@ Revisión de todo el código (núcleo, app, plataforma Windows/Linux, relé de a
 ## Ejecutar las pruebas
 
 ```bash
-cargo test --workspace                 # Rust: 251 tests (núcleo, plataforma, app, relé como proceso real)
-npm test                               # UI: 130 tests (vitest)
+cargo test --workspace                 # Rust: 255 tests (núcleo, plataforma, app, relé como proceso real)
+npm test                               # UI: 131 tests (vitest)
 npx tsc --noEmit                       # tipos de la UI
 cargo clippy --workspace --all-targets -- -D warnings
 cargo clippy --target x86_64-pc-windows-msvc --workspace --all-targets -- -D warnings   # desde Linux, con el target instalado
@@ -115,6 +115,27 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 85 | Hoy | Baja | **Encontrado en la prueba en vivo (Windows).** El crédito de Open-Meteo quedaba debajo de los puntos de página y "lun 12 · Todo el…" se cortaba. | Crédito en su propia línea; un evento de todo el día de otro día dice solo el día. | prueba en vivo y en el navegador |
 | 86 | Móvil | Media | **Encontrado en la prueba en Linux.** Sin la carpeta de Descargas configurada (XDG), aceptar un envío terminaba en un error 500. | `~/Downloads` de respaldo, y el motivo al registro. | prueba en vivo con el CLI de LocalSend |
 | 87 | Móvil (certificado) | Alta | **Encontrado en la prueba en vivo (Windows).** Crear el certificado con `CertCreateSelfSignCertificate` y una clave CNG sin nombre hizo que Windows pidiera una **tarjeta inteligente** (pregunta al proveedor por defecto por la clave). Con la función encendida, a Jose le habría salido ese diálogo. | El certificado se escribe a mano (`astra_core::x509`, DER) y lo firma CNG (`NCryptSignHash`); ningún proveedor se consulta. La sonda tiene un límite de 20 s y anota cada paso. | `a_certificate_and_its_key_are_made` (Linux, con OpenSSL), `der_lengths_and_integers`, la sonda en el PC y el CLI de LocalSend aceptando el certificado nuevo |
+| 88 | Instalador (relé) | Alta | **Encontrado en las sondas de la ronda F.** `astra-hook.exe` importaba `VCRUNTIME140.dll` (tauri-build enlaza el runtime de C++ estático solo en `astra.exe`): en un PC sin el Redistributable, los hooks de Claude Code, Codex y Cursor no habrían arrancado. | `static_vcruntime` en `astra-hook` (libvcruntime estático; el UCRT es parte de Windows 10/11). | tabla de importaciones del exe que lleva el instalador + instalación en el PC |
+| 89 | Desinstalar | Media | "Eliminar los datos de aplicación" solo borraba la carpeta de WebView2: quedaban los ajustes, el estado, los registros, las copias y las claves de ASTRA en el Administrador de credenciales. | `astra --uninstall-data` desde una copia, con ASTRA ya cerrado (`bundle/nsis/hooks.nsh`): olvida `ASTRA/*` y borra las carpetas; el relé se queda si un agente lo usa; nada al actualizar. | prueba en Linux (HOME nuevo: borra todo; con `~/.claude/settings.json` apuntando al relé, lo deja). En el PC de Jose no se marcó: borraría sus claves |
+| 90 | Ajustes | Alta | Abrir Ajustes podía dejar ASTRA bloqueado: el tema se leía con `core.appearance` tomado durante `build()`, que espera al hilo principal; un comando que tocara la apariencia en ese momento esperaba para siempre. | El tema se copia antes de construir la ventana (igual en el setup). | orden de locks revisado + prueba en vivo |
+| 91 | Claves | Alta | Un llavero bloqueado al arrancar (Linux) congelaba la gota: cada ventana leía las claves a la vez y se quedaba esperando. | Las lee un hilo cada vez; los demás reciben la última respuesta sin esperar; la lectura del arranque avisa a todas las ventanas. | prueba en Linux |
+| 92 | Ajustes (guardar) | Media | Leer, cambiar y guardar en pasos separados: dos cambios casi a la vez (No molestar desde el chat y desde Ajustes, silenciar una app, "Siempre", calendarios, el modelo de una IA, automatizaciones) podían perder uno. | `modify()` / `change_general()`: todo bajo un lock. | revisión del código |
+| 93 | Ajustes (archivos editados a mano) | Media | Un modelo de Claude que ASTRA no lista (retirado o escrito a mano) hacía fallar todo cambio de la IA; una regla mala hacía fallar todo guardado de Automatizaciones; pantallas del notch y apps silenciadas sin duplicados ni tope. | Se limpian al leer. | `hand_edited_files_are_cleaned_when_read`, `a_bad_or_doubled_rule_is_dropped_when_read` |
+| 94 | Arranque (Linux) | Media | Sin la biblioteca de indicadores (bandeja), ASTRA no arrancaba. | La bandeja es opcional: se registra el fallo y sigue. | prueba en Linux |
+| 95 | Agentes | Baja | "Abrir en VS Code" comprobaba la carpeta en el hilo principal (una unidad de red lenta congelaba las ventanas); el relé no se podía cambiar mientras un hook usaba el viejo. | Comando async; el relé nuevo se copia a `.new` y se renombra (en Windows, el viejo a un lado). | revisión del código |
+| 96 | Hoy | Media | Un calendario que fallaba una vez perdía sus eventos y avisos hasta la siguiente lectura buena; no se releía tras suspender; el feed se leía entero en memoria; los eventos acabados ocupaban los 30 sitios; los avisos ya dados se repetían al reiniciar. | Últimos eventos guardados por calendario; reintentos a 30 s–5 min; relectura al volver; feed por trozos hasta 8 MB; desde ahora; `state/reminded.json`. | revisión del código |
+| 97 | Actualizaciones | Baja | Si la instalación fallaba tras el "adiós", las notificaciones de Windows seguían ocultas y el registro cerrado. | Se deshace. | revisión del código |
+| 98 | Avisos (banners de Windows) | Baja | Al volver de suspender se volvían a ocultar los banners aunque la función se hubiera apagado mientras. | Se comprueban la función y la opción antes. | revisión del código |
+| 99 | Archivos | Media | Muchas capturas o descargas a la vez: esperas sin tope, la gota se abría por cada una, guardados desordenados, una miniatura fallida no se reintentaba nunca (la clave era solo la ruta), y algunos tipos que ejecutan algo (`.msc`, `.chm`, `.appref-ms`, `.xll`…) se podían abrir. | Como mucho 24 esperando, la gota cada 3 s como mucho, guardados en orden, miniaturas por ruta + tamaño + fecha, 18 extensiones más que nunca se abren. | `programs_are_never_opened_as_files` (ampliado) |
+| 100 | Temporizador | Baja | "+1 min" podía pasar de 24 h; el final y un inicio en el mismo instante podían pisarse; en Linux la espera no contaba el tiempo suspendido. | Tope de 24 h, final bajo el lock, esperas de 30 s como mucho. | `lengths_stay_sane` |
+| 101 | Archivos (texto de una imagen) | Media | "Copiar texto" de un JPEG, BMP o WebP leía la miniatura de 256 px del shell: apenas salía texto. | `BitmapDecoder` de Windows a tamaño completo. | revisión del código (el PNG de las capturas ya iba así) |
+| 102 | Portapapeles | Media | Una app que entrega el portapapeles a demanda (Escritorio remoto, una VM, Excel) congelaba todas las ventanas: se leía en el hilo de la ventana. La comprobación de contenido privado se hacía sin abrir el portapapeles. | Lector en un hilo propio; la comprobación, con el portapapeles abierto. | revisión del código |
+| 103 | Chat (pantalla) | Media | Si Windows no podía dejar ASTRA fuera de la captura, la imagen para la IA incluía el propio chat. | Se rechaza la captura y se dice por qué. | revisión del código |
+| 104 | Windows nativo y Linux | Baja | Las comprobaciones de silencio/sonidos y la lista de notificaciones corrían en el hilo principal; la primera petición de sesiones multimedia no tenía plazo; la consulta de pantallas fallaba si se enchufaba una a la vez. Linux: `xdg-open`, `xclip`, `wl-copy` quedaban zombis. | Fuera del hilo principal (con un apartamento COM propio); 20 s de plazo; se repite la consulta; se espera a los hijos. | revisión del código |
+| 105 | Interfaz | Baja | Una automatización "mostrar página" cambiaba la gota mientras escribías; "Preguntar a la IA" desde Archivos dejaba de ir tras una conversación nueva; parar una respuesta mientras se leían sus archivos no la paraba; contestar una tarjeta de permiso cerraba la siguiente si llegaba en 220 ms; en inglés una ficha decía "Falta la clave"; el aviso de solo lectura enseñaba claves internas. | Cada uno arreglado. | `vitest` + revisión del código |
+| 106 | Móvil (enviar) | Alta | La huella del móvil solo se comprobaba en la primera conexión: si esa se cerraba, la siguiente podía ser de otro y recibir la oferta. Cancelar no paraba ni la espera ni la subida; una subida parada esperaba para siempre; el móvil no se enteraba de que se paraba. | Cada conexión se comprueba tras el saludo y antes de escribir nada; Cancelar al momento; 1 min sin avanzar → se para; `/cancel` al móvil; tamaños leídos al enviar. | CLI de LocalSend 1.18.2: llega idéntico |
+| 107 | Móvil (recibir) | Media | `register` y los JSON sin tope de tamaño ni de tiempo; conexiones por dirección y dispositivos recordados sin tope; una subida parada no acababa; podían quedar `.part`; respuestas tardías de una sesión vieja tocaban la nueva; dos archivos con el mismo nombre a la vez podían pisarse; "0 guardados" contaba como terminado; el límite del PIN era por dirección. | 16 KB, 15 s, 6 por dirección, 64 dispositivos; 30 s parada → fin; `.part` borrados siempre (y al arrancar); id de sesión comprobado; nombres reservados; "faltan N"; PIN: 10 fallos por minuto en total. | `two_files_with_one_name_never_overwrite_anything` + CLI de LocalSend (sha igual, sin `.part`) |
+| 108 | Móvil (encender/apagar) | Baja | Apagar la función (o cambiar el nombre del PC) mientras arrancaba la dejaba escuchando; dos arranques podían cruzarse. | Generación y un arranque cada vez. | revisión del código |
 
 ## Lo que se revisó y está bien
 
@@ -134,8 +155,32 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 - En X11 (Xvfb), un clic muy corto en la gota puede no contarse (se lee el botón por sondeo); con un clic normal funciona.
 - Móvil (ADR 0015): con el TLS del sistema no se puede fijar el certificado del otro durante el saludo; se comprueba en su primera respuesta, antes de ofrecerle nada. Enviar a un móvil que pide PIN no está hecho. El iPhone solo recibe con LocalSend delante. En Windows la parte de red se probó con la sonda en local; contra un móvil de verdad, falta la prueba de Jose.
 - Las copias del notch en otras pantallas son la forma en reposo: no enseñan la música ni los avisos (eso lo hace el notch de la pantalla donde está el ratón).
+- Instalador sin firmar (ADR 0016): descargado de internet, SmartScreen avisa la primera vez ("Más información" → "Ejecutar de todas formas").
+- "Eliminar los datos de aplicación" al desinstalar se probó en Linux, no en el PC de Jose (borraría sus claves de verdad).
+- Linux: al arrancar, la detección de X11 y `pactl` corren aún en el hilo de GTK (un `pactl` colgado retrasa la primera ventana); `settings_set` sigue siendo síncrono en el hilo principal (las claves ya no lo bloquean).
 
 ## Pruebas en vivo
+
+### Ronda de ADR 0016 en Windows 11 (el PC de Jose como un PC nuevo: su carpeta de ASTRA apartada con copia; Ejecutar al inicio no existía)
+
+| Prueba | Resultado |
+|---|---|
+| `installer.cmd` | ✅ `ASTRA_0.2.0_x64-setup.exe`, 7,2 MB; el `installer.nsi` generado lleva las imágenes, español e inglés, los hooks y el bootstrapper de WebView2; `astra-hook.exe` ya no importa `VCRUNTIME140.dll` |
+| Instalar | ✅ en español, con la imagen de ASTRA; en `%LOCALAPPDATA%\ASTRA` sin pedir administrador; WebView2 saltado (ya estaba); página final con "Ejecutar ASTRA" y el acceso en el escritorio |
+| Setup | ✅ sale solo al abrir: "Español — Recomendado · es el idioma de tu Windows"; Gota; Funciones (Notificaciones y Móvil apagadas); Iniciar con Windows → la clave `Run` "ASTRA" apunta al exe instalado; tema Claro y vuelta a Sistema al momento; IA: Claude, OpenAI y Gemini salen conectadas (sus claves siguen en el Administrador de credenciales); "Empezar" cierra la ventana y la gota sale con la música |
+| Tras el setup | ✅ `state/setup.json` hecho, ajustes creados, relé en `bin`, 5 claves de ASTRA |
+| Desinstalar (sin "Eliminar los datos") | ✅ en español; "¡ASTRA está abierto! Pulse Aceptar para cerrarlo" lo cierra; después no quedan el programa, el desinstalador, los accesos, la entrada de Aplicaciones ni la clave `Run`; quedan los datos y las 5 claves |
+| Devolver lo de Jose | ✅ su carpeta vuelve igual que la copia (33 archivos, mismos tamaños y fechas); al arrancar su versión de desarrollo, `setup.json` se apunta como hecho y el setup no sale |
+| SmartScreen | No salió: el instalador se hizo en el mismo PC (sin marca de internet). Descargado, sí saldrá (sin firma) |
+
+### Ronda de ADR 0016 en Linux (Xvfb + openbox + xcompmgr, X11; HOME nuevo)
+
+| Prueba | Resultado |
+|---|---|
+| Setup | ✅ sale en el primer arranque; idioma recomendado según `LANG`; la ventana y su título cambian de idioma al momento; los seis pasos; "Saltar" y "Empezar" lo apuntan como hecho y no vuelve a salir; Ajustes › General › "Repetir" lo abre otra vez |
+| Usuario de antes (ajustes existentes) | ✅ no sale |
+| `astra --uninstall-data` | ✅ borra ajustes, estado, registros y copias; con un hook de Claude Code apuntando al relé, el relé se queda |
+| Móvil tras los arreglos 106–108 | ✅ contra el CLI de LocalSend 1.18.2 en los dos sentidos: recibido con el mismo SHA-256 y sin `.part`; enviado por la conexión comprobada, idéntico |
 
 ### Ronda de ADR 0015 en Windows 11 (el PC de Jose, dos pantallas; ajustes comparados con la copia al terminar)
 

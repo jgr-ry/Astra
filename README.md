@@ -60,6 +60,15 @@ Music via MPRIS, keys in the Secret Service (GNOME Keyring, KWallet), battery fr
 - The weather is asked with your chosen city's coordinates only, never your location; calendar links are secrets (system store), only https.
 - The phone (LocalSend) is off until you turn it on; on, ASTRA listens on port 53317 of your home network, takes nothing without your Accept (and the PIN, if you set one), saves to *Downloads › ASTRA* and never opens what arrives (on Windows it is marked as downloaded from the internet). Before sending, the phone's certificate is checked against the one it announced.
 
+### Install (Windows)
+
+Run `ASTRA_<version>_x64-setup.exe`. It installs for your user only (no administrator), in `%LOCALAPPDATA%\ASTRA`, in English or Spanish:
+
+- **What it needs comes first**: WebView2 (part of Windows 11) is installed before ASTRA only if it is missing, with Microsoft's installer carried inside (it then needs internet). The C++ runtime is inside ASTRA's programs. Nothing else is installed.
+- The installer is not signed yet: downloaded from the internet, Windows SmartScreen warns the first time (*More info* → *Run anyway*).
+- **First start**: a short setup — the language (Windows' own is recommended), drop or notch, which features to use, start with Windows and theme, and an AI to connect (optional). *Skip setup* leaves the defaults; everything is in Settings afterwards, and *Settings › General › First-run setup* shows it again. Someone updating from an earlier version is not shown it.
+- **Uninstall** from *Settings › Apps › Installed apps*. Your settings and keys stay unless you tick *Delete the application data*: then ASTRA's keys (Credential Manager), settings, state, logs and backups go too. The Claude Code / Codex / Cursor relay stays while one of them still uses it (remove it in *Settings › Coding agents* first).
+
 ### Requirements
 
 **Windows 11**
@@ -127,13 +136,13 @@ Plus Rust (`curl https://sh.rustup.rs -sSf | sh`) and Node.js 20 or newer.
 
    Output in `target/release/bundle/`. GitHub Actions builds both (workflow `Installers`, on a `v*` tag or by hand).
 
-On Windows, `tools\dev\` has double-click shortcuts: `check.cmd` (format, lint, tests and release build, log in `.astra-dev\check.log`), `run.cmd` (start the release build), `settings.cmd` (open Settings) and `sim-claude.cmd` (a simulated Claude Code session through the real relay).
+On Windows, `tools\dev\` has double-click shortcuts: `check.cmd` (format, lint, tests and release build, log in `.astra-dev\check.log`), `installer.cmd` (a test installer and its generated NSIS script in `.astra-dev\installer`), `run.cmd` (start the release build), `settings.cmd` (open Settings) and `sim-claude.cmd` (a simulated Claude Code session through the real relay).
 
 To iterate on the look only, `npm run dev` serves the UI in a browser without Rust (`?agent`, `?approval`, `?question`, `?notifications` fake some states).
 
 ### First steps
 
-1. **Settings**: tray icon → *Settings*, or run `astra --settings`. Pick the drop or the notch in *Drop*, and switch off in *Features* whatever you don't use.
+1. **Settings**: the first start walks you through the basics (above); later, tray icon → *Settings*, or run `astra --settings`. The drop or the notch is in *Drop*, and *Features* switches off whatever you don't use.
 2. **Coding agents**: *Settings › Coding agents* → *Connect Claude Code…* (or Codex, or Cursor). You see the exact change to `~/.claude/settings.json`, `~/.codex/hooks.json` or `~/.cursor/hooks.json` before anything is written; a backup is kept. Codex asks you to trust new hooks with `/hooks`.
 3. **AI chat**: *Settings › Artificial intelligence* → connect the AIs you use and set their order. *Create a key* opens the right page and, on Windows, the key you copy there is recognised when you come back; *Sign in with OpenRouter* needs no key at all; keys already in environment variables (`OPENAI_API_KEY`…) and a running Ollama / LM Studio show up under *On this PC*.
 4. **Integrations**: *Settings › Integrations* → switch one on and connect it the same way (GitHub's key page already asks for read-only access, and a signed-in GitHub CLI can be used directly).
@@ -237,6 +246,15 @@ Música por MPRIS, claves en el Secret Service (GNOME Keyring, KWallet), baterí
 - El tiempo se pide solo con las coordenadas de la ciudad que eliges, nunca con tu ubicación; los enlaces de calendario son secretos (almacén del sistema) y solo https.
 - El móvil (LocalSend) está apagado hasta que lo enciendes; encendido, ASTRA escucha en el puerto 53317 de tu red de casa, no acepta nada sin tu "Aceptar" (y el PIN, si pones uno), guarda en *Descargas › ASTRA* y nunca abre lo que llega (en Windows se marca como descargado de internet). Antes de enviar, comprueba que el certificado del móvil es el que anunció.
 
+### Instalar (Windows)
+
+Ejecuta `ASTRA_<versión>_x64-setup.exe`. Se instala solo para tu usuario (sin administrador), en `%LOCALAPPDATA%\ASTRA`, en español o inglés:
+
+- **Primero lo que necesita**: WebView2 (viene con Windows 11) se instala antes que ASTRA solo si falta, con el instalador de Microsoft que lleva dentro (entonces necesita internet). El runtime de C++ va dentro de los programas de ASTRA. No se instala nada más.
+- El instalador aún no está firmado: descargado de internet, SmartScreen avisa la primera vez (*Más información* → *Ejecutar de todas formas*).
+- **Primer arranque**: una configuración corta — el idioma (se recomienda el de tu Windows), gota o notch, qué funciones usar, iniciar con Windows y tema, y una IA que conectar (opcional). *Saltar la configuración* deja lo de serie; después todo está en Ajustes, y *Ajustes › General › Configuración inicial* la repite. Quien actualiza desde una versión anterior no la ve.
+- **Desinstalar** desde *Configuración › Aplicaciones › Aplicaciones instaladas*. Tus ajustes y claves se quedan salvo que marques *Eliminar los datos de aplicación*: entonces se van también las claves de ASTRA (Administrador de credenciales), los ajustes, el estado, los registros y las copias. El relé de Claude Code / Codex / Cursor se queda mientras alguno lo use (quítalo antes en *Ajustes › Agentes de código*).
+
 ### Requisitos
 
 **Windows 11**
@@ -304,13 +322,13 @@ Además, Rust (`curl https://sh.rustup.rs -sSf | sh`) y Node.js 20 o posterior.
 
    El resultado queda en `target/release/bundle/`. GitHub Actions genera los dos (flujo `Installers`, con una etiqueta `v*` o a mano).
 
-En Windows, `tools\dev\` tiene atajos de doble clic: `check.cmd` (formato, lint, tests y build de release, informe en `.astra-dev\check.log`), `run.cmd` (lanza el build de release), `settings.cmd` (abre Ajustes) y `sim-claude.cmd` (una sesión simulada de Claude Code por el relé real).
+En Windows, `tools\dev\` tiene atajos de doble clic: `check.cmd` (formato, lint, tests y build de release, informe en `.astra-dev\check.log`), `installer.cmd` (un instalador de prueba y su script NSIS generado en `.astra-dev\installer`), `run.cmd` (lanza el build de release), `settings.cmd` (abre Ajustes) y `sim-claude.cmd` (una sesión simulada de Claude Code por el relé real).
 
 Para iterar solo el aspecto, `npm run dev` sirve la UI en el navegador sin Rust (`?agent`, `?approval`, `?question`, `?notifications` simulan algunos estados).
 
 ### Primeros pasos
 
-1. **Ajustes**: icono de la bandeja → *Ajustes*, o `astra --settings`. Elige gota o notch en *Gota*, y apaga en *Funciones* lo que no uses.
+1. **Ajustes**: el primer arranque te guía por lo básico (arriba); después, icono de la bandeja → *Ajustes*, o `astra --settings`. Gota o notch está en *Gota*, y en *Funciones* se apaga lo que no uses.
 2. **Agentes de código**: *Ajustes › Agentes de código* → *Conectar Claude Code…* (o Codex, o Cursor). Ves el cambio exacto en `~/.claude/settings.json`, `~/.codex/hooks.json` o `~/.cursor/hooks.json` antes de que se escriba nada, y se guarda una copia. Codex pide confiar en los hooks nuevos con `/hooks`.
 3. **Chat con IA**: *Ajustes › Inteligencia artificial* → conecta las IAs que uses y ordénalas. *Crear clave* abre la página adecuada y, en Windows, la clave que copies allí se reconoce al volver; *Iniciar sesión con OpenRouter* no necesita clave; las claves que ya tengas en variables de entorno (`OPENAI_API_KEY`…) y un Ollama / LM Studio abierto aparecen en *En este PC*.
 4. **Integraciones**: *Ajustes › Integraciones* → activa una y conéctala igual (la página de GitHub ya pide solo lectura, y una GitHub CLI con sesión se puede usar directamente).

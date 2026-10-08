@@ -1753,4 +1753,25 @@ mod tests {
         assert_eq!(mime("IMG.JPG"), "image/jpeg");
         assert_eq!(mime("x"), "application/octet-stream");
     }
+
+    #[tokio::test]
+    async fn two_files_with_one_name_never_overwrite_anything() {
+        let dir = std::env::temp_dir().join(format!("astra-place-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("photo.jpg"), b"mine").unwrap();
+        let (p1, p2) = (dir.join("1.part"), dir.join("2.part"));
+        std::fs::write(&p1, b"one").unwrap();
+        std::fs::write(&p2, b"two").unwrap();
+        // Arriving at the same moment, one of them with a path in its name.
+        let (a, b) = tokio::join!(place(&dir, "photo.jpg", &p1), place(&dir, "..\\photo.jpg", &p2));
+        let (a, b) = (a.unwrap(), b.unwrap());
+        assert_ne!(a, b);
+        assert!(a.parent() == Some(dir.as_path()) && b.parent() == Some(dir.as_path()));
+        assert_eq!(std::fs::read(dir.join("photo.jpg")).unwrap(), b"mine");
+        let mut got = [std::fs::read(&a).unwrap(), std::fs::read(&b).unwrap()];
+        got.sort();
+        assert_eq!(got, [b"one".to_vec(), b"two".to_vec()]);
+        assert!(RESERVED.lock().is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

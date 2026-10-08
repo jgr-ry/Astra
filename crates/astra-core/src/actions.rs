@@ -1004,7 +1004,24 @@ mod tests {
 
     #[test]
     fn programs_are_never_opened_as_files() {
-        for ext in ["exe", "bat", "ps1", "lnk", "msi", "vbs", "js", "reg", "appimage", "desktop"] {
+        for ext in [
+            "exe",
+            "bat",
+            "ps1",
+            "lnk",
+            "msi",
+            "vbs",
+            "js",
+            "reg",
+            "appimage",
+            "desktop",
+            "msc",
+            "chm",
+            "appref-ms",
+            "xll",
+            "website",
+            "cab",
+        ] {
             assert!(runs_something(ext), "{ext}");
         }
         for ext in ["pdf", "png", "docx", "mp3", "txt"] {

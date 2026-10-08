@@ -799,6 +799,31 @@ mod tests {
         let g: GeneralConfig = serde_json::from_str(r#"{"schemaVersion":1}"#).unwrap();
         assert_eq!(g, GeneralConfig::default());
     }
+
+    #[test]
+    fn hand_edited_files_are_cleaned_when_read() {
+        // A Claude model ASTRA does not list would make every later AI change fail.
+        let ai: AiConfig = serde_json::from_str(r#"{"model":"claude-gone-1"}"#).unwrap();
+        assert_eq!(ai.sanitized().model, crate::ai::MODELS[0].0);
+
+        // Screens of the notch: once each, none empty, at most eight.
+        let mut g = GeneralConfig {
+            notch_monitors: vec!["A".into(), "A".into(), String::new(), "B".into()],
+            ..GeneralConfig::default()
+        };
+        assert_eq!(g.clone().sanitized().notch_monitors, vec!["A", "B"]);
+        g.notch_monitors = (0..20).map(|i| format!("screen {i}")).collect();
+        assert_eq!(g.sanitized().notch_monitors.len(), GeneralConfig::MAX_NOTCH_MONITORS);
+
+        // Muted apps: once each, at most MAX_MUTED.
+        let mut n = NotificationsConfig {
+            muted: vec!["Spotify".into(), "Spotify".into(), String::new()],
+            ..NotificationsConfig::default()
+        };
+        assert_eq!(n.clone().sanitized().muted, vec!["Spotify"]);
+        n.muted = (0..600).map(|i| format!("app {i}")).collect();
+        assert_eq!(n.sanitized().muted.len(), NotificationsConfig::MAX_MUTED);
+    }
 }
 
 /// What ASTRA does at all. A feature that is off is fully off: its service is

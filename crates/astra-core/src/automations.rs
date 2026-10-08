@@ -546,6 +546,33 @@ mod tests {
     }
 
     #[test]
+    fn a_bad_or_doubled_rule_is_dropped_when_read() {
+        // One bad rule in a hand-edited file would make every save from Settings fail.
+        let mut bad = rule(Trigger::Started, vec![]);
+        bad.id = "bad".into();
+        bad.then = vec![];
+        let c = AutomationsConfig {
+            rules: vec![rule(Trigger::Started, vec![]), rule(Trigger::MediaStopped, vec![]), bad],
+        }
+        .sanitized();
+        assert_eq!(c.rules.len(), 1);
+        assert_eq!(c.rules[0].when, Trigger::Started);
+        assert_eq!(validate(&c), Ok(()));
+
+        let many = AutomationsConfig {
+            rules: (0..MAX_RULES + 5)
+                .map(|i| Rule {
+                    id: format!("r{i}"),
+                    ..rule(Trigger::Started, vec![])
+                })
+                .collect(),
+        }
+        .sanitized();
+        assert_eq!(many.rules.len(), MAX_RULES);
+        assert_eq!(validate(&many), Ok(()));
+    }
+
+    #[test]
     fn rules_read_and_write_as_written() {
         let json = r#"{"rules":[{"id":"night","name":"Night","when":{"kind":"at","time":"23:00"},
             "if":[{"kind":"mediaPlaying","on":true}],"then":[{"kind":"media","command":"toggle"},{"kind":"notify","text":"Good night"}]}]}"#;

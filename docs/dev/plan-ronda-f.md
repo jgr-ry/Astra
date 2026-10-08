@@ -1,6 +1,6 @@
 # Plan — undécima ronda (ronda F): instalador, configuración inicial y revisión
 
-> Estado: **aprobado** (9 oct 2026). Jose eligió: setup con Idioma → Gota o notch → Funciones → Iniciar con Windows y tema → Conectar una IA → Listo; WebView2 dentro del instalador (`embedBootstrapper`); el setup solo en instalaciones nuevas (+ botón en Ajustes); prueba en su PC como un PC nuevo y desinstalar al acabar. Licencias: fuera de esta ronda (Jose: "ya lo iremos viendo cuando acabemos la app").
+> Estado: **terminado** (9 oct 2026; registro al final). Jose eligió: setup con Idioma → Gota o notch → Funciones → Iniciar con Windows y tema → Conectar una IA → Listo; WebView2 dentro del instalador (`embedBootstrapper`); el setup solo en instalaciones nuevas (+ botón en Ajustes); prueba en su PC como un PC nuevo y desinstalar al acabar. Licencias: fuera de esta ronda (Jose: "ya lo iremos viendo cuando acabemos la app").
 
 ## Qué pidió Jose
 
@@ -59,4 +59,17 @@ Licencias, firma de código (SmartScreen), instalador MSI, Microsoft Store, inst
 
 | Fase | Estado | Commit |
 |---|---|---|
-| 0–6 | aprobado, en marcha | — |
+| 0 Sondas | ✅ instalador hecho en el PC; `installer.nsi` de la 2.12.1 leído; `astra-hook.exe` importaba `VCRUNTIME140.dll` | 944b1ae |
+| 1 Instalador | ✅ WebView2 dentro, español e inglés, imágenes, relé estático, "Eliminar los datos" completo | 944b1ae, 9808f81 |
+| 2 Setup (Rust) | ✅ ventana, `state/setup.json`, comandos y capability, "Repetir" en Ajustes | 9979235 |
+| 3 Setup (pantallas) | ✅ seis pasos; título que sigue al idioma | 9979235, e04d70d |
+| 4 Revisión | ✅ defectos 88–108 de `QA.md` | 9808f81, ed8e40a, ae23759 + tests en la entrega de docs |
+| 5 En vivo | ✅ Windows (instalar como PC nuevo → setup → desinstalar → datos de Jose devueltos idénticos) y Linux (HOME nuevo, "Repetir", `--uninstall-data`, LocalSend) | — |
+| 6 Docs | ✅ ADR 0016, QA, README, M2, estado del proyecto | este commit |
+
+## Registro de ejecución
+
+- **Lo entregado**: lo del plan, sin pantallas ni requisitos de más. 255 tests de Rust y 131 de UI; clippy limpio en Linux y para Windows (Rust 1.99); `check.cmd` en el PC.
+- **Desvíos**: (1) el borrado de datos al desinstalar no llama a una opción "olvidar todo" ya existente (no la había): es `astra --uninstall-data`, nuevo, ejecutado desde una copia porque el desinstalador borra el exe antes; (2) el relé se conserva si un agente lo usa, para no romper sus hooks (no estaba en el plan); (3) la revisión encontró más de lo previsto en el móvil (huella por conexión, límites) y se arregló en esta ronda.
+- **Sin probar en el PC**: la casilla "Eliminar los datos de aplicación" (borraría las claves de Jose); probada en Linux. SmartScreen no salió porque el instalador se hizo en el mismo PC.
+- **Para después**: licencias; firma de código; en Linux, la detección de X11 y `pactl` fuera del hilo de GTK al arrancar.
