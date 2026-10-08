@@ -7,8 +7,9 @@
 //!
 //! TLS is the system's (schannel on Windows, OpenSSL on Linux, through
 //! native-tls, like the rest of ASTRA). It cannot pin a certificate during the
-//! handshake, so a phone's certificate is checked on the answer to the first
-//! request (`register`), before any file name or byte is offered to it.
+//! handshake, so when sending, each connection's certificate is checked against
+//! the fingerprint the phone announced right after the handshake, before a
+//! single request goes over it (`Link`).
 //!
 //! Off means off: no socket is open, nothing is announced.
 
@@ -47,6 +48,16 @@ const PEER_TTL: Duration = Duration::from_secs(10 * 60);
 const IDLE: Duration = Duration::from_secs(120);
 /// At most this many connections at once.
 const MAX_CONNECTIONS: usize = 32;
+/// Connections from one address at once (a phone uses a few).
+const MAX_PER_ADDRESS: usize = 6;
+/// A `register` is a device's card: a few hundred bytes.
+const MAX_REGISTER: usize = 16 * 1024;
+/// Devices remembered at most (the oldest go first).
+const MAX_PEERS: usize = 64;
+/// A request's body must keep arriving: this long without a byte and it goes.
+const STALLED: Duration = Duration::from_secs(30);
+/// Wrong PINs from anywhere in a minute before every device waits.
+const PIN_FAILS_GLOBAL: usize = 10;
 /// Announcements are repeated: one datagram is easily lost (as LocalSend does).
 const BURST: [u64; 3] = [100, 500, 2000];
 
@@ -90,6 +101,8 @@ pub enum Activity {
     Received {
         from: String,
         count: usize,
+        /// Offered but not saved (failed their check, or cancelled).
+        missed: usize,
         /// The first file, to show it in its folder.
         path: Option<String>,
     },
@@ -144,8 +157,9 @@ pub struct PeerView {
 #[derive(Clone)]
 struct Me {
     info: DeviceInfo,
-    /// The client side's TLS identity (sending), built once per start.
-    client: reqwest::Client,
+    /// The client side of TLS (sending), with this PC's certificate, built
+    /// once per start.
+    connector: tokio_native_tls::TlsConnector,
 }
 
 struct Running {
@@ -195,6 +209,15 @@ static SESSION: Mutex<Option<Session>> = Mutex::new(None);
 static SENDING: Mutex<Option<Arc<AtomicBool>>> = Mutex::new(None);
 static PIN: Mutex<Option<String>> = Mutex::new(None);
 static TRIES: Mutex<Vec<(IpAddr, u32, Instant)>> = Mutex::new(Vec::new());
+/// Every wrong PIN of the last minute, whatever the address (many addresses
+/// on the network cannot share out the guesses).
+static PIN_FAILS: Mutex<Vec<Instant>> = Mutex::new(Vec::new());
+/// Names being written right now in the receiving folder.
+static RESERVED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+/// Bumped by each `apply`: a start that finds it changed gives up.
+static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// One start at a time (the port is bound by one of them only).
+static STARTING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 /// Wakes the announcer (an announcement burst now).
 static ANNOUNCE: tokio::sync::Notify = tokio::sync::Notify::const_new();
 
@@ -296,11 +319,18 @@ fn identity(core: &AppCore) -> Result<(Vec<u8>, Vec<u8>), String> {
 /// At start, and when Features or the name change.
 pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
     let on = core.features.lock().phone;
+    let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     stop(app);
     if on {
         let (app, core) = (app.clone(), core.clone());
         tauri::async_runtime::spawn(async move {
-            if let Err(e) = start(&app, &core).await {
+            // After any start still under way (it lets the port go when it
+            // sees it is not the latest).
+            let _one_at_a_time = STARTING.lock().await;
+            if GENERATION.load(Ordering::SeqCst) != generation {
+                return;
+            }
+            if let Err(e) = start(&app, &core, generation).await {
                 tracing::warn!(target: "phone", error = %e, "not started");
                 *STATUS.lock() = Some(e);
                 emit(&app);
@@ -328,7 +358,7 @@ fn stop(app: &AppHandle) {
     emit(app);
 }
 
-async fn start(app: &AppHandle, core: &Arc<AppCore>) -> Result<(), String> {
+async fn start(app: &AppHandle, core: &Arc<AppCore>, generation: u64) -> Result<(), String> {
     let core2 = core.clone();
     let (cert, key) = tauri::async_runtime::spawn_blocking(move || identity(&core2))
         .await
@@ -349,21 +379,17 @@ async fn start(app: &AppHandle, core: &Arc<AppCore>) -> Result<(), String> {
     let acceptor = tokio_native_tls::TlsAcceptor::from(acceptor.build().map_err(|_| "certificate".to_string())?);
 
     let client_identity =
-        reqwest::Identity::from_pkcs8_pem(cert_pem.as_bytes(), key_pem.as_bytes()).map_err(|_| "certificate".to_string())?;
-    let client = reqwest::Client::builder()
-        .use_native_tls()
+        native_tls::Identity::from_pkcs8(cert_pem.as_bytes(), key_pem.as_bytes()).map_err(|_| "certificate".to_string())?;
+    let mut connector = native_tls::TlsConnector::builder();
+    connector
         .identity(client_identity)
         // Self-signed, as every LocalSend device: the fingerprint is checked instead.
         .danger_accept_invalid_certs(true)
         .danger_accept_invalid_hostnames(true)
-        .tls_info(true)
-        .no_proxy()
-        .redirect(reqwest::redirect::Policy::none())
-        .http1_only()
-        .connect_timeout(Duration::from_secs(5));
+        .min_protocol_version(Some(native_tls::Protocol::Tlsv12));
     #[cfg(windows)]
-    let client = client.max_tls_version(reqwest::tls::Version::TLS_1_2);
-    let client = client.build().map_err(|_| "certificate".to_string())?;
+    connector.max_protocol_version(Some(native_tls::Protocol::Tlsv12));
+    let connector = tokio_native_tls::TlsConnector::from(connector.build().map_err(|_| "certificate".to_string())?);
 
     let listener = tokio::net::TcpListener::bind(SocketAddr::from((Ipv4Addr::UNSPECIFIED, phone::PORT)))
         .await
@@ -397,12 +423,22 @@ async fn start(app: &AppHandle, core: &Arc<AppCore>) -> Result<(), String> {
         .flatten()
         .filter(|p| phone::valid_pin(p));
     let (stop_tx, stop_rx) = watch::channel(false);
-    let me = Me { info, client };
+    let me = Me { info, connector };
     let sockets = Arc::new(Mutex::new(Vec::new()));
-    *RUN.lock() = Some(Running {
-        stop: stop_tx,
-        me: me.clone(),
-    });
+    {
+        let mut run = RUN.lock();
+        // Switched off (or the name changed) while this was starting: the
+        // listener goes with this function, nothing is announced.
+        if GENERATION.load(Ordering::SeqCst) != generation || !core.features.lock().phone {
+            tracing::info!(target: "phone", "start given up: switched off meanwhile");
+            return Ok(());
+        }
+        *run = Some(Running {
+            stop: stop_tx,
+            me: me.clone(),
+        });
+    }
+    sweep_parts();
     *STATUS.lock() = None;
     tracing::info!(target: "phone", name = %me.info.alias, "listening on 53317");
     emit(app);
@@ -555,6 +591,9 @@ async fn listen(socket: Arc<UdpSocket>, me: Me, mut stop: watch::Receiver<bool>,
         // Answered by multicast (the protocol's fallback): the device then
         // registers with this PC over HTTPS. At most once a second per device.
         if announce && answered.get(&from.ip()).is_none_or(|t| t.elapsed() > Duration::from_secs(1)) {
+            if answered.len() > 256 {
+                answered.retain(|_, t| t.elapsed() <= Duration::from_secs(1));
+            }
             answered.insert(from.ip(), Instant::now());
             let mut msg = me.info.clone();
             msg.announce = Some(false);
@@ -565,9 +604,29 @@ async fn listen(socket: Arc<UdpSocket>, me: Me, mut stop: watch::Receiver<bool>,
     }
 }
 
-fn remember(ip: IpAddr, port: u16, info: DeviceInfo) {
+fn clip(s: &mut String, max: usize) {
+    if s.len() > max {
+        *s = s.chars().take(max).collect();
+    }
+}
+
+fn remember(ip: IpAddr, port: u16, mut info: DeviceInfo) {
+    // Anyone on the network can send these: kept small and few.
+    clip(&mut info.alias, 64);
+    clip(&mut info.version, 16);
+    clip(&mut info.fingerprint, 128);
+    for field in [&mut info.device_model, &mut info.device_type, &mut info.protocol] {
+        if let Some(v) = field.as_mut() {
+            clip(v, 64);
+        }
+    }
     let mut peers = PEERS.lock();
     peers.retain(|p| p.info.fingerprint != info.fingerprint && p.seen.elapsed() < PEER_TTL);
+    if peers.len() >= MAX_PEERS {
+        if let Some(oldest) = peers.iter().enumerate().min_by_key(|(_, p)| p.seen).map(|(i, _)| i) {
+            peers.remove(oldest);
+        }
+    }
     peers.push(Peer {
         info,
         ip,
@@ -604,18 +663,24 @@ async fn serve(
     mut stop: watch::Receiver<bool>,
 ) {
     let slots = Arc::new(tokio::sync::Semaphore::new(MAX_CONNECTIONS));
+    let per_address: Arc<Mutex<HashMap<IpAddr, usize>>> = Arc::new(Mutex::new(HashMap::new()));
     loop {
         let accepted = tokio::select! {
             _ = stop.changed() => break,
             a = listener.accept() => a,
         };
         let Ok((tcp, from)) = accepted else { continue };
+        // One address cannot take every connection (and keep the phones out).
+        let Some(mine) = Taken::new(&per_address, from.ip()) else {
+            continue;
+        };
         let Ok(slot) = slots.clone().try_acquire_owned() else {
             continue;
         };
         let (acceptor, app, core, me, mut stop) = (acceptor.clone(), app.clone(), core.clone(), me.clone(), stop.clone());
         tauri::async_runtime::spawn(async move {
             let _slot = slot;
+            let _mine = mine;
             let tls = match tokio::time::timeout(Duration::from_secs(10), acceptor.accept(tcp)).await {
                 Ok(Ok(tls)) => tls,
                 _ => return,
@@ -638,9 +703,82 @@ async fn serve(
     tracing::info!(target: "phone", "server stopped");
 }
 
-async fn read_json<T: serde::de::DeserializeOwned>(body: Incoming) -> Option<T> {
-    let bytes = Limited::new(body, phone::MAX_JSON).collect().await.ok()?.to_bytes();
-    serde_json::from_slice(&bytes).ok()
+/// A connection counted against its address while it lives.
+struct Taken {
+    counts: Arc<Mutex<HashMap<IpAddr, usize>>>,
+    ip: IpAddr,
+}
+
+impl Taken {
+    fn new(counts: &Arc<Mutex<HashMap<IpAddr, usize>>>, ip: IpAddr) -> Option<Taken> {
+        let mut c = counts.lock();
+        let n = c.entry(ip).or_insert(0);
+        if *n >= MAX_PER_ADDRESS {
+            return None;
+        }
+        *n += 1;
+        Some(Taken {
+            counts: counts.clone(),
+            ip,
+        })
+    }
+}
+
+impl Drop for Taken {
+    fn drop(&mut self) {
+        let mut c = self.counts.lock();
+        if let Some(n) = c.get_mut(&self.ip) {
+            *n -= 1;
+            if *n == 0 {
+                c.remove(&self.ip);
+            }
+        }
+    }
+}
+
+/// A JSON body of at most `limit` bytes that arrives in reasonable time (a
+/// connection that announces a body and never sends it does not hold its
+/// place for ever).
+async fn read_json<T: serde::de::DeserializeOwned>(body: Incoming, limit: usize) -> Option<T> {
+    let collected = tokio::time::timeout(Duration::from_secs(15), Limited::new(body, limit).collect())
+        .await
+        .ok()?
+        .ok()?;
+    serde_json::from_slice(&collected.to_bytes()).ok()
+}
+
+/// Returns once `flag` is set (polled: it is a plain atomic).
+async fn until(flag: &AtomicBool) {
+    while !flag.load(Ordering::Relaxed) {
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+}
+
+/// A `.part` file removed if it is not kept (the transfer failed, was
+/// cancelled, or its connection was dropped when the feature went off).
+struct Part {
+    path: PathBuf,
+    keep: bool,
+}
+
+impl Drop for Part {
+    fn drop(&mut self) {
+        if !self.keep {
+            let _ = std::fs::remove_file(&self.path);
+        }
+    }
+}
+
+/// `.part` files left behind by an ASTRA that stopped mid-transfer.
+fn sweep_parts() {
+    let Some(dir) = folder() else { return };
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for e in entries.flatten() {
+        let name = e.file_name().to_string_lossy().to_string();
+        if name.starts_with(".astra-") && name.ends_with(".part") {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
 }
 
 async fn route(app: &AppHandle, core: &Arc<AppCore>, me: &Me, ip: IpAddr, req: Request<Incoming>) -> Response<Body> {
@@ -651,7 +789,7 @@ async fn route(app: &AppHandle, core: &Arc<AppCore>, me: &Me, ip: IpAddr, req: R
     };
     match (req.method().clone(), endpoint) {
         (Method::POST, "register") => {
-            if let Some(info) = read_json::<DeviceInfo>(req.into_body()).await {
+            if let Some(info) = read_json::<DeviceInfo>(req.into_body(), MAX_REGISTER).await {
                 let port = info.port.unwrap_or(phone::PORT);
                 if info.fingerprint != me.info.fingerprint {
                     remember(ip, port, info);
@@ -691,6 +829,13 @@ fn refuse(r: Refusal) -> Response<Body> {
 /// The PIN, if one is asked for: three wrong ones and the address waits a minute.
 fn check_pin(ip: IpAddr, query: &str) -> Result<(), Refusal> {
     let Some(pin) = PIN.lock().clone() else { return Ok(()) };
+    {
+        let mut fails = PIN_FAILS.lock();
+        fails.retain(|at| at.elapsed() < Duration::from_secs(60));
+        if fails.len() >= PIN_FAILS_GLOBAL {
+            return Err(Refusal::TooMany);
+        }
+    }
     let mut tries = TRIES.lock();
     tries.retain(|(_, _, at)| at.elapsed() < Duration::from_secs(60));
     if tries.iter().any(|(a, n, _)| *a == ip && *n >= phone::PIN_TRIES) {
@@ -702,6 +847,7 @@ fn check_pin(ip: IpAddr, query: &str) -> Result<(), Refusal> {
             Ok(())
         }
         Some(_) => {
+            PIN_FAILS.lock().push(Instant::now());
             match tries.iter_mut().find(|(a, _, _)| *a == ip) {
                 Some(t) => {
                     t.1 += 1;
@@ -749,7 +895,7 @@ async fn prepare(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, query: &str, 
     if busy() {
         return refuse(Refusal::Busy);
     }
-    let Some(offer) = read_json::<Offer>(body).await else {
+    let Some(offer) = read_json::<Offer>(body, phone::MAX_JSON).await else {
         return refuse(Refusal::Invalid);
     };
     if let Err(r) = phone::check_offer(&offer) {
@@ -761,6 +907,11 @@ async fn prepare(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, query: &str, 
 
     // A text: shown in the drop, nothing to transfer (204, as LocalSend does).
     if let Some(text) = phone::text_message(&offer) {
+        // Asked again: the body may have taken a while, and an offer waiting
+        // for its answer must not lose its card to a message.
+        if busy() {
+            return refuse(Refusal::Busy);
+        }
         tracing::info!(target: "phone", "a message arrived");
         set_activity(app, Some(Activity::Message { id, from, text }));
         if alert {
@@ -782,8 +933,10 @@ async fn prepare(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, query: &str, 
         .collect();
     let (tx, rx) = oneshot::channel();
     {
+        // Claimed together with the check: another offer accepted (or a
+        // send started) while this body was arriving keeps its place.
         let mut d = DECIDE.lock();
-        if d.is_some() {
+        if d.is_some() || SESSION.lock().is_some() || SENDING.lock().is_some() {
             return refuse(Refusal::Busy);
         }
         *d = Some((id.clone(), tx));
@@ -850,17 +1003,24 @@ async fn prepare(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, query: &str, 
         );
     }
     let cancelled = Arc::new(AtomicBool::new(false));
-    *SESSION.lock() = Some(Session {
-        id: session_id.clone(),
-        ip,
-        from: from.clone(),
-        files: wanted,
-        bytes: 0,
-        total,
-        saved: Vec::new(),
-        last: Instant::now(),
-        cancelled: cancelled.clone(),
-    });
+    {
+        let mut session = SESSION.lock();
+        if session.is_some() {
+            set_activity(app, None);
+            return refuse(Refusal::Busy);
+        }
+        *session = Some(Session {
+            id: session_id.clone(),
+            ip,
+            from: from.clone(),
+            files: wanted,
+            bytes: 0,
+            total,
+            saved: Vec::new(),
+            last: Instant::now(),
+            cancelled: cancelled.clone(),
+        });
+    }
     set_activity(
         app,
         Some(Activity::Receiving {
@@ -914,13 +1074,16 @@ fn finish(app: &AppHandle, failed: Option<&str>) {
     s.cancelled.store(true, Ordering::Relaxed);
     let saved = s.saved.len();
     let activity = match failed {
-        Some(reason) if saved == 0 => Activity::Failed {
-            reason: reason.to_string(),
+        // Nothing arrived, whatever the reason (every file failed its check,
+        // the disk was full): that is not "received".
+        _ if saved == 0 => Activity::Failed {
+            reason: failed.unwrap_or("failed").to_string(),
             to: None,
         },
         _ => Activity::Received {
             from: s.from.clone(),
             count: saved,
+            missed: s.files.len().saturating_sub(saved),
             path: s.saved.first().map(|p| p.display().to_string()),
         },
     };
@@ -975,55 +1138,74 @@ async fn upload(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, query: &str, b
         (w.meta.clone(), s.cancelled.clone())
     };
     let Some(dir) = folder() else {
+        set_state(&sid, &fid, Upload::Failed);
         return reply(StatusCode::INTERNAL_SERVER_ERROR, "");
     };
-    let part = dir.join(format!(".astra-{}.part", random_id()));
-    let result = receive(app, body, &part, &meta, &cancelled).await;
+    let mut part = Part {
+        path: dir.join(format!(".astra-{}.part", random_id())),
+        keep: false,
+    };
+    let result = receive(app, &sid, body, &part.path, &meta, &cancelled).await;
     let status = match result {
-        Ok(()) => {
-            let name = phone::safe_name(&meta.file_name);
-            let dir2 = dir.clone();
-            let free = phone::free_name(&name, |n| dir2.join(n).exists());
-            let target = dir.join(&free);
-            match tokio::fs::rename(&part, &target).await {
-                Ok(()) => {
-                    mark_downloaded(&target);
-                    crate::recent::add_received(app, core, &target);
-                    if let Some(s) = SESSION.lock().as_mut() {
-                        s.saved.push(target.clone());
-                        if let Some(w) = s.files.get_mut(&fid) {
-                            w.state = Upload::Done;
-                        }
+        Ok(()) => match place(&dir, &meta.file_name, &part.path).await {
+            Some(target) => {
+                part.keep = true;
+                mark_downloaded(&target);
+                crate::recent::add_received(app, core, &target);
+                if let Some(s) = SESSION.lock().as_mut().filter(|s| s.id == sid) {
+                    s.saved.push(target.clone());
+                    if let Some(w) = s.files.get_mut(&fid) {
+                        w.state = Upload::Done;
                     }
-                    StatusCode::OK
                 }
-                Err(_) => {
-                    let _ = tokio::fs::remove_file(&part).await;
-                    set_state(&fid, Upload::Failed);
-                    StatusCode::INTERNAL_SERVER_ERROR
-                }
+                StatusCode::OK
             }
-        }
+            None => {
+                set_state(&sid, &fid, Upload::Failed);
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
+        },
         Err(code) => {
-            let _ = tokio::fs::remove_file(&part).await;
-            set_state(&fid, Upload::Failed);
+            set_state(&sid, &fid, Upload::Failed);
             code
         }
     };
+    drop(part);
+    // This session's own end (a newer one is not touched by a late answer).
     let all = SESSION
         .lock()
         .as_ref()
-        .is_some_and(|s| s.files.values().all(|w| matches!(w.state, Upload::Done | Upload::Failed)));
-    if all {
-        finish(app, None);
-    } else {
-        progress(app);
+        .filter(|s| s.id == sid)
+        .map(|s| s.files.values().all(|w| matches!(w.state, Upload::Done | Upload::Failed)));
+    match all {
+        Some(true) => finish(app, None),
+        Some(false) => progress(app),
+        None => {}
     }
     reply(status, "")
 }
 
-fn set_state(fid: &str, state: Upload) {
-    if let Some(s) = SESSION.lock().as_mut() {
+/// Moves a finished `.part` to its own name in `dir`, never over another
+/// file (nor over one being placed at the same moment).
+async fn place(dir: &Path, offered: &str, part: &Path) -> Option<PathBuf> {
+    let name = phone::safe_name(offered);
+    let target = {
+        let mut reserved = RESERVED.lock();
+        let free = phone::free_name(&name, |n| {
+            let p = dir.join(n);
+            p.exists() || reserved.contains(&p)
+        });
+        let target = dir.join(free);
+        reserved.push(target.clone());
+        target
+    };
+    let moved = tokio::fs::rename(part, &target).await;
+    RESERVED.lock().retain(|p| *p != target);
+    moved.ok().map(|()| target)
+}
+
+fn set_state(sid: &str, fid: &str, state: Upload) {
+    if let Some(s) = SESSION.lock().as_mut().filter(|s| s.id == sid) {
         if let Some(w) = s.files.get_mut(fid) {
             w.state = state;
         }
@@ -1031,9 +1213,11 @@ fn set_state(fid: &str, state: Upload) {
 }
 
 /// Writes the body to `part`: never more than announced, checked against its
-/// SHA-256 when the phone gave one.
+/// SHA-256 when the phone gave one. Stops when the transfer is cancelled or
+/// the phone stops sending for `STALLED`.
 async fn receive(
     app: &AppHandle,
+    sid: &str,
     mut body: Incoming,
     part: &Path,
     meta: &FileMeta,
@@ -1045,10 +1229,15 @@ async fn receive(
     let mut hasher = meta.sha256.as_ref().map(|_| Sha256::new());
     let mut written = 0u64;
     let mut shown = Instant::now();
-    while let Some(frame) = body.frame().await {
-        if cancelled.load(Ordering::Relaxed) {
-            return Err(StatusCode::CONFLICT);
-        }
+    loop {
+        let frame = tokio::select! {
+            f = tokio::time::timeout(STALLED, body.frame()) => match f {
+                Ok(Some(frame)) => frame,
+                Ok(None) => break,
+                Err(_) => return Err(StatusCode::REQUEST_TIMEOUT),
+            },
+            _ = until(cancelled) => return Err(StatusCode::CONFLICT),
+        };
         let frame = frame.map_err(|_| StatusCode::BAD_REQUEST)?;
         let Ok(data) = frame.into_data() else { continue };
         written += data.len() as u64;
@@ -1059,7 +1248,7 @@ async fn receive(
             h.update(&data);
         }
         file.write_all(&data).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-        if let Some(s) = SESSION.lock().as_mut() {
+        if let Some(s) = SESSION.lock().as_mut().filter(|s| s.id == sid) {
             s.bytes += data.len() as u64;
             s.last = Instant::now();
         }
@@ -1121,81 +1310,160 @@ fn mime(name: &str) -> &'static str {
     }
 }
 
-/// The certificate the answer came over is the device's own.
-fn same_device(resp: &reqwest::Response, fingerprint: &str) -> bool {
-    resp.extensions()
-        .get::<reqwest::tls::TlsInfo>()
-        .and_then(|i| i.peer_certificate())
-        .is_some_and(|der| self::fingerprint(der).eq_ignore_ascii_case(fingerprint))
+// ── Sending ───────────────────────────────────────────────────────────────────
+
+type SendBody = http_body_util::combinators::UnsyncBoxBody<Bytes, std::io::Error>;
+
+fn full_body(bytes: impl Into<Bytes>) -> SendBody {
+    Full::new(bytes.into()).map_err(|never| match never {}).boxed_unsync()
 }
 
-fn base(peer: &Peer) -> String {
-    let host = match peer.ip {
-        IpAddr::V4(v4) => v4.to_string(),
-        IpAddr::V6(v6) => format!("[{v6}]"),
-    };
-    format!("https://{host}:{}{}", peer.port, phone::API)
+fn network<E>(_: E) -> String {
+    "network".to_string()
+}
+
+/// HTTPS to one device. Each connection's certificate is checked against
+/// the fingerprint the device announced before a request is written on it:
+/// a device that closes the connection gets a new one, checked the same way,
+/// so nothing (not even a file name) goes to a stand-in on the network.
+struct Link {
+    connector: tokio_native_tls::TlsConnector,
+    peer: Peer,
+    sender: Option<hyper::client::conn::http1::SendRequest<SendBody>>,
+}
+
+impl Link {
+    fn new(me: &Me, peer: &Peer) -> Link {
+        Link {
+            connector: me.connector.clone(),
+            peer: peer.clone(),
+            sender: None,
+        }
+    }
+
+    async fn open(&mut self) -> Result<(), String> {
+        let addr = SocketAddr::new(self.peer.ip, self.peer.port);
+        let tcp = tokio::time::timeout(Duration::from_secs(5), tokio::net::TcpStream::connect(addr))
+            .await
+            .map_err(network)?
+            .map_err(network)?;
+        let tls = tokio::time::timeout(
+            Duration::from_secs(10),
+            self.connector.connect(&self.peer.ip.to_string(), tcp),
+        )
+        .await
+        .map_err(network)?
+        .map_err(network)?;
+        let der = tls.get_ref().peer_certificate().ok().flatten().and_then(|c| c.to_der().ok());
+        if !der.is_some_and(|d| fingerprint(&d).eq_ignore_ascii_case(&self.peer.info.fingerprint)) {
+            tracing::warn!(target: "phone", "the device's certificate is not the one it announced");
+            return Err("identity".into());
+        }
+        let (sender, conn) = hyper::client::conn::http1::handshake(hyper_util::rt::TokioIo::new(tls))
+            .await
+            .map_err(network)?;
+        tauri::async_runtime::spawn(async move {
+            let _ = conn.await;
+        });
+        self.sender = Some(sender);
+        Ok(())
+    }
+
+    /// One POST to `path` (under the API, with its query).
+    async fn post(&mut self, path: &str, body: SendBody, length: u64, json: bool) -> Result<Response<Incoming>, String> {
+        let ready = match self.sender.as_mut() {
+            Some(s) => s.ready().await.is_ok(),
+            None => false,
+        };
+        if !ready {
+            self.open().await?;
+        }
+        let host = match self.peer.ip {
+            IpAddr::V4(v4) => format!("{v4}:{}", self.peer.port),
+            IpAddr::V6(v6) => format!("[{v6}]:{}", self.peer.port),
+        };
+        let mut req = Request::builder()
+            .method(Method::POST)
+            .uri(format!("{}{path}", phone::API))
+            .header(hyper::header::HOST, host)
+            .header(hyper::header::CONTENT_LENGTH, length);
+        if json {
+            req = req.header(hyper::header::CONTENT_TYPE, "application/json");
+        }
+        let req = req.body(body).map_err(|_| "failed".to_string())?;
+        let sender = self.sender.as_mut().ok_or("network")?;
+        sender.send_request(req).await.map_err(network)
+    }
+
+    async fn post_json<T: Serialize>(&mut self, path: &str, value: &T) -> Result<Response<Incoming>, String> {
+        let bytes = serde_json::to_vec(value).map_err(|_| "failed".to_string())?;
+        let length = bytes.len() as u64;
+        self.post(path, full_body(bytes), length, true).await
+    }
+}
+
+/// Reads the rest of an answer, so its connection can carry the next request.
+async fn drain(resp: Response<Incoming>) {
+    let _ = tokio::time::timeout(Duration::from_secs(5), Limited::new(resp.into_body(), 64 * 1024).collect()).await;
+}
+
+/// Returns once `last` (the last byte sent) is older than `limit`.
+async fn stalled(last: &Mutex<Instant>, limit: Duration) {
+    loop {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        if last.lock().elapsed() > limit {
+            return;
+        }
+    }
 }
 
 async fn send(app: &AppHandle, me: &Me, peer: Peer, files: Vec<RecentFile>, cancelled: Arc<AtomicBool>) -> Result<usize, String> {
-    let url = base(&peer);
     let to = peer.info.name();
+    let mut link = Link::new(me, &peer);
     // Who answers there: its certificate must be the one it announced.
     let mut hello = me.info.clone();
     hello.announce = None;
-    let resp = me
-        .client
-        .post(format!("{url}register"))
-        .json(&hello)
-        .timeout(Duration::from_secs(5))
-        .send()
+    let resp = tokio::time::timeout(Duration::from_secs(5), link.post_json("register", &hello))
         .await
-        .map_err(|_| "network".to_string())?;
-    if !same_device(&resp, &peer.info.fingerprint) {
-        tracing::warn!(target: "phone", "the device's certificate is not the one it announced");
-        return Err("identity".into());
-    }
+        .map_err(network)??;
+    drain(resp).await;
     let mut metas = std::collections::BTreeMap::new();
     let mut paths = HashMap::new();
     for (i, f) in files.iter().enumerate() {
         let id = format!("{i}");
+        // The size it has now (a listed file may have changed since).
+        let size = tokio::fs::metadata(&f.path).await.map_err(|_| "failed".to_string())?.len();
         metas.insert(
             id.clone(),
             FileMeta {
                 id: id.clone(),
                 file_name: f.name.clone(),
-                size: f.size,
+                size,
                 file_type: mime(&f.name).to_string(),
                 sha256: None,
                 preview: None,
                 metadata: None,
             },
         );
-        paths.insert(id, (PathBuf::from(&f.path), f.size));
+        paths.insert(id, (PathBuf::from(&f.path), size));
     }
     let shown = Shown {
         id: random_id(),
         to: to.clone(),
         count: files.len(),
-        total: files.iter().map(|f| f.size).sum(),
+        total: paths.values().map(|(_, size)| size).sum(),
     };
     set_activity(app, Some(shown.at(0, 0, true)));
     let offer = Offer {
         info: me.info.clone(),
         files: metas,
     };
-    // The phone's owner decides on the phone: waited for up to two minutes.
-    let resp = me
-        .client
-        .post(format!("{url}prepare-upload"))
-        .json(&offer)
-        .timeout(Duration::from_secs(120))
-        .send()
-        .await
-        .map_err(|_| "network".to_string())?;
-    if !same_device(&resp, &peer.info.fingerprint) {
-        return Err("identity".into());
-    }
+    // The phone's owner decides on the phone: waited for up to two minutes,
+    // or until Cancel.
+    let resp = tokio::select! {
+        r = tokio::time::timeout(Duration::from_secs(120), link.post_json("prepare-upload", &offer)) => r.map_err(network)??,
+        _ = until(&cancelled) => return Err("cancelled".into()),
+    };
     match resp.status().as_u16() {
         200 => {}
         204 => return Ok(0),
@@ -1205,7 +1473,25 @@ async fn send(app: &AppHandle, me: &Me, peer: Peer, files: Vec<RecentFile>, canc
         429 => return Err("tooMany".into()),
         _ => return Err("failed".into()),
     }
-    let accepted: Accepted = resp.json().await.map_err(|_| "failed".to_string())?;
+    let accepted: Accepted = read_json(resp.into_body(), phone::MAX_JSON).await.ok_or("failed")?;
+    let result = upload_all(app, &mut link, &accepted, &paths, &shown, &cancelled).await;
+    if result.is_err() {
+        // The phone is told, over a connection of its own (this one may be stuck).
+        let mut other = Link::new(me, &peer);
+        let path = format!("cancel?sessionId={}", enc(&accepted.session_id));
+        let _ = tokio::time::timeout(Duration::from_secs(5), other.post(&path, full_body(Bytes::new()), 0, false)).await;
+    }
+    result
+}
+
+async fn upload_all(
+    app: &AppHandle,
+    link: &mut Link,
+    accepted: &Accepted,
+    paths: &HashMap<String, (PathBuf, u64)>,
+    shown: &Shown,
+    cancelled: &Arc<AtomicBool>,
+) -> Result<usize, String> {
     let mut done = 0;
     let mut bytes = 0u64;
     for (fid, token) in &accepted.files {
@@ -1213,21 +1499,14 @@ async fn send(app: &AppHandle, me: &Me, peer: Peer, files: Vec<RecentFile>, canc
             continue;
         };
         if cancelled.load(Ordering::Relaxed) {
-            let _ = me
-                .client
-                .post(format!("{url}cancel?sessionId={}", accepted.session_id))
-                .timeout(Duration::from_secs(5))
-                .send()
-                .await;
             return Err("cancelled".into());
         }
         let file = tokio::fs::File::open(&path).await.map_err(|_| "failed".to_string())?;
-        let app2 = app.clone();
-        let cancel2 = cancelled.clone();
-        let progress = shown.clone();
+        let last = Arc::new(Mutex::new(Instant::now()));
+        let (app2, cancel2, progress, last2) = (app.clone(), cancelled.clone(), shown.clone(), last.clone());
         let start = bytes;
         let mut sent = 0u64;
-        let mut last = Instant::now();
+        let mut told = Instant::now();
         let stream = tokio_util::io::ReaderStream::with_capacity(file, 64 * 1024);
         let stream = futures_util::StreamExt::map(stream, move |chunk| {
             if cancel2.load(Ordering::Relaxed) {
@@ -1235,34 +1514,31 @@ async fn send(app: &AppHandle, me: &Me, peer: Peer, files: Vec<RecentFile>, canc
             }
             if let Ok(c) = &chunk {
                 sent += c.len() as u64;
-                if last.elapsed() > Duration::from_millis(300) {
-                    last = Instant::now();
+                *last2.lock() = Instant::now();
+                if told.elapsed() > Duration::from_millis(300) {
+                    told = Instant::now();
                     set_activity(&app2, Some(progress.at(done, start + sent, false)));
                 }
             }
-            chunk
+            chunk.map(hyper::body::Frame::data)
         });
-        let resp = me
-            .client
-            .post(format!(
-                "{url}upload?sessionId={}&fileId={}&token={}",
-                enc(&accepted.session_id),
-                enc(fid),
-                enc(token)
-            ))
-            .header(reqwest::header::CONTENT_LENGTH, size)
-            .body(reqwest::Body::wrap_stream(stream))
-            .send()
-            .await
-            .map_err(|_| {
-                if cancelled.load(Ordering::Relaxed) {
-                    "cancelled"
-                } else {
-                    "network"
-                }
-                .to_string()
-            })?;
-        if !resp.status().is_success() {
+        let body = http_body_util::StreamBody::new(stream).boxed_unsync();
+        let path = format!(
+            "upload?sessionId={}&fileId={}&token={}",
+            enc(&accepted.session_id),
+            enc(fid),
+            enc(token)
+        );
+        // Cancel stops it at once; a phone that stops taking bytes (its app
+        // went to the background) gives up after a while instead of for ever.
+        let resp = tokio::select! {
+            r = link.post(&path, body, size, false) => r.map_err(|e| if cancelled.load(Ordering::Relaxed) { "cancelled".to_string() } else { e })?,
+            _ = until(cancelled) => return Err("cancelled".into()),
+            _ = stalled(&last, STALLED * 2) => return Err("network".into()),
+        };
+        let ok = resp.status().is_success();
+        drain(resp).await;
+        if !ok {
             return Err("failed".into());
         }
         done += 1;

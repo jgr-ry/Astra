@@ -1577,6 +1577,10 @@
       "other": "{count} archivos recibidos de {name}"
     },
     "receivedHint": "Están en Archivos y en Descargas › ASTRA.",
+    "receivedMissed": {
+      "one": "No llegó 1 archivo (no pasó la comprobación o se canceló).",
+      "other": "No llegaron {count} archivos (no pasaron la comprobación o se canceló)."
+    },
     "show": "Mostrar",
     "seeFiles": "Ver en Archivos",
     "sent": {

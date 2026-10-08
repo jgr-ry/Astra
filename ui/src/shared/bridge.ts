@@ -950,7 +950,7 @@ export type PhoneActivity =
   | { state: "offer"; id: string; from: string; model: string | null; files: PhoneFile[]; count: number; total: number }
   | { state: "message"; id: string; from: string; text: string }
   | { state: "receiving"; id: string; from: string; count: number; done: number; bytes: number; total: number }
-  | { state: "received"; from: string; count: number; path: string | null }
+  | { state: "received"; from: string; count: number; missed: number; path: string | null }
   | { state: "sending"; id: string; to: string; count: number; done: number; bytes: number; total: number; waiting: boolean }
   | { state: "sent"; to: string; count: number }
   | { state: "failed"; reason: string; to: string | null };

@@ -63,7 +63,7 @@ export function createPhoneStore(onAsk: () => void): PhoneStore {
       },
       message: { state: "message", id: "m", from: "iPhone de Jose", text: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" },
       receiving: { state: "receiving", id: "r", from: "iPhone de Jose", count: 3, done: 1, bytes: 2_900_000, total: 4_680_000 },
-      received: { state: "received", from: "iPhone de Jose", count: 3, path: null },
+      received: { state: "received", from: "iPhone de Jose", count: 3, missed: 0, path: null },
       sending: { state: "sending", id: "s", to: "iPhone de Jose", count: 2, done: 0, bytes: 0, total: 9_000_000, waiting: true },
       sent: { state: "sent", to: "iPhone de Jose", count: 2 },
       failed: { state: "failed", reason: "rejected", to: "iPhone de Jose" },
@@ -83,6 +83,12 @@ export function createPhoneStore(onAsk: () => void): PhoneStore {
     searching,
     busy: () => payload().activity !== null || picking() !== null,
     pick(paths) {
+      // A finished card (received, sent, a message) gives way to the picker.
+      const a = payload().activity;
+      if (a && ["received", "sent", "failed", "message"].includes(a.state)) {
+        void phoneBridge.cancel();
+        setPayload({ ...payload(), activity: null });
+      }
       setDevices(null);
       setPicking(paths);
       void this.search();
@@ -109,10 +115,12 @@ export function createPhoneStore(onAsk: () => void): PhoneStore {
       if (a?.state === "offer") void phoneBridge.answer(a.id, accept);
     },
     close() {
-      if (picking()) {
+      // The picker shows only with nothing else on: that is what Close closes.
+      if (picking() && !payload().activity) {
         setPicking(null);
         return;
       }
+      setPicking(null);
       void phoneBridge.cancel();
       // A demo has no Rust to clear it.
       if (!IS_TAURI) setPayload({ ...payload(), activity: null });

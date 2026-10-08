@@ -191,7 +191,11 @@ function Phone(props: { catalog: Catalog; store: PhoneStore; hooks: { seeFiles: 
         </Match>
         <Match when={as("received")}>
           {(r) => (
-            <Done title={t("received", { name: r().from, count: r().count })} detail={t("receivedHint")}>
+            <Done
+              title={t("received", { name: r().from, count: r().count })}
+              detail={r().missed > 0 ? t("receivedMissed", { count: r().missed }) : t("receivedHint")}
+              error={r().missed > 0}
+            >
               <button class="ph-btn" onClick={() => void phoneBridge.reveal(r().path)}>
                 {t("show")}
               </button>

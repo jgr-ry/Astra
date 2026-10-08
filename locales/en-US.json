@@ -1577,6 +1577,10 @@
       "other": "{count} files received from {name}"
     },
     "receivedHint": "They're in Files and in Downloads › ASTRA.",
+    "receivedMissed": {
+      "one": "1 file did not arrive (it failed its check or was cancelled).",
+      "other": "{count} files did not arrive (they failed their check or it was cancelled)."
+    },
     "show": "Show",
     "seeFiles": "See in Files",
     "sent": {
