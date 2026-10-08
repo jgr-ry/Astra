@@ -91,3 +91,22 @@ describe("palette actions", () => {
     }
   });
 });
+
+describe("timer actions", () => {
+  const timer = (state: "idle" | "running" | "paused" | "ready") => ({
+    state,
+    start: () => {},
+    pomodoro: () => {},
+    pause: () => {},
+    resume: () => {},
+    stop: () => {},
+    show: () => {},
+  });
+  it("offer what the timer can do now", () => {
+    expect(ids({ timer: timer("idle") })).toEqual(expect.arrayContaining(["timer-5", "timer-10", "timer-25", "pomodoro"]));
+    expect(ids({ timer: timer("idle") })).not.toContain("timer-stop");
+    expect(ids({ timer: timer("running") })).toEqual(expect.arrayContaining(["timer-pause", "timer-stop"]));
+    expect(ids({ timer: timer("running") })).not.toContain("timer-5");
+    expect(ids({ timer: timer("paused") })).toEqual(expect.arrayContaining(["timer-resume", "timer-stop"]));
+  });
+});

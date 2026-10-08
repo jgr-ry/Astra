@@ -14,6 +14,7 @@ export type ViewId =
   | "media"
   | "integrations"
   | "clock"
+  | "timer"
   | "system"
   | "chat"
   | "palette";
@@ -39,14 +40,14 @@ export interface Availability {
 }
 
 /** The panel's pages the user can show, hide and order (Settings › Drop). */
-export type PageId = "notifications" | "agent" | "media" | "integrations" | "clock" | "system" | "chat";
+export type PageId = "notifications" | "agent" | "media" | "integrations" | "clock" | "timer" | "system" | "chat";
 export interface PageSetting {
   id: PageId;
   visible: boolean;
 }
 
 /** The default order (the same as Rust's `PanelPage::ALL`). */
-export const DEFAULT_PAGES: PageSetting[] = (["notifications", "agent", "media", "integrations", "clock", "system", "chat"] as PageId[]).map(
+export const DEFAULT_PAGES: PageSetting[] = (["notifications", "agent", "media", "integrations", "clock", "timer", "system", "chat"] as PageId[]).map(
   (id) => ({ id, visible: true }),
 );
 
@@ -65,6 +66,7 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
     media: a.media,
     integrations: !!a.integrations,
     clock: true,
+    timer: true,
     system: a.system !== false,
     chat: a.chat !== false,
   };

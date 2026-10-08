@@ -1,0 +1,161 @@
+.tm {
+  position: absolute;
+  inset: 0;
+  padding: 18px 20px 24px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  --tm-accent: #7cc4ff;
+}
+
+.tm[data-phase="break"],
+.tm[data-phase="longBreak"] {
+  --tm-accent: #7be0a8;
+}
+
+.tm[data-phase="focus"] {
+  --tm-accent: #ff9f7a;
+}
+
+.tm-ring {
+  position: relative;
+  flex: none;
+  width: 116px;
+  height: 116px;
+  display: grid;
+  place-items: center;
+}
+
+.tm-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.tm-track,
+.tm-done {
+  fill: none;
+  stroke-width: 6;
+}
+
+.tm-track {
+  stroke: rgba(255, 255, 255, 0.1);
+}
+
+.tm-done {
+  stroke: var(--tm-accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+
+.tm[data-state="idle"] .tm-done {
+  stroke: transparent;
+}
+
+:root[data-reduced] .tm-done {
+  transition: none;
+}
+
+.tm-time {
+  font-family: var(--astra-font-display);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tm[data-state="paused"] .tm-time {
+  opacity: 0.6;
+}
+
+.tm-side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tm-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tm-sub {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.55);
+  margin-top: -4px;
+}
+
+.tm-presets,
+.tm-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tm-chip,
+.tm-go,
+.tm-step {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  font: 600 12px/1 var(--astra-font);
+  padding: 7px 11px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.9);
+  transition: background 160ms ease;
+}
+
+.tm-chip:hover,
+.tm-step:hover {
+  background: rgba(255, 255, 255, 0.17);
+}
+
+.tm-go {
+  background: rgba(255, 255, 255, 0.9);
+  color: #111;
+}
+
+.tm-go:hover {
+  background: #fff;
+}
+
+.tm-step {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font-size: 15px;
+}
+
+.tm-mine {
+  min-width: 52px;
+  text-align: center;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tm-pomodoro {
+  appearance: none;
+  border: none;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: rgba(255, 159, 122, 0.14);
+  color: #ffc4ac;
+  font: 600 12.5px/1.2 var(--astra-font);
+  text-align: left;
+  transition: background 160ms ease;
+}
+
+.tm-pomodoro:hover {
+  background: rgba(255, 159, 122, 0.22);
+}
+
+.tm-pomodoro small {
+  font-weight: 500;
+  color: rgba(255, 196, 172, 0.7);
+}

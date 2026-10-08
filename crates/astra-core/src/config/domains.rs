@@ -68,18 +68,20 @@ pub enum PanelPage {
     Media,
     Integrations,
     Clock,
+    Timer,
     System,
     Chat,
 }
 
 impl PanelPage {
     /// Every page, in the order they come by default.
-    pub const ALL: [PanelPage; 7] = [
+    pub const ALL: [PanelPage; 8] = [
         PanelPage::Notifications,
         PanelPage::Agent,
         PanelPage::Media,
         PanelPage::Integrations,
         PanelPage::Clock,
+        PanelPage::Timer,
         PanelPage::System,
         PanelPage::Chat,
     ];
@@ -98,10 +100,18 @@ pub enum NotchItem {
     Media,
     /// The time.
     Clock,
+    /// The timer counting down.
+    Timer,
 }
 
 impl NotchItem {
-    pub const ALL: [NotchItem; 4] = [NotchItem::Notices, NotchItem::Agents, NotchItem::Media, NotchItem::Clock];
+    pub const ALL: [NotchItem; 5] = [
+        NotchItem::Notices,
+        NotchItem::Agents,
+        NotchItem::Timer,
+        NotchItem::Media,
+        NotchItem::Clock,
+    ];
 
     /// Shown unless the user hides it (the clock is new: off until asked for).
     pub fn shown_by_default(self) -> bool {
@@ -118,7 +128,8 @@ pub struct Shown<T> {
 }
 
 /// Each known id exactly once, in the stored order; ids added by a newer
-/// version (or lost by hand) are appended with their default visibility.
+/// version (or lost by hand) come back with their default visibility, right
+/// after the one that comes before them by default (the end if none is there).
 fn complete<T: Copy + PartialEq>(list: &mut Vec<Shown<T>>, all: &[T], default: impl Fn(T) -> bool) {
     let mut seen: Vec<T> = Vec::new();
     list.retain(|s| {
@@ -126,13 +137,18 @@ fn complete<T: Copy + PartialEq>(list: &mut Vec<Shown<T>>, all: &[T], default: i
         seen.push(s.id);
         fresh
     });
-    for &id in all {
-        if !list.iter().any(|s| s.id == id) {
-            list.push(Shown {
+    for (k, &id) in all.iter().enumerate() {
+        if list.iter().any(|s| s.id == id) {
+            continue;
+        }
+        let after = all[..k].iter().rev().find_map(|p| list.iter().position(|s| s.id == *p));
+        list.insert(
+            after.map_or(list.len(), |i| i + 1),
+            Shown {
                 id,
                 visible: default(id),
-            });
-        }
+            },
+        );
     }
 }
 
@@ -178,6 +194,10 @@ pub struct GeneralConfig {
     pub muted_sounds: Vec<String>,
     /// What a click on the closed drop or notch opens.
     pub tap_opens: TapOpens,
+    /// The pomodoro's lengths (the timer page).
+    pub pomodoro: crate::timer::Pomodoro,
+    /// Do not disturb while a pomodoro's focus runs (back off after it).
+    pub focus_quiet: bool,
 }
 
 /// What can make a sound (Settings › Alerts and quiet), each muted on its own.
@@ -192,6 +212,7 @@ pub const SOUND_EVENTS: &[&str] = &[
     "chatAsk",
     "chatAction",
     "chatFiles",
+    "timerDone",
 ];
 
 impl GeneralConfig {
@@ -215,6 +236,7 @@ impl GeneralConfig {
         self.muted_sounds.dedup();
         complete(&mut self.pages, &PanelPage::ALL, |_| true);
         complete(&mut self.notch_items, &NotchItem::ALL, NotchItem::shown_by_default);
+        self.pomodoro = self.pomodoro.sanitized();
         self
     }
 }
@@ -247,6 +269,8 @@ impl Default for GeneralConfig {
             check_updates: true,
             muted_sounds: Vec::new(),
             tap_opens: TapOpens::Media,
+            pomodoro: crate::timer::Pomodoro::default(),
+            focus_quiet: true,
         }
     }
 }
@@ -664,6 +688,25 @@ mod tests {
         let v = serde_json::to_value(&g).unwrap();
         assert_eq!(v["pages"][0], serde_json::json!({ "id": "chat", "visible": true }));
         assert_eq!(v["notchItems"][0]["id"], "clock");
+    }
+
+    #[test]
+    fn a_new_page_or_notch_item_comes_next_to_its_neighbour() {
+        // Settings saved before the timer existed, in the user's own order.
+        let g: GeneralConfig = serde_json::from_str(
+            r#"{"pages":[{"id":"chat","visible":true},{"id":"clock","visible":false},{"id":"media","visible":true},
+                         {"id":"notifications","visible":true},{"id":"agent","visible":true},
+                         {"id":"integrations","visible":true},{"id":"system","visible":true}],
+               "notchItems":[{"id":"media","visible":true},{"id":"agents","visible":true},
+                             {"id":"notices","visible":true},{"id":"clock","visible":false}]}"#,
+        )
+        .unwrap();
+        let g = g.sanitized();
+        let pages: Vec<PanelPage> = g.pages.iter().map(|p| p.id).collect();
+        assert_eq!(&pages[..3], &[PanelPage::Chat, PanelPage::Clock, PanelPage::Timer]);
+        assert!(g.pages[2].visible);
+        let items: Vec<NotchItem> = g.notch_items.iter().map(|p| p.id).collect();
+        assert_eq!(&items[..3], &[NotchItem::Media, NotchItem::Agents, NotchItem::Timer]);
     }
 
     #[test]

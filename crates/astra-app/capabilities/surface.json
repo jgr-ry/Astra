@@ -47,6 +47,13 @@
     "allow-notifications-dismiss",
     "allow-notifications-open",
     "allow-notifications-mute",
+    "allow-timer-get",
+    "allow-timer-start",
+    "allow-timer-pause",
+    "allow-timer-resume",
+    "allow-timer-stop",
+    "allow-timer-skip",
+    "allow-timer-add",
     "allow-sounds-quiet"
   ]
 }

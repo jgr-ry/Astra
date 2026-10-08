@@ -7,7 +7,7 @@
 import type { Activity } from "../bodies/bubble/Activity";
 import type { AgentState } from "../shared/bridge";
 
-export type NotchItemId = "notices" | "agents" | "media" | "clock";
+export type NotchItemId = "notices" | "agents" | "timer" | "media" | "clock";
 export interface NotchItemSetting {
   id: NotchItemId;
   visible: boolean;
@@ -17,6 +17,7 @@ export interface NotchItemSetting {
 export const DEFAULT_NOTCH: NotchItemSetting[] = [
   { id: "notices", visible: true },
   { id: "agents", visible: true },
+  { id: "timer", visible: true },
   { id: "media", visible: true },
   { id: "clock", visible: false },
 ];
@@ -32,6 +33,8 @@ export interface NotchState {
   media: { artwork: string | null; accent: string } | null;
   /** The time as the user reads it ("17:42"). */
   time: string;
+  /** The timer while it runs or is paused: what is left ("12:04") and how much is done (0–1). */
+  timer?: { left: string; done: number; paused: boolean } | null;
 }
 
 export function notchActivity(s: NotchState, items: NotchItemSetting[] = DEFAULT_NOTCH): Activity | null {
@@ -49,6 +52,9 @@ export function notchActivity(s: NotchState, items: NotchItemSetting[] = DEFAULT
         break;
       case "media":
         if (s.media) return { kind: "media", artwork: s.media.artwork, playing: true, accent: s.media.accent };
+        break;
+      case "timer":
+        if (s.timer) return { kind: "timer", left: s.timer.left, done: s.timer.done, paused: s.timer.paused };
         break;
       case "clock":
         return { kind: "clock", time: s.time };

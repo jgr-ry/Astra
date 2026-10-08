@@ -130,6 +130,8 @@ export function demoSnapshot(): SettingsSnapshot {
       soundVolume: 40,
       mutedSounds: [],
       tapOpens: "media",
+      pomodoro: { focus: 25, shortBreak: 5, longBreak: 15, rounds: 4 },
+      focusQuiet: true,
       autoCloseSecs: 5,
       notchScreen: "primary",
       batterySaver: "auto",

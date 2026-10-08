@@ -4,13 +4,13 @@ import { availableViews, chooseView, DEFAULT_PAGES, stepView, tapChoice, type Pa
 const none = { approval: false, agent: false, media: false };
 
 describe("view router", () => {
-  it("orders agent work, then what is playing, and always keeps the clock", () => {
-    expect(availableViews({ ...none, agent: true, media: true })).toEqual(["agent", "media", "clock", "system", "chat"]);
-    expect(availableViews({ ...none, media: true })).toEqual(["media", "clock", "system", "chat"]);
-    expect(availableViews(none)).toEqual(["clock", "system", "chat"]);
+  it("orders agent work, then what is playing, and always keeps the clock and the timer", () => {
+    expect(availableViews({ ...none, agent: true, media: true })).toEqual(["agent", "media", "clock", "timer", "system", "chat"]);
+    expect(availableViews({ ...none, media: true })).toEqual(["media", "clock", "timer", "system", "chat"]);
+    expect(availableViews(none)).toEqual(["clock", "timer", "system", "chat"]);
   });
   it("shows connected integrations after what is playing", () => {
-    expect(availableViews({ ...none, media: true, integrations: true })).toEqual(["media", "integrations", "clock", "system", "chat"]);
+    expect(availableViews({ ...none, media: true, integrations: true })).toEqual(["media", "integrations", "clock", "timer", "system", "chat"]);
   });
   it("gives a permission request the whole panel", () => {
     const v = availableViews({ approval: true, agent: true, media: true });
@@ -45,9 +45,9 @@ describe("view router", () => {
     expect(availableViews({ approval: true, agent: false, media: false, notice: true })).toEqual(["approval"]);
   });
 
-  it("features switched off leave the drop; the clock always stays", () => {
-    expect(availableViews({ ...none, system: false, chat: false })).toEqual(["clock"]);
-    expect(availableViews({ ...none, notifications: true })).toEqual(["notifications", "clock", "system", "chat"]);
+  it("features switched off leave the drop; the clock and the timer always stay", () => {
+    expect(availableViews({ ...none, system: false, chat: false })).toEqual(["clock", "timer"]);
+    expect(availableViews({ ...none, notifications: true })).toEqual(["notifications", "clock", "timer", "system", "chat"]);
   });
 
   it("follows the user's order and leaves hidden pages out", () => {

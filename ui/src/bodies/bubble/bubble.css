@@ -96,6 +96,28 @@
   fill: #30d158;
 }
 
+/* The timer: a ring of what is done (warm while it runs, dim when paused). */
+.act-ring circle {
+  fill: none;
+  stroke-width: 3;
+}
+
+.act-ring-track {
+  stroke: rgba(255, 255, 255, 0.18);
+}
+
+.act-ring-done {
+  stroke: #ff9f7a;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 12px 12px;
+  transition: stroke-dashoffset 1s linear;
+}
+
+.act-ring[data-paused] .act-ring-done {
+  stroke: rgba(255, 255, 255, 0.5);
+}
+
 .act-glyph .act-stroke {
   fill: none;
   stroke: rgba(255, 255, 255, 0.86);

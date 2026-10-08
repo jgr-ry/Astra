@@ -48,6 +48,13 @@ const COMMANDS: &[&str] = &[
     "notifications_dismiss",
     "notifications_open",
     "notifications_mute",
+    "timer_get",
+    "timer_start",
+    "timer_pause",
+    "timer_resume",
+    "timer_stop",
+    "timer_skip",
+    "timer_add",
     // Both windows.
     "ui_log",
     "settings_set",

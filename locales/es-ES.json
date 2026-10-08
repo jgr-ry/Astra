@@ -52,7 +52,8 @@
       "chat": "Chat",
       "palette": "Comandos",
       "question": "Pregunta",
-      "arrived": "Notificación"
+      "arrived": "Notificación",
+      "timer": "Temporizador"
     }
   },
   "agent": {
@@ -218,7 +219,8 @@
         "integrations": "Integraciones",
         "clock": "Hora",
         "system": "Sistema",
-        "chat": "Chat con IA"
+        "chat": "Chat con IA",
+        "timer": "Temporizador"
       },
       "pageOff": "Apagada en Funciones",
       "notchTitle": "Notch cerrado",
@@ -228,7 +230,8 @@
         "notices": "Notas y notificaciones",
         "agents": "Agentes trabajando o terminados",
         "media": "Música sonando",
-        "clock": "Hora"
+        "clock": "Hora",
+        "timer": "Temporizador (lo que queda)"
       },
       "moveUp": "Subir",
       "moveDown": "Bajar",
@@ -247,7 +250,21 @@
       "tapOpens": "Al pulsar",
       "tapOpensHint": "Qué se abre al pulsar la gota o el notch cerrado. Los permisos de los agentes siempre van primero.",
       "tapMedia": "La música si suena",
-      "tapFirst": "La primera página"
+      "tapFirst": "La primera página",
+      "timerTitle": "Temporizador",
+      "timerNote": "El pomodoro alterna concentración y descansos; tras la última ronda viene un descanso largo. Después de cada descanso, la siguiente ronda espera a que la empieces.",
+      "timer": {
+        "focus": "Concentración",
+        "shortBreak": "Descanso",
+        "longBreak": "Descanso largo",
+        "rounds": "Rondas antes del descanso largo",
+        "minutes": {
+          "one": "{count} min",
+          "other": "{count} min"
+        },
+        "quiet": "No molestar mientras te concentras",
+        "quietHint": "ASTRA se calla durante la concentración y vuelve a avisar al terminar. Si ya tenías No molestar puesto, no lo toca."
+      }
     },
     "notifications": {
       "title": "Avisos y silencio",
@@ -310,7 +327,8 @@
         "chatFiles": "Llegan archivos al chat",
         "notification": "Notificaciones de Windows",
         "notice": "Avisos de tus automatizaciones",
-        "integration": "Integraciones (pagos, despliegues…)"
+        "integration": "Integraciones (pagos, despliegues…)",
+        "timerDone": "El temporizador termina"
       },
       "arrival": "Al llegar una notificación",
       "arrivalHint": "Solo esa: la gota se abre con la nueva y la lista queda a un toque. Con No molestar no se abre.",
@@ -1216,7 +1234,15 @@
       "integrations": "Abrir Ajustes de integraciones",
       "clipClear": "Borrar el historial del portapapeles",
       "editor": "Abrir el proyecto en VS Code",
-      "quit": "Salir de ASTRA"
+      "quit": "Salir de ASTRA",
+      "timerFor": {
+        "one": "Temporizador de {count} minuto",
+        "other": "Temporizador de {count} minutos"
+      },
+      "pomodoro": "Empezar un pomodoro",
+      "timerPause": "Pausar el temporizador",
+      "timerResume": "Seguir con el temporizador",
+      "timerStop": "Parar el temporizador"
     },
     "keywords": {
       "media": "música canción reproducir pausa siguiente anterior spotify",
@@ -1227,7 +1253,8 @@
       "settings": "ajustes preferencias configuración opciones",
       "integrations": "integraciones stripe github vercel n8n resend notion cal.com",
       "clipboard": "portapapeles copiar borrar historial",
-      "quit": "salir cerrar apagar"
+      "quit": "salir cerrar apagar",
+      "timer": "temporizador cuenta atrás pomodoro alarma minutos concentración"
     }
   },
   "system": {
@@ -1310,5 +1337,30 @@
   "updates": {
     "noticeTitle": "Actualización disponible",
     "noticeText": "ASTRA {version} está lista para instalar."
+  },
+  "timer": {
+    "countdown": "Temporizador",
+    "focusRound": "Concentración · ronda {round} de {rounds}",
+    "break": "Descanso",
+    "longBreak": "Descanso largo",
+    "minutes": {
+      "one": "{count} min",
+      "other": "{count} min"
+    },
+    "less": "Menos minutos",
+    "more": "Más minutos",
+    "start": "Empezar",
+    "pomodoro": "Pomodoro",
+    "pomodoroHint": "{focus} min de concentración, {rest} de descanso",
+    "ready": "Ronda {round} lista",
+    "readyHint": "Empieza la siguiente cuando quieras.",
+    "startRound": "Empezar ronda",
+    "stop": "Parar",
+    "paused": "En pausa",
+    "endsAt": "Termina a las {time}",
+    "resume": "Seguir",
+    "pause": "Pausar",
+    "plusOne": "+1 min",
+    "skip": "Saltar"
   }
 }

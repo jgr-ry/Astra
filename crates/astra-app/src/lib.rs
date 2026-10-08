@@ -23,6 +23,7 @@ mod probe;
 mod settings;
 mod surface;
 mod system;
+mod timer;
 mod tray;
 mod updates;
 
@@ -341,6 +342,13 @@ pub fn run() {
             notifications::notifications_dismiss,
             notifications::notifications_open,
             notifications::notifications_mute,
+            timer::timer_get,
+            timer::timer_start,
+            timer::timer_pause,
+            timer::timer_resume,
+            timer::timer_stop,
+            timer::timer_skip,
+            timer::timer_add,
             automations::automations_get,
             automations::automations_set,
             automations::automations_run,
@@ -367,6 +375,7 @@ pub fn run() {
             integrations::start(&handle, setup_core.clone());
             input::apply(&handle, &setup_core);
             notifications::init(&handle, &setup_core);
+            timer::init(&handle, &setup_core);
             updates::start(&handle, &setup_core);
             let dnd = setup_core.general.lock().do_not_disturb;
             tray::build(&handle, &setup_core.catalog.lock(), dnd)?;

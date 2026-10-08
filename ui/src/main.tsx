@@ -17,6 +17,7 @@ import { buildActions } from "./panel/actions";
 import { paletteView } from "./panel/views/Palette";
 import { systemView } from "./panel/views/System";
 import { clockView } from "./panel/views/Clock";
+import { timerView } from "./panel/views/Timer";
 import { mediaView } from "./panel/views/Media";
 import { noticeView, type Notice } from "./panel/views/Notice";
 import { arrivedView, notificationsView } from "./panel/views/Notifications";
@@ -27,6 +28,7 @@ import { createChatStore } from "./state/chat";
 import { createIntegrationsStore } from "./state/integrations";
 import { createMediaStore } from "./state/media";
 import { createNotificationsStore } from "./state/notifications";
+import { clock as timerClock, createTimerStore } from "./state/timer";
 import physics from "./shared/tokens/physics.json";
 import {
   bridge,
@@ -199,6 +201,11 @@ async function main() {
       else if (arrival === "list") suggest("notifications");
       void cue("notification", "notification");
     });
+    // The timer: when its time comes Rust opens the drop; its page shows and it rings.
+    const timer = createTimerStore(() => {
+      suggest("timer");
+      void cue("timerDone", "timer");
+    });
     // Something happened in an integration: its tiles come first when the drop opens.
     const integrations = createIntegrationsStore((_, what) => {
       suggest("integrations");
@@ -319,6 +326,10 @@ async function main() {
           notices: notices().length > 0 || (f.notifications && notifications.unread() > 0),
           media: f.media && m?.playing ? { artwork: media.artwork(), accent: media.accent() } : null,
           time: time(),
+          timer:
+            timer.view().state === "running" || timer.view().state === "paused"
+              ? { left: timerClock(timer.left()), done: timer.done(), paused: timer.view().state === "paused" }
+              : null,
         },
         notchItems(),
       );
@@ -345,6 +356,7 @@ async function main() {
       media: mediaView(catalog, media, open),
       integrations: integrationsView(catalog, integrations),
       clock: clockView(catalog, open, () => features().chat && setChosen("chat")),
+      timer: timerView(catalog, timer, () => snap()?.general.pomodoro ?? { focus: 25, shortBreak: 5, longBreak: 15, rounds: 4 }),
       system: systemView(catalog, open, saving),
       chat: chatView(catalog, chat, open, () => closePanel(), dragging, {
         config: () => snap()?.ai ?? null,
@@ -371,6 +383,15 @@ async function main() {
             openEditor: agents.editor() ? (id) => agents.openEditor(id) : undefined,
             quit: () => void systemBridge.quit(),
             close: () => closePanel(),
+            timer: {
+              state: timer.view().state,
+              start: (s) => timer.start(s),
+              pomodoro: () => timer.pomodoro(),
+              pause: () => timer.pause(),
+              resume: () => timer.resume(),
+              stop: () => timer.stop(),
+              show: () => setChosen("timer"),
+            },
           }),
         ),
         (text) => {

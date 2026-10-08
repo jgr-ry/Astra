@@ -11,7 +11,9 @@ export type Activity =
   /** A note from an automation is waiting. */
   | { kind: "notice" }
   /** The time (when the user put the clock in the notch). */
-  | { kind: "clock"; time: string };
+  | { kind: "clock"; time: string }
+  /** The timer counting down: what is left and a ring of what is done. */
+  | { kind: "timer"; left: string; done: number; paused: boolean };
 
 export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Element {
   return (
@@ -44,6 +46,14 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
                 <svg class="act-glyph act-notice" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z" />
                 </svg>
+              </Match>
+              <Match when={a().kind === "timer" && (a() as Extract<Activity, { kind: "timer" }>)}>
+                {(tm) => (
+                  <svg class="act-glyph act-ring" viewBox="0 0 24 24" aria-hidden="true" data-paused={tm().paused ? "" : undefined}>
+                    <circle cx="12" cy="12" r="8.5" class="act-ring-track" />
+                    <circle cx="12" cy="12" r="8.5" class="act-ring-done" stroke-dasharray="53.4" stroke-dashoffset={String(53.4 * (1 - tm().done))} />
+                  </svg>
+                )}
               </Match>
               <Match when={a().kind === "clock"}>
                 <svg class="act-glyph" viewBox="0 0 24 24" aria-hidden="true">
@@ -80,6 +90,9 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
               </Match>
               <Match when={a().kind === "clock" && (a() as Extract<Activity, { kind: "clock" }>)}>
                 {(c) => <span class="act-time">{c().time}</span>}
+              </Match>
+              <Match when={a().kind === "timer" && (a() as Extract<Activity, { kind: "timer" }>)}>
+                {(tm) => <span class="act-time">{tm().left}</span>}
               </Match>
             </Switch>
           </span>

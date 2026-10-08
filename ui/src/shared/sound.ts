@@ -5,7 +5,7 @@
 // each fading at its own pace, plus a tiny filtered click for the strike.
 // Short, soft and quiet by default.
 
-export type Cue = "attention" | "finished" | "error" | "notice" | "notification" | "success" | "message" | "action" | "drop";
+export type Cue = "attention" | "finished" | "error" | "notice" | "notification" | "success" | "message" | "action" | "drop" | "timer";
 
 /** What the note is struck on: overtone ratio, loudness and how long it rings (× the note's length). */
 type Timbre = [ratio: number, amp: number, ring: number][];
@@ -75,6 +75,13 @@ const CUES: Record<Cue, Note[]> = {
   ],
   // Something the chat did on the computer is done: one short, light tick.
   action: [{ f: 1318.5, at: 0, len: 0.2, timbre: WOOD, gain: 0.5 }],
+  // The timer is done: a small bell rung three times, falling — clear enough
+  // to hear from across the room, still soft.
+  timer: [
+    { f: 1568, at: 0, len: 0.7, timbre: BELL, gain: 0.6 },
+    { f: 1318.5, at: 0.28, len: 0.7, timbre: BELL, gain: 0.55 },
+    { f: 1046.5, at: 0.56, len: 1.1, timbre: BELL, gain: 0.6 },
+  ],
   // Files landed in the chat: a soft pop that settles.
   drop: [
     { f: 622, at: 0, len: 0.26, timbre: WOOD, gain: 0.8, pop: 0.72 },

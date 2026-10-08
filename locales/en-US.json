@@ -52,7 +52,8 @@
       "chat": "Chat",
       "palette": "Commands",
       "question": "Question",
-      "arrived": "Notification"
+      "arrived": "Notification",
+      "timer": "Timer"
     }
   },
   "agent": {
@@ -218,7 +219,8 @@
         "integrations": "Integrations",
         "clock": "Time",
         "system": "System",
-        "chat": "AI chat"
+        "chat": "AI chat",
+        "timer": "Timer"
       },
       "pageOff": "Off in Features",
       "notchTitle": "Closed notch",
@@ -228,7 +230,8 @@
         "notices": "Notes and notifications",
         "agents": "Agents working or done",
         "media": "Music playing",
-        "clock": "Time"
+        "clock": "Time",
+        "timer": "Timer (time left)"
       },
       "moveUp": "Move up",
       "moveDown": "Move down",
@@ -247,7 +250,21 @@
       "tapOpens": "A click opens",
       "tapOpensHint": "What opens when you click the closed drop or notch. Agents' permission requests always come first.",
       "tapMedia": "The music if it plays",
-      "tapFirst": "The first page"
+      "tapFirst": "The first page",
+      "timerTitle": "Timer",
+      "timerNote": "A pomodoro alternates focus and breaks; after the last round comes a long break. After each break, the next round waits for you to start it.",
+      "timer": {
+        "focus": "Focus",
+        "shortBreak": "Break",
+        "longBreak": "Long break",
+        "rounds": "Rounds before the long break",
+        "minutes": {
+          "one": "{count} min",
+          "other": "{count} min"
+        },
+        "quiet": "Do not disturb while you focus",
+        "quietHint": "ASTRA keeps quiet while you focus and speaks again when it ends. If Do not disturb was already on, it is left alone."
+      }
     },
     "notifications": {
       "title": "Alerts and quiet",
@@ -310,7 +327,8 @@
         "chatFiles": "Files land in the chat",
         "notification": "Windows notifications",
         "notice": "Notes from your automations",
-        "integration": "Integrations (payments, deploys…)"
+        "integration": "Integrations (payments, deploys…)",
+        "timerDone": "The timer ends"
       },
       "arrival": "When a notification arrives",
       "arrivalHint": "Just that one: the drop opens on the new one, the list a tap away. With Do not disturb it stays closed.",
@@ -1216,7 +1234,15 @@
       "integrations": "Integration settings",
       "clipClear": "Clear clipboard history",
       "editor": "Open the project in VS Code",
-      "quit": "Quit ASTRA"
+      "quit": "Quit ASTRA",
+      "timerFor": {
+        "one": "{count}-minute timer",
+        "other": "{count}-minute timer"
+      },
+      "pomodoro": "Start a pomodoro",
+      "timerPause": "Pause the timer",
+      "timerResume": "Resume the timer",
+      "timerStop": "Stop the timer"
     },
     "keywords": {
       "media": "music song play pause next previous spotify",
@@ -1227,7 +1253,8 @@
       "settings": "settings preferences options",
       "integrations": "integrations stripe github vercel n8n resend notion cal.com",
       "clipboard": "clipboard copy clear history",
-      "quit": "quit exit close"
+      "quit": "quit exit close",
+      "timer": "timer countdown pomodoro alarm minutes focus"
     }
   },
   "system": {
@@ -1310,5 +1337,30 @@
   "updates": {
     "noticeTitle": "Update available",
     "noticeText": "ASTRA {version} is ready to install."
+  },
+  "timer": {
+    "countdown": "Timer",
+    "focusRound": "Focus · round {round} of {rounds}",
+    "break": "Break",
+    "longBreak": "Long break",
+    "minutes": {
+      "one": "{count} min",
+      "other": "{count} min"
+    },
+    "less": "Fewer minutes",
+    "more": "More minutes",
+    "start": "Start",
+    "pomodoro": "Pomodoro",
+    "pomodoroHint": "{focus} min focus, {rest} min break",
+    "ready": "Round {round} ready",
+    "readyHint": "Start the next one when you are ready.",
+    "startRound": "Start round",
+    "stop": "Stop",
+    "paused": "Paused",
+    "endsAt": "Ends at {time}",
+    "resume": "Resume",
+    "pause": "Pause",
+    "plusOne": "+1 min",
+    "skip": "Skip"
   }
 }

@@ -27,6 +27,7 @@ pub mod motion;
 pub mod redact;
 pub mod screenshot;
 pub mod state;
+pub mod timer;
 pub mod tokens;
 
 pub use bus::{Bus, Event, Source};

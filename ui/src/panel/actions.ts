@@ -31,6 +31,17 @@ export function buildActions(
     openEditor?: (id: string) => void;
     quit: () => void;
     close: () => void;
+    /** The timer (its page shows what it does). */
+    timer?: {
+      state: "idle" | "running" | "paused" | "ready";
+      start: (seconds: number) => void;
+      pomodoro: () => void;
+      pause: () => void;
+      resume: () => void;
+      stop: () => void;
+      /** Shows the timer's page. */
+      show: () => void;
+    };
   },
 ): PaletteAction[] {
   const t = (k: string) => catalog.t(`palette.actions.${k}`);
@@ -73,6 +84,23 @@ export function buildActions(
     run: after(() => ctx.setDnd(!ctx.dnd)),
   });
   if (f.chat) list.push({ id: "new-chat", label: t("newChat"), keywords: words("chat"), icon: "M12 5v14M5 12h14", run: ctx.newChat });
+  const tm = ctx.timer;
+  if (tm) {
+    const ring = "M12 7v5l3 2M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z";
+    const then = (f: () => void) => () => {
+      f();
+      tm.show();
+    };
+    if (tm.state === "idle" || tm.state === "ready") {
+      for (const m of [5, 10, 25]) {
+        list.push({ id: `timer-${m}`, label: catalog.t("palette.actions.timerFor", { count: m }), keywords: words("timer"), icon: ring, run: then(() => tm.start(m * 60)) });
+      }
+      list.push({ id: "pomodoro", label: t("pomodoro"), keywords: words("timer"), icon: ring, run: then(tm.pomodoro) });
+    }
+    if (tm.state === "running") list.push({ id: "timer-pause", label: t("timerPause"), keywords: words("timer"), icon: "M8 5h3v14H8ZM13 5h3v14h-3Z", run: then(tm.pause) });
+    if (tm.state === "paused") list.push({ id: "timer-resume", label: t("timerResume"), keywords: words("timer"), icon: "M8 5.5v13l10-6.5Z", run: then(tm.resume) });
+    if (tm.state !== "idle") list.push({ id: "timer-stop", label: t("timerStop"), keywords: words("timer"), icon: "M7 7h10v10H7Z", run: after(tm.stop) });
+  }
   list.push({
     id: "settings",
     label: t("settings"),
