@@ -123,6 +123,12 @@ fn silence(core: &AppCore, apps: &[String]) {
     if QUITTING.load(std::sync::atomic::Ordering::Relaxed) {
         return;
     }
+    // Asked again under the lock: the feature or the option may have been
+    // switched off (and the banners put back) since this reading was taken.
+    let wanted = core.features.lock().notifications && core.notifications.lock().hide_windows_banners;
+    if !wanted || STATE.lock().is_none() {
+        return;
+    }
     let mut saved = load_banners(core);
     let mut changed = false;
     for app in apps {
@@ -358,6 +364,15 @@ pub fn config_changed(app: &AppHandle, core: &Arc<AppCore>, previous: &Notificat
         if let Some(all) = all {
             on_list(app, core, all, Vec::new());
         }
+    }
+}
+
+/// The installer could not start after `restore_banners`: ASTRA goes on, so
+/// do its notifications.
+pub fn resume(app: &AppHandle, core: &Arc<AppCore>) {
+    QUITTING.store(false, std::sync::atomic::Ordering::Relaxed);
+    if core.features.lock().notifications {
+        start(app, core);
     }
 }
 

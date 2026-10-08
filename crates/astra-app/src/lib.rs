@@ -29,6 +29,7 @@ mod system;
 mod timer;
 mod today;
 mod tray;
+mod uninstall;
 mod updates;
 mod whatsnew;
 
@@ -202,6 +203,11 @@ pub fn run() {
         probe::run(&out);
         return;
     }
+    // `--uninstall-data`: the Windows uninstaller's "delete the application data".
+    if uninstall::requested() {
+        uninstall::run();
+        return;
+    }
     // Before any thread or GTK starts (Linux: XWayland on GNOME).
     host::prepare_environment();
     let paths = Paths::resolve();
@@ -239,6 +245,8 @@ pub fn run() {
     features.clipboard &= platform.clipboard;
     let notifications = load_domain::<NotificationsConfig>(&paths.config, &bus, &catalog, &mut read_only);
     let general = general.sanitized();
+    let notifications = notifications.sanitized();
+    let automations = automations.sanitized();
     let ai = ai.sanitized();
     let system_reduced_motion = !astra_platform::animations_enabled();
 
@@ -392,7 +400,7 @@ pub fn run() {
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
-            settings::warm_keys();
+            settings::warm_keys(&handle);
             power::init(&setup_core);
             // Before the drop loads: it asks for the chat kept from last time.
             chat::restore(&handle, &setup_core);
@@ -411,7 +419,14 @@ pub fn run() {
             whatsnew::init(&setup_core, already_set_up);
             updates::start(&handle, &setup_core);
             let dnd = setup_core.general.lock().do_not_disturb;
-            tray::build(&handle, &setup_core.catalog.lock(), dnd)?;
+            let catalog = setup_core.catalog.lock().clone();
+            // Without a tray (Linux without an indicator library: the crate
+            // panics) ASTRA still runs: the drop and Settings work without it.
+            match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| tray::build(&handle, &catalog, dnd))) {
+                Ok(Ok(())) => {}
+                Ok(Err(err)) => tracing::error!(target: "ui", %err, "no tray icon"),
+                Err(_) => tracing::error!(target: "ui", "no tray icon (the tray library failed)"),
+            }
             if std::env::args().any(|a| a == "--settings") {
                 settings::open(&handle, None);
             }

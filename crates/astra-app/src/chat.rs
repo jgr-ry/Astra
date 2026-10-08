@@ -1095,14 +1095,14 @@ async fn resolve_model(app: &AppHandle, p: &AiProviderSetting, failed: &str, hin
     if next == failed {
         return None;
     }
-    let saved = {
-        let mut ai = core.ai.lock();
-        if let Some(s) = ai.providers.iter_mut().find(|s| s.id == p.id) {
+    let saved = crate::settings::modify(&core, &core.ai, |ai| match ai.providers.iter_mut().find(|s| s.id == p.id) {
+        Some(s) => {
             s.model.clone_from(&next);
+            true
         }
-        ai.clone()
-    };
-    if core.save(&saved).is_ok() {
+        None => false,
+    });
+    if matches!(saved, Ok(Some(_))) {
         crate::settings::broadcast(app, &core);
     }
     tracing::info!(target: "ai", provider = p.id.id(), failed, model = %next, "model picked");

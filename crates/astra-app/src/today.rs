@@ -7,7 +7,7 @@
 //! The weather is read every 30 minutes, the calendars every 15 (four times
 //! less often while saving battery), and never while the PC sleeps.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -28,6 +28,15 @@ const AHEAD_MS: i64 = 7 * 24 * 3_600_000;
 /// The biggest calendar feed read (a feed with years of history can be large).
 const MAX_FEED: usize = 8 * 1024 * 1024;
 const MAX_EVENTS: usize = 30;
+/// After a failed read, the next tries come sooner than the usual interval.
+const RETRY: [Duration; 4] = [
+    Duration::from_secs(30),
+    Duration::from_secs(60),
+    Duration::from_secs(120),
+    Duration::from_secs(300),
+];
+/// Reminders already given, kept across a restart (`state/`).
+const REMINDED_FILE: &str = "reminded.json";
 
 static STATE: Mutex<Today> = Mutex::new(Today {
     weather: None,
@@ -98,7 +107,7 @@ pub fn normalize_link(raw: &str) -> Option<String> {
 }
 
 async fn fetch_feed(link: &str) -> Result<String, String> {
-    let resp = client()?.get(link).send().await.map_err(|_| "network".to_string())?;
+    let mut resp = client()?.get(link).send().await.map_err(|_| "network".to_string())?;
     if !resp.status().is_success() {
         return Err(if resp.status().as_u16() == 404 || resp.status().as_u16() == 403 {
             "notFound".into()
@@ -106,11 +115,19 @@ async fn fetch_feed(link: &str) -> Result<String, String> {
             "network".into()
         });
     }
-    let bytes = resp.bytes().await.map_err(|_| "network".to_string())?;
-    if bytes.len() > MAX_FEED {
+    if resp.content_length().is_some_and(|n| n > MAX_FEED as u64) {
         return Err("tooBig".into());
     }
-    String::from_utf8(bytes.to_vec()).map_err(|_| "notCalendar".to_string())
+    // Read piece by piece: a link to something huge stops at the limit
+    // instead of filling memory first.
+    let mut bytes = Vec::new();
+    while let Some(chunk) = resp.chunk().await.map_err(|_| "network".to_string())? {
+        if bytes.len() + chunk.len() > MAX_FEED {
+            return Err("tooBig".into());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    String::from_utf8(bytes).map_err(|_| "notCalendar".to_string())
 }
 
 /// The user's own time zone for floating times and all-day dates.
@@ -131,10 +148,13 @@ fn feed_name(ics: &str) -> Option<String> {
         .map(|n| n.chars().take(60).collect())
 }
 
-async fn read_calendars(cals: &[CalendarEntry]) -> (Vec<DayEvent>, Option<String>) {
+/// Reads every calendar. One that cannot be read now (no network yet after
+/// waking up, the secret store busy) keeps the events it had last time in
+/// `kept`, so its events and their reminders do not vanish until it can.
+async fn read_calendars(cals: &[CalendarEntry], kept: &mut BTreeMap<u8, Vec<DayEvent>>) -> (Vec<DayEvent>, Option<String>) {
     let now = now_ms();
-    let mut all = Vec::new();
     let mut error = None;
+    kept.retain(|slot, _| cals.iter().any(|c| c.slot == *slot));
     for c in cals {
         let slot = c.slot;
         let link = tauri::async_runtime::spawn_blocking(move || astra_platform::secrets::read_secret(&secret(slot)))
@@ -145,17 +165,26 @@ async fn read_calendars(cals: &[CalendarEntry]) -> (Vec<DayEvent>, Option<String
             error = Some("noLink".to_string());
             continue;
         };
+        // From now: the overlap keeps an event that is on right now, and ended
+        // ones do not take up the room of the ones to come.
         match fetch_feed(&link).await {
-            Ok(ics) => match calendar::upcoming(&ics, now - 12 * 3_600_000, now + AHEAD_MS, MAX_EVENTS, &local) {
-                Ok(events) => all.extend(events.into_iter().map(|event| DayEvent {
-                    event,
-                    calendar: c.name.clone(),
-                })),
+            Ok(ics) => match calendar::upcoming(&ics, now, now + AHEAD_MS, MAX_EVENTS, &local) {
+                Ok(events) => {
+                    let events = events
+                        .into_iter()
+                        .map(|event| DayEvent {
+                            event,
+                            calendar: c.name.clone(),
+                        })
+                        .collect();
+                    kept.insert(slot, events);
+                }
                 Err(_) => error = Some("notCalendar".to_string()),
             },
             Err(e) => error = Some(e),
         }
     }
+    let mut all: Vec<DayEvent> = kept.values().flatten().cloned().collect();
     // Only what has not ended yet.
     all.retain(|e| e.event.end > now);
     all.sort_by(|a, b| {
@@ -185,7 +214,32 @@ fn config(core: &AppCore) -> TodayConfig {
     core.general.lock().today.clone()
 }
 
-/// A notice (and the drop) a few minutes before each event, once.
+fn load_reminded(core: &AppCore) {
+    let path = core.paths.state.join(REMINDED_FILE);
+    let saved: Vec<(String, i64)> = std::fs::read(path)
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default();
+    REMINDED.lock().extend(saved);
+}
+
+fn save_reminded(core: &AppCore) {
+    let list: Vec<(String, i64)> = REMINDED.lock().iter().cloned().collect();
+    if let Ok(bytes) = serde_json::to_vec(&list) {
+        let _ = astra_core::backup::write_atomic(&core.paths.state.join(REMINDED_FILE), &bytes);
+    }
+}
+
+/// When to try again: the usual interval, or soon after a failure.
+fn next_after(fails: u32, every: Duration) -> Duration {
+    match fails {
+        0 => every,
+        n => RETRY[(n as usize - 1).min(RETRY.len() - 1)].min(every),
+    }
+}
+
+/// A notice (and the drop) a few minutes before each event, once (also
+/// across a restart within those minutes).
 fn remind(app: &AppHandle, core: &Arc<AppCore>) {
     let minutes = config(core).remind_minutes;
     if minutes == 0 {
@@ -199,11 +253,13 @@ fn remind(app: &AppHandle, core: &Arc<AppCore>) {
         .filter(|e| !e.event.all_day && e.event.start > now && e.event.start - now <= i64::from(minutes) * 60_000)
         .cloned()
         .collect();
+    let mut given = false;
     for e in soon {
         let key = (e.event.uid.clone(), e.event.start);
         if !REMINDED.lock().insert(key) {
             continue;
         }
+        given = true;
         let catalog = core.catalog.lock().clone();
         let left = ((e.event.start - now) as f64 / 60_000.0).ceil().max(1.0) as i64;
         let title = catalog.t("today.reminderTitle", &[("count", &left.to_string())]);
@@ -224,7 +280,11 @@ fn remind(app: &AppHandle, core: &Arc<AppCore>) {
         }
     }
     // Forget what is long past.
+    let before = REMINDED.lock().len();
     REMINDED.lock().retain(|(_, start)| *start > now - 24 * 3_600_000);
+    if given || REMINDED.lock().len() != before {
+        save_reminded(core);
+    }
 }
 
 /// Reads now (Settings changed, or a calendar was added).
@@ -233,18 +293,29 @@ pub fn refresh() {
 }
 
 pub fn init(app: &AppHandle, core: &Arc<AppCore>) {
+    load_reminded(core);
     let (app, core) = (app.clone(), core.clone());
     tauri::async_runtime::spawn(async move {
         let mut last_weather: Option<(std::time::Instant, Option<Place>, bool)> = None;
         let mut last_calendar: Option<(std::time::Instant, Vec<CalendarEntry>)> = None;
+        let (mut weather_fails, mut calendar_fails) = (0u32, 0u32);
+        let mut kept: BTreeMap<u8, Vec<DayEvent>> = BTreeMap::new();
+        let mut was_awake = true;
         loop {
             let cfg = config(&core);
             let slow = if crate::power::saving() { 4 } else { 1 };
             let awake = !crate::system::suspended();
+            if awake && !was_awake {
+                // Back from sleep: what was read before is old news.
+                last_weather = None;
+                last_calendar = None;
+            }
+            was_awake = awake;
             // The weather: when the city or the units changed, or it is time.
+            let weather_every = next_after(weather_fails, WEATHER_EVERY * slow);
             let weather_due = last_weather
                 .as_ref()
-                .is_none_or(|(at, p, f)| *p != cfg.place || *f != cfg.fahrenheit || at.elapsed() >= WEATHER_EVERY * slow);
+                .is_none_or(|(at, p, f)| *p != cfg.place || *f != cfg.fahrenheit || at.elapsed() >= weather_every);
             if awake && weather_due {
                 let result = match &cfg.place {
                     Some(p) => Some(read_weather(p, cfg.fahrenheit).await),
@@ -256,22 +327,29 @@ pub fn init(app: &AppHandle, core: &Arc<AppCore>) {
                         Some(Ok(w)) => {
                             st.weather = Some(w);
                             st.weather_error = None;
+                            weather_fails = 0;
                         }
-                        Some(Err(e)) => st.weather_error = Some(e),
+                        Some(Err(e)) => {
+                            st.weather_error = Some(e);
+                            weather_fails += 1;
+                        }
                         None => {
                             st.weather = None;
                             st.weather_error = None;
+                            weather_fails = 0;
                         }
                     }
                 }
                 last_weather = Some((std::time::Instant::now(), cfg.place.clone(), cfg.fahrenheit));
                 emit(&app);
             }
+            let calendar_every = next_after(calendar_fails, CALENDAR_EVERY * slow);
             let calendar_due = last_calendar
                 .as_ref()
-                .is_none_or(|(at, c)| *c != cfg.calendars || at.elapsed() >= CALENDAR_EVERY * slow);
+                .is_none_or(|(at, c)| *c != cfg.calendars || at.elapsed() >= calendar_every);
             if awake && calendar_due {
-                let (events, error) = read_calendars(&cfg.calendars).await;
+                let (events, error) = read_calendars(&cfg.calendars, &mut kept).await;
+                calendar_fails = if error.is_some() { calendar_fails + 1 } else { 0 };
                 {
                     let mut st = STATE.lock();
                     st.events = events;
@@ -344,13 +422,13 @@ pub async fn today_add_calendar(app: AppHandle, core: State<'_, Arc<AppCore>>, s
         .await
         .map_err(|_| "keyStore".to_string())?
         .map_err(|_| "keyStore".to_string())?;
-    let mut next = core.general.lock().clone();
-    next.today.calendars.retain(|c| c.slot != slot);
-    next.today.calendars.push(CalendarEntry {
-        slot,
-        name: name.clone(),
-    });
-    crate::settings::save_general(&app, &core, next)?;
+    crate::settings::change_general(&app, &core, |g| {
+        g.today.calendars.retain(|c| c.slot != slot);
+        g.today.calendars.push(CalendarEntry {
+            slot,
+            name: name.clone(),
+        });
+    })?;
     tracing::info!(target: "core", slot, events = events.len(), "calendar added");
     refresh();
     Ok(Added {
@@ -363,9 +441,7 @@ pub async fn today_add_calendar(app: AppHandle, core: State<'_, Arc<AppCore>>, s
 #[tauri::command]
 pub async fn today_remove_calendar(app: AppHandle, core: State<'_, Arc<AppCore>>, slot: u8) -> Result<(), String> {
     let _ = tauri::async_runtime::spawn_blocking(move || astra_platform::secrets::delete_secret(&secret(slot))).await;
-    let mut next = core.general.lock().clone();
-    next.today.calendars.retain(|c| c.slot != slot);
-    crate::settings::save_general(&app, &core, next)?;
+    crate::settings::change_general(&app, &core, |g| g.today.calendars.retain(|c| c.slot != slot))?;
     refresh();
     Ok(())
 }

@@ -74,7 +74,10 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
     };
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
+        // Copied out first: `build()` waits for the main thread, and a lock
+        // held across it would deadlock any command there that takes it.
         let title = app.state::<Arc<AppCore>>().catalog.lock().t("settings.title", &[]);
+        let theme = window_theme(app.state::<Arc<AppCore>>().appearance.lock().theme);
         let built = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App(url.into()))
             .title(title)
             .inner_size(920.0, 640.0)
@@ -89,7 +92,7 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
             } else {
                 Color(31, 31, 35, 255)
             })
-            .theme(window_theme(app.state::<Arc<AppCore>>().appearance.lock().theme))
+            .theme(theme)
             .focused(true)
             // Every WebView2 in the process must be created with the same
             // arguments as the surface's (tauri.conf.json), or it fails.
@@ -228,7 +231,7 @@ pub fn platform() -> PlatformInfo {
 
 /// Which keys are stored (never the keys). Reading the Credential Manager nine
 /// times per snapshot is slow, so this is cached until a key is set or removed.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 struct KeysPresent {
     /// Claude's key (kept for the "add your key" prompts).
     ai: bool,
@@ -238,17 +241,37 @@ struct KeysPresent {
     n8n_url: bool,
 }
 
-/// The cached answer and a generation: a key saved while the store was being
-/// read bumps it, so that (now stale) reading is not kept.
-static KEYS: parking_lot::Mutex<(u64, Option<KeysPresent>)> = parking_lot::Mutex::new((0, None));
+/// The cached answer, the last one read (kept while a newer one is read) and
+/// a generation: a key saved while the store was being read bumps it, so that
+/// (now stale) reading is not kept as fresh.
+struct KeysCache {
+    generation: u64,
+    fresh: Option<KeysPresent>,
+    last: Option<KeysPresent>,
+}
+
+static KEYS: parking_lot::Mutex<KeysCache> = parking_lot::Mutex::new(KeysCache {
+    generation: 0,
+    fresh: None,
+    last: None,
+});
+/// Someone is reading the secret store right now.
+static READING_KEYS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn keys_present() -> KeysPresent {
+    use std::sync::atomic::Ordering;
     let generation = {
         let cache = KEYS.lock();
-        if let Some(k) = &cache.1 {
+        if let Some(k) = &cache.fresh {
             return k.clone();
         }
-        cache.0
+        // Only one reader at a time: the store may be waiting for the user
+        // (a locked keyring at start). Anyone else, the main thread above all,
+        // gets what was known and never waits; that reader tells every window.
+        if READING_KEYS.swap(true, Ordering::AcqRel) {
+            return cache.last.clone().unwrap_or_default();
+        }
+        cache.generation
     };
     // Read outside the lock: the secret store can be slow (a locked keyring).
     let ai_keys = crate::chat::keys_stored();
@@ -259,9 +282,11 @@ fn keys_present() -> KeysPresent {
         n8n_url: astra_platform::secrets::read_secret(astra_core::integrations::N8N_URL).is_some(),
     };
     let mut cache = KEYS.lock();
-    if cache.0 == generation {
-        cache.1 = Some(k.clone());
+    if cache.generation == generation {
+        cache.fresh = Some(k.clone());
     }
+    cache.last = Some(k.clone());
+    READING_KEYS.store(false, Ordering::Release);
     k
 }
 
@@ -273,15 +298,18 @@ pub fn ai_keys() -> std::collections::BTreeMap<&'static str, bool> {
 /// A key was saved or removed: the next snapshot reads them again.
 pub fn keys_changed() {
     let mut cache = KEYS.lock();
-    cache.0 += 1;
-    cache.1 = None;
+    cache.generation += 1;
+    cache.fresh = None;
 }
 
 /// Reads which keys are stored on a thread of its own at start, so the first
-/// snapshot does not wait for the secret store.
-pub fn warm_keys() {
-    let spawned = std::thread::Builder::new().name("astra-keys".into()).spawn(|| {
+/// snapshot does not wait for the secret store, and tells every window.
+pub fn warm_keys(app: &AppHandle) {
+    let app = app.clone();
+    let spawned = std::thread::Builder::new().name("astra-keys".into()).spawn(move || {
         keys_present();
+        let core = app.state::<Arc<AppCore>>().inner().clone();
+        broadcast(&app, &core);
     });
     if let Err(err) = spawned {
         tracing::warn!(target: "core", %err, "cannot read keys ahead");
@@ -387,6 +415,24 @@ fn store<T: astra_core::config::ConfigDomain>(core: &AppCore, slot: &parking_lot
     Ok(std::mem::replace(&mut *current, next))
 }
 
+/// Changes one domain in place: read, change, save and swap under one lock,
+/// so two changes at the same moment (the chat and Settings) cannot lose one.
+/// `change` says whether there was anything to change. Returns (before, after).
+pub fn modify<T: astra_core::config::ConfigDomain + Clone>(
+    core: &AppCore,
+    slot: &parking_lot::Mutex<T>,
+    change: impl FnOnce(&mut T) -> bool,
+) -> Result<Option<(T, T)>, String> {
+    let mut current = slot.lock();
+    let mut next = current.clone();
+    if !change(&mut next) {
+        return Ok(None);
+    }
+    core.save(&next)?;
+    let before = std::mem::replace(&mut *current, next.clone());
+    Ok(Some((before, next)))
+}
+
 /// The drop may change only what its own controls change: Do not disturb and
 /// the chat's AI. Its value is laid over the current settings field by field,
 /// so it can neither touch anything else (a compromised page repointing the
@@ -406,12 +452,9 @@ fn from_surface(core: &AppCore, domain: &str, value: &Value) -> Result<Value, St
 /// Do not disturb on or off from the chat (an action the user allowed), as
 /// the drop's own switch does.
 pub fn set_do_not_disturb(app: &AppHandle, core: &AppCore, on: bool) -> Result<(), String> {
-    let mut next = core.general.lock().clone();
-    if next.do_not_disturb == on {
+    let Some((_, next)) = modify(core, &core.general, |g| std::mem::replace(&mut g.do_not_disturb, on) != on)? else {
         return Ok(());
-    }
-    next.do_not_disturb = on;
-    store(core, &core.general, next.clone())?;
+    };
     agents::set_paused(on);
     apply_language(app, core, &next);
     broadcast(app, core);
@@ -419,10 +462,14 @@ pub fn set_do_not_disturb(app: &AppHandle, core: &AppCore, on: bool) -> Result<(
     Ok(())
 }
 
-/// Saves `general` from Rust (a calendar added in Settings) and applies it.
-pub fn save_general(app: &AppHandle, core: &AppCore, next: GeneralConfig) -> Result<(), String> {
-    let next = next.sanitized();
-    store(core, &core.general, next.clone())?;
+/// Changes `general` from Rust (a calendar added in Settings), saves and applies it.
+pub fn change_general(app: &AppHandle, core: &AppCore, change: impl FnOnce(&mut GeneralConfig)) -> Result<(), String> {
+    let changed = modify(core, &core.general, |g| {
+        change(g);
+        *g = g.clone().sanitized();
+        true
+    })?;
+    let Some((_, next)) = changed else { return Ok(()) };
     apply_language(app, core, &next);
     broadcast(app, core);
     Ok(())
@@ -430,12 +477,14 @@ pub fn save_general(app: &AppHandle, core: &AppCore, next: GeneralConfig) -> Res
 
 /// "Silence this app" from the drop: added to the muted apps and applied.
 pub fn mute_notifications_app(app: &AppHandle, core: &Arc<AppCore>, app_id: &str) -> Result<(), String> {
-    let mut next = core.notifications.lock().clone();
-    if next.muted.iter().any(|m| m == app_id) {
-        return Ok(());
-    }
-    next.muted.push(app_id.to_string());
-    let previous = store(core, &core.notifications, next.clone())?;
+    let changed = modify(core, &core.notifications, |n| {
+        if n.muted.iter().any(|m| m == app_id) {
+            return false;
+        }
+        n.muted.push(app_id.to_string());
+        true
+    })?;
+    let Some((previous, next)) = changed else { return Ok(()) };
     crate::notifications::config_changed(app, core, &previous, &next);
     broadcast(app, core);
     tracing::info!(target: "notification", app = app_id, "app muted from the drop");
@@ -450,9 +499,7 @@ pub fn set_action_policy(
     kind: astra_core::actions::ActionKind,
     policy: astra_core::actions::Policy,
 ) {
-    let mut next = core.ai.lock().clone();
-    next.actions.policies.insert(kind, policy);
-    match store(core, &core.ai, next) {
+    match modify(core, &core.ai, |ai| ai.actions.policies.insert(kind, policy) != Some(policy)) {
         Ok(_) => {
             tracing::info!(target: "ai", kind = kind.id(), ?policy, "action policy set from the chat");
             broadcast(app, core);
@@ -540,7 +587,7 @@ pub fn settings_set(
             crate::features::apply(&app, &core, &previous, &next);
         }
         "notifications" => {
-            let next: NotificationsConfig = parse(value)?;
+            let next = parse::<NotificationsConfig>(value)?.sanitized();
             let previous = store(&core, &core.notifications, next.clone())?;
             crate::notifications::config_changed(&app, &core, &previous, &next);
         }

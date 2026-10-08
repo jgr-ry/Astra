@@ -30,5 +30,9 @@ windows = { version = "0.62", features = [
   "Win32_UI_WindowsAndMessaging",
 ] }
 
+[build-dependencies]
+# Does nothing outside Windows' MSVC toolchain.
+static_vcruntime = "3"
+
 [dev-dependencies]
 tempfile = "3"

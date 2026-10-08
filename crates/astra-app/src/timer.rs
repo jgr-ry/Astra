@@ -47,6 +47,12 @@ fn save(core: &AppCore, t: &Timer) {
 
 fn changed(app: &AppHandle, core: &Arc<AppCore>, t: Timer, ended: Option<Ended>) -> View {
     *STATE.lock() = t;
+    publish(app, core, ended)
+}
+
+/// Saves the timer as it is now, wakes the waiting loop and tells the page.
+fn publish(app: &AppHandle, core: &Arc<AppCore>, ended: Option<Ended>) -> View {
+    let t = *STATE.lock();
     save(core, &t);
     WAKE.notify_one();
     let v = view();
@@ -56,10 +62,19 @@ fn changed(app: &AppHandle, core: &Arc<AppCore>, t: Timer, ended: Option<Ended>)
 
 /// Its time came: idle again, a sound and the drop.
 fn fire(app: &AppHandle, core: &Arc<AppCore>) {
-    let (next, ended) = STATE.lock().tick(now_ms());
+    // Looked at and changed under one lock: a timer started at this very
+    // moment is not overwritten by the one that ended.
+    let ended = {
+        let mut state = STATE.lock();
+        let (next, ended) = state.tick(now_ms());
+        if ended.is_some() {
+            *state = next;
+        }
+        ended
+    };
     let Some(ended) = ended else { return };
     tracing::info!(target: "core", total = ended.total, "timer ended");
-    changed(app, core, next, Some(ended));
+    publish(app, core, Some(ended));
     if !core.general.lock().do_not_disturb {
         if let Some(s) = surface::surface() {
             s.alert(false);
@@ -83,7 +98,9 @@ pub fn init(app: &AppHandle, core: &Arc<AppCore>) {
             let due = STATE.lock().due();
             match due {
                 Some(at) => {
-                    let wait = Duration::from_millis(at.saturating_sub(now_ms()));
+                    // At most half a minute at a time: the wait runs on a clock
+                    // that stops while the PC sleeps (Linux), the end does not.
+                    let wait = Duration::from_millis(at.saturating_sub(now_ms()).min(30_000));
                     tokio::select! {
                         _ = tokio::time::sleep(wait) => fire(&app, &core),
                         _ = WAKE.notified() => {}
@@ -126,6 +143,6 @@ pub fn timer_stop(app: AppHandle, core: State<'_, Arc<AppCore>>) -> View {
 /// A few minutes more.
 #[tauri::command]
 pub fn timer_add(app: AppHandle, core: State<'_, Arc<AppCore>>, minutes: u32) -> View {
-    let t = STATE.lock().add(u64::from(minutes.min(60)) * 60_000);
+    let t = STATE.lock().add(u64::from(minutes.min(60)) * 60_000, now_ms());
     changed(&app, &core, t, None)
 }

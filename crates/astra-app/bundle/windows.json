@@ -15,7 +15,11 @@
         "languages": [
           "English",
           "Spanish"
-        ]
+        ],
+        "headerImage": "bundle/nsis/header.bmp",
+        "sidebarImage": "bundle/nsis/sidebar.bmp",
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "bundle/nsis/hooks.nsh"
       }
     }
   }

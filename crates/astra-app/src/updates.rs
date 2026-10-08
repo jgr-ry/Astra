@@ -168,6 +168,11 @@ pub async fn update_install(app: AppHandle) -> Result<(), String> {
         )
         .await
         .map_err(|e| {
+            // Whatever was said goodbye to before starting the installer
+            // comes back: ASTRA is still running.
+            crate::logging::reopen();
+            let core = app.state::<Arc<AppCore>>().inner().clone();
+            crate::notifications::resume(&app, &core);
             tracing::warn!(target: "updates", "install failed: {e}");
             match e {
                 tauri_plugin_updater::Error::Minisign(_)

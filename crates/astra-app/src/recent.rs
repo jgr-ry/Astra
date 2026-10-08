@@ -28,6 +28,11 @@ const FILE: &str = "recent.json";
 const SETTLE: Duration = Duration::from_millis(1500);
 /// How many times a new file is looked at before it is given up (a minute).
 const SETTLE_TRIES: usize = 40;
+/// New files waited on at once: "Extract here" of thousands of files into
+/// Downloads takes the first ones, not a task each.
+const MAX_SETTLING: usize = 24;
+/// The drop opens for an arrival at most this often.
+const ALERT_EVERY: Duration = Duration::from_secs(3);
 
 static LIST: Mutex<Recent> = Mutex::new(Recent { items: Vec::new() });
 /// The folder watchers (dropping one stops it).
@@ -39,8 +44,20 @@ pub fn dragging_out() -> bool {
     DRAGGING_OUT.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// Path → thumbnail (`data:` URL), for the page.
-static THUMBS: Mutex<Vec<(String, Option<String>)>> = Mutex::new(Vec::new());
+/// Files waiting to settle.
+static SETTLING: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+/// When the drop last opened for an arrival.
+static LAST_ALERT: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+/// One save at a time, so an older list is never written after a newer one.
+static SAVING: Mutex<()> = Mutex::new(());
+
+/// The file as it is now (size and time), so a thumbnail of an older file
+/// with the same name is not shown for a new one.
+type ThumbKey = (String, u64, Option<SystemTime>);
+
+/// File → thumbnail (`data:` URL), for the page. Only thumbnails that worked
+/// are kept: one that failed (the file still locked) is tried again.
+static THUMBS: Mutex<Vec<(ThumbKey, String)>> = Mutex::new(Vec::new());
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -63,22 +80,23 @@ fn now_ms() -> u64 {
 }
 
 fn thumb(path: &str) -> Option<String> {
-    if let Some((_, t)) = THUMBS.lock().iter().find(|(p, _)| p == path) {
-        return t.clone();
+    let meta = std::fs::metadata(path).ok()?;
+    let key: ThumbKey = (path.to_string(), meta.len(), meta.modified().ok());
+    if let Some((_, t)) = THUMBS.lock().iter().find(|(k, _)| *k == key) {
+        return Some(t.clone());
     }
-    let png = astra_platform::desktop::thumbnail(Path::new(path), 160);
-    let url = png.map(|b| {
-        format!(
-            "data:image/png;base64,{}",
-            base64::engine::general_purpose::STANDARD.encode(b)
-        )
-    });
+    let png = astra_platform::desktop::thumbnail(Path::new(path), 160)?;
+    let url = format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(png)
+    );
     let mut thumbs = THUMBS.lock();
+    thumbs.retain(|(k, _)| k.0 != key.0);
     if thumbs.len() > 60 {
         thumbs.remove(0);
     }
-    thumbs.push((path.to_string(), url.clone()));
-    url
+    thumbs.push((key, url.clone()));
+    Some(url)
 }
 
 fn payload(arrived: Option<RecentFile>) -> FilesPayload {
@@ -99,6 +117,7 @@ fn payload(arrived: Option<RecentFile>) -> FilesPayload {
 }
 
 fn save(core: &AppCore) {
+    let _one_at_a_time = SAVING.lock();
     let list = LIST.lock().clone();
     if let Ok(bytes) = serde_json::to_vec(&list) {
         let _ = astra_core::backup::write_atomic(&core.paths.state.join(FILE), &bytes);
@@ -158,48 +177,72 @@ fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
         tracing::debug!(target: "core", ?source, "not a file to show");
         return;
     }
+    {
+        let mut settling = SETTLING.lock();
+        if settling.contains(&path) || settling.len() >= MAX_SETTLING {
+            return;
+        }
+        settling.push(path.clone());
+    }
     let (app, core) = (app.clone(), core.clone());
     tauri::async_runtime::spawn(async move {
-        // A new file is often created empty and written after (a screenshot,
-        // a copy): taken once its size holds still, given up when it goes.
-        let mut before = std::fs::metadata(&path).map(|m| m.len()).ok();
-        let mut settled = false;
-        for _ in 0..SETTLE_TRIES {
-            tokio::time::sleep(SETTLE).await;
-            let after = std::fs::metadata(&path).map(|m| m.len()).ok();
-            if after.is_none() {
-                tracing::debug!(target: "core", ?source, "a new file went away");
-                return;
-            }
-            if after == before && after != Some(0) {
-                settled = true;
-                break;
-            }
-            before = after;
+        let taken = settle(&core, &path, source).await;
+        SETTLING.lock().retain(|p| p != &path);
+        if let Some(f) = taken {
+            let alert = !core.general.lock().do_not_disturb && {
+                let mut last = LAST_ALERT.lock();
+                let due = last.is_none_or(|t| t.elapsed() >= ALERT_EVERY);
+                if due {
+                    *last = Some(std::time::Instant::now());
+                }
+                due
+            };
+            emit(&app, Some(f), alert);
         }
-        if !settled {
-            tracing::debug!(target: "core", ?source, "a new file kept changing");
-            return;
-        }
-        let Some(f) = entry(&path, source) else { return };
-        // Still on: the feature may have gone off meanwhile.
-        let on = {
-            let feat = core.features.lock();
-            match source {
-                Source::Screenshot => feat.screenshots,
-                Source::Download => feat.downloads,
-                Source::Phone => feat.phone,
-            }
-        };
-        if !on || !LIST.lock().push(f.clone()) {
-            return;
-        }
-        crate::actions::know(&[PathBuf::from(&f.path)]);
-        tracing::info!(target: "core", ?source, "a new file in the drop");
-        save(&core);
-        let alert = !core.general.lock().do_not_disturb;
-        emit(&app, Some(f), alert);
     });
+}
+
+/// Waits for a new file to settle and lists it (None: it went, kept changing,
+/// or the feature went off).
+async fn settle(core: &Arc<AppCore>, path: &Path, source: Source) -> Option<RecentFile> {
+    // A new file is often created empty and written after (a screenshot,
+    // a copy): taken once its size holds still, given up when it goes.
+    let mut before = std::fs::metadata(path).map(|m| m.len()).ok();
+    let mut settled = false;
+    for _ in 0..SETTLE_TRIES {
+        tokio::time::sleep(SETTLE).await;
+        let after = std::fs::metadata(path).map(|m| m.len()).ok();
+        if after.is_none() {
+            tracing::debug!(target: "core", ?source, "a new file went away");
+            return None;
+        }
+        if after == before && after != Some(0) {
+            settled = true;
+            break;
+        }
+        before = after;
+    }
+    if !settled {
+        tracing::debug!(target: "core", ?source, "a new file kept changing");
+        return None;
+    }
+    let f = entry(path, source)?;
+    // Still on: the feature may have gone off meanwhile.
+    let on = {
+        let feat = core.features.lock();
+        match source {
+            Source::Screenshot => feat.screenshots,
+            Source::Download => feat.downloads,
+            Source::Phone => feat.phone,
+        }
+    };
+    if !on || !LIST.lock().push(f.clone()) {
+        return None;
+    }
+    crate::actions::know(&[PathBuf::from(&f.path)]);
+    tracing::info!(target: "core", ?source, "a new file in the drop");
+    save(core);
+    Some(f)
 }
 
 fn watch(app: &AppHandle, core: &Arc<AppCore>, source: Source, dir: PathBuf) {

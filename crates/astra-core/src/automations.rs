@@ -129,6 +129,18 @@ pub struct AutomationsConfig {
     pub rules: Vec<Rule>,
 }
 
+impl AutomationsConfig {
+    /// What `validate` would refuse, dropped (a hand-edited file): a rule with
+    /// a problem, a second rule with the same id, rules past the most allowed.
+    /// Otherwise one bad rule would make every later save from Settings fail.
+    pub fn sanitized(mut self) -> Self {
+        let mut seen = std::collections::HashSet::new();
+        self.rules.retain(|r| r.problem().is_none() && seen.insert(r.id.clone()));
+        self.rules.truncate(MAX_RULES);
+        self
+    }
+}
+
 impl ConfigDomain for AutomationsConfig {
     const FILE: &'static str = "automations.json";
     const VERSION: u32 = 1;

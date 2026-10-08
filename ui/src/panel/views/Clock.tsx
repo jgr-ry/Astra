@@ -17,13 +17,19 @@ export function clockView(catalog: Catalog, open: Accessor<boolean>, ask: () => 
     id: "clock",
     get size() {
       const t = today();
-      const events = Math.min(SHOWN, t.events.length);
+      const events = Math.min(SHOWN, upcoming(t, Date.now()).length);
       // The credit sits on its own line above the page dots.
       const foot = t.weather ? 34 : 0;
       return { width: 420, height: 112 + (events > 0 ? 6 + events * 40 : 0) + foot };
     },
     render: () => <Today catalog={catalog} open={open} ask={ask} today={today} place={place} />,
   };
+}
+
+/** The events that have not ended yet (Rust reads the calendars only every
+ *  15 minutes, so one may have ended since). */
+function upcoming(t: TodayPayload, now: number): DayEvent[] {
+  return t.events.filter((e) => e.end > now);
 }
 
 /** The look of a WMO code (crates/astra-core/src/weather.rs `kind`). */
@@ -90,7 +96,7 @@ function Today(props: { catalog: Catalog; open: Accessor<boolean>; ask: () => vo
   const c = props.catalog;
   const t = (k: string, a?: Record<string, string | number>) => c.t(`today.${k}`, a);
   const w = () => props.today().weather;
-  const events = () => props.today().events.slice(0, SHOWN);
+  const events = () => upcoming(props.today(), now().getTime()).slice(0, SHOWN);
   const deg = (n: number) => `${Math.round(n)}°`;
   /** "now", "in 8 min", "17:30", "tomorrow 9:00", "all day". */
   const when = (e: DayEvent): string => {

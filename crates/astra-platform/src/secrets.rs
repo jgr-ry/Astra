@@ -6,7 +6,7 @@
 /// Longest secret Credential Manager accepts for a generic credential.
 pub const MAX_SECRET_BYTES: usize = 2560;
 
-pub use imp::{delete_secret, read_secret, write_secret};
+pub use imp::{delete_all, delete_secret, read_secret, write_secret};
 
 #[cfg(windows)]
 fn target(name: &str) -> String {
@@ -17,7 +17,8 @@ fn target(name: &str) -> String {
 mod imp {
     use windows::core::{HSTRING, PWSTR};
     use windows::Win32::Security::Credentials::{
-        CredDeleteW, CredFree, CredReadW, CredWriteW, CREDENTIALW, CRED_FLAGS, CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC,
+        CredDeleteW, CredEnumerateW, CredFree, CredReadW, CredWriteW, CREDENTIALW, CRED_FLAGS, CRED_PERSIST_LOCAL_MACHINE,
+        CRED_TYPE_GENERIC,
     };
 
     use super::{target, MAX_SECRET_BYTES};
@@ -74,6 +75,36 @@ mod imp {
             Err(e) => Err(e.message()),
         }
     }
+
+    /// Every ASTRA secret (`ASTRA/*` generic credentials), for the uninstaller's
+    /// "delete the application data". Returns how many went.
+    pub fn delete_all() -> usize {
+        let filter = HSTRING::from("ASTRA/*");
+        let mut count = 0u32;
+        let mut list: *mut *mut CREDENTIALW = std::ptr::null_mut();
+        // SAFETY: CredEnumerateW allocates `list` (count entries); the names
+        // are copied out before it is freed, then each one is deleted.
+        let targets: Vec<HSTRING> = unsafe {
+            if CredEnumerateW(&filter, None, &mut count, &mut list).is_err() || list.is_null() {
+                return 0;
+            }
+            let found = std::slice::from_raw_parts(list, count as usize)
+                .iter()
+                .filter_map(|c| c.as_ref())
+                .filter(|c| c.Type == CRED_TYPE_GENERIC && !c.TargetName.is_null())
+                .filter_map(|c| c.TargetName.to_string().ok())
+                .filter(|t| t.starts_with("ASTRA/"))
+                .map(|t| HSTRING::from(t.as_str()))
+                .collect();
+            CredFree(list as *const _);
+            found
+        };
+        targets
+            .iter()
+            // SAFETY: plain call with a valid string.
+            .filter(|t| unsafe { CredDeleteW(*t, CRED_TYPE_GENERIC, None) }.is_ok())
+            .count()
+    }
 }
 
 /// Linux: the Secret Service (GNOME Keyring, KWallet…) over D-Bus, with the
@@ -110,6 +141,12 @@ mod imp {
             Err(err) => Err(err.to_string()),
         }
     }
+
+    /// Only the Windows uninstaller asks for this; Linux packages leave the
+    /// user's keyring alone.
+    pub fn delete_all() -> usize {
+        0
+    }
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
@@ -123,5 +160,8 @@ mod imp {
     }
     pub fn delete_secret(_name: &str) -> Result<(), String> {
         Ok(())
+    }
+    pub fn delete_all() -> usize {
+        0
     }
 }

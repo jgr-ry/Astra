@@ -237,13 +237,31 @@ fn ensure_hook_exe(app: &AppHandle, core: &AppCore) {
     if same {
         return;
     }
-    // A hook may be running right now and hold the old copy open: keeping it is
-    // fine, it is the same relay.
-    match std::fs::copy(src, &dest) {
-        Ok(_) => tracing::info!(target: "agents", dest = %dest.display(), "relay installed"),
-        Err(err) if dest.exists() => tracing::debug!(target: "agents", %err, "relay busy, keeping the current copy"),
+    match install_relay(src, &dest) {
+        Ok(()) => tracing::info!(target: "agents", dest = %dest.display(), "relay installed"),
         Err(err) => tracing::warn!(target: "agents", %err, "cannot install the relay"),
     }
+}
+
+/// Copies the relay next to `dest` and swaps it in. A hook may be running the
+/// old copy right now (after an update, a session waiting for a permission):
+/// a running program cannot be overwritten, but it can be renamed (Windows)
+/// or replaced by a rename (Linux), so the new relay is in place either way.
+fn install_relay(src: &std::path::Path, dest: &std::path::Path) -> std::io::Result<()> {
+    let fresh = dest.with_extension("new");
+    let old = dest.with_extension("old");
+    // What a previous swap left behind (its hook has finished by now).
+    let _ = std::fs::remove_file(&old);
+    std::fs::copy(src, &fresh)?;
+    if std::fs::rename(&fresh, dest).is_ok() {
+        return Ok(());
+    }
+    // Windows: the old copy is in use. Move it aside, then put the new one in.
+    let swapped = std::fs::rename(dest, &old).and_then(|()| std::fs::rename(&fresh, dest));
+    if swapped.is_err() {
+        let _ = std::fs::remove_file(&fresh);
+    }
+    swapped
 }
 
 pub fn start(app: &AppHandle, core: Arc<AppCore>) {

@@ -167,9 +167,13 @@ pub fn agent_focus_terminal(session_id: String) -> bool {
 }
 
 /// Opens the session's project in VS Code.
+/// Off the main thread: the session's folder may be on a network drive that
+/// takes a while to answer.
 #[tauri::command]
-pub fn agent_open_editor(session_id: String) -> bool {
-    agents::open_in_editor(&session_id)
+pub async fn agent_open_editor(session_id: String) -> bool {
+    tauri::async_runtime::spawn_blocking(move || agents::open_in_editor(&session_id))
+        .await
+        .unwrap_or(false)
 }
 
 #[tauri::command]

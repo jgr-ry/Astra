@@ -74,11 +74,11 @@ impl Timer {
         }
     }
 
-    /// A minute more (or `ms`), running or paused.
-    pub fn add(&self, ms: u64) -> Timer {
+    /// A minute more (or `ms`), running or paused; never more than `MAX_MS` left.
+    pub fn add(&self, ms: u64, now: u64) -> Timer {
         match *self {
             Timer::Running { ends_at, total } => Timer::Running {
-                ends_at: ends_at + ms,
+                ends_at: (ends_at + ms).min(now + MAX_MS),
                 total: (total + ms).min(MAX_MS),
             },
             Timer::Paused { left, total } => Timer::Paused {
@@ -145,7 +145,7 @@ mod tests {
         assert_eq!(paused.due(), None);
         let resumed = paused.resume(10 * MIN);
         assert_eq!(resumed.due(), Some(14 * MIN));
-        assert_eq!(resumed.add(MIN).due(), Some(15 * MIN));
+        assert_eq!(resumed.add(MIN, 10 * MIN).due(), Some(15 * MIN));
         assert_eq!(resumed.tick(13 * MIN), (resumed, None));
         let (after, ended) = resumed.tick(14 * MIN);
         assert_eq!(after, Timer::Idle);
@@ -156,12 +156,16 @@ mod tests {
     fn lengths_stay_sane() {
         assert_eq!(Timer::countdown(0, 0).view(0).total, 1_000);
         assert_eq!(Timer::countdown(u64::MAX / 2, 0).view(0).total, MAX_MS);
+        // Minutes added to a running day-long timer: still a day left at most.
+        let day = Timer::countdown(MAX_MS, 0).add(60 * MIN, 0);
+        assert_eq!(day.view(0).left, MAX_MS);
+        assert_eq!(day.view(0).total, MAX_MS);
     }
 
     #[test]
     fn idle_ignores_what_needs_a_timer() {
         assert_eq!(Timer::Idle.pause(5), Timer::Idle);
-        assert_eq!(Timer::Idle.add(MIN), Timer::Idle);
+        assert_eq!(Timer::Idle.add(MIN, 0), Timer::Idle);
         assert_eq!(Timer::Idle.tick(5), (Timer::Idle, None));
         let json = serde_json::to_string(&Timer::countdown(MIN, 0)).unwrap();
         assert!(json.contains("\"state\":\"running\""));

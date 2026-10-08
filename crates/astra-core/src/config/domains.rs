@@ -292,6 +292,10 @@ impl GeneralConfig {
         complete(&mut self.pages, &PanelPage::ALL, |_| true);
         complete(&mut self.notch_items, &NotchItem::ALL, NotchItem::shown_by_default);
         self.today = self.today.sanitized();
+        let mut screens = std::collections::HashSet::new();
+        self.notch_monitors
+            .retain(|m| !m.is_empty() && m.len() <= 512 && screens.insert(m.clone()));
+        self.notch_monitors.truncate(Self::MAX_NOTCH_MONITORS);
         self.phone_name = self
             .phone_name
             .chars()
@@ -533,6 +537,11 @@ impl AiConfig {
         }
         if let Some(a) = self.providers.iter_mut().find(|p| p.id == self.active) {
             a.enabled = true;
+        }
+        // Claude's model must be one ASTRA lists (a retired one, a hand edit):
+        // otherwise every later change to the AI settings is refused.
+        if !crate::ai::MODELS.iter().any(|(m, _)| *m == self.model) {
+            self.model = crate::ai::MODELS[0].0.to_string();
         }
         self.keep_chat_minutes = self.keep_chat_minutes.min(MAX_KEEP_CHAT_MINUTES);
         self
@@ -870,6 +879,19 @@ pub struct NotificationsConfig {
     pub muted: Vec<String>,
     /// What the drop does when one arrives.
     pub arrival: Arrival,
+}
+
+impl NotificationsConfig {
+    pub const MAX_MUTED: usize = 500;
+
+    /// Muted apps once each, at most `MAX_MUTED` (a hand-edited file).
+    pub fn sanitized(mut self) -> Self {
+        let mut seen = std::collections::HashSet::new();
+        self.muted
+            .retain(|m| !m.is_empty() && m.len() <= 512 && seen.insert(m.clone()));
+        self.muted.truncate(Self::MAX_MUTED);
+        self
+    }
 }
 
 impl ConfigDomain for NotificationsConfig {

@@ -8,7 +8,7 @@
 
 use std::collections::VecDeque;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use parking_lot::Mutex;
@@ -29,13 +29,15 @@ static RELOAD: OnceLock<reload::Handle<EnvFilter, Registry>> = OnceLock::new();
 static FROM_ENV: OnceLock<bool> = OnceLock::new();
 /// Keeps the background log writer alive; dropped on exit to flush it.
 static GUARD: Mutex<Option<WorkerGuard>> = Mutex::new(None);
+/// The file writer, swappable: flushed and closed before handing over to an
+/// installer, opened again if the installer could not start.
+static FILE: Mutex<Option<NonBlocking>> = Mutex::new(None);
+static DIR: OnceLock<PathBuf> = OnceLock::new();
 
 /// Redacts each formatted line, keeps a copy in memory, then writes it to the
 /// file (and stderr in development).
 #[derive(Clone)]
-struct Sink {
-    file: Option<NonBlocking>,
-}
+struct Sink;
 
 struct SinkWriter {
     file: Option<NonBlocking>,
@@ -72,38 +74,44 @@ impl Write for SinkWriter {
 impl<'a> MakeWriter<'a> for Sink {
     type Writer = SinkWriter;
     fn make_writer(&'a self) -> SinkWriter {
-        SinkWriter { file: self.file.clone() }
+        SinkWriter {
+            file: FILE.lock().clone(),
+        }
     }
 }
 
-pub fn init(dir: &Path, verbose: bool) {
-    let from_env = EnvFilter::try_from_env("ASTRA_LOG").ok();
-    let _ = FROM_ENV.set(from_env.is_some());
-    let filter = from_env.unwrap_or_else(|| EnvFilter::new(if cfg!(debug_assertions) || verbose { DETAILED } else { NORMAL }));
-    let (filter, handle) = reload::Layer::new(filter);
-    let _ = RELOAD.set(handle);
-
+/// The daily log files in `dir`, written in the background.
+fn open(dir: &Path) -> Option<(NonBlocking, WorkerGuard)> {
     let appender = Builder::new()
         .rotation(Rotation::DAILY)
         .filename_prefix("astra")
         .filename_suffix("log")
         .max_log_files(7)
         .build(dir);
-    let (file, guard) = match appender {
-        Ok(a) => {
-            let (w, g) = tracing_appender::non_blocking(a);
-            (Some(w), Some(g))
-        }
+    match appender {
+        Ok(a) => Some(tracing_appender::non_blocking(a)),
         Err(e) => {
             eprintln!("[astra] file logging unavailable: {e}");
-            (None, None)
+            None
         }
-    };
+    }
+}
+
+pub fn init(dir: &Path, verbose: bool) {
+    let _ = DIR.set(dir.to_path_buf());
+    let from_env = EnvFilter::try_from_env("ASTRA_LOG").ok();
+    let _ = FROM_ENV.set(from_env.is_some());
+    let filter = from_env.unwrap_or_else(|| EnvFilter::new(if cfg!(debug_assertions) || verbose { DETAILED } else { NORMAL }));
+    let (filter, handle) = reload::Layer::new(filter);
+    let _ = RELOAD.set(handle);
+
+    let (file, guard) = open(dir).unzip();
+    *FILE.lock() = file;
 
     let fmt = tracing_subscriber::fmt::layer()
         .with_ansi(false)
         .with_target(true)
-        .with_writer(Sink { file });
+        .with_writer(Sink);
     if let Err(e) = tracing_subscriber::registry().with(filter).with(fmt).try_init() {
         eprintln!("[astra] logging already initialised: {e}");
     }
@@ -118,7 +126,19 @@ pub fn init(dir: &Path, verbose: bool) {
 
 /// Writes out whatever is still queued (ASTRA is about to exit).
 pub fn flush() {
+    FILE.lock().take();
     GUARD.lock().take();
+}
+
+/// Logs to the file again after `flush` (the exit did not happen).
+pub fn reopen() {
+    if FILE.lock().is_some() {
+        return;
+    }
+    if let Some((file, guard)) = DIR.get().and_then(|d| open(d)) {
+        *FILE.lock() = Some(file);
+        *GUARD.lock() = Some(guard);
+    }
 }
 
 /// Settings › Developer › Detailed log, applied without a restart. An

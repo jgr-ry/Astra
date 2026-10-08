@@ -299,6 +299,25 @@ pub fn runs_something(ext: &str) -> bool {
         "settingcontent-ms",
         "library-ms",
         "search-ms",
+        // Also run something when opened on Windows.
+        "msc",
+        "chm",
+        "appref-ms",
+        "website",
+        "diagcab",
+        "xll",
+        "wsc",
+        "sct",
+        "vb",
+        "vbscript",
+        "ps1xml",
+        "psc1",
+        "psd1",
+        "msh",
+        "msh1",
+        "mst",
+        "cab",
+        "xbap",
     ];
     RUN.contains(&ext)
 }

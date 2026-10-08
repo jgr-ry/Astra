@@ -289,9 +289,14 @@ pub fn automations_get(core: State<'_, Arc<AppCore>>) -> AutomationsPayload {
 pub fn automations_set(core: State<'_, Arc<AppCore>>, rules: Vec<Rule>) -> Result<AutomationsPayload, String> {
     let next = AutomationsConfig { rules };
     auto::validate(&next)?;
-    core.save(&next)?;
-    tracing::info!(target: "automation", rules = next.rules.len(), "rules saved");
-    *core.automations.lock() = next;
+    let count = next.rules.len();
+    {
+        // Saved and swapped under one lock: disk and memory never disagree.
+        let mut current = core.automations.lock();
+        core.save(&next)?;
+        *current = next;
+    }
+    tracing::info!(target: "automation", rules = count, "rules saved");
     rules_changed();
     Ok(payload(&core))
 }
