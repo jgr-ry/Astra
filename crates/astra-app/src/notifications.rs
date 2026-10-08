@@ -38,6 +38,8 @@ pub struct NotificationsPayload {
     /// Every app seen this session (id → name), muted ones too: Settings lists
     /// them so each can be muted or brought back.
     pub apps: BTreeMap<String, String>,
+    /// The apps (ids) a notification can open: those in the Start menu.
+    pub openable: Vec<String>,
 }
 
 #[derive(Default)]
@@ -50,8 +52,31 @@ struct Watching {
     known: HashSet<u32>,
     apps: BTreeMap<String, String>,
     icons: BTreeMap<String, String>,
+    /// App id → whether it is in the Start menu (so a notification can open it).
+    openable: BTreeMap<String, bool>,
     /// The first reading after starting is what was already there, not news.
     primed: bool,
+}
+
+impl Watching {
+    fn openable(&self) -> Vec<String> {
+        self.openable
+            .iter()
+            .filter(|(_, ok)| **ok)
+            .map(|(id, _)| id.clone())
+            .collect()
+    }
+
+    fn payload(&self, icons: BTreeMap<String, String>, fresh: Vec<u32>) -> NotificationsPayload {
+        NotificationsPayload {
+            access: Access::Allowed,
+            items: self.items.clone(),
+            icons,
+            fresh,
+            apps: self.apps.clone(),
+            openable: self.openable(),
+        }
+    }
 }
 
 static STATE: Mutex<Option<Watching>> = Mutex::new(None);
@@ -149,7 +174,7 @@ fn quiet(core: &AppCore) -> bool {
 
 fn on_list(app: &AppHandle, core: &Arc<AppCore>, all: Vec<WinNotification>, icons: Vec<AppIcon>) {
     let muted: HashSet<String> = core.notifications.lock().muted.iter().cloned().collect();
-    let (items, fresh, new_icons, apps, hide) = {
+    let (items, fresh, new_icons, apps, hide, openable, unchecked) = {
         let mut guard = STATE.lock();
         let Some(st) = guard.as_mut() else { return };
         // New = not in Windows' list last time; a muted app's never counts, and
@@ -184,14 +209,20 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, all: Vec<WinNotification>, icon
             st.icons.insert(i.app_id.clone(), url.clone());
             new_icons.insert(i.app_id.clone(), url);
         }
+        let unchecked: Vec<String> = st.apps.keys().filter(|id| !st.openable.contains_key(*id)).cloned().collect();
         (
             items,
             fresh,
             new_icons,
             st.apps.clone(),
             core.notifications.lock().hide_windows_banners,
+            st.openable(),
+            unchecked,
         )
     };
+    if !unchecked.is_empty() {
+        check_openable(app, unchecked);
+    }
     if !fresh.is_empty() {
         let mut arrived: Vec<String> = items
             .iter()
@@ -219,13 +250,35 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, all: Vec<WinNotification>, icon
             icons: new_icons,
             fresh: if announce { fresh } else { Vec::new() },
             apps,
+            openable,
         },
     );
-    if announce {
+    // "Stay closed": the notch's dot and the sound only.
+    let opens = core.notifications.lock().arrival != astra_core::config::Arrival::Closed;
+    if announce && opens {
         if let Some(s) = surface::surface() {
             s.alert(false);
         }
     }
+}
+
+/// Looks up whether these apps are in the Start menu (a notification can only
+/// open an app from there: never a path or a link it carries), then tells the drop.
+fn check_openable(app: &AppHandle, ids: Vec<String>) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let list = crate::actions::apps().await;
+        let payload = {
+            let mut guard = STATE.lock();
+            let Some(st) = guard.as_mut() else { return };
+            for id in ids {
+                let ok = !id.is_empty() && list.iter().any(|a| a.id.eq_ignore_ascii_case(&id));
+                st.openable.insert(id, ok);
+            }
+            st.payload(BTreeMap::new(), Vec::new())
+        };
+        emit(&app, payload);
+    });
 }
 
 fn start(app: &AppHandle, core: &Arc<AppCore>) {
@@ -251,6 +304,7 @@ fn stop(app: &AppHandle) {
                 icons: BTreeMap::new(),
                 fresh: Vec::new(),
                 apps: BTreeMap::new(),
+                openable: Vec::new(),
             },
         );
     }
@@ -327,6 +381,7 @@ pub fn notifications_snapshot(core: State<'_, Arc<AppCore>>) -> NotificationsPay
         icons: st.map(|s| s.icons.clone()).unwrap_or_default(),
         fresh: Vec::new(),
         apps: st.map(|s| s.apps.clone()).unwrap_or_default(),
+        openable: st.map(Watching::openable).unwrap_or_default(),
     }
 }
 
@@ -357,13 +412,42 @@ pub fn notifications_dismiss(app: AppHandle, ids: Vec<u32>) {
     if let Some(w) = st.watcher.as_ref() {
         w.remove(ids);
     }
-    let payload = NotificationsPayload {
-        access: Access::Allowed,
-        items: st.items.clone(),
-        icons: BTreeMap::new(),
-        fresh: Vec::new(),
-        apps: st.apps.clone(),
-    };
+    let payload = st.payload(BTreeMap::new(), Vec::new());
     drop(guard);
     emit(&app, payload);
+}
+
+/// Opens the app a notification came from (Windows has no way to "click" the
+/// notification itself), then takes it away, as Windows does with one clicked.
+/// Only an app of the Start menu, found by the notification's app id.
+#[tauri::command]
+pub async fn notifications_open(app: AppHandle, id: u32) -> Result<(), String> {
+    let app_id = STATE
+        .lock()
+        .as_ref()
+        .and_then(|s| s.all.iter().find(|n| n.id == id).map(|n| n.app_id.clone()))
+        .ok_or("gone")?;
+    let list = crate::actions::apps().await;
+    let target = list
+        .iter()
+        .find(|a| a.id.eq_ignore_ascii_case(&app_id))
+        .cloned()
+        .ok_or("noApp")?;
+    tauri::async_runtime::spawn_blocking(move || astra_platform::desktop::launch(&target))
+        .await
+        .map_err(|_| "system".to_string())??;
+    tracing::info!(target: "notification", app = app_id, "opened from a notification");
+    notifications_dismiss(app, vec![id]);
+    Ok(())
+}
+
+/// "Silence this app" on a card: ASTRA stops showing it (Settings can bring
+/// it back). Only an app the drop has shown.
+#[tauri::command]
+pub fn notifications_mute(app: AppHandle, core: State<'_, Arc<AppCore>>, app_id: String) -> Result<(), String> {
+    let known = STATE.lock().as_ref().is_some_and(|s| s.apps.contains_key(&app_id));
+    if !known {
+        return Err("gone".into());
+    }
+    crate::settings::mute_notifications_app(&app, &core, &app_id)
 }

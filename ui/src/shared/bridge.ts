@@ -205,6 +205,8 @@ export const bridge = {
 
 export type BatterySaver = "auto" | "onBattery" | "off";
 export type NotchScreen = "primary" | "cursor";
+/** What a click on the closed drop or notch opens. */
+export type TapOpens = "media" | "first";
 
 export interface GeneralConfig {
   language: { mode: "auto" } | { mode: "manual"; tag: string };
@@ -234,6 +236,8 @@ export interface GeneralConfig {
   checkUpdates: boolean;
   /** What makes no sound (`agentNeeds`, `chatReply`…). */
   mutedSounds: SoundEvent[];
+  /** What a click on the closed drop or notch opens. */
+  tapOpens: TapOpens;
 }
 
 /** What can make a sound, each muted on its own (crates/astra-core/src/config/domains.rs). */
@@ -263,9 +267,13 @@ export interface FeaturesConfig {
 }
 export type FeatureId = keyof FeaturesConfig;
 
+/** What the drop does when a notification arrives. */
+export type Arrival = "one" | "list" | "closed";
+
 export interface NotificationsConfig {
   hideWindowsBanners: boolean;
   muted: string[];
+  arrival: Arrival;
 }
 
 export interface PowerState {
@@ -745,6 +753,8 @@ export interface NotificationsPayload {
   fresh: number[];
   /** Every app seen this session (id → name), muted ones too. */
   apps: Record<string, string>;
+  /** The apps (ids) a notification can open (in the Start menu). */
+  openable: string[];
 }
 
 export const notificationsBridge = {
@@ -752,6 +762,10 @@ export const notificationsBridge = {
   requestAccess: () => call<NotificationAccess>("notifications_request_access"),
   openPrivacy: () => call<void>("notifications_open_privacy"),
   dismiss: (ids: number[]) => call<void>("notifications_dismiss", { ids }),
+  /** Opens the app the notification came from, then takes it away. */
+  open: (id: number) => attempt<void>("notifications_open", { id }),
+  /** ASTRA stops showing this app's notifications (Settings brings it back). */
+  mute: (appId: string) => attempt<void>("notifications_mute", { appId }),
 };
 
 export const chatBridge = {

@@ -33,6 +33,17 @@ pub enum NotchScreen {
     Cursor,
 }
 
+/// What a click on the closed drop or notch opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TapOpens {
+    /// The music while something plays, else the first page.
+    #[default]
+    Media,
+    /// The first page of the user's order, always.
+    First,
+}
+
 /// When ASTRA saves battery (laptops only; ignored on a desktop).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -165,6 +176,8 @@ pub struct GeneralConfig {
     pub check_updates: bool,
     /// What makes no sound (`agentNeeds`, `chatReply`…); the rest sounds.
     pub muted_sounds: Vec<String>,
+    /// What a click on the closed drop or notch opens.
+    pub tap_opens: TapOpens,
 }
 
 /// What can make a sound (Settings › Alerts and quiet), each muted on its own.
@@ -233,6 +246,7 @@ impl Default for GeneralConfig {
             grab_depth: 14,
             check_updates: true,
             muted_sounds: Vec::new(),
+            tap_opens: TapOpens::Media,
         }
     }
 }
@@ -713,6 +727,19 @@ impl ConfigDomain for FeaturesConfig {
     const VERSION: u32 = 1;
 }
 
+/// What the drop does when a notification arrives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Arrival {
+    /// Opens on that one notification alone (the list is a tap away).
+    #[default]
+    One,
+    /// Opens on the whole list.
+    List,
+    /// Stays closed: the notch shows a dot and the list waits in the drop.
+    Closed,
+}
+
 /// Windows notifications in ASTRA.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -722,6 +749,8 @@ pub struct NotificationsConfig {
     pub hide_windows_banners: bool,
     /// Apps never shown in ASTRA (app ids).
     pub muted: Vec<String>,
+    /// What the drop does when one arrives.
+    pub arrival: Arrival,
 }
 
 impl ConfigDomain for NotificationsConfig {

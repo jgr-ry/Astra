@@ -45,6 +45,8 @@
     "allow-clipboard-items",
     "allow-clipboard-copy",
     "allow-notifications-dismiss",
+    "allow-notifications-open",
+    "allow-notifications-mute",
     "allow-sounds-quiet"
   ]
 }

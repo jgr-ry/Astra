@@ -1,45 +1,91 @@
-// Windows notifications in the drop: newest first, grouped by app, each one a
-// small card with the app's icon. Dismissing one here dismisses it in Windows'
-// notification centre too.
+// Windows notifications in the drop (ADR 0006, ADR 0015).
+//
+// - The list: grouped by app (newest group first), each group with its app's
+//   icon, how many, "silence this app" and "clear"; long groups show their two
+//   newest until expanded. Tapping a notification opens its app (when the app
+//   is in the Start menu) and takes it away, as Windows does.
+// - What just arrived: the drop opens on that one notification alone, with
+//   Open, See all and ×.
+// Dismissing here dismisses in Windows' notification centre too.
 
-import { createMemo, For, Show, type Accessor, type JSX } from "solid-js";
+import { createMemo, createSignal, For, Show, type Accessor, type JSX } from "solid-js";
 import type { WinNotification } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import type { NotificationsStore } from "../../state/notifications";
 import type { ViewSpec } from "../Panel";
+import { FOLDED, groups, listHeight, type Group } from "./notificationGroups";
 import "./notifications.css";
 
 const WIDTH = 440;
-/** A card with its two lines of text (notifications.css). */
-const CARD = 74;
-const MAX_HEIGHT = 420;
 
 export function notificationsView(catalog: Catalog, store: NotificationsStore, open: Accessor<boolean>): ViewSpec {
+  const [expanded, setExpanded] = createSignal<Set<string>>(new Set());
+  const isExpanded = (appId: string) => expanded().has(appId);
+  const toggle = (appId: string) =>
+    setExpanded((s) => {
+      const next = new Set(s);
+      if (next.has(appId)) next.delete(appId);
+      else next.add(appId);
+      return next;
+    });
   return {
     id: "notifications",
     get size() {
-      const n = Math.max(1, store.items().length);
-      return { width: WIDTH, height: Math.min(MAX_HEIGHT, 58 + n * (CARD + 6) + 26) };
+      return { width: WIDTH, height: listHeight(groups(store.items()), isExpanded) };
     },
-    render: () => <NotificationsPanel catalog={catalog} store={store} open={open} />,
+    render: () => <NotificationsPanel catalog={catalog} store={store} open={open} expanded={isExpanded} toggle={toggle} />,
   };
 }
 
-/** Consecutive notifications from the same app sit together. */
-function groups(items: WinNotification[]): { appId: string; app: string; items: WinNotification[] }[] {
-  const out: { appId: string; app: string; items: WinNotification[] }[] = [];
-  for (const n of items) {
-    const last = out[out.length - 1];
-    if (last && last.appId === n.appId) last.items.push(n);
-    else out.push({ appId: n.appId, app: n.app, items: [n] });
-  }
-  return out;
+/** What just arrived, alone. `seeAll` shows the list. */
+export function arrivedView(catalog: Catalog, store: NotificationsStore, seeAll: () => void, close: () => void): ViewSpec {
+  return {
+    id: "arrived",
+    size: { width: WIDTH, height: 132 },
+    render: () => <Arrived catalog={catalog} store={store} seeAll={seeAll} close={close} />,
+  };
 }
 
-function NotificationsPanel(props: { catalog: Catalog; store: NotificationsStore; open: Accessor<boolean> }): JSX.Element {
+function Icon(props: { store: NotificationsStore; appId: string; app: string; size?: "small" }): JSX.Element {
+  return (
+    <span class="nf-icon" classList={{ "nf-icon-small": props.size === "small" }} aria-hidden="true">
+      <Show when={props.store.icon(props.appId)} fallback={<span class="nf-initial">{(props.app || "?").slice(0, 1).toUpperCase()}</span>}>
+        {(src) => <img src={src()} alt="" draggable={false} />}
+      </Show>
+    </span>
+  );
+}
+
+const X_PATH = "M7.4 6 6 7.4 10.6 12 6 16.6 7.4 18l4.6-4.6 4.6 4.6 1.4-1.4-4.6-4.6L18 7.4 16.6 6 12 10.6Z";
+const MUTE_PATH =
+  "M12 3a5 5 0 0 0-5 5v3.2L5.3 14.6a1 1 0 0 0 .9 1.4h11.6l2.6 2.6 1.4-1.4L4.4 3.8 3 5.2l4.1 4.1M12 21a2.5 2.5 0 0 0 2.4-2H9.6A2.5 2.5 0 0 0 12 21Zm5-10V8a5 5 0 0 0-7.4-4.4L17 11Z";
+
+function NotificationsPanel(props: {
+  catalog: Catalog;
+  store: NotificationsStore;
+  open: Accessor<boolean>;
+  expanded: (appId: string) => boolean;
+  toggle: (appId: string) => void;
+}): JSX.Element {
   const c = props.catalog;
   const t = (k: string, a?: Record<string, string | number>) => c.t(`notifications.${k}`, a);
   const grouped = createMemo(() => groups(props.store.items()));
+  // A line under the header for what just went wrong or right (an app that
+  // cannot be opened, an app silenced).
+  const [note, setNote] = createSignal<string | null>(null);
+  let noteTimer = 0;
+  const say = (text: string) => {
+    setNote(text);
+    window.clearTimeout(noteTimer);
+    noteTimer = window.setTimeout(() => setNote(null), 4000);
+  };
+  const openOne = async (n: WinNotification) => {
+    if (!props.store.openable(n.appId)) return;
+    if (!(await props.store.open(n.id))) say(t("cantOpen", { app: n.app || t("unknownApp") }));
+  };
+  const mute = async (g: Group) => {
+    if (await props.store.mute(g.appId)) say(t("muted", { app: g.app || t("unknownApp") }));
+  };
   return (
     <div class="nf">
       <div class="nf-head">
@@ -52,42 +98,163 @@ function NotificationsPanel(props: { catalog: Catalog; store: NotificationsStore
           </button>
         </Show>
       </div>
+      <Show when={note()}>
+        <div class="nf-note" role="status">
+          {note()}
+        </div>
+      </Show>
       <div class="nf-list scrolls" role="list" aria-live="polite">
         <For each={grouped()}>
-          {(g) => (
-            <div class="nf-group" role="group" aria-label={g.app || t("unknownApp")}>
-              <For each={g.items}>
-                {(n) => (
-                  <div class="nf-card" role="listitem">
-                    <span class="nf-icon" aria-hidden="true">
-                      <Show when={props.store.icon(n.appId)} fallback={<span class="nf-initial">{(n.app || "?").slice(0, 1).toUpperCase()}</span>}>
-                        {(src) => <img src={src()} alt="" draggable={false} />}
-                      </Show>
-                    </span>
-                    <div class="nf-body">
-                      <div class="nf-meta">
-                        <span class="nf-app">{n.app || t("unknownApp")}</span>
-                        <span class="nf-when">{c.ago(n.createdAtMs, Date.now(), "short")}</span>
+          {(g) => {
+            const shown = () => (props.expanded(g.appId) ? g.items : g.items.slice(0, FOLDED));
+            return (
+              <div class="nf-group" role="group" aria-label={g.app || t("unknownApp")}>
+                <div class="nf-group-head">
+                  <Icon store={props.store} appId={g.appId} app={g.app} size="small" />
+                  <span class="nf-app">{g.app || t("unknownApp")}</span>
+                  <Show when={g.items.length > 1}>
+                    <span class="nf-group-count">{g.items.length}</span>
+                  </Show>
+                  <span class="nf-grow" />
+                  <button class="nf-tool" aria-label={t("mute")} title={t("muteHint")} onClick={() => void mute(g)}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d={MUTE_PATH} />
+                    </svg>
+                  </button>
+                  <button class="nf-tool" aria-label={t("clearApp")} title={t("clearApp")} onClick={() => props.store.dismissMany(g.items.map((n) => n.id))}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d={X_PATH} />
+                    </svg>
+                  </button>
+                </div>
+                <For each={shown()}>
+                  {(n) => {
+                    const can = () => props.store.openable(n.appId);
+                    return (
+                      <div
+                        class="nf-card"
+                        classList={{ "nf-can-open": can() }}
+                        role="listitem"
+                        tabIndex={can() ? 0 : undefined}
+                        title={can() ? t("openHint", { app: n.app || t("unknownApp") }) : undefined}
+                        onClick={() => void openOne(n)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") void openOne(n);
+                        }}
+                      >
+                        <div class="nf-body">
+                          <div class="nf-line">
+                            <strong class="nf-head-text">{n.title || n.app}</strong>
+                            <span class="nf-when">{c.ago(n.createdAtMs, Date.now(), "short")}</span>
+                          </div>
+                          <Show when={n.body}>
+                            <div class="nf-text">{n.body}</div>
+                          </Show>
+                        </div>
+                        <button
+                          class="nf-x"
+                          aria-label={t("dismiss")}
+                          title={t("dismiss")}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            props.store.dismiss(n.id);
+                          }}
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d={X_PATH} />
+                          </svg>
+                        </button>
                       </div>
-                      <div class="nf-text">
-                        <strong>{n.title}</strong>
-                        <Show when={n.body}>
-                          <span> {n.body}</span>
-                        </Show>
-                      </div>
-                    </div>
-                    <button class="nf-x" aria-label={t("dismiss")} title={t("dismiss")} onClick={() => props.store.dismiss(n.id)}>
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M7.4 6 6 7.4 10.6 12 6 16.6 7.4 18l4.6-4.6 4.6 4.6 1.4-1.4-4.6-4.6L18 7.4 16.6 6 12 10.6Z" />
-                      </svg>
-                    </button>
-                  </div>
-                )}
-              </For>
-            </div>
-          )}
+                    );
+                  }}
+                </For>
+                <Show when={g.items.length > FOLDED}>
+                  <button class="nf-more" onClick={() => props.toggle(g.appId)}>
+                    {props.expanded(g.appId) ? t("less") : t("more", { count: g.items.length - FOLDED })}
+                  </button>
+                </Show>
+              </div>
+            );
+          }}
         </For>
       </div>
     </div>
+  );
+}
+
+function Arrived(props: { catalog: Catalog; store: NotificationsStore; seeAll: () => void; close: () => void }): JSX.Element {
+  const c = props.catalog;
+  const t = (k: string, a?: Record<string, string | number>) => c.t(`notifications.${k}`, a);
+  const [failed, setFailed] = createSignal(false);
+  const others = () => props.store.items().length - 1;
+  return (
+    <Show when={props.store.latest()}>
+      {(n) => {
+        const can = () => props.store.openable(n().appId);
+        const open = async () => {
+          if (!can()) return;
+          if (await props.store.open(n().id)) props.close();
+          else setFailed(true);
+        };
+        return (
+          <div class="nf-one">
+            <div
+              class="nf-one-main"
+              classList={{ "nf-can-open": can() }}
+              role={can() ? "button" : undefined}
+              tabIndex={can() ? 0 : undefined}
+              onClick={() => void open()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void open();
+              }}
+            >
+              <Icon store={props.store} appId={n().appId} app={n().app} />
+              <div class="nf-body">
+                <div class="nf-meta">
+                  <span class="nf-app">{n().app || t("unknownApp")}</span>
+                  <span class="nf-when">{c.ago(n().createdAtMs, Date.now(), "short")}</span>
+                </div>
+                <div class="nf-one-text">
+                  <strong>{n().title}</strong>
+                  <Show when={n().body}>
+                    <span> {n().body}</span>
+                  </Show>
+                </div>
+              </div>
+            </div>
+            <div class="nf-one-actions">
+              <Show when={failed()}>
+                <span class="nf-one-note">{t("cantOpen", { app: n().app || t("unknownApp") })}</span>
+              </Show>
+              <span class="nf-grow" />
+              <Show when={others() > 0}>
+                <button class="nf-clear" onClick={() => props.seeAll()}>
+                  {t("seeAll", { count: props.store.items().length })}
+                </button>
+              </Show>
+              <Show when={can()}>
+                <button class="nf-clear nf-primary" onClick={() => void open()}>
+                  {t("open")}
+                </button>
+              </Show>
+              <button
+                class="nf-tool"
+                aria-label={t("dismiss")}
+                title={t("dismiss")}
+                onClick={() => {
+                  props.store.dismiss(n().id);
+                  props.store.clearArrived();
+                  props.close();
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={X_PATH} />
+                </svg>
+              </button>
+            </div>
+          </div>
+        );
+      }}
+    </Show>
   );
 }

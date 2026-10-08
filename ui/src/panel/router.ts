@@ -9,6 +9,7 @@ export type ViewId =
   | "question"
   | "notice"
   | "notifications"
+  | "arrived"
   | "agent"
   | "media"
   | "integrations"
@@ -79,12 +80,22 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
 /**
  * The user's pick while it is still available; otherwise the first. The
  * command palette is not a page: it shows whenever asked for, except over a
- * permission request.
+ * permission request. Nor is a notification that just arrived (`arrived`,
+ * shown alone while it is still there; then the list).
  */
-export function chooseView(available: ViewId[], chosen: ViewId | null): ViewId {
+export function chooseView(available: ViewId[], chosen: ViewId | null, arrived = false): ViewId {
   if (available[0] === "approval" || available[0] === "question") return available[0];
   if (chosen === "palette") return chosen;
+  if (chosen === "arrived") return arrived ? "arrived" : available.includes("notifications") ? "notifications" : available[0];
   return chosen !== null && available.includes(chosen) ? chosen : available[0];
+}
+
+/**
+ * What a click on the closed drop opens: the music while it plays (Settings ›
+ * Drop › "A click opens"), else whatever was already picked (`null`: the first page).
+ */
+export function tapChoice(chosen: ViewId | null, playing: boolean, tapOpens: "media" | "first"): ViewId | null {
+  return tapOpens === "media" && playing ? "media" : chosen;
 }
 
 /** The view `step` pages away from `current`, clamped to the ends. */

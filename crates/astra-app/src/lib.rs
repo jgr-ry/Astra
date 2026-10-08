@@ -339,6 +339,8 @@ pub fn run() {
             notifications::notifications_request_access,
             notifications::notifications_open_privacy,
             notifications::notifications_dismiss,
+            notifications::notifications_open,
+            notifications::notifications_mute,
             automations::automations_get,
             automations::automations_set,
             automations::automations_run,

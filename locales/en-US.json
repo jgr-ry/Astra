@@ -51,7 +51,8 @@
       "system": "System",
       "chat": "Chat",
       "palette": "Commands",
-      "question": "Question"
+      "question": "Question",
+      "arrived": "Notification"
     }
   },
   "agent": {
@@ -242,7 +243,11 @@
       "gap": "Gap from the edge",
       "gapHint": "A thin gap between the top of the screen and the drop.",
       "gapNone": "None",
-      "px": "{count} px"
+      "px": "{count} px",
+      "tapOpens": "A click opens",
+      "tapOpensHint": "What opens when you click the closed drop or notch. Agents' permission requests always come first.",
+      "tapMedia": "The music if it plays",
+      "tapFirst": "The first page"
     },
     "notifications": {
       "title": "Alerts and quiet",
@@ -306,7 +311,12 @@
         "notification": "Windows notifications",
         "notice": "Notes from your automations",
         "integration": "Integrations (payments, deploys…)"
-      }
+      },
+      "arrival": "When a notification arrives",
+      "arrivalHint": "Just that one: the drop opens on the new one, the list a tap away. With Do not disturb it stays closed.",
+      "arrivalOne": "Just that one",
+      "arrivalList": "The list",
+      "arrivalClosed": "Stay closed"
     },
     "claude": {
       "title": "Coding agents",
@@ -1237,7 +1247,17 @@
     },
     "clearAll": "Clear all",
     "dismiss": "Dismiss",
-    "unknownApp": "App"
+    "unknownApp": "App",
+    "open": "Open",
+    "openHint": "Open {app}",
+    "cantOpen": "{app} can't be opened from here",
+    "mute": "Mute app",
+    "muteHint": "Stop showing this app in ASTRA (bring it back in Settings › Alerts and quiet)",
+    "muted": "{app} muted: bring it back in Settings › Alerts and quiet",
+    "clearApp": "Clear this app's",
+    "more": "Show {count} more",
+    "less": "Show less",
+    "seeAll": "See all ({count})"
   },
   "linux": {
     "settings": {

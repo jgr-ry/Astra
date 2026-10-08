@@ -173,7 +173,8 @@ fn runs_something(path: &Path) -> bool {
         .is_some_and(|e| actions::runs_something(&e))
 }
 
-async fn apps() -> Arc<Vec<App>> {
+/// The Start menu's apps, listed again at most every two minutes.
+pub(crate) async fn apps() -> Arc<Vec<App>> {
     if let Some((at, list)) = APPS.lock().as_ref() {
         if at.elapsed() < APPS_FOR {
             return list.clone();

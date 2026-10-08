@@ -26,6 +26,8 @@ import {
   type HookPreview,
   type MotionPreset,
   type NotchScreen,
+  type Arrival,
+  type TapOpens,
   type NotificationAccess,
   type NotificationsPayload,
   type PlatformInfo,
@@ -312,6 +314,17 @@ export function DropPage(props: P): JSX.Element {
             />
           </Row>
         </Show>
+        <Row label={t("drop.tapOpens")} description={t("drop.tapOpensHint")}>
+          <Segmented<TapOpens>
+            label={t("drop.tapOpens")}
+            value={s().general.tapOpens ?? "media"}
+            options={[
+              { value: "media", label: t("drop.tapMedia") },
+              { value: "first", label: t("drop.tapFirst") },
+            ]}
+            onChange={(v) => void props.store.update("general", { tapOpens: v })}
+          />
+        </Row>
         <Row label={t("drop.autoClose")} description={t("drop.autoCloseHint")}>
           <Select
             label={t("drop.autoClose")}
@@ -390,7 +403,7 @@ export function DropPage(props: P): JSX.Element {
   );
 }
 
-const EMPTY_NOTIFICATIONS: NotificationsPayload = { access: "unspecified", items: [], icons: {}, fresh: [], apps: {} };
+const EMPTY_NOTIFICATIONS: NotificationsPayload = { access: "unspecified", items: [], icons: {}, fresh: [], apps: {}, openable: [] };
 
 export function NotificationsPage(props: P): JSX.Element {
   const t = tr(props);
@@ -572,6 +585,20 @@ export function NotificationsPage(props: P): JSX.Element {
       </Group>
 
       <Show when={on() && access() === "allowed"}>
+        <Group>
+          <Row label={t("notifications.arrival")} description={t("notifications.arrivalHint")}>
+            <Segmented<Arrival>
+              label={t("notifications.arrival")}
+              value={s().notifications.arrival ?? "one"}
+              options={[
+                { value: "one", label: t("notifications.arrivalOne") },
+                { value: "list", label: t("notifications.arrivalList") },
+                { value: "closed", label: t("notifications.arrivalClosed") },
+              ]}
+              onChange={(v) => void props.store.update("notifications", { arrival: v })}
+            />
+          </Row>
+        </Group>
         <Group note={t("notifications.bannersNote")}>
           <Row label={t("notifications.hideBanners")} description={t("notifications.hideBannersHint")}>
             <Toggle

@@ -9,7 +9,7 @@ import type { Activity } from "./bodies/bubble/Activity";
 import { Bubble } from "./bodies/bubble/Bubble";
 import type { Presence } from "./bodies/bubble/presence";
 import { DEFAULT_NOTCH, notchActivity } from "./panel/notch";
-import { availableViews, chooseView, type ViewId } from "./panel/router";
+import { availableViews, chooseView, tapChoice, type ViewId } from "./panel/router";
 import { agentView, approvalView } from "./panel/views/Agent";
 import { chatView } from "./panel/views/Chat";
 import { integrationsView } from "./panel/views/Integrations";
@@ -19,7 +19,7 @@ import { systemView } from "./panel/views/System";
 import { clockView } from "./panel/views/Clock";
 import { mediaView } from "./panel/views/Media";
 import { noticeView, type Notice } from "./panel/views/Notice";
-import { notificationsView } from "./panel/views/Notifications";
+import { arrivedView, notificationsView } from "./panel/views/Notifications";
 import { questionView } from "./panel/views/Question";
 import type { ViewSpec } from "./panel/Panel";
 import { createAgentsStore } from "./state/agents";
@@ -191,8 +191,12 @@ async function main() {
       },
       onFiles: () => void cue("chatFiles", "drop"),
     });
+    // A notification arrived: the drop opens on it alone (or on the list, or
+    // stays closed with the notch's dot: Settings › Alerts and quiet).
     const notifications = createNotificationsStore(catalog, () => {
-      suggest("notifications");
+      const arrival = snap()?.notifications.arrival ?? "one";
+      if (arrival === "one") suggest("arrived");
+      else if (arrival === "list") suggest("notifications");
       void cue("notification", "notification");
     });
     // Something happened in an integration: its tiles come first when the drop opens.
@@ -287,7 +291,7 @@ async function main() {
         snap()?.general.pages,
       ),
     );
-    const current = createMemo(() => chooseView(available(), chosen()));
+    const current = createMemo(() => chooseView(available(), chosen(), notifications.latest() !== null));
 
     // Notch mode: what the closed notch shows — an agent waiting for an
     // answer first, then the user's items in the user's order (panel/notch.ts).
@@ -331,6 +335,12 @@ async function main() {
         if (notices().length === 0) closePanel();
       }),
       notifications: notificationsView(catalog, notifications, open),
+      arrived: arrivedView(
+        catalog,
+        notifications,
+        () => setChosen("notifications"),
+        () => closePanel(),
+      ),
       agent: agentView(catalog, agents),
       media: mediaView(catalog, media, open),
       integrations: integrationsView(catalog, integrations),
@@ -388,7 +398,7 @@ async function main() {
         outline={outline}
         view={views[current()]}
         pager={{
-          count: current() === "palette" ? 0 : available().length,
+          count: current() === "palette" || current() === "arrived" ? 0 : available().length,
           index: available().indexOf(current()),
           select: (i) => setChosen(available()[i] ?? null),
           label: (i) => catalog.t(`panel.view.${available()[i] ?? "clock"}`),
@@ -396,10 +406,17 @@ async function main() {
         }}
         bindClose={(close) => (closePanel = close)}
         bindReveal={(reveal) => (revealPanel = reveal)}
+        onTap={() => {
+          // A click (not something that just happened): the music while it plays.
+          const playing = features().media && (media.info()?.playing ?? false);
+          setChosen(tapChoice(chosen(), playing, snap()?.general.tapOpens ?? "media"));
+        }}
         onPresence={(p) => {
           setPresence(p);
           const isOpen = p === "expanded" || p === "interactive";
-          if (isOpen && current() === "notifications") notifications.markRead();
+          if (isOpen && (current() === "notifications" || current() === "arrived")) notifications.markRead();
+          // What just arrived is shown alone once; afterwards it is in the list.
+          if (p === "hidden") notifications.clearArrived();
           if (!isOpen && pendingView) {
             setChosen(pendingView);
             pendingView = null;

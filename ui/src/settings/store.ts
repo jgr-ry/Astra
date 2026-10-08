@@ -129,6 +129,7 @@ export function demoSnapshot(): SettingsSnapshot {
       sounds: true,
       soundVolume: 40,
       mutedSounds: [],
+      tapOpens: "media",
       autoCloseSecs: 5,
       notchScreen: "primary",
       batterySaver: "auto",
@@ -150,7 +151,7 @@ export function demoSnapshot(): SettingsSnapshot {
       automations: true,
       notifications: false,
     },
-    notifications: { hideWindowsBanners: false, muted: [] },
+    notifications: { hideWindowsBanners: false, muted: [], arrival: "one" },
     regionLocale: navigator.language,
     device: {
       kind: new URLSearchParams(location.search).has("desktop") ? "desktop" : "portable",

@@ -46,6 +46,8 @@ const COMMANDS: &[&str] = &[
     "clipboard_items",
     "clipboard_copy",
     "notifications_dismiss",
+    "notifications_open",
+    "notifications_mute",
     // Both windows.
     "ui_log",
     "settings_set",

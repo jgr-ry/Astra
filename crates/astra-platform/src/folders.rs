@@ -9,7 +9,8 @@
 
 use std::path::PathBuf;
 
-/// Where screenshots are saved.
+/// Where screenshots are saved (the folder may not exist yet: Windows makes
+/// it with the first one saved).
 pub fn screenshots() -> Option<PathBuf> {
     imp::screenshots()
 }
@@ -26,11 +27,12 @@ mod imp {
 
     use windows::core::GUID;
     use windows::Win32::System::Com::CoTaskMemFree;
-    use windows::Win32::UI::Shell::{FOLDERID_Downloads, FOLDERID_Screenshots, SHGetKnownFolderPath, KF_FLAG_DEFAULT};
+    use windows::Win32::UI::Shell::{FOLDERID_Downloads, FOLDERID_Screenshots, SHGetKnownFolderPath, KF_FLAG_DONT_VERIFY};
 
     fn known(id: &GUID) -> Option<PathBuf> {
         unsafe {
-            let p = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None).ok()?;
+            // Its path even before it exists (a PC that never saved a screenshot).
+            let p = SHGetKnownFolderPath(id, KF_FLAG_DONT_VERIFY, None).ok()?;
             let s = p.to_string().ok();
             CoTaskMemFree(Some(p.0 as *const c_void));
             s.map(PathBuf::from)

@@ -86,30 +86,6 @@ pub fn run(out: &PathBuf) {
         }
     }
 
-    section(&mut r, "bluetooth");
-    let t = Instant::now();
-    match astra_platform::bluetooth::raw() {
-        Ok(rows) => {
-            let _ = writeln!(r, "{} nodes | {} ms", rows.len(), t.elapsed().as_millis());
-            for row in rows {
-                let _ = writeln!(r, "  {row}");
-            }
-        }
-        Err(e) => {
-            let _ = writeln!(r, "error: {e}");
-        }
-    }
-    match astra_platform::bluetooth::batteries() {
-        Ok(list) => {
-            for b in list {
-                let _ = writeln!(r, "battery: {} = {}% ({})", b.name, b.percent, b.id);
-            }
-        }
-        Err(e) => {
-            let _ = writeln!(r, "batteries error: {e}");
-        }
-    }
-
     section(&mut r, "notifications");
     let apps = astra_platform::desktop::apps().unwrap_or_default();
     let _ = writeln!(r, "start menu apps: {}", apps.len());

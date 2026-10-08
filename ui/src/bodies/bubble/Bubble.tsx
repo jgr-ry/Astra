@@ -31,6 +31,8 @@ interface Props {
   /** Page dots when several views are available. */
   pager?: Pager;
   onPresence?: (p: Presence) => void;
+  /** A click on the closed drop, just before it opens (to pick what it opens on). */
+  onTap?: () => void;
   /** Lets the views close the panel (an answered alert, a button). */
   bindClose?: (close: () => void) => void;
   /** Lets the app open the panel by itself (alerts). */
@@ -57,11 +59,15 @@ export function Bubble(props: Props): JSX.Element {
       props.onPresence?.(p);
     };
     props.bindClose?.(() => ctl.close());
+    const tap = (x: number) => {
+      if (!ctl.machine.expanded) props.onTap?.();
+      ctl.tap(x);
+    };
     props.bindReveal?.((x) => ctl.reveal(x ?? ctl.cursorX()));
 
     const unlisten: Array<Promise<() => void>> = [
       on<CursorEvent>("astra://cursor", (c) => ctl.setCursor(c.x, c.y, c.far)),
-      on<AtX>("astra://tap", (t) => ctl.tap(t.x)),
+      on<AtX>("astra://tap", (t) => tap(t.x)),
       on<null>("astra://outside-press", () => ctl.outsidePress()),
       on<AtX>("astra://reveal", (r) => ctl.reveal(r.x)),
     ];
@@ -83,7 +89,7 @@ export function Bubble(props: Props): JSX.Element {
         // itself (a tile opening its page) is no longer in the page by then.
         if (e.button !== 0) return;
         if (content.contains(e.target as Node) && ctl.machine.expanded) return;
-        if (ctl.contains(e.clientX, e.clientY)) ctl.tap(e.clientX);
+        if (ctl.contains(e.clientX, e.clientY)) tap(e.clientX);
         else ctl.outsidePress();
       };
       document.addEventListener("mousemove", move);

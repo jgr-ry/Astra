@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableViews, chooseView, DEFAULT_PAGES, stepView, type PageId, type PageSetting } from "./router";
+import { availableViews, chooseView, DEFAULT_PAGES, stepView, tapChoice, type PageId, type PageSetting } from "./router";
 
 const none = { approval: false, agent: false, media: false };
 
@@ -61,5 +61,26 @@ describe("view router", () => {
     const allHidden = DEFAULT_PAGES.map((p) => ({ ...p, visible: false }));
     expect(availableViews({ ...none, media: true }, allHidden)).toEqual(["clock"]);
     expect(availableViews({ ...none, notice: true }, allHidden)).toEqual(["notice"]);
+  });
+});
+
+describe("what just arrived and what a click opens", () => {
+  const v = availableViews({ approval: false, agent: false, media: true, notifications: true });
+
+  it("a notification that just arrived shows alone while it is there; then the list", () => {
+    expect(chooseView(v, "arrived", true)).toBe("arrived");
+    expect(chooseView(v, "arrived", false)).toBe("notifications");
+    const without = availableViews({ approval: false, agent: false, media: true });
+    expect(chooseView(without, "arrived", false)).toBe(without[0]);
+    // A permission request still comes first.
+    expect(chooseView(availableViews({ approval: true, agent: true, media: true }), "arrived", true)).toBe("approval");
+  });
+
+  it("a click opens the music while it plays (unless the user wants the first page)", () => {
+    expect(tapChoice(null, true, "media")).toBe("media");
+    expect(tapChoice("integrations", true, "media")).toBe("media");
+    expect(tapChoice(null, false, "media")).toBeNull();
+    expect(tapChoice("integrations", false, "media")).toBe("integrations");
+    expect(tapChoice(null, true, "first")).toBeNull();
   });
 });

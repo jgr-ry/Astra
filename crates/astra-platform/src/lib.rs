@@ -7,7 +7,6 @@
 pub mod agents;
 pub mod audio;
 pub mod autostart;
-pub mod bluetooth;
 pub mod capture;
 pub mod desktop;
 pub mod folders;

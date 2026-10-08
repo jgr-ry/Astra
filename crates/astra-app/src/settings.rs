@@ -400,6 +400,20 @@ pub fn set_do_not_disturb(app: &AppHandle, core: &AppCore, on: bool) -> Result<(
     Ok(())
 }
 
+/// "Silence this app" from the drop: added to the muted apps and applied.
+pub fn mute_notifications_app(app: &AppHandle, core: &Arc<AppCore>, app_id: &str) -> Result<(), String> {
+    let mut next = core.notifications.lock().clone();
+    if next.muted.iter().any(|m| m == app_id) {
+        return Ok(());
+    }
+    next.muted.push(app_id.to_string());
+    let previous = store(core, &core.notifications, next.clone())?;
+    crate::notifications::config_changed(app, core, &previous, &next);
+    broadcast(app, core);
+    tracing::info!(target: "notification", app = app_id, "app muted from the drop");
+    Ok(())
+}
+
 /// "Always" on a chat card: that kind of action no longer asks (Settings › AI
 /// can take it back). Only Rust writes this, answering a real card.
 pub fn set_action_policy(

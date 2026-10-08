@@ -124,7 +124,6 @@ dependencies = [
  "serde",
  "tracing",
  "windows",
- "windows-collections",
  "windows-future",
  "x11rb",
 ]

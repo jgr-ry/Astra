@@ -51,7 +51,8 @@
       "system": "Sistema",
       "chat": "Chat",
       "palette": "Comandos",
-      "question": "Pregunta"
+      "question": "Pregunta",
+      "arrived": "Notificación"
     }
   },
   "agent": {
@@ -242,7 +243,11 @@
       "gap": "Separación del borde",
       "gapHint": "Un hueco fino entre el borde de arriba de la pantalla y la gota.",
       "gapNone": "Pegada",
-      "px": "{count} px"
+      "px": "{count} px",
+      "tapOpens": "Al pulsar",
+      "tapOpensHint": "Qué se abre al pulsar la gota o el notch cerrado. Los permisos de los agentes siempre van primero.",
+      "tapMedia": "La música si suena",
+      "tapFirst": "La primera página"
     },
     "notifications": {
       "title": "Avisos y silencio",
@@ -306,7 +311,12 @@
         "notification": "Notificaciones de Windows",
         "notice": "Avisos de tus automatizaciones",
         "integration": "Integraciones (pagos, despliegues…)"
-      }
+      },
+      "arrival": "Al llegar una notificación",
+      "arrivalHint": "Solo esa: la gota se abre con la nueva y la lista queda a un toque. Con No molestar no se abre.",
+      "arrivalOne": "Solo esa",
+      "arrivalList": "La lista",
+      "arrivalClosed": "No abrir"
     },
     "claude": {
       "title": "Agentes de código",
@@ -1237,7 +1247,17 @@
     },
     "clearAll": "Borrar todo",
     "dismiss": "Descartar",
-    "unknownApp": "Aplicación"
+    "unknownApp": "Aplicación",
+    "open": "Abrir",
+    "openHint": "Abrir {app}",
+    "cantOpen": "{app} no se puede abrir desde aquí",
+    "mute": "Silenciar app",
+    "muteHint": "No volver a mostrar esta app en ASTRA (se recupera en Ajustes › Avisos y silencio)",
+    "muted": "{app} silenciada: vuelve en Ajustes › Avisos y silencio",
+    "clearApp": "Borrar las de esta app",
+    "more": "Ver {count} más",
+    "less": "Ver menos",
+    "seeAll": "Ver todas ({count})"
   },
   "linux": {
     "settings": {

@@ -174,7 +174,9 @@ mod imp {
                 return None;
             }
             let chars = std::slice::from_raw_parts(ptr as *const u16, len as usize);
-            let s = String::from_utf16_lossy(chars).trim_end_matches('\0').trim().to_string();
+            // Up to the first NUL: some programs leave other bytes after it.
+            let end = chars.iter().position(|&c| c == 0).unwrap_or(chars.len());
+            let s = String::from_utf16_lossy(&chars[..end]).trim().to_string();
             (!s.is_empty()).then_some(s)
         }
     }

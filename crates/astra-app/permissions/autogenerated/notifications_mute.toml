@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-notifications-mute"
+description = "Enables the notifications_mute command without any pre-configured scope."
+commands.allow = ["notifications_mute"]
+
+[[permission]]
+identifier = "deny-notifications-mute"
+description = "Denies the notifications_mute command without any pre-configured scope."
+commands.deny = ["notifications_mute"]
