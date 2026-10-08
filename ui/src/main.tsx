@@ -18,6 +18,7 @@ import { paletteView } from "./panel/views/Palette";
 import { systemView } from "./panel/views/System";
 import { clockView } from "./panel/views/Clock";
 import { timerView } from "./panel/views/Timer";
+import { soundView } from "./panel/views/Sound";
 import { mediaView } from "./panel/views/Media";
 import { noticeView, type Notice } from "./panel/views/Notice";
 import { arrivedView, notificationsView } from "./panel/views/Notifications";
@@ -294,6 +295,7 @@ async function main() {
         notifications: features().notifications && notifications.items().length > 0,
           system: features().system,
           chat: features().chat,
+          sound: snap()?.platform?.sound ?? !IS_TAURI,
         },
         snap()?.general.pages,
       ),
@@ -357,6 +359,7 @@ async function main() {
       integrations: integrationsView(catalog, integrations),
       clock: clockView(catalog, open, () => features().chat && setChosen("chat")),
       timer: timerView(catalog, timer, () => snap()?.general.pomodoro ?? { focus: 25, shortBreak: 5, longBreak: 15, rounds: 4 }),
+      sound: soundView(catalog, open, () => current() === "sound"),
       system: systemView(catalog, open, saving),
       chat: chatView(catalog, chat, open, () => closePanel(), dragging, {
         config: () => snap()?.ai ?? null,

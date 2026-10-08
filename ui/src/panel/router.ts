@@ -15,6 +15,7 @@ export type ViewId =
   | "integrations"
   | "clock"
   | "timer"
+  | "sound"
   | "system"
   | "chat"
   | "palette";
@@ -34,20 +35,22 @@ export interface Availability {
   notice?: boolean;
   /** Windows notifications are waiting (the Notifications feature). */
   notifications?: boolean;
+  /** Each app's volume can be read here (the Sound page). */
+  sound?: boolean;
   /** Features switched off leave the drop (both on unless said otherwise). */
   system?: boolean;
   chat?: boolean;
 }
 
 /** The panel's pages the user can show, hide and order (Settings › Drop). */
-export type PageId = "notifications" | "agent" | "media" | "integrations" | "clock" | "timer" | "system" | "chat";
+export type PageId = "notifications" | "agent" | "media" | "integrations" | "clock" | "timer" | "sound" | "system" | "chat";
 export interface PageSetting {
   id: PageId;
   visible: boolean;
 }
 
 /** The default order (the same as Rust's `PanelPage::ALL`). */
-export const DEFAULT_PAGES: PageSetting[] = (["notifications", "agent", "media", "integrations", "clock", "timer", "system", "chat"] as PageId[]).map(
+export const DEFAULT_PAGES: PageSetting[] = (["notifications", "agent", "media", "integrations", "clock", "timer", "sound", "system", "chat"] as PageId[]).map(
   (id) => ({ id, visible: true }),
 );
 
@@ -67,6 +70,7 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
     integrations: !!a.integrations,
     clock: true,
     timer: true,
+    sound: !!a.sound,
     system: a.system !== false,
     chat: a.chat !== false,
   };

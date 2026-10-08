@@ -53,7 +53,8 @@
       "palette": "Comandos",
       "question": "Pregunta",
       "arrived": "Notificación",
-      "timer": "Temporizador"
+      "timer": "Temporizador",
+      "sound": "Sonido"
     }
   },
   "agent": {
@@ -220,7 +221,8 @@
         "clock": "Hora",
         "system": "Sistema",
         "chat": "Chat con IA",
-        "timer": "Temporizador"
+        "timer": "Temporizador",
+        "sound": "Sonido (volumen de cada app)"
       },
       "pageOff": "Apagada en Funciones",
       "notchTitle": "Notch cerrado",
@@ -264,7 +266,8 @@
         },
         "quiet": "No molestar mientras te concentras",
         "quietHint": "ASTRA se calla durante la concentración y vuelve a avisar al terminar. Si ya tenías No molestar puesto, no lo toca."
-      }
+      },
+      "pageUnavailable": "No disponible en este sistema"
     },
     "notifications": {
       "title": "Avisos y silencio",
@@ -1331,6 +1334,9 @@
       },
       "features": {
         "mediaHint": "Lo que suena en Spotify, el navegador o cualquier reproductor, con sus controles."
+      },
+      "drop": {
+        "pageUnavailable": "Necesita pactl (PulseAudio o PipeWire)"
       }
     }
   },
@@ -1361,6 +1367,28 @@
     "resume": "Seguir",
     "pause": "Pausar",
     "plusOne": "+1 min",
-    "skip": "Saltar"
+    "skip": "Saltar",
+    "up": "Se acabó el tiempo",
+    "upHint": "El temporizador de {time} ha terminado.",
+    "again": "Otra vez",
+    "other": "Otro tiempo"
+  },
+  "sound": {
+    "reading": "Leyendo el sonido…",
+    "main": "Volumen",
+    "muted": "Silenciado",
+    "mute": "Silenciar",
+    "unmute": "Activar el sonido",
+    "micOn": "Activar el micrófono",
+    "micOff": "Silenciar el micrófono",
+    "micMuted": "Micro silenciado",
+    "micLive": "Micro activo",
+    "apps": "Apps",
+    "none": "Ninguna app tiene sonido ahora.",
+    "system": "Sonidos del sistema",
+    "unknown": "App",
+    "muteApp": "Silenciar {app}",
+    "unmuteApp": "Activar el sonido de {app}",
+    "appVolume": "Volumen de {app}"
   }
 }

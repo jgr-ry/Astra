@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-sound-mixer"
+description = "Enables the sound_mixer command without any pre-configured scope."
+commands.allow = ["sound_mixer"]
+
+[[permission]]
+identifier = "deny-sound-mixer"
+description = "Denies the sound_mixer command without any pre-configured scope."
+commands.deny = ["sound_mixer"]

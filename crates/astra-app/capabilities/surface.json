@@ -54,6 +54,10 @@
     "allow-timer-stop",
     "allow-timer-skip",
     "allow-timer-add",
+    "allow-sound-mixer",
+    "allow-sound-set-app",
+    "allow-sound-set-main",
+    "allow-sound-set-mic",
     "allow-sounds-quiet"
   ]
 }

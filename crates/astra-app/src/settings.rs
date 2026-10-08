@@ -179,6 +179,14 @@ pub struct PlatformInfo {
     /// The chat can look at the screen: how the drop keeps out of the picture
     /// ("exclude": the system leaves it out; "hide": the page hides itself).
     pub capture: Option<&'static str>,
+    /// Each app's volume and the microphone (the Sound page).
+    pub sound: bool,
+}
+
+/// Checked once: on Linux it asks `pactl`.
+fn sound_available() -> bool {
+    static SOUND: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SOUND.get_or_init(astra_platform::audio::available)
 }
 
 pub fn platform() -> PlatformInfo {
@@ -192,6 +200,7 @@ pub fn platform() -> PlatformInfo {
             fullscreen: true,
             terminal: true,
             capture: astra_platform::capture::method().map(|m| m.id()),
+            sound: sound_available(),
         };
     }
     // Linux: X11 shows the pointer and the active window; Wayland neither.
@@ -205,6 +214,7 @@ pub fn platform() -> PlatformInfo {
         fullscreen: x11,
         terminal: false,
         capture: astra_platform::capture::method().map(|m| m.id()),
+        sound: sound_available(),
     }
 }
 

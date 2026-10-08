@@ -96,7 +96,7 @@
   fill: #30d158;
 }
 
-/* The timer: a ring of what is done (warm while it runs, dim when paused). */
+/* The timer: a ring of what is left (warm while it runs, dim when paused). */
 .act-ring circle {
   fill: none;
   stroke-width: 3;

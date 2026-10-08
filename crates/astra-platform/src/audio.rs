@@ -148,8 +148,24 @@ mod imp {
         }
     }
 
-    /// The program's own description ("Spotify", "Google Chrome").
+    /// Descriptions read before (the page asks every second while open).
+    static NAMES: std::sync::Mutex<Vec<(String, Option<String>)>> = std::sync::Mutex::new(Vec::new());
+
+    /// The program's own description ("Spotify", "Google Chrome"), once per program.
     fn description(exe: &str) -> Option<String> {
+        if let Some((_, d)) = NAMES.lock().ok()?.iter().find(|(e, _)| e == exe) {
+            return d.clone();
+        }
+        let d = read_description(exe);
+        let mut names = NAMES.lock().ok()?;
+        if names.len() > 200 {
+            names.clear();
+        }
+        names.push((exe.to_string(), d.clone()));
+        d
+    }
+
+    fn read_description(exe: &str) -> Option<String> {
         let wide: Vec<u16> = exe.encode_utf16().chain(Some(0)).collect();
         unsafe {
             let size = GetFileVersionInfoSizeW(PCWSTR(wide.as_ptr()), None);

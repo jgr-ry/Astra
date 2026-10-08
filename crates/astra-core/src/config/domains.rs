@@ -69,19 +69,21 @@ pub enum PanelPage {
     Integrations,
     Clock,
     Timer,
+    Sound,
     System,
     Chat,
 }
 
 impl PanelPage {
     /// Every page, in the order they come by default.
-    pub const ALL: [PanelPage; 8] = [
+    pub const ALL: [PanelPage; 9] = [
         PanelPage::Notifications,
         PanelPage::Agent,
         PanelPage::Media,
         PanelPage::Integrations,
         PanelPage::Clock,
         PanelPage::Timer,
+        PanelPage::Sound,
         PanelPage::System,
         PanelPage::Chat,
     ];

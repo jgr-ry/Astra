@@ -1,0 +1,217 @@
+.snd {
+  position: absolute;
+  inset: 0;
+  padding: 16px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.snd-main {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.snd-main .snd-mute {
+  grid-row: 1 / 3;
+}
+
+.snd-main .snd-label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.snd-main .snd-range {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.snd-main .snd-mic {
+  grid-column: 3;
+  grid-row: 1 / 3;
+}
+
+.snd-value {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.55);
+  font-variant-numeric: tabular-nums;
+}
+
+.snd-mute,
+.snd-icon {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  transition: background 160ms ease;
+}
+
+.snd-mute:hover,
+.snd-icon:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.snd-mute svg,
+.snd-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.snd-icon img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.snd-stroke {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.snd-off {
+  color: #ff8a80;
+}
+
+.snd-icon.snd-off img {
+  opacity: 0.45;
+}
+
+.snd-badge {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff6b5e;
+  box-shadow: 0 0 0 2px #1a1a1a;
+}
+
+.snd-mic {
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.9);
+  font: 600 11.5px/1 var(--astra-font);
+  transition: background 160ms ease;
+}
+
+.snd-mic:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.snd-mic.snd-off {
+  background: rgba(255, 107, 94, 0.18);
+  color: #ffb2aa;
+}
+
+.snd-mic svg {
+  width: 16px;
+  height: 16px;
+}
+
+.snd-title {
+  margin: 4px 6px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.snd-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.snd-app {
+  display: grid;
+  grid-template-columns: 34px 112px 1fr 44px;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 6px;
+}
+
+.snd-idle .snd-name {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.snd-name {
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.snd-app .snd-value {
+  text-align: right;
+}
+
+.snd-empty {
+  padding: 18px 6px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* A slim track filled up to the value, with a round thumb. */
+.snd-range {
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  --v: 50%;
+}
+
+.snd-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, rgba(255, 255, 255, 0.9) var(--v), rgba(255, 255, 255, 0.16) var(--v));
+}
+
+.snd-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.snd-range:focus-visible {
+  outline: none;
+}
+
+.snd-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(124, 196, 255, 0.6);
+}

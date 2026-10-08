@@ -41,6 +41,11 @@ pub fn thumbnail(path: &Path, size: u32) -> Option<Vec<u8>> {
     imp::thumbnail(path, size)
 }
 
+/// A file's icon (a program's own icon for an .exe) as PNG, about `size` px.
+pub fn file_icon(path: &Path, size: u32) -> Option<Vec<u8>> {
+    imp::file_icon(path, size)
+}
+
 /// Opens a link with its handler (`https:`, `ms-settings:`, `spotify:`…).
 /// Callers check the link first (`astra_core::actions::link_scheme`).
 pub fn open_uri(uri: &str) -> Result<(), String> {
@@ -295,6 +300,10 @@ mod imp {
         image(HSTRING::from(path.as_os_str()), size, SIIGBF_THUMBNAILONLY)
     }
 
+    pub fn file_icon(path: &Path, size: u32) -> Option<Vec<u8>> {
+        image(HSTRING::from(path.as_os_str()), size, SIIGBF_ICONONLY)
+    }
+
     fn endpoint() -> Result<windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume, String> {
         use windows::Win32::Media::Audio::{eMultimedia, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
         unsafe {
@@ -367,6 +376,10 @@ mod imp {
             tracing::warn!(target: "windows", "app not started: {e}");
             "system".to_string()
         })
+    }
+
+    pub fn file_icon(_path: &Path, _size: u32) -> Option<Vec<u8>> {
+        None
     }
 
     pub fn app_icon(_app: &App, _size: u32) -> Option<Vec<u8>> {
@@ -569,6 +582,10 @@ mod imp {
     pub fn launch(_app: &App) -> Result<(), String> {
         Err("unavailable".into())
     }
+    pub fn file_icon(_path: &Path, _size: u32) -> Option<Vec<u8>> {
+        None
+    }
+
     pub fn app_icon(_app: &App, _size: u32) -> Option<Vec<u8>> {
         None
     }

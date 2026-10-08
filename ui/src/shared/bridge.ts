@@ -312,6 +312,8 @@ export interface PlatformInfo {
    * out of the picture, "hide": the page hides itself for the moment.
    */
   capture: "exclude" | "hide" | null;
+  /** Each app's volume and the microphone (the Sound page). */
+  sound?: boolean;
 }
 
 export interface DeviceStatus {
@@ -811,6 +813,38 @@ export const timerBridge = {
   stop: () => call<TimerView>("timer_stop"),
   skip: () => call<TimerView>("timer_skip"),
   add: (minutes: number) => call<TimerView>("timer_add", { minutes }),
+};
+
+// ── Sound page (crates/astra-app/src/sound.rs) ─────────────────────────────────
+
+export interface AppSound {
+  id: string;
+  pid: number;
+  name: string;
+  exe: string | null;
+  /** Windows' own sounds. */
+  system: boolean;
+  volume: number;
+  muted: boolean;
+  /** Making sound now. */
+  active: boolean;
+}
+
+export interface MixerView {
+  volume: number;
+  muted: boolean;
+  /** null: no microphone. */
+  micMuted: boolean | null;
+  apps: AppSound[];
+  /** Program file → icon (`data:` URL). */
+  icons: Record<string, string>;
+}
+
+export const soundBridge = {
+  mixer: () => call<MixerView>("sound_mixer"),
+  setApp: (id: string, volume?: number, muted?: boolean) => call<void>("sound_set_app", { id, volume, muted }),
+  setMain: (volume?: number, muted?: boolean) => call<void>("sound_set_main", { volume, muted }),
+  setMic: (muted: boolean) => call<boolean>("sound_set_mic", { muted }),
 };
 
 export const chatBridge = {

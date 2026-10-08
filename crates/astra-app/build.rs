@@ -55,6 +55,10 @@ const COMMANDS: &[&str] = &[
     "timer_stop",
     "timer_skip",
     "timer_add",
+    "sound_mixer",
+    "sound_set_app",
+    "sound_set_main",
+    "sound_set_mic",
     // Both windows.
     "ui_log",
     "settings_set",

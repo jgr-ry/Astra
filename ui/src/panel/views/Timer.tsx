@@ -12,17 +12,33 @@ const PRESETS = [5, 10, 15, 25];
 const RING = 2 * Math.PI * 46;
 
 export function timerView(catalog: Catalog, timer: TimerStore, pomodoro: () => Pomodoro): ViewSpec {
+  // The length of your own, kept while ASTRA runs (the page is built again each time it opens).
+  const [mine, setMine] = createSignal(20);
   return {
     id: "timer",
     size: { width: 420, height: 172 },
-    render: () => <TimerPanel catalog={catalog} timer={timer} pomodoro={pomodoro} />,
+    render: () => <TimerPanel catalog={catalog} timer={timer} pomodoro={pomodoro} mine={mine} setMine={setMine} />,
   };
 }
 
-function TimerPanel(props: { catalog: Catalog; timer: TimerStore; pomodoro: () => Pomodoro }): JSX.Element {
+/** "Time's up" stays on the page this long after a countdown ends. */
+const UP_FOR = 120_000;
+
+function TimerPanel(props: {
+  catalog: Catalog;
+  timer: TimerStore;
+  pomodoro: () => Pomodoro;
+  mine: () => number;
+  setMine: (f: (m: number) => number) => void;
+}): JSX.Element {
   const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(`timer.${k}`, a);
   const v = () => props.timer.view();
-  const [mine, setMine] = createSignal(20);
+  const mine = props.mine;
+  const setMine = props.setMine;
+  const up = () => {
+    const e = props.timer.ended();
+    return e && e.phase === "countdown" && v().state === "idle" && Date.now() - e.at < UP_FOR ? e : null;
+  };
   const phaseLabel = () => {
     const x = v();
     switch (x.phase) {
@@ -43,10 +59,26 @@ function TimerPanel(props: { catalog: Catalog; timer: TimerStore; pomodoro: () =
           <circle class="tm-track" cx="50" cy="50" r="46" />
           <circle class="tm-done" cx="50" cy="50" r="46" stroke-dasharray={String(RING)} stroke-dashoffset={String(RING * props.timer.done())} />
         </svg>
-        <span class="tm-time">{v().state === "idle" ? clock(mine() * 60_000) : clock(props.timer.left())}</span>
+        <span class="tm-time">{up() ? "00:00" : v().state === "idle" ? clock(mine() * 60_000) : clock(props.timer.left())}</span>
       </div>
       <div class="tm-side">
         <Switch>
+          <Match when={up()}>
+            {(e) => (
+              <>
+                <span class="tm-title">{t("up")}</span>
+                <span class="tm-sub">{t("upHint", { time: clock(e().total) })}</span>
+                <div class="tm-row">
+                  <button class="tm-go" onClick={() => props.timer.start(Math.round(e().total / 1000))}>
+                    {t("again")}
+                  </button>
+                  <button class="tm-chip" onClick={() => props.timer.dismissEnded()}>
+                    {t("other")}
+                  </button>
+                </div>
+              </>
+            )}
+          </Match>
           <Match when={v().state === "idle"}>
             <div class="tm-presets">
               <For each={PRESETS}>

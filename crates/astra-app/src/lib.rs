@@ -21,6 +21,7 @@ mod paths;
 mod power;
 mod probe;
 mod settings;
+mod sound;
 mod surface;
 mod system;
 mod timer;
@@ -349,6 +350,10 @@ pub fn run() {
             timer::timer_stop,
             timer::timer_skip,
             timer::timer_add,
+            sound::sound_mixer,
+            sound::sound_set_app,
+            sound::sound_set_main,
+            sound::sound_set_mic,
             automations::automations_get,
             automations::automations_set,
             automations::automations_run,

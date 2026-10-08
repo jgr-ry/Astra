@@ -53,7 +53,8 @@
       "palette": "Commands",
       "question": "Question",
       "arrived": "Notification",
-      "timer": "Timer"
+      "timer": "Timer",
+      "sound": "Sound"
     }
   },
   "agent": {
@@ -220,7 +221,8 @@
         "clock": "Time",
         "system": "System",
         "chat": "AI chat",
-        "timer": "Timer"
+        "timer": "Timer",
+        "sound": "Sound (each app's volume)"
       },
       "pageOff": "Off in Features",
       "notchTitle": "Closed notch",
@@ -264,7 +266,8 @@
         },
         "quiet": "Do not disturb while you focus",
         "quietHint": "ASTRA keeps quiet while you focus and speaks again when it ends. If Do not disturb was already on, it is left alone."
-      }
+      },
+      "pageUnavailable": "Not available on this system"
     },
     "notifications": {
       "title": "Alerts and quiet",
@@ -1331,6 +1334,9 @@
       },
       "features": {
         "mediaHint": "What's playing in Spotify, your browser or any player, with its controls."
+      },
+      "drop": {
+        "pageUnavailable": "Needs pactl (PulseAudio or PipeWire)"
       }
     }
   },
@@ -1361,6 +1367,28 @@
     "resume": "Resume",
     "pause": "Pause",
     "plusOne": "+1 min",
-    "skip": "Skip"
+    "skip": "Skip",
+    "up": "Time's up",
+    "upHint": "The {time} timer is done.",
+    "again": "Again",
+    "other": "Another length"
+  },
+  "sound": {
+    "reading": "Reading the sound…",
+    "main": "Volume",
+    "muted": "Muted",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "micOn": "Unmute the microphone",
+    "micOff": "Mute the microphone",
+    "micMuted": "Mic muted",
+    "micLive": "Mic on",
+    "apps": "Apps",
+    "none": "No app has sound right now.",
+    "system": "System sounds",
+    "unknown": "App",
+    "muteApp": "Mute {app}",
+    "unmuteApp": "Unmute {app}",
+    "appVolume": "{app} volume"
   }
 }

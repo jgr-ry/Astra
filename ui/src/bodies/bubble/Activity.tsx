@@ -12,7 +12,7 @@ export type Activity =
   | { kind: "notice" }
   /** The time (when the user put the clock in the notch). */
   | { kind: "clock"; time: string }
-  /** The timer counting down: what is left and a ring of what is done. */
+  /** The timer counting down: what is left, and a ring that empties as it goes. */
   | { kind: "timer"; left: string; done: number; paused: boolean };
 
 export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Element {
@@ -51,7 +51,7 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
                 {(tm) => (
                   <svg class="act-glyph act-ring" viewBox="0 0 24 24" aria-hidden="true" data-paused={tm().paused ? "" : undefined}>
                     <circle cx="12" cy="12" r="8.5" class="act-ring-track" />
-                    <circle cx="12" cy="12" r="8.5" class="act-ring-done" stroke-dasharray="53.4" stroke-dashoffset={String(53.4 * (1 - tm().done))} />
+                    <circle cx="12" cy="12" r="8.5" class="act-ring-done" stroke-dasharray="53.4" stroke-dashoffset={String(53.4 * tm().done)} />
                   </svg>
                 )}
               </Match>

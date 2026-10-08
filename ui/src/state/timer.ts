@@ -9,6 +9,10 @@ const IDLE: TimerView = { state: "idle", phase: null, left: 0, total: 0, endsAt:
 
 export interface TimerStore {
   view: Accessor<TimerView>;
+  /** What ended last by itself and when (Unix ms), for "time's up" on the page. */
+  ended: Accessor<{ phase: TimerEvent["view"]["phase"]; total: number; at: number } | null>;
+  /** Back to choosing a length (after "time's up"). */
+  dismissEnded(): void;
   /** Left now (ms), counting down while it runs. */
   left: Accessor<number>;
   /** How much is done, 0–1 (for the ring). */
@@ -34,6 +38,7 @@ export function clock(ms: number): string {
 
 export function createTimerStore(onEnded: (e: TimerEvent) => void): TimerStore {
   const [view, setView] = createSignal<TimerView>(IDLE);
+  const [ended, setEnded] = createSignal<{ phase: TimerView["phase"]; total: number; at: number } | null>(null);
   const [now, setNow] = createSignal(Date.now());
   let ticker = 0;
   const follow = (v: TimerView | null) => {
@@ -45,8 +50,12 @@ export function createTimerStore(onEnded: (e: TimerEvent) => void): TimerStore {
     if (v.state === "running") ticker = window.setInterval(() => setNow(Date.now()), 1000);
   };
   const unlisten = on<TimerEvent>("astra://timer", (e) => {
+    const before = view();
     follow(e.view);
-    if (e.ended) onEnded(e);
+    if (e.ended) {
+      setEnded({ phase: e.ended.phase, total: before.total, at: Date.now() });
+      onEnded(e);
+    } else if (e.view.state !== "idle") setEnded(null);
   });
   void timerBridge.get().then(follow);
   onCleanup(() => {
@@ -63,6 +72,8 @@ export function createTimerStore(onEnded: (e: TimerEvent) => void): TimerStore {
   };
   return {
     view,
+    ended,
+    dismissEnded: () => setEnded(null),
     left,
     done: () => {
       const v = view();

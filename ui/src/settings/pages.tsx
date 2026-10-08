@@ -378,6 +378,7 @@ export function DropPage(props: P): JSX.Element {
           label={(id) => t(`drop.page.${id}`)}
           description={(id) => {
             const f = PAGE_FEATURE[id];
+            if (id === "sound" && !can(s(), "sound")) return t("drop.pageUnavailable");
             return f && !s().features[f] ? t("drop.pageOff") : undefined;
           }}
           onChange={(pages) => void props.store.update("general", { pages })}
