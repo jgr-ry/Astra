@@ -26,6 +26,8 @@ const FILE: &str = "recent.json";
 /// A file is taken once its size has not changed for this long (a download
 /// manager may still be writing after renaming).
 const SETTLE: Duration = Duration::from_millis(1500);
+/// How many times a new file is looked at before it is given up (a minute).
+const SETTLE_TRIES: usize = 40;
 
 static LIST: Mutex<Recent> = Mutex::new(Recent { items: Vec::new() });
 /// The folder watchers (dropping one stops it).
@@ -151,11 +153,25 @@ fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
     }
     let (app, core) = (app.clone(), core.clone());
     tauri::async_runtime::spawn(async move {
-        let before = std::fs::metadata(&path).map(|m| m.len()).ok();
-        tokio::time::sleep(SETTLE).await;
-        let after = std::fs::metadata(&path).map(|m| m.len()).ok();
-        if before.is_none() || before != after {
-            tracing::debug!(target: "core", ?before, ?after, "a new file still changing or gone");
+        // A new file is often created empty and written after (a screenshot,
+        // a copy): taken once its size holds still, given up when it goes.
+        let mut before = std::fs::metadata(&path).map(|m| m.len()).ok();
+        let mut settled = false;
+        for _ in 0..SETTLE_TRIES {
+            tokio::time::sleep(SETTLE).await;
+            let after = std::fs::metadata(&path).map(|m| m.len()).ok();
+            if after.is_none() {
+                tracing::debug!(target: "core", ?source, "a new file went away");
+                return;
+            }
+            if after == before && after != Some(0) {
+                settled = true;
+                break;
+            }
+            before = after;
+        }
+        if !settled {
+            tracing::debug!(target: "core", ?source, "a new file kept changing");
             return;
         }
         let Some(f) = entry(&path, source) else { return };

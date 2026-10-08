@@ -69,12 +69,12 @@ Bandeja general de archivos, imágenes en el portapapeles, texto seleccionado �
 
 | Fase | Estado | Commit |
 |---|---|---|
-| 0 | pendiente | |
-| 1 | pendiente | |
-| 2 | pendiente | |
-| 3 | pendiente | |
-| 4a/4b | pendiente | |
-| 5a/5b | pendiente | |
+| 0 | hecha: OCR es-ES ✅, carpetas ✅ (`KF_FLAG_DONT_VERIFY`), sesiones de audio ✅, nombres de monitores ✅, notificaciones ✅; **Bluetooth ❌** (el DualSense no da batería a Windows: fuera, E-8) | b9fbc9d |
+| 1 | hecha y probada en vivo (aviso de una, lista por app, abrir, silenciar; clic → música) | 5a2a03e |
+| 2 | hecha y probada en vivo (1 min, anillo en el notch, la gota se abre al acabar) | c41aab1, 131e26d |
+| 3 | hecha y probada en vivo (Steam 48 % y vuelta a 100 %); sin Bluetooth | 131e26d |
+| 4a/4b | hecha; en vivo: la primera descarga llega, las siguientes no → diagnóstico en el registro | 622a01e, 1364f67, 6ae1cba, 2002025 |
+| 5a/5b | hecha (tests de parser, tiempo y calendario); prueba en vivo pendiente | 2002025 |
 | 6a/6b | pendiente | |
 | 7 | pendiente | |
 | 8 | pendiente | |

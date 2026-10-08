@@ -18,7 +18,8 @@ export function clockView(catalog: Catalog, open: Accessor<boolean>, ask: () => 
     get size() {
       const t = today();
       const events = Math.min(SHOWN, t.events.length);
-      const foot = t.weather || events > 0 ? 22 : 0;
+      // The credit sits on its own line above the page dots.
+      const foot = t.weather ? 34 : 0;
       return { width: 420, height: 112 + (events > 0 ? 6 + events * 40 : 0) + foot };
     },
     render: () => <Today catalog={catalog} open={open} ask={ask} today={today} place={place} />,
@@ -101,7 +102,8 @@ function Today(props: { catalog: Catalog; open: Accessor<boolean>; ask: () => vo
     const tomorrow = new Date(n + 86_400_000);
     const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
     const label = same(day, today) ? "" : same(day, tomorrow) ? t("tomorrow") : c.date(day, { weekday: "short", day: "numeric" });
-    if (e.allDay) return label ? `${label} · ${t("allDay")}` : t("allDay");
+    // All day: the day alone ("Tomorrow", "Mon 12"), or "All day" today.
+    if (e.allDay) return label || t("allDay");
     const time = c.date(day, { hour: "numeric", minute: "2-digit" });
     return label ? `${label} ${time}` : time;
   };
@@ -159,13 +161,11 @@ function Today(props: { catalog: Catalog; open: Accessor<boolean>; ask: () => vo
           </For>
         </div>
       </Show>
-      <Show when={w() || events().length > 0}>
+      <Show when={w()}>
         <div class="today-foot">
-          <Show when={w()}>
-            <button class="today-credit" onClick={() => void chatBridge.openLink("https://open-meteo.com/")}>
-              {t("credit")}
-            </button>
-          </Show>
+          <button class="today-credit" onClick={() => void chatBridge.openLink("https://open-meteo.com/")}>
+            {t("credit")}
+          </button>
         </div>
       </Show>
     </div>
