@@ -153,6 +153,8 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 123 | Agentes | Baja | Un nombre de usuario con `$` o `` ` `` rompía el hook de Claude Code (comillas de bash sin escapar). | Escapados. | `a_relay_path_with_shell_characters_stays_one_word_for_bash` |
 | 124 | Privacidad | Media | La página decía "tus datos… no se envían a ningún sitio" y no contaba el tiempo, los calendarios, las actualizaciones, la IA de respaldo ni la búsqueda web. | Reescrita desde una auditoría del código (cada afirmación con su archivo y línea). | revisión de los textos contra el código |
 | 125 | Licencias | Media | Acerca de solo enseñaba un aviso; los de las 445 librerías que van dentro (que sus licencias piden incluir) no estaban. | Lista generada (`tools/release/licenses.py`) y comprobada contra `Cargo.lock` y `package.json`. | `the_open_source_list_matches_the_dependencies` |
+| 126 | Publicar | Alta | `publish.cmd` se paraba en el PC de Jose nada más empezar ("RemoteException"): Windows PowerShell 5 convierte cada línea que git y tauri escriben en stderr ("Cloning into…") en un error, y con `Stop` el primero corta el script. La prueba se hizo con PowerShell 7, que ya no lo hace. | git y tauri van por `Native`, con `Continue`, al registro, y se juzgan por su código de salida. | PowerShell 7 imitando a la 5 (errores en stderr y paso de argumentos `Legacy`): falla antes, publica después |
+| 127 | Publicar | Alta | El guion de node que lee las novedades llevaba comillas dobles, que Windows PowerShell 5 pasa a node sin escapar: habría fallado tras compilar. | Sin comillas dobles. | la misma prueba (`Legacy`) |
 
 ## Lo que se revisó y está bien
 

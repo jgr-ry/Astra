@@ -29,6 +29,14 @@ $log = Join-Path $dev 'publish.log'
 "== ASTRA publish $(Get-Date -Format s) ==" | Out-File $log -Encoding utf8
 function Say($text, $color = 'Gray') { Write-Host $text -ForegroundColor $color; $text | Out-File $log -Append -Encoding utf8 }
 function Fail($text) { "RESULT: FAILED - $text" | Out-File $log -Append -Encoding utf8; throw $text }
+# git and tauri write their progress to stderr. Windows PowerShell 5 turns
+# each of those lines into an error, and with 'Stop' the first one ends the
+# script ("Cloning into ...", RemoteException): run them with 'Continue', into
+# the log, and judge them by their exit code.
+function Native([scriptblock]$cmd) {
+  $ErrorActionPreference = 'Continue'
+  & $cmd 2>&1 | ForEach-Object { "$_" } | Out-File $log -Append -Encoding utf8
+}
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $inv = [Globalization.CultureInfo]::InvariantCulture
 
@@ -50,11 +58,11 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail "Falta git." }
 # The repository for updates, next to the build (cloned once, then pulled).
 $site = Join-Path $dev 'ASTRA-UPDATES'
 if (Test-Path (Join-Path $site '.git')) {
-  git -C $site pull --ff-only 2>&1 | Out-File $log -Append -Encoding utf8
+  Native { git -C $site pull --ff-only }
   if ($LASTEXITCODE -ne 0) { Fail "git pull de $Repo falló." }
 } else {
   if (-not $Remote) { $Remote = "https://github.com/$Repo.git" }
-  git clone $Remote $site 2>&1 | Out-File $log -Append -Encoding utf8
+  Native { git clone $Remote $site }
   if ($LASTEXITCODE -ne 0) { Fail "git clone de $Repo falló." }
 }
 $dest = Join-Path (Join-Path $site 'releases') $version
@@ -68,8 +76,8 @@ try {
   $env:TAURI_SIGNING_PRIVATE_KEY = (Get-Content $key -Raw).Trim()
   $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
   Get-Process astra -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-  & npx tauri build --config crates/astra-app/bundle/windows.json --config crates/astra-app/bundle/updater.json 2>&1 |
-    ForEach-Object { "$_" } | Out-File $log -Append -Encoding utf8
+  Say "Compilando y firmando (unos minutos)..."
+  Native { npx tauri build --config crates/astra-app/bundle/windows.json --config crates/astra-app/bundle/updater.json }
   if ($LASTEXITCODE -ne 0) { Fail "La compilación falló: mira .astra-dev\publish.log (¿contraseña correcta?)." }
 } finally {
   [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
@@ -85,11 +93,12 @@ Say "Instalador: $($setup.Name) ($([math]::Round($setup.Length / 1MB, 1)) MB)"
 $id = 'v' + ($version -replace '[^0-9A-Za-z]', '_')
 # Read with node (it builds ASTRA anyway): the catalogues have keys that only
 # differ in case, which PowerShell's JSON reader refuses. Printed as ASCII
-# (\u escapes), so the console's code page cannot garble an accent.
+# (\u escapes), so the console's code page cannot garble an accent. No double
+# quotes in the script: Windows PowerShell 5 hands them to node unescaped.
 function News($file) {
   $js = 'const c=require(process.argv[1]);const n=(c.whatsNew||{})[process.argv[2]]||{};' +
     'const l=Object.keys(n).sort((a,b)=>a-b).map(k=>n[k]);' +
-    'console.log(JSON.stringify(l).replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0")))'
+    'console.log(JSON.stringify(l).replace(/[\u007f-\uffff]/g,c=>''\\u''+c.charCodeAt(0).toString(16).padStart(4,''0'')))'
   $out = & node -e $js (Join-Path (Join-Path $root 'locales') $file) $id
   if ($LASTEXITCODE -ne 0) { Fail "No se pudieron leer las novedades de $file." }
   $lines = @()
@@ -169,10 +178,10 @@ $rows
 [IO.File]::WriteAllText((Join-Path $site 'README.md'), $readme.Replace("`r`n", "`n"), $utf8)
 
 # --- Publish -------------------------------------------------------------------
-git -C $site add -A 2>&1 | Out-File $log -Append -Encoding utf8
-git -C $site commit -m "ASTRA $version" 2>&1 | Out-File $log -Append -Encoding utf8
+Native { git -C $site add -A }
+Native { git -C $site commit -m "ASTRA $version" }
 if ($LASTEXITCODE -ne 0) { Fail "git commit falló." }
-git -C $site push 2>&1 | Out-File $log -Append -Encoding utf8
+Native { git -C $site push }
 if ($LASTEXITCODE -ne 0) { Fail "git push a $Repo falló (¿sesión de GitHub en este PC?)." }
 
 Say ""
