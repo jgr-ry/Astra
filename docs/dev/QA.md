@@ -136,6 +136,23 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 106 | Móvil (enviar) | Alta | La huella del móvil solo se comprobaba en la primera conexión: si esa se cerraba, la siguiente podía ser de otro y recibir la oferta. Cancelar no paraba ni la espera ni la subida; una subida parada esperaba para siempre; el móvil no se enteraba de que se paraba. | Cada conexión se comprueba tras el saludo y antes de escribir nada; Cancelar al momento; 1 min sin avanzar → se para; `/cancel` al móvil; tamaños leídos al enviar. | CLI de LocalSend 1.18.2: llega idéntico |
 | 107 | Móvil (recibir) | Media | `register` y los JSON sin tope de tamaño ni de tiempo; conexiones por dirección y dispositivos recordados sin tope; una subida parada no acababa; podían quedar `.part`; respuestas tardías de una sesión vieja tocaban la nueva; dos archivos con el mismo nombre a la vez podían pisarse; "0 guardados" contaba como terminado; el límite del PIN era por dirección. | 16 KB, 15 s, 6 por dirección, 64 dispositivos; 30 s parada → fin; `.part` borrados siempre (y al arrancar); id de sesión comprobado; nombres reservados; "faltan N"; PIN: 10 fallos por minuto en total. | `two_files_with_one_name_never_overwrite_anything` + CLI de LocalSend (sha igual, sin `.part`) |
 | 108 | Móvil (encender/apagar) | Baja | Apagar la función (o cambiar el nombre del PC) mientras arrancaba la dejaba escuchando; dos arranques podían cruzarse. | Generación y un arranque cada vez. | revisión del código |
+| 109 | Actualizaciones (publicar) | Alta | **Encontrado en la revisión para la beta.** Con `createUpdaterArtifacts`, el CLI de Tauri comprueba la firma con la clave pública de `tauri.conf.json`, que estaba vacía (la de verdad iba en `updater.json`): el instalador se hacía pero sin `.sig` y `publish.cmd` fallaba diciendo "¿contraseña correcta?". | La clave pública en los dos sitios; `publish.ps1` comprueba que coinciden. | `the_update_key_is_the_same_in_both_places` |
+| 110 | Actualizaciones (publicar) | Alta | **Encontrado al probar `publish.ps1` con PowerShell 7.** Leía los catálogos con `ConvertFrom-Json`, que rechaza claves que solo cambian en mayúsculas (`Shell` / `shell`): nunca habría publicado. | Las novedades se leen con node (que ya compila ASTRA) y llegan en ASCII. | `publish.ps1` de punta a punta (dos versiones y una repetida) contra una copia local del repositorio |
+| 111 | Windows 10 | Alta | Ajustes y el setup pedían Mica, que solo existe en Windows 11: en Windows 10 la ventana quedaba transparente y el texto sobre el fondo de escritorio. | Mica solo con build ≥ 22000 (`astra_platform::os::mica`); si no, ventana y página opacas (`data-mica`). | revisión del código (sin Windows 10 a mano) |
+| 112 | Desinstalar | Media | Con "Ocultar los avisos de Windows", desinstalar mataba ASTRA sin su despedida y los avisos de WhatsApp, Teams… seguían ocultos; con "Eliminar los datos" se borraba además el único registro de cómo estaban. | Cada desinstalación (no una actualización) ejecuta `astra --restore-banners` antes de borrar nada; `--uninstall-data` también los devuelve primero. | revisión del código |
+| 113 | Reinstalar a mano | Media | Instalar una versión encima ejecuta el desinstalador viejo, que borra la entrada `Run` "ASTRA": "Iniciar con Windows" se apagaba sin avisar. | ASTRA recuerda la elección (`state/autostart.json`) y la vuelve a poner al arrancar si falta (nunca la enciende por su cuenta). | revisión del código |
+| 114 | Setup | Media | 760 × 600 fijo: a 1366 × 768 con 125 % o 1080p con 175 % los botones quedaban bajo la barra de tareas. | Tamaño según el área de trabajo, redimensionable, más compacto en pantallas bajas. | revisión del código + Linux |
+| 115 | Archivos | Media | OneDrive (archivos "solo en línea") y copias de carpetas viejas se tomaban por capturas o descargas nuevas: la gota se abría una y otra vez, y la miniatura podía descargar el archivo de la nube. | Se ignoran los marcadores de la nube (`RECALL_ON_*`, `OFFLINE`) y lo que se creó y se cambió hace más de 10 minutos. | revisión del código |
+| 116 | Actualizaciones | Baja | Solo se buscaba una vez, 45 s después de arrancar: un portátil que no se reinicia no veía nunca la beta nueva. | Cada 6 horas por el reloj real; la gota avisa una vez por versión. | revisión del código |
+| 117 | Actualizaciones | Baja | La descarga no tenía límite de tiempo: si se atascaba (wifi, suspensión), cualquier búsqueda posterior decía "ocupado" hasta reiniciar. | Límite de 20 min para la descarga. | revisión del código |
+| 118 | Actualizaciones | Baja | La despedida propia sustituía la limpieza del plugin (quedaba un icono fantasma en la bandeja) y cada instalador descargado se quedaba en `%TEMP%`. | `cleanup_before_exit` al final de la despedida; las descargas viejas se borran al arrancar. | revisión del código |
+| 119 | Actualizaciones | Baja | Cualquier fallo (404, JSON malo, sin versión para este sistema) se leía como "no se pudo conectar". | Sin conexión / servidor / sin versión para este sistema. | `keys.test.ts` (textos de cada error) |
+| 120 | Novedades | Baja | Lo que iba después del guion de la versión se ignoraba: de `beta.1` a `beta.2`, y de `beta.2` a `0.3.0`, no se anunciaba nada. | Orden semver completo; clave `whatsNew.v0_3_0_beta_1`. | `betas_come_in_order_and_before_their_release` |
+| 121 | Primer arranque | Media | **Encontrado en la prueba en vivo (Linux).** En una instalación nueva, tras aceptar el aviso salían las "Novedades": elegir el idioma ya había guardado ajustes y el arranque siguiente creía que era una actualización. | Mientras espera el aviso en una instalación nueva, esta versión cuenta como vista. | prueba en vivo |
+| 122 | Arranque | Baja | Si ASTRA no podía arrancar (un WebView2 roto), solo quedaba escrito en el registro: el amigo no veía nada. | Un mensaje de Windows dice por qué y dónde está el registro. | revisión del código |
+| 123 | Agentes | Baja | Un nombre de usuario con `$` o `` ` `` rompía el hook de Claude Code (comillas de bash sin escapar). | Escapados. | `a_relay_path_with_shell_characters_stays_one_word_for_bash` |
+| 124 | Privacidad | Media | La página decía "tus datos… no se envían a ningún sitio" y no contaba el tiempo, los calendarios, las actualizaciones, la IA de respaldo ni la búsqueda web. | Reescrita desde una auditoría del código (cada afirmación con su archivo y línea). | revisión de los textos contra el código |
+| 125 | Licencias | Media | Acerca de solo enseñaba un aviso; los de las 445 librerías que van dentro (que sus licencias piden incluir) no estaban. | Lista generada (`tools/release/licenses.py`) y comprobada contra `Cargo.lock` y `package.json`. | `the_open_source_list_matches_the_dependencies` |
 
 ## Lo que se revisó y está bien
 
@@ -158,8 +175,23 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 - Instalador sin firmar (ADR 0016): descargado de internet, SmartScreen avisa la primera vez ("Más información" → "Ejecutar de todas formas").
 - "Eliminar los datos de aplicación" al desinstalar se probó en Linux, no en el PC de Jose (borraría sus claves de verdad).
 - Linux: al arrancar, la detección de X11 y `pactl` corren aún en el hilo de GTK (un `pactl` colgado retrasa la primera ventana); `settings_set` sigue siendo síncrono en el hilo principal (las claves ya no lo bloquean).
+- Beta sin firma de código: SmartScreen avisa ("Más información" → "Ejecutar de todas formas") y, en un Windows 11 recién instalado con **Smart App Control** activado, Windows puede bloquear ASTRA sin dejar abrirla (solo lo evita un certificado).
+- Sin probar en un PC real: Windows 10 (Mica, permiso de notificaciones), pantallas con escalas distintas al pasar la gota de una a otra.
 
 ## Pruebas en vivo
+
+### Ronda de ADR 0017 en Linux (Xvfb + openbox + xcompmgr, X11; HOME nuevo y uno de antes)
+
+| Prueba | Resultado |
+|---|---|
+| Instalación nueva | ✅ solo el setup con dos pasos (idioma y aviso), sin "Saltar"; no arranca nada más (el registro no tiene ni el relé ni ningún servicio) |
+| Aviso | ✅ en el idioma elegido, con las palabras de Linux (llavero, rutas); "Aceptar y empezar" apagado hasta marcar la casilla |
+| Aceptar | ✅ `consent.json` escrito, ASTRA se reinicia, arranca entero (relé, gota) y el setup sigue en "¿Gota o notch?" (paso 2 de 6) |
+| Cerrar sin aceptar | ✅ "notice not accepted: ASTRA closes"; el proceso termina |
+| Usuario de antes | ✅ el aviso solo (paso 1 de 1); al aceptar arranca y enseña las novedades de 0.3.0-beta.1 |
+| Acerca de | ✅ Beta, versión, JoseGR, compilación (commit y fecha), sistema, enlaces; "Abrir" de Privacidad lleva a la página |
+| Privacidad y seguridad | ✅ tablas de lo que sale y lo que se queda, seguridad y borrar, con las rutas de Linux |
+| `publish.ps1` (PowerShell 7, repositorio local) | ✅ dos versiones seguidas: instalador, firma, `NOTES.md`, `latest.json` (válido, con las novedades), `index.json` con las dos (la nueva primero), página con las dos filas y `LICENSE` propia; una versión ya publicada se rechaza |
 
 ### Ronda de ADR 0016 en Windows 11 (el PC de Jose como un PC nuevo: su carpeta de ASTRA apartada con copia; Ejecutar al inicio no existía)
 

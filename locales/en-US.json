@@ -1639,6 +1639,10 @@
         "keeps": {
           "1": "Everything stays on your PC, in ~/.local/share/astra: your settings, the chat conversation (by default until it has not been used for 30 minutes; change it in Settings › AI), your recent files and the logs of the last 7 days (without your messages or your keys).",
           "2": "Your AI and integration keys and your calendars' private links go to the system keyring, encrypted. Never to files or backups, and ASTRA's window never sees them."
+        },
+        "does": {
+          "2": "On Linux it does not read your notifications or keep what you copy: those two features are Windows-only.",
+          "3": "The clipboard, only to recognise a key you have just copied while connecting an account in Settings (it is not kept)."
         }
       }
     }

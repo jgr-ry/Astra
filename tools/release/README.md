@@ -1,29 +1,28 @@
 # Publicar versiones y actualizaciones
 
-ASTRA se actualiza desde **Ajustes › Actualizaciones** (ADR 0010). Las versiones se publican en un repositorio **público solo para las versiones**, `jgr-ry/astra-releases` (ADR 0015): el código sigue en el repositorio privado y allí solo van el instalador, su firma y `latest.json`. Se compila, se firma y se publica **desde tu PC**: la clave que firma no sale de él.
+ASTRA se actualiza sola desde **Ajustes › Actualizaciones** (ADR 0010, 0017): al arrancar y cada 6 horas mira `latest.json` en el repositorio público de JoseGR **[`jgr-ry/ASTRA-UPDATES`](https://github.com/jgr-ry/ASTRA-UPDATES)**, y solo instala lo que va firmado con su clave. El código sigue en el repositorio privado; en `ASTRA-UPDATES` solo van los instaladores, sus firmas, las novedades, `latest.json` y la página de descargas. Se compila, se firma y se publica **desde el PC de JoseGR**: la clave que firma no sale de él.
 
 ## Una sola vez
 
-1. **GitHub CLI** con tu sesión: instálalo desde <https://cli.github.com> y ejecuta `gh auth login`.
-2. **La clave que firma**: `tools\release\new-update-key.cmd`. Crea `%USERPROFILE%\.tauri\astra-updater.key` (te pide una contraseña) y escribe su parte pública y la dirección de `latest.json` (`https://github.com/jgr-ry/astra-releases/releases/latest/download/latest.json`) en `crates/astra-app/updater.json`. **Guarda la clave y la contraseña en un lugar seguro**: sin ellas ninguna copia instalada podrá actualizarse más. Haz commit de `updater.json` (solo lleva la parte pública).
+1. **La clave que firma**: `tools\release\new-update-key.cmd`. Crea `%USERPROFILE%\.tauri\astra-updater.key` (te pide una contraseña, dos veces) y escribe su parte pública y la dirección de `latest.json` (`https://raw.githubusercontent.com/jgr-ry/ASTRA-UPDATES/main/latest.json`) en `crates/astra-app/updater.json`.
+2. La misma clave pública va también en `crates/astra-app/tauri.conf.json` (`plugins.updater.pubkey`): `tauri build` comprueba con ella que firma bien. Un test (`release_checks`) avisa si no coinciden. Haz commit de los dos (solo llevan la parte pública).
+3. **Guarda la clave y su contraseña en un sitio seguro** (un USB, un gestor de contraseñas): sin ellas, ninguna copia instalada podrá actualizarse más.
 
 ## Cada versión
 
-1. Sube la versión en `package.json` (de ahí la toma ASTRA) y en `Cargo.toml` (`[workspace.package]`), y escribe sus novedades en `locales/*.json` (`whatsNew.v0_2_0.1`, `.2`…): la gota las enseña una vez tras actualizar y son también las notas de la versión.
-2. Ejecuta `tools\release\publish.cmd`. Comprueba que todo está listo, crea `jgr-ry/astra-releases` si no existe (te lo pregunta), te pide la contraseña de la clave, compila el instalador firmado y publica la versión con el instalador, su `.sig` y `latest.json`.
-3. Desde ese momento, las copias instaladas la ven en Ajustes › Actualizaciones (y, si lo tienen activado, la buscan solas al arrancar y la gota avisa).
+1. Sube la versión en `package.json` (y `npm install --package-lock-only`) y en `Cargo.toml` (`[workspace.package]`), por ejemplo `0.3.0-beta.2`; las betas van en orden (`beta.1` < `beta.2` < … < `0.3.0`).
+2. Escribe sus novedades en `locales/es-ES.json` y `locales/en-US.json`: `whatsNew.v0_3_0_beta_2.1`, `.2`… (la versión con todo lo que no es letra o número cambiado por `_`). La gota las enseña una vez tras actualizar; también son las notas de la versión. Un test falla si faltan.
+3. Si cambiaron las dependencias, `python3 tools/release/licenses.py` (lista de componentes de código abierto y página de licencia del instalador; un test falla si está desfasada).
+4. Ejecuta `tools\release\publish.cmd`. Comprueba que todo cuadra, te pide la contraseña de la clave, compila el instalador firmado y lo sube con `git push` a `ASTRA-UPDATES`:
+   - `releases/<versión>/ASTRA_<versión>_x64-setup.exe` (+ `.sig`) y `releases/<versión>/NOTES.md`;
+   - `latest.json` (lo que leen las copias instaladas), `index.json` (todas las versiones) y `README.md` (la página de descargas), y `LICENSE`.
+   Informe en `.astra-dev\publish.log`; el repositorio, clonado en `.astra-dev\ASTRA-UPDATES`.
+5. Desde ese momento, las copias instaladas la ven en Ajustes › Actualizaciones, y en unas horas les sale sola en la gota.
 
-La primera versión con servidor de actualizaciones (0.2.0) hay que instalarla a mano: las anteriores no sabían dónde buscar.
+## Probar una actualización
 
-## GitHub Actions (opcional)
+`tools\dev\installer-old.cmd` hace el mismo instalador con la versión `0.0.1` (sin firmar: no hace falta). Instálalo y, en Ajustes › Actualizaciones, *Buscar*: debe ofrecer la última publicada, descargarla, comprobar su firma, instalarla y volver a abrir ASTRA ya actualizada.
 
-`release.yml` también puede compilar y firmar (Windows y Linux) si subes la clave como secreto del repositorio privado:
+## Linux y GitHub Actions
 
-```
-gh secret set TAURI_SIGNING_PRIVATE_KEY < %USERPROFILE%\.tauri\astra-updater.key
-gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-```
-
-Sin estos secretos `release.yml` crea paquetes sin firmar y sin `latest.json`. Con ellos, la clave sí sale de tu PC (a los secretos de GitHub): por eso lo recomendado es publicar desde el PC.
-
-`latest.json` ofrece el instalador NSIS en Windows y la AppImage en Linux; quien instaló con `.deb`/`.rpm` actualiza con su paquete.
+`publish.cmd` publica solo Windows. `release.yml` puede compilar (y firmar, si le das la clave como secreto `TAURI_SIGNING_PRIVATE_KEY`) el instalador de Windows y la AppImage de Linux; entonces la clave sale de tu PC, por eso lo recomendado es publicar desde él.

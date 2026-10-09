@@ -1639,6 +1639,10 @@
         "keeps": {
           "1": "Todo se queda en tu PC, en ~/.local/share/astra: tus ajustes, la conversación del chat (por defecto, hasta 30 minutos sin usarla; lo cambias en Ajustes › IA), tus archivos recientes y los registros de los últimos 7 días (sin tus mensajes ni tus claves).",
           "2": "Tus claves de IA y de integraciones y los enlaces privados de tus calendarios van al llavero del sistema, cifrados. Nunca a archivos ni a copias de seguridad, y la ventana de ASTRA nunca los ve."
+        },
+        "does": {
+          "2": "En Linux no lee tus notificaciones ni guarda lo que copias: esas dos funciones son de Windows.",
+          "3": "El portapapeles, solo para reconocer una clave que acabas de copiar al conectar una cuenta en Ajustes (no se guarda)."
         }
       }
     }

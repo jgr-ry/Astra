@@ -10,7 +10,7 @@
 
 ASTRA is a small, always-there layer for the desktop. It lives on the top edge of the screen as a black **drop** that follows the pointer (or as a fixed **notch** at the top centre) and opens into a panel when something needs you or when you ask for it: the music that is playing, what your coding agents are doing and asking, your services, a chat with the AI you prefer, a command palette, your system's load. When nothing is going on, it stays out of the way and lets clicks through.
 
-It runs on **Windows 11** and, as a **beta, on Linux**. It is built with [Tauri 2](https://tauri.app), Rust and SolidJS. No account, no cloud, no telemetry.
+Made by **JoseGR**. It runs on **Windows 10 and 11** (now in **beta**: 0.3.0-beta.1) and, as a **beta, on Linux**. It is built with [Tauri 2](https://tauri.app), Rust and SolidJS. No account, no cloud, no telemetry. Download: [github.com/jgr-ry/ASTRA-UPDATES](https://github.com/jgr-ry/ASTRA-UPDATES).
 
 > Status: **M2**. What was measured and how: [`docs/dev/M2.md`](docs/dev/M2.md). Latest full review and tests: [`docs/dev/QA.md`](docs/dev/QA.md). Architecture: [`ASTRA_ARCHITECTURE.md`](ASTRA_ARCHITECTURE.md). Decisions: [`docs/adr/`](docs/adr/).
 
@@ -35,7 +35,7 @@ It runs on **Windows 11** and, as a **beta, on Linux**. It is built with [Tauri 
 | **System and game mode** | CPU, memory, disk and battery (read only while the view is open). With a full-screen app, agent requests go back to the terminal, alerts wait and sounds keep quiet. |
 | **Automations** | WHEN / IF / THEN rules: time and days, music, coding agents, full screen, battery, integrations → Do not disturb, music, open the drop on a view, a note, open an https link. Templates and "Try it now". |
 | **Backups** | `.astra-backup` files (readable JSON) with all settings and **no secrets**; restore with a preview; the current settings are saved first. |
-| **Updates** | *Settings › Updates*: check, download with progress, verify the signature and install (Windows installer, Linux AppImage); a note in the drop when there is a new version, and **what's new** once after updating. Every package is signed and nothing unsigned is installed. Versions are published in [`jgr-ry/astra-releases`](https://github.com/jgr-ry/astra-releases) ([`tools/release/README.md`](tools/release/README.md)). |
+| **Updates** | *Settings › Updates*: check, download with progress, verify the signature and install (Windows installer, Linux AppImage); a note in the drop when there is a new version, and **what's new** once after updating. It looks by itself at start and every 6 hours (switch off). Every package is signed by JoseGR and nothing unsigned is installed. Versions are published in [`jgr-ry/ASTRA-UPDATES`](https://github.com/jgr-ry/ASTRA-UPDATES) ([`tools/release/README.md`](tools/release/README.md)). |
 | **Settings** | General and Features (each part on or off, in one place); *The drop*: Drop, Appearance, Alerts and quiet (with what makes a sound, each one to hear and switch off), Today; *Tools*: Coding agents, Artificial intelligence, Integrations, Phone, Automations, Keyboard and clipboard; *Your PC*: Battery (laptops), Privacy & security, Backups, Updates, Developer; About. English and Spanish, switched live. |
 | **Laptops** | Battery saver (fewer animation frames) only on portable PCs, following Windows' energy saver or low battery. |
 
@@ -52,6 +52,8 @@ Music via MPRIS, keys in the Secret Service (GNOME Keyring, KWallet), battery fr
 
 ### Privacy and security
 
+- **No server, no accounts, no telemetry, no ads.** Nothing is sent to JoseGR. Before anything starts, ASTRA shows what it does with your data and waits for you to accept it (*Settings › Privacy & security* has every detail: what leaves the PC, where to, what and when).
+- What leaves your computer, only when you use the feature: the chat to the AI you choose (and the next one you switched on if it fails), integrations to their services, the weather to Open-Meteo, calendars to their links, and a look for updates at github.com/jgr-ry/ASTRA-UPDATES at start and every 6 hours (switch off in *Settings › Updates*).
 - Everything stays on your computer: settings in `%LOCALAPPDATA%\ASTRA\` (Windows) or `~/.local/share/astra/` (Linux, folder `0700`).
 - API keys and tokens go to the system's secret store (Windows Credential Manager, Linux Secret Service), never to a file, and are masked in logs.
 - Nothing is sent to an AI without you asking: only what you type, the files you attach, the screenshot you take with its button (shown before it goes) and what an action shares once you allow it (the names a search finds, a file it reads), which its card says first. The conversation is kept on this computer (`state/chat.json`, not in backups) until you end it or the time you chose passes; screenshots are deleted once sent.
@@ -62,11 +64,11 @@ Music via MPRIS, keys in the Secret Service (GNOME Keyring, KWallet), battery fr
 
 ### Install (Windows)
 
-Run `ASTRA_<version>_x64-setup.exe`. It installs for your user only (no administrator), in `%LOCALAPPDATA%\ASTRA`, in English or Spanish:
+Download `ASTRA_<version>_x64-setup.exe` from [github.com/jgr-ry/ASTRA-UPDATES](https://github.com/jgr-ry/ASTRA-UPDATES) and run it. It shows ASTRA's licence to accept and installs for your user only (no administrator), in `%LOCALAPPDATA%\ASTRA`, in English or Spanish:
 
 - **What it needs comes first**: WebView2 (part of Windows 11) is installed before ASTRA only if it is missing, with Microsoft's installer carried inside (it then needs internet). The C++ runtime is inside ASTRA's programs. Nothing else is installed.
 - The installer is not signed yet: downloaded from the internet, Windows SmartScreen warns the first time (*More info* → *Run anyway*).
-- **First start**: a short setup — the language (Windows' own is recommended), drop or notch, which features to use, start with Windows and theme, and an AI to connect (optional). *Skip setup* leaves the defaults; everything is in Settings afterwards, and *Settings › General › First-run setup* shows it again. Someone updating from an earlier version is not shown it.
+- **First start**: the language (Windows' own is recommended), then the notice of what ASTRA does with your data (nothing starts until you accept it; closing it closes ASTRA), then a short setup — drop or notch, which features to use, start with Windows and theme, and an AI to connect (optional). *Skip setup* leaves the defaults; everything is in Settings afterwards, and *Settings › General › First-run setup* shows it again. Someone updating from an earlier version only sees the notice.
 - **Uninstall** from *Settings › Apps › Installed apps*. Your settings and keys stay unless you tick *Delete the application data*: then ASTRA's keys (Credential Manager), settings, state, logs and backups go too. The Claude Code / Codex / Cursor relay stays while one of them still uses it (remove it in *Settings › Coding agents* first).
 
 ### Requirements
@@ -196,7 +198,7 @@ tools/release/          update signing key (made on your PC) and the update mani
 
 ASTRA es una capa pequeña y siempre presente en el escritorio. Vive en el borde superior de la pantalla como una **gota** negra que sigue al puntero (o como un **notch** fijo arriba en el centro) y se abre en un panel cuando algo te necesita o cuando tú lo pides: la música que suena, lo que hacen y preguntan tus agentes de código, tus servicios, un chat con la IA que prefieras, una paleta de comandos, la carga del sistema. Cuando no pasa nada, no estorba y deja pasar los clics.
 
-Funciona en **Windows 11** y, en **beta, en Linux**. Está hecho con [Tauri 2](https://tauri.app), Rust y SolidJS. Sin cuenta, sin nube, sin telemetría.
+Hecho por **JoseGR**. Funciona en **Windows 10 y 11** (ahora en **beta**: 0.3.0-beta.1) y, en **beta, en Linux**. Está hecho con [Tauri 2](https://tauri.app), Rust y SolidJS. Sin cuenta, sin nube, sin telemetría. Descarga: [github.com/jgr-ry/ASTRA-UPDATES](https://github.com/jgr-ry/ASTRA-UPDATES).
 
 > Estado: **M2**. Qué se midió y cómo: [`docs/dev/M2.md`](docs/dev/M2.md). Última revisión completa y pruebas: [`docs/dev/QA.md`](docs/dev/QA.md). Arquitectura: [`ASTRA_ARCHITECTURE.md`](ASTRA_ARCHITECTURE.md). Decisiones: [`docs/adr/`](docs/adr/).
 
@@ -221,7 +223,7 @@ Funciona en **Windows 11** y, en **beta, en Linux**. Está hecho con [Tauri 2](h
 | **Sistema y modo juego** | CPU, memoria, disco y batería (solo se leen con la vista abierta). Con una app a pantalla completa, las peticiones de los agentes vuelven a la terminal, los avisos esperan y los sonidos callan. |
 | **Automatizaciones** | Reglas CUANDO / SI / ENTONCES: hora y días, música, agentes de código, pantalla completa, batería, integraciones → No molestar, música, abrir la gota en una vista, una nota, abrir un enlace https. Plantillas y "Probar ahora". |
 | **Copias de seguridad** | Archivos `.astra-backup` (JSON legible) con todos los ajustes y **sin secretos**; restaurar con vista previa; antes se guarda una copia de lo actual. |
-| **Actualizaciones** | *Ajustes › Actualizaciones*: buscar, descargar con progreso, verificar la firma e instalar (instalador de Windows, AppImage en Linux); aviso en la gota si hay versión nueva y **qué hay de nuevo** una vez tras actualizar. Cada paquete va firmado y nada sin firma se instala. Las versiones se publican en [`jgr-ry/astra-releases`](https://github.com/jgr-ry/astra-releases) ([`tools/release/README.md`](tools/release/README.md)). |
+| **Actualizaciones** | *Ajustes › Actualizaciones*: buscar, descargar con progreso, verificar la firma e instalar (instalador de Windows, AppImage en Linux); aviso en la gota si hay versión nueva y **qué hay de nuevo** una vez tras actualizar. Busca sola al arrancar y cada 6 horas (se apaga). Cada paquete va firmado por JoseGR y nada sin firma se instala. Las versiones se publican en [`jgr-ry/ASTRA-UPDATES`](https://github.com/jgr-ry/ASTRA-UPDATES) ([`tools/release/README.md`](tools/release/README.md)). |
 | **Ajustes** | General y Funciones (cada parte se enciende o apaga en un solo sitio); *La gota*: Gota, Apariencia, Avisos y silencio (con qué suena, cada sonido para escucharlo y apagarlo), Hoy; *Herramientas*: Agentes de código, Inteligencia artificial, Integraciones, Móvil, Automatizaciones, Teclado y portapapeles; *Tu PC*: Batería (portátiles), Privacidad y seguridad, Copias de seguridad, Actualizaciones, Desarrollador; Acerca de. En español e inglés, con cambio en vivo. |
 | **Portátiles** | Ahorro de batería (menos fotogramas de animación) solo en equipos portátiles, siguiendo el ahorro de energía de Windows o la batería baja. |
 
@@ -238,6 +240,8 @@ Música por MPRIS, claves en el Secret Service (GNOME Keyring, KWallet), baterí
 
 ### Privacidad y seguridad
 
+- **Sin servidor, sin cuentas, sin telemetría ni anuncios.** No se envía nada a JoseGR. Antes de que arranque nada, ASTRA enseña qué hace con tus datos y espera a que lo aceptes (*Ajustes › Privacidad y seguridad* lo tiene todo al detalle: qué sale del PC, a dónde, qué y cuándo).
+- Lo que sale de tu PC, solo cuando usas la función: el chat a la IA que elijas (y a la siguiente que tengas activada si falla), las integraciones a sus servicios, el tiempo a Open-Meteo, los calendarios a sus enlaces, y buscar actualizaciones en github.com/jgr-ry/ASTRA-UPDATES al arrancar y cada 6 horas (se apaga en *Ajustes › Actualizaciones*).
 - Todo se queda en tu equipo: los ajustes en `%LOCALAPPDATA%\ASTRA\` (Windows) o `~/.local/share/astra/` (Linux, carpeta `0700`).
 - Las claves de API y los tokens van al almacén de secretos del sistema (Administrador de credenciales de Windows, Secret Service en Linux), nunca a un archivo, y se ocultan en los registros.
 - Nada se envía a una IA sin que lo pidas: solo lo que escribes, los archivos que adjuntas, la captura que haces con su botón (la ves antes de que vaya) y lo que comparte una acción cuando la permites (los nombres que encuentra una búsqueda, un archivo que lee), que su tarjeta dice antes. La conversación se guarda en este equipo (`state/chat.json`, fuera de las copias de seguridad) hasta que la terminas o pasa el tiempo elegido; las capturas se borran al enviarse.
@@ -248,11 +252,11 @@ Música por MPRIS, claves en el Secret Service (GNOME Keyring, KWallet), baterí
 
 ### Instalar (Windows)
 
-Ejecuta `ASTRA_<versión>_x64-setup.exe`. Se instala solo para tu usuario (sin administrador), en `%LOCALAPPDATA%\ASTRA`, en español o inglés:
+Descarga `ASTRA_<versión>_x64-setup.exe` de [github.com/jgr-ry/ASTRA-UPDATES](https://github.com/jgr-ry/ASTRA-UPDATES) y ábrelo. Te enseña la licencia de uso para aceptarla y se instala solo para tu usuario (sin administrador), en `%LOCALAPPDATA%\ASTRA`, en español o inglés:
 
 - **Primero lo que necesita**: WebView2 (viene con Windows 11) se instala antes que ASTRA solo si falta, con el instalador de Microsoft que lleva dentro (entonces necesita internet). El runtime de C++ va dentro de los programas de ASTRA. No se instala nada más.
 - El instalador aún no está firmado: descargado de internet, SmartScreen avisa la primera vez (*Más información* → *Ejecutar de todas formas*).
-- **Primer arranque**: una configuración corta — el idioma (se recomienda el de tu Windows), gota o notch, qué funciones usar, iniciar con Windows y tema, y una IA que conectar (opcional). *Saltar la configuración* deja lo de serie; después todo está en Ajustes, y *Ajustes › General › Configuración inicial* la repite. Quien actualiza desde una versión anterior no la ve.
+- **Primer arranque**: el idioma (se recomienda el de tu Windows), después el aviso de qué hace ASTRA con tus datos (no arranca nada hasta que lo aceptas; si cierras el aviso, ASTRA se cierra) y una configuración corta: gota o notch, qué funciones usar, iniciar con Windows y tema, y una IA que conectar (opcional). *Saltar la configuración* deja lo de serie; después todo está en Ajustes, y *Ajustes › General › Configuración inicial* la repite. Quien actualiza desde una versión anterior solo ve el aviso.
 - **Desinstalar** desde *Configuración › Aplicaciones › Aplicaciones instaladas*. Tus ajustes y claves se quedan salvo que marques *Eliminar los datos de aplicación*: entonces se van también las claves de ASTRA (Administrador de credenciales), los ajustes, el estado, los registros y las copias. El relé de Claude Code / Codex / Cursor se queda mientras alguno lo use (quítalo antes en *Ajustes › Agentes de código*).
 
 ### Requisitos

@@ -29,6 +29,15 @@ fn save(core: &AppCore) {
     }
 }
 
+/// While the notice waits on a new install: this version is the one seen. The
+/// language chosen before accepting saves settings, so the start after the
+/// notice would otherwise take the install for an update and show its news.
+pub fn fresh_install(core: &AppCore, already_set_up: bool) {
+    if !already_set_up && !core.paths.state.join(FILE).exists() {
+        save(core);
+    }
+}
+
 /// `already_set_up`: ASTRA's settings were there before this start.
 pub fn init(core: &Arc<AppCore>, already_set_up: bool) {
     let seen = std::fs::read(core.paths.state.join(FILE))

@@ -80,6 +80,7 @@ pub fn gate(app: &AppHandle, core: &AppCore, already_set_up: bool) {
     if read(core).is_none() {
         write(core, already_set_up);
     }
+    crate::whatsnew::fresh_install(core, already_set_up);
     GATED.store(true, Ordering::SeqCst);
     tracing::info!(target: "core", "waiting for the notice to be accepted");
     open(app);

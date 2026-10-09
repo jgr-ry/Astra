@@ -16,10 +16,12 @@
 #
 # Saved with a UTF-8 BOM: Windows PowerShell 5 reads files without one as ANSI.
 param(
-  [string]$Repo = 'jgr-ry/ASTRA-UPDATES'
+  [string]$Repo = 'jgr-ry/ASTRA-UPDATES',
+  # Where to clone it from (a test uses a local copy); GitHub by default.
+  [string]$Remote = ''
 )
 $ErrorActionPreference = 'Stop'
-$root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
+$root = (Resolve-Path (Join-Path (Join-Path $PSScriptRoot '..') '..')).Path
 Set-Location $root
 $dev = Join-Path $root '.astra-dev'
 New-Item -ItemType Directory -Force $dev | Out-Null
@@ -34,13 +36,14 @@ $inv = [Globalization.CultureInfo]::InvariantCulture
 $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
 $cargo = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
 if ($version -ne $cargo) { Fail "package.json ($version) y Cargo.toml ($cargo) no tienen la misma versión." }
-$updater = Get-Content crates\astra-app\updater.json -Raw | ConvertFrom-Json
+$app = Join-Path (Join-Path $root 'crates') 'astra-app'
+$updater = Get-Content (Join-Path $app 'updater.json') -Raw | ConvertFrom-Json
 if (-not $updater.pubkey -or -not $updater.endpoint) { Fail "Primero crea la clave: tools\release\new-update-key.cmd" }
 $raw = "https://raw.githubusercontent.com/$Repo/main"
 if ($updater.endpoint -ne "$raw/latest.json") { Fail "updater.json busca las actualizaciones en $($updater.endpoint), no en $raw/latest.json." }
-$conf = Get-Content crates\astra-app\tauri.conf.json -Raw | ConvertFrom-Json
+$conf = Get-Content (Join-Path $app 'tauri.conf.json') -Raw | ConvertFrom-Json
 if ($conf.plugins.updater.pubkey -ne $updater.pubkey) { Fail "La clave pública de tauri.conf.json no es la de updater.json." }
-$key = Join-Path $env:USERPROFILE '.tauri\astra-updater.key'
+$key = Join-Path (Join-Path $env:USERPROFILE '.tauri') 'astra-updater.key'
 if (-not (Test-Path $key)) { Fail "No está la clave privada: $key" }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail "Falta git." }
 
@@ -50,10 +53,11 @@ if (Test-Path (Join-Path $site '.git')) {
   git -C $site pull --ff-only 2>&1 | Out-File $log -Append -Encoding utf8
   if ($LASTEXITCODE -ne 0) { Fail "git pull de $Repo falló." }
 } else {
-  git clone "https://github.com/$Repo.git" $site 2>&1 | Out-File $log -Append -Encoding utf8
+  if (-not $Remote) { $Remote = "https://github.com/$Repo.git" }
+  git clone $Remote $site 2>&1 | Out-File $log -Append -Encoding utf8
   if ($LASTEXITCODE -ne 0) { Fail "git clone de $Repo falló." }
 }
-$dest = Join-Path $site "releases\$version"
+$dest = Join-Path (Join-Path $site 'releases') $version
 if (Test-Path $dest) { Fail "$version ya está publicada. Sube la versión en package.json y Cargo.toml." }
 
 # --- Build and sign ----------------------------------------------------------
@@ -71,18 +75,25 @@ try {
   [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
   Remove-Item Env:TAURI_SIGNING_PRIVATE_KEY, Env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD -ErrorAction SilentlyContinue
 }
-$setup = Get-ChildItem target\release\bundle\nsis\*-setup.exe | Where-Object { $_.Name -like "*_${version}_*" } |
+$nsis = Join-Path (Join-Path (Join-Path (Join-Path $root 'target') 'release') 'bundle') 'nsis'
+$setup = Get-ChildItem (Join-Path $nsis '*-setup.exe') | Where-Object { $_.Name -like "*_${version}_*" } |
   Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $setup -or -not (Test-Path "$($setup.FullName).sig")) { Fail "No está el instalador firmado en target\release\bundle\nsis." }
 Say "Instalador: $($setup.Name) ($([math]::Round($setup.Length / 1MB, 1)) MB)"
 
 # --- What's new, from the catalogues (as the drop shows it) -----------------
 $id = 'v' + ($version -replace '[^0-9A-Za-z]', '_')
+# Read with node (it builds ASTRA anyway): the catalogues have keys that only
+# differ in case, which PowerShell's JSON reader refuses. Printed as ASCII
+# (\u escapes), so the console's code page cannot garble an accent.
 function News($file) {
-  $cat = [IO.File]::ReadAllText((Join-Path $root "locales\$file"), [Text.Encoding]::UTF8) | ConvertFrom-Json
-  $n = $cat.whatsNew.$id
+  $js = 'const c=require(process.argv[1]);const n=(c.whatsNew||{})[process.argv[2]]||{};' +
+    'const l=Object.keys(n).sort((a,b)=>a-b).map(k=>n[k]);' +
+    'console.log(JSON.stringify(l).replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0")))'
+  $out = & node -e $js (Join-Path (Join-Path $root 'locales') $file) $id
+  if ($LASTEXITCODE -ne 0) { Fail "No se pudieron leer las novedades de $file." }
   $lines = @()
-  if ($n) { foreach ($p in $n.PSObject.Properties) { $lines += "- $($p.Value)" } }
+  foreach ($l in ($out | Out-String | ConvertFrom-Json)) { $lines += "- $l" }
   return $lines
 }
 $es = News 'es-ES.json'
