@@ -35,7 +35,8 @@ function Fail($text) { "RESULT: FAILED - $text" | Out-File $log -Append -Encodin
 # the log, and judge them by their exit code.
 function Native([scriptblock]$cmd) {
   $ErrorActionPreference = 'Continue'
-  & $cmd 2>&1 | ForEach-Object { "$_" } | Out-File $log -Append -Encoding utf8
+  & $cmd 2>&1 | ForEach-Object { if ($_ -is [Management.Automation.ErrorRecord]) { $_.Exception.Message } else { "$_" } } |
+    Out-File $log -Append -Encoding utf8
 }
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $inv = [Globalization.CultureInfo]::InvariantCulture

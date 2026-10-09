@@ -63,4 +63,15 @@ Sistema de licencias (claves de activación), firma de código con certificado (
 
 | Fase | Estado | Commit |
 |---|---|---|
-| 0–6 | aprobado, en marcha | — |
+| 0–3 | hecho | `49866d5` |
+| 4 | hecho; el lado de Windows de la prueba de punta a punta, pendiente (abajo) | `49866d5`, `fc3dda6`, `1732747`, `64e1569` |
+| 5 | hecho (QA 109–127) | `49866d5`, `fc3dda6`, `64e1569` |
+| 6 | hecho: **0.3.0-beta.1 publicada** en `ASTRA-UPDATES` el 10 oct 2026 | `fc3dda6`, `64e1569` |
+
+## Registro de ejecución
+
+- Nube: `cargo fmt`, `clippy -D warnings` (Linux y Windows, 1.99), 261 tests, `tsc`, 131 de vitest; Linux en vivo (aviso, setup, Ajustes, Acerca de, Privacidad). PC: `check.cmd` OK en `fc3dda6`.
+- Publicar en el PC, tres intentos: (1) la clave pública no estaba en `tauri.conf.json` → ahora va en los dos sitios y `new-update-key.cmd` la escribe en ambos (`1732747`); (2) Windows PowerShell 5 cortaba el script con la primera línea de git en stderr, y el guion de node llevaba comillas dobles (QA 126–127, `64e1569`; reproducido y probado con PowerShell 7 imitando a la 5); (3) **RESULT: OK**: Jose tecleó la contraseña, compiló, firmó y `git push` a `ASTRA-UPDATES` (`1170938`).
+- Comprobado desde fuera: `latest.json` en `raw.githubusercontent.com` dice 0.3.0-beta.1; el instalador (7,3 MB) se descarga de su enlace público y su firma (minisign, prehash BLAKE2b) es válida con la clave pública de `updater.json`, para las dos entradas de plataforma; página de descargas, `index.json`, `NOTES.md` y `LICENSE` (la de ASTRA en lugar de la MIT con la que se creó el repositorio).
+- Desviación: en el PC alguien había quitado a mano el aviso de licencia del código adaptado y puesto "ASTRA, MIT" en `licenses.py`. Jose eligió mantener el aviso (G-5); sus copias editadas quedan en `.astra-dev\copia-editada\`.
+- Pendiente: la prueba de punta a punta en Windows (`installer-old.cmd` → 0.0.1 instalada → se actualiza sola a 0.3.0-beta.1). Necesita que Jose diga que sí: se instala encima de su ASTRA y hay que aceptar la licencia y el aviso en su nombre. Hasta entonces, la actualización está probada con el plugin en Linux, con la firma real comprobada y con `publish.ps1` contra una copia local, pero no instalando en Windows.
