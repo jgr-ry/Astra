@@ -42,7 +42,7 @@ if (-not $updater.pubkey -or -not $updater.endpoint) { Fail "Primero crea la cla
 $raw = "https://raw.githubusercontent.com/$Repo/main"
 if ($updater.endpoint -ne "$raw/latest.json") { Fail "updater.json busca las actualizaciones en $($updater.endpoint), no en $raw/latest.json." }
 $conf = Get-Content (Join-Path $app 'tauri.conf.json') -Raw | ConvertFrom-Json
-if ($conf.plugins.updater.pubkey -ne $updater.pubkey) { Fail "La clave pública de tauri.conf.json no es la de updater.json." }
+if ($conf.plugins.updater.pubkey -ne $updater.pubkey) { Fail "La clave pública de tauri.conf.json no es la de updater.json: vuelve a ejecutar tools\release\new-update-key.cmd (si la clave ya existe no crea otra, solo copia su parte pública a los dos)." }
 $key = Join-Path (Join-Path $env:USERPROFILE '.tauri') 'astra-updater.key'
 if (-not (Test-Path $key)) { Fail "No está la clave privada: $key" }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail "Falta git." }

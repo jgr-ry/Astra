@@ -29,9 +29,17 @@ if (Test-Path $key) {
 $pub = (Get-Content "$key.pub" -Raw).Trim()
 $json = [ordered]@{ pubkey = $pub; endpoint = $Endpoint } | ConvertTo-Json
 # UTF-8 without BOM (Set-Content -Encoding UTF8 would add one on PowerShell 5).
-[IO.File]::WriteAllText((Join-Path $root 'crates\astra-app\updater.json'), $json + "`n")
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+[IO.File]::WriteAllText((Join-Path $root 'crates\astra-app\updater.json'), $json + "`n", $utf8)
+# The same public key in tauri.conf.json: `tauri build` checks the signature
+# with it (and publish.cmd refuses to go on if they differ). Only that value
+# changes; the rest of the file stays as it is.
+$confPath = Join-Path $root 'crates\astra-app\tauri.conf.json'
+$conf = [IO.File]::ReadAllText($confPath, [Text.Encoding]::UTF8)
+$conf = [regex]::Replace($conf, '"pubkey":\s*"[^"]*"', ('"pubkey": "' + $pub + '"'))
+[IO.File]::WriteAllText($confPath, $conf, $utf8)
 Write-Host ""
-Write-Host "Listo: crates\astra-app\updater.json lleva la clave pública y la dirección." -ForegroundColor Green
+Write-Host "Listo: crates\astra-app\updater.json y tauri.conf.json llevan la clave pública (y la dirección)." -ForegroundColor Green
 Write-Host "Clave privada: $key (y su .pub)."
 Write-Host ""
 Write-Host "IMPORTANTE: guarda una copia de $key y de su contraseña en un sitio seguro." -ForegroundColor Yellow
