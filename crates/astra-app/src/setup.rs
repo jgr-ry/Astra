@@ -6,7 +6,15 @@
 //!
 //! `state/setup.json` says whether it is done. Someone who already used
 //! ASTRA before this version (their settings exist) is never shown it.
+//!
+//! Before anything else, the notice (ADR 0017): what ASTRA does, what it
+//! keeps and what leaves the PC. Until it is accepted (`state/consent.json`)
+//! nothing starts — no drop, no service, no network — only this window;
+//! closing it closes ASTRA. Accepting restarts ASTRA, which then starts as
+//! usual (and the setup goes on where it was). Someone who had ASTRA before
+//! the notice existed sees it once too, on its own.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
@@ -16,11 +24,30 @@ use crate::AppCore;
 
 pub const LABEL: &str = "setup";
 const FILE: &str = "setup.json";
+const CONSENT_FILE: &str = "consent.json";
+/// Raised when the notice says something new: everyone is asked again.
+pub const CONSENT_VERSION: u32 = 1;
+
+/// ASTRA is waiting for the notice to be accepted: only the setup runs.
+static GATED: AtomicBool = AtomicBool::new(false);
+/// Accepted: the restart under way must not be stopped by the window closing.
+static ACCEPTED: AtomicBool = AtomicBool::new(false);
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct Done {
     done: bool,
+    /// The step to go on from after the restart that follows the notice.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    resume: Option<String>,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct Consent {
+    version: u32,
+    /// When it was accepted (Unix seconds).
+    at: u64,
 }
 
 fn read(core: &AppCore) -> Option<Done> {
@@ -30,9 +57,36 @@ fn read(core: &AppCore) -> Option<Done> {
 }
 
 fn write(core: &AppCore, done: bool) {
-    if let Ok(bytes) = serde_json::to_vec(&Done { done }) {
+    write_state(core, &Done { done, resume: None });
+}
+
+fn write_state(core: &AppCore, state: &Done) {
+    if let Ok(bytes) = serde_json::to_vec(state) {
         let _ = astra_core::backup::write_atomic(&core.paths.state.join(FILE), &bytes);
     }
+}
+
+/// The notice (this version of it) was accepted.
+pub fn consented(core: &AppCore) -> bool {
+    std::fs::read(core.paths.state.join(CONSENT_FILE))
+        .ok()
+        .and_then(|b| serde_json::from_slice::<Consent>(&b).ok())
+        .is_some_and(|c| c.version >= CONSENT_VERSION)
+}
+
+/// Nothing may start before the notice is accepted: only this window opens.
+pub fn gate(app: &AppHandle, core: &AppCore, already_set_up: bool) {
+    // As `init` would: someone who used ASTRA before has the setup done.
+    if read(core).is_none() {
+        write(core, already_set_up);
+    }
+    GATED.store(true, Ordering::SeqCst);
+    tracing::info!(target: "core", "waiting for the notice to be accepted");
+    open(app);
+}
+
+pub fn gated() -> bool {
+    GATED.load(Ordering::SeqCst)
 }
 
 /// At start. `already_set_up`: ASTRA's settings existed before this start.
@@ -74,32 +128,97 @@ pub fn open(app: &AppHandle) {
         // Copied out first: build() waits for the main thread (see settings::open).
         let title = core.catalog.lock().t("setup.title", &[]);
         let theme = crate::settings::window_theme(core.appearance.lock().theme);
+        let (width, height) = fitting_size(&app);
         let built = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("setup.html".into()))
             .title(title)
-            .inner_size(760.0, 600.0)
-            .resizable(false)
+            .inner_size(width, height)
+            .min_inner_size(width.min(560.0), height.min(420.0))
+            .resizable(true)
             .maximizable(false)
             .minimizable(true)
-            .center()
-            .transparent(cfg!(windows))
-            .effects(
-                tauri::window::EffectsBuilder::new()
-                    .effect(tauri::window::Effect::Mica)
-                    .build(),
-            )
-            .background_color(if cfg!(windows) {
-                tauri::window::Color(0, 0, 0, 0)
-            } else {
-                tauri::window::Color(31, 31, 35, 255)
-            })
+            .center();
+        let built = crate::settings::with_backdrop(built, theme)
             .theme(theme)
             .focused(true)
             .additional_browser_args(crate::settings::BROWSER_ARGS)
             .build();
-        if let Err(err) = built {
-            tracing::error!(target: "ui", %err, "cannot open the setup");
+        match built {
+            Ok(w) => {
+                // Waiting for the notice: closing the window closes ASTRA.
+                let app = app.clone();
+                w.on_window_event(move |e| {
+                    if matches!(e, tauri::WindowEvent::Destroyed) && gated() && !ACCEPTED.load(Ordering::SeqCst) {
+                        tracing::info!(target: "core", "notice not accepted: ASTRA closes");
+                        app.exit(0);
+                    }
+                });
+            }
+            Err(err) => tracing::error!(target: "ui", %err, "cannot open the setup"),
         }
     });
+}
+
+/// 760 × 600, or less on a small screen (the work area of the main screen,
+/// minus room for the title bar): the footer's buttons must stay on screen.
+fn fitting_size(app: &AppHandle) -> (f64, f64) {
+    let (mut w, mut h) = (760.0, 600.0);
+    if let Ok(Some(m)) = app.primary_monitor() {
+        let scale = m.scale_factor().max(1.0);
+        let area = m.work_area().size;
+        w = f64::min(w, area.width as f64 / scale - 24.0);
+        h = f64::min(h, area.height as f64 / scale - 56.0);
+    }
+    (w.max(480.0), h.max(400.0))
+}
+
+/// What the setup window shows: the notice first if it is still to be
+/// accepted, and where to go on from after the restart that follows it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SetupState {
+    consent_needed: bool,
+    /// The setup itself was done before (someone who had ASTRA already):
+    /// only the notice is shown.
+    done: bool,
+    resume: Option<String>,
+}
+
+#[tauri::command]
+pub fn setup_state(core: State<'_, Arc<AppCore>>) -> SetupState {
+    let saved = read(&core).unwrap_or_default();
+    SetupState {
+        consent_needed: gated(),
+        done: saved.done,
+        resume: saved.resume,
+    }
+}
+
+/// The notice accepted: written down, and ASTRA restarts to start for real.
+#[tauri::command]
+pub fn setup_consent(app: AppHandle, core: State<'_, Arc<AppCore>>) -> Result<(), String> {
+    let at = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let bytes = serde_json::to_vec(&Consent {
+        version: CONSENT_VERSION,
+        at,
+    })
+    .map_err(|e| e.to_string())?;
+    astra_core::backup::write_atomic(&core.paths.state.join(CONSENT_FILE), &bytes).map_err(|e| e.to_string())?;
+    let saved = read(&core).unwrap_or_default();
+    if !saved.done {
+        write_state(
+            &core,
+            &Done {
+                done: false,
+                resume: Some("shape".into()),
+            },
+        );
+    }
+    tracing::info!(target: "core", version = CONSENT_VERSION, "notice accepted; restarting");
+    ACCEPTED.store(true, Ordering::SeqCst);
+    app.request_restart();
+    Ok(())
 }
 
 /// Settings › General › "Set up again".
@@ -112,6 +231,9 @@ pub fn setup_open(app: AppHandle) {
 /// is). The window goes and the drop says hello where it lives.
 #[tauri::command]
 pub fn setup_finish(app: AppHandle, core: State<'_, Arc<AppCore>>, skipped: bool) {
+    if gated() {
+        return;
+    }
     write(&core, true);
     tracing::info!(target: "core", skipped, "setup over");
     if let Some(w) = app.get_webview_window(LABEL) {

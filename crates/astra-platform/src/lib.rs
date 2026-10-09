@@ -17,6 +17,7 @@ pub mod mirror;
 pub mod notifications;
 pub mod ocr;
 pub mod open;
+pub mod os;
 pub mod power;
 pub mod secrets;
 pub mod system;

@@ -110,6 +110,9 @@ async fn check(app: &AppHandle) -> Result<Option<Available>, String> {
             let core = app.state::<Arc<AppCore>>().inner().clone();
             crate::notifications::restore_banners(&app, &core);
             crate::logging::flush();
+            // What the plugin would have done itself (tray icon and the
+            // rest): this goodbye replaces its own.
+            app.cleanup_before_exit();
         }
     };
     let updater = app
@@ -124,7 +127,7 @@ async fn check(app: &AppHandle) -> Result<Option<Available>, String> {
         })?;
     let found = updater.check().await.map_err(|e| {
         tracing::warn!(target: "updates", "check failed: {e}");
-        "network".to_string()
+        check_error(&e).to_string()
     })?;
     let available = found.as_ref().map(|u| Available {
         version: u.version.clone(),
@@ -134,6 +137,20 @@ async fn check(app: &AppHandle) -> Result<Option<Available>, String> {
     tracing::info!(target: "updates", available = ?available.as_ref().map(|a| &a.version), "checked");
     *FOUND.lock() = found;
     Ok(available)
+}
+
+/// Why a check failed, for Settings: no connection, or the server answered
+/// with something that is not a release for this PC (wrong or missing file).
+fn check_error(e: &tauri_plugin_updater::Error) -> &'static str {
+    use tauri_plugin_updater::Error as E;
+    match e {
+        E::Reqwest(r) if r.is_connect() || r.is_timeout() => "network",
+        E::Reqwest(r) if r.status().is_some() => "server",
+        E::Reqwest(_) | E::Network(_) | E::Io(_) => "network",
+        E::ReleaseNotFound | E::Serialization(_) | E::Semver(_) | E::UrlParse(_) => "server",
+        E::TargetNotFound(_) | E::TargetsNotFound(_) => "noBuild",
+        _ => "server",
+    }
 }
 
 /// Asks the release server for a newer version.
@@ -149,7 +166,10 @@ pub async fn update_check(app: AppHandle) -> Result<Option<Available>, String> {
 #[tauri::command]
 pub async fn update_install(app: AppHandle) -> Result<(), String> {
     let _busy = BUSY.try_lock().map_err(|_| "busy".to_string())?;
-    let update = FOUND.lock().clone().ok_or_else(|| "noUpdate".to_string())?;
+    let mut update = FOUND.lock().clone().ok_or_else(|| "noUpdate".to_string())?;
+    // The download gets its own limit (the check's 30 s would cut it short);
+    // a download that stalls longer than this is given up, and can be retried.
+    update.timeout = Some(DOWNLOAD_LIMIT);
     tracing::info!(target: "updates", version = %update.version, "installing");
     let emit = {
         let app = app.clone();
@@ -187,31 +207,73 @@ pub async fn update_install(app: AppHandle) -> Result<(), String> {
     app.restart();
 }
 
-/// At start, when the user wants it: a quiet look for a newer version a
-/// little after ASTRA is up; if there is one, the drop says so.
+/// How long a download may take in all.
+const DOWNLOAD_LIMIT: Duration = Duration::from_secs(20 * 60);
+/// First look after start, and how often after that while ASTRA runs.
+const FIRST_LOOK: Duration = Duration::from_secs(45);
+const EVERY: Duration = Duration::from_secs(6 * 3600);
+
+/// When the user wants it (Settings › Updates, on by default): a quiet look
+/// for a newer version a little after ASTRA is up and every 6 hours after
+/// that (counted on the wall clock: a PC that slept long looks on waking);
+/// when there is one, the drop says so, once per version.
 pub fn start(app: &AppHandle, core: &Arc<AppCore>) {
-    if server().is_none() || !self_updating() || !core.general.lock().check_updates {
+    sweep_old_downloads(app);
+    if server().is_none() || !self_updating() {
         return;
     }
-    let app = app.clone();
+    let (app, core) = (app.clone(), core.clone());
     tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(Duration::from_secs(45)).await;
-        let Ok(_busy) = BUSY.try_lock() else { return };
-        let Ok(Some(found)) = check(&app).await else { return };
-        let core = app.state::<Arc<AppCore>>().inner().clone();
-        let (title, text) = {
-            let c = core.catalog.lock();
-            (
-                c.t("updates.noticeTitle", &[]),
-                c.t("updates.noticeText", &[("version", &found.version)]),
-            )
-        };
-        let _ = app.emit_to(
-            crate::surface::LABEL,
-            "astra://notice",
-            json!({ "id": format!("update-{}", found.version), "title": title, "text": text, "settings": "updates" }),
-        );
+        tokio::time::sleep(FIRST_LOOK).await;
+        let mut last: Option<std::time::SystemTime> = None;
+        let mut told: Option<String> = None;
+        loop {
+            let due = last.is_none_or(|t| t.elapsed().map_or(true, |e| e >= EVERY));
+            if due && core.general.lock().check_updates {
+                if let Ok(_busy) = BUSY.try_lock() {
+                    last = Some(std::time::SystemTime::now());
+                    if let Ok(Some(found)) = check(&app).await {
+                        if told.as_deref() != Some(found.version.as_str()) {
+                            tell(&app, &core, &found);
+                            told = Some(found.version.clone());
+                        }
+                    }
+                }
+            }
+            // Short naps: the wall clock decides, so sleep is counted.
+            tokio::time::sleep(Duration::from_secs(10 * 60)).await;
+        }
     });
+}
+
+fn tell(app: &AppHandle, core: &Arc<AppCore>, found: &Available) {
+    let (title, text) = {
+        let c = core.catalog.lock();
+        (
+            c.t("updates.noticeTitle", &[]),
+            c.t("updates.noticeText", &[("version", &found.version)]),
+        )
+    };
+    let _ = app.emit_to(
+        crate::surface::LABEL,
+        "astra://notice",
+        json!({ "id": format!("update-{}", found.version), "title": title, "text": text, "settings": "updates" }),
+    );
+}
+
+/// The plugin leaves each downloaded installer in a temporary folder of its
+/// own (`<name>-<version>-updater-…`): the ones from earlier updates go.
+fn sweep_old_downloads(app: &AppHandle) {
+    let prefix = format!("{}-", app.package_info().name);
+    let Ok(dir) = std::fs::read_dir(std::env::temp_dir()) else {
+        return;
+    };
+    for entry in dir.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if name.starts_with(&prefix) && name.contains("-updater-") && entry.path().is_dir() {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
 }
 
 #[cfg(test)]

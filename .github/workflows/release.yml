@@ -3,10 +3,10 @@ name: Installers
 # Windows (NSIS) and Linux beta (AppImage, .deb, .rpm). On a version tag the
 # installers go to a draft release; run by hand, they are build artifacts.
 #
-# Updates (ADR 0010): when the repository has the TAURI_SIGNING_PRIVATE_KEY
-# secret (tools/release/README.md), the installer and the AppImage are signed
-# and the release also gets latest.json, the manifest ASTRA's updater reads.
-# Without the secret nothing is signed and there is no manifest.
+# Updates are published from JoseGR's PC (tools/release/publish.cmd, ADR 0017):
+# the signing key never leaves it. Here, only when the repository has the
+# TAURI_SIGNING_PRIVATE_KEY secret, the installer and the AppImage are signed
+# too (for a manual release); without it nothing is signed.
 on:
   push:
     tags: ["v*"]

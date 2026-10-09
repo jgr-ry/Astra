@@ -3,8 +3,8 @@
 //! the response stream back through [`SseParser`].
 //!
 //! The Anthropic Messages API shape follows the official documentation
-//! (https://platform.claude.com/docs). File blocks (PDF as `document`, images
-//! as `image`, text inline) follow Coucou's `claude.rs` (MIT, © 2026 Louis Raillé).
+//! (https://platform.claude.com/docs): PDF as a `document` block, images as
+//! `image`, text inline.
 
 use std::path::Path;
 

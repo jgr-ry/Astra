@@ -1,8 +1,5 @@
 //! What the agent relay needs from Windows: the per-user pipe name, a pipe only
 //! the current user can open, and bringing a session's terminal to the front.
-//!
-//! The SID and process-ownership code is adapted from Coucou's
-//! `src-tauri/src/platform/windows.rs` (MIT, © 2026 Louis Raillé).
 
 /// `\\.\pipe\astra-<sid>`. Must match `astra-hook`'s `pipe_path()` exactly.
 pub fn agent_pipe_name() -> String {

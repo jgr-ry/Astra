@@ -1,9 +1,8 @@
 //! Coding agents (Claude Code and friends): their sessions, what each one is
 //! doing, and the permission request waiting for a human.
 //!
-//! The rules follow Coucou's `island/hooks.ts` (MIT, © 2026 Louis Raillé),
-//! moved into the core so they run, and are tested, without any UI: the app
-//! feeds hook events in and acts on the [`Outcome`]s.
+//! The rules live in the core so they run, and are tested, without any UI: the
+//! app feeds hook events in and acts on the [`Outcome`]s.
 //!
 //! Steps are kept structured (tool + detail), never as finished sentences: the
 //! UI words them in the user's language.

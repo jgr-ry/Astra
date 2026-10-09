@@ -339,6 +339,8 @@ export interface PlatformInfo {
    * out of the picture, "hide": the page hides itself for the moment.
    */
   capture: "exclude" | "hide" | null;
+  /** Windows 11's Mica behind Settings and the setup (Windows 10, Linux: an opaque page). */
+  mica?: boolean;
   /** Each app's volume and the microphone (the Sound page). */
   sound?: boolean;
   /** The resting notch can be drawn on other screens too (Windows). */
@@ -603,7 +605,6 @@ export const settingsBridge = {
   set: (domain: SettingsDomain, value: unknown) => attempt<SettingsSnapshot>("settings_set", { domain, value }),
   autostart: (enabled: boolean) => attempt<boolean>("autostart_set", { enabled }),
   openFolder: (which: "logs" | "data" | "backups") => call<void>("open_folder", { which }),
-  notices: () => call<string>("third_party_notices"),
   hooksStatus: (tool: AgentTool) => attempt<HookStatus>("agent_hooks_status", { tool }),
   hooksPreview: (tool: AgentTool, install: boolean) => attempt<HookPreview>("agent_hooks_preview", { tool, install }),
   hooksApply: (tool: AgentTool, install: boolean, fingerprint: string) =>
@@ -826,11 +827,46 @@ export const notificationsBridge = {
 
 // ── First-run setup (crates/astra-app/src/setup.rs) ────────────────────────────
 
+/** What the setup window shows (ADR 0017): the notice first while it waits. */
+export interface SetupState {
+  /** Nothing has started: the notice must be accepted first. */
+  consentNeeded: boolean;
+  /** The setup was done before (someone who had ASTRA): only the notice. */
+  done: boolean;
+  /** The step to go on from after the restart that follows the notice. */
+  resume: string | null;
+}
+
 export const setupBridge = {
   /** Settings › General › "Run again". */
   open: () => call<void>("setup_open"),
   /** Done (or skipped): the window goes and the drop says hello. */
   finish: (skipped: boolean) => call<void>("setup_finish", { skipped }),
+  state: () => call<SetupState>("setup_state"),
+  /** The notice accepted: ASTRA restarts and starts for real. */
+  consent: () => call<void>("setup_consent"),
+};
+
+/** Settings › About. */
+export interface AboutInfo {
+  version: string;
+  /** The commit this build was made from ("" if unknown). */
+  commit: string;
+  /** When it was built (Unix seconds; 0 if unknown). */
+  built: number;
+  /** "Windows 11 (26200)", "Linux"… */
+  system: string;
+  /** ASTRA's licence, both languages. */
+  license: string;
+  /** Open-source components listed. */
+  components: number;
+}
+
+export const aboutBridge = {
+  info: () => call<AboutInfo>("about_info"),
+  /** The open-source components and their licences. */
+  openSource: () => call<string>("third_party_notices"),
+  openUrl: (url: string) => call<void>("open_url", { url }),
 };
 
 // ── Timer (crates/astra-app/src/timer.rs) ──────────────────────────────────────

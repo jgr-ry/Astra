@@ -1,8 +1,8 @@
 //! Springs for things Rust animates itself (the Bubble window position).
 //!
-//! Same integrator as the UI's `spring.ts` (both adapted from Coucou's `anim.ts`,
-//! MIT, © 2026 Louis Raillé): semi-implicit Euler, sub-stepped at 240 Hz so a late
-//! frame never destabilises it, parametrised by response / damping fraction.
+//! Same integrator as the UI's `spring.ts`: semi-implicit Euler, sub-stepped at
+//! 240 Hz so a late frame never destabilises it, parametrised by response /
+//! damping fraction.
 
 use crate::geometry::Point;
 use crate::tokens::SpringToken;

@@ -3,6 +3,7 @@
 
 import { createResource, createSignal, For, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
 import {
+  aboutBridge,
   backupBridge,
   bridge,
   clipboardBridge,
@@ -87,6 +88,7 @@ import type { SettingsStore } from "./store";
 import logoUrl from "../assets/astra-logo.svg";
 import { Button, Group, Page, Row, Segmented, Select, Slider, Toggle } from "./controls";
 import { ConnectRow, FoundOnThisPc, importFound, useFound, type FoundItem } from "./connect";
+import { linesOf } from "../shared/lines";
 
 type P = { store: SettingsStore };
 
@@ -1785,29 +1787,74 @@ export function BackupsPage(props: P): JSX.Element {
   );
 }
 
+/** Rows of a privacy table from the catalogue: `base.1.<col>`, `base.2.<col>`… */
+function rowsOf(props: P, base: string, cols: string[]): string[][] {
+  const c = props.store.catalog();
+  const out: string[][] = [];
+  for (let i = 1; i <= 30 && c.has(`${base}.${i}.${cols[0]}`); i++) out.push(cols.map((col) => c.t(`${base}.${i}.${col}`)));
+  return out;
+}
+
+/** A small table that reads on a narrow window too (each row a card there). */
+function FactTable(props: { head: string[]; rows: string[][] }): JSX.Element {
+  return (
+    <div class="facts" role="table" style={{ "--cols": String(props.head.length) }}>
+      <div class="facts-row facts-head" role="row">
+        <For each={props.head}>{(h) => <span role="columnheader">{h}</span>}</For>
+      </div>
+      <For each={props.rows}>
+        {(row) => (
+          <div class="facts-row" role="row">
+            <For each={row}>
+              {(cell, i) => (
+                <span role="cell" data-label={props.head[i()]}>
+                  {cell}
+                </span>
+              )}
+            </For>
+          </div>
+        )}
+      </For>
+    </div>
+  );
+}
+
+/** Privacy & security (ADR 0017): every claim here is checked against the code. */
 export function PrivacyPage(props: P): JSX.Element {
   const t = tr(props);
+  const list = (base: string) => linesOf(props.store.catalog(), base);
+  const keeps = ["what", "where", "howLong"];
+  const leaves = ["what", "to", "sent", "when"];
   return (
     <Page title={t("privacy.title")} subtitle={t("privacy.subtitle")}>
-      <Group title={t("privacy.staysTitle")}>
-        <div class="howto">
-          <p>{t("privacy.local")}</p>
-          <p>{t("privacy.telemetry")}</p>
-          <p>{t("privacy.secrets")}</p>
-          <p>{t("privacy.agents")}</p>
-          <p>{t("privacy.notifications")}</p>
-          <p>{t("privacy.clipboard")}</p>
-        </div>
+      <Group title={t("privacy.neverTitle")}>
+        <ul class="howto facts-list">
+          <For each={list("setup.consent.never")}>{(l) => <li>{l}</li>}</For>
+        </ul>
       </Group>
       <Group title={t("privacy.leavesTitle")} note={t("privacy.leavesNote")}>
-        <div class="howto">
-          <p>{t("privacy.chat")}</p>
-          <p>{t("privacy.integrations")}</p>
-          <p>{t("privacy.logs")}</p>
-        </div>
+        <FactTable head={leaves.map((c) => t(`privacy.leavesCols.${c}`))} rows={rowsOf(props, "settings.privacy.leaves", leaves)} />
+      </Group>
+      <Group title={t("privacy.keepsTitle")}>
+        <FactTable head={keeps.map((c) => t(`privacy.keepsCols.${c}`))} rows={rowsOf(props, "settings.privacy.keeps", keeps)} />
         <div class="row row-actions">
           <Button onClick={() => void settingsBridge.openFolder("data")}>{t("privacy.openData")}</Button>
         </div>
+      </Group>
+      <Group title={t("privacy.readsTitle")}>
+        <ul class="howto facts-list">
+          <For each={list("setup.consent.does")}>{(l) => <li>{l}</li>}</For>
+        </ul>
+      </Group>
+      <Group title={t("privacy.securityTitle")}>
+        <ul class="howto facts-list">
+          <For each={list("settings.privacy.security")}>{(l) => <li>{l}</li>}</For>
+        </ul>
+      </Group>
+      <Group title={t("privacy.deleteTitle")}>
+        <ul class="howto facts-list">
+          <For each={list("settings.privacy.delete")}>{(l) => <li>{l}</li>}</For>
+        </ul>
       </Group>
     </Page>
   );
@@ -1874,20 +1921,78 @@ export function DeveloperPage(props: P): JSX.Element {
   );
 }
 
+const GITHUB = "https://github.com/jgr-ry";
+const UPDATES_REPO = "https://github.com/jgr-ry/ASTRA-UPDATES";
+
+/** Who made ASTRA, this build, its licence and what it is built with. */
 export function AboutPage(props: P): JSX.Element {
   const t = tr(props);
-  const [notices] = createResource(async () => (IS_TAURI ? await settingsBridge.notices() : "THIRD_PARTY_NOTICES.md"));
+  const s = () => props.store.snap();
+  const [info] = createResource(async () => (IS_TAURI ? await aboutBridge.info() : null));
+  const [show, setShow] = createSignal<"license" | "openSource" | null>(null);
+  const [openSource] = createResource(
+    () => show() === "openSource",
+    async (on) => (on && IS_TAURI ? await aboutBridge.openSource() : ""),
+  );
+  const version = () => info()?.version ?? s()?.version ?? "";
+  const beta = () => version().includes("-");
+  const built = () => {
+    const i = info();
+    if (!i?.built) return null;
+    const date = props.store.catalog().date(i.built * 1000, { day: "numeric", month: "long", year: "numeric" });
+    return i.commit ? t("about.buildValue", { commit: i.commit, date }) : date;
+  };
+  const toggle = (what: "license" | "openSource") => setShow(show() === what ? null : what);
   return (
     <Page title={t("about.title")}>
       <div class="about">
         <img class="about-mark" src={logoUrl} alt="" aria-hidden="true" />
-        <div>
-          <div class="about-name">ASTRA</div>
-          <div class="about-version">{t("about.version", { version: props.store.snap()?.version ?? "" })}</div>
+        <div class="about-text">
+          <div class="about-name">
+            ASTRA
+            <Show when={beta()}>
+              <span class="about-beta">{t("about.beta")}</span>
+            </Show>
+          </div>
+          <div class="about-version">{t("about.version", { version: version() })}</div>
+          <div class="about-tagline">{t("about.tagline")}</div>
         </div>
       </div>
-      <Group title={t("about.licenses")}>
-        <pre class="notices">{notices() ?? ""}</pre>
+      <Group>
+        <Row label={t("about.madeBy")} description={t("about.rights")}>
+          <Button onClick={() => void aboutBridge.openUrl(GITHUB)}>{t("about.github")}</Button>
+        </Row>
+        <Row label={t("about.updates")} description={t("about.updatesHint")}>
+          <Button onClick={() => void aboutBridge.openUrl(UPDATES_REPO)}>{t("about.open")}</Button>
+        </Row>
+        <Show when={built()}>
+          <Row label={t("about.build")} description={built() ?? ""} />
+        </Show>
+        <Show when={info()?.system}>
+          <Row label={t("about.system")} description={info()?.system ?? ""} />
+        </Show>
+      </Group>
+      <Group>
+        <Row label={t("about.privacy")} description={t("about.privacyHint")}>
+          <Button onClick={() => void settingsBridge.open("privacy")}>{t("about.open")}</Button>
+        </Row>
+        <Row label={t("about.checkUpdates")} description={t("about.checkUpdatesHint")}>
+          <Button onClick={() => void settingsBridge.open("updates")}>{t("about.open")}</Button>
+        </Row>
+      </Group>
+      <Group title={t("about.licenseTitle")} note={t("about.licenseNote")}>
+        <Row label={t("about.license")} description={t("about.licenseHint")}>
+          <Button onClick={() => toggle("license")}>{show() === "license" ? t("about.hide") : t("about.show")}</Button>
+        </Row>
+        <Show when={show() === "license"}>
+          <pre class="notices" tabindex="0">{info()?.license ?? ""}</pre>
+        </Show>
+        <Row label={t("about.openSource")} description={t("about.openSourceHint", { count: info()?.components ?? 0 })}>
+          <Button onClick={() => toggle("openSource")}>{show() === "openSource" ? t("about.hide") : t("about.show")}</Button>
+        </Row>
+        <Show when={show() === "openSource"}>
+          <pre class="notices" tabindex="0">{openSource() ?? ""}</pre>
+        </Show>
       </Group>
     </Page>
   );

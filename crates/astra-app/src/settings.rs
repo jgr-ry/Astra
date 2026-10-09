@@ -82,16 +82,10 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
             .title(title)
             .inner_size(920.0, 640.0)
             .min_inner_size(760.0, 520.0)
-            .center()
-            // Windows 11's Mica behind the page; elsewhere an opaque window
-            // (the page paints its own background: settings.css, data-os).
-            .transparent(cfg!(windows))
-            .effects(EffectsBuilder::new().effect(Effect::Mica).build())
-            .background_color(if cfg!(windows) {
-                Color(0, 0, 0, 0)
-            } else {
-                Color(31, 31, 35, 255)
-            })
+            .center();
+        // Windows 11's Mica behind the page; elsewhere (Windows 10, Linux) an
+        // opaque window: the page paints its own background (data-mica).
+        let built = with_backdrop(built, theme)
             .theme(theme)
             .focused(true)
             // Every WebView2 in the process must be created with the same
@@ -102,6 +96,24 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
             tracing::error!(target: "ui", %err, "cannot open Settings");
         }
     });
+}
+
+/// Mica behind a window where there is Mica (Windows 11); otherwise an opaque
+/// window in the theme's colour (the page paints over it: `data-mica`).
+pub(crate) fn with_backdrop<'a, R: tauri::Runtime, M: Manager<R>>(
+    builder: WebviewWindowBuilder<'a, R, M>,
+    theme: Option<tauri::Theme>,
+) -> WebviewWindowBuilder<'a, R, M> {
+    if astra_platform::os::mica() {
+        builder
+            .transparent(true)
+            .effects(EffectsBuilder::new().effect(Effect::Mica).build())
+            .background_color(Color(0, 0, 0, 0))
+    } else if theme == Some(tauri::Theme::Light) {
+        builder.background_color(Color(236, 236, 239, 255))
+    } else {
+        builder.background_color(Color(31, 31, 35, 255))
+    }
 }
 
 /// The window theme for ASTRA's theme: Windows' own for "system", so the
@@ -193,6 +205,8 @@ pub struct PlatformInfo {
     pub sound: bool,
     /// The resting notch can be drawn on other screens too.
     pub mirrors: bool,
+    /// Windows 11's Mica behind Settings and the setup (else an opaque page).
+    pub mica: bool,
 }
 
 /// Checked once: on Linux it asks `pactl`.
@@ -214,6 +228,7 @@ pub fn platform() -> PlatformInfo {
             capture: astra_platform::capture::method().map(|m| m.id()),
             sound: sound_available(),
             mirrors: astra_platform::mirror::available(),
+            mica: astra_platform::os::mica(),
         };
     }
     // Linux: X11 shows the pointer and the active window; Wayland neither.
@@ -229,6 +244,7 @@ pub fn platform() -> PlatformInfo {
         capture: astra_platform::capture::method().map(|m| m.id()),
         sound: sound_available(),
         mirrors: astra_platform::mirror::available(),
+        mica: false,
     }
 }
 
@@ -639,18 +655,48 @@ fn apply_language(app: &AppHandle, core: &AppCore, general: &GeneralConfig) {
 /// Start with the system: Windows' HKCU Run key (no admin rights), or an XDG
 /// autostart entry on Linux.
 #[tauri::command]
-pub fn autostart_set(enabled: bool) -> Result<bool, String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    // An AppImage runs from a new mount each time: start the image itself.
-    let exe = std::env::var_os("APPIMAGE").map(std::path::PathBuf::from).unwrap_or(exe);
-    let command = format!("\"{}\"", exe.display());
-    let ok = astra_platform::autostart::set_autostart(AUTOSTART_NAME, enabled.then_some(command.as_str()));
+pub fn autostart_set(core: State<'_, Arc<AppCore>>, enabled: bool) -> Result<bool, String> {
+    // An AppImage runs from a new mount each time: the image itself starts.
+    let ok = register_autostart(enabled);
     tracing::info!(target: "core", enabled, ok, "start with Windows");
     if ok {
+        remember_autostart(&core, enabled);
         Ok(enabled)
     } else {
         Err("autostart".into())
     }
+}
+
+/// What the user chose for "Start with Windows", kept by ASTRA too: installing
+/// a new version by hand runs the old uninstaller, which removes Windows' entry.
+const AUTOSTART_FILE: &str = "autostart.json";
+
+fn remember_autostart(core: &AppCore, on: bool) {
+    let _ = astra_core::backup::write_atomic(
+        &core.paths.state.join(AUTOSTART_FILE),
+        json!({ "on": on }).to_string().as_bytes(),
+    );
+}
+
+/// At start: puts "Start with Windows" back if the user had it on and an
+/// uninstall took Windows' entry away (never turns it on otherwise).
+pub fn keep_autostart(core: &AppCore) {
+    let wanted = std::fs::read(core.paths.state.join(AUTOSTART_FILE))
+        .ok()
+        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+        .and_then(|v| v["on"].as_bool())
+        .unwrap_or(false);
+    if wanted && astra_platform::autostart::autostart_command(AUTOSTART_NAME).is_none() {
+        let back = register_autostart(true);
+        tracing::info!(target: "core", back, "start with Windows put back");
+    }
+}
+
+fn register_autostart(enabled: bool) -> bool {
+    let Ok(exe) = std::env::current_exe() else { return false };
+    let exe = std::env::var_os("APPIMAGE").map(std::path::PathBuf::from).unwrap_or(exe);
+    let command = format!("\"{}\"", exe.display());
+    astra_platform::autostart::set_autostart(AUTOSTART_NAME, enabled.then_some(command.as_str()))
 }
 
 /// Opens one of ASTRA's own folders in Explorer. Only these two: nothing the
@@ -666,9 +712,46 @@ pub fn open_folder(core: State<'_, Arc<AppCore>>, which: String) {
     astra_platform::open::open_folder(&path);
 }
 
+/// The open-source components inside ASTRA and their licences
+/// (`tools/release/licenses.py` writes the file; a test keeps it complete).
 #[tauri::command]
 pub fn third_party_notices() -> &'static str {
-    include_str!("../../../THIRD_PARTY_NOTICES.md")
+    OPEN_SOURCE
+}
+
+pub(crate) const OPEN_SOURCE: &str = include_str!("../licenses/open-source.txt");
+
+/// Settings › About: who made ASTRA, this build, and its licence.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AboutInfo {
+    version: &'static str,
+    /// The commit it was built from, if known.
+    commit: &'static str,
+    /// When it was built (Unix seconds), if known.
+    built: u64,
+    system: String,
+    /// ASTRA's licence (both languages).
+    license: &'static str,
+    /// Open-source components listed.
+    components: usize,
+}
+
+#[tauri::command]
+pub fn about_info(app: AppHandle) -> AboutInfo {
+    AboutInfo {
+        version: app_version(&app),
+        commit: option_env!("ASTRA_COMMIT").unwrap_or(""),
+        built: option_env!("ASTRA_BUILT").and_then(|s| s.parse().ok()).unwrap_or(0),
+        system: astra_platform::os::describe(),
+        license: include_str!("../../../LICENSE"),
+        components: OPEN_SOURCE.lines().filter(|l| l.starts_with("- ")).count(),
+    }
+}
+
+fn app_version(app: &AppHandle) -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| app.package_info().version.to_string())
 }
 
 // ── Agent hooks (Claude Code, Codex, Cursor) ─────────────────────────────────

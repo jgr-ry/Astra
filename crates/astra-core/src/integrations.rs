@@ -1,9 +1,8 @@
 //! Integrations: small read-only views of services the user connects (Stripe,
 //! GitHub, Vercel, Resend, Notion, Cal.com, n8n).
 //!
-//! Endpoints, fields and intervals follow Coucou's `integrations.rs` (MIT,
-//! © 2026 Louis Raillé). Here they are split in two: this module only turns API
-//! responses into small typed summaries (pure, tested); the app does the HTTP.
+//! Split in two: this module only turns API responses into small typed
+//! summaries (pure, tested); the app does the HTTP.
 //! Nothing is polled unless the user enabled the integration and stored its key.
 
 use std::collections::HashMap;
@@ -64,7 +63,7 @@ impl Provider {
         }
     }
 
-    /// First poll after start, then every…, in seconds (Coucou's cadence).
+    /// First poll after start, then every…, in seconds.
     pub fn schedule(self) -> (u64, u64) {
         match self {
             Provider::N8n => (3, 15),
@@ -169,8 +168,7 @@ pub fn stripe(balance: &Value, charges: &Value) -> StripeSummary {
     }
 }
 
-/// GitHub at a glance, as Coucou shows it (adapted from its `GitHubPulse`,
-/// MIT): your open pull requests with their CI and review, the ones waiting
+/// GitHub at a glance: your open pull requests with their CI and review, the ones waiting
 /// for your review, the CI of your recently pushed repositories' default
 /// branch, and your contribution calendar. One GraphQL query (plus the
 /// calendar every half hour) instead of a dozen REST calls.
@@ -284,7 +282,7 @@ pub struct Day {
 /// How many weeks of the calendar the drop keeps.
 pub const ACTIVITY_WEEKS: usize = 26;
 
-/// Your pull requests, review requests and repositories (Coucou's query).
+/// Your pull requests, review requests and repositories.
 pub const GITHUB_PULSE_QUERY: &str = r#"query {
   viewer {
     login

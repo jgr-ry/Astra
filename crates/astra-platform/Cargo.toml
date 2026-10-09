@@ -4,7 +4,9 @@ description = "ASTRA's Windows layer: monitors, DPI, windows, input, display and
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+authors.workspace = true
 license.workspace = true
+homepage.workspace = true
 publish.workspace = true
 
 [dependencies]

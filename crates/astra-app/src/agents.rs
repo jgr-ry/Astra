@@ -1,8 +1,7 @@
 //! Claude Code in the drop: the relay server `astra-hook` talks to, the agent
 //! sessions, and permission requests answered from the panel.
 //!
-//! The pipe protocol is adapted from Coucou's `src-tauri/src/pipe.rs` (MIT,
-//! © 2026 Louis Raillé). Claude Code is never blocked by us:
+//! Claude Code is never blocked by us:
 //!   * `astra-hook` gives the connection 300 ms and exits cleanly if we are closed;
 //!   * we only wait for a human once the panel has *confirmed* the card is on
 //!     screen (800 ms), so a UI that is not listening costs Claude Code almost
@@ -19,9 +18,8 @@
 //! Windows: a named pipe with a current-user DACL. Linux: a Unix socket in
 //! `$XDG_RUNTIME_DIR` (only the user can reach that folder), mode 0600.
 //!
-//! Differences from Coucou: the pipe gets an explicit DACL (current user only),
-//! the session rules live in the core (`astra_core::agents`), and events also
-//! go on the bus.
+//! The pipe gets an explicit DACL (current user only), the session rules live
+//! in the core (`astra_core::agents`), and events also go on the bus.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -540,7 +538,7 @@ mod server {
     /// True when `dir` is a real directory (not a symlink), ours, and closed to
     /// group and others — what `$XDG_RUNTIME_DIR` promises, checked rather than
     /// assumed: the socket in it decides who can answer a permission request.
-    /// (Same rule as `astra-hook`; from Coucou's `platform/linux.rs`, MIT.)
+    /// (Same rule as `astra-hook`.)
     pub fn is_private_dir(dir: &std::path::Path) -> bool {
         use std::os::unix::fs::MetadataExt;
         // SAFETY: getuid has no preconditions and cannot fail.
@@ -695,7 +693,7 @@ pub fn editor_available() -> bool {
     *AVAILABLE.get_or_init(|| astra_platform::agents::scheme_registered("vscode"))
 }
 
-/// Opens the session's project folder in VS Code (as Coucou does).
+/// Opens the session's project folder in VS Code.
 pub fn open_in_editor(session_id: &str) -> bool {
     let Some(s) = service() else { return false };
     let cwd = {
@@ -725,8 +723,7 @@ mod tests {
 
     use super::server::is_private_dir;
 
-    /// Only a private folder of ours may hold the relay socket (adapted from
-    /// Coucou's test, MIT).
+    /// Only a private folder of ours may hold the relay socket.
     #[test]
     fn only_a_private_directory_of_ours_holds_the_relay_socket() {
         let base = std::env::temp_dir().join(format!("astra-rt-{}", std::process::id()));

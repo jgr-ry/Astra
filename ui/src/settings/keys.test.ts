@@ -4,7 +4,7 @@ import es from "../../../locales/es-ES.json";
 import pkg from "../../../package.json";
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES, type ViewId } from "../panel/router";
-import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURES, PAGES, PHONE_ERRORS, TODAY_ERRORS } from "./meta";
+import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURES, PAGES, PHONE_ERRORS, TODAY_ERRORS, UPDATE_ERRORS } from "./meta";
 
 type T = { [k: string]: string | T };
 const flat = (t: T, p = "", out: Set<string> = new Set()) => {
@@ -44,6 +44,7 @@ describe.each([
     for (const c of CONNECT_ERRORS) expect(has(`settings.connect.error.${c}`), c).toBe(true);
     for (const c of TODAY_ERRORS) expect(has(`settings.today.error.${c}`), c).toBe(true);
     for (const c of PHONE_ERRORS) expect(has(`settings.phone.error.${c}`), c).toBe(true);
+    for (const c of [...UPDATE_ERRORS, "generic"]) expect(has(`settings.updates.error.${c}`), c).toBe(true);
     // How a transfer with the phone ended (crates/astra-app/src/phone.rs).
     for (const r of ["rejected", "busy", "pin", "tooMany", "identity", "network", "cancelled", "failed"]) {
       expect(has(`phone.failed.${r}`), r).toBe(true);
@@ -51,7 +52,7 @@ describe.each([
     }
     for (const e of ["busy", "gone", "off", "other"]) expect(has(`phone.sendError.${e}`), e).toBe(true);
     // This version's news (shown after updating to it).
-    const version = (pkg as { version: string }).version.replace(/\./g, "_");
+    const version = (pkg as { version: string }).version.replace(/[^0-9A-Za-z]/g, "_");
     expect(has(`whatsNew.v${version}.1`), version).toBe(true);
   });
 

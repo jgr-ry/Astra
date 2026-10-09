@@ -744,21 +744,145 @@
     },
     "privacy": {
       "title": "Privacidad y seguridad",
-      "local": "ASTRA funciona en tu PC. Tus datos se guardan en tu carpeta local y no se envían a ningún sitio.",
-      "telemetry": "Sin telemetría ni analíticas.",
-      "agents": "El canal con los agentes (Claude Code, Codex, Cursor) solo lo puede abrir tu usuario.",
+      "subtitle": "Qué hace ASTRA con tus datos, sin letra pequeña: qué se queda en tu PC, qué sale, a dónde y cuándo.",
+      "keywords": "privacidad seguridad datos telemetría claves borrar registros chat",
+      "neverTitle": "Lo esencial",
+      "leavesTitle": "Qué sale de tu PC",
+      "leavesNote": "Cada cosa solo cuando usas esa función, directamente a ese servicio y con tu clave: ASTRA no tiene servidor propio por el que pase nada.",
+      "leavesCols": {
+        "what": "Función",
+        "to": "A dónde",
+        "sent": "Qué se envía",
+        "when": "Cuándo"
+      },
+      "leaves": {
+        "1": {
+          "what": "Chat",
+          "to": "La IA que elijas: Anthropic, OpenAI, Google u OpenRouter (Ollama o LM Studio, en tu PC)",
+          "sent": "Tu pregunta, los últimos 16 mensajes y lo que adjuntaste en ellos, con tu clave",
+          "when": "Al enviar"
+        },
+        "2": {
+          "what": "IA de respaldo",
+          "to": "La siguiente IA que tengas activada y con clave",
+          "sent": "Lo mismo, si la primera falla (lo apagas en Ajustes › IA)",
+          "when": "Solo si falla"
+        },
+        "3": {
+          "what": "Búsqueda web de Claude",
+          "to": "Anthropic, que busca por ti",
+          "sent": "Lo que Claude decida buscar para responderte",
+          "when": "Si está activada (Ajustes › IA)"
+        },
+        "4": {
+          "what": "Acciones de la IA",
+          "to": "La IA del chat",
+          "sent": "Lo que encuentra o lee: nombres y rutas de archivos, su contenido, una captura",
+          "when": "Solo tras tu «Permitir» (o si eliges «Siempre»)"
+        },
+        "5": {
+          "what": "Integraciones",
+          "to": "GitHub, Stripe, Vercel, Resend, Notion, Cal.com, n8n",
+          "sent": "Tu clave, para leer tus datos de ese servicio",
+          "when": "Cada 15 s a 5 min, solo las encendidas"
+        },
+        "6": {
+          "what": "Tiempo",
+          "to": "Open-Meteo",
+          "sent": "Las coordenadas de la ciudad que elijas (y lo que escribes al buscarla)",
+          "when": "Cada 30 min"
+        },
+        "7": {
+          "what": "Calendarios",
+          "to": "El servidor de cada enlace",
+          "sent": "Solo la petición del calendario",
+          "when": "Cada 15 min"
+        },
+        "8": {
+          "what": "Actualizaciones",
+          "to": "GitHub (jgr-ry/ASTRA-UPDATES)",
+          "sent": "Solo la petición de latest.json y, si instalas, la descarga",
+          "when": "Al arrancar y cada 6 h"
+        },
+        "9": {
+          "what": "Móvil (LocalSend)",
+          "to": "Tu red de casa",
+          "sent": "El nombre de tu PC y lo que envíes",
+          "when": "Solo con Móvil encendido"
+        },
+        "10": {
+          "what": "Iniciar sesión con OpenRouter",
+          "to": "OpenRouter, en tu navegador",
+          "sent": "El código de inicio de sesión",
+          "when": "Solo si lo pulsas"
+        }
+      },
+      "keepsTitle": "Qué se queda en tu PC",
+      "keepsCols": {
+        "what": "Qué",
+        "where": "Dónde",
+        "howLong": "Cuánto tiempo"
+      },
+      "keeps": {
+        "1": {
+          "what": "Tus ajustes",
+          "where": "%LOCALAPPDATA%\\ASTRA\\config",
+          "howLong": "Hasta que los cambies"
+        },
+        "2": {
+          "what": "La conversación del chat (con lo que adjuntaste)",
+          "where": "…\\state\\chat.json",
+          "howLong": "Por defecto, 30 min sin usarla (Ajustes › IA), o hasta que la terminas"
+        },
+        "3": {
+          "what": "Una captura para el chat",
+          "where": "…\\state\\captures",
+          "howLong": "Hasta que la envías o la descartas"
+        },
+        "4": {
+          "what": "Tus archivos recientes (nombre y ruta)",
+          "where": "…\\state\\recent.json",
+          "howLong": "Los 30 últimos, hasta que los quitas"
+        },
+        "5": {
+          "what": "Registros (qué hizo ASTRA y sus errores; nunca tus mensajes ni tus claves)",
+          "where": "…\\logs",
+          "howLong": "7 días"
+        },
+        "6": {
+          "what": "Copias de seguridad (solo si las haces; sin claves)",
+          "where": "…\\backups",
+          "howLong": "Las 12 últimas"
+        },
+        "7": {
+          "what": "Claves de IA e integraciones, enlaces de calendarios, PIN y clave del móvil",
+          "where": "Administrador de credenciales de Windows (ASTRA/…)",
+          "howLong": "Hasta que las quitas o desinstalas borrando los datos"
+        },
+        "8": {
+          "what": "Lo que recibes del móvil",
+          "where": "Descargas\\ASTRA",
+          "howLong": "Es tuyo: ASTRA no lo borra"
+        }
+      },
       "openData": "Abrir carpeta de datos",
-      "subtitle": "Qué se queda en tu PC y qué sale de él, sin letra pequeña.",
-      "staysTitle": "Se queda en tu PC",
-      "secrets": "Tus claves y tokens se guardan en el Administrador de credenciales de Windows, cifrados con tu cuenta. Nunca en archivos de texto ni en las copias de seguridad.",
-      "notifications": "Las notificaciones de Windows (si las enciendes) se leen en tu PC y no se guardan en disco.",
-      "clipboard": "El historial del portapapeles vive en memoria y se borra al salir. Lo que las apps marcan como privado (contraseñas) no entra.",
-      "leavesTitle": "Sale de tu PC",
-      "leavesNote": "Cada cosa solo si la enciendes, y directamente al servicio, sin pasar por nadie más.",
-      "chat": "Chat: lo que preguntas, los archivos que adjuntas y las capturas que haces van a la IA que elijas (Anthropic, OpenAI, Google u OpenRouter) con tu clave, o se quedan en tu PC con Ollama o LM Studio. La conversación se guarda en tu PC hasta que la terminas o pasa el tiempo que elegiste.",
-      "integrations": "Integraciones: ASTRA consulta cada servicio que conectas con tu token, como lo harías tú en su web.",
-      "logs": "Los registros se quedan en tu PC y ocultan claves y tokens.",
-      "keywords": "privacidad seguridad datos telemetría claves"
+      "readsTitle": "Qué mira ASTRA en tu PC",
+      "securityTitle": "Seguridad",
+      "security": {
+        "1": "Tus claves solo las lee ASTRA por dentro (la parte en Rust), justo antes de usarlas: la ventana nunca las recibe y nunca van a los registros.",
+        "2": "Cada actualización va firmada por JoseGR y ASTRA comprueba la firma antes de instalarla.",
+        "3": "El canal con Claude Code, Codex y Cursor solo lo puede abrir tu usuario de Windows.",
+        "4": "Móvil: conexión cifrada (TLS) con su certificado comprobado, PIN opcional, y no entra ningún archivo sin «Aceptar». Lo que llega nunca se abre solo y Windows lo marca como descargado de internet.",
+        "5": "ASTRA nunca abre programas ni scripts que lleguen (descargas, móvil, chat): solo te enseña su carpeta.",
+        "6": "La IA solo puede abrir o leer archivos que tú le diste o que permitiste que buscara, y cada acción te pide permiso (salvo las que marques «Siempre»).",
+        "7": "Los enlaces de las integraciones solo se abren si son https y de ese servicio."
+      },
+      "deleteTitle": "Borrar tus datos",
+      "delete": {
+        "1": "Para borrarlo todo: desinstala ASTRA y marca «Eliminar los datos de aplicación». Se van tus ajustes, la conversación, los registros, las copias y las claves.",
+        "2": "Sin esa casilla, tus datos se quedan por si vuelves a instalar ASTRA.",
+        "3": "No se tocan: lo recibido del móvil (Descargas\\ASTRA), las copias que exportaste y, si conectaste Claude Code, Codex o Cursor, sus ajustes (quítalos antes en Ajustes › Agentes de código)."
+      }
     },
     "backups": {
       "title": "Copias de seguridad",
@@ -826,7 +950,29 @@
     "about": {
       "title": "Acerca de",
       "version": "Versión {version}",
-      "licenses": "Licencias de terceros"
+      "beta": "Beta",
+      "tagline": "Tu capa en el borde de la pantalla: música, agentes de código, IA, avisos y archivos, a un clic.",
+      "madeBy": "Creado por JoseGR",
+      "rights": "© 2026 JoseGR. Todos los derechos reservados.",
+      "github": "GitHub de JoseGR",
+      "updates": "Descargas y novedades",
+      "updatesHint": "github.com/jgr-ry/ASTRA-UPDATES: cada versión con sus novedades y su instalador.",
+      "open": "Abrir",
+      "build": "Compilación",
+      "buildValue": "{commit} · {date}",
+      "system": "Sistema",
+      "privacy": "Privacidad y seguridad",
+      "privacyHint": "Qué hace ASTRA con tus datos, al detalle.",
+      "checkUpdates": "Actualizaciones",
+      "checkUpdatesHint": "Busca e instala la versión nueva.",
+      "licenseTitle": "Licencias",
+      "licenseNote": "La licencia de uso de esta beta, escrita en claro.",
+      "license": "Licencia de uso de ASTRA",
+      "licenseHint": "Instalar y usar para uso personal; sin copiar, modificar, vender ni redistribuir sin permiso de JoseGR.",
+      "openSource": "Componentes de código abierto",
+      "openSourceHint": "ASTRA está hecha con {count} componentes de código abierto; cada uno conserva su licencia.",
+      "show": "Ver",
+      "hide": "Ocultar"
     },
     "integrations": {
       "title": "Integraciones",
@@ -975,19 +1121,25 @@
       "installing": "Instalando… ASTRA se reiniciará solo.",
       "windowsNote": "En Windows se abre el instalador en modo pasivo (solo una barra de progreso), ASTRA se cierra mientras tanto y vuelve a abrirse al terminar.",
       "signedNote": "Cada versión va firmada: si la firma no coincide con la clave de ASTRA, no se instala.",
-      "auto": "Buscar al iniciar",
-      "autoHint": "Poco después de abrir ASTRA pregunta a {host} si hay una versión nueva y, si la hay, te avisa en la gota. No envía nada tuyo.",
+      "auto": "Buscar sola",
+      "autoHint": "Al abrir ASTRA y cada 6 horas pregunta a {host} si hay una versión nueva y, si la hay, te avisa en la gota. No envía nada tuyo.",
       "autoOff": "Sin servidor de actualizaciones no hay nada que buscar.",
       "error": {
         "generic": "No se pudo completar la actualización.",
-        "network": "No se pudo conectar con el servidor de actualizaciones.",
+        "network": "No se pudo conectar con el servidor de actualizaciones. Mira tu conexión.",
         "signature": "La descarga no lleva una firma válida de ASTRA: no se ha instalado.",
         "install": "No se pudo instalar la versión nueva.",
         "busy": "Ya hay una búsqueda o instalación en marcha.",
         "notConfigured": "Esta compilación no tiene servidor de actualizaciones.",
         "unsupported": "Esta instalación no se puede actualizar desde ASTRA.",
-        "noUpdate": "Busca antes la versión nueva."
-      }
+        "noUpdate": "Busca antes la versión nueva.",
+        "server": "El servidor de actualizaciones no ha dado una versión válida. Prueba más tarde.",
+        "noBuild": "La versión nueva todavía no está para este sistema."
+      },
+      "beta": "beta",
+      "releases": "Todas las versiones",
+      "releasesHint": "Sus novedades y sus instaladores, en github.com/jgr-ry/ASTRA-UPDATES.",
+      "open": "Abrir"
     },
     "section": {
       "look": "La gota",
@@ -1423,10 +1575,6 @@
         },
         "windowsSaver": "ahorro de energía del sistema"
       },
-      "privacy": {
-        "agents": "El canal con los agentes de código es un socket en tu carpeta privada de sesión: solo lo puede abrir tu usuario.",
-        "secrets": "Tus claves y tokens se guardan en el llavero del sistema (Secret Service), cifrados. Nunca en archivos de texto ni en las copias de seguridad."
-      },
       "backups": {
         "secretsNote": "No incluye claves ni tokens (IA, integraciones): siguen en el llavero del sistema. En otro PC, vuelve a escribirlas."
       },
@@ -1442,6 +1590,42 @@
       },
       "drop": {
         "pageUnavailable": "Necesita pactl (PulseAudio o PipeWire)"
+      },
+      "privacy": {
+        "keeps": {
+          "1": {
+            "where": "~/.local/share/astra/config"
+          },
+          "7": {
+            "where": "El llavero del sistema (servicio «ASTRA»)"
+          },
+          "8": {
+            "where": "Descargas/ASTRA"
+          },
+          "2": {
+            "where": "…/state/chat.json"
+          },
+          "3": {
+            "where": "…/state/captures"
+          },
+          "4": {
+            "where": "…/state/recent.json"
+          },
+          "5": {
+            "where": "…/logs"
+          },
+          "6": {
+            "where": "…/backups"
+          }
+        },
+        "security": {
+          "3": "El canal con los agentes de código es un socket en tu carpeta privada de sesión: solo lo puede abrir tu usuario.",
+          "4": "Móvil: conexión cifrada (TLS) con su certificado comprobado, PIN opcional, y no entra ningún archivo sin «Aceptar». Lo que llega nunca se abre solo."
+        },
+        "delete": {
+          "1": "Para borrarlo todo: borra la carpeta ~/.local/share/astra y las entradas «ASTRA» del llavero del sistema.",
+          "2": "Desinstalar el paquete no borra tus datos, por si vuelves a instalar ASTRA."
+        }
       }
     },
     "setup": {
@@ -1450,6 +1634,12 @@
       },
       "language": {
         "recommended": "Recomendado · es el idioma de tu sistema"
+      },
+      "consent": {
+        "keeps": {
+          "1": "Todo se queda en tu PC, en ~/.local/share/astra: tus ajustes, la conversación del chat (por defecto, hasta 30 minutos sin usarla; lo cambias en Ajustes › IA), tus archivos recientes y los registros de los últimos 7 días (sin tus mensajes ni tus claves).",
+          "2": "Tus claves de IA y de integraciones y los enlaces privados de tus calendarios van al llavero del sistema, cifrados. Nunca a archivos ni a copias de seguridad, y la ventana de ASTRA nunca los ve."
+        }
       }
     }
   },
@@ -1648,6 +1838,16 @@
       "6": "Hoy: el tiempo de tu ciudad y tus próximos eventos (Ajustes › Hoy).",
       "7": "Móvil ↔ PC con LocalSend, por tu wifi (enciéndelo en Funciones).",
       "8": "El notch en las pantallas que elijas (Ajustes › Gota)."
+    },
+    "v0_3_0_beta_1": {
+      "1": "Primera beta de ASTRA, de JoseGR.",
+      "2": "Instalador en español e inglés: pone primero lo que ASTRA necesita (WebView2) y después ASTRA, sin pedir administrador.",
+      "3": "Configuración inicial: idioma, gota o notch, funciones, iniciar con Windows y tema, y tu IA.",
+      "4": "Antes de empezar, un aviso claro de qué hace ASTRA con tus datos; sin aceptarlo no arranca nada.",
+      "5": "Privacidad y seguridad al detalle en Ajustes: qué se queda en tu PC, qué sale, a dónde y cuándo.",
+      "6": "Actualizaciones firmadas desde github.com/jgr-ry/ASTRA-UPDATES: al arrancar y cada 6 horas.",
+      "7": "Acerca de: autor, versión, licencia de uso y componentes de código abierto.",
+      "8": "Muchos arreglos: Ajustes que podía bloquearse, Windows 10 sin Mica, OneDrive, pantallas pequeñas…"
     }
   },
   "setup": {
@@ -1701,6 +1901,49 @@
         "bubble2": "Haz clic en la gota para abrirla; clic fuera para cerrarla.",
         "notch1": "El notch vive arriba en el centro de la pantalla y enseña en pequeño lo que pasa: avisos, agentes, música o la hora."
       }
+    },
+    "consent": {
+      "title": "Antes de empezar",
+      "subtitle": "Qué hace ASTRA en tu PC y qué pasa con tus datos. Léelo con calma: para usar ASTRA hay que aceptarlo.",
+      "doesTitle": "Qué mira ASTRA en tu PC",
+      "does": {
+        "1": "La música que suena (título, artista y portada), para enseñarla en la gota.",
+        "2": "Tus notificaciones de Windows, solo si lo activas y Windows te da permiso.",
+        "3": "Lo que copias, para el historial del portapapeles: solo en memoria, se borra al cerrar ASTRA y nunca va a la IA. Lo que las apps marcan como privado (contraseñas) no entra.",
+        "4": "Las capturas y descargas nuevas (su nombre, tamaño y una miniatura), para tenerlas a mano. Nunca abre programas.",
+        "5": "Las sesiones de Claude Code, Codex o Cursor, solo si conectas sus hooks en Ajustes: qué hacen y lo que te preguntan.",
+        "6": "Tu pantalla, solo cuando pulsas «Mirar la pantalla» en el chat o permites que la IA la mire.",
+        "7": "Tus archivos, solo los que sueltas o eliges, o los que permites que la IA busque o lea (en Escritorio, Documentos, Descargas, Imágenes, Música y Vídeos).",
+        "8": "No graba audio, no lee lo que escribes (solo sus atajos de teclado) y no usa la cámara, la ubicación ni el Bluetooth."
+      },
+      "keepsTitle": "Qué guarda y dónde",
+      "keeps": {
+        "1": "Todo se queda en tu PC, en %LOCALAPPDATA%\\ASTRA: tus ajustes, la conversación del chat (por defecto, hasta 30 minutos sin usarla; lo cambias en Ajustes › IA), tus archivos recientes y los registros de los últimos 7 días (sin tus mensajes ni tus claves).",
+        "2": "Tus claves de IA y de integraciones y los enlaces privados de tus calendarios van al Administrador de credenciales de Windows, cifrados con tu cuenta. Nunca a archivos ni a copias de seguridad, y la ventana de ASTRA nunca los ve."
+      },
+      "leavesTitle": "Qué sale de tu PC (solo cuando usas esa función)",
+      "leaves": {
+        "1": "Chat → la IA que elijas (Anthropic, OpenAI, Google, OpenRouter, o una en tu PC como Ollama): tu pregunta, la conversación reciente y lo que adjuntes, con tu clave. Si esa IA falla, la siguiente que tengas activada.",
+        "2": "Integraciones (GitHub, Stripe, Vercel…) → cada servicio que conectes, con tu clave, cada pocos minutos mientras estén encendidas.",
+        "3": "Tiempo → Open-Meteo: solo las coordenadas de la ciudad que elijas, nunca dónde estás.",
+        "4": "Calendarios → los enlaces que añadas, cada 15 minutos.",
+        "5": "Actualizaciones → github.com/jgr-ry/ASTRA-UPDATES, al arrancar y cada 6 horas, para ver si hay versión nueva (lo apagas en Ajustes › Actualizaciones).",
+        "6": "Móvil (LocalSend) → solo dentro de tu red de casa, apagado de serie, y no entra ningún archivo sin tu «Aceptar»."
+      },
+      "neverTitle": "Lo que ASTRA no hace nunca",
+      "never": {
+        "1": "No tiene servidor ni cuentas: no te registras en ningún sitio.",
+        "2": "No envía nada a JoseGR ni a nadie que no hayas elegido tú.",
+        "3": "Sin telemetría, analíticas ni anuncios. No vende ni comparte tus datos.",
+        "4": "No instala ninguna actualización que no venga firmada por JoseGR."
+      },
+      "betaTitle": "Es una beta",
+      "beta": "ASTRA, de JoseGR, está en pruebas y puede fallar. Se usa según su licencia de uso (Ajustes › Acerca de), la misma que aceptas al instalar.",
+      "more": "Todo esto, con más detalle, en Ajustes › Privacidad y seguridad.",
+      "accept": "He leído cómo funciona ASTRA y lo acepto, junto con su licencia de uso.",
+      "decline": "Si no lo aceptas, cierra esta ventana: ASTRA se cerrará sin haber hecho nada.",
+      "continue": "Aceptar y empezar",
+      "starting": "Preparando ASTRA…"
     }
   }
 }

@@ -1,14 +1,14 @@
 ﻿# ASTRA - creates the key that signs updates, on THIS PC, and puts its public
 # half (and where to look for updates) in crates/astra-app/updater.json.
 #
-# The private key never leaves this PC unless you upload it yourself (as a
-# GitHub Actions secret, so the release workflow can sign). Keep a copy of it
-# and its password somewhere safe: without them no installed ASTRA can be
-# updated again (they only trust this key).
+# The private key never leaves this PC unless you upload it yourself. Keep a
+# copy of it and its password somewhere safe (a USB stick, a password
+# manager): without them no installed ASTRA can be updated again (they only
+# trust this key). tools\release\publish.cmd signs each version with it.
 #
 # Saved with a UTF-8 BOM: Windows PowerShell 5 reads files without one as ANSI.
 param(
-  [string]$Endpoint = 'https://github.com/jgr-ry/astra-releases/releases/latest/download/latest.json'
+  [string]$Endpoint = 'https://raw.githubusercontent.com/jgr-ry/ASTRA-UPDATES/main/latest.json'
 )
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
@@ -34,6 +34,7 @@ Write-Host ""
 Write-Host "Listo: crates\astra-app\updater.json lleva la clave pública y la dirección." -ForegroundColor Green
 Write-Host "Clave privada: $key (y su .pub)."
 Write-Host ""
-Write-Host "Para que GitHub Actions firme las versiones, súbela como secreto (opcional):"
-Write-Host "  gh secret set TAURI_SIGNING_PRIVATE_KEY < `"$key`""
-Write-Host "  gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD"
+Write-Host "IMPORTANTE: guarda una copia de $key y de su contraseña en un sitio seguro." -ForegroundColor Yellow
+Write-Host "Sin ellas, nadie que tenga ASTRA instalado podrá recibir más actualizaciones."
+New-Item -ItemType Directory -Force (Join-Path $root '.astra-dev') | Out-Null
+"RESULT: OK" | Out-File (Join-Path $root '.astra-dev\update-key.log') -Encoding utf8

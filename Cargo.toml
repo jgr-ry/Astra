@@ -3,10 +3,12 @@ members = ["crates/astra-core", "crates/astra-platform", "crates/astra-hook", "c
 resolver = "2"
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0-beta.1"
 edition = "2021"
 rust-version = "1.90"
-license = "MIT"
+authors = ["JoseGR"]
+license = "LicenseRef-ASTRA"
+homepage = "https://github.com/jgr-ry/ASTRA-UPDATES"
 publish = false
 
 [workspace.dependencies]
@@ -18,7 +20,7 @@ parking_lot = "0.12"
 tokio = { version = "1", features = ["sync", "rt", "time", "macros"] }
 
 # The core keeps running when one of its parts fails: a panic must unwind into the
-# supervisor that owns the task, not abort the whole process (unlike Coucou).
+# supervisor that owns the task, not abort the whole process.
 [profile.release]
 opt-level = 3
 lto = "thin"

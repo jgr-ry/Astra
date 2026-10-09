@@ -1,7 +1,7 @@
-# ADR 0009 — Linux en beta (como Coucou) y builds de Windows y Linux en GitHub Actions
+# ADR 0009 — Linux en beta y builds de Windows y Linux en GitHub Actions
 
 - Estado: aceptada (2026-10-05).
-- Contexto: se piden builds para Windows y Linux. Linux no tiene una API de escritorio única y Wayland, a propósito, no deja a una app leer el puntero global ni colocar sus ventanas. Se elige "Beta como Coucou".
+- Contexto: se piden builds para Windows y Linux. Linux no tiene una API de escritorio única y Wayland, a propósito, no deja a una app leer el puntero global ni colocar sus ventanas. Se elige sacar Linux en beta.
 
 ## Qué hace ASTRA en Linux
 
@@ -28,4 +28,3 @@ gtk-layer-shell se carga en tiempo de ejecución: si no está, ASTRA arranca igu
 ## Consecuencias
 
 - Todo lo de ventana de Linux vive en `crates/astra-app/src/host.rs`; el resto de plataforma, en `astra-platform/src/linux.rs` y los `imp` de cada módulo. Windows no cambia de comportamiento.
-- Patrón de layer-shell, región de entrada y carpeta privada adaptado de Coucou (`platform/linux.rs`, MIT, © 2026 Louis Raillé).

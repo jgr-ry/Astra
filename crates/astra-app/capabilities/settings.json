@@ -2,7 +2,9 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "settings",
   "description": "The Settings window: configuration, keys (write only), Claude Code's hooks, automations, backups and Developer Mode.",
-  "windows": ["settings"],
+  "windows": [
+    "settings"
+  ],
   "permissions": [
     "allow-settings-get",
     "allow-today-snapshot",
@@ -44,6 +46,9 @@
     "allow-update-check",
     "allow-update-install",
     "allow-system-quiet",
-    "allow-setup-open"
+    "allow-setup-open",
+    "allow-open-settings",
+    "allow-about-info",
+    "allow-open-url"
   ]
 }

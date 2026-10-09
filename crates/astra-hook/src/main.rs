@@ -1,10 +1,6 @@
 //! astra-hook — the relay coding agents (Claude Code, Codex, Cursor…) run on
 //! every hook event.
 //!
-//! Portions adapted from Coucou (https://github.com/Louis-CFM/coucou),
-//! `windows/hook/src/main.rs`, Copyright (c) 2026 Louis Raillé, MIT License
-//! (see THIRD_PARTY_NOTICES.md).
-//!
 //! Reads the hook JSON on stdin, adds a little terminal context, and hands it to
 //! ASTRA over the named pipe `\\.\pipe\astra-<sid>` (Windows) or the socket
 //! `$XDG_RUNTIME_DIR/astra.sock` (Linux).

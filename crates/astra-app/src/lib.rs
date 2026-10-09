@@ -22,6 +22,8 @@ mod phone;
 mod power;
 mod probe;
 mod recent;
+#[cfg(test)]
+mod release_checks;
 mod settings;
 mod setup;
 mod sound;
@@ -209,10 +211,15 @@ pub fn run() {
         uninstall::run();
         return;
     }
+    if uninstall::restore_requested() {
+        uninstall::restore();
+        return;
+    }
     // Before any thread or GTK starts (Linux: XWayland on GNOME).
     host::prepare_environment();
     astra_platform::keep_mta();
     let paths = Paths::resolve();
+    let paths_logs = paths.logs.clone();
     // Before anything is saved: was ASTRA set up here already (an update)?
     let already_set_up = paths.config.join("general.json").exists();
     paths.ensure();
@@ -276,8 +283,11 @@ pub fn run() {
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             // A second launch talks to this one instead of starting another ASTRA:
-            // `--settings` opens Settings, anything else shows the drop.
-            if argv.iter().any(|a| a == "--settings") {
+            // `--settings` opens Settings, anything else shows the drop (or,
+            // while the notice waits to be accepted, the notice).
+            if setup::gated() {
+                setup::open(app);
+            } else if argv.iter().any(|a| a == "--settings") {
                 settings::open(app, None);
             } else if let Some(s) = surface::surface() {
                 s.reveal();
@@ -401,9 +411,19 @@ pub fn run() {
             updates::update_install,
             setup::setup_open,
             setup::setup_finish,
+            setup::setup_state,
+            setup::setup_consent,
+            settings::about_info,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
+            // Nothing starts before the notice is accepted (ADR 0017): no
+            // drop, no service, no network — only the setup window.
+            if !setup::consented(&setup_core) {
+                setup::gate(&handle, &setup_core, already_set_up);
+                return Ok(());
+            }
+            settings::keep_autostart(&setup_core);
             settings::warm_keys(&handle);
             power::init(&setup_core);
             // Before the drop loads: it asks for the chat kept from last time.
@@ -464,6 +484,17 @@ pub fn run() {
             tauri::RunEvent::Exit => logging::flush(),
             _ => {}
         }),
-        Err(e) => tracing::error!(target: "core", "ASTRA could not start: {e}"),
+        Err(e) => {
+            tracing::error!(target: "core", "ASTRA could not start: {e}");
+            logging::flush();
+            // Not only in the log: whoever started it sees why.
+            astra_platform::open::alert(
+                "ASTRA",
+                &format!(
+                    "ASTRA no ha podido arrancar / ASTRA could not start.\n\n{e}\n\nRegistro / Log: {}",
+                    paths_logs.display()
+                ),
+            );
+        }
     }
 }

@@ -44,3 +44,27 @@ pub fn open_folder(path: &Path) -> bool {
         }
     }
 }
+
+/// A plain system message box (no window of ASTRA's needed): for when ASTRA
+/// cannot start at all. Linux: `zenity` if there is one; otherwise stderr.
+pub fn alert(title: &str, text: &str) {
+    #[cfg(windows)]
+    {
+        use windows::core::HSTRING;
+        use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+        // SAFETY: both strings outlive the (modal, blocking) call; no owner window.
+        unsafe {
+            MessageBoxW(None, &HSTRING::from(text), &HSTRING::from(title), MB_OK | MB_ICONERROR);
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let shown = Command::new("zenity")
+            .args(["--error", "--title", title, "--text", text])
+            .status()
+            .is_ok_and(|s| s.success());
+        if !shown {
+            eprintln!("{title}: {text}");
+        }
+    }
+}

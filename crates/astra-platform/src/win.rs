@@ -1,7 +1,4 @@
 //! Win32 implementation.
-//!
-//! The window-style and cursor helpers are adapted from Coucou's
-//! `src-tauri/src/platform/windows.rs` (MIT, © 2026 Louis Raillé).
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::OnceLock;
@@ -319,8 +316,7 @@ pub fn make_non_activating(w: RawWindow) {
     }
 }
 
-/// Lets dropped files reach Tauri. Adapted from Coucou's
-/// `unblock_webview_drops` (MIT, © 2026 Louis Raillé): wry registers its drop
+/// Lets dropped files reach Tauri. wry registers its drop
 /// target on the webview's windows once, when the webview is created; WebView2
 /// later creates `Chrome_RenderWidgetHostHWND` and registers its own target on
 /// it, which wins (innermost) and refuses everything because the page has no

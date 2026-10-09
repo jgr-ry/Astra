@@ -1,8 +1,7 @@
 //! Integrations service: polls the services the user enabled and keyed, and
 //! keeps one small card per service for the panel (`astra://integrations`).
 //!
-//! Endpoints and cadence from Coucou (MIT, © 2026 Louis Raillé); parsing lives
-//! in `astra_core::integrations`. An integration that is off, or has no key,
+//! Parsing lives in `astra_core::integrations`. An integration that is off, or has no key,
 //! makes no network call at all.
 
 use std::collections::BTreeMap;
@@ -207,7 +206,7 @@ async fn poll(svc: &Service, p: Provider) {
             }
             Provider::Github => {
                 // One GraphQL query for pull requests, reviews and repositories;
-                // the contribution calendar every half hour (Coucou's cadence).
+                // the contribution calendar every half hour.
                 let graphql = |query: &str| {
                     http.post("https://api.github.com/graphql")
                         .header("Authorization", &bearer)

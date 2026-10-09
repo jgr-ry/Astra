@@ -7,7 +7,15 @@
 ; by ASTRA itself (astra.exe --uninstall-data), from a copy taken before the
 ; uninstaller deletes the program and after it has closed ASTRA.
 
+; Every uninstall that is not an update: Windows' notification banners ASTRA
+; hid ("hide Windows' banners") are put back first. ASTRA does it when it quits,
+; but the uninstaller may have killed it (ADR 0017).
+
 !macro NSIS_HOOK_PREUNINSTALL
+  ${If} $UpdateMode <> 1
+  ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --restore-banners'
+  ${EndIf}
   ${If} $DeleteAppDataCheckboxState = 1
   ${AndIf} $UpdateMode <> 1
     InitPluginsDir

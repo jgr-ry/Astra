@@ -1,7 +1,7 @@
 # ADR 0003 — El Bubble es una gota negra en el borde superior
 
 - Estado: aceptada (2026-10-05), decisión de producto de Jose. Sustituye la parte de ADR 0002 sobre bordes y esquinas.
-- Contexto: la primera versión del Bubble se acoplaba a cualquier borde o esquina. La visión del producto es otra: una **gota de agua negra** que sale del borde superior de la pantalla al acercar el ratón y que, al hacer clic, se abre como el notch de Apple o la isla de Coucou. Todo es animación y continuidad.
+- Contexto: la primera versión del Bubble se acoplaba a cualquier borde o esquina. La visión del producto es otra: una **gota de agua negra** que sale del borde superior de la pantalla al acercar el ratón y que, al hacer clic, se abre como el notch de Apple. Todo es animación y continuidad.
 - Decisión:
   1. El Bubble vive en el **borde superior** de un monitor. Su ancla es un punto `(x, top)`; por defecto, el centro del monitor principal.
   2. Se puede **arrastrar a lo largo del borde superior** (y al borde superior de otro monitor). Al soltarlo conserva su inercia y se asienta; cerca del centro, el centro lo atrae.

@@ -27,6 +27,8 @@ async function main() {
       document.documentElement.dataset.theme = theme();
       // Mica is Windows' own material; elsewhere the window paints its own background.
       document.documentElement.dataset.os = store.snap()?.platform?.os ?? "windows";
+      // Windows 10 (no Mica) and Linux: an opaque page.
+      document.documentElement.dataset.mica = String(store.snap()?.platform?.mica ?? true);
       document.documentElement.lang = store.catalog().tag;
       document.title = store.catalog().t("settings.title");
     });

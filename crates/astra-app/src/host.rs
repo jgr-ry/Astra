@@ -11,8 +11,7 @@
 //! window underneath. On Wayland, where no app may read the pointer, the
 //! surface is a layer-shell overlay on the top edge when the compositor offers
 //! it (KDE, wlroots, COSMIC… not GNOME), and the page's own mouse events stand
-//! in for the global pointer. Pattern from Coucou's `platform/linux.rs` (MIT,
-//! © 2026 Louis Raillé).
+//! in for the global pointer.
 
 use astra_core::bubble::Monitor;
 use astra_core::geometry::{Point, Rect};
@@ -305,7 +304,7 @@ mod linux {
 
         // WebKitGTK in a freshly mapped layer surface may never paint its first
         // frame; unmapping and mapping once right after the first map gets it
-        // drawing (seen by Coucou on COSMIC). Every map also resets the input
+        // drawing (seen on COSMIC). Every map also resets the input
         // region: apply ours again.
         let remapped = std::cell::Cell::new(!LAYER.load(Ordering::Relaxed));
         gw.connect_map_event(move |w, _| {

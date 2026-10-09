@@ -186,7 +186,7 @@ tools/release/          update signing key (made on your PC) and the update mani
 
 ### Licence
 
-MIT, see [`LICENSE`](LICENSE). Parts are adapted from [Coucou](https://github.com/Louis-CFM/coucou) (MIT); see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). No Coucou name, character, icon, sound or artwork is used.
+© 2026 JoseGR. All rights reserved. ASTRA is free to install and use for personal purposes under the terms in [`LICENSE`](LICENSE); copying, modifying, selling or redistributing it requires JoseGR's permission. The open-source components ASTRA is built with keep their own licences: *Settings › About › Open-source components*.
 
 ---
 
@@ -372,4 +372,4 @@ tools/release/          clave que firma las actualizaciones (se crea en tu PC) y
 
 ### Licencia
 
-MIT, ver [`LICENSE`](LICENSE). Hay partes adaptadas de [Coucou](https://github.com/Louis-CFM/coucou) (MIT); ver [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). No se usa ningún nombre, personaje, icono, sonido ni ilustración de Coucou.
+© 2026 JoseGR. Todos los derechos reservados. ASTRA se puede instalar y usar gratis para uso personal según [`LICENSE`](LICENSE); copiarla, modificarla, venderla o redistribuirla requiere el permiso de JoseGR. Los componentes de código abierto con los que está hecha mantienen sus licencias: *Ajustes › Acerca de › Componentes de código abierto*.

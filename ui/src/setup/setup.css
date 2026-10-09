@@ -188,6 +188,56 @@
   padding: 0 8px;
 }
 
+/* The notice: read in a box of its own, then accepted below it. */
+.setup-consent {
+  flex: 1;
+  border: 1px solid var(--group-border);
+  border-radius: 12px;
+  background: var(--group);
+  padding: 4px 18px 10px;
+  margin: 0;
+}
+
+.setup-consent-part h2 {
+  margin: 14px 0 6px;
+  font: 600 13.5px/1.3 var(--font-display);
+}
+
+.setup-consent-part ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.setup-consent-part p {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.setup-accept {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.setup-accept input {
+  margin: 2px 0 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  flex: none;
+}
+
 .setup-ais {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -316,4 +366,24 @@
 
 .setup-grow {
   flex: 1;
+}
+
+/* A small screen (1366 × 768 at 125 %, 1080p at 175 %): tighter, so the
+   buttons stay on screen. */
+@media (max-height: 560px), (max-width: 640px) {
+  .setup-main {
+    padding: 12px 28px 4px;
+  }
+
+  .setup-title h1 {
+    font-size: 21px;
+  }
+
+  .setup-title p {
+    margin-bottom: 12px;
+  }
+
+  .setup-foot {
+    padding: 10px 20px 14px;
+  }
 }

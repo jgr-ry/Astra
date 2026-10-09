@@ -93,6 +93,31 @@ fn banners_path(core: &AppCore) -> std::path::PathBuf {
     core.paths.state.join(BANNERS_FILE)
 }
 
+/// Puts back every Windows banner setting ASTRA changed, from `banners.json`
+/// alone (the uninstaller, with ASTRA already closed). Returns how many.
+pub fn restore_banners_from(state_dir: &std::path::Path) -> usize {
+    let path = state_dir.join(BANNERS_FILE);
+    let saved: BTreeMap<String, Option<u32>> = std::fs::read(&path)
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default();
+    let mut left = BTreeMap::new();
+    let mut back = 0;
+    for (app, before) in saved {
+        if win::set_banner(&app, before) {
+            back += 1;
+        } else {
+            left.insert(app, before);
+        }
+    }
+    if left.is_empty() {
+        let _ = std::fs::remove_file(&path);
+    } else if let Ok(bytes) = serde_json::to_vec_pretty(&left) {
+        let _ = astra_core::backup::write_atomic(&path, &bytes);
+    }
+    back
+}
+
 /// App id → the banner value it had before ASTRA changed it (None = never set).
 fn load_banners(core: &AppCore) -> BTreeMap<String, Option<u32>> {
     std::fs::read(banners_path(core))

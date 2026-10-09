@@ -18,6 +18,18 @@ pub fn requested() -> bool {
     std::env::args().skip(1).any(|a| a == "--uninstall-data")
 }
 
+/// `astra --restore-banners`: run by every uninstall (not an update), with
+/// ASTRA already closed — which may have been a kill, so its own goodbye that
+/// puts Windows' banners back never ran.
+pub fn restore_requested() -> bool {
+    std::env::args().skip(1).any(|a| a == "--restore-banners")
+}
+
+pub fn restore() {
+    let back = crate::notifications::restore_banners_from(&Paths::resolve().state);
+    eprintln!("[astra] uninstall: {back} Windows banner settings put back");
+}
+
 /// Would deleting the relay break a coding agent's hooks?
 fn relay_in_use(hook: &std::path::Path) -> bool {
     let Some(home) = dirs::home_dir() else { return true };
@@ -28,6 +40,8 @@ fn relay_in_use(hook: &std::path::Path) -> bool {
 
 pub fn run() {
     let paths = Paths::resolve();
+    // First: banners.json is the only record of what Windows had before.
+    crate::notifications::restore_banners_from(&paths.state);
     let keys = astra_platform::secrets::delete_all();
     for dir in [&paths.config, &paths.state, &paths.logs, &paths.backups] {
         let _ = std::fs::remove_dir_all(dir);

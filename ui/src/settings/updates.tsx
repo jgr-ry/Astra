@@ -3,8 +3,9 @@
 // signature does not match ASTRA's key is never installed.
 
 import { createSignal, onCleanup, Show, type JSX } from "solid-js";
-import { NOT_IN_ASTRA, on, updateBridge, type UpdateAvailable, type UpdateProgress } from "../shared/bridge";
+import { aboutBridge, NOT_IN_ASTRA, on, updateBridge, type UpdateAvailable, type UpdateProgress } from "../shared/bridge";
 import type { Args } from "../shared/i18n";
+import { UPDATE_ERRORS } from "./meta";
 import type { SettingsStore } from "./store";
 import { Button, Group, Page, Row, Toggle } from "./controls";
 
@@ -18,7 +19,9 @@ type State =
   | { kind: "installing"; update: UpdateAvailable; progress: UpdateProgress | null }
   | { kind: "error"; code: string; update?: UpdateAvailable };
 
-const ERRORS = ["network", "signature", "install", "busy", "notConfigured", "unsupported", "noUpdate"];
+const ERRORS = UPDATE_ERRORS;
+/** Where every version is published, with its notes and installer. */
+const RELEASES = "https://github.com/jgr-ry/ASTRA-UPDATES";
 
 export function UpdatesPage(props: P): JSX.Element {
   const t = (k: string, a?: Args) => props.store.catalog().t(`settings.updates.${k}`, a);
@@ -63,7 +66,7 @@ export function UpdatesPage(props: P): JSX.Element {
   return (
     <Page title={t("title")} subtitle={t("subtitle")}>
       <Group note={info().configured ? t("signedNote") : undefined}>
-        <Row label={t("current")} description={`ASTRA ${info().current}`}>
+        <Row label={t("current")} description={info().current.includes("-") ? `ASTRA ${info().current} · ${t("beta")}` : `ASTRA ${info().current}`}>
           <Show when={info().configured && info().supported}>
             <Button kind="primary" disabled={state().kind === "checking" || state().kind === "installing"} onClick={() => void check()}>
               {state().kind === "checking" ? t("checking") : t("checkButton")}
@@ -139,6 +142,9 @@ export function UpdatesPage(props: P): JSX.Element {
             disabled={!info().configured || !info().supported}
             onChange={(v) => void props.store.update("general", { checkUpdates: v })}
           />
+        </Row>
+        <Row label={t("releases")} description={t("releasesHint")}>
+          <Button onClick={() => void aboutBridge.openUrl(RELEASES)}>{t("open")}</Button>
         </Row>
       </Group>
     </Page>

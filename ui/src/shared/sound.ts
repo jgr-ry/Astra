@@ -1,5 +1,4 @@
-// ASTRA's alert sounds, synthesised with Web Audio: no recorded files (none of
-// Coucou's, whose sounds are reserved by its author, and none of Apple's).
+// ASTRA's alert sounds, synthesised with Web Audio: no recorded files.
 // Each cue is a few struck notes. A note is a handful of sine partials with
 // the overtone ratios of a real object — a glass, a wooden bar, a small bell —
 // each fading at its own pace, plus a tiny filtered click for the strike.

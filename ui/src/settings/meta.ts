@@ -73,3 +73,6 @@ export const TODAY_ERRORS = ["badLink", "notFound", "notCalendar", "tooBig", "ke
 
 /** Why a backup can't be made or restored (crates/astra-core/src/backup.rs, astra-app/src/backup.rs). */
 export const BACKUP_ERRORS = ["invalid", "disk", "tooLarge", "notABackup", "fromFuture", "badFile", "nothing"];
+
+/** What Settings › Updates can be told went wrong (crates/astra-app/src/updates.rs). */
+export const UPDATE_ERRORS = ["network", "server", "noBuild", "signature", "install", "busy", "notConfigured", "unsupported", "noUpdate"];

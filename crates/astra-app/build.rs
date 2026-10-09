@@ -120,12 +120,41 @@ const COMMANDS: &[&str] = &[
     "update_install",
     "setup_open",
     "setup_finish",
+    "setup_state",
+    "setup_consent",
+    "about_info",
 ];
 
 fn main() {
     // The exe's icon is embedded here (Windows resource): rebuild it when the
     // pictures change, not only when the config does.
     println!("cargo:rerun-if-changed=icons");
+    println!("cargo:rerun-if-changed=licenses");
+    build_info();
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)))
         .expect("tauri build");
+}
+
+/// Settings › About shows the commit and the date this build was made from
+/// (`ASTRA_COMMIT`, `ASTRA_BUILT`); outside a git checkout, nothing.
+fn build_info() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for f in [".git/HEAD", ".git/refs/heads/main", ".git/packed-refs"] {
+        if root.join(f).exists() {
+            println!("cargo:rerun-if-changed={}", root.join(f).display());
+        }
+    }
+    let commit = std::process::Command::new("git")
+        .args(["rev-parse", "--short=8", "HEAD"])
+        .current_dir(&root)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
+    let built = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    println!("cargo:rustc-env=ASTRA_COMMIT={commit}");
+    println!("cargo:rustc-env=ASTRA_BUILT={built}");
 }

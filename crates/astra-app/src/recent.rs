@@ -184,6 +184,12 @@ fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
         tracing::debug!(target: "core", ?source, "not a file to show");
         return;
     }
+    if let Ok(meta) = std::fs::metadata(&path) {
+        if not_new(&meta) {
+            tracing::debug!(target: "core", ?source, "an old or cloud-only file appeared: not shown");
+            return;
+        }
+    }
     {
         let mut settling = SETTLING.lock();
         if settling.contains(&path) || settling.len() >= MAX_SETTLING {
@@ -207,6 +213,29 @@ fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
             emit(&app, Some(f), alert);
         }
     });
+}
+
+/// Older than this on both counts (made and changed), a file that appears is
+/// not new: a cloud sync (OneDrive bringing old screenshots back), a restore.
+const OLD: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+
+/// A file that appeared in the folder but is not a new screenshot or
+/// download: a cloud placeholder (OneDrive "online-only": reading it would
+/// download it) or an old file brought back by a sync.
+fn not_new(meta: &std::fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        // FILE_ATTRIBUTE_OFFLINE, _RECALL_ON_OPEN, _RECALL_ON_DATA_ACCESS.
+        const CLOUD: u32 = 0x1000 | 0x40000 | 0x400000;
+        if meta.file_attributes() & CLOUD != 0 {
+            return true;
+        }
+    }
+    let old = |t: std::io::Result<std::time::SystemTime>| t.ok().and_then(|t| t.elapsed().ok()).is_some_and(|e| e > OLD);
+    // Without a creation time (some Linux file systems) only a sync of an old
+    // file could fool this; it is shown.
+    old(meta.created()) && old(meta.modified())
 }
 
 /// Waits for a new file to settle and lists it (None: it went, kept changing,

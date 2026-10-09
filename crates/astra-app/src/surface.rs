@@ -17,9 +17,9 @@
 //! events tell the UI where the pointer is (see `host.rs`).
 //!
 //! One thread owns everything time-critical, so no decision waits on IPC:
-//! reading the cursor, deciding click-through in the same tick (pattern from
-//! Coucou's `island.rs`, MIT, © 2026 Louis Raillé), detecting presses (raw input),
-//! showing/hiding the window, and hiding while something full-screen is in front.
+//! reading the cursor, deciding click-through in the same tick, detecting
+//! presses (raw input), showing/hiding the window, and hiding while something
+//! full-screen is in front.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};

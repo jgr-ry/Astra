@@ -2,7 +2,9 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "setup",
   "description": "The first-run setup window: the settings it asks about (language, drop or notch, features, start with Windows, theme) and connecting an AI (keys write only, as in Settings).",
-  "windows": ["setup"],
+  "windows": [
+    "setup"
+  ],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
@@ -21,6 +23,8 @@
     "allow-connect-openrouter",
     "allow-connect-cancel",
     "allow-open-settings",
-    "allow-setup-finish"
+    "allow-setup-finish",
+    "allow-setup-state",
+    "allow-setup-consent"
   ]
 }

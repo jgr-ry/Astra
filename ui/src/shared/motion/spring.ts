@@ -1,6 +1,6 @@
-// Springs for the UI. Same integrator as crates/astra-core/src/motion.rs, both
-// adapted from Coucou's core/anim.ts (MIT, © 2026 Louis Raillé): semi-implicit
-// Euler sub-stepped at 240 Hz, parametrised by response (s) and damping fraction.
+// Springs for the UI. Same integrator as crates/astra-core/src/motion.rs:
+// semi-implicit Euler sub-stepped at 240 Hz, parametrised by response (s) and
+// damping fraction.
 
 import physics from "../tokens/physics.json";
 

@@ -2,6 +2,12 @@
 # signature: tools\release\publish.cmd makes the real one) and leaves in
 # .astra-dev\installer\ the setup, the NSIS script Tauri generated for it and a
 # copy of the programs it carries (to check what they need from Windows).
+#
+# -Version 0.3.0-beta.0: the same build with another version number, to test
+# that an installed ASTRA updates itself to the one published.
+param(
+  [string]$Version = ''
+)
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 Set-Location $root
 $dev = Join-Path $root '.astra-dev'
@@ -12,7 +18,14 @@ $env:CARGO_TERM_COLOR = 'never'
 # A running ASTRA locks target\release\astra.exe.
 Get-Process astra -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 $start = Get-Date
-& npx tauri build --config crates/astra-app/bundle/windows.json 2>&1 | ForEach-Object { "$_" } | Out-File $log -Append -Encoding utf8
+$extra = @()
+if ($Version) {
+  $over = Join-Path $dev 'version-override.json'
+  [IO.File]::WriteAllText($over, "{ `"version`": `"$Version`" }", (New-Object System.Text.UTF8Encoding($false)))
+  $extra = @('--config', $over)
+  "version: $Version (test build)" | Out-File $log -Append -Encoding utf8
+}
+& npx tauri build --config crates/astra-app/bundle/windows.json @extra 2>&1 | ForEach-Object { "$_" } | Out-File $log -Append -Encoding utf8
 $code = $LASTEXITCODE
 "== tauri build: exit $code ($([int]((Get-Date) - $start).TotalSeconds) s) ==" | Out-File $log -Append -Encoding utf8
 

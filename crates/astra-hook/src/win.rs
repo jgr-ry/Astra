@@ -1,9 +1,6 @@
 //! The little bit of Win32 the relay needs: who we are, who is on the other end
 //! of the pipe, and who started us.
 //!
-//! Portions adapted from Coucou (https://github.com/Louis-CFM/coucou),
-//! `windows/hook/src/win.rs`, Copyright (c) 2026 Louis Raillé, MIT License.
-//!
 //! Named pipes live in a machine-wide namespace, so `\\.\pipe\astra-<name>` can
 //! be created by *any* account that gets there first. Three defences: ASTRA
 //! creates the pipe with a DACL for the current user only, the pipe name carries

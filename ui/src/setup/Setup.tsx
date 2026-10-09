@@ -1,9 +1,11 @@
 // The first-run setup (ADR 0016): language (the one of Windows recommended),
-// drop or notch, what to use, start with Windows and theme, an AI to connect
-// (optional), and how it works. Every choice is saved as it is made, through
-// the same store as Settings; "Skip setup" leaves the rest as it is.
+// the notice (ADR 0017: what ASTRA does with your data, to accept before
+// anything starts), drop or notch, what to use, start with Windows and theme,
+// an AI to connect (optional), and how it works. Every choice is saved as it
+// is made, through the same store as Settings; "Skip setup" leaves the rest as
+// it is (once the notice is accepted).
 
-import { createSignal, For, Match, Show, Switch, type JSX } from "solid-js";
+import { createResource, createSignal, For, Match, Show, Switch, type JSX } from "solid-js";
 import logoUrl from "../assets/astra-logo.svg";
 import { AI_NAMES, isLocal } from "../shared/ai";
 import {
@@ -21,12 +23,22 @@ import {
   type ThemePref,
 } from "../shared/bridge";
 import type { Args } from "../shared/i18n";
+import { linesOf } from "../shared/lines";
 import { ConnectRow, useFound } from "../settings/connect";
 import { Button, Group, Row, Segmented, Toggle } from "../settings/controls";
 import type { SettingsStore } from "../settings/store";
 
-const STEPS = ["language", "shape", "features", "start", "ai", "done"] as const;
+const STEPS = ["language", "consent", "shape", "features", "start", "ai", "done"] as const;
 type Step = (typeof STEPS)[number];
+
+/** The steps on show: while the notice waits, only it (and the language
+ *  before it, on a new install); once accepted, the setup without it. */
+export function stepsFor(state: { consentNeeded: boolean; done: boolean } | null | undefined): Step[] {
+  if (state?.consentNeeded) return state.done ? ["consent"] : ["language", "consent"];
+  return STEPS.filter((s) => s !== "consent");
+}
+
+
 
 /** What the setup offers to switch (the rest is in Settings › Features). */
 const OFFERED: FeatureId[] = ["media", "agents", "chat", "notifications", "screenshots", "downloads", "integrations", "phone", "clipboard"];
@@ -48,76 +60,138 @@ function words(store: SettingsStore) {
 
 export function Setup(props: P): JSX.Element {
   const { t } = words(props.store);
-  const [index, setIndex] = createSignal(0);
-  const step = (): Step => STEPS[index()];
-  const go = (to: number) => setIndex(Math.max(0, Math.min(STEPS.length - 1, to)));
+  // Outside ASTRA (the browser preview) the setup runs as on a new install.
+  const [state] = createResource(async () =>
+    IS_TAURI ? await setupBridge.state() : { consentNeeded: new URLSearchParams(location.search).has("consent"), done: false, resume: null },
+  );
+  const steps = () => stepsFor(state());
+  const [picked, setIndex] = createSignal<number | null>(null);
+  // After the restart that follows the notice: on from where it was.
+  const index = () => picked() ?? Math.max(0, steps().indexOf((state()?.resume ?? "") as Step));
+  const step = (): Step => steps()[index()] ?? steps()[0];
+  const go = (to: number) => setIndex(Math.max(0, Math.min(steps().length - 1, to)));
+  const gated = () => state()?.consentNeeded === true;
+  const [accepted, setAccepted] = createSignal(false);
+  const [starting, setStarting] = createSignal(false);
   const finish = (skipped: boolean) => {
     if (IS_TAURI) void setupBridge.finish(skipped);
     else go(0);
   };
+  const accept = async () => {
+    setStarting(true);
+    if (IS_TAURI) await setupBridge.consent();
+    else go(index() + 1);
+  };
   return (
-    <div class="setup">
-      <header class="setup-head">
-        <span class="setup-brand">
-          <img src={logoUrl} alt="" />
-          ASTRA
-        </span>
-        <ol class="setup-dots" aria-label={t("step", { n: index() + 1, count: STEPS.length })}>
-          <For each={STEPS}>{(_, i) => <li data-on={i() <= index() ? "" : undefined} />}</For>
-        </ol>
-        <Show when={step() !== "done"} fallback={<span />}>
-          <button class="setup-skip" onClick={() => finish(true)}>
-            {t("skip")}
-          </button>
-        </Show>
-      </header>
+    <Show when={!state.loading}>
+      <div class="setup">
+        <header class="setup-head">
+          <span class="setup-brand">
+            <img src={logoUrl} alt="" />
+            ASTRA
+          </span>
+          <ol class="setup-dots" aria-label={t("step", { n: index() + 1, count: steps().length })}>
+            <For each={steps()}>{(_, i) => <li data-on={i() <= index() ? "" : undefined} />}</For>
+          </ol>
+          <Show when={step() !== "done" && !gated()} fallback={<span />}>
+            <button class="setup-skip" onClick={() => finish(true)}>
+              {t("skip")}
+            </button>
+          </Show>
+        </header>
 
-      <main class="setup-main" data-step={step()}>
-        <Switch>
-          <Match when={step() === "language"}>
-            <LanguageStep store={props.store} />
-          </Match>
-          <Match when={step() === "shape"}>
-            <ShapeStep store={props.store} />
-          </Match>
-          <Match when={step() === "features"}>
-            <FeaturesStep store={props.store} />
-          </Match>
-          <Match when={step() === "start"}>
-            <StartStep store={props.store} />
-          </Match>
-          <Match when={step() === "ai"}>
-            <AiStep store={props.store} />
-          </Match>
-          <Match when={step() === "done"}>
-            <DoneStep store={props.store} />
-          </Match>
-        </Switch>
-      </main>
+        <main class="setup-main" data-step={step()}>
+          <Switch>
+            <Match when={step() === "language"}>
+              <LanguageStep store={props.store} />
+            </Match>
+            <Match when={step() === "consent"}>
+              <ConsentStep store={props.store} accepted={accepted()} onAccepted={setAccepted} />
+            </Match>
+            <Match when={step() === "shape"}>
+              <ShapeStep store={props.store} />
+            </Match>
+            <Match when={step() === "features"}>
+              <FeaturesStep store={props.store} />
+            </Match>
+            <Match when={step() === "start"}>
+              <StartStep store={props.store} />
+            </Match>
+            <Match when={step() === "ai"}>
+              <AiStep store={props.store} />
+            </Match>
+            <Match when={step() === "done"}>
+              <DoneStep store={props.store} />
+            </Match>
+          </Switch>
+        </main>
 
-      <footer class="setup-foot">
-        <span class="setup-count">{t("step", { n: index() + 1, count: STEPS.length })}</span>
-        <span class="setup-grow" />
-        <Show when={index() > 0}>
-          <Button onClick={() => go(index() - 1)}>{t("back")}</Button>
-        </Show>
-        <Show
-          when={step() !== "done"}
-          fallback={
-            <>
+        <footer class="setup-foot">
+          <span class="setup-count">{t("step", { n: index() + 1, count: steps().length })}</span>
+          <span class="setup-grow" />
+          <Show when={index() > 0 && !starting()}>
+            <Button onClick={() => go(index() - 1)}>{t("back")}</Button>
+          </Show>
+          <Switch
+            fallback={
+              <Button kind="primary" onClick={() => go(index() + 1)}>
+                {t("next")}
+              </Button>
+            }
+          >
+            <Match when={step() === "consent"}>
+              <Show when={starting()} fallback={
+                <Button kind="primary" disabled={!accepted()} onClick={() => void accept()}>
+                  {t("consent.continue")}
+                </Button>
+              }>
+                <span class="setup-count">{t("consent.starting")}</span>
+              </Show>
+            </Match>
+            <Match when={step() === "done"}>
               <Button onClick={() => void settingsBridge.open()}>{t("done.settings")}</Button>
               <Button kind="primary" onClick={() => finish(false)}>
                 {t("done.start")}
               </Button>
-            </>
-          }
-        >
-          <Button kind="primary" onClick={() => go(index() + 1)}>
-            {t("next")}
-          </Button>
-        </Show>
-      </footer>
-    </div>
+            </Match>
+          </Switch>
+        </footer>
+      </div>
+    </Show>
+  );
+}
+
+/** What ASTRA does with your data, said plainly; nothing starts until it is
+ *  accepted (closing the window instead closes ASTRA). */
+function ConsentStep(props: P & { accepted: boolean; onAccepted: (v: boolean) => void }): JSX.Element {
+  const { t } = words(props.store);
+  const parts = ["does", "keeps", "leaves", "never"] as const;
+  return (
+    <>
+      <Title title={t("consent.title")} subtitle={t("consent.subtitle")} />
+      <div class="setup-scroll setup-consent" tabindex="0" aria-label={t("consent.title")}>
+        <For each={parts}>
+          {(part) => (
+            <section class="setup-consent-part" data-part={part}>
+              <h2>{t(`consent.${part}Title`)}</h2>
+              <ul>
+                <For each={linesOf(props.store.catalog(), `setup.consent.${part}`)}>{(line) => <li>{line}</li>}</For>
+              </ul>
+            </section>
+          )}
+        </For>
+        <section class="setup-consent-part" data-part="beta">
+          <h2>{t("consent.betaTitle")}</h2>
+          <p>{t("consent.beta")}</p>
+          <p class="setup-later">{t("consent.more")}</p>
+        </section>
+      </div>
+      <label class="setup-accept">
+        <input type="checkbox" checked={props.accepted} onChange={(e) => props.onAccepted(e.currentTarget.checked)} />
+        <span>{t("consent.accept")}</span>
+      </label>
+      <p class="setup-later">{t("consent.decline")}</p>
+    </>
   );
 }
 

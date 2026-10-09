@@ -4,7 +4,8 @@
       "nsis"
     ],
     "resources": {
-      "../../target/release/astra-hook.exe": "astra-hook.exe"
+      "../../target/release/astra-hook.exe": "astra-hook.exe",
+      "licenses/open-source.txt": "open-source-licenses.txt"
     },
     "windows": {
       "webviewInstallMode": {
@@ -21,6 +22,7 @@
         "installerIcon": "icons/icon.ico",
         "installerHooks": "bundle/nsis/hooks.nsh"
       }
-    }
+    },
+    "licenseFile": "bundle/LICENSE.txt"
   }
 }

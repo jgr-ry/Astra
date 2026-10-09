@@ -140,7 +140,7 @@ function Integrations(props: {
 const CI_COLOR: Record<string, string> = { pending: "#ffb340", success: "#39d377", failure: "#ff5a68" };
 
 /** GitHub in full: your pull requests, the ones to review, your repositories'
- *  CI and your contribution calendar (as Coucou shows it). */
+ *  CI and your contribution calendar. */
 function GithubPage(props: { catalog: Catalog; data: GithubData; back: () => void }): JSX.Element {
   const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(`integrations.github.${k}`, a);
   const open = (url: string) => url && void integrationsBridge.openUrl(url);

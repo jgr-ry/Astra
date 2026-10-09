@@ -2,8 +2,7 @@
 //! (`~/.claude/settings.json`), Codex (`~/.codex/hooks.json`) and Cursor
 //! (`~/.cursor/hooks.json`).
 //!
-//! Adapted from Coucou's `src-tauri/src/hooks.rs` and `HookServer.swift` (MIT,
-//! © 2026 Louis Raillé). The rule is strict: read the file, show the exact
+//! The rule is strict: read the file, show the exact
 //! diff, and write only after an explicit confirmation of *that* diff (its
 //! fingerprint), with a dated backup first, merging without touching anybody
 //! else's hooks or settings. Uninstall removes ASTRA's entries and nothing else.
@@ -166,7 +165,14 @@ fn parse_settings(bytes: &[u8], path: &str) -> Result<Value, String> {
 /// Claude Code's (and Codex's portable) command: the quoted relay path in
 /// forward slashes, then the arguments.
 pub fn hook_command(hook_exe: &Path, args: &str) -> String {
-    let exe = hook_exe.to_string_lossy().replace('\\', "/");
+    // Inside bash's double quotes `$`, a backquote and `"` still mean
+    // something (a user name like "Jo$e"): escaped.
+    let exe = hook_exe
+        .to_string_lossy()
+        .replace('\\', "/")
+        .replace('"', "\\\"")
+        .replace('$', "\\$")
+        .replace('`', "\\`");
     if args.is_empty() {
         format!("\"{exe}\"")
     } else {
@@ -883,5 +889,19 @@ mod tests {
         assert!(text.contains("astra-hook") && text.contains("TOKEN"));
         assert_eq!(std::fs::metadata(&real).unwrap().permissions().mode() & 0o777, 0o600);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_relay_path_with_shell_characters_stays_one_word_for_bash() {
+        let odd = Path::new(r#"C:\Users\Jo$e `x` "q"\AppData\Local\ASTRA\bin\astra-hook.exe"#);
+        assert_eq!(
+            hook_command(odd, "Stop"),
+            r#""C:/Users/Jo\$e \`x\` \"q\"/AppData/Local/ASTRA/bin/astra-hook.exe" Stop"#
+        );
+        // An ordinary path is written as before (installed hooks still match).
+        assert_eq!(
+            hook_command(Path::new(r"C:\Users\Jose\astra-hook.exe"), ""),
+            "\"C:/Users/Jose/astra-hook.exe\""
+        );
     }
 }
