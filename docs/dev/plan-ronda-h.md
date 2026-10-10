@@ -1,6 +1,6 @@
 # Plan — decimotercera ronda (ronda H): notificaciones que no llegan, revisión y 0.3.0-beta.2
 
-> Estado: **en marcha** (10 oct 2026). Jose: "me están reportando que hay notificaciones que a los usuarios no les están llegando, como por ejemplo las de Discord. Revisa todo en busca de fallos y mejora cosas que puedas de código. Mejora más la app cuanto puedas y cuando esté lista para subir la update avísame". Control total; sin preguntas pendientes (las decisiones, abajo, con su porqué).
+> Estado: **ejecutado** (10 oct 2026); publicación de beta.2 pendiente de Jose. Jose: "me están reportando que hay notificaciones que a los usuarios no les están llegando, como por ejemplo las de Discord. Revisa todo en busca de fallos y mejora cosas que puedas de código. Mejora más la app cuanto puedas y cuando esté lista para subir la update avísame". Control total; sin preguntas pendientes (las decisiones, abajo, con su porqué).
 
 ## Investigado (10 oct 2026)
 
@@ -42,4 +42,13 @@
 
 | Fase | Estado | Commit |
 |---|---|---|
-| 1–4 | en marcha | — |
+| 1 | hecho (5 tests del libro de avisos) | `b512033` |
+| 2 | hecho (QA 128–155) | `b512033` |
+| 3 | hecho | `b512033` |
+| 4 | novedades, QA, ADR 0018, M2, versión 0.3.0-beta.2; `check.cmd` en el PC **RESULT: OK** (tests, clippy, build 149 s); publicación pendiente de Jose (`publish.cmd` + su contraseña) | `b512033` |
+
+## Registro de ejecución
+
+- Nube: `cargo fmt`, `clippy -D warnings` (Linux y Windows 1.99), 266 tests de Rust (261 + 5), `tsc`, 133 de vitest (131 + 2), `npm run build`. PC: `check.cmd` RESULT OK sobre `b512033`.
+- La revisión por áreas se hizo con cinco revisores independientes; de sus hallazgos se descartaron dos tras leer el código (ver fase 3) y se comprobaron los demás en el código, la plantilla NSIS de Tauri 2.10.1 y el plugin de actualizaciones 2.13.1 antes de tocar nada.
+- Sin prueba en vivo en Windows de la conservación de avisos (es cosa de Jose y sus amigos con Discord): el comportamiento está cubierto por tests puros del libro de avisos y el resto de la lectura no cambió. La propia beta.1 instalada de Jose hará la prueba de actualización a beta.2 (H-5).
