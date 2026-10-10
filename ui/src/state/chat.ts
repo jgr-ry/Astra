@@ -97,7 +97,7 @@ export interface ChatStore {
   /** The last question again (of `provider` first, when given). */
   retry(provider?: AiProviderId): Promise<void>;
   /** The user's answer on an action's card. */
-  answer(id: string, answer: "once" | "always" | "no"): void;
+  answer(id: string, answer: "once" | "always" | "no"): Promise<void>;
   /** A file a search found, added to the field. */
   attachFound(path: string): Promise<void>;
   cancel(): void;
@@ -411,13 +411,18 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
         updateLast((m) => ({ ...m, status: "error", error: r.error }));
       }
     },
-    answer(id, answer) {
+    async answer(id, answer) {
       // The card shows the answer at once; Rust confirms with its own event.
-      updateLast((m) => ({
-        ...m,
-        actions: (m.actions ?? []).map((a) => (a.id === id ? { ...a, status: answer === "no" ? "denied" : "running" } : a)),
-      }));
-      void chatBridge.answerAction(id, answer);
+      const set = (status: ActionView["status"], error?: string) =>
+        updateLast((m) => ({
+          ...m,
+          actions: (m.actions ?? []).map((a) => (a.id === id ? { ...a, status, error } : a)),
+        }));
+      set(answer === "no" ? "denied" : "running");
+      const r = await chatBridge.answerAction(id, answer);
+      // Rust no longer has the question (the reply was stopped or cleared
+      // meanwhile): no event will come, so the card does not spin for ever.
+      if (!r.ok) set("failed", r.error === "gone" ? "stopped" : r.error);
     },
     async attachFound(path) {
       const r = await chatBridge.attachFound(path);
@@ -431,7 +436,14 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
       // What this question still sends (its answer, if it started after this)
       // belongs to no one now.
       turn = nextTurn();
-      updateLast((m) => ({ ...m, status: "done" }));
+      // Stopped before a word (or an action) came: no empty bubble with a
+      // copy and retry toolbar is left behind; the question stays, to ask again.
+      setMessages((ms) => {
+        const last = ms[ms.length - 1];
+        if (!last || last.role !== "assistant") return ms;
+        const empty = !last.text && !(last.actions?.length ?? 0);
+        return empty ? ms.slice(0, -1) : [...ms.slice(0, -1), { ...last, status: "done" }];
+      });
       setBusy(false);
     },
     reset() {

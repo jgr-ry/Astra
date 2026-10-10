@@ -50,6 +50,16 @@ fn changed(app: &AppHandle, core: &Arc<AppCore>, t: Timer, ended: Option<Ended>)
     publish(app, core, ended)
 }
 
+/// Reads and changes the timer under one lock: a timer that `fire` ended at
+/// this very moment is not brought back as paused or longer by a stale copy.
+fn change(app: &AppHandle, core: &Arc<AppCore>, f: impl FnOnce(&Timer) -> Timer) -> View {
+    {
+        let mut state = STATE.lock();
+        *state = f(&state);
+    }
+    publish(app, core, None)
+}
+
 /// Saves the timer as it is now, wakes the waiting loop and tells the page.
 fn publish(app: &AppHandle, core: &Arc<AppCore>, ended: Option<Ended>) -> View {
     let t = *STATE.lock();
@@ -125,14 +135,12 @@ pub fn timer_start(app: AppHandle, core: State<'_, Arc<AppCore>>, seconds: u64) 
 
 #[tauri::command]
 pub fn timer_pause(app: AppHandle, core: State<'_, Arc<AppCore>>) -> View {
-    let t = STATE.lock().pause(now_ms());
-    changed(&app, &core, t, None)
+    change(&app, &core, |t| t.pause(now_ms()))
 }
 
 #[tauri::command]
 pub fn timer_resume(app: AppHandle, core: State<'_, Arc<AppCore>>) -> View {
-    let t = STATE.lock().resume(now_ms());
-    changed(&app, &core, t, None)
+    change(&app, &core, |t| t.resume(now_ms()))
 }
 
 #[tauri::command]
@@ -143,6 +151,5 @@ pub fn timer_stop(app: AppHandle, core: State<'_, Arc<AppCore>>) -> View {
 /// A few minutes more.
 #[tauri::command]
 pub fn timer_add(app: AppHandle, core: State<'_, Arc<AppCore>>, minutes: u32) -> View {
-    let t = STATE.lock().add(u64::from(minutes.min(60)) * 60_000, now_ms());
-    changed(&app, &core, t, None)
+    change(&app, &core, |t| t.add(u64::from(minutes.min(60)) * 60_000, now_ms()))
 }

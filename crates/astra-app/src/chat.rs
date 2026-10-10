@@ -341,6 +341,7 @@ pub fn keys_stored() -> std::collections::BTreeMap<&'static str, bool> {
 /// Stores (or, when empty, removes) a cloud provider's API key.
 #[tauri::command(async)]
 pub fn ai_provider_key_set(provider: String, key: String) -> Result<bool, String> {
+    crate::setup::not_gated()?;
     let p = AiProvider::parse(&provider).ok_or_else(|| "invalid".to_string())?;
     let name = p.key_name().ok_or_else(|| "invalid".to_string())?;
     let key = key.trim();
@@ -368,6 +369,7 @@ pub fn ai_provider_key_set(provider: String, key: String) -> Result<bool, String
 /// The models a provider offers (asked live; Claude's are ASTRA's own list).
 #[tauri::command]
 pub async fn ai_models(app: AppHandle, provider: String) -> Result<Vec<String>, String> {
+    crate::setup::not_gated()?;
     let core = app.state::<Arc<AppCore>>().inner().clone();
     let p = AiProvider::parse(&provider).ok_or_else(|| "invalid".to_string())?;
     list_models(&core, p).await
@@ -426,6 +428,7 @@ fn client(read: Duration) -> Result<reqwest::Client, String> {
 /// Stores (or, when empty, removes) the API key in Credential Manager.
 #[tauri::command(async)]
 pub fn ai_key_set(key: String) -> Result<bool, String> {
+    crate::setup::not_gated()?;
     let key = key.trim();
     let store = |r: Result<(), String>| {
         r.map_err(|e| {
@@ -562,7 +565,10 @@ pub async fn chat_send(app: AppHandle, text: String, files: Vec<String>, turn: u
     tauri::async_runtime::spawn_blocking(move || {
         let refs: Vec<&Path> = sent.iter().map(PathBuf::as_path).collect();
         let chips: Vec<Chip> = sent.iter().map(|f| chip(f)).collect();
-        conv_chat.conversation.lock().push_user(&text, &refs)?;
+        // Read and encoded before taking the conversation's lock: the UI
+        // thread (a settings change) may be waiting on it meanwhile.
+        let message = Conversation::user_message(&text, &refs)?;
+        conv_chat.conversation.lock().push_user_message(message);
         conv_chat.transcript.lock().ask(turn, &text, chips);
         Ok::<(), String>(())
     })

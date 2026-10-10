@@ -340,7 +340,13 @@ mod imp {
     use super::{name_from_path, AppSound, Mixer};
 
     fn pactl(args: &[&str]) -> Result<String, String> {
-        let out = Command::new("pactl").args(args).output().map_err(|_| "noAudio".to_string())?;
+        // pactl translates its output ("Sink Input #", "Mute: yes" → "sí" in
+        // Spanish): read it in the C locale, which is what the parser expects.
+        let out = Command::new("pactl")
+            .env("LC_ALL", "C")
+            .args(args)
+            .output()
+            .map_err(|_| "noAudio".to_string())?;
         if !out.status.success() {
             return Err("noAudio".into());
         }

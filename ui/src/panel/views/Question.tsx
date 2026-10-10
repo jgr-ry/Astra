@@ -165,9 +165,10 @@ function QuestionCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
               <Show
                 when={writing()}
                 fallback={
-                  <button class="qa-option qa-own" onClick={write}>
+                  <button class="qa-option qa-own" data-on={own().trim().length > 0 ? "" : undefined} onClick={write}>
                     <span class="qa-mark qa-pen" />
-                    <span class="qa-label">{t("agent.question.other")}</span>
+                    {/* What was typed stays the answer after Escape: it is shown, not hidden. */}
+                    <span class="qa-label">{own().trim() ? own().trim() : t("agent.question.other")}</span>
                   </button>
                 }
               >
@@ -209,7 +210,7 @@ function QuestionCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
             {t("agent.question.back")}
           </button>
         </Show>
-        <Show when={item()?.multiSelect || writing() || !last()}>
+        <Show when={item()?.multiSelect || writing() || !last() || answered(index())}>
           <button class="pill primary" disabled={!answered(index())} onClick={next}>
             {last() ? t("agent.question.send") : t("agent.question.next")}
           </button>

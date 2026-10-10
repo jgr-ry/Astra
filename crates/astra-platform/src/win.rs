@@ -29,13 +29,13 @@ use windows::Win32::UI::Shell::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, GetClassNameW, GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetTopWindow, GetWindow,
-    GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, SendMessageTimeoutW,
-    SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync, SystemParametersInfoW, GWL_EXSTYLE, GWL_STYLE,
-    GW_HWNDNEXT, HTCLOSE, HTHELP, HTMAXBUTTON, HTMINBUTTON, MONITORINFOF_PRIMARY, RI_MOUSE_LEFT_BUTTON_DOWN,
-    RI_MOUSE_RIGHT_BUTTON_DOWN, SMTO_ABORTIFHUNG, SM_SWAPBUTTON, SPI_GETCLIENTAREAANIMATION, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE,
-    SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_DISPLAYCHANGE, WM_DPICHANGED,
-    WM_INPUT, WM_NCHITTEST, WM_SETTINGCHANGE, WS_CAPTION, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
-    WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU,
+    GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, IsZoomed,
+    SendMessageTimeoutW, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync, SystemParametersInfoW,
+    GWL_EXSTYLE, GWL_STYLE, GW_HWNDNEXT, HTCLOSE, HTHELP, HTMAXBUTTON, HTMINBUTTON, MONITORINFOF_PRIMARY,
+    RI_MOUSE_LEFT_BUTTON_DOWN, RI_MOUSE_RIGHT_BUTTON_DOWN, SMTO_ABORTIFHUNG, SM_SWAPBUTTON, SPI_GETCLIENTAREAANIMATION,
+    SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE,
+    SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_INPUT, WM_NCHITTEST, WM_SETTINGCHANGE, WS_CAPTION,
+    WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU,
 };
 
 use crate::RawWindow;
@@ -362,9 +362,17 @@ pub fn set_focusable(w: RawWindow, focusable: bool) {
         } else {
             // Typing is over: give the keyboard back to where it was, unless
             // the user has moved on to another window meanwhile.
+            // A handle kept for a while may belong to a closed window (or, once
+            // recycled, to an unrelated one): only a window that still exists
+            // and is on screen gets the keyboard back.
             let previous = PREVIOUS.swap(0, Ordering::Relaxed);
-            if previous != 0 && GetForegroundWindow() == h {
-                let _ = SetForegroundWindow(HWND(previous as *mut _));
+            let previous = HWND(previous as *mut _);
+            if !previous.0.is_null()
+                && GetForegroundWindow() == h
+                && IsWindow(Some(previous)).as_bool()
+                && IsWindowVisible(previous).as_bool()
+            {
+                let _ = SetForegroundWindow(previous);
             }
         }
     }

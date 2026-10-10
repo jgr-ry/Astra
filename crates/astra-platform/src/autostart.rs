@@ -1,23 +1,65 @@
 //! Start with the system. Windows: the per-user `Run` key (HKCU, no admin
 //! rights), the same mechanism Windows' own Startup apps page lists and lets the
 //! user switch off. Linux: an XDG autostart entry, `~/.config/autostart/<name>.desktop`.
+//!
+//! Windows does not delete the `Run` value when the user switches an app off
+//! in Task Manager or Settings › Apps › Startup: it records the choice in
+//! `Explorer\StartupApproved\Run\<name>` (binary; first byte even = on, odd =
+//! off, then the time it was switched off). So "registered" means the value is
+//! there *and* not switched off; enabling from ASTRA removes that mark, as
+//! Settings does.
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+#[cfg(windows)]
+const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 
-pub use imp::{autostart_command, set_autostart};
+pub use imp::{autostart_command, set_autostart, switched_off_by_system};
 
 #[cfg(windows)]
 mod imp {
     use windows::core::HSTRING;
     use windows::Win32::Foundation::ERROR_SUCCESS;
     use windows::Win32::System::Registry::{
-        RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_SZ,
+        RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_SZ,
     };
 
-    use super::RUN;
+    use super::{APPROVED, RUN};
 
-    /// The command registered under `name`, if any.
+    /// The user switched `name` off in Task Manager or Windows Settings (the
+    /// `Run` value is still there; Windows ignores it).
+    pub fn switched_off_by_system(name: &str) -> bool {
+        let (key, value) = (HSTRING::from(APPROVED), HSTRING::from(name));
+        let mut data = [0u8; 16];
+        let mut size = data.len() as u32;
+        // SAFETY: the buffer is ours and its size is passed; a longer value
+        // fails with ERROR_MORE_DATA and reads as "not switched off".
+        let r = unsafe {
+            RegGetValueW(
+                HKEY_CURRENT_USER,
+                &key,
+                &value,
+                RRF_RT_REG_BINARY,
+                None,
+                Some(data.as_mut_ptr().cast()),
+                Some(&mut size),
+            )
+        };
+        r == ERROR_SUCCESS && size >= 1 && data[0] % 2 == 1
+    }
+
+    /// Clears the system's on/off mark for `name` (= on, as nothing was said).
+    fn clear_system_mark(name: &str) {
+        let (key, value) = (HSTRING::from(APPROVED), HSTRING::from(name));
+        // SAFETY: plain registry call on HKCU with strings we own.
+        let _ = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, &key, &value) };
+    }
+
+    /// The command registered under `name` and not switched off by the user in
+    /// Windows, if any.
     pub fn autostart_command(name: &str) -> Option<String> {
+        if switched_off_by_system(name) {
+            return None;
+        }
         let (key, value) = (HSTRING::from(RUN), HSTRING::from(name));
         let mut size = 0u32;
         // SAFETY: first call sizes the buffer, second fills it; both bounded by `size`.
@@ -53,17 +95,24 @@ mod imp {
             match command {
                 Some(cmd) => {
                     let wide: Vec<u16> = cmd.encode_utf16().chain(std::iter::once(0)).collect();
-                    RegSetKeyValueW(
+                    let ok = RegSetKeyValueW(
                         HKEY_CURRENT_USER,
                         &key,
                         &value,
                         REG_SZ.0,
                         Some(wide.as_ptr().cast()),
                         (wide.len() * 2) as u32,
-                    ) == ERROR_SUCCESS
+                    ) == ERROR_SUCCESS;
+                    if ok {
+                        // Switched off in Task Manager earlier: on again means
+                        // taking that mark away, or Windows keeps ignoring it.
+                        clear_system_mark(name);
+                    }
+                    ok
                 }
                 None => {
                     let r = RegDeleteKeyValueW(HKEY_CURRENT_USER, &key, &value);
+                    clear_system_mark(name);
                     r == ERROR_SUCCESS || autostart_command(name).is_none()
                 }
             }
@@ -89,6 +138,14 @@ mod imp {
         let _ = super::RUN;
         let text = std::fs::read_to_string(entry(name)?).ok()?;
         command_of(&text)
+    }
+
+    /// The entry is there but the desktop's own tools switched it off.
+    pub fn switched_off_by_system(name: &str) -> bool {
+        let Some(text) = entry(name).and_then(|p| std::fs::read_to_string(p).ok()) else {
+            return false;
+        };
+        command_of(&text).is_none() && text.contains("Exec=")
     }
 
     pub(super) fn command_of(text: &str) -> Option<String> {

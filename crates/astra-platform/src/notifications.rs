@@ -48,8 +48,17 @@ pub struct AppIcon {
     pub bytes: Vec<u8>,
 }
 
-/// Every reading of the list (only when it changed), with new apps' icons.
-pub type NotificationsCallback = Box<dyn Fn(Vec<WinNotification>, Vec<AppIcon>) + Send>;
+/// What the watcher reports.
+#[derive(Debug)]
+pub enum Reading {
+    /// Windows' list (only when it changed, or with new apps' icons).
+    List(Vec<WinNotification>),
+    /// The user took ASTRA's permission away: nothing may stay on screen.
+    AccessLost,
+}
+
+/// Every reading, with the icons of apps not seen before.
+pub type NotificationsCallback = Box<dyn Fn(Reading, Vec<AppIcon>) + Send>;
 
 #[cfg_attr(not(windows), allow(dead_code))]
 enum Msg {
@@ -101,7 +110,7 @@ pub use imp::{access, banner, current, request_access, set_banner};
 
 #[cfg(windows)]
 mod imp {
-    use std::collections::HashSet;
+    use std::collections::HashMap;
     use std::sync::mpsc::{Receiver, RecvTimeoutError};
     use std::time::Duration;
 
@@ -121,12 +130,15 @@ mod imp {
     use windows::UI::Notifications::Management::{UserNotificationListener, UserNotificationListenerAccessStatus};
     use windows::UI::Notifications::{KnownNotificationBindings, NotificationKinds, UserNotification};
 
-    use super::{settings_key, Access, AppIcon, Msg, NotificationsCallback, WinNotification};
+    use super::{settings_key, Access, AppIcon, Msg, NotificationsCallback, Reading, WinNotification};
 
     const POLL: Duration = Duration::from_millis(1500);
     /// Checked this often while access is not allowed (the user may grant it).
     const IDLE: Duration = Duration::from_secs(10);
     const MAX_ICON: u64 = 256 * 1024;
+    /// An app's logo is asked for this many times before giving up on it (the
+    /// first try can time out while the shell is busy, right after logging in).
+    const ICON_TRIES: u8 = 3;
     /// Longest wait on Windows for the list or an app's logo.
     const WINDOWS_LIMIT: Duration = Duration::from_secs(5);
 
@@ -177,13 +189,14 @@ mod imp {
             .and_then(|d| d.DisplayName().ok())
             .map(|h| h.to_string())
             .unwrap_or_default();
-        let binding = n
-            .Notification()
-            .ok()?
-            .Visual()
-            .ok()?
-            .GetBinding(&KnownNotificationBindings::ToastGeneric().ok()?)
-            .ok()?;
+        // ToastGeneric is what every current app sends; an older template
+        // (ToastText02 and the like, from older desktop apps) is a binding with
+        // another name and the same text elements: the first one with text.
+        let visual = n.Notification().ok()?.Visual().ok()?;
+        let binding = KnownNotificationBindings::ToastGeneric()
+            .and_then(|generic| visual.GetBinding(&generic))
+            .ok()
+            .or_else(|| visual.Bindings().ok()?.into_iter().next())?;
         let texts: Vec<String> = binding
             .GetTextElements()
             .ok()?
@@ -270,10 +283,21 @@ mod imp {
         };
         tracing::info!(target: "notification", "reading Windows notifications");
         let mut last: Vec<WinNotification> = Vec::new();
-        let mut icons_seen: HashSet<String> = HashSet::new();
+        // App id → how many times its logo was asked for (ICON_TRIES = done).
+        let mut icon_tries: HashMap<String, u8> = HashMap::new();
         let mut first = true;
+        let mut was_allowed = false;
         loop {
             let allowed = matches!(listener.GetAccessStatus().map(status), Ok(Access::Allowed));
+            if was_allowed && !allowed {
+                // Permission withdrawn in Windows Settings: what was read under
+                // it leaves the screen now, not at the next restart.
+                tracing::info!(target: "notification", "notification access withdrawn");
+                last.clear();
+                first = true;
+                on_change(Reading::AccessLost, Vec::new());
+            }
+            was_allowed = allowed;
             if allowed {
                 let list = listener
                     .GetNotificationsAsync(NotificationKinds::Toast)
@@ -287,15 +311,20 @@ mod imp {
                         for n in &raw {
                             let app = n.AppInfo().and_then(|i| i.AppUserModelId()).map(|h| h.to_string());
                             if let Ok(app) = app {
-                                if icons_seen.insert(app) {
-                                    icons.extend(icon(n));
+                                let tries = icon_tries.entry(app).or_insert(0);
+                                if *tries < ICON_TRIES {
+                                    *tries += 1;
+                                    if let Some(i) = icon(n) {
+                                        *tries = ICON_TRIES;
+                                        icons.push(i);
+                                    }
                                 }
                             }
                         }
                         if first || items != last || !icons.is_empty() {
                             first = false;
                             last.clone_from(&items);
-                            on_change(items, icons);
+                            on_change(Reading::List(items), icons);
                         }
                     }
                     Err(err) => tracing::debug!(target: "notification", %err, "cannot list notifications"),
@@ -306,6 +335,9 @@ mod imp {
                     for id in ids {
                         let _ = listener.RemoveNotification(id);
                     }
+                    // Read again now, so what was dismissed in ASTRA is gone
+                    // from the list at once rather than at the next tick.
+                    continue;
                 }
                 Ok(Msg::Stop) | Err(RecvTimeoutError::Disconnected) => break,
                 Err(RecvTimeoutError::Timeout) => {}

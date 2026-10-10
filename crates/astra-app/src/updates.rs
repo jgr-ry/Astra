@@ -87,6 +87,16 @@ pub struct Available {
 static FOUND: Mutex<Option<Update>> = Mutex::new(None);
 /// One check or install at a time.
 static BUSY: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+/// A download or install is under way (a manual check is refused meanwhile).
+static INSTALLING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+struct Installing;
+
+impl Drop for Installing {
+    fn drop(&mut self) {
+        INSTALLING.store(false, std::sync::atomic::Ordering::Relaxed);
+    }
+}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -110,9 +120,11 @@ async fn check(app: &AppHandle) -> Result<Option<Available>, String> {
             let core = app.state::<Arc<AppCore>>().inner().clone();
             crate::notifications::restore_banners(&app, &core);
             crate::logging::flush();
-            // What the plugin would have done itself (tray icon and the
-            // rest): this goodbye replaces its own.
-            app.cleanup_before_exit();
+            // The tray icon goes now, or Windows keeps a ghost of it after
+            // the process is gone. Nothing else: `cleanup_before_exit` would
+            // also hide every window, and if the installer then fails to
+            // start ASTRA is still running, invisible.
+            drop(app.remove_tray_by_id(crate::tray::ID));
         }
     };
     let updater = app
@@ -153,10 +165,15 @@ fn check_error(e: &tauri_plugin_updater::Error) -> &'static str {
     }
 }
 
-/// Asks the release server for a newer version.
+/// Asks the release server for a newer version. A check already running (the
+/// 6-hourly one, say) is waited for, not refused: the button just takes a
+/// moment longer. An install in progress is refused.
 #[tauri::command]
 pub async fn update_check(app: AppHandle) -> Result<Option<Available>, String> {
-    let _busy = BUSY.try_lock().map_err(|_| "busy".to_string())?;
+    if INSTALLING.load(std::sync::atomic::Ordering::Relaxed) {
+        return Err("busy".into());
+    }
+    let _busy = BUSY.lock().await;
     check(&app).await
 }
 
@@ -167,6 +184,8 @@ pub async fn update_check(app: AppHandle) -> Result<Option<Available>, String> {
 pub async fn update_install(app: AppHandle) -> Result<(), String> {
     let _busy = BUSY.try_lock().map_err(|_| "busy".to_string())?;
     let mut update = FOUND.lock().clone().ok_or_else(|| "noUpdate".to_string())?;
+    INSTALLING.store(true, std::sync::atomic::Ordering::Relaxed);
+    let _done = Installing;
     // The download gets its own limit (the check's 30 s would cut it short);
     // a download that stalls longer than this is given up, and can be retried.
     update.timeout = Some(DOWNLOAD_LIMIT);
@@ -193,6 +212,12 @@ pub async fn update_install(app: AppHandle) -> Result<(), String> {
             crate::logging::reopen();
             let core = app.state::<Arc<AppCore>>().inner().clone();
             crate::notifications::resume(&app, &core);
+            if app.tray_by_id(crate::tray::ID).is_none() {
+                let (dnd, catalog) = (core.general.lock().do_not_disturb, core.catalog.lock().clone());
+                if let Err(err) = crate::tray::build(&app, &catalog, dnd) {
+                    tracing::warn!(target: "updates", %err, "tray icon not back");
+                }
+            }
             tracing::warn!(target: "updates", "install failed: {e}");
             match e {
                 tauri_plugin_updater::Error::Minisign(_)

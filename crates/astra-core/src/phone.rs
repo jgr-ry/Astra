@@ -59,7 +59,12 @@ pub struct DeviceInfo {
 impl DeviceInfo {
     /// The alias as it can be shown: no control characters, not too long.
     pub fn name(&self) -> String {
-        let clean: String = self.alias.chars().filter(|c| !c.is_control()).take(60).collect();
+        let clean: String = self
+            .alias
+            .chars()
+            .filter(|c| !c.is_control() && !invisible(*c))
+            .take(60)
+            .collect();
         let clean = clean.trim();
         if clean.is_empty() {
             "LocalSend".to_string()
@@ -169,6 +174,12 @@ const RESERVED: &[&str] = &[
     "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
 ];
 
+/// Zero-width and bidirectional formatting characters: invisible, and able to
+/// make a name read as another.
+pub fn invisible(c: char) -> bool {
+    matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{FEFF}')
+}
+
 /// A name that is safe to save in the receiving folder: its last part only
 /// (a phone may send "folder/photo.jpg"), no character Windows refuses, no
 /// device name, not hidden, not too long.
@@ -177,7 +188,10 @@ pub fn safe_name(name: &str) -> String {
     let mut out: String = last
         .chars()
         .map(|c| {
-            if c.is_control() || matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*') {
+            // Control characters, what Windows refuses, and the invisible
+            // direction and width marks a name can lie with ("photo\u{202E}gpj.exe"
+            // reads as "photoexe.jpg").
+            if c.is_control() || matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*') || invisible(c) {
                 '_'
             } else {
                 c
@@ -251,13 +265,14 @@ fn decode(s: &str) -> String {
     while i < bytes.len() {
         match bytes[i] {
             b'%' if i + 2 < bytes.len() => {
-                let hex = std::str::from_utf8(&bytes[i + 1..i + 3]).ok();
-                match hex.and_then(|h| u8::from_str_radix(h, 16).ok()) {
-                    Some(b) => {
-                        out.push(b);
+                // Two hex digits exactly (`from_str_radix` would take "+1").
+                let hex = |c: u8| (c as char).to_digit(16);
+                match (hex(bytes[i + 1]), hex(bytes[i + 2])) {
+                    (Some(h), Some(l)) => {
+                        out.push((h * 16 + l) as u8);
                         i += 3;
                     }
-                    None => {
+                    _ => {
                         out.push(b'%');
                         i += 1;
                     }
@@ -409,6 +424,9 @@ mod tests {
         assert_eq!(safe_name(""), "archivo");
         assert_eq!(safe_name("///"), "archivo");
         assert_eq!(safe_name("a\u{0}b\nc.txt"), "a_b_c.txt");
+        // A right-to-left mark would show "photo\u{202E}gpj.exe" as "photoexe.jpg".
+        assert_eq!(safe_name("photo\u{202E}gpj.exe"), "photo_gpj.exe");
+        assert_eq!(safe_name("a\u{200B}b\u{FEFF}.txt"), "a_b_.txt");
         let long = format!("{}.jpeg", "x".repeat(400));
         let s = safe_name(&long);
         assert!(s.chars().count() <= 180 && s.ends_with(".jpeg"), "{s}");
@@ -434,5 +452,9 @@ mod tests {
         assert_eq!(query_param(q, "nope"), None);
         assert_eq!(query_param("a=%zz&b=%4", "a").as_deref(), Some("%zz"));
         assert_eq!(query_param("a=%zz&b=%4", "b").as_deref(), Some("%4"));
+        // "%+1" is not a byte (from_str_radix would have read it as 1); the
+        // "+" is a space, as anywhere else in a query.
+        assert_eq!(query_param("a=%+1x", "a").as_deref(), Some("% 1x"));
+        assert_eq!(query_param("a=%-1", "a").as_deref(), Some("%-1"));
     }
 }

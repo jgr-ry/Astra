@@ -57,6 +57,7 @@ fn store(a: Account, key: &str, how: &str) -> Result<String, String> {
 /// Opens the page where the user makes a key for this account.
 #[tauri::command]
 pub fn connect_open(account_id: String) -> Result<(), String> {
+    crate::setup::not_gated()?;
     let page = account(&account_id)?.key_page().ok_or("invalid")?;
     astra_platform::open::open_url(page)
         .then_some(())
@@ -133,6 +134,7 @@ pub fn connect_detect() -> Found {
 /// Returns the masked key.
 #[tauri::command(async)]
 pub fn connect_import(account_id: String, source: String) -> Result<String, String> {
+    crate::setup::not_gated()?;
     let a = account(&account_id)?;
     let key = match source.as_str() {
         "clipboard" => astra_platform::clipboard_text()
@@ -253,6 +255,7 @@ fn page(core: &AppCore, key: &str) -> String {
 /// Returns the masked key; "cancelled", "timeout", "denied", "network", "api" otherwise.
 #[tauri::command]
 pub async fn connect_openrouter(app: AppHandle) -> Result<String, String> {
+    crate::setup::not_gated()?;
     let core: Arc<AppCore> = app.state::<Arc<AppCore>>().inner().clone();
     let (cancel_tx, mut cancelled) = oneshot::channel();
     let id = NEXT.fetch_add(1, Ordering::Relaxed);

@@ -8,7 +8,7 @@
 //   Open, See all and ×.
 // Dismissing here dismisses in Windows' notification centre too.
 
-import { createMemo, createSignal, For, Show, type Accessor, type JSX } from "solid-js";
+import { createMemo, createSignal, For, onCleanup, Show, type Accessor, type JSX } from "solid-js";
 import type { WinNotification } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import type { NotificationsStore } from "../../state/notifications";
@@ -60,6 +60,14 @@ const X_PATH = "M7.4 6 6 7.4 10.6 12 6 16.6 7.4 18l4.6-4.6 4.6 4.6 1.4-1.4-4.6-4
 const MUTE_PATH =
   "M12 3a5 5 0 0 0-5 5v3.2L5.3 14.6a1 1 0 0 0 .9 1.4h11.6l2.6 2.6 1.4-1.4L4.4 3.8 3 5.2l4.1 4.1M12 21a2.5 2.5 0 0 0 2.4-2H9.6A2.5 2.5 0 0 0 12 21Zm5-10V8a5 5 0 0 0-7.4-4.4L17 11Z";
 
+/** "3 min ago" labels: a clock that ticks every half minute while the view is open. */
+function useNow(): Accessor<number> {
+  const [now, setNow] = createSignal(Date.now());
+  const tick = window.setInterval(() => setNow(Date.now()), 30_000);
+  onCleanup(() => window.clearInterval(tick));
+  return now;
+}
+
 function NotificationsPanel(props: {
   catalog: Catalog;
   store: NotificationsStore;
@@ -69,6 +77,7 @@ function NotificationsPanel(props: {
 }): JSX.Element {
   const c = props.catalog;
   const t = (k: string, a?: Record<string, string | number>) => c.t(`notifications.${k}`, a);
+  const now = useNow();
   const grouped = createMemo(() => groups(props.store.items()));
   // A line under the header for what just went wrong or right (an app that
   // cannot be opened, an app silenced).
@@ -145,7 +154,7 @@ function NotificationsPanel(props: {
                         <div class="nf-body">
                           <div class="nf-line">
                             <strong class="nf-head-text">{n.title || n.app}</strong>
-                            <span class="nf-when">{c.ago(n.createdAtMs, Date.now(), "short")}</span>
+                            <span class="nf-when">{c.ago(n.createdAtMs, now(), "short")}</span>
                           </div>
                           <Show when={n.body}>
                             <div class="nf-text">{n.body}</div>
@@ -186,6 +195,7 @@ function Arrived(props: { catalog: Catalog; store: NotificationsStore; seeAll: (
   const c = props.catalog;
   const t = (k: string, a?: Record<string, string | number>) => c.t(`notifications.${k}`, a);
   const [failed, setFailed] = createSignal(false);
+  const now = useNow();
   const others = () => props.store.items().length - 1;
   return (
     <Show when={props.store.latest()}>
@@ -212,7 +222,7 @@ function Arrived(props: { catalog: Catalog; store: NotificationsStore; seeAll: (
               <div class="nf-body">
                 <div class="nf-meta">
                   <span class="nf-app">{n().app || t("unknownApp")}</span>
-                  <span class="nf-when">{c.ago(n().createdAtMs, Date.now(), "short")}</span>
+                  <span class="nf-when">{c.ago(n().createdAtMs, now(), "short")}</span>
                 </div>
                 <div class="nf-one-text">
                   <strong>{n().title}</strong>

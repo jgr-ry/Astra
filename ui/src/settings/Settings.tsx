@@ -127,6 +127,11 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
             onInput={(e) => setQuery(e.currentTarget.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && visible()[0]) setCurrent(visible()[0].id);
+              else if (e.key === "Escape" && query()) {
+                // WebView2 draws no clear button on a search field: Escape empties it.
+                e.preventDefault();
+                setQuery("");
+              }
             }}
           />
         </div>

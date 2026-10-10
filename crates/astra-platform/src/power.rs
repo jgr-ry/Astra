@@ -58,7 +58,7 @@ mod imp {
         POWER_PLATFORM_ROLE_V2, SYSTEM_POWER_CAPABILITIES, SYSTEM_POWER_STATUS,
     };
     use windows::Win32::UI::Shell::{
-        SHQueryUserNotificationState, QUNS_PRESENTATION_MODE, QUNS_QUIET_TIME, QUNS_RUNNING_D3D_FULL_SCREEN,
+        SHQueryUserNotificationState, QUNS_APP, QUNS_PRESENTATION_MODE, QUNS_QUIET_TIME, QUNS_RUNNING_D3D_FULL_SCREEN,
     };
 
     use super::{DeviceKind, PowerState, Quiet};
@@ -118,7 +118,9 @@ mod imp {
             Ok(QUNS_QUIET_TIME) => Some(Quiet::QuietTime),
             // Not QUNS_BUSY: the shell also reports it for any maximised window
             // while the taskbar hides itself, which is not a request for quiet.
-            Ok(QUNS_PRESENTATION_MODE | QUNS_RUNNING_D3D_FULL_SCREEN) => Some(Quiet::Presenting),
+            // QUNS_APP: a full-screen Store app (a game, Movies & TV) that asked
+            // the shell for quiet, the same as a full-screen Direct3D game.
+            Ok(QUNS_PRESENTATION_MODE | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_APP) => Some(Quiet::Presenting),
             _ => None,
         }
     }

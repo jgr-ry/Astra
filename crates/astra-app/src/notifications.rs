@@ -7,13 +7,22 @@
 //! Windows' own banners off for the apps ASTRA shows, remembering each app's
 //! previous setting and putting it back when the option or the feature goes
 //! off, or when ASTRA quits.
+//!
+//! ASTRA's list is not Windows' list: some apps take their own notification
+//! away seconds after showing it (Discord removes each one from the
+//! notification centre 5 s later; many web apps close theirs), and with a copy
+//! of Windows' list alone those flashed in the drop and were gone. So what
+//! arrived while ASTRA was watching stays if Windows loses it within
+//! `KEEP_IF_GONE_WITHIN` (an app's own clean-up); what goes later (read in the
+//! app, dismissed in Windows' centre) goes here too. What was already there
+//! when ASTRA started reading is never kept: nothing says when it arrived.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use astra_core::config::NotificationsConfig;
 use astra_core::Source;
-use astra_platform::notifications::{self as win, Access, AppIcon, NotificationsWatcher, WinNotification};
+use astra_platform::notifications::{self as win, Access, AppIcon, NotificationsWatcher, Reading, WinNotification};
 use base64::Engine;
 use parking_lot::Mutex;
 use serde::Serialize;
@@ -23,6 +32,15 @@ use tauri::{AppHandle, Emitter, State};
 use crate::{surface, AppCore};
 
 const MAX_ITEMS: usize = 50;
+/// Everything remembered, muted apps and kept notifications included.
+const MAX_ALL: usize = 100;
+/// A notification that leaves Windows' list this soon after arriving was taken
+/// away by its app, not by the user: it stays in ASTRA.
+const KEEP_IF_GONE_WITHIN_MS: i64 = 30_000;
+/// A kept notification is dropped after this long, as Windows' own expire.
+const KEEP_FOR_MS: i64 = 3 * 24 * 3_600_000;
+/// Ids dismissed in ASTRA that Windows may still list for a moment.
+const MAX_DISMISSED: usize = 500;
 /// Where each silenced app's previous banner setting is kept.
 const BANNERS_FILE: &str = "banners.json";
 
@@ -42,20 +60,116 @@ pub struct NotificationsPayload {
     pub openable: Vec<String>,
 }
 
+#[derive(Debug, Clone, Copy)]
+struct Seen {
+    /// When ASTRA first saw it (its own clock, not the notification's).
+    first_ms: i64,
+    /// Arrived while ASTRA was watching (not in the first reading).
+    fresh: bool,
+    /// Windows lost it too soon and ASTRA keeps it.
+    kept: bool,
+}
+
+/// ASTRA's list: Windows' list plus what an app took away too soon.
+#[derive(Default)]
+struct Ledger {
+    /// Everything, muted apps included (unmuting shows them again); newest first.
+    all: Vec<WinNotification>,
+    seen: HashMap<u32, Seen>,
+    /// Dismissed in ASTRA: ignored if Windows still lists them for a moment.
+    dismissed: BTreeSet<u32>,
+    /// The first reading after starting is what was already there, not news.
+    primed: bool,
+}
+
+impl Ledger {
+    /// A reading of Windows' list at `now_ms`. Returns what arrived (ids).
+    fn merge(&mut self, windows: Vec<WinNotification>, now_ms: i64) -> Vec<u32> {
+        let mut fresh = Vec::new();
+        let mut next: Vec<WinNotification> = Vec::with_capacity(windows.len());
+        let mut listed: HashSet<u32> = HashSet::with_capacity(windows.len());
+        for n in windows {
+            if self.dismissed.contains(&n.id) {
+                continue;
+            }
+            listed.insert(n.id);
+            if !self.seen.contains_key(&n.id) {
+                let is_fresh = self.primed;
+                self.seen.insert(
+                    n.id,
+                    Seen {
+                        first_ms: now_ms,
+                        fresh: is_fresh,
+                        kept: false,
+                    },
+                );
+                if is_fresh {
+                    fresh.push(n.id);
+                }
+            }
+            next.push(n);
+        }
+        // Gone from Windows' list: kept if its app took it away too soon.
+        for n in std::mem::take(&mut self.all) {
+            if listed.contains(&n.id) {
+                continue;
+            }
+            let Some(s) = self.seen.get_mut(&n.id) else { continue };
+            let too_soon = s.fresh && now_ms - s.first_ms < KEEP_IF_GONE_WITHIN_MS;
+            let expired = now_ms - s.first_ms > KEEP_FOR_MS;
+            if (s.kept || too_soon) && !expired {
+                s.kept = true;
+                next.push(n);
+            }
+        }
+        next.sort_by(|a, b| b.created_at_ms.cmp(&a.created_at_ms).then(b.id.cmp(&a.id)));
+        next.truncate(MAX_ALL);
+        // `seen` follows the list (plus what Windows still has, so a reading
+        // beyond the cap does not come back as news).
+        self.seen
+            .retain(|id, _| listed.contains(id) || next.iter().any(|n| n.id == *id));
+        self.primed = true;
+        self.all = next;
+        fresh
+    }
+
+    /// Taken away in ASTRA: gone here now, and not back from Windows later.
+    fn dismiss(&mut self, ids: &[u32]) {
+        self.all.retain(|n| !ids.contains(&n.id));
+        for id in ids {
+            self.seen.remove(id);
+            self.dismissed.insert(*id);
+        }
+        while self.dismissed.len() > MAX_DISMISSED {
+            self.dismissed.pop_first();
+        }
+    }
+
+    /// The permission is gone (or the feature stopped): nothing stays.
+    fn clear(&mut self) {
+        self.all.clear();
+        self.seen.clear();
+        self.primed = false;
+    }
+}
+
 #[derive(Default)]
 struct Watching {
     watcher: Option<NotificationsWatcher>,
-    /// Everything Windows has, muted apps included (unmuting shows them again).
-    all: Vec<WinNotification>,
-    /// What the drop shows: `all` minus muted apps.
+    ledger: Ledger,
+    /// What the drop shows: the ledger minus muted apps, capped.
     items: Vec<WinNotification>,
-    known: HashSet<u32>,
     apps: BTreeMap<String, String>,
     icons: BTreeMap<String, String>,
     /// App id → whether it is in the Start menu (so a notification can open it).
     openable: BTreeMap<String, bool>,
-    /// The first reading after starting is what was already there, not news.
-    primed: bool,
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or_default()
 }
 
 impl Watching {
@@ -203,36 +317,59 @@ fn quiet(core: &AppCore) -> bool {
     dnd || (follow && astra_platform::power::quiet().is_some())
 }
 
-fn on_list(app: &AppHandle, core: &Arc<AppCore>, all: Vec<WinNotification>, icons: Vec<AppIcon>) {
+fn on_reading(app: &AppHandle, core: &Arc<AppCore>, reading: Reading, icons: Vec<AppIcon>) {
+    match reading {
+        Reading::List(list) => on_list(app, core, Some(list), icons),
+        Reading::AccessLost => {
+            if let Some(st) = STATE.lock().as_mut() {
+                st.ledger.clear();
+                st.items.clear();
+            }
+            emit(
+                app,
+                NotificationsPayload {
+                    access: win::access(),
+                    items: Vec::new(),
+                    icons: BTreeMap::new(),
+                    fresh: Vec::new(),
+                    apps: BTreeMap::new(),
+                    openable: Vec::new(),
+                },
+            );
+        }
+    }
+}
+
+/// A reading of Windows' list (`Some`), or the same list again after the muted
+/// apps changed (`None`).
+fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotification>>, icons: Vec<AppIcon>) {
     let muted: HashSet<String> = core.notifications.lock().muted.iter().cloned().collect();
     let (items, fresh, new_icons, apps, hide, openable, unchecked) = {
         let mut guard = STATE.lock();
         let Some(st) = guard.as_mut() else { return };
-        // New = not in Windows' list last time; a muted app's never counts, and
-        // neither does what was already there when ASTRA started reading.
-        let fresh: Vec<u32> = if st.primed {
-            all.iter()
-                .filter(|n| !st.known.contains(&n.id) && !muted.contains(&n.app_id))
-                .map(|n| n.id)
-                .collect()
-        } else {
-            Vec::new()
+        // New = arrived while ASTRA was watching; a muted app's never counts.
+        let fresh: Vec<u32> = match list {
+            Some(list) => st.ledger.merge(list, now_ms()),
+            None => Vec::new(),
         };
-        st.primed = true;
-        st.known = all.iter().map(|n| n.id).collect();
-        for n in &all {
+        let fresh: Vec<u32> = fresh
+            .into_iter()
+            .filter(|id| st.ledger.all.iter().any(|n| n.id == *id && !muted.contains(&n.app_id)))
+            .collect();
+        for n in &st.ledger.all {
             if !n.app_id.is_empty() && !st.apps.contains_key(&n.app_id) {
                 let name = if n.app.is_empty() { n.app_id.clone() } else { n.app.clone() };
                 st.apps.insert(n.app_id.clone(), name);
             }
         }
-        let items: Vec<WinNotification> = all
+        let items: Vec<WinNotification> = st
+            .ledger
+            .all
             .iter()
             .filter(|n| !muted.contains(&n.app_id))
             .take(MAX_ITEMS)
             .cloned()
             .collect();
-        st.all = all;
         st.items.clone_from(&items);
         let mut new_icons = BTreeMap::new();
         for i in &icons {
@@ -318,7 +455,7 @@ fn start(app: &AppHandle, core: &Arc<AppCore>) {
         return;
     }
     let (a, c) = (app.clone(), core.clone());
-    let watcher = win::watch_notifications(Box::new(move |items, icons| on_list(&a, &c, items, icons)));
+    let watcher = win::watch_notifications(Box::new(move |reading, icons| on_reading(&a, &c, reading, icons)));
     *guard = Some(Watching {
         watcher: Some(watcher),
         ..Watching::default()
@@ -385,10 +522,7 @@ pub fn config_changed(app: &AppHandle, core: &Arc<AppCore>, previous: &Notificat
         if !newly.is_empty() {
             unsilence(core, Some(&newly));
         }
-        let all = STATE.lock().as_ref().map(|s| s.all.clone());
-        if let Some(all) = all {
-            on_list(app, core, all, Vec::new());
-        }
+        on_list(app, core, None, Vec::new());
     }
 }
 
@@ -429,6 +563,9 @@ pub fn notifications_snapshot(core: State<'_, Arc<AppCore>>) -> NotificationsPay
 /// Asks Windows for access (its consent prompt may appear).
 #[tauri::command]
 pub async fn notifications_request_access() -> Access {
+    if crate::setup::gated() {
+        return Access::Unspecified;
+    }
     tauri::async_runtime::spawn_blocking(win::request_access)
         .await
         .unwrap_or(Access::Unavailable)
@@ -449,7 +586,7 @@ pub fn notifications_dismiss(app: AppHandle, ids: Vec<u32>) {
     let mut guard = STATE.lock();
     let Some(st) = guard.as_mut() else { return };
     st.items.retain(|n| !ids.contains(&n.id));
-    st.all.retain(|n| !ids.contains(&n.id));
+    st.ledger.dismiss(&ids);
     if let Some(w) = st.watcher.as_ref() {
         w.remove(ids);
     }
@@ -466,7 +603,7 @@ pub async fn notifications_open(app: AppHandle, id: u32) -> Result<(), String> {
     let app_id = STATE
         .lock()
         .as_ref()
-        .and_then(|s| s.all.iter().find(|n| n.id == id).map(|n| n.app_id.clone()))
+        .and_then(|s| s.ledger.all.iter().find(|n| n.id == id).map(|n| n.app_id.clone()))
         .ok_or("gone")?;
     let list = crate::actions::apps().await;
     let target = list
@@ -491,4 +628,100 @@ pub fn notifications_mute(app: AppHandle, core: State<'_, Arc<AppCore>>, app_id:
         return Err("gone".into());
     }
     crate::settings::mute_notifications_app(&app, &core, &app_id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn n(id: u32, app: &str, created_at_ms: i64) -> WinNotification {
+        WinNotification {
+            id,
+            app_id: app.into(),
+            app: app.into(),
+            title: format!("t{id}"),
+            body: String::new(),
+            created_at_ms,
+        }
+    }
+
+    fn ids(l: &Ledger) -> Vec<u32> {
+        l.all.iter().map(|n| n.id).collect()
+    }
+
+    #[test]
+    fn what_was_already_there_is_not_news_and_is_not_kept() {
+        let mut l = Ledger::default();
+        assert!(l.merge(vec![n(1, "Outlook", 1_000)], 10_000).is_empty());
+        assert_eq!(ids(&l), [1]);
+        // Dismissed in Windows 2 s later: gone here too (it was old news).
+        assert!(l.merge(vec![], 12_000).is_empty());
+        assert!(ids(&l).is_empty());
+    }
+
+    #[test]
+    fn discord_takes_its_notification_away_after_5_s_and_astra_keeps_it() {
+        let mut l = Ledger::default();
+        l.merge(vec![], 0);
+        assert_eq!(l.merge(vec![n(7, "com.squirrel.Discord.Discord", 1_000)], 1_500), [7]);
+        assert_eq!(
+            l.merge(vec![n(7, "com.squirrel.Discord.Discord", 1_000)], 3_000),
+            Vec::<u32>::new()
+        );
+        // Gone from Windows' list 5 s after it was shown.
+        assert!(l.merge(vec![], 6_500).is_empty());
+        assert_eq!(ids(&l), [7], "kept");
+        // And it stays kept, well past the 30 s window.
+        l.merge(vec![], 120_000);
+        assert_eq!(ids(&l), [7]);
+        // Until dismissed in ASTRA.
+        l.dismiss(&[7]);
+        assert!(ids(&l).is_empty());
+        // A late reading that still lists it does not bring it back.
+        assert!(l.merge(vec![n(7, "com.squirrel.Discord.Discord", 1_000)], 121_000).is_empty());
+        assert!(ids(&l).is_empty());
+    }
+
+    #[test]
+    fn a_notification_the_user_dealt_with_later_goes_away() {
+        let mut l = Ledger::default();
+        l.merge(vec![], 0);
+        assert_eq!(l.merge(vec![n(3, "Slack", 1_000)], 1_500), [3]);
+        // Read in Slack a minute later: Slack removes it, ASTRA follows.
+        l.merge(vec![], 61_500);
+        assert!(ids(&l).is_empty());
+    }
+
+    #[test]
+    fn kept_notifications_expire_and_the_list_is_capped_newest_first() {
+        let mut l = Ledger::default();
+        l.merge(vec![], 0);
+        l.merge(vec![n(1, "A", 1_000)], 1_000);
+        l.merge(vec![], 2_000);
+        assert_eq!(ids(&l), [1]);
+        l.merge(vec![], 1_000 + KEEP_FOR_MS + 1);
+        assert!(ids(&l).is_empty(), "three days later");
+
+        let mut l = Ledger::default();
+        l.merge(vec![], 0);
+        let many: Vec<_> = (1..=150).map(|i| n(i, "A", i as i64 * 10)).collect();
+        let fresh = l.merge(many, 5_000);
+        assert_eq!(fresh.len(), 150);
+        assert_eq!(l.all.len(), MAX_ALL);
+        assert_eq!(l.all[0].id, 150);
+        // Those beyond the cap are not news when Windows lists them again.
+        let again: Vec<_> = (1..=150).map(|i| n(i, "A", i as i64 * 10)).collect();
+        assert!(l.merge(again, 6_000).is_empty());
+    }
+
+    #[test]
+    fn losing_access_clears_everything_and_the_next_reading_is_a_snapshot() {
+        let mut l = Ledger::default();
+        l.merge(vec![], 0);
+        l.merge(vec![n(1, "A", 1_000)], 1_000);
+        l.clear();
+        assert!(ids(&l).is_empty());
+        assert!(l.merge(vec![n(1, "A", 1_000), n(2, "A", 2_000)], 50_000).is_empty());
+        assert_eq!(ids(&l), [2, 1]);
+    }
 }

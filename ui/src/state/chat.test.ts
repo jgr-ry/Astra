@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   answered: [] as { id: string; answer: string }[],
   history: { lines: [] as unknown[], turn: null as number | null },
   sendError: null as string | null,
+  answerError: null as string | null,
   capture: { ok: true, value: { path: "/state/captures/screenshot 2026-10-05 10.00.00.png", name: "screenshot 2026-10-05 10.00.00.png", preview: "data:image/png;base64,AA" } } as
     | { ok: true; value: { path: string; name: string; preview?: string } }
     | { ok: false; error: string },
@@ -48,7 +49,7 @@ vi.mock("../shared/bridge", () => ({
       ),
     answerAction: async (id: string, answer: string) => {
       h.answered.push({ id, answer });
-      return { ok: true, value: undefined };
+      return h.answerError ? { ok: false, error: h.answerError } : { ok: true, value: undefined };
     },
   },
 }));
@@ -67,6 +68,7 @@ describe("chat store", () => {
     h.answered.length = 0;
     h.history = { lines: [], turn: null };
     h.sendError = null;
+    h.answerError = null;
   });
 
   it("files go with the next question from the chat's own field, never from the palette", async () => {
@@ -201,6 +203,30 @@ describe("chat store", () => {
     emit({ kind: "noActions", turn });
     expect(chat.messages()[1].noActions).toBe(true);
     expect(events).toEqual(["delta", "action", "action", "delta", "noActions"]);
+  });
+
+  it("an answer Rust no longer has settles the card instead of spinning for ever", async () => {
+    const chat = createChatStore({ onEvent: () => {} });
+    await chat.send("abre spotify");
+    const turn = h.sent[0].turn;
+    const card = { id: "t1", kind: "openApp", status: "ask", label: "Spotify", at: 0 };
+    emit({ kind: "action", turn, action: card });
+    h.answerError = "gone";
+    await chat.answer("t1", "once");
+    expect(chat.messages()[1].actions![0]).toMatchObject({ status: "failed", error: "stopped" });
+  });
+
+  it("stopping before a word came leaves no empty bubble; after one, the answer stays", async () => {
+    const chat = createChatStore({ onEvent: () => {} });
+    await chat.send("hola");
+    expect(chat.messages()).toHaveLength(2);
+    chat.cancel();
+    expect(chat.messages()).toHaveLength(1);
+    expect(chat.busy()).toBe(false);
+    await chat.send("otra");
+    emit({ kind: "delta", turn: h.sent[1].turn, text: "Sí" });
+    chat.cancel();
+    expect(chat.messages()[chat.messages().length - 1]).toMatchObject({ role: "assistant", text: "Sí", status: "done" });
   });
 
   it("the last answer can be asked again, of another AI too, and the last question edited", async () => {

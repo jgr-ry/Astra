@@ -2,7 +2,7 @@
 // (crates/astra-app/src/updates.rs). Every package is signed: one whose
 // signature does not match ASTRA's key is never installed.
 
-import { createSignal, onCleanup, Show, type JSX } from "solid-js";
+import { createSignal, Show, type JSX } from "solid-js";
 import { aboutBridge, NOT_IN_ASTRA, on, updateBridge, type UpdateAvailable, type UpdateProgress } from "../shared/bridge";
 import type { Args } from "../shared/i18n";
 import { UPDATE_ERRORS } from "./meta";
@@ -23,16 +23,25 @@ const ERRORS = UPDATE_ERRORS;
 /** Where every version is published, with its notes and installer. */
 const RELEASES = "https://github.com/jgr-ry/ASTRA-UPDATES";
 
+// The page's state lives with the window, not the page: a download takes
+// minutes, and the user may look at another page meanwhile and come back to
+// its progress (and must not be offered "Check" while Rust is still
+// downloading). Progress events are listened for from the first page on.
+const [state, setState] = createSignal<State>({ kind: "idle" });
+let listening = false;
+function listen() {
+  if (listening) return;
+  listening = true;
+  void on<UpdateProgress>("astra://update", (p) =>
+    setState((st) => (st.kind === "installing" ? { ...st, progress: p } : st)),
+  );
+}
+
 export function UpdatesPage(props: P): JSX.Element {
   const t = (k: string, a?: Args) => props.store.catalog().t(`settings.updates.${k}`, a);
   const s = () => props.store.snap()!;
   const info = () => s().updates ?? { current: s().version, configured: false, host: null, supported: false };
-  const [state, setState] = createSignal<State>({ kind: "idle" });
-
-  const unlisten = on<UpdateProgress>("astra://update", (p) =>
-    setState((st) => (st.kind === "installing" ? { ...st, progress: p } : st)),
-  );
-  onCleanup(() => void unlisten.then((f) => f()));
+  listen();
 
   const errorText = (code: string) => t(`error.${ERRORS.includes(code) ? code : "generic"}`);
   const size = (bytes: number) => props.store.catalog().bytes(bytes);

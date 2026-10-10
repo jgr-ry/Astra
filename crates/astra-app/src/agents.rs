@@ -228,8 +228,12 @@ fn ensure_hook_exe(app: &AppHandle, core: &AppCore) {
         tracing::warn!(target: "agents", looked_in = ?candidates, "{HOOK_EXE} not found: Claude Code hooks cannot work");
         return;
     };
+    // The same program already in place: compared by content (it is small),
+    // not by size and date, which let an older build of the same size stay.
     let same = match (std::fs::metadata(src), std::fs::metadata(&dest)) {
-        (Ok(a), Ok(b)) => a.len() == b.len() && a.modified().ok() <= b.modified().ok(),
+        (Ok(a), Ok(b)) if a.len() == b.len() => {
+            matches!((std::fs::read(src), std::fs::read(&dest)), (Ok(x), Ok(y)) if x == y)
+        }
         _ => false,
     };
     if same {

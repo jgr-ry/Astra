@@ -104,17 +104,18 @@ pub fn search(
     let mut complete = true;
     // Breadth first: the closer to the top of a folder, the sooner it is found.
     let mut queue: std::collections::VecDeque<(PathBuf, usize)> = roots.iter().map(|r| (r.clone(), 0)).collect();
-    let mut visited: Vec<PathBuf> = Vec::new();
+    // A root inside another (Pictures inside a redirected Documents…): once.
+    // A set, not a list: a developer's Documents has tens of thousands of
+    // folders, and a linear check per folder ate the whole budget.
+    let mut visited: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
     while let Some((dir, depth)) = queue.pop_front() {
         if started.elapsed() > budget || seen > MAX_SEEN {
             complete = false;
             break;
         }
-        // A root inside another (Pictures inside a redirected Documents…): once.
-        if visited.iter().any(|v| v == &dir) {
+        if !visited.insert(dir.clone()) {
             continue;
         }
-        visited.push(dir.clone());
         let Ok(entries) = std::fs::read_dir(&dir) else { continue };
         let entries: Vec<_> = entries.flatten().collect();
         // Rust's build output sits next to its Cargo.toml.

@@ -181,10 +181,12 @@ pub fn hook_command(hook_exe: &Path, args: &str) -> String {
 }
 
 /// A command for a shell that is cmd or PowerShell on Windows (Codex's
-/// `commandWindows`, Cursor): the plain path, quoted only if it must be.
+/// `commandWindows`, Cursor): the path always in double quotes, which both
+/// shells take, so a user name with `&`, `(`, `)`, `;`, `^` or `%` (all legal
+/// in Windows) does not cut the command in two and leave the agent without
+/// its hook.
 pub fn plain_command(hook_exe: &Path, args: &str) -> String {
-    let exe = hook_exe.to_string_lossy().to_string();
-    let exe = if exe.contains(' ') { format!("\"{exe}\"") } else { exe };
+    let exe = format!("\"{}\"", hook_exe.to_string_lossy());
     if args.is_empty() {
         exe
     } else {
@@ -649,10 +651,14 @@ mod tests {
         );
         assert_eq!(
             plain_command(&exe(), "--agent cursor"),
-            r"C:\Users\me\AppData\Local\ASTRA\bin\astra-hook.exe --agent cursor"
+            "\"C:\\Users\\me\\AppData\\Local\\ASTRA\\bin\\astra-hook.exe\" --agent cursor"
         );
         let spaced = PathBuf::from(r"C:\Users\Ana María\bin\astra-hook.exe");
         assert_eq!(plain_command(&spaced, "x"), "\"C:\\Users\\Ana María\\bin\\astra-hook.exe\" x");
+        // "&" would end the command in cmd and PowerShell; quoted, it is a path.
+        let odd = PathBuf::from(r"C:\Users\Ana&Co\bin\astra-hook.exe");
+        assert_eq!(plain_command(&odd, ""), "\"C:\\Users\\Ana&Co\\bin\\astra-hook.exe\"");
+        assert!(command_is_ours(&plain_command(&odd, "--agent cursor")));
     }
 
     #[test]
@@ -699,7 +705,7 @@ mod tests {
         assert_eq!(perm["timeout"], 120);
         assert_eq!(perm["statusMessage"], "Waiting in ASTRA");
         assert!(perm["command"].as_str().unwrap().contains("--agent codex PermissionRequest"));
-        assert!(perm["commandWindows"].as_str().unwrap().starts_with(r"C:\Users"));
+        assert!(perm["commandWindows"].as_str().unwrap().starts_with("\"C:\\Users"));
         assert_eq!(after["hooks"]["Stop"].as_array().unwrap().len(), 2);
         assert_eq!(without_ours(Tool::Codex, &after), existing);
     }

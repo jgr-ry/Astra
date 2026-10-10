@@ -30,6 +30,7 @@ const PREFIXES: &[(&str, usize)] = &[
     ("ntn_", 8),        // Notion
     ("cal_live_", 8),   // Cal.com
     ("cal_", 8),        // Cal.com
+    ("vcp_", 8),        // Vercel
 ];
 
 /// Words after which the next token is a credential (any letter case), with
@@ -137,6 +138,7 @@ mod tests {
         assert_eq!(redact("ghs_abcdefghij123 ghu_abcdefghij123"), "ghs_••• ghu_•••");
         assert_eq!(redact("authorization: BEARER abc.def.ghi"), "authorization: BEARER •••");
         assert_eq!(redact("x-goog-api-key: AIzaSyQ"), "x-goog-api-key: •••");
+        assert_eq!(redact("vercel vcp_AbCdEfGhIjKlMnOp ok"), "vercel vcp_••• ok");
         // Words that only look like the start of a key.
         for s in ["use sk-learn here", "Aizawa san", "AIzaShort"] {
             assert_eq!(redact(s), s);

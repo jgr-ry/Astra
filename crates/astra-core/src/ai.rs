@@ -24,7 +24,10 @@ const MAX_PDF: u64 = 20 * 1024 * 1024;
 const MAX_IMAGE: u64 = 5 * 1024 * 1024;
 /// An SSE buffer this large without a frame end is not a stream any more.
 pub const MAX_SSE_BUFFER: usize = 4 * 1024 * 1024;
-const MAX_TOKENS: u32 = 4096;
+/// The most a reply may run to (Claude's `max_tokens`; the other AIs take
+/// their model's own limit). 8192: code and long lists stopped at 4096 with
+/// "cut short"; every model offered here allows it.
+const MAX_TOKENS: u32 = 8192;
 /// Messages sent back as context; older ones are left out (with their
 /// attachments) so a long conversation never outgrows the request.
 const MAX_HISTORY: usize = 16;
@@ -90,8 +93,9 @@ impl Conversation {
         }
     }
 
-    /// Adds the user's turn with the files attached to it (any turn).
-    pub fn push_user(&mut self, text: &str, files: &[&Path]) -> Result<(), String> {
+    /// The user's turn with the files attached to it, read and encoded here
+    /// (outside any lock: a 20 MB PDF takes a while), for `push_user_message`.
+    pub fn user_message(text: &str, files: &[&Path]) -> Result<Value, String> {
         if files.len() > MAX_FILES {
             return Err("too-many".into());
         }
@@ -107,9 +111,20 @@ impl Conversation {
             content.extend(file_blocks(f)?);
         }
         content.push(json!({ "type": "text", "text": text }));
-        self.messages.push(json!({ "role": "user", "content": content }));
-        self.failed = None;
+        Ok(json!({ "role": "user", "content": content }))
+    }
+
+    /// Adds the user's turn with the files attached to it (any turn).
+    pub fn push_user(&mut self, text: &str, files: &[&Path]) -> Result<(), String> {
+        let message = Self::user_message(text, files)?;
+        self.push_user_message(message);
         Ok(())
+    }
+
+    /// Adds a turn made by `user_message`.
+    pub fn push_user_message(&mut self, message: Value) {
+        self.messages.push(message);
+        self.failed = None;
     }
 
     /// Keeps the reply (its text) so the next turn has the context.

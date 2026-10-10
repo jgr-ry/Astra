@@ -181,7 +181,9 @@ mod imp {
                 if id.starts_with("http://") || id.starts_with("https://") || name.is_empty() {
                     continue;
                 }
-                if !out.iter().any(|a| a.name == name) {
+                // One entry per app id: two installs with one display name
+                // (a user and a system VS Code) are two apps.
+                if !out.iter().any(|a| a.id == id) {
                     out.push(App { name, id });
                 }
                 if out.len() >= 2000 {
@@ -343,12 +345,14 @@ mod imp {
     }
 
     fn endpoint() -> Result<windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume, String> {
-        use windows::Win32::Media::Audio::{eMultimedia, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
+        // The same device role as the Sound page's mixer (audio.rs), so the
+        // volume the chat sets is the one the page shows.
+        use windows::Win32::Media::Audio::{eConsole, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
         unsafe {
             let devices: IMMDeviceEnumerator =
                 CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).map_err(|_| "noAudio".to_string())?;
             let device = devices
-                .GetDefaultAudioEndpoint(eRender, eMultimedia)
+                .GetDefaultAudioEndpoint(eRender, eConsole)
                 .map_err(|_| "noAudio".to_string())?;
             device.Activate(CLSCTX_ALL, None).map_err(|_| "noAudio".to_string())
         }
@@ -493,7 +497,9 @@ mod imp {
     }
 
     fn run(program: &str, args: &[&str]) -> Result<String, String> {
+        // pactl translates its output ("Mute: yes" → "sí"): the C locale.
         let out = Command::new(program)
+            .env("LC_ALL", "C")
             .args(args)
             .stdin(Stdio::null())
             .output()

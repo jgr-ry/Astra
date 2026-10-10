@@ -25,4 +25,4 @@ ASTRA se actualiza sola desde **Ajustes › Actualizaciones** (ADR 0010, 0017): 
 
 ## Linux y GitHub Actions
 
-`publish.cmd` publica solo Windows. `release.yml` puede compilar (y firmar, si le das la clave como secreto `TAURI_SIGNING_PRIVATE_KEY`) el instalador de Windows y la AppImage de Linux; entonces la clave sale de tu PC, por eso lo recomendado es publicar desde él.
+`publish.cmd` publica solo Windows. `release.yml` (GitHub Actions) compila el instalador de Windows y los paquetes de Linux como **builds de prueba, sin firmar**: ninguna copia instalada los ve, porque todas leen solo `ASTRA-UPDATES`. No le des la clave a GitHub: se publica desde tu PC o no se publica.

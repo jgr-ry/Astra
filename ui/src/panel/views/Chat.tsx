@@ -202,6 +202,10 @@ function ChatPanel(props: {
   // own callback would trigger it again in the same frame ("ResizeObserver
   // loop completed with undelivered notifications").
   let frame = 0;
+  // Whether the reader was at the end before the content grew: only then is
+  // the newest text brought into view, so reading back up while a reply
+  // streams in is not fought every few words.
+  let atEnd = true;
   const ro = new ResizeObserver(() => {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
@@ -210,7 +214,7 @@ function ChatPanel(props: {
       // The field with its files, notes and the AI list grows the panel too.
       const top = head?.isConnected ? head.offsetHeight : FIELD;
       props.onHeight(Math.round(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, content + CHROME + top))));
-      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+      if (scroller && atEnd) scroller.scrollTop = scroller.scrollHeight;
     });
   });
   onCleanup(() => {
@@ -231,6 +235,8 @@ function ChatPanel(props: {
     if (!q.trim() || props.chat.busy()) return;
     setDraft("");
     input.style.height = "";
+    // A new question: the conversation follows its answer from the end.
+    atEnd = true;
     void props.chat.send(q);
   };
 
@@ -448,7 +454,15 @@ function ChatPanel(props: {
           </Show>
         </div>
 
-        <div class="chat-scroll scrolls" ref={scroller} aria-live="polite">
+        <div
+          class="chat-scroll scrolls"
+          ref={scroller}
+          aria-live="polite"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 32;
+          }}
+        >
           <div
             class="chat-thread"
             ref={(el) => {

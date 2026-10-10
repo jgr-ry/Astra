@@ -190,10 +190,13 @@ pub fn parse_callback(request: &str, state: &str) -> Callback {
             .find(|(k, _)| *k == name)
             .map(|(_, v)| percent_decode(v))
     };
-    match (param("state"), param("code")) {
-        (Some(s), Some(code)) if s == state && !code.is_empty() && code.len() <= 512 => Callback::Code(code),
-        // A refusal comes back without the state.
-        (_, None) => Callback::Denied,
+    match (param("state"), param("code"), param("error")) {
+        (Some(s), Some(code), _) if s == state && !code.is_empty() && code.len() <= 512 => Callback::Code(code),
+        // A refusal comes back as an error (without the state), or as our
+        // state with no code. Anything else without a code (a stray tab, a
+        // page probing the port) is not an answer: keep waiting.
+        (_, None, Some(_)) => Callback::Denied,
+        (Some(s), None, None) if s == state => Callback::Denied,
         _ => Callback::Other,
     }
 }
@@ -325,6 +328,14 @@ mod tests {
             Callback::Denied
         );
         assert_eq!(parse_callback("GET /favicon.ico HTTP/1.1", "st4te"), Callback::Other);
+        // A request to the callback that is neither a code nor a refusal (a
+        // stray tab) does not end the sign-in.
+        assert_eq!(parse_callback("GET /callback HTTP/1.1", "st4te"), Callback::Other);
+        assert_eq!(parse_callback("GET /callback?state=other HTTP/1.1", "st4te"), Callback::Other);
+        assert_eq!(
+            parse_callback("GET /callback?state=st4te HTTP/1.1", "st4te"),
+            Callback::Denied
+        );
         assert_eq!(
             parse_callback("POST /callback?code=abc&state=st4te HTTP/1.1", "st4te"),
             Callback::Other

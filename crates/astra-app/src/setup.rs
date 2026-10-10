@@ -90,6 +90,18 @@ pub fn gated() -> bool {
     GATED.load(Ordering::SeqCst)
 }
 
+/// For the commands the setup window may call before the notice is accepted
+/// (keys, sign-ins, start with Windows, Windows' permission): the page does
+/// not call them until then, and this makes sure of it, since "nothing
+/// starts and nothing leaves the PC before the notice" rests on it.
+pub fn not_gated() -> Result<(), String> {
+    if gated() {
+        Err("consent".into())
+    } else {
+        Ok(())
+    }
+}
+
 /// At start. `already_set_up`: ASTRA's settings existed before this start.
 /// The first time this version runs, that decides: an existing user is done;
 /// a new install is not (and is shown the setup until it is finished or

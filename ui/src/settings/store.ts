@@ -50,6 +50,7 @@ export function createSettingsStore(initial: SettingsSnapshot | null, fallbackTa
   };
 
   void on<SettingsSnapshot | null>("astra://settings-changed", (s) => (s ? apply(s) : void refresh()));
+  let generation = 0;
 
   return {
     snap,
@@ -64,7 +65,12 @@ export function createSettingsStore(initial: SettingsSnapshot | null, fallbackTa
       const value = { ...before[domain], ...patch };
       setSnap({ ...before, [domain]: value });
       if (!IS_TAURI) return;
+      // Two quick changes (one switch, then another): the first reply carries
+      // Rust's state without the second and would flip it back for a moment.
+      // Only the newest request's reply is applied; it has everything.
+      const mine = ++generation;
       const r = await settingsBridge.set(domain, value);
+      if (mine !== generation) return;
       if (r.ok) {
         setError(null);
         apply(r.value);

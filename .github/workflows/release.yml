@@ -1,12 +1,12 @@
 name: Installers
 
-# Windows (NSIS) and Linux beta (AppImage, .deb, .rpm). On a version tag the
-# installers go to a draft release; run by hand, they are build artifacts.
+# Windows (NSIS) and Linux beta (AppImage, .deb, .rpm) as test builds. On a
+# version tag they go to a draft release; run by hand, they are build artifacts.
 #
-# Updates are published from JoseGR's PC (tools/release/publish.cmd, ADR 0017):
-# the signing key never leaves it. Here, only when the repository has the
-# TAURI_SIGNING_PRIVATE_KEY secret, the installer and the AppImage are signed
-# too (for a manual release); without it nothing is signed.
+# Nothing here is signed for updates and no update manifest is made: versions
+# are published from JoseGR's PC with tools/release/publish.cmd (ADR 0017),
+# where the signing key lives and never leaves, and every installed ASTRA reads
+# only jgr-ry/ASTRA-UPDATES. A build from here cannot update anyone.
 on:
   push:
     tags: ["v*"]
@@ -27,21 +27,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: npm ci
-      - name: NSIS installer (signed for updates when the key is set)
-        shell: bash
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: |
-          extra=()
-          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then extra=(--config crates/astra-app/bundle/updater.json); fi
-          npx tauri build --config crates/astra-app/bundle/windows.json "${extra[@]}"
+      - name: NSIS installer (unsigned test build)
+        run: npx tauri build --config crates/astra-app/bundle/windows.json
       - uses: actions/upload-artifact@v4
         with:
           name: astra-windows-installer
-          path: |
-            target/release/bundle/nsis/*.exe
-            target/release/bundle/nsis/*.exe.sig
+          path: target/release/bundle/nsis/*.exe
       - if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
@@ -64,20 +55,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: npm ci
-      - name: AppImage, .deb and .rpm (the AppImage signed for updates when the key is set)
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: |
-          extra=()
-          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then extra=(--config crates/astra-app/bundle/updater.json); fi
-          npx tauri build --config crates/astra-app/bundle/linux.json "${extra[@]}"
+      - name: AppImage, .deb and .rpm (unsigned test builds)
+        run: npx tauri build --config crates/astra-app/bundle/linux.json
       - uses: actions/upload-artifact@v4
         with:
           name: astra-linux-packages
           path: |
             target/release/bundle/appimage/*.AppImage
-            target/release/bundle/appimage/*.AppImage.sig
             target/release/bundle/deb/*.deb
             target/release/bundle/rpm/*.rpm
       - if: startsWith(github.ref, 'refs/tags/')
@@ -88,32 +72,3 @@ jobs:
             target/release/bundle/appimage/*.AppImage
             target/release/bundle/deb/*.deb
             target/release/bundle/rpm/*.rpm
-
-  # latest.json for ASTRA's updater, beside the installers in the draft
-  # release. Signed builds only (the key is a secret: it is checked here).
-  manifest:
-    needs: [windows, linux]
-    if: startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          path: packages
-      - name: latest.json
-        id: manifest
-        env:
-          SIGNED: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
-        run: |
-          if [ "$SIGNED" != "true" ]; then echo "Unsigned build: no update manifest."; exit 0; fi
-          win=$(ls packages/astra-windows-installer/*-setup.exe | head -n1)
-          app=$(ls packages/astra-linux-packages/appimage/*.AppImage 2>/dev/null || ls packages/astra-linux-packages/*.AppImage | head -n1)
-          python3 tools/release/manifest.py "${GITHUB_REF_NAME}" \
-            "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}" latest.json \
-            --windows "$win" --linux "$app"
-          echo "made=true" >> "$GITHUB_OUTPUT"
-      - if: steps.manifest.outputs.made == 'true'
-        uses: softprops/action-gh-release@v2
-        with:
-          draft: true
-          files: latest.json

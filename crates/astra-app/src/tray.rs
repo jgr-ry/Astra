@@ -10,7 +10,7 @@ use tauri::{AppHandle, Manager, Wry};
 
 use crate::{agents, settings, surface, AppCore};
 
-const ID: &str = "astra";
+pub const ID: &str = "astra";
 
 fn menu(app: &AppHandle, catalog: &Catalog, do_not_disturb: bool) -> tauri::Result<Menu<Wry>> {
     let show = MenuItem::with_id(app, "show", catalog.t("tray.showBubble", &[]), true, None::<&str>)?;

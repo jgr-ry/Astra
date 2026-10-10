@@ -656,6 +656,7 @@ fn apply_language(app: &AppHandle, core: &AppCore, general: &GeneralConfig) {
 /// autostart entry on Linux.
 #[tauri::command]
 pub fn autostart_set(core: State<'_, Arc<AppCore>>, enabled: bool) -> Result<bool, String> {
+    crate::setup::not_gated()?;
     // An AppImage runs from a new mount each time: the image itself starts.
     let ok = register_autostart(enabled);
     tracing::info!(target: "core", enabled, ok, "start with Windows");
@@ -686,7 +687,17 @@ pub fn keep_autostart(core: &AppCore) {
         .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
         .and_then(|v| v["on"].as_bool())
         .unwrap_or(false);
-    if wanted && astra_platform::autostart::autostart_command(AUTOSTART_NAME).is_none() {
+    if !wanted {
+        return;
+    }
+    if astra_platform::autostart::switched_off_by_system(AUTOSTART_NAME) {
+        // Switched off in Task Manager (or the desktop's startup tools): the
+        // user's call, so ASTRA remembers it instead of switching it back on.
+        tracing::info!(target: "core", "start with Windows switched off in Windows; noted");
+        remember_autostart(core, false);
+        return;
+    }
+    if astra_platform::autostart::autostart_command(AUTOSTART_NAME).is_none() {
         let back = register_autostart(true);
         tracing::info!(target: "core", back, "start with Windows put back");
     }

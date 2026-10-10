@@ -293,7 +293,7 @@
         "presenting": "Ahora mismo estás presentando o con una app a pantalla completa."
       },
       "windowsTitle": "Notificaciones de Windows",
-      "windowsNote": "ASTRA las lee en tu PC con tu permiso; no salen de él. Puedes retirar el permiso cuando quieras en Configuración de Windows › Privacidad.",
+      "windowsNote": "ASTRA las lee en tu PC con tu permiso; no salen de él. Puedes retirar el permiso cuando quieras en Configuración de Windows › Privacidad. Las que una app quita enseguida (Discord borra las suyas a los 5 segundos) se quedan aquí hasta que las descartes; las que quitas tú en Windows desaparecen también de ASTRA.",
       "access": "Permiso de Windows",
       "accessHint": {
         "allowed": "ASTRA puede leer tus notificaciones.",
@@ -1852,6 +1852,15 @@
       "6": "Actualizaciones firmadas desde github.com/jgr-ry/ASTRA-UPDATES: al arrancar y cada 6 horas.",
       "7": "Acerca de: autor, versión, licencia de uso y componentes de código abierto.",
       "8": "Muchos arreglos: Ajustes que podía bloquearse, Windows 10 sin Mica, OneDrive, pantallas pequeñas…"
+    },
+    "v0_3_0_beta_2": {
+      "1": "Notificaciones que no llegaban: Discord (y webs como WhatsApp Web) borran las suyas a los pocos segundos y en ASTRA se esfumaban. Ahora se quedan hasta que las descartes.",
+      "2": "Notificaciones: se leen las de apps con plantillas antiguas; al retirar el permiso en Windows la lista se vacía al momento; descartar refresca al instante.",
+      "3": "Actualizar: si el instalador no arranca, ASTRA sigue visible y con su icono en la bandeja; «Buscar» espera a una búsqueda en marcha en vez de decir «ocupado».",
+      "4": "Iniciar con Windows dice la verdad si lo apagaste en el Administrador de tareas, y encenderlo desde ASTRA vuelve a funcionar.",
+      "5": "Chat: respuestas largas sin cortar (el doble de espacio), el texto no te arrastra abajo mientras lees, y una acción detenida no se queda girando.",
+      "6": "Agentes: los ganchos de Codex y Cursor funcionan con nombres de usuario con &, ( ) o %.",
+      "7": "Desinstalar devuelve los avisos de Windows con ASTRA ya cerrada; el progreso de una actualización sigue al cambiar de página en Ajustes; y una veintena de arreglos más."
     }
   },
   "setup": {

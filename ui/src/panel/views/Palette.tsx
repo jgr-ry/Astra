@@ -2,7 +2,7 @@
 // find an action or something you copied; Enter runs it; anything else is a
 // question for Claude.
 
-import { createMemo, createSignal, For, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
+import { createMemo, createSignal, For, onCleanup, onMount, Show, type Accessor, type JSX, untrack } from "solid-js";
 import { clipboardBridge, type ClipItem } from "../../shared/bridge";
 import { keyboard } from "../../shared/keyboard";
 import type { Catalog } from "../../shared/i18n";
@@ -59,7 +59,11 @@ function Palette(props: {
     const out: Result[] = [...acts.map((action) => ({ kind: "action" as const, action })), ...cl.map((clip) => ({ kind: "clip" as const, clip }))];
     if (q.trim()) out.push({ kind: "ask", text: q.trim() });
     props.onRows(Math.min(MAX_ROWS, out.length));
-    return out.slice(0, MAX_ROWS);
+    const rows = out.slice(0, MAX_ROWS);
+    // The list can shrink under the highlight (music stopped, an agent
+    // finished): it stays on a row that exists, so Enter runs what is shown.
+    if (untrack(selected) >= rows.length) setSelected(Math.max(0, rows.length - 1));
+    return rows;
   });
 
   const run = (r: Result | undefined) => {
