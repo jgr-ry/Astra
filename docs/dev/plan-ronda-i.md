@@ -49,10 +49,10 @@
 
 | Fase | Estado | Commit |
 |---|---|---|
-| 1 | hecho (9 tests de `verdict`, `edge_top`) | — |
-| 2 | hecho (vitest 136) | — |
-| 3 | hecho (276 tests de Rust) | — |
-| 4 | novedades, QA, ADR 0019, M2, versión; `check.cmd` en el PC: ver abajo | — |
+| 1 | hecho (9 tests de `verdict`, `edge_top`) | `fe0d302` |
+| 2 | hecho (vitest 136) | `fe0d302` |
+| 3 | hecho (276 tests de Rust) | `fe0d302` |
+| 4 | novedades, QA, ADR 0019, M2, versión 0.3.0-beta.3; `check.cmd` en el PC **RESULT: OK** (tsc, vitest, fmt, clippy, tests, build 142 s); publicación pendiente de Jose (`publish.cmd` + su contraseña) | `fe0d302` |
 
 - Nube: `cargo fmt`, `clippy -D warnings` (Linux y Windows 1.99), 276 tests de Rust, `tsc`, 136 de vitest, `npm run build`.
 - El árbol de trabajo del 17 de octubre (sin confirmar, de una sesión que se cortó) se revisó entero antes de seguir: se conservó casi todo; se quitó el cerrojo `EXSTYLE` (interbloqueo), se corrigió la regla "pulsación empezada arriba" (anunciada pero no implementada; su test era vacuo) y el reinicio de la página pasó de 12 s a 150 s.
