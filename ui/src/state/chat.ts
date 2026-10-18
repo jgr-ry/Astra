@@ -56,6 +56,11 @@ export interface ChatHooks {
 export interface ChatStore {
   messages: Accessor<ChatMessage[]>;
   busy: Accessor<boolean>;
+  /** An answer arrived (or failed) a moment ago: the user is probably reading it. */
+  recent: Accessor<boolean>;
+  /** The user is in the field (the drop holds the keyboard for the chat). */
+  typing: Accessor<boolean>;
+  setTyping(on: boolean): void;
   keyPresent: Accessor<boolean | null>;
   /** Files waiting to go with the next question from the chat's field. */
   attachments: Accessor<Attached[]>;
@@ -137,9 +142,21 @@ export function withAction(m: ChatMessage, view: ActionView): ChatMessage {
   return { ...m, actions: next };
 }
 
+/** How long after an answer the panel still counts as being read (ms). */
+const RECENT_MS = 90_000;
+
 export function createChatStore(hooks: ChatHooks = {}): ChatStore {
   const [messages, setMessages] = createSignal<ChatMessage[]>([]);
   const [busy, setBusy] = createSignal(false);
+  const [recent, setRecent] = createSignal(false);
+  const [typing, setTyping] = createSignal(false);
+  let recentTimer: ReturnType<typeof setTimeout> | undefined;
+  /** An answer just came: for a while the panel stays for it to be read. */
+  const answered = () => {
+    setRecent(true);
+    clearTimeout(recentTimer);
+    recentTimer = setTimeout(() => setRecent(false), RECENT_MS);
+  };
   const [keyPresent, setKeyPresent] = createSignal<boolean | null>(null);
   const [attachments, setAttachments] = createSignal<Attached[]>([]);
   const [picking, setPicking] = createSignal(false);
@@ -199,10 +216,12 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
       case "done":
         updateLast((m) => ({ ...m, status: "done", cut: !!e.cut }));
         setBusy(false);
+        answered();
         break;
       case "error":
         updateLast((m) => ({ ...m, status: "error", error: e.message }));
         setBusy(false);
+        answered();
         break;
       case "action":
         updateLast((m) => withAction(m, e.action));
@@ -216,6 +235,8 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
         setMessages([]);
         setBusy(false);
         setEditing(false);
+        clearTimeout(recentTimer);
+        setRecent(false);
         turn = 0;
         break;
     }
@@ -261,6 +282,9 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
   return {
     messages,
     busy,
+    recent,
+    typing,
+    setTyping,
     keyPresent,
     attachments,
     attach,

@@ -30,7 +30,9 @@ export function whatsNewView(catalog: Catalog, version: Accessor<string | null>,
       const items = newsOf(catalog, version() ?? "").length;
       return { width: 520, height: 100 + Math.max(1, lines) * 18 + items * 3 };
     },
-    pinned: true,
+    // Read at leisure (no timer closes it), but not in the way: a click
+    // elsewhere closes it like any page, and counts as seen (main.tsx).
+    stay: true,
     render: () => <WhatsNew catalog={catalog} version={version} done={done} />,
   };
 }

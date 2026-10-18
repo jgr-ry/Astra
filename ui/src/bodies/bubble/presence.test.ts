@@ -88,6 +88,28 @@ describe("PresenceMachine", () => {
     expect(m.expanded).toBe(false);
   });
 
+  it("even a panel that asks to stay closes once the pointer has been away for minutes (the user left by keyboard)", () => {
+    const m = new PresenceMachine();
+    m.stay = true;
+    m.reveal(0); // away since 0
+    m.update(far, 100);
+    m.update(far, T.stayAtMost - 1);
+    expect(m.expanded).toBe(true);
+    m.update(far, T.stayAtMost);
+    expect(m.expanded).toBe(false);
+    // Coming back on it starts the count over.
+    m.reveal(0);
+    m.update(far, 1);
+    m.update(over, T.stayAtMost - 10);
+    m.update(far, T.stayAtMost + 10);
+    m.update(far, T.stayAtMost * 2 - 10);
+    expect(m.expanded).toBe(true);
+    // Pinned (an approval): never on a timer.
+    m.pinned = true;
+    m.update(far, T.stayAtMost * 10);
+    expect(m.expanded).toBe(true);
+  });
+
   it("revealing an open panel keeps it as it is (the pointer may be on it)", () => {
     const m = new PresenceMachine();
     m.update(over, 0);

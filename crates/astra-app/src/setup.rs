@@ -166,22 +166,46 @@ pub fn open(app: &AppHandle) {
                     }
                 });
             }
-            Err(err) => tracing::error!(target: "ui", %err, "cannot open the setup"),
+            Err(err) => {
+                tracing::error!(target: "ui", %err, "cannot open the setup");
+                // Waiting for the notice there is nothing else: no drop, no
+                // tray. Without this window ASTRA would run on unseen, with no
+                // way to accept or to quit.
+                if gated() {
+                    crate::logging::flush();
+                    astra_platform::open::alert(
+                        "ASTRA",
+                        &format!(
+                            "ASTRA no puede abrir su ventana de configuración y se cierra. Si vuelve a pasar, reinstala ASTRA (el instalador comprueba WebView2).
+
+ASTRA cannot open its setup window and will close. If it happens again, reinstall ASTRA (the installer checks WebView2).
+
+{err}"
+                        ),
+                    );
+                    app.exit(0);
+                }
+            }
         }
     });
 }
 
-/// 760 × 600, or less on a small screen (the work area of the main screen,
-/// minus room for the title bar): the footer's buttons must stay on screen.
+/// 760 × 600, or less on a small screen: the footer's buttons must stay on screen.
 fn fitting_size(app: &AppHandle) -> (f64, f64) {
-    let (mut w, mut h) = (760.0, 600.0);
+    fitting(app, 760.0, 600.0, 480.0, 400.0)
+}
+
+/// `w` × `h` logical pixels, or less on a small screen (the work area of the
+/// main screen, minus room for the title bar), never under `min_w` × `min_h`.
+pub fn fitting(app: &AppHandle, w: f64, h: f64, min_w: f64, min_h: f64) -> (f64, f64) {
+    let (mut w, mut h) = (w, h);
     if let Ok(Some(m)) = app.primary_monitor() {
         let scale = m.scale_factor().max(1.0);
         let area = m.work_area().size;
         w = f64::min(w, area.width as f64 / scale - 24.0);
         h = f64::min(h, area.height as f64 / scale - 56.0);
     }
-    (w.max(480.0), h.max(400.0))
+    (w.max(min_w), h.max(min_h))
 }
 
 /// What the setup window shows: the notice first if it is still to be

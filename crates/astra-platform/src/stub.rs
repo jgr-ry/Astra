@@ -26,7 +26,13 @@ pub fn cursor() -> Option<Point> {
 pub fn primary_button_down() -> bool {
     false
 }
-pub fn over_caption_button(_own_window: RawWindow, _p: Point) -> bool {
+pub fn edge_hit(_own_window: RawWindow, _p: Point, _monitor_top: f64) -> crate::EdgeHit {
+    crate::EdgeHit::default()
+}
+pub fn input_style_in_place(_w: RawWindow, _through: bool) -> bool {
+    true
+}
+pub fn window_shown(_w: RawWindow) -> bool {
     false
 }
 pub fn primary_button() -> (bool, bool) {

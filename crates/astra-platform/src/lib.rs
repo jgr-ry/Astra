@@ -42,6 +42,18 @@ pub enum SystemEvent {
     Power,
 }
 
+/// What the drop finds under the pointer at the top edge (`edge_hit`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct EdgeHit {
+    /// A minimise / maximise / close / help button of the window the user sees
+    /// there: the drop stays away so it remains clickable.
+    pub caption_button: bool,
+    /// That window's frame reaches the top edge of its monitor (maximised,
+    /// snapped to the top, borderless): its tabs and title bar start right at
+    /// the edge, where the drop lives.
+    pub flush_top: bool,
+}
+
 #[cfg(windows)]
 mod win;
 #[cfg(windows)]

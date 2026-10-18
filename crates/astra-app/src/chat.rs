@@ -491,6 +491,11 @@ fn stop_running(c: &Chat) {
 fn start(app: AppHandle, c: Arc<Chat>, turn: u64, order: Vec<AiProviderSetting>, claude_model: String, web_search: bool) {
     c.last_active.store(now(), Ordering::Relaxed);
     let task_chat = c.clone();
+    // The slot is held while the task is spawned and stored: a task that
+    // fails at once (no key) clears its slot at the end, and must find
+    // itself there — a finished task stored afterwards would read as an
+    // answer still being written.
+    let mut slot = c.task.lock();
     let task = tauri::async_runtime::spawn(async move {
         let result = answer(&app, &task_chat, turn, &order, &claude_model, web_search).await;
         match result {
@@ -525,7 +530,7 @@ fn start(app: AppHandle, c: Arc<Chat>, turn: u64, order: Vec<AiProviderSetting>,
         save();
         arm(&app);
     });
-    *c.task.lock() = Some((turn, task));
+    *slot = Some((turn, task));
 }
 
 /// Sends one message with the files attached to it; the reply arrives as

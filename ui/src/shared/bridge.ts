@@ -25,6 +25,8 @@ export interface Placement {
   scale: number;
   windowWidth: number;
   windowHeight: number;
+  /** This placement's number: sent back with every shape drawn for it. */
+  seq: number;
 }
 
 export interface ResolvedLanguage {
@@ -48,6 +50,8 @@ export interface BootInfo {
   settings: SettingsSnapshot;
   /** Notes from start-up (a settings file that had to be reset). */
   notices: { id: string; title: string; text: string }[];
+  /** This page's number: every shape report carries it (an old page's reports are ignored). */
+  page: number;
 }
 
 export interface CursorEvent {
@@ -175,11 +179,22 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T |
   }
 }
 
+/** The number Rust gave this page at boot, and how many shapes it has reported. */
+let page = 0;
+let shapeSeq = 0;
+
 export const bridge = {
-  boot: () => call<BootInfo>("surface_boot"),
-  setShape: (x: number, y: number, width: number, height: number) =>
-    call<void>("surface_set_shape", { x, y, width, height }),
-  setExpanded: (expanded: boolean) => call<void>("bubble_set_expanded", { expanded }),
+  boot: () =>
+    call<BootInfo>("surface_boot").then((info) => {
+      if (info) page = info.page;
+      return info;
+    }),
+  /** The drawn outline (Rust decides click-through from it). Numbered, so a
+   * report that arrives late never replaces a newer one; repeated every few
+   * seconds unchanged as a sign of life (a silent page is reloaded). */
+  setShape: (x: number, y: number, width: number, height: number, placement: number) =>
+    call<void>("surface_set_shape", { x, y, width, height, page, seq: ++shapeSeq, placement }),
+  setExpanded: (expanded: boolean) => call<void>("bubble_set_expanded", { expanded, page }),
   log: (level: "error" | "warn" | "info" | "debug", message: string) => call<void>("ui_log", { level, message }),
   mediaSnapshot: () => call<MediaPayload>("media_snapshot"),
   mediaCommand: (action: MediaAction) => call<void>("media_command", { action }),
@@ -844,7 +859,8 @@ export const setupBridge = {
   finish: (skipped: boolean) => call<void>("setup_finish", { skipped }),
   state: () => call<SetupState>("setup_state"),
   /** The notice accepted: ASTRA restarts and starts for real. */
-  consent: () => call<void>("setup_consent"),
+  /** Accepts the notice; `null` when it was written down (ASTRA restarts), else why not. */
+  consent: () => attempt<void>("setup_consent").then((r) => (r.ok ? null : r.error)),
 };
 
 /** Settings › About. */

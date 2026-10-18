@@ -2,7 +2,7 @@
 // doing (a live list of its last steps, with +N −M for each file it edits and
 // the diff a tap away) and, when it asks, the permission card with Deny / Allow.
 
-import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, type JSX } from "solid-js";
+import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, type Accessor, type JSX } from "solid-js";
 import { type AgentState, type AgentStep, type FileChange } from "../../shared/bridge";
 import { keyboard } from "../../shared/keyboard";
 import { stepRows, type StepRow } from "./agentRows";
@@ -19,7 +19,7 @@ export const APPROVAL_SIZE = { width: 470, height: 192 };
 const VISIBLE_STEPS = 3;
 const ROW = 22;
 
-export function agentView(catalog: Catalog, agents: AgentsStore): ViewSpec {
+export function agentView(catalog: Catalog, agents: AgentsStore, open: Accessor<boolean>): ViewSpec {
   const [diff, setDiff] = createSignal<FileChange | null>(null);
   return {
     id: "agent",
@@ -30,7 +30,7 @@ export function agentView(catalog: Catalog, agents: AgentsStore): ViewSpec {
     get stay() {
       return diff() !== null;
     },
-    render: () => <AgentOverview catalog={catalog} agents={agents} diff={diff} setDiff={setDiff} />,
+    render: () => <AgentOverview catalog={catalog} agents={agents} diff={diff} setDiff={setDiff} open={open} />,
   };
 }
 
@@ -137,6 +137,7 @@ function AgentOverview(props: {
   agents: AgentsStore;
   diff: () => FileChange | null;
   setDiff: (c: FileChange | null) => void;
+  open: Accessor<boolean>;
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(k, a);
   const s = () => props.agents.focused();
@@ -160,8 +161,15 @@ function AgentOverview(props: {
   const others = () => props.agents.sessions().filter((x) => x.id !== s()?.id).slice(0, 3);
   const diff = () => props.diff();
   const setDiff = (c: FileChange | null) => props.setDiff(c);
-  // Another session, another diff: the sheet closes; so does leaving the view.
+  // Another session, another diff: the sheet closes; so does leaving the view
+  // and so does the panel closing (a diff left open would make the next
+  // opening one that stays, QA 162).
   createEffect(on(() => s()?.id, () => setDiff(null), { defer: true }));
+  createEffect(
+    on(props.open, (o) => {
+      if (!o) setDiff(null);
+    }),
+  );
   onCleanup(() => setDiff(null));
 
   return (
@@ -282,22 +290,25 @@ function ApprovalCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
       },
     ),
   );
+  // The close that follows an answer is NOT cancelled when the card leaves:
+  // answering empties the request at once, the panel switches to its next
+  // view and this card is gone within 170 ms — before the 220 ms were up, so
+  // the panel used to stay open on that next view until the pointer had been
+  // away for seconds (QA 163).
   let closing = 0;
-  onCleanup(() => {
-    kb.release();
-    window.clearTimeout(closing);
-  });
+  onCleanup(() => kb.release());
 
   const done = () => {
     settled = true;
     kb.release();
-    // Closes after the answer shows, unless another request took its place
-    // meanwhile (closing then would hide a request that waits for the user).
+    // Closes after the answer shows, unless another request — an approval or
+    // a question — is waiting by then (closing would hide it).
     const answered = a()?.requestId;
     window.clearTimeout(closing);
     closing = window.setTimeout(() => {
       const now = a();
-      if (!now || now.requestId === answered) props.close();
+      const other = props.agents.question();
+      if ((!now || now.requestId === answered) && !other) props.close();
     }, 220);
   };
   const decide = (d: "allow" | "deny") => {

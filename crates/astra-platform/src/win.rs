@@ -1,6 +1,6 @@
 //! Win32 implementation.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::OnceLock;
 
 use astra_core::bubble::Monitor;
@@ -15,7 +15,8 @@ use windows::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, ERROR_SUCCESS, HWND,
 use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::Graphics::Dwm::{DwmFlush, DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::Graphics::Gdi::{
-    EnumDisplayMonitors, GetMonitorInfoW, MonitorFromWindow, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW, MONITOR_DEFAULTTONULL,
+    EnumDisplayMonitors, GetMonitorInfoW, MonitorFromWindow, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW,
+    MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL,
 };
 use windows::Win32::System::Ole::RevokeDragDrop;
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI};
@@ -31,11 +32,12 @@ use windows::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, GetClassNameW, GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetTopWindow, GetWindow,
     GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, IsZoomed,
     SendMessageTimeoutW, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync, SystemParametersInfoW,
-    GWL_EXSTYLE, GWL_STYLE, GW_HWNDNEXT, HTCLOSE, HTHELP, HTMAXBUTTON, HTMINBUTTON, MONITORINFOF_PRIMARY,
+    GWL_EXSTYLE, GWL_STYLE, GW_HWNDNEXT, HTCLIENT, HTCLOSE, HTHELP, HTMAXBUTTON, HTMINBUTTON, MONITORINFOF_PRIMARY,
     RI_MOUSE_LEFT_BUTTON_DOWN, RI_MOUSE_RIGHT_BUTTON_DOWN, SMTO_ABORTIFHUNG, SM_SWAPBUTTON, SPI_GETCLIENTAREAANIMATION,
     SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE,
     SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_INPUT, WM_NCHITTEST, WM_SETTINGCHANGE, WS_CAPTION,
-    WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU,
+    WS_EX_LAYERED, WS_EX_LAYOUTRTL, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_MAXIMIZEBOX, WS_MINIMIZEBOX,
+    WS_SYSMENU,
 };
 
 use crate::RawWindow;
@@ -177,14 +179,16 @@ pub fn cursor() -> Option<Point> {
     Some(Point::new(p.x as f64, p.y as f64))
 }
 
-/// The window that last answered `over_caption_button` (for the log).
+/// The window that last answered `edge_hit` (for the log).
 static LAST_HIT_WINDOW: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
 
-/// Whether the point (physical screen pixels) is over a caption button —
-/// minimise, maximise/restore, close or help — of the window the user sees
-/// there. A maximised window keeps those at the very top of the screen, where
-/// the drop lives: over them the drop stays away so they remain clickable.
-pub fn over_caption_button(own_window: RawWindow, p: Point) -> bool {
+/// What is under the point (physical screen pixels) at the top edge: whether it
+/// is a caption button — minimise, maximise/restore, close or help — of the
+/// window the user sees there, and whether that window's frame reaches the top
+/// edge of its monitor (`monitor_top`, physical), as a maximised window, one
+/// snapped to the top half or a borderless one does: its tabs and title bar
+/// then start right at the edge, where the drop lives.
+pub fn edge_hit(own_window: RawWindow, p: Point, monitor_top: f64) -> crate::EdgeHit {
     let pt = POINT {
         x: p.x.round() as i32,
         y: p.y.round() as i32,
@@ -198,7 +202,7 @@ pub fn over_caption_button(own_window: RawWindow, p: Point) -> bool {
         // z-order (topmost first) — the one the user sees and would click.
         for _ in 0..1024 {
             if h.is_invalid() {
-                return false;
+                return crate::EdgeHit::default();
             }
             if h != own && IsWindowVisible(h).as_bool() && !IsIconic(h).as_bool() {
                 let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
@@ -220,34 +224,58 @@ pub fn over_caption_button(own_window: RawWindow, p: Point) -> bool {
                     let lp = (pt.x as i16 as u16 as u32 | ((pt.y as i16 as u16 as u32) << 16)) as isize;
                     let mut hit = 0usize;
                     let ok = SendMessageTimeoutW(h, WM_NCHITTEST, WPARAM(0), LPARAM(lp), SMTO_ABORTIFHUNG, 40, Some(&mut hit));
-                    if ok.0 == 0 {
-                        return false;
-                    }
-                    let hit = hit as isize as i32;
+                    let hit = if ok.0 == 0 {
+                        // Busy or hung (a page loading, a frozen app): it cannot
+                        // say, so its buttons are assumed where Windows puts them.
+                        HTCLIENT as i32
+                    } else {
+                        hit as isize as i32
+                    };
                     // HTTRANSPARENT (-1) and HTNOWHERE (0): this window lets the
                     // click through to the one below, so keep looking.
                     if hit == -1 || hit == 0 {
                         h = GetWindow(h, GW_HWNDNEXT).unwrap_or_default();
                         continue;
                     }
+                    let mut class = [0u16; 64];
+                    let len = GetClassNameW(h, &mut class).max(0) as usize;
+                    let class = String::from_utf16_lossy(&class[..len]);
                     if LAST_HIT_WINDOW.swap(h.0 as isize, Ordering::Relaxed) != h.0 as isize {
-                        let mut class = [0u16; 64];
-                        let len = GetClassNameW(h, &mut class).max(0) as usize;
-                        tracing::debug!(target: "windows", class = %String::from_utf16_lossy(&class[..len]), hit, "window under the top edge");
+                        tracing::debug!(target: "windows", class = %class, hit, "window under the top edge");
                     }
-                    if matches!(hit as u32, HTMINBUTTON | HTMAXBUTTON | HTCLOSE | HTHELP) {
-                        return true;
-                    }
-                    // Windows that draw their own title bar (Mica, tabs, WebView
-                    // apps) often answer "client" for their buttons, which DWM
-                    // handles: assume them where Windows puts them.
-                    return in_caption_buttons(h, pt);
+                    // The desktop itself reaches every edge but has nothing to
+                    // click up there.
+                    let desktop = class == "Progman" || class == "WorkerW";
+                    let flush_top = !desktop && frame_top(h).unwrap_or(r.top) as f64 <= monitor_top + 1.0;
+                    let caption_button = matches!(hit as u32, HTMINBUTTON | HTMAXBUTTON | HTCLOSE | HTHELP)
+                        // Windows that draw their own title bar (Mica, tabs, WebView
+                        // apps) often answer "client" for their buttons, which DWM
+                        // handles: assume them where Windows puts them.
+                        || in_caption_buttons(h, pt);
+                    return crate::EdgeHit {
+                        caption_button,
+                        flush_top,
+                    };
                 }
             }
             h = GetWindow(h, GW_HWNDNEXT).unwrap_or_default();
         }
-        false
+        crate::EdgeHit::default()
     }
+}
+
+/// The top of a window's visible frame (DWM leaves an invisible resize border
+/// around the one `GetWindowRect` reports), physical pixels.
+unsafe fn frame_top(h: HWND) -> Option<i32> {
+    let mut r = RECT::default();
+    DwmGetWindowAttribute(
+        h,
+        DWMWA_EXTENDED_FRAME_BOUNDS,
+        &mut r as *mut RECT as *mut _,
+        std::mem::size_of::<RECT>() as u32,
+    )
+    .ok()
+    .map(|()| r.top)
 }
 
 /// Whether `pt` falls where a window with minimise / maximise / close buttons
@@ -273,10 +301,27 @@ unsafe fn in_caption_buttons(h: HWND, pt: POINT) -> bool {
     if visible.is_err() && GetWindowRect(h, &mut r).is_err() {
         return false;
     }
-    let scale = GetDpiForWindow(h).max(96) as f64 / 96.0;
+    // The monitor's scale, not the window's own DPI: an app that is not
+    // DPI-aware is drawn at 96 and stretched by Windows, so on screen its
+    // buttons are as big as everyone else's.
+    let (mut dx, mut dy) = (96u32, 96u32);
+    let monitor = MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST);
+    let dpi = if !monitor.is_invalid() && GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dx, &mut dy).is_ok() {
+        dx
+    } else {
+        GetDpiForWindow(h)
+    };
+    let scale = dpi.max(96) as f64 / 96.0;
     let width = (46.0 * buttons as f64 * scale).round() as i32;
     let height = (32.0 * scale).round() as i32;
-    (r.right - width..r.right).contains(&pt.x) && (r.top..r.top + height).contains(&pt.y)
+    // A right-to-left window (Arabic, Hebrew) has them in the top-left corner.
+    let rtl = GetWindowLongPtrW(h, GWL_EXSTYLE) & WS_EX_LAYOUTRTL.0 as isize != 0;
+    let across = if rtl {
+        r.left..r.left + width
+    } else {
+        r.right - width..r.right
+    };
+    across.contains(&pt.x) && (r.top..r.top + height).contains(&pt.y)
 }
 
 /// True while the *primary* button is held. GetAsyncKeyState reads physical
@@ -305,14 +350,51 @@ pub fn primary_button() -> (bool, bool) {
 
 // ── Windows ──────────────────────────────────────────────────────────────────
 
+/// Whether the panel may take the keyboard (typing): asked by the UI thread
+/// (`set_focusable`), written into the window's style by the drop's driver
+/// (`set_click_through`), which is the *only* thread that writes that style.
+///
+/// Two threads each reading the style, changing their bits and writing it back
+/// would lose each other's change — and a `SetWindowLongPtr` from another
+/// thread blocks until the window's own thread handles `WM_STYLECHANGING`, so
+/// a lock around both would deadlock the moment the UI thread waited for it
+/// while the driver waited for the UI thread.
+static WANT_FOCUSABLE: AtomicBool = AtomicBool::new(false);
+
+/// The two bits that together let the mouse through a top-level window: it is
+/// only click-through with WS_EX_TRANSPARENT *and* WS_EX_LAYERED, and a layered
+/// window without layered attributes lets every click through, so both go on
+/// and off together (as tao does).
+const PASS: isize = WS_EX_TRANSPARENT.0 as isize | WS_EX_LAYERED.0 as isize;
+
+/// The extended style the surface should have now: `ex` with the mouse let
+/// through or not, the keyboard allowed or not, and always out of Alt-Tab and
+/// the taskbar.
+fn wanted_exstyle(ex: isize, through: bool, focusable: bool) -> isize {
+    let mut want = ex | WS_EX_TOOLWINDOW.0 as isize;
+    if focusable {
+        want &= !(WS_EX_NOACTIVATE.0 as isize);
+    } else {
+        want |= WS_EX_NOACTIVATE.0 as isize;
+    }
+    if through {
+        want | PASS
+    } else {
+        want & !PASS
+    }
+}
+
 /// Clicks never take focus away from the user's app (WS_EX_NOACTIVATE) and the
-/// window stays out of Alt-Tab and the taskbar (WS_EX_TOOLWINDOW).
+/// window stays out of Alt-Tab and the taskbar (WS_EX_TOOLWINDOW). Before the
+/// window is first shown, on its own thread, before the driver exists.
 pub fn make_non_activating(w: RawWindow) {
     unsafe {
         let h = hwnd(w);
         let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
         let want = ex | WS_EX_NOACTIVATE.0 as isize | WS_EX_TOOLWINDOW.0 as isize;
-        SetWindowLongPtrW(h, GWL_EXSTYLE, want);
+        if want != ex {
+            SetWindowLongPtrW(h, GWL_EXSTYLE, want);
+        }
     }
 }
 
@@ -338,21 +420,16 @@ pub fn unblock_webview_drops(w: RawWindow) {
 
 /// Lets the window take the keyboard (`true`: typing in the panel) or makes it
 /// non-activating again. Taking it brings the window to the foreground: this is
-/// only called right after the user clicked into the panel, so Windows allows it.
+/// only called right after the user clicked into the panel, so Windows allows it
+/// (WS_EX_NOACTIVATE only stops *clicks* from activating; `SetForegroundWindow`
+/// still does). The style bit itself is the driver's to write, within its next
+/// tick (see [`WANT_FOCUSABLE`]). Any thread.
 pub fn set_focusable(w: RawWindow, focusable: bool) {
     /// The window that had the keyboard before ASTRA took it.
     static PREVIOUS: AtomicU64 = AtomicU64::new(0);
+    let h = hwnd(w);
+    WANT_FOCUSABLE.store(focusable, Ordering::Relaxed);
     unsafe {
-        let h = hwnd(w);
-        let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
-        let want = if focusable {
-            ex & !(WS_EX_NOACTIVATE.0 as isize)
-        } else {
-            ex | WS_EX_NOACTIVATE.0 as isize
-        };
-        if want != ex {
-            SetWindowLongPtrW(h, GWL_EXSTYLE, want);
-        }
         if focusable {
             let before = GetForegroundWindow();
             if before != h && !before.0.is_null() {
@@ -378,23 +455,30 @@ pub fn set_focusable(w: RawWindow, focusable: bool) {
     }
 }
 
-/// Lets the mouse pass through the window (`true`) or not.
-///
-/// A top-level window is only click-through with WS_EX_TRANSPARENT *and*
-/// WS_EX_LAYERED, and a layered window without layered attributes lets every
-/// click through, so both go on and off together (as tao does). Unlike tao's
-/// `set_ignore_cursor_events`, which rebuilds the whole extended style from its
-/// own flags, this keeps WS_EX_NOACTIVATE and WS_EX_TOOLWINDOW in place.
+/// Lets the mouse pass through the window (`true`) or not, and applies the
+/// keyboard's wish of the moment. The drop's driver only (one writer, see
+/// [`WANT_FOCUSABLE`]); it blocks until the window's thread has taken the
+/// change. Unlike tao's `set_ignore_cursor_events`, which rebuilds the whole
+/// extended style from its own flags, this keeps the other bits in place.
 pub fn set_click_through(w: RawWindow, through: bool) {
     unsafe {
         let h = hwnd(w);
         let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
-        let base = ex | WS_EX_NOACTIVATE.0 as isize | WS_EX_TOOLWINDOW.0 as isize;
-        let pass = WS_EX_TRANSPARENT.0 as isize | WS_EX_LAYERED.0 as isize;
-        let want = if through { base | pass } else { base & !pass };
+        let want = wanted_exstyle(ex, through, WANT_FOCUSABLE.load(Ordering::Relaxed));
         if want != ex {
             SetWindowLongPtrW(h, GWL_EXSTYLE, want);
         }
+    }
+}
+
+/// Whether the window's style is as the driver last asked: the mouse let
+/// through (or not) as `through` says, and the keyboard as the UI wants it now.
+/// Read every tick and put right when not (a style changed behind the driver's
+/// back, a keyboard wish that arrived since), so nothing wrong ever sticks.
+pub fn input_style_in_place(w: RawWindow, through: bool) -> bool {
+    unsafe {
+        let ex = GetWindowLongPtrW(hwnd(w), GWL_EXSTYLE);
+        wanted_exstyle(ex, through, WANT_FOCUSABLE.load(Ordering::Relaxed)) == ex
     }
 }
 
@@ -414,9 +498,17 @@ pub fn move_window(w: RawWindow, x: i32, y: i32) {
     }
 }
 
+/// A window and the rectangle asked for it: (window, x, y, width, height).
+type Placement = (isize, i32, i32, i32, i32);
+
+/// The last rectangle asked of `place_window`: put back after a DPI change,
+/// see [`window_subclass`].
+static LAST_PLACEMENT: parking_lot::Mutex<Option<Placement>> = parking_lot::Mutex::new(None);
+
 /// Moves and resizes a window in one go, without activating or re-ordering it.
 /// Asynchronous, so the caller never waits on the UI thread.
 pub fn place_window(w: RawWindow, x: i32, y: i32, width: i32, height: i32) {
+    *LAST_PLACEMENT.lock() = Some((w, x, y, width, height));
     unsafe {
         let _ = SetWindowPos(
             hwnd(w),
@@ -428,6 +520,23 @@ pub fn place_window(w: RawWindow, x: i32, y: i32, width: i32, height: i32) {
             SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
         );
     }
+}
+
+/// Landing on a monitor with another scale, the window is told its new DPI
+/// and the toolkit (tao) answers by resizing it to keep its *logical* size —
+/// but the size just asked for was already the physical one for that
+/// monitor, so the window would end up scaled twice (a 150 % laptop next to
+/// a 100 % screen: the drop missing from a third of the screen, the panel
+/// cut short). The rectangle asked for is put back, synchronously, once the
+/// toolkit is done; the DPI no longer changes, so this is the last word.
+unsafe fn reapply_placement(h: HWND) {
+    let Some((w, x, y, width, height)) = *LAST_PLACEMENT.lock() else {
+        return;
+    };
+    if w != h.0 as isize {
+        return;
+    }
+    let _ = unsafe { SetWindowPos(h, None, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE) };
 }
 
 /// Shows a window without activating it (never steals focus, e.g. from a game
@@ -442,6 +551,11 @@ pub fn hide_window(w: RawWindow) {
     unsafe {
         let _ = ShowWindowAsync(hwnd(w), SW_HIDE);
     }
+}
+
+/// Whether the window is shown right now, as Windows has it.
+pub fn window_shown(w: RawWindow) -> bool {
+    unsafe { IsWindowVisible(hwnd(w)).as_bool() }
 }
 
 /// Blocks until the next desktop composition (vsync). False when DWM is not
@@ -622,8 +736,16 @@ unsafe extern "system" fn window_subclass(
     // the scale under the window changed. WM_SETTINGCHANGE is sent for many
     // things (themes, policies every ~90 min…): only the work area (taskbar
     // moved or auto-hidden) is a layout change.
-    if msg == WM_DISPLAYCHANGE || msg == WM_DPICHANGED {
+    if msg == WM_DISPLAYCHANGE {
         display();
+    }
+    if msg == WM_DPICHANGED {
+        // The toolkit first (it records the new scale and resizes), then the
+        // window goes back to the size asked of it.
+        let r = unsafe { DefSubclassProc(h, msg, wparam, lparam) };
+        unsafe { reapply_placement(h) };
+        display();
+        return r;
     }
     if msg == WM_SETTINGCHANGE {
         let spi = wparam.0 as u32;

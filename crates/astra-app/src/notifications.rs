@@ -109,15 +109,27 @@ impl Ledger {
             }
             next.push(n);
         }
-        // Gone from Windows' list: kept if its app took it away too soon.
+        // Gone from Windows' list: kept if its app took it away too soon —
+        // unless the app put a newer one in its place: a fresh one from the
+        // same app with the same title, arriving while the old one was still
+        // young (a chat turning "1 message" into "2 messages", a sender's next
+        // message in the same chat), which keeping would pile up as duplicates
+        // until dismissed. The app's own list shows the latest one too.
+        let replacements: Vec<(String, String)> = next
+            .iter()
+            .filter(|m| fresh.contains(&m.id))
+            .map(|m| (m.app_id.clone(), m.title.clone()))
+            .collect();
+        let replaced = |n: &WinNotification| replacements.iter().any(|(app, title)| *app == n.app_id && *title == n.title);
         for n in std::mem::take(&mut self.all) {
             if listed.contains(&n.id) {
                 continue;
             }
             let Some(s) = self.seen.get_mut(&n.id) else { continue };
-            let too_soon = s.fresh && now_ms - s.first_ms < KEEP_IF_GONE_WITHIN_MS;
+            let young = now_ms - s.first_ms < KEEP_IF_GONE_WITHIN_MS;
+            let too_soon = s.fresh && young;
             let expired = now_ms - s.first_ms > KEEP_FOR_MS;
-            if (s.kept || too_soon) && !expired {
+            if (s.kept || too_soon) && !expired && !(young && replaced(&n)) {
                 s.kept = true;
                 next.push(n);
             }
@@ -145,10 +157,13 @@ impl Ledger {
         }
     }
 
-    /// The permission is gone (or the feature stopped): nothing stays.
+    /// The permission is gone (or the feature stopped): nothing stays. Nor
+    /// what was dismissed: the notification centre may be starting over, and
+    /// its ids with it.
     fn clear(&mut self) {
         self.all.clear();
         self.seen.clear();
+        self.dismissed.clear();
         self.primed = false;
     }
 }
@@ -165,11 +180,12 @@ struct Watching {
     openable: BTreeMap<String, bool>,
 }
 
+/// The ledger's clock: milliseconds since ASTRA started, on a clock that only
+/// goes forward. The wall clock would make a notification "gone too soon"
+/// after a time sync set it back, or expire everything after a jump ahead.
 fn now_ms() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or_default()
+    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    START.get_or_init(std::time::Instant::now).elapsed().as_millis() as i64
 }
 
 impl Watching {
@@ -680,6 +696,40 @@ mod tests {
         // A late reading that still lists it does not bring it back.
         assert!(l.merge(vec![n(7, "com.squirrel.Discord.Discord", 1_000)], 121_000).is_empty());
         assert!(ids(&l).is_empty());
+    }
+
+    #[test]
+    fn a_notification_its_app_replaced_with_a_newer_one_is_not_kept_as_a_duplicate() {
+        let same_title = |id: u32, created: i64| WinNotification {
+            title: "Ana".into(),
+            body: format!("{id} mensajes"),
+            ..n(id, "WhatsApp", created)
+        };
+        let mut l = Ledger::default();
+        l.merge(vec![], 0);
+        assert_eq!(l.merge(vec![same_title(1, 1_000)], 1_500), [1]);
+        // 2 s later the app swaps it for "2 mensajes": one card, the new one.
+        assert_eq!(l.merge(vec![same_title(2, 3_000)], 3_500), [2]);
+        assert_eq!(ids(&l), [2]);
+        // A different conversation taken away early is Discord's clean-up: kept.
+        let other = WinNotification {
+            title: "Luis".into(),
+            ..n(3, "WhatsApp", 4_000)
+        };
+        l.merge(vec![same_title(2, 3_000), other.clone()], 4_500);
+        l.merge(vec![same_title(2, 3_000)], 9_000);
+        assert_eq!(ids(&l), [3, 2]);
+        // Already kept (the removal and the replacement fell in different
+        // readings): a newer one with the same title still takes its place
+        // while it is young…
+        l.merge(vec![], 12_000);
+        assert_eq!(ids(&l), [3, 2]);
+        assert_eq!(l.merge(vec![same_title(4, 14_000)], 14_500), [4]);
+        assert_eq!(ids(&l), [4, 3]);
+        // …but not once it is old: that is a new message, not a replacement.
+        l.merge(vec![], 20_000);
+        assert_eq!(l.merge(vec![same_title(5, 60_000)], 60_500), [5]);
+        assert_eq!(ids(&l), [5, 4, 3]);
     }
 
     #[test]

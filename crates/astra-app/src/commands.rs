@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use serde::Serialize;
 use serde_json::{json, Value};
-use tauri::State;
+use tauri::{Manager, State};
 
 use astra_core::media::MediaCommand;
 
@@ -28,14 +28,20 @@ pub struct BootInfo {
     settings: crate::settings::SettingsSnapshot,
     /// Notes for the user from start-up (a settings file that had to be reset).
     notices: Vec<Value>,
+    /// This page's number, sent back with every shape report (`surface_set_shape`).
+    page: u64,
 }
 
 #[tauri::command(async)]
-pub fn surface_boot(core: State<'_, Arc<AppCore>>) -> BootInfo {
+pub fn surface_boot(app: tauri::AppHandle, core: State<'_, Arc<AppCore>>) -> BootInfo {
     // A (re)loaded page starts with nothing open: Rust forgets what the last
     // page reported. The chat is kept (the page asks for it: `chat_history`).
-    if let Some(s) = surface::surface() {
-        s.reset();
+    let page = surface::surface().map_or(0, |s| s.reset());
+    // Nor is anything being typed: a page that reloaded while it held the
+    // keyboard (chat, palette) would leave the window taking focus on every
+    // tap, away from the user's app.
+    if let Some(w) = app.get_webview_window(surface::LABEL) {
+        crate::host::set_focusable(&w, false);
     }
     // One lock at a time: a guard taken inside a struct literal lives until
     // the end of it, and parking_lot mutexes are not re-entrant.
@@ -67,31 +73,43 @@ pub fn surface_boot(core: State<'_, Arc<AppCore>>) -> BootInfo {
         placement: surface::surface().and_then(|s| s.placement()),
         settings: crate::settings::snapshot(&core),
         notices,
+        page,
     }
 }
 
 /// The body's current shape (window-logical px); outside it, clicks go through.
+/// `page` is the number `surface_boot` gave the page and `seq` counts its
+/// reports: these commands run concurrently and an older report must never
+/// replace a newer one. `placement` is the number of the placement the shape
+/// was drawn for (`astra://placement`): one for an earlier monitor or scale is
+/// not applied. The page repeats its shape every few seconds, so a silence
+/// means it is gone (`surface.rs`).
 #[tauri::command(async)]
-pub fn surface_set_shape(x: f64, y: f64, width: f64, height: f64) {
+pub fn surface_set_shape(x: f64, y: f64, width: f64, height: f64, page: u64, seq: u64, placement: u64) {
     if let Some(s) = surface::surface() {
         let ok = [x, y, width, height].iter().all(|v| v.is_finite());
-        s.set_shape(if ok {
-            Shape {
-                x,
-                y,
-                w: width.max(0.0),
-                h: height.max(0.0),
-            }
-        } else {
-            Shape::default()
-        });
+        s.set_shape(
+            if ok {
+                Shape {
+                    x,
+                    y,
+                    w: width.max(0.0),
+                    h: height.max(0.0),
+                }
+            } else {
+                Shape::default()
+            },
+            page,
+            seq,
+            placement,
+        );
     }
 }
 
 #[tauri::command]
-pub fn bubble_set_expanded(expanded: bool) {
+pub fn bubble_set_expanded(expanded: bool, page: u64) {
     if let Some(s) = surface::surface() {
-        s.set_expanded(expanded);
+        s.set_expanded(expanded, page);
     }
 }
 
@@ -181,10 +199,14 @@ pub fn agent_editor_available() -> bool {
     agents::editor_available()
 }
 
-/// Opens ASTRA Settings (from the panel), optionally on one page.
+/// Opens ASTRA Settings (from the panel), optionally on one page. Not before
+/// the notice is accepted: Settings' own commands reach the network and the
+/// Credential Manager, and are not gated one by one.
 #[tauri::command]
-pub fn open_settings(app: tauri::AppHandle, page: Option<String>) {
+pub fn open_settings(app: tauri::AppHandle, page: Option<String>) -> Result<(), String> {
+    crate::setup::not_gated()?;
     crate::settings::open(&app, page.as_deref());
+    Ok(())
 }
 
 /// The integration cards (for a UI that just loaded).

@@ -268,4 +268,27 @@ describe("chat store", () => {
     chat.setDragging(null);
     expect(chat.dragging()).toEqual([]);
   });
+
+  it("an answer counts as recent for a while (the panel stays to be read), not for as long as the conversation exists", async () => {
+    vi.useFakeTimers();
+    try {
+      const chat = createChatStore();
+      await chat.send("hola");
+      expect(chat.recent()).toBe(false);
+      emit({ kind: "done", turn: h.sent[0].turn });
+      expect(chat.recent()).toBe(true);
+      vi.advanceTimersByTime(89_000);
+      expect(chat.recent()).toBe(true);
+      vi.advanceTimersByTime(2_000);
+      expect(chat.recent()).toBe(false);
+      // The conversation is still there; only the moment has passed.
+      expect(chat.messages().length).toBe(2);
+      // Forgotten by Rust: not recent either.
+      emit({ kind: "done", turn: h.sent[0].turn });
+      emit({ kind: "cleared", turn: 0 });
+      expect(chat.recent()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -67,10 +67,19 @@ export function chatView(
     get size() {
       return { width: WIDTH, height: height() };
     },
-    // Typing (even the first question), files waiting, the Open dialog up or
-    // an answer coming: the mouse may be anywhere.
+    // Typing (even the first question), files waiting, the Open dialog up, an
+    // answer coming or one that just came: the mouse may be anywhere. Not the
+    // mere existence of a conversation (it is kept for hours): a panel that
+    // never closed by itself sat over the user's tabs (QA 161).
     get stay() {
-      return chat.busy() || chat.picking() || chat.messages().length > 0 || chat.attachments().length > 0 || chat.draft().trim().length > 0;
+      return (
+        chat.busy() ||
+        chat.recent() ||
+        chat.typing() ||
+        chat.picking() ||
+        chat.attachments().length > 0 ||
+        chat.draft().trim().length > 0
+      );
     },
     // The Open dialog is up: a click in it is not a click away from the drop.
     get pinned() {
@@ -170,15 +179,20 @@ function ChatPanel(props: {
   // Typing needs the keyboard: the drop takes it only while the user is in the field.
   const takeKeyboard = () => {
     if (!kb.held()) kb.claim();
+    props.chat.setTyping(true);
     requestAnimationFrame(() => input?.focus());
+  };
+  const giveKeyboard = () => {
+    kb.release();
+    props.chat.setTyping(false);
   };
 
   createEffect(
     on(props.open, (o) => {
-      if (!o) kb.release();
+      if (!o) giveKeyboard();
     }),
   );
-  onCleanup(() => kb.release());
+  onCleanup(giveKeyboard);
   // Opened from the keyboard (the palette's "New conversation"), or editing
   // the last question: ready to type.
   createEffect(() => {
@@ -249,7 +263,7 @@ function ChatPanel(props: {
       if (props.chat.busy()) props.chat.cancel();
       else if (props.chat.editing()) props.chat.stopEdit();
       else {
-        kb.release();
+        giveKeyboard();
         props.close();
       }
     } else if (e.key === "ArrowUp" && !draft() && !props.chat.busy() && props.chat.messages().length > 0) {
@@ -364,7 +378,6 @@ function ChatPanel(props: {
               placeholder={placeholder()}
               value={draft()}
               onPointerDown={takeKeyboard}
-              onFocus={takeKeyboard}
               onInput={(e) => {
                 setDraft(e.currentTarget.value);
                 grow(e.currentTarget);

@@ -43,12 +43,25 @@ function Palette(props: {
   const [selected, setSelected] = createSignal(0);
 
   const kb = keyboard.owner("palette");
+  // The user went elsewhere (Alt-Tab, a click on another window the mouse
+  // never crossed the drop to reach): a palette that stays open would sit over
+  // the top of their screen until something pressed near it (QA 164).
+  const away = () => {
+    // `activeElement` stays the field when the whole window loses focus: what
+    // says the user went elsewhere is the document no longer having it.
+    if (document.hasFocus()) return;
+    props.close();
+  };
   onMount(() => {
     kb.claim();
     requestAnimationFrame(() => input.focus());
     void clipboardBridge.items().then((items) => setClips(items ?? []));
+    window.addEventListener("blur", away);
   });
-  onCleanup(() => kb.release());
+  onCleanup(() => {
+    window.removeEventListener("blur", away);
+    kb.release();
+  });
 
   const results = createMemo<Result[]>(() => {
     const q = query();

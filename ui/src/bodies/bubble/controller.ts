@@ -28,6 +28,8 @@ import { PresenceMachine, type Presence, type PresenceInput } from "./presence";
 
 /** Top corner radius of the drop or panel floating below the edge (Settings › Drop › gap). */
 const FLOAT_RADIUS = 16;
+/** How often the last shape is repeated to Rust as a sign of life. */
+const HEARTBEAT_MS = 2000;
 
 const T = physics.drop;
 const N = physics.notch;
@@ -71,6 +73,8 @@ export class BubbleController {
   private shape: Shape;
   private pushed = { x: -1, y: -1, w: -1, h: -1 };
   private ticker: number | null = null;
+  /** Repeats the last shape to Rust every few seconds: a page that falls silent is reloaded. */
+  private pulse: number;
   private removeTick: () => void;
 
   onPresence: ((p: Presence) => void) | null = null;
@@ -84,11 +88,13 @@ export class BubbleController {
     this.shape = this.computeShape();
     this.machine.onChange = (_from, to) => this.presenceChanged(to);
     this.removeTick = frames.add(this.frame);
+    this.pulse = window.setInterval(() => this.pushShape(this.shape, true), HEARTBEAT_MS);
     this.draw();
   }
 
   dispose(): void {
     this.removeTick();
+    window.clearInterval(this.pulse);
     if (this.ticker !== null) window.clearInterval(this.ticker);
   }
 
@@ -100,6 +106,10 @@ export class BubbleController {
     if (this.machine.state === "hidden") this.e.jump(0);
     if (this.mode === "notch") this.px.jump(p.windowWidth / 2);
     this.retarget();
+    // Rust dropped the shape it had (drawn for the old placement): the one
+    // drawn now goes out even if it happens to be the same.
+    this.pushed = { x: -1, y: -1, w: -1, h: -1 };
+    this.draw();
   }
 
   /** Bubble (follows the pointer) or Notch (rests at the top centre). */
@@ -283,14 +293,20 @@ export class BubbleController {
     const expanded = p === "expanded" || p === "interactive";
     void bridge.setExpanded(expanded);
     this.els.stage.dataset.presence = p;
-    this.onPresence?.(p);
     // A slow timer only while something can still change on its own
-    // (auto-collapse, linger). Hidden = no timers at all.
+    // (auto-collapse, linger). Hidden = no timers at all. Started before the
+    // app is told: a listener that throws must not leave an open panel
+    // without the timer that closes it.
     if (p !== "hidden" && this.ticker === null) {
       this.ticker = window.setInterval(() => this.machine.tick(this.input(), performance.now()), 200);
     } else if (p === "hidden" && this.ticker !== null) {
       window.clearInterval(this.ticker);
       this.ticker = null;
+    }
+    try {
+      this.onPresence?.(p);
+    } catch (err) {
+      console.error("[astra] presence listener failed", err);
     }
     if (this.els.debug) this.els.debug.textContent = p;
     void bridge.log("info", `bubble ${p}`);
@@ -394,17 +410,18 @@ export class BubbleController {
     this.pushShape(s);
   }
 
-  /** Reports the drawn outline to Rust, which decides click-through from it. */
-  private pushShape(s: Shape): void {
+  /** Reports the drawn outline to Rust, which decides click-through from it
+   * (`again`: even if unchanged — the heartbeat). */
+  private pushShape(s: Shape, again = false): void {
     const r = shapeBounds(s);
     const x = r ? r.x0 : 0;
     const y = r ? r.y0 : 0;
     const w = r ? r.x1 - r.x0 : 0;
     const h = r ? r.y1 - r.y0 : 0;
     const p = this.pushed;
-    if (Math.abs(p.x - x) > 0.5 || Math.abs(p.y - y) > 0.5 || Math.abs(p.w - w) > 0.5 || Math.abs(p.h - h) > 0.5) {
+    if (again || Math.abs(p.x - x) > 0.5 || Math.abs(p.y - y) > 0.5 || Math.abs(p.w - w) > 0.5 || Math.abs(p.h - h) > 0.5) {
       this.pushed = { x, y, w, h };
-      void bridge.setShape(x, y, w, h);
+      void bridge.setShape(x, y, w, h, this.placement.seq);
     }
   }
 }

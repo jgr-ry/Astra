@@ -13,6 +13,7 @@ publish.workspace = true
 astra-core = { path = "../astra-core" }
 serde.workspace = true
 tracing.workspace = true
+parking_lot.workspace = true
 # The phone's certificate: the SHA-256 that is signed (already in the tree).
 sha2 = "0.10"
 

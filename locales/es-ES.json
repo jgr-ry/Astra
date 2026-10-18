@@ -1853,6 +1853,15 @@
       "7": "Acerca de: autor, versión, licencia de uso y componentes de código abierto.",
       "8": "Muchos arreglos: Ajustes que podía bloquearse, Windows 10 sin Mica, OneDrive, pantallas pequeñas…"
     },
+    "v0_3_0_beta_3": {
+      "1": "Clics que ASTRA se quedaba: con el notch (y a veces con la gota) la franja de arriba de la pantalla podía quedarse «sólida» y no dejarte cerrar pestañas ni minimizar ventanas. Ahora la ventana se comprueba y se corrige en cada instante, y una pulsación que empezó en otra app es siempre de esa app.",
+      "2": "La gota sobre una ventana maximizada: un clic rápido en una pestaña pegada al borde va a la pestaña; la gota se abre cuando el puntero se posa en ella un momento (verás cómo se hincha).",
+      "3": "El panel de novedades ya no se queda clavado sobre tus pestañas: se cierra con un clic fuera, como cualquier página. El chat ya no mantiene el panel abierto solo por tener conversación: se queda mientras escribes, mientras llega una respuesta y un minuto y medio después; y la paleta se cierra si te vas a otra ventana con Alt+Tab.",
+      "4": "Varias pantallas con escalas distintas (un portátil al 150 % junto a un monitor al 100 %): la gota ya no se dibuja al doble de tamaño ni falta de un tercio de la pantalla; con la barra de tareas arriba, la gota cuelga debajo de ella.",
+      "5": "Si la página de la gota se cuelga o deja de responder, deja de coger clics en seguida y se recarga sola al cabo de un rato.",
+      "6": "Al arrancar: si falta WebView2 o no se puede crear la carpeta de datos (antivirus, disco lleno), ASTRA lo dice en vez de desaparecer; si no se puede guardar la aceptación del aviso, lo dice y deja reintentar.",
+      "7": "Ajustes cabe en pantallas pequeñas (portátiles 1366×768 al 125 %); las notificaciones que una app sustituye por otra igual no se duplican; «Iniciar con Windows» solo se repara cuando apunta a una copia que ya no existe; la descarga de una actualización ya no hace tartamudear la ventana."
+    },
     "v0_3_0_beta_2": {
       "1": "Notificaciones que no llegaban: Discord (y webs como WhatsApp Web) borran las suyas a los pocos segundos y en ASTRA se esfumaban. Ahora se quedan hasta que las descartes.",
       "2": "Notificaciones: se leen las de apps con plantillas antiguas; al retirar el permiso en Windows la lista se vacía al momento; descartar refresca al instante.",
@@ -1956,7 +1965,8 @@
       "accept": "He leído cómo funciona ASTRA y lo acepto, junto con su licencia de uso.",
       "decline": "Si no lo aceptas, cierra esta ventana: ASTRA se cerrará sin haber hecho nada.",
       "continue": "Aceptar y empezar",
-      "starting": "Preparando ASTRA…"
+      "starting": "Preparando ASTRA…",
+      "failed": "No se ha podido guardar tu aceptación ({why}). Comprueba el antivirus (acceso controlado a carpetas) o el espacio en disco y vuelve a intentarlo."
     }
   }
 }

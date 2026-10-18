@@ -51,11 +51,13 @@ function QuestionCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
   );
   // The keyboard is held apart from `writing`: leaving the field (Enter, Escape,
   // Back) stops writing but the keyboard must still be given back.
+  // The close that follows an answer is NOT cancelled when the card leaves:
+  // answering empties the request at once, the panel switches to its next
+  // view and this card is gone within 170 ms — before the 220 ms were up, so
+  // the panel used to stay open on that next view until the pointer had been
+  // away for seconds (QA 163).
   let closing = 0;
-  onCleanup(() => {
-    kb.release();
-    window.clearTimeout(closing);
-  });
+  onCleanup(() => kb.release());
 
   const item = createMemo(() => q()?.questions[index()] ?? null);
   const count = () => q()?.questions.length ?? 0;
@@ -67,12 +69,14 @@ function QuestionCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
   const done = () => {
     settled = true;
     kb.release();
-    // Closes after the answer shows, unless another request took its place.
+    // Closes after the answer shows, unless another request — a question or
+    // an approval — is waiting by then (closing would hide it).
     const answered = q()?.requestId;
     window.clearTimeout(closing);
     closing = window.setTimeout(() => {
       const now = q();
-      if (!now || now.requestId === answered) props.close();
+      const other = props.agents.approval();
+      if ((!now || now.requestId === answered) && !other) props.close();
     }, 220);
   };
   const send = () => {

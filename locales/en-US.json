@@ -1853,6 +1853,15 @@
       "7": "About: author, version, licence and open-source components.",
       "8": "Lots of fixes: Settings that could freeze, Windows 10 without Mica, OneDrive, small screens…"
     },
+    "v0_3_0_beta_3": {
+      "1": "Clicks ASTRA kept to itself: with the notch (and at times with the drop) the top band of the screen could turn “solid” and stop you closing tabs or minimising windows. The window is now checked and put right every instant, and a press that began in another app is always that app's.",
+      "2": "The drop over a maximised window: a quick click on a tab against the edge goes to the tab; the drop opens once the pointer rests on it for a moment (you will see it swell).",
+      "3": "The What's new panel no longer sits stuck over your tabs: a click elsewhere closes it, like any page. The chat no longer holds the panel open just for having a conversation: it stays while you type, while an answer comes and for a minute and a half after; and the palette closes when you Alt+Tab away.",
+      "4": "Several screens at different scales (a 150 % laptop next to a 100 % monitor): the drop is no longer drawn at twice its size or missing from a third of the screen; with the taskbar at the top, the drop hangs below it.",
+      "5": "If the drop's page hangs or stops answering, it stops taking clicks at once and reloads itself after a while.",
+      "6": "At start: if WebView2 is missing or the data folder cannot be created (antivirus, full disk), ASTRA says so instead of vanishing; if accepting the notice cannot be saved, it says so and lets you try again.",
+      "7": "Settings fits small screens (1366×768 laptops at 125 %); notifications an app replaces with a like one are not duplicated; “Start with Windows” is only repaired when it points at a copy that no longer exists; downloading an update no longer makes the window stutter."
+    },
     "v0_3_0_beta_2": {
       "1": "Notifications that never arrived: Discord (and web apps like WhatsApp Web) remove theirs after a few seconds, and in ASTRA they vanished. Now they stay until you dismiss them.",
       "2": "Notifications: older toast templates are read too; taking the permission away in Windows empties the list at once; dismissing refreshes instantly.",
@@ -1956,7 +1965,8 @@
       "accept": "I have read how ASTRA works and I accept it, together with its licence.",
       "decline": "If you do not accept it, close this window: ASTRA will close without having done anything.",
       "continue": "Accept and start",
-      "starting": "Getting ASTRA ready…"
+      "starting": "Getting ASTRA ready…",
+      "failed": "Your acceptance could not be saved ({why}). Check your antivirus (controlled folder access) or the disk space and try again."
     }
   }
 }

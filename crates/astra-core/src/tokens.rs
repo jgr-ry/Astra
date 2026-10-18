@@ -46,6 +46,11 @@ pub struct DropTokens {
     pub hit_margin: f64,
     /// Seconds without anything drawn before the window is hidden altogether.
     pub hide_after: f64,
+    /// Over a window whose tabs reach the top edge (maximised, snapped up),
+    /// the closed drop takes a click only after the pointer has rested on it
+    /// this long (ms) within `rest_move` logical px (ADR 0019).
+    pub rest_ms: f64,
+    pub rest_move: f64,
 }
 
 /// The resting notch (Notch mode): Rust draws it on the other chosen screens.
@@ -86,5 +91,8 @@ mod tests {
         let widest = crate::config::GeneralConfig::GRAB_RANGE.end();
         assert!(f64::from(*widest) < t.drop_.zone_depth / 2.0);
         assert!(t.drop_.window_height > t.drop_.zone_depth * 2.0);
+        // Resting on the drop: a moment, not a wait; a few px, not a jitter.
+        assert!((100.0..=600.0).contains(&t.drop_.rest_ms));
+        assert!((2.0..=12.0).contains(&t.drop_.rest_move));
     }
 }

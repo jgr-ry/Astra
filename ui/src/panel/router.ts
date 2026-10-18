@@ -103,11 +103,13 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
  * permission request. Nor is a notification that just arrived (`arrived`,
  * shown alone while it is still there; then the list).
  */
-export function chooseView(available: ViewId[], chosen: ViewId | null, arrived = false): ViewId {
+export function chooseView(available: ViewId[], chosen: ViewId | null, arrived = false, fileArrived = false): ViewId {
   if (available[0] === "approval" || available[0] === "question") return available[0];
   if (chosen === "palette") return chosen;
   if (chosen === "arrived") return arrived ? "arrived" : available.includes("notifications") ? "notifications" : available[0];
-  if (chosen === "fileArrived") return available.includes("files") ? "fileArrived" : available[0];
+  // The file that just arrived, while there is one to show; the list after
+  // (never an empty "arrived" page).
+  if (chosen === "fileArrived") return !available.includes("files") ? available[0] : fileArrived ? "fileArrived" : "files";
   return chosen !== null && available.includes(chosen) ? chosen : available[0];
 }
 

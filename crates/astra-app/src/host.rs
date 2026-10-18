@@ -72,8 +72,9 @@ impl Host {
         astra_platform::fullscreen_on(monitor, self.raw)
     }
 
-    pub fn over_caption_button(&self, p: Point) -> bool {
-        astra_platform::over_caption_button(self.raw, p)
+    /// What is under `p` at the top edge of a monitor whose top is `monitor_top`.
+    pub fn edge_hit(&self, p: Point, monitor_top: f64) -> astra_platform::EdgeHit {
+        astra_platform::edge_hit(self.raw, p, monitor_top)
     }
 }
 
@@ -106,6 +107,12 @@ impl Host {
 
     pub fn hide(&self) {
         astra_platform::hide_window(self.raw);
+    }
+
+    /// Shown right now, as the system has it (the driver's own idea of it
+    /// can be wrong for a moment: showing and hiding are asynchronous).
+    pub fn shown(&self) -> bool {
+        astra_platform::window_shown(self.raw)
     }
 
     pub fn set_input(&self, input: Input) {
@@ -146,6 +153,11 @@ impl Host {
 
     pub fn hide(&self) {
         let _ = self.win.hide();
+    }
+
+    /// Shown right now, as Tauri has it.
+    pub fn shown(&self) -> bool {
+        self.win.is_visible().unwrap_or(false)
     }
 
     pub fn set_input(&self, input: Input) {

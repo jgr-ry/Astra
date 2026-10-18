@@ -40,9 +40,21 @@ pub fn monitor_for(monitors: &[Monitor], p: Point) -> Option<usize> {
         .map(|(i, _)| i)
 }
 
+/// Where the drop hangs from on monitor `m`, physical pixels: its top edge —
+/// or, with the taskbar docked up there, the taskbar's lower edge (the top of
+/// the work area), so the Start button and the pinned apps stay clear and the
+/// drop meets the maximised windows where their title bars begin.
+pub fn edge_top(m: &Monitor) -> f64 {
+    if m.work.top() > m.bounds.top() && m.work.top() < m.bounds.bottom() {
+        m.work.top()
+    } else {
+        m.bounds.top()
+    }
+}
+
 /// Distance of `p` below monitor `m`'s top edge, in logical pixels.
 pub fn depth_below_top(m: &Monitor, p: Point) -> f64 {
-    (p.y - m.bounds.top()) / m.scale
+    (p.y - edge_top(m)) / m.scale
 }
 
 /// The monitor whose top edge the pointer is within `depth` logical pixels of.
@@ -60,7 +72,7 @@ pub fn top_zone(monitors: &[Monitor], p: Point, depth: f64) -> Option<usize> {
 pub fn surface_rect(m: &Monitor, height: f64) -> (i32, i32, i32, i32) {
     (
         m.bounds.left().round() as i32,
-        m.bounds.top().round() as i32,
+        edge_top(m).round() as i32,
         m.bounds.width.round() as i32,
         (height * m.scale).round() as i32,
     )
@@ -105,7 +117,7 @@ pub fn mirror_rect(m: &Monitor, width: f64, height: f64, ear: f64) -> (i32, i32,
     let w = ((width + 2.0 * ear) * m.scale).ceil();
     let h = (height * m.scale).ceil();
     let x = m.bounds.left() + (m.bounds.width - w) / 2.0;
-    (x.round() as i32, m.bounds.top().round() as i32, w as i32, h as i32)
+    (x.round() as i32, edge_top(m).round() as i32, w as i32, h as i32)
 }
 
 #[cfg(test)]
@@ -190,6 +202,26 @@ mod tests {
     fn monitor_for_falls_back_to_nearest() {
         assert_eq!(monitor_for(&layout(), Point::new(-500.0, -500.0)), Some(0));
         assert_eq!(monitor_for(&layout(), Point::new(3000.0, 10.0)), Some(1));
+    }
+
+    #[test]
+    fn a_taskbar_docked_at_the_top_pushes_the_edge_down() {
+        let mut m = mon(0.0, 0.0, 1920.0, 1080.0, 1.0, true);
+        assert_eq!(edge_top(&m), 0.0);
+        // Taskbar at the top: the work area starts 48 px down.
+        m.work = Rect::new(0.0, 48.0, 1920.0, 1032.0);
+        assert_eq!(edge_top(&m), 48.0);
+        assert_eq!(surface_rect(&m, 480.0), (0, 48, 1920, 480));
+        assert_eq!(mirror_rect(&m, 168.0, 28.0, 6.0).1, 48);
+        // The pointer on the taskbar is above the edge: no zone; just under it, yes.
+        assert_eq!(top_zone(&[m.clone()], Point::new(100.0, 20.0), 64.0), None);
+        assert_eq!(top_zone(&[m.clone()], Point::new(100.0, 60.0), 64.0), Some(0));
+        assert_eq!(depth_below_top(&m, Point::new(100.0, 60.0)), 12.0);
+        // A work area that is the whole monitor (auto-hide), or nonsense, changes nothing.
+        m.work = m.bounds;
+        assert_eq!(edge_top(&m), 0.0);
+        m.work = Rect::new(0.0, 2000.0, 1920.0, 10.0);
+        assert_eq!(edge_top(&m), 0.0);
     }
 
     #[test]

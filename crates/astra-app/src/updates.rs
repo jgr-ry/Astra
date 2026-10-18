@@ -157,7 +157,9 @@ fn check_error(e: &tauri_plugin_updater::Error) -> &'static str {
     use tauri_plugin_updater::Error as E;
     match e {
         E::Reqwest(r) if r.is_connect() || r.is_timeout() => "network",
-        E::Reqwest(r) if r.status().is_some() => "server",
+        // An answer that is not the manifest (a captive portal's page, a proxy's
+        // error with a 200, a file published broken): the server's doing.
+        E::Reqwest(r) if r.status().is_some() || r.is_decode() => "server",
         E::Reqwest(_) | E::Network(_) | E::Io(_) => "network",
         E::ReleaseNotFound | E::Serialization(_) | E::Semver(_) | E::UrlParse(_) => "server",
         E::TargetNotFound(_) | E::TargetsNotFound(_) => "noBuild",
@@ -197,11 +199,18 @@ pub async fn update_install(app: AppHandle) -> Result<(), String> {
         }
     };
     let mut done = 0u64;
+    // Progress to Settings a few times a second, not once per chunk (hundreds
+    // of events for a few MB made the window stutter on slower PCs).
+    let mut told_at = std::time::Instant::now() - Duration::from_secs(1);
     update
         .download_and_install(
             |chunk, total| {
                 done += chunk as u64;
-                emit(Progress::Downloading { done, total });
+                let finished = total.is_some_and(|t| done >= t);
+                if finished || told_at.elapsed() >= Duration::from_millis(120) {
+                    told_at = std::time::Instant::now();
+                    emit(Progress::Downloading { done, total });
+                }
             },
             || emit(Progress::Installing),
         )
@@ -243,7 +252,11 @@ const EVERY: Duration = Duration::from_secs(6 * 3600);
 /// that (counted on the wall clock: a PC that slept long looks on waking);
 /// when there is one, the drop says so, once per version.
 pub fn start(app: &AppHandle, core: &Arc<AppCore>) {
-    sweep_old_downloads(app);
+    // Sweeping %TEMP% can take a while on a slow disk: not on the UI thread.
+    let sweeper = app.clone();
+    let _ = std::thread::Builder::new()
+        .name("astra-sweep".into())
+        .spawn(move || sweep_old_downloads(&sweeper));
     if server().is_none() || !self_updating() {
         return;
     }
@@ -256,12 +269,23 @@ pub fn start(app: &AppHandle, core: &Arc<AppCore>) {
             let due = last.is_none_or(|t| t.elapsed().map_or(true, |e| e >= EVERY));
             if due && core.general.lock().check_updates {
                 if let Ok(_busy) = BUSY.try_lock() {
-                    last = Some(std::time::SystemTime::now());
-                    if let Ok(Some(found)) = check(&app).await {
-                        if told.as_deref() != Some(found.version.as_str()) {
-                            tell(&app, &core, &found);
-                            told = Some(found.version.clone());
+                    match check(&app).await {
+                        Ok(found) => {
+                            last = Some(std::time::SystemTime::now());
+                            if let Some(found) = found {
+                                if told.as_deref() != Some(found.version.as_str()) {
+                                    tell(&app, &core, &found);
+                                    told = Some(found.version.clone());
+                                }
+                            }
                         }
+                        // No answer (a laptop whose Wi-Fi is not up yet at
+                        // start): not a look that counts; the next nap tries
+                        // again, not six hours from now. An answer that is
+                        // wrong (a manifest not published, no build for this
+                        // PC) counts: asking again in ten minutes changes nothing.
+                        Err(e) if e == "network" => last = None,
+                        Err(_) => last = Some(std::time::SystemTime::now()),
                     }
                 }
             }

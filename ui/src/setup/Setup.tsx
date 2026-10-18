@@ -73,14 +73,23 @@ export function Setup(props: P): JSX.Element {
   const gated = () => state()?.consentNeeded === true;
   const [accepted, setAccepted] = createSignal(false);
   const [starting, setStarting] = createSignal(false);
+  const [failed, setFailed] = createSignal<string | null>(null);
   const finish = (skipped: boolean) => {
     if (IS_TAURI) void setupBridge.finish(skipped);
     else go(0);
   };
   const accept = async () => {
     setStarting(true);
-    if (IS_TAURI) await setupBridge.consent();
-    else go(index() + 1);
+    setFailed(null);
+    if (!IS_TAURI) return go(index() + 1);
+    // Writing the acceptance down can fail (an antivirus guarding the
+    // folder, a full disk): said so, with the button back, instead of
+    // "Getting ready…" for ever and the notice again at the next start.
+    const why = await setupBridge.consent();
+    if (why !== null) {
+      setStarting(false);
+      setFailed(why);
+    }
   };
   return (
     <Show when={!state.loading}>
@@ -141,9 +150,12 @@ export function Setup(props: P): JSX.Element {
           >
             <Match when={step() === "consent"}>
               <Show when={starting()} fallback={
-                <Button kind="primary" disabled={!accepted()} onClick={() => void accept()}>
-                  {t("consent.continue")}
-                </Button>
+                <>
+                  <Show when={failed()}>{(why) => <span class="setup-error" role="alert">{t("consent.failed", { why: why() })}</span>}</Show>
+                  <Button kind="primary" disabled={!accepted()} onClick={() => void accept()}>
+                    {t("consent.continue")}
+                  </Button>
+                </>
               }>
                 <span class="setup-count">{t("consent.starting")}</span>
               </Show>

@@ -28,10 +28,15 @@ impl Paths {
         }
     }
 
-    pub fn ensure(&self) {
+    /// Makes the folders. The first that cannot be made is returned, with
+    /// why: without its folders ASTRA can neither remember the notice being
+    /// accepted nor save a setting, so the caller tells the user and stops.
+    pub fn ensure(&self) -> Result<(), String> {
+        let mut failed = None;
         for dir in [&self.root, &self.config, &self.state, &self.logs, &self.backups] {
             if let Err(e) = std::fs::create_dir_all(dir) {
                 eprintln!("[astra] cannot create {}: {e}", dir.display());
+                failed.get_or_insert_with(|| format!("{}: {e}", dir.display()));
             }
             // Logs, settings and backups are this user's business only.
             #[cfg(unix)]
@@ -40,5 +45,6 @@ impl Paths {
                 let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
             }
         }
+        failed.map_or(Ok(()), Err)
     }
 }

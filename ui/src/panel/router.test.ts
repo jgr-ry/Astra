@@ -52,6 +52,14 @@ describe("view router", () => {
     expect(chooseView(availableViews(none), "phone")).toBe("clock");
   });
 
+  it("the file that just arrived is shown while there is one, the list after", () => {
+    const v = availableViews({ ...none, files: true });
+    expect(chooseView(v, "fileArrived", false, true)).toBe("fileArrived");
+    // Cleared when the drop closed: the next tap opens the list, never an empty page.
+    expect(chooseView(v, "fileArrived", false, false)).toBe("files");
+    expect(chooseView(availableViews(none), "fileArrived", false, true)).toBe("clock");
+  });
+
   it("features switched off leave the drop; the clock and the timer always stay", () => {
     expect(availableViews({ ...none, system: false, chat: false })).toEqual(["clock", "timer"]);
     expect(availableViews({ ...none, notifications: true })).toEqual(["notifications", "clock", "timer", "system", "chat"]);

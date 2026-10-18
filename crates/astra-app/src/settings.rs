@@ -78,10 +78,13 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
         // held across it would deadlock any command there that takes it.
         let title = app.state::<Arc<AppCore>>().catalog.lock().t("settings.title", &[]);
         let theme = window_theme(app.state::<Arc<AppCore>>().appearance.lock().theme);
+        // 920 × 640, or what a small or scaled screen has room for (a 1366 ×
+        // 768 laptop at 125 % has 576 logical px under its taskbar).
+        let (width, height) = crate::setup::fitting(&app, 920.0, 640.0, 640.0, 440.0);
         let built = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App(url.into()))
             .title(title)
-            .inner_size(920.0, 640.0)
-            .min_inner_size(760.0, 520.0)
+            .inner_size(width, height)
+            .min_inner_size(f64::min(760.0, width), f64::min(520.0, height))
             .center();
         // Windows 11's Mica behind the page; elsewhere (Windows 10, Linux) an
         // opaque window: the page paints its own background (data-mica).
@@ -543,10 +546,29 @@ pub fn settings_set(
     } else {
         from_surface(&core, &domain, &value)?
     };
+    // Before the notice is accepted only the setup may write, and only what
+    // its pages before the notice hold (the language, the theme), with nothing
+    // applied beyond saving it: nothing that would set a service going
+    // (features start readers and listeners; a phone name restarts the
+    // phone) runs early. ASTRA restarts once the notice is accepted and
+    // applies everything then.
+    let gated = crate::setup::gated();
+    if gated && (window.label() != crate::setup::LABEL || !matches!(domain.as_str(), "general" | "appearance")) {
+        crate::setup::not_gated()?;
+    }
     match domain.as_str() {
         "general" => {
             let next = parse::<GeneralConfig>(value)?.sanitized();
             let previous = store(&core, &core.general, next.clone())?;
+            if gated {
+                // The language only: the setup's own page follows it.
+                if previous.language != next.language {
+                    apply_language(&app, &core, &next);
+                }
+                let snap = snapshot(&core);
+                let _ = app.emit("astra://settings-changed", &snap);
+                return Ok(snap);
+            }
             agents::set_paused(next.do_not_disturb);
             if previous.do_not_disturb != next.do_not_disturb || previous.language != next.language {
                 apply_language(&app, &core, &next);
@@ -697,16 +719,43 @@ pub fn keep_autostart(core: &AppCore) {
         remember_autostart(core, false);
         return;
     }
-    if astra_platform::autostart::autostart_command(AUTOSTART_NAME).is_none() {
+    // Missing, or pointing at a copy that is no longer there (an older
+    // install that was moved or removed): put back as this ASTRA, or "Start
+    // with Windows" would start nothing. One that points at another copy that
+    // still exists is left alone (a build run by hand beside the installed
+    // ASTRA must not steal its start-up).
+    let current = astra_platform::autostart::autostart_command(AUTOSTART_NAME);
+    let gone = current
+        .as_deref()
+        .map(program_of)
+        .is_some_and(|exe| !exe.is_empty() && !std::path::Path::new(exe).exists());
+    if current.is_none() || gone {
         let back = register_autostart(true);
-        tracing::info!(target: "core", back, "start with Windows put back");
+        tracing::info!(target: "core", back, was = ?current, "start with Windows put back");
     }
 }
 
-fn register_autostart(enabled: bool) -> bool {
-    let Ok(exe) = std::env::current_exe() else { return false };
+/// The program of a start-up command: what is between the first double
+/// quotes, or up to the first space (`"C:\...\astra.exe" --flag`, `/usr/bin/x`).
+fn program_of(command: &str) -> &str {
+    let c = command.trim();
+    match c.strip_prefix('"') {
+        Some(rest) => rest.split('"').next().unwrap_or(""),
+        None => c.split_whitespace().next().unwrap_or(""),
+    }
+}
+
+/// How Windows is told to start this very copy of ASTRA.
+fn autostart_command_for_this_exe() -> Option<String> {
+    let exe = std::env::current_exe().ok()?;
     let exe = std::env::var_os("APPIMAGE").map(std::path::PathBuf::from).unwrap_or(exe);
-    let command = format!("\"{}\"", exe.display());
+    Some(format!("\"{}\"", exe.display()))
+}
+
+fn register_autostart(enabled: bool) -> bool {
+    let Some(command) = autostart_command_for_this_exe() else {
+        return false;
+    };
     astra_platform::autostart::set_autostart(AUTOSTART_NAME, enabled.then_some(command.as_str()))
 }
 

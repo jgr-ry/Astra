@@ -28,7 +28,15 @@ export class FrameLoop {
     const dt = this.last < 0 ? 1 / 60 : Math.min(0.05, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     let busy = false;
-    for (const tick of this.ticks) busy = tick(dt, now) || busy;
+    // A tick that throws must not stop the loop for good (`running` would stay
+    // true and no frame would ever run again: a drop frozen mid-shape).
+    for (const tick of this.ticks) {
+      try {
+        busy = tick(dt, now) || busy;
+      } catch (err) {
+        console.error("[astra] frame tick failed", err);
+      }
+    }
     if (busy) requestAnimationFrame(this.frame);
     else this.running = false;
   };

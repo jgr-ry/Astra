@@ -51,7 +51,9 @@
     "hitMargin": 8,
     "panelRadius": 30,
     "panelEar": 12,
-    "hideAfter": 0.7
+    "hideAfter": 0.7,
+    "restMs": 260,
+    "restMove": 5
   },
   "notch": {
     "width": 168,

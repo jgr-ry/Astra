@@ -222,7 +222,22 @@ pub fn run() {
     let paths_logs = paths.logs.clone();
     // Before anything is saved: was ASTRA set up here already (an update)?
     let already_set_up = paths.config.join("general.json").exists();
-    paths.ensure();
+    if let Err(why) = paths.ensure() {
+        // An antivirus' "controlled folder access", a full disk, a profile
+        // whose AppData is read-only: nothing could be saved — not even the
+        // notice being accepted, which would then be asked at every start.
+        astra_platform::open::alert(
+            "ASTRA",
+            &format!(
+                "ASTRA no puede crear su carpeta de datos y no puede arrancar sin ella. Comprueba el antivirus (acceso controlado a carpetas) o el espacio en disco.
+
+ASTRA cannot create its data folder and cannot start without it. Check your antivirus (controlled folder access) or the disk space.
+
+{why}"
+            ),
+        );
+        return;
+    }
     // Read before logging starts: it decides the log level. Only a peek: the
     // real load (which may set a broken file aside, and says so) comes below.
     let verbose = config::peek::<DeveloperConfig>(&paths.config).is_some_and(|d| d.verbose);
@@ -278,6 +293,27 @@ pub fn run() {
         system_reduced_motion: std::sync::atomic::AtomicBool::new(system_reduced_motion),
         read_only: Mutex::new(read_only),
     });
+
+    // Windows: no WebView2 (removed by a "debloat" tool, or broken mid-update)
+    // would otherwise be a silent death — the window is created inside Tauri's
+    // setup, whose failure is a panic with no console to print it to. The
+    // installer brings WebView2 along; running the installer again puts it back.
+    #[cfg(windows)]
+    if let Err(e) = tauri::webview_version() {
+        tracing::error!(target: "core", "WebView2 not available: {e}");
+        logging::flush();
+        astra_platform::open::alert(
+            "ASTRA",
+            &format!(
+                "ASTRA necesita Microsoft Edge WebView2 y no lo encuentra en este PC. Vuelve a ejecutar el instalador de ASTRA (lo instala) o instálalo desde microsoft.com.
+
+ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's installer again (it installs it) or install it from microsoft.com.
+
+{e}"
+            ),
+        );
+        return;
+    }
 
     let setup_core = core.clone();
     let result = tauri::Builder::default()

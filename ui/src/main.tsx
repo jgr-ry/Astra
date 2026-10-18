@@ -70,6 +70,7 @@ function browserPlacement(): Placement {
     scale: 1,
     windowWidth: window.innerWidth,
     windowHeight: physics.drop.windowHeight,
+    seq: 0,
   };
 }
 
@@ -177,6 +178,10 @@ async function main() {
     // typing in, something else: that is never pulled away (the text would be
     // lost and the keystrokes would land in another app).
     let pendingView: ViewId | null = null;
+    /** `chosen` was just set from `pendingView`: "hidden" must not clear it. */
+    let fromPending = false;
+    /** The news were on show in this opening: closing counts as having read them. */
+    let newsShown = false;
     const suggest = (view: ViewId) => {
       if (open()) pendingView = view;
       else setChosen(view);
@@ -347,7 +352,14 @@ async function main() {
         snap()?.general.pages,
       ),
     );
-    const current = createMemo(() => chooseView(available(), chosen(), notifications.latest() !== null));
+    const current = createMemo(() => chooseView(available(), chosen(), notifications.latest() !== null, files.arrived() !== null));
+    // The news, once on show in an open panel, count as read when the panel
+    // closes (however it closes): not shown again at the next start. Watched
+    // as an effect, not only on presence changes: the news page may become
+    // the current one a moment after the panel opened (its data arriving).
+    createEffect(() => {
+      if (open() && current() === "whatsNew") newsShown = true;
+    });
 
     // Notch mode: what the closed notch shows — an agent waiting for an
     // answer first, then the user's items in the user's order (panel/notch.ts).
@@ -421,7 +433,7 @@ async function main() {
         () => setChosen("notifications"),
         () => closePanel(),
       ),
-      agent: agentView(catalog, agents),
+      agent: agentView(catalog, agents, open),
       media: mediaView(catalog, media, open),
       integrations: integrationsView(catalog, integrations),
       clock: clockView(
@@ -523,14 +535,26 @@ async function main() {
           if (p === "hidden") {
             notifications.clearArrived();
             files.clearArrived();
+            if (newsShown && news() !== null) {
+              newsShown = false;
+              setNews(null);
+              void whatsNewBridge.seen();
+            }
             // A finished transfer is not kept; a message stays until closed.
             const pa = phone.activity()?.state;
             if (pa === "received" || pa === "sent" || pa === "failed" || (!pa && phone.picking())) phone.close();
           }
-          if (!isOpen && pendingView) {
+          // A view suggested while the panel was open (a chat answer, a file
+          // that arrived) is what the next tap opens: taken as soon as the
+          // panel is no longer open and kept through "hidden", which would
+          // otherwise forget it on its way (QA 160).
+          if (isOpen) fromPending = false;
+          else if (pendingView) {
             setChosen(pendingView);
             pendingView = null;
-          } else if (p === "hidden" || (!isOpen && chosen() === "palette")) setChosen(null);
+            fromPending = true;
+          } else if (p === "hidden" && !fromPending) setChosen(null);
+          else if (p !== "hidden" && chosen() === "palette") setChosen(null);
         }}
       />
     );

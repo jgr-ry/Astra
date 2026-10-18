@@ -88,7 +88,9 @@ export function Bubble(props: Props): JSX.Element {
         // outside press. On the press, not the click: a button that replaces
         // itself (a tile opening its page) is no longer in the page by then.
         if (e.button !== 0) return;
-        if (content.contains(e.target as Node) && ctl.machine.expanded) return;
+        // A press anywhere on the open panel (its content, or the outline
+        // around it while it is still growing) is the panel's own business.
+        if (ctl.machine.expanded && (content.contains(e.target as Node) || ctl.contains(e.clientX, e.clientY))) return;
         if (ctl.contains(e.clientX, e.clientY)) tap(e.clientX);
         else ctl.outsidePress();
       };

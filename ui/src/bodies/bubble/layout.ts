@@ -329,10 +329,12 @@ export function shapePath(s: Shape, offsetX = 0): string {
 export function shapeBounds(s: Shape): { x0: number; y0: number; x1: number; y1: number } | null {
   const bottom = s.dy + s.yb;
   if (bottom <= 1) return null;
+  // No ears when the top is rounded (floating below the edge), as `shapePath` draws it.
+  const f = (s.rt ?? 0) > 0 ? 0 : Math.max(0, s.f);
   return {
-    x0: Math.min(s.ax - s.a - s.f, s.cx - s.w),
+    x0: Math.min(s.ax - s.a - f, s.cx - s.w),
     y0: 0,
-    x1: Math.max(s.ax + s.a + s.f, s.cx + s.w),
+    x1: Math.max(s.ax + s.a + f, s.cx + s.w),
     y1: bottom,
   };
 }

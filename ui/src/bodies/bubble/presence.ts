@@ -17,6 +17,10 @@ export const PRESENCE_TIMING = {
   peekExit: 1.25,
   /** Open with the pointer away: collapse after this many ms (unless pinned). */
   collapseAfter: 4000,
+  /** A view that asks to stay (typing, a chat with messages) still closes once
+   * the pointer has been away this long: the user went elsewhere by keyboard
+   * (Alt-Tab) and nothing would ever close it over the top of their screen. */
+  stayAtMost: 180_000,
   /** After a collapse, stay out briefly instead of vanishing at once. */
   lingerAfterCollapse: 600,
 };
@@ -91,7 +95,7 @@ export class PresenceMachine {
           this.go("interactive");
         } else if (this.awaySince === null) {
           this.awaySince = now;
-        } else if (!this.pinned && !this.stay && now - this.awaySince >= this.collapseAfter) {
+        } else if (!this.pinned && now - this.awaySince >= (this.stay ? PRESENCE_TIMING.stayAtMost : this.collapseAfter)) {
           this.collapse(now, input);
         }
         break;
