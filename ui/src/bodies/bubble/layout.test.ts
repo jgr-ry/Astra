@@ -134,3 +134,50 @@ describe("notch", () => {
     }
   });
 });
+
+describe("island", () => {
+  const I = physics.island;
+  const island = (o: Partial<DropState> & { hover?: number } = {}) => {
+    const { hover = 0, ...rest } = o;
+    return dropShape(at({ px: 960, island: { width: I.width, height: I.height, hover }, ...rest }), T, physics.notch, I);
+  };
+  it("rests as a pill floating below the edge, every corner a half-circle", () => {
+    const s = island();
+    expect(s.dy).toBe(I.gap);
+    expect(s.f).toBe(0);
+    expect(s.w).toBe(I.width / 2);
+    expect(s.yb).toBe(I.height);
+    expect(s.rbx).toBe(I.height / 2);
+    expect(s.rt).toBe(I.height / 2);
+    const b = shapeBounds(s)!;
+    expect(b.y1).toBe(I.gap + I.height);
+    expect(b.x1 - b.x0).toBe(I.width);
+  });
+  it("swells under the pointer and bounces in from the edge", () => {
+    const woken = island({ hover: 1 });
+    expect(woken.w).toBe(island().w + I.hoverGrow);
+    expect(woken.yb).toBe(I.height + I.hoverDrop);
+    expect(shapeBounds(island({ e: 0 }))).toBeNull();
+    expect(island({ e: 1.2 }).yb).toBeGreaterThan(I.height);
+  });
+  it("opens into a floating panel with every corner rounded, never joining the edge", () => {
+    const open = island({ ox: 1, oy: 1 });
+    expect(open.dy).toBe(I.gap);
+    expect(open.w).toBe(panel.width / 2);
+    expect(open.yb).toBe(panel.height);
+    expect(open.rt).toBe(Math.min(I.panelRadius, T.panelRadius));
+    expect(open.rbx).toBe(open.rt);
+    expect(open.f).toBe(0);
+    // The path never draws the edge seam (a floating outline starts with a rounded top).
+    expect(shapePath(open)).toMatch(/^M[\d.]+ [\d.]+A/);
+  });
+  it("draws finite outlines all the way", () => {
+    for (const o of [0, 0.3, 0.7, 1, 1.05]) {
+      for (const hover of [-0.2, 0, 1, 1.2]) {
+        for (const e of [0, 0.5, 1, 1.2]) {
+          expect(shapePath(island({ ox: o, oy: o * 0.8, hover, e }))).not.toMatch(/NaN|Infinity/);
+        }
+      }
+    }
+  });
+});

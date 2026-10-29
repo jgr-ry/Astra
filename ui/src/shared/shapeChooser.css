@@ -1,0 +1,77 @@
+/* Three cards, one per shape (ShapeChooser.tsx). Theme variables from the
+   window (Settings and the setup share them). */
+
+.shape-chooser {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  .shape-chooser {
+    grid-template-columns: 1fr;
+  }
+}
+
+.shape-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--group-border);
+  background: var(--group);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 180ms var(--ease, ease),
+    background 180ms var(--ease, ease),
+    transform 220ms var(--spring, cubic-bezier(0.25, 1.25, 0.4, 1));
+}
+
+.shape-card:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.shape-card:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.shape-card[data-on] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.shape-card:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.shape-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.shape-card .shape-preview {
+  margin-bottom: 7px;
+}
+
+.shape-card-name {
+  font: 600 14px/1.3 var(--font-display, var(--font));
+}
+
+.shape-card-text {
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shape-card {
+    transition: none;
+  }
+}

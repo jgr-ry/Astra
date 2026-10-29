@@ -20,6 +20,16 @@ pub enum DisplayMode {
     #[default]
     Bubble,
     Notch,
+    /// A pill floating just below the top edge, like a phone's island.
+    Island,
+}
+
+impl DisplayMode {
+    /// Rests in one place on its screen (the notch, the island) rather than
+    /// following the pointer along the edge (the drop).
+    pub fn is_fixed(self) -> bool {
+        self != DisplayMode::Bubble
+    }
 }
 
 /// Which screen the notch lives on.

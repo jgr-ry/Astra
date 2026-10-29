@@ -33,6 +33,7 @@ const HEARTBEAT_MS = 2000;
 
 const T = physics.drop;
 const N = physics.notch;
+const I = physics.island;
 
 export interface BubbleElements {
   stage: HTMLElement;
@@ -66,7 +67,7 @@ export class BubbleController {
   private px = new Spring(0, springs.morph);
   private pw = new Spring(360, springs.morph);
   private ph = new Spring(118, springs.unfold);
-  /** Notch mode: woken by the pointer (0–1), and the resting width. */
+  /** Notch and island modes: woken by the pointer (0–1), and the resting width. */
   private hv = new Spring(0, springs.drip);
   private nw = new Spring(N.width, springs.morph);
 
@@ -104,7 +105,7 @@ export class BubbleController {
     this.placement = p;
     // A new monitor: the drop starts from wherever the pointer is, out of sight.
     if (this.machine.state === "hidden") this.e.jump(0);
-    if (this.mode === "notch") this.px.jump(p.windowWidth / 2);
+    if (this.fixed()) this.px.jump(p.windowWidth / 2);
     this.retarget();
     // Rust dropped the shape it had (drawn for the old placement): the one
     // drawn now goes out even if it happens to be the same.
@@ -112,18 +113,24 @@ export class BubbleController {
     this.draw();
   }
 
-  /** Bubble (follows the pointer) or Notch (rests at the top centre). */
+  /** Bubble (follows the pointer), Notch (rests at the top centre) or Island (a pill floating there). */
   setMode(mode: DisplayMode): void {
     if (mode === this.mode) return;
     this.mode = mode;
     this.els.stage.dataset.mode = mode;
-    if (mode === "notch" && !this.machine.expanded) {
-      // The notch comes out of the edge at the centre, with a bounce.
+    if (this.fixed() && !this.machine.expanded) {
+      // The notch (or the island) comes out of the edge at the centre, with a bounce.
       this.px.jump(this.placement.windowWidth / 2);
       this.e.jump(0);
+      this.nw.jump(mode === "island" ? I.width : N.width);
     }
     this.machine.update(this.input(), performance.now());
     this.retarget();
+  }
+
+  /** Rests in one place (notch, island) rather than following the pointer. */
+  private fixed(): boolean {
+    return this.mode !== "bubble";
   }
 
   /** Notch mode: something is going on (music, an agent) — the notch widens for it. */
@@ -196,7 +203,7 @@ export class BubbleController {
     if (!this.machine.expanded) {
       this.px.jump(panelCenterX(this.anchorX(x), this.panel.width, this.placement.windowWidth));
       // A small press: the drop gives a little before it opens.
-      if (this.mode === "notch") this.hv.velocity -= 6;
+      if (this.fixed()) this.hv.velocity -= 6;
       else this.e.velocity -= 2.5;
     }
     this.machine.tap(performance.now(), this.input());
@@ -214,7 +221,7 @@ export class BubbleController {
   /** Where the panel opens for a click at `x`: there, or the notch's place. */
   private anchorX(x: number): number {
     const W = this.placement.windowWidth;
-    return this.mode === "notch" ? W / 2 : clamp(x, 0, W);
+    return this.fixed() ? W / 2 : clamp(x, 0, W);
   }
 
   /** Open on its own at `x` (an alert, the tray's "Show"). */
@@ -239,10 +246,10 @@ export class BubbleController {
     // clicks lower down through to the window below, ADR 0008/0012); open,
     // the whole panel counts.
     const open = this.machine.expanded;
-    const atEdge = this.mode === "notch" || open || this.cursor.y <= this.grab;
+    const atEdge = this.fixed() || open || this.cursor.y <= this.grab;
     const inside = !this.cursor.far && atEdge && this.contains(this.cursor.x, this.cursor.y);
-    // The notch is always out: only the pointer on it wakes it (no peek).
-    if (this.mode === "notch") return { proximity: inside ? 0 : Infinity, inside };
+    // The notch and the island are always out: only the pointer on them wakes them (no peek).
+    if (this.fixed()) return { proximity: inside ? 0 : Infinity, inside };
     const proximity = this.cursor.far || this.cursor.y < -2 ? Infinity : Math.max(0, this.cursor.y) / T.zoneDepth;
     return { proximity, inside };
   }
@@ -278,9 +285,11 @@ export class BubbleController {
         px: this.px.value,
         panel: { width: this.pw.value, height: this.ph.value },
         notch: this.mode === "notch" ? { width: this.nw.value, height: N.height, hover: this.hv.value } : undefined,
+        island: this.mode === "island" ? { width: this.nw.value, height: I.height, hover: this.hv.value } : undefined,
       },
       T,
       N,
+      I,
     );
     const lift = this.lift();
     shape.dy += lift;
@@ -331,10 +340,14 @@ export class BubbleController {
 
     let e = 0;
     let r = T.radius;
-    if (this.mode === "notch") {
+    const island = this.mode === "island";
+    if (this.fixed()) {
       e = 1;
-      this.hv.to(s === "hover" ? 1 : 0, this.token(springs.drip));
-      this.nw.to(this.activity ? N.activityWidth : N.width, this.token(springs.drip));
+      // The island answers with a bouncier spring, as a phone's does.
+      const wake = island ? springs.island : springs.drip;
+      this.hv.to(s === "hover" ? 1 : 0, this.token(wake));
+      const rest = island ? (this.activity ? I.activityWidth : I.width) : this.activity ? N.activityWidth : N.width;
+      this.nw.to(rest, this.token(wake));
     } else if (open) {
       e = 1;
       r = T.hoverRadius;
@@ -350,12 +363,13 @@ export class BubbleController {
     // Hidden: it goes back up quickly. Following the pointer: a soft, liquid
     // spring that does not wobble at every small move. Opening: the drip.
     const token = s === "hidden" ? springs.snappy : open ? springs.drip : springs.fall;
-    this.e.to(e, this.token(this.mode === "bubble" ? token : springs.drip));
+    this.e.to(e, this.token(this.mode === "bubble" ? token : island ? springs.island : springs.drip));
     this.r.to(r, this.token(springs.drip));
     // Opening: spreads along the edge first, then pours down. Closing: the
     // other way round, so it gathers back into the drop before letting go.
-    this.ox.to(open ? 1 : 0, this.token(open ? springs.morph : springs.unfold));
-    this.oy.to(open ? 1 : 0, this.token(open ? springs.unfold : springs.morph));
+    // The island opens with one bouncy spring in both directions.
+    this.ox.to(open ? 1 : 0, this.token(island ? springs.island : open ? springs.morph : springs.unfold));
+    this.oy.to(open ? 1 : 0, this.token(island ? springs.island : open ? springs.unfold : springs.morph));
     this.pw.to(this.panel.width, this.token(springs.morph));
     this.ph.to(this.panel.height, this.token(springs.unfold));
     if (open) this.px.to(panelCenterX(this.px.target, this.panel.width, W), this.token(springs.morph));
@@ -393,15 +407,17 @@ export class BubbleController {
     content.style.opacity = `${clamp((open - 0.5) / 0.45, 0, 1)}`;
     content.style.pointerEvents = open > 0.9 ? "auto" : "none";
 
-    // Notch mode: the activity sits inside the closed notch and fades as it opens.
+    // Notch and island modes: the activity sits inside the closed shape and
+    // fades as it opens. The island floats: its box starts at its own top.
     const compact = this.els.compact;
     if (compact) {
-      const shown = this.mode === "notch" ? clamp(1 - Math.max(this.ox.value, this.oy.value) * 3, 0, 1) * clamp(this.e.value, 0, 1) : 0;
+      const shown = this.fixed() ? clamp(1 - Math.max(this.ox.value, this.oy.value) * 3, 0, 1) * clamp(this.e.value, 0, 1) : 0;
       compact.style.opacity = `${shown}`;
       if (shown > 0) {
         const w = s.w * 2;
-        const h = s.dy + s.yb;
-        compact.style.transform = `translate3d(${s.cx - s.w}px, 0, 0)`;
+        const top = Math.max(0, s.dy);
+        const h = s.dy + s.yb - top;
+        compact.style.transform = `translate3d(${s.cx - s.w}px, ${top}px, 0)`;
         compact.style.width = `${w}px`;
         compact.style.height = `${Math.max(0, h)}px`;
       }

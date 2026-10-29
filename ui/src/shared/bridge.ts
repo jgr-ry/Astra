@@ -37,7 +37,9 @@ export interface ResolvedLanguage {
 
 export type ThemePref = "system" | "dark" | "light";
 export type MotionPreset = "full" | "balanced" | "minimal" | "reduced";
-export type DisplayMode = "bubble" | "notch";
+export type DisplayMode = "bubble" | "notch" | "island";
+/** Rests in one place on its screen (the notch, the island) rather than following the pointer (the drop). */
+export const isFixedMode = (m: DisplayMode): boolean => m !== "bubble";
 
 export interface BootInfo {
   version: string;

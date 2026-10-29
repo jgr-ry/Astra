@@ -106,11 +106,6 @@
   max-width: 460px;
 }
 
-.setup-choices-wide {
-  grid-template-columns: 1fr 1fr;
-  max-width: none;
-}
-
 .setup-choice {
   appearance: none;
   display: flex;
@@ -156,32 +151,7 @@
   color: var(--accent);
 }
 
-.setup-picture {
-  width: 100%;
-  height: auto;
-  margin-bottom: 8px;
-}
-
-.setup-screen {
-  fill: var(--field);
-  stroke: var(--group-border);
-}
-
-.setup-shape {
-  fill: #000;
-  stroke: rgba(255, 255, 255, 0.16);
-  stroke-width: 1;
-}
-
-:root[data-theme="light"] .setup-shape {
-  stroke: none;
-}
-
-.setup-pointer {
-  fill: var(--text-2);
-}
-
-.setup-scroll {
+:root[data-theme="light"] .setup-scroll {
   min-height: 0;
   overflow-y: auto;
   margin: 0 -8px;

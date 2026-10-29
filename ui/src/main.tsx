@@ -40,6 +40,7 @@ import physics from "./shared/tokens/physics.json";
 import {
   bridge,
   IS_TAURI,
+  isFixedMode,
   on,
   settingsBridge,
   whatsNewBridge,
@@ -367,7 +368,7 @@ async function main() {
     // The time for the notch, kept only while the clock is one of its items.
     const [time, setTime] = createSignal("");
     createEffect(() => {
-      if (mode() !== "notch" || !notchItems().some((i) => i.id === "clock" && i.visible)) return;
+      if (!isFixedMode(mode()) || !notchItems().some((i) => i.id === "clock" && i.visible)) return;
       let timer = 0;
       const tick = () => {
         setTime(catalog.date(new Date(), { hour: "numeric", minute: "2-digit" }));

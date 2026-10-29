@@ -63,12 +63,27 @@ pub struct NotchTokens {
     pub ear: f64,
 }
 
+/// The island (Island mode): a pill floating `gap` px below the top edge,
+/// drawn by Rust on the other chosen screens too.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IslandTokens {
+    pub width: f64,
+    pub height: f64,
+    pub activity_width: f64,
+    pub gap: f64,
+    pub hover_grow: f64,
+    pub hover_drop: f64,
+    pub panel_radius: f64,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct PhysicsTokens {
     pub springs: Springs,
     #[serde(rename = "drop")]
     pub drop_: DropTokens,
     pub notch: NotchTokens,
+    pub island: IslandTokens,
 }
 
 /// The parsed tokens. The JSON ships inside the binary, so a parse failure is a
@@ -94,5 +109,8 @@ mod tests {
         // Resting on the drop: a moment, not a wait; a few px, not a jitter.
         assert!((100.0..=600.0).contains(&t.drop_.rest_ms));
         assert!((2.0..=12.0).contains(&t.drop_.rest_move));
+        // The island: a pill (full radius) that never touches the edge.
+        assert!(t.island.gap >= 4.0 && t.island.height > 0.0 && t.island.width > t.island.height);
+        assert!(t.island.activity_width > t.island.width);
     }
 }

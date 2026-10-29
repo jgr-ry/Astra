@@ -204,13 +204,13 @@
       "how1": "Lleva el ratón al borde superior de cualquier pantalla: la gota sale y te sigue.",
       "how2": "Haz clic en la gota, cerca del borde de arriba, para abrirla justo ahí (la zona se ajusta abajo); más abajo, el clic llega a la ventana que haya debajo (pestañas, barra de título). Clic fuera para cerrarla.",
       "how3": "Con varias vistas (música, agentes, reloj…), usa los puntos o la rueda del ratón para cambiar.",
-      "notchHow1": "El notch vive arriba en el centro de tu pantalla principal. Enseña en pequeño lo que elijas abajo (avisos, agentes, música o la hora).",
+      "notchHow1": "El notch (o la isla) vive arriba en el centro de tu pantalla. Enseña en pequeño lo que elijas abajo (avisos, agentes, música, el tiempo o la hora).",
       "notchHow2": "Pasa el ratón por encima para despertarlo y haz clic para abrirlo. Clic fuera para cerrarlo.",
       "screen": "Pantalla",
       "screenHint": {
-        "primary": "Con varias pantallas, dónde vive el notch: siempre en la principal.",
-        "cursor": "Con varias pantallas, dónde vive el notch: se va a la pantalla donde esté el ratón.",
-        "chosen": "Un notch en cada pantalla que elijas abajo. Se abre en la que tengas el ratón."
+        "primary": "Con varias pantallas, dónde vive el notch o la isla: siempre en la principal.",
+        "cursor": "Con varias pantallas, dónde vive el notch o la isla: se va a la pantalla donde esté el ratón.",
+        "chosen": "Un notch (o una isla) en cada pantalla que elijas abajo. Se abre en la que tengas el ratón."
       },
       "screenPrimary": "Principal",
       "screenCursor": "La del ratón",
@@ -237,9 +237,9 @@
         "files": "Archivos (capturas, descargas, del móvil)"
       },
       "pageOff": "Apagada en Funciones",
-      "notchTitle": "Notch cerrado",
-      "notchNote": "Lo que el notch enseña en pequeño mientras está cerrado: lo primero de la lista que tenga algo que mostrar. Un agente esperando tu respuesta sale siempre.",
-      "notchOnly": "Se ve en el modo Notch.",
+      "notchTitle": "Notch o isla cerrados",
+      "notchNote": "Lo que el notch o la isla enseñan en pequeño mientras están cerrados: lo primero de la lista que tenga algo que mostrar. Un agente esperando tu respuesta sale siempre.",
+      "notchOnly": "Se ve en los modos Notch e Isla.",
       "notchItem": {
         "notices": "Notas y notificaciones",
         "agents": "Agentes trabajando o terminados",
@@ -270,7 +270,11 @@
       "screenChosen": "Las que elija",
       "screenN": "Pantalla {n}",
       "screenMain": "principal",
-      "notchHow1Chosen": "Hay un notch arriba en el centro de cada pantalla elegida. Se despierta y se abre en la que tengas el ratón; en las demás espera en reposo."
+      "notchHow1Chosen": "Hay un notch arriba en el centro de cada pantalla elegida. Se despierta y se abre en la que tengas el ratón; en las demás espera en reposo.",
+      "island": "Isla",
+      "islandText": "Una píldora negra que flota bajo el borde, como la isla de un iPhone: se hincha al pasar el ratón y se abre en un panel redondeado.",
+      "bubbleText": "Sale del borde de arriba cuando acercas el ratón, lo sigue y se abre donde haces clic.",
+      "notchText": "Una pestaña fija arriba en el centro que enseña en pequeño la música, tus agentes o la hora."
     },
     "notifications": {
       "title": "Avisos y silencio",
@@ -1885,12 +1889,14 @@
       "recommendedOther": "Recomendado · ASTRA aún no está en {name}"
     },
     "shape": {
-      "title": "¿Gota o notch?",
+      "title": "¿Gota, notch o isla?",
       "subtitle": "ASTRA vive en el borde de arriba de la pantalla. Elige cómo se ve.",
       "bubble": "Gota",
       "bubbleText": "Sale del borde de arriba cuando acercas el ratón, lo sigue y se abre donde haces clic.",
       "notch": "Notch",
-      "notchText": "Una pestaña fija arriba en el centro que te enseña en pequeño la música, tus agentes o la hora."
+      "notchText": "Una pestaña fija arriba en el centro que te enseña en pequeño la música, tus agentes o la hora.",
+      "island": "Isla",
+      "islandText": "Una píldora que flota bajo el borde, como la isla de un iPhone: se hincha al pasar el ratón y se abre en un panel redondeado."
     },
     "features": {
       "title": "¿Qué quieres en ASTRA?",
@@ -1921,7 +1927,7 @@
       "start": "Empezar",
       "how": {
         "bubble2": "Haz clic en la gota para abrirla; clic fuera para cerrarla.",
-        "notch1": "El notch vive arriba en el centro de la pantalla y enseña en pequeño lo que pasa: avisos, agentes, música o la hora."
+        "notch1": "El notch (o la isla) vive arriba en el centro de la pantalla y enseña en pequeño lo que pasa: avisos, agentes, música o la hora."
       }
     },
     "consent": {

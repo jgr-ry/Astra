@@ -18,6 +18,9 @@ pub struct Mirror {
     pub notch_height: f64,
     pub radius: f64,
     pub ear: f64,
+    /// Island mode: a pill floating `gap` logical px below the top of the
+    /// window (no ears, every corner rounded). 0 = the notch, joined to the edge.
+    pub gap: f64,
 }
 
 pub fn available() -> bool {
@@ -26,7 +29,8 @@ pub fn available() -> bool {
 
 /// How much of each pixel the notch covers (0–255), row by row: a tab hanging
 /// from the top edge with rounded bottom corners and concave "ears" where it
-/// meets the edge — the same outline as the closed notch the page draws.
+/// meets the edge — the same outline as the closed notch the page draws — or,
+/// with `gap`, the island: a pill floating below the edge.
 pub fn coverage(m: &Mirror) -> Vec<u8> {
     const SS: usize = 4;
     let (w, h) = (m.width.max(0) as usize, m.height.max(0) as usize);
@@ -36,7 +40,32 @@ pub fn coverage(m: &Mirror) -> Vec<u8> {
     let hw = m.notch_width / 2.0;
     let r = m.radius.clamp(0.0, hw.min(m.notch_height - 1.0).max(0.0));
     let (left, right) = (cx - hw, cx + hw);
+    let island = m.gap > 0.0;
     let inside = |x: f64, y: f64| -> bool {
+        if island {
+            // A rounded rectangle from `gap` down, radius `r` at every corner.
+            let (top, bottom) = (m.gap, m.gap + m.notch_height);
+            if y < top || y > bottom || x < left || x > right {
+                return false;
+            }
+            let (x0, x1) = (left + r, right - r);
+            let (y0, y1) = (top + r, bottom - r);
+            let dx = if x < x0 {
+                x0 - x
+            } else if x > x1 {
+                x - x1
+            } else {
+                0.0
+            };
+            let dy = if y < y0 {
+                y0 - y
+            } else if y > y1 {
+                y - y1
+            } else {
+                0.0
+            };
+            return dx * dx + dy * dy <= r * r;
+        }
         if y < 0.0 || y > m.notch_height {
             return false;
         }
@@ -279,6 +308,7 @@ mod tests {
             notch_height: 28.0,
             radius: 12.0,
             ear: 6.0,
+            gap: 0.0,
         };
         let a = coverage(&m);
         let at = |x: usize, y: usize| a[y * 180 + x];
@@ -291,5 +321,30 @@ mod tests {
         assert_eq!(at(0, 0), 0, "and curve away from it");
         assert_eq!(at(0, 5), 0);
         assert!(a.iter().any(|&v| v > 0 && v < 255), "the edges are smooth");
+    }
+
+    #[test]
+    fn the_island_is_a_pill_floating_below_the_edge() {
+        let m = Mirror {
+            x: 0,
+            y: 0,
+            width: 160,
+            height: 37,
+            scale: 1.0,
+            notch_width: 160.0,
+            notch_height: 30.0,
+            radius: 15.0,
+            ear: 0.0,
+            gap: 7.0,
+        };
+        let a = coverage(&m);
+        let at = |x: usize, y: usize| a[y * 160 + x];
+        assert_eq!(at(80, 3), 0, "nothing in the gap above it");
+        assert_eq!(at(80, 22), 255, "the middle is solid");
+        assert_eq!(at(1, 8), 0, "the top corners are round");
+        assert_eq!(at(1, 35), 0, "and the bottom ones");
+        assert_eq!(at(80, 36), 255, "down to its bottom");
+        assert_eq!(at(80, 7), 255, "from its top");
+        assert_eq!(at(0, 22), 255, "the pill spans the window's width at its middle");
     }
 }

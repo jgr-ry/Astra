@@ -3,6 +3,7 @@
 
 import { createResource, createSignal, For, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
 import {
+  isFixedMode,
   aboutBridge,
   backupBridge,
   bridge,
@@ -89,6 +90,7 @@ import logoUrl from "../assets/astra-logo.svg";
 import { Button, Group, Page, Row, Segmented, Select, Slider, Toggle } from "./controls";
 import { ConnectRow, FoundOnThisPc, importFound, useFound, type FoundItem } from "./connect";
 import { linesOf } from "../shared/lines";
+import { ShapeChooser } from "../shared/ShapeChooser";
 
 type P = { store: SettingsStore };
 
@@ -320,18 +322,19 @@ export function DropPage(props: P): JSX.Element {
   return (
     <Page title={t("drop.title")} subtitle={t("drop.subtitle")}>
       <Group note={can(s(), "drop") ? undefined : t("platform.notchOnly")}>
-        <Row label={t("drop.mode")}>
-          <Segmented
-            label={t("drop.mode")}
+        <div class="row row-stack">
+          <span class="row-label">{t("drop.mode")}</span>
+          <ShapeChooser
             value={mode()}
-            options={[
-              { value: "bubble", label: t("drop.bubble"), disabled: !can(s(), "drop") },
-              { value: "notch", label: t("drop.notch") },
-            ]}
-            onChange={(v) => void props.store.update("general", { displayMode: v })}
+            onChange={(displayMode) => void props.store.update("general", { displayMode })}
+            dropAvailable={can(s(), "drop")}
+            name={(m) => t(`drop.${m}`)}
+            text={(m) => t(`drop.${m}Text`)}
+            groupLabel={t("drop.mode")}
+            reduced={s().motion.preset === "reduced" || (s().motion.followSystem && s().systemReducedMotion)}
           />
-        </Row>
-        <Show when={mode() === "notch"}>
+        </div>
+        <Show when={isFixedMode(mode())}>
           <Row label={t("drop.screen")} description={t(`drop.screenHint.${s().general.notchScreen}`)}>
             <Segmented<NotchScreen>
               label={t("drop.screen")}
@@ -422,7 +425,7 @@ export function DropPage(props: P): JSX.Element {
           onChange={(pages) => void props.store.update("general", { pages })}
         />
       </Group>
-      <Group title={t("drop.notchTitle")} note={mode() === "notch" ? t("drop.notchNote") : `${t("drop.notchNote")} ${t("drop.notchOnly")}`}>
+      <Group title={t("drop.notchTitle")} note={isFixedMode(mode()) ? t("drop.notchNote") : `${t("drop.notchNote")} ${t("drop.notchOnly")}`}>
         <OrderedList<NotchItemId>
           items={s().general.notchItems}
           t={t}
@@ -432,7 +435,7 @@ export function DropPage(props: P): JSX.Element {
       </Group>
       <Group title={t("drop.howTitle")}>
         <Show
-          when={mode() === "notch"}
+          when={isFixedMode(mode())}
           fallback={
             <div class="howto">
               <p>{t("drop.how1")}</p>

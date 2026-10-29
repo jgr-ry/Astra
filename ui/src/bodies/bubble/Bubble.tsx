@@ -1,5 +1,5 @@
 import { createEffect, createSignal, onCleanup, onMount, type JSX } from "solid-js";
-import { bridge, IS_TAURI, on, type AtX, type CursorEvent, type DisplayMode, type MotionPreset, type Placement } from "../../shared/bridge";
+import { bridge, IS_TAURI, isFixedMode, on, type AtX, type CursorEvent, type DisplayMode, type MotionPreset, type Placement } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import { Panel, type Pager, type ViewSpec } from "../../panel/Panel";
 import { ActivityGlyphs, type Activity } from "./Activity";
@@ -169,7 +169,7 @@ export function Bubble(props: Props): JSX.Element {
       </svg>
 
       <div class="compact" ref={compact} aria-hidden="true">
-        <ActivityGlyphs activity={props.mode === "notch" ? (props.activity ?? null) : null} />
+        <ActivityGlyphs activity={isFixedMode(props.mode ?? "bubble") ? (props.activity ?? null) : null} />
       </div>
 
       <div class="content" ref={content}>

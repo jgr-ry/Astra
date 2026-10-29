@@ -9,13 +9,13 @@ import { createResource, createSignal, For, Match, Show, Switch, type JSX } from
 import logoUrl from "../assets/astra-logo.svg";
 import { AI_NAMES, isLocal } from "../shared/ai";
 import {
+  isFixedMode,
   IS_TAURI,
   notificationsBridge,
   settingsBridge,
   setupBridge,
   type AccountId,
   type AiProviderId,
-  type DisplayMode,
   type FeatureId,
   type FeaturesConfig,
   type PlatformInfo,
@@ -27,6 +27,7 @@ import { linesOf } from "../shared/lines";
 import { ConnectRow, useFound } from "../settings/connect";
 import { Button, Group, Row, Segmented, Toggle } from "../settings/controls";
 import type { SettingsStore } from "../settings/store";
+import { ShapeChooser } from "../shared/ShapeChooser";
 
 const STEPS = ["language", "consent", "shape", "features", "start", "ai", "done"] as const;
 type Step = (typeof STEPS)[number];
@@ -267,49 +268,23 @@ function LanguageStep(props: P): JSX.Element {
   );
 }
 
-/** A screen's top edge with the drop or the notch on it. */
-function ShapePicture(props: { mode: DisplayMode }): JSX.Element {
-  return (
-    <svg class="setup-picture" viewBox="0 0 220 120" aria-hidden="true">
-      <rect class="setup-screen" x="1" y="1" width="218" height="118" rx="10" />
-      <Show
-        when={props.mode === "bubble"}
-        fallback={<path class="setup-shape" d="M78 1h64c-5 0-7 2-7 6v12c0 6-4 9-10 9H95c-6 0-10-3-10-9V7c0-4-2-6-7-6Z" />}
-      >
-        <path class="setup-shape" d="M96 1h28c-5 0-7 2-7 6v6c0 3 2 5 5 8a13 13 0 1 1-24 0c3-3 5-5 5-8V7c0-4-2-6-7-6Z" />
-        <circle class="setup-pointer" cx="127" cy="47" r="3" />
-      </Show>
-    </svg>
-  );
-}
-
 function ShapeStep(props: P): JSX.Element {
   const { t, st } = words(props.store);
   const s = () => props.store.snap()!;
   const drop = () => can(s(), "drop");
   const mode = () => (drop() ? s().general.displayMode : "notch");
-  const options: DisplayMode[] = ["bubble", "notch"];
   return (
     <>
       <Title title={t("shape.title")} subtitle={drop() ? t("shape.subtitle") : st("platform.notchOnly")} />
-      <div class="setup-choices setup-choices-wide" role="radiogroup" aria-label={t("shape.title")}>
-        <For each={options}>
-          {(m) => (
-            <button
-              class="setup-choice setup-choice-card"
-              role="radio"
-              aria-checked={mode() === m}
-              data-on={mode() === m ? "" : undefined}
-              disabled={m === "bubble" && !drop()}
-              onClick={() => void props.store.update("general", { displayMode: m })}
-            >
-              <ShapePicture mode={m} />
-              <span class="setup-choice-name">{t(`shape.${m}`)}</span>
-              <span class="setup-choice-text">{t(`shape.${m}Text`)}</span>
-            </button>
-          )}
-        </For>
-      </div>
+      <ShapeChooser
+        value={mode()}
+        onChange={(displayMode) => void props.store.update("general", { displayMode })}
+        dropAvailable={drop()}
+        name={(m) => t(`shape.${m}`)}
+        text={(m) => t(`shape.${m}Text`)}
+        groupLabel={t("shape.title")}
+        reduced={s().motion.preset === "reduced" || (s().motion.followSystem && s().systemReducedMotion)}
+      />
     </>
   );
 }
@@ -498,7 +473,7 @@ function AiStep(props: P): JSX.Element {
 function DoneStep(props: P): JSX.Element {
   const { t, st } = words(props.store);
   const s = () => props.store.snap()!;
-  const notch = () => !can(s(), "drop") || s().general.displayMode === "notch";
+  const notch = () => !can(s(), "drop") || isFixedMode(s().general.displayMode);
   const how = () => (notch() ? [t("done.how.notch1"), st("drop.notchHow2")] : [st("drop.how1"), t("done.how.bubble2"), st("drop.how3")]);
   return (
     <div class="setup-done">

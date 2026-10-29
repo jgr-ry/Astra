@@ -351,7 +351,10 @@ pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>) {
 /// would keep whatever it had, solid or not, for the length of a disk write.
 #[derive(Clone, Default)]
 struct Knobs {
+    /// Fixed in one place (the notch or the island), not following the pointer.
     notch: bool,
+    /// Island mode: the fixed shape is a pill floating below the edge.
+    island: bool,
     grab_depth: f64,
     hide_in_fullscreen: bool,
     notch_screen: NotchScreen,
@@ -361,7 +364,8 @@ struct Knobs {
 impl Knobs {
     fn from(g: &astra_core::config::GeneralConfig) -> Knobs {
         Knobs {
-            notch: g.display_mode == DisplayMode::Notch,
+            notch: g.display_mode.is_fixed(),
+            island: g.display_mode == DisplayMode::Island,
             grab_depth: f64::from(g.grab_depth),
             hide_in_fullscreen: g.hide_in_fullscreen,
             notch_screen: g.notch_screen,
@@ -517,7 +521,13 @@ impl Driver {
         if screen != NotchScreen::Chosen {
             return Vec::new();
         }
-        let n = &physics().notch;
+        // The resting notch, or the island's pill (floating `gap` below the edge).
+        let (n, island) = (&physics().notch, &physics().island);
+        let (width, height, radius, ear, gap) = if self.knobs.island {
+            (island.width, island.height, island.height / 2.0, 0.0, island.gap)
+        } else {
+            (n.width, n.height, n.radius, n.ear, 0.0)
+        };
         // The screen the drop just moved to keeps its mirror a moment, while
         // the real notch comes out over it (no blink).
         let arriving = self
@@ -530,17 +540,18 @@ impl Driver {
             .filter(|&i| !(hide && self.host.fullscreen_on(self.monitors[i].bounds)))
             .map(|i| {
                 let m = &self.monitors[i];
-                let (x, y, width, height) = bubble::mirror_rect(m, n.width, n.height, n.ear);
+                let (x, y, w, h) = bubble::mirror_rect(m, width, height + gap, ear);
                 astra_platform::mirror::Mirror {
                     x,
                     y,
-                    width,
-                    height,
+                    width: w,
+                    height: h,
                     scale: m.scale,
-                    notch_width: n.width,
-                    notch_height: n.height,
-                    radius: n.radius,
-                    ear: n.ear,
+                    notch_width: width,
+                    notch_height: height,
+                    radius,
+                    ear,
+                    gap,
                 }
             })
             .collect()

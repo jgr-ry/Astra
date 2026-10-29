@@ -35,6 +35,10 @@
     "reduced": {
       "response": 0.2,
       "damping": 1.0
+    },
+    "island": {
+      "response": 0.5,
+      "damping": 0.66
     }
   },
   "drop": {
@@ -63,5 +67,14 @@
     "ear": 6,
     "hoverGrow": 9,
     "hoverDrop": 3
+  },
+  "island": {
+    "width": 160,
+    "height": 30,
+    "activityWidth": 236,
+    "gap": 7,
+    "hoverGrow": 8,
+    "hoverDrop": 2,
+    "panelRadius": 30
   }
 }

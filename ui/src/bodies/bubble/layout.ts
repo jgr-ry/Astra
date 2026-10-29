@@ -103,6 +103,8 @@ export interface DropState {
   panel: Size;
   /** Notch mode: the closed shape is a notch at `px` instead of a drop. */
   notch?: NotchState;
+  /** Island mode: the closed shape is a pill floating below the edge at `px`. */
+  island?: IslandState;
 }
 
 /** The outline's parameters. */
@@ -141,6 +143,23 @@ export interface NotchTokens {
   /** Extra half-width and height under the pointer. */
   hoverGrow: number;
   hoverDrop: number;
+}
+
+/** The resting island (Island mode): a pill, its size and how far the pointer has woken it. */
+export interface IslandState {
+  width: number;
+  height: number;
+  /** 0 at rest, 1 under the pointer (springs past it). */
+  hover: number;
+}
+
+export interface IslandTokens {
+  /** Logical px between the top edge and the pill. */
+  gap: number;
+  hoverGrow: number;
+  hoverDrop: number;
+  /** Corner radius of the open panel (all four corners). */
+  panelRadius: number;
 }
 
 /** The closed drop: neck under the pointer, bulb trailing it. */
@@ -205,10 +224,41 @@ function closedNotch(s: DropState, n: NotchState, t: NotchTokens): Shape {
 }
 
 /**
- * The outline for a moment of the animation: the closed drop (or notch),
- * opened towards the panel by `ox` (horizontal measures) and `oy` (vertical).
+ * The closed island: a pill floating `gap` below the edge at `px`, every
+ * corner a half-circle. It drops in from the edge with `e` (an overshoot
+ * stretches it a touch, so it lands with a bounce) and swells under the
+ * pointer. `dy` is measured from the top edge: the pill's own top is at `gap`
+ * once it has arrived.
  */
-export function dropShape(s: DropState, t: DropTokens, nt?: NotchTokens): Shape {
+function closedIsland(s: DropState, i: IslandState, t: IslandTokens): Shape {
+  const e = Math.max(0, s.e);
+  const over = clamp(e - 1, -0.3, 0.3);
+  const hover = Math.max(-0.2, i.hover);
+  const hw = (i.width / 2 + hover * t.hoverGrow) * (1 - over * 0.08);
+  const h = (i.height + hover * t.hoverDrop) * (1 + Math.max(0, over) * 0.35);
+  const r = Math.min(hw, h / 2);
+  return {
+    ax: s.px,
+    a: hw,
+    f: 0,
+    cx: s.px,
+    w: hw,
+    yb: h,
+    rbx: r,
+    rby: r,
+    // Arrives from inside the edge, to rest `gap` below it.
+    dy: t.gap - (1 - smooth(e)) * (h + t.gap + 3),
+    rt: r,
+  };
+}
+
+/**
+ * The outline for a moment of the animation: the closed drop (or notch, or
+ * island), opened towards the panel by `ox` (horizontal measures) and `oy`
+ * (vertical).
+ */
+export function dropShape(s: DropState, t: DropTokens, nt?: NotchTokens, it?: IslandTokens): Shape {
+  if (s.island && it) return islandShape(s, s.island, it, t);
   const c = s.notch && nt ? closedNotch(s, s.notch, nt) : closedDrop(s, t);
   const ox = clamp(s.ox, 0, 1.08);
   const oy = clamp(s.oy, 0, 1.08);
@@ -225,6 +275,35 @@ export function dropShape(s: DropState, t: DropTokens, nt?: NotchTokens): Shape 
     rby: lerp(c.rby, pr, oy),
     // Opening pins it to the edge, even from hidden (an alert).
     dy: c.dy * (1 - clamp(oy, 0, 1)) + 0, // + 0: never -0
+  };
+}
+
+/**
+ * The island, closed or opening: the pill grows into a floating panel with
+ * every corner rounded — it never joins the edge, so `dy` keeps the gap and
+ * the top radius follows the corners.
+ */
+function islandShape(s: DropState, i: IslandState, it: IslandTokens, t: DropTokens): Shape {
+  const c = closedIsland(s, i, it);
+  const ox = clamp(s.ox, 0, 1.08);
+  const oy = clamp(s.oy, 0, 1.08);
+  const hw = s.panel.width / 2;
+  const pr = Math.min(it.panelRadius, t.panelRadius);
+  const w = lerp(c.w, hw, ox);
+  const yb = lerp(c.yb, s.panel.height, oy);
+  const r = Math.min(lerp(c.rbx, pr, Math.max(ox, oy)), w, yb / 2);
+  return {
+    ax: lerp(c.ax, s.px, ox),
+    a: w,
+    f: 0,
+    cx: lerp(c.cx, s.px, ox),
+    w,
+    yb,
+    rbx: r,
+    rby: r,
+    // Opening from inside the edge (an alert while hidden): it comes down to its gap.
+    dy: lerp(c.dy, it.gap, clamp(oy, 0, 1)),
+    rt: r,
   };
 }
 

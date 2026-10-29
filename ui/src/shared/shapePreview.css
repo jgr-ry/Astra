@@ -1,0 +1,68 @@
+/* The little screen a shape is previewed on (ShapePreview.tsx). Colours come
+   from the window's theme variables; the shape itself is always ASTRA's. */
+
+.shape-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.shape-preview-wall-a {
+  stop-color: var(--preview-wall-a, #2a3140);
+}
+
+.shape-preview-wall-b {
+  stop-color: var(--preview-wall-b, #141821);
+}
+
+:root[data-theme="light"] .shape-preview-wall-a {
+  stop-color: var(--preview-wall-a, #dfe6f2);
+}
+
+:root[data-theme="light"] .shape-preview-wall-b {
+  stop-color: var(--preview-wall-b, #b9c3d6);
+}
+
+.shape-preview-screen {
+  stroke: var(--group-border, rgba(255, 255, 255, 0.1));
+  stroke-width: 1.5;
+}
+
+.shape-preview-window {
+  fill: rgba(255, 255, 255, 0.07);
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 1;
+}
+
+:root[data-theme="light"] .shape-preview-window {
+  fill: rgba(255, 255, 255, 0.55);
+  stroke: rgba(0, 0, 0, 0.06);
+}
+
+.shape-preview-shape {
+  fill: var(--preview-shape, #000);
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 1.5;
+  paint-order: stroke;
+}
+
+:root[data-theme="light"] .shape-preview-shape {
+  stroke: rgba(0, 0, 0, 0.1);
+}
+
+.shape-preview-content rect {
+  fill: rgba(255, 255, 255, 0.22);
+}
+
+.shape-preview-content rect:first-child {
+  fill: rgba(255, 255, 255, 0.34);
+}
+
+.shape-preview-pointer {
+  fill: #fff;
+  stroke: rgba(0, 0, 0, 0.5);
+  stroke-width: 1;
+  transition: opacity 200ms ease;
+}

@@ -204,13 +204,13 @@
       "how1": "Move the pointer to the top edge of any screen: the drop comes out and follows you.",
       "how2": "Click the drop near the top edge to open it there (the zone is set below); lower down, the click goes to the window underneath (tabs, title bar). Click outside to close it.",
       "how3": "With several views (music, agents, clock…), use the dots or the mouse wheel to switch.",
-      "notchHow1": "The notch lives at the top centre of your main screen. It shows, small, what you choose below (alerts, agents, music or the time).",
+      "notchHow1": "The notch (or the island) lives at the top centre of your screen. It shows, small, what you choose below (alerts, agents, music, the weather or the time).",
       "notchHow2": "Hover over it to wake it and click to open it. Click outside to close it.",
       "screen": "Screen",
       "screenHint": {
-        "primary": "With several screens, where the notch lives: always on the main one.",
-        "cursor": "With several screens, where the notch lives: it moves to the screen the pointer is on.",
-        "chosen": "A notch on each screen you choose below. It opens on the one the pointer is on."
+        "primary": "With several screens, where the notch or the island lives: always on the main one.",
+        "cursor": "With several screens, where the notch or the island lives: it moves to the screen the pointer is on.",
+        "chosen": "A notch (or an island) on each screen you choose below. It opens on the one the pointer is on."
       },
       "screenPrimary": "Main",
       "screenCursor": "Where the pointer is",
@@ -237,9 +237,9 @@
         "files": "Files (screenshots, downloads, from the phone)"
       },
       "pageOff": "Off in Features",
-      "notchTitle": "Closed notch",
-      "notchNote": "What the notch shows in small while it is closed: the first item on the list that has something to show. An agent waiting for your answer always shows.",
-      "notchOnly": "Shows in Notch mode.",
+      "notchTitle": "Closed notch or island",
+      "notchNote": "What the notch or the island shows in small while closed: the first item on the list that has something to show. An agent waiting for your answer always shows.",
+      "notchOnly": "Shows in Notch and Island modes.",
       "notchItem": {
         "notices": "Notes and notifications",
         "agents": "Agents working or done",
@@ -270,7 +270,11 @@
       "screenChosen": "The ones I choose",
       "screenN": "Screen {n}",
       "screenMain": "main",
-      "notchHow1Chosen": "There is a notch at the top centre of each chosen screen. It wakes and opens on the one the pointer is on; on the others it waits at rest."
+      "notchHow1Chosen": "There is a notch at the top centre of each chosen screen. It wakes and opens on the one the pointer is on; on the others it waits at rest.",
+      "island": "Island",
+      "islandText": "A black pill floating below the edge, like a phone's island: it swells under the pointer and opens into a rounded panel.",
+      "bubbleText": "Comes out of the top edge when the pointer gets close, follows it and opens where you click.",
+      "notchText": "A tab fixed at the top centre that shows your music, your agents or the time in small."
     },
     "notifications": {
       "title": "Alerts and quiet",
@@ -1885,12 +1889,14 @@
       "recommendedOther": "Recommended · ASTRA isn't in {name} yet"
     },
     "shape": {
-      "title": "Drop or notch?",
+      "title": "Drop, notch or island?",
       "subtitle": "ASTRA lives at the top edge of the screen. Choose how it looks.",
       "bubble": "Drop",
       "bubbleText": "Comes out of the top edge when the pointer gets close, follows it and opens where you click.",
       "notch": "Notch",
-      "notchText": "A tab fixed at the top centre that shows your music, your agents or the time in small."
+      "notchText": "A tab fixed at the top centre that shows your music, your agents or the time in small.",
+      "island": "Island",
+      "islandText": "A pill floating below the edge, like a phone's island: it swells under the pointer and opens into a rounded panel."
     },
     "features": {
       "title": "What do you want in ASTRA?",
@@ -1921,7 +1927,7 @@
       "start": "Start",
       "how": {
         "bubble2": "Click the drop to open it; click outside to close it.",
-        "notch1": "The notch lives at the top centre of the screen and shows what is going on in small: notices, agents, music or the time."
+        "notch1": "The notch (or the island) lives at the top centre of the screen and shows what is going on in small: notices, agents, music or the time."
       }
     },
     "consent": {
