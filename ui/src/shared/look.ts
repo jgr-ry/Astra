@@ -43,6 +43,9 @@ export function applyWindowLook(snap: SettingsSnapshot | null): void {
   root.style.setProperty("zoom", String(look.scale));
   root.toggleAttribute("data-contrast", look.contrast);
   root.toggleAttribute("data-opaque", look.opaque);
+  // Reduced motion as the drop resolves it: the user's preset, or Windows'
+  // animation effects off while following the system.
+  root.toggleAttribute("data-reduced", !!snap && (snap.motion.preset === "reduced" || (snap.motion.followSystem && snap.systemReducedMotion)));
   root.style.setProperty("--accent", look.accent);
   root.style.setProperty("--on-accent", onAccent(look.accent));
 }

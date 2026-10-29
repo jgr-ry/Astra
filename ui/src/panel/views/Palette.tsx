@@ -136,6 +136,7 @@ function Palette(props: {
           {(r, i) => (
             <button
               class="pal-row"
+              style={{ "--i": i() }}
               id={`pal-opt-${i()}`}
               tabIndex={-1}
               role="option"

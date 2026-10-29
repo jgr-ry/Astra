@@ -298,14 +298,49 @@ select {
 .page {
   max-width: 660px;
   margin: 0 auto;
-  animation: page-in 360ms var(--ease) both;
+  animation: page-fade 240ms var(--ease) both;
+}
+
+/* The title first, then each group a beat after the one above. */
+.page > .group-wrap,
+.page > .page-title,
+.page > .page-subtitle {
+  animation: page-in 380ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+
+.page > .group-wrap:nth-of-type(2) {
+  animation-delay: 40ms;
+}
+
+.page > .group-wrap:nth-of-type(3) {
+  animation-delay: 80ms;
+}
+
+.page > .group-wrap:nth-of-type(4) {
+  animation-delay: 120ms;
+}
+
+.page > .group-wrap:nth-of-type(n + 5) {
+  animation-delay: 150ms;
+}
+
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
+}
+
+/* ASTRA's own reduced motion (Accessibility), besides the system's below. */
+:root[data-reduced] .page,
+:root[data-reduced] .page > * {
+  animation: none;
 }
 
 .page-title {

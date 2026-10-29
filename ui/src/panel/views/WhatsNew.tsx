@@ -46,7 +46,7 @@ function WhatsNew(props: { catalog: Catalog; version: Accessor<string | null>; d
         <span class="wn-title">{t("title")}</span>
       </div>
       <ul class="wn-list">
-        <For each={newsOf(props.catalog, props.version() ?? "")}>{(line) => <li>{line}</li>}</For>
+        <For each={newsOf(props.catalog, props.version() ?? "")}>{(line, i) => <li style={{ "--i": i() }}>{line}</li>}</For>
       </ul>
       <div class="wn-actions">
         <span class="wn-grow" />

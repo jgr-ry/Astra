@@ -70,7 +70,13 @@ export function Setup(props: P): JSX.Element {
   // After the restart that follows the notice: on from where it was.
   const index = () => picked() ?? Math.max(0, steps().indexOf((state()?.resume ?? "") as Step));
   const step = (): Step => steps()[index()] ?? steps()[0];
-  const go = (to: number) => setIndex(Math.max(0, Math.min(steps().length - 1, to)));
+  // Which way the next step comes in from (forward: from the right).
+  const [dir, setDir] = createSignal<"forward" | "back">("forward");
+  const go = (to: number) => {
+    const next = Math.max(0, Math.min(steps().length - 1, to));
+    setDir(next < index() ? "back" : "forward");
+    setIndex(next);
+  };
   const gated = () => state()?.consentNeeded === true;
   const [accepted, setAccepted] = createSignal(false);
   const [starting, setStarting] = createSignal(false);
@@ -111,29 +117,36 @@ export function Setup(props: P): JSX.Element {
         </header>
 
         <main class="setup-main" data-step={step()}>
-          <Switch>
-            <Match when={step() === "language"}>
-              <LanguageStep store={props.store} />
-            </Match>
-            <Match when={step() === "consent"}>
-              <ConsentStep store={props.store} accepted={accepted()} onAccepted={setAccepted} />
-            </Match>
-            <Match when={step() === "shape"}>
-              <ShapeStep store={props.store} />
-            </Match>
-            <Match when={step() === "features"}>
-              <FeaturesStep store={props.store} />
-            </Match>
-            <Match when={step() === "start"}>
-              <StartStep store={props.store} />
-            </Match>
-            <Match when={step() === "ai"}>
-              <AiStep store={props.store} />
-            </Match>
-            <Match when={step() === "done"}>
-              <DoneStep store={props.store} />
-            </Match>
-          </Switch>
+          {/* Keyed by the step: a new element each time, so it slides in. */}
+          <Show when={step()} keyed>
+            {(now) => (
+              <div class="setup-step" data-dir={dir()}>
+                <Switch>
+                  <Match when={now === "language"}>
+                    <LanguageStep store={props.store} />
+                  </Match>
+                  <Match when={now === "consent"}>
+                    <ConsentStep store={props.store} accepted={accepted()} onAccepted={setAccepted} />
+                  </Match>
+                  <Match when={now === "shape"}>
+                    <ShapeStep store={props.store} />
+                  </Match>
+                  <Match when={now === "features"}>
+                    <FeaturesStep store={props.store} />
+                  </Match>
+                  <Match when={now === "start"}>
+                    <StartStep store={props.store} />
+                  </Match>
+                  <Match when={now === "ai"}>
+                    <AiStep store={props.store} />
+                  </Match>
+                  <Match when={now === "done"}>
+                    <DoneStep store={props.store} />
+                  </Match>
+                </Switch>
+              </div>
+            )}
+          </Show>
         </main>
 
         <footer class="setup-foot">

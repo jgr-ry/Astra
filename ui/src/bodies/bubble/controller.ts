@@ -422,11 +422,15 @@ export class BubbleController {
     const open = Math.min(this.ox.value, this.oy.value);
     const left = this.px.value - this.panel.width / 2;
     // Hanging below the edge (the gap): the content moves down with the shape.
+    // Opening, the content settles into place from a few px up, as the
+    // outline catches up with it; still with reduced motion.
     const lift = this.lift();
-    content.style.transform = `translate3d(${left}px, ${lift}px, 0)`;
+    const still = this.reduced || this.preset === "reduced";
+    const settle = still ? 0 : -6 * (1 - smooth(clamp((open - 0.3) / 0.7, 0, 1)));
+    content.style.transform = `translate3d(${left}px, ${lift + settle}px, 0)`;
     content.style.width = `${this.panel.width}px`;
     content.style.height = `${this.panel.height}px`;
-    if (open > 0.01) content.style.clipPath = `path("${shapePath({ ...s, dy: s.dy - lift }, left)}")`;
+    if (open > 0.01) content.style.clipPath = `path("${shapePath({ ...s, dy: s.dy - lift - settle }, left)}")`;
     content.style.opacity = `${clamp((open - 0.5) / 0.45, 0, 1)}`;
     content.style.pointerEvents = open > 0.9 ? "auto" : "none";
 

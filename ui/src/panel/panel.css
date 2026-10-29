@@ -3,6 +3,19 @@
   inset: 0;
 }
 
+/* How far apart the rows of a list arrive (a cascade). The minimal preset
+   has them arrive together; reduced motion has them simply there. */
+:root {
+  --stagger: 26ms;
+  --stagger-quick: 16ms;
+}
+
+:root[data-preset="minimal"],
+:root[data-reduced] {
+  --stagger: 0ms;
+  --stagger-quick: 0ms;
+}
+
 /* Apple-like view transitions: content never pops; it blurs, fades and settles. */
 .view {
   position: absolute;
@@ -22,16 +35,23 @@
 
 .view[data-phase="enter"] {
   opacity: 0;
-  filter: blur(8px);
+  filter: blur(6px);
   transform: scale(0.97) translateY(-4px);
 }
 
 .view[data-phase="leave"] {
   opacity: 0;
-  filter: blur(8px);
+  filter: blur(6px);
   transform: scale(0.97);
   transition-duration: 160ms;
   pointer-events: none;
+}
+
+/* Minimal: the swap without the blur (a filter costs a layer per frame). */
+:root[data-preset="minimal"] .view,
+:root[data-preset="minimal"] .view[data-phase="enter"],
+:root[data-preset="minimal"] .view[data-phase="leave"] {
+  filter: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -41,6 +61,14 @@
     filter: none;
     transform: none;
   }
+}
+
+:root[data-reduced] .view,
+:root[data-reduced] .view[data-phase="enter"],
+:root[data-reduced] .view[data-phase="leave"] {
+  transition-duration: 1ms;
+  filter: none;
+  transform: none;
 }
 
 /* Keyboard focus: one ring for every control in the panel (a view with a

@@ -154,6 +154,8 @@ async function main() {
     createEffect(() => {
       document.documentElement.toggleAttribute("data-reduced", reduced());
       document.documentElement.toggleAttribute("data-saving", saving());
+      // The CSS reads the preset too (list cascades, the view swap's blur).
+      document.documentElement.dataset.preset = preset();
     });
 
     // ── Accessibility and appearance (Settings › Accessibility, › Appearance) ─

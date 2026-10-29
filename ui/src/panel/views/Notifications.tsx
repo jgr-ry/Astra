@@ -114,7 +114,7 @@ function NotificationsPanel(props: {
       </Show>
       <div class="nf-list scrolls" role="list" aria-live="polite">
         <For each={grouped()}>
-          {(g) => {
+          {(g, gi) => {
             const shown = () => (props.expanded(g.appId) ? g.items : g.items.slice(0, FOLDED));
             return (
               <div class="nf-group" role="group" aria-label={g.app || t("unknownApp")}>
@@ -137,12 +137,13 @@ function NotificationsPanel(props: {
                   </button>
                 </div>
                 <For each={shown()}>
-                  {(n) => {
+                  {(n, i) => {
                     const can = () => props.store.openable(n.appId);
                     return (
                       <div
                         class="nf-card"
                         classList={{ "nf-can-open": can() }}
+                        style={{ "--i": gi() * 2 + i() }}
                         role="listitem"
                         tabIndex={can() ? 0 : undefined}
                         title={can() ? t("openHint", { app: n.app || t("unknownApp") }) : undefined}

@@ -152,9 +152,10 @@ function FilesPanel(props: { catalog: Catalog; store: FilesStore; hooks: FileHoo
       <div class="fl-list scrolls" role="list">
         <Show when={props.store.items().length > 0} fallback={<div class="fl-empty">{t("empty")}</div>}>
           <For each={props.store.items()}>
-            {(f) => (
+            {(f, i) => (
               <div
                 class="fl-row"
+                style={{ "--i": i() }}
                 role="listitem"
                 draggable={props.store.canDrag()}
                 onDragStart={(e) => {
