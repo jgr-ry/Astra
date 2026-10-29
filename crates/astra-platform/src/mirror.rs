@@ -21,7 +21,12 @@ pub struct Mirror {
     /// Island mode: a pill floating `gap` logical px below the top of the
     /// window (no ears, every corner rounded). 0 = the notch, joined to the edge.
     pub gap: f64,
+    /// A white outline (Settings › Appearance › Drop colour) instead of black.
+    pub light: bool,
 }
+
+/// The light outline's colour, the page's `--bg` for the light tone (bubble.css).
+pub const LIGHT_RGB: [u8; 3] = [242, 242, 245];
 
 pub fn available() -> bool {
     cfg!(windows)
@@ -169,9 +174,11 @@ mod imp {
         })
     }
 
-    /// Paints the outline into the layered window (premultiplied black).
+    /// Paints the outline into the layered window (premultiplied black, or
+    /// the light tone's white).
     fn paint(hwnd: HWND, m: &Mirror) -> bool {
         let alpha = coverage(m);
+        let [r, g, b] = if m.light { super::LIGHT_RGB } else { [0, 0, 0] };
         // SAFETY: a DIB section the size of the window, selected into a memory
         // DC for the one UpdateLayeredWindow call, then freed.
         unsafe {
@@ -194,10 +201,11 @@ mod imp {
                 Ok(bitmap) if !bits.is_null() => {
                     let pixels = std::slice::from_raw_parts_mut(bits as *mut u8, alpha.len() * 4);
                     for (px, a) in pixels.as_chunks_mut::<4>().0.iter_mut().zip(&alpha) {
-                        // Black: premultiplied colour stays 0, only alpha.
-                        px[0] = 0;
-                        px[1] = 0;
-                        px[2] = 0;
+                        // BGRA, premultiplied by the coverage (black stays 0).
+                        let pre = |c: u8| ((u32::from(c) * u32::from(*a) + 127) / 255) as u8;
+                        px[0] = pre(b);
+                        px[1] = pre(g);
+                        px[2] = pre(r);
                         px[3] = *a;
                     }
                     let old = SelectObject(mem, bitmap.into());
@@ -309,6 +317,7 @@ mod tests {
             radius: 12.0,
             ear: 6.0,
             gap: 0.0,
+            light: false,
         };
         let a = coverage(&m);
         let at = |x: usize, y: usize| a[y * 180 + x];
@@ -336,6 +345,7 @@ mod tests {
             radius: 15.0,
             ear: 0.0,
             gap: 7.0,
+            light: false,
         };
         let a = coverage(&m);
         let at = |x: usize, y: usize| a[y * 160 + x];

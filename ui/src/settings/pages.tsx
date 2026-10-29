@@ -43,6 +43,9 @@ import {
   type ProviderId,
   type SettingsSnapshot,
   type ThemePref,
+  type DropTone,
+  type AccentSource,
+  type TextSize,
   type ActionKind,
   type ActionPolicy,
   type SoundEvent,
@@ -91,6 +94,7 @@ import { Button, Group, Page, Row, Segmented, Select, Slider, Toggle } from "./c
 import { ConnectRow, FoundOnThisPc, importFound, useFound, type FoundItem } from "./connect";
 import { linesOf } from "../shared/lines";
 import { ShapeChooser } from "../shared/ShapeChooser";
+import { goToPage } from "./nav";
 
 type P = { store: SettingsStore };
 
@@ -204,9 +208,11 @@ export function GeneralPage(props: P): JSX.Element {
 export function AppearancePage(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
+  const systemAccent = () => s().systemLook?.accent ?? null;
+  const accentNow = () => (s().appearance.accent === "astra" ? ASTRA_BLUE : (systemAccent() ?? ASTRA_BLUE));
   return (
     <Page title={t("appearance.title")} subtitle={t("appearance.subtitle")}>
-      <Group note={t("appearance.dropNote")}>
+      <Group>
         <Row label={t("appearance.theme")} description={t("appearance.themeHint")}>
           <Segmented<ThemePref>
             label={t("appearance.theme")}
@@ -217,6 +223,94 @@ export function AppearancePage(props: P): JSX.Element {
               { value: "dark", label: t("appearance.dark") },
             ]}
             onChange={(v) => void props.store.update("appearance", { theme: v })}
+          />
+        </Row>
+      </Group>
+      <Group note={t("appearance.toneNote")}>
+        <Row label={t("appearance.tone")} description={t("appearance.toneHint")}>
+          <Segmented<DropTone>
+            label={t("appearance.tone")}
+            value={s().appearance.dropTone ?? "dark"}
+            options={[
+              { value: "dark", label: t("appearance.toneDark") },
+              { value: "light", label: t("appearance.toneLight") },
+              { value: "system", label: t("appearance.toneSystem") },
+            ]}
+            onChange={(v) => void props.store.update("appearance", { dropTone: v })}
+          />
+        </Row>
+      </Group>
+      <Group note={systemAccent() ? undefined : t("appearance.accentNone")}>
+        <Row label={t("appearance.accent")} description={t("appearance.accentHint")}>
+          <span class="swatch" style={{ background: accentNow() }} aria-hidden="true" />
+          <Segmented<AccentSource>
+            label={t("appearance.accent")}
+            value={s().appearance.accent ?? "windows"}
+            options={[
+              { value: "windows", label: t("appearance.accentWindows") },
+              { value: "astra", label: t("appearance.accentAstra") },
+            ]}
+            onChange={(v) => void props.store.update("appearance", { accent: v })}
+          />
+        </Row>
+      </Group>
+      <Group>
+        <Row label={t("appearance.a11yLink")} description={t("appearance.a11yLinkHint")}>
+          <Button onClick={() => goToPage("accessibility")}>{t("appearance.a11yOpen")}</Button>
+        </Row>
+      </Group>
+    </Page>
+  );
+}
+
+/** ASTRA's own accent, when Windows' is not wanted (or there is none: Linux). */
+const ASTRA_BLUE = "#0a84ff";
+
+export function AccessibilityPage(props: P): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  const a = () => s().accessibility;
+  const look = () => s().systemLook ?? { textScale: 1, highContrast: false, transparency: true, accent: null, lightTheme: false };
+  const percent = (scale: number) => props.store.catalog().percent(Math.round(scale * 100));
+  const sizeHint = () => {
+    if (a().textSize !== "system") return t("accessibility.textSizeHint");
+    const sys = look().textScale;
+    return sys > 1.5 ? t("accessibility.systemSizeCapped", { percent: percent(sys) }) : t("accessibility.systemSize", { percent: percent(sys) });
+  };
+  return (
+    <Page title={t("accessibility.title")} subtitle={t("accessibility.subtitle")}>
+      <Group title={t("accessibility.text")}>
+        <Row label={t("accessibility.textSize")} description={sizeHint()}>
+          <Segmented<TextSize>
+            label={t("accessibility.textSize")}
+            value={a().textSize}
+            options={(["system", "normal", "large", "larger", "largest"] as TextSize[]).map((v) => ({ value: v, label: t(`accessibility.size.${v}`) }))}
+            onChange={(v) => void props.store.update("accessibility", { textSize: v })}
+          />
+        </Row>
+      </Group>
+      <Group title={t("accessibility.vision")} note={t("accessibility.visionNote")}>
+        <Row label={t("accessibility.contrast")} description={t("accessibility.contrastHint")}>
+          <Toggle label={t("accessibility.contrast")} checked={a().increaseContrast} onChange={(v) => void props.store.update("accessibility", { increaseContrast: v })} />
+        </Row>
+        <Row label={t("accessibility.followContrast")} description={look().highContrast ? t("accessibility.followContrastOn") : t("accessibility.followContrastOff")}>
+          <Toggle
+            label={t("accessibility.followContrast")}
+            checked={a().followSystemContrast}
+            onChange={(v) => void props.store.update("accessibility", { followSystemContrast: v })}
+          />
+        </Row>
+        <Row label={t("accessibility.transparency")} description={t("accessibility.transparencyHint")}>
+          <Toggle label={t("accessibility.transparency")} checked={a().reduceTransparency} onChange={(v) => void props.store.update("accessibility", { reduceTransparency: v })} />
+        </Row>
+        <Row
+          label={t("accessibility.followTransparency")}
+          description={look().transparency ? t("accessibility.followTransparencyOn") : t("accessibility.followTransparencyOff")}
+        >
+          <Toggle
+            label={t("accessibility.followTransparency")}
+            checked={a().followSystemTransparency}
+            onChange={(v) => void props.store.update("accessibility", { followSystemTransparency: v })}
           />
         </Row>
       </Group>

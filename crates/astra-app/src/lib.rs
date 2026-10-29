@@ -42,8 +42,8 @@ use std::sync::Arc;
 use astra_core::automations::AutomationsConfig;
 use astra_core::bus::topics;
 use astra_core::config::{
-    self, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, FeaturesConfig, GeneralConfig, IntegrationsConfig,
-    LoadOutcome, MotionConfig, MotionPreset, NotificationsConfig, ShortcutsConfig,
+    self, AccessibilityConfig, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, FeaturesConfig, GeneralConfig,
+    IntegrationsConfig, LoadOutcome, MotionConfig, MotionPreset, NotificationsConfig, ShortcutsConfig,
 };
 use astra_core::i18n::{self, Catalog, ResolvedLanguage};
 use astra_core::{Bus, Source, StateStore};
@@ -73,6 +73,7 @@ pub struct AppCore {
     pub general: Mutex<GeneralConfig>,
     pub appearance: Mutex<AppearanceConfig>,
     pub motion: Mutex<MotionConfig>,
+    pub accessibility: Mutex<AccessibilityConfig>,
     pub ai: Mutex<AiConfig>,
     pub integrations: Mutex<IntegrationsConfig>,
     pub shortcuts: Mutex<ShortcutsConfig>,
@@ -84,6 +85,9 @@ pub struct AppCore {
     pub catalog: Mutex<Catalog>,
     /// Windows' "Animation effects" are off (kept current by `system`).
     pub system_reduced_motion: std::sync::atomic::AtomicBool,
+    /// Windows' text size, contrast theme, transparency and accent (kept
+    /// current by `system`).
+    pub system_look: Mutex<astra_platform::look::SystemLook>,
     /// Config files written by a newer ASTRA: read, never saved over.
     pub read_only: Mutex<std::collections::HashSet<&'static str>>,
 }
@@ -258,6 +262,7 @@ ASTRA cannot create its data folder and cannot start without it. Check your anti
     let general = load_domain::<GeneralConfig>(&paths.config, &bus, &catalog, &mut read_only);
     let appearance = load_domain::<AppearanceConfig>(&paths.config, &bus, &catalog, &mut read_only);
     let motion = load_domain::<MotionConfig>(&paths.config, &bus, &catalog, &mut read_only);
+    let accessibility = load_domain::<AccessibilityConfig>(&paths.config, &bus, &catalog, &mut read_only);
     let ai = load_domain::<AiConfig>(&paths.config, &bus, &catalog, &mut read_only);
     let integrations = load_domain::<IntegrationsConfig>(&paths.config, &bus, &catalog, &mut read_only);
     let shortcuts = load_domain::<ShortcutsConfig>(&paths.config, &bus, &catalog, &mut read_only);
@@ -273,6 +278,8 @@ ASTRA cannot create its data folder and cannot start without it. Check your anti
     let automations = automations.sanitized();
     let ai = ai.sanitized();
     let system_reduced_motion = !astra_platform::animations_enabled();
+    let system_look = astra_platform::look::system_look();
+    tracing::info!(target: "core", ?system_look, "system look");
 
     let core = Arc::new(AppCore {
         paths,
@@ -281,6 +288,7 @@ ASTRA cannot create its data folder and cannot start without it. Check your anti
         general: Mutex::new(general),
         appearance: Mutex::new(appearance),
         motion: Mutex::new(motion),
+        accessibility: Mutex::new(accessibility),
         ai: Mutex::new(ai),
         integrations: Mutex::new(integrations),
         shortcuts: Mutex::new(shortcuts),
@@ -291,6 +299,7 @@ ASTRA cannot create its data folder and cannot start without it. Check your anti
         language: Mutex::new(language),
         catalog: Mutex::new(catalog),
         system_reduced_motion: std::sync::atomic::AtomicBool::new(system_reduced_motion),
+        system_look: Mutex::new(system_look),
         read_only: Mutex::new(read_only),
     });
 

@@ -39,6 +39,7 @@ import { clock as timerClock, createTimerStore } from "./state/timer";
 import physics from "./shared/tokens/physics.json";
 import {
   bridge,
+  effectiveLook,
   IS_TAURI,
   isFixedMode,
   on,
@@ -57,6 +58,7 @@ import { Catalog } from "./shared/i18n";
 import { Sounds, type Cue } from "./shared/sound";
 import type { SoundEvent } from "./shared/bridge";
 import { applyTheme } from "./shared/theme";
+import { accentOf } from "./shared/look";
 import { behaveLikeAnApp } from "./shared/appwindow";
 import "./global.css";
 
@@ -128,6 +130,7 @@ async function main() {
       setSnap(s);
       catalog.setTag(s.language.tag, s.regionLocale || undefined);
       document.documentElement.lang = catalog.tag;
+      applyTheme(s.appearance.theme);
     });
 
     const features = () => snap()?.features ?? ALL_ON;
@@ -152,6 +155,27 @@ async function main() {
       document.documentElement.toggleAttribute("data-reduced", reduced());
       document.documentElement.toggleAttribute("data-saving", saving());
     });
+
+    // ── Accessibility and appearance (Settings › Accessibility, › Appearance) ─
+    // Text size, contrast and opaque surfaces: the own switches and, when
+    // following, Windows' (astra-platform/src/look.rs).
+    const look = () => {
+      const s = snap();
+      return s?.accessibility && s.systemLook ? effectiveLook(s.accessibility, s.systemLook) : { contrast: false, opaque: false, scale: 1 };
+    };
+    // The drop's colour: black, white, or white with ASTRA's light theme
+    // ("system" theme: Windows', live).
+    const lightScheme = window.matchMedia("(prefers-color-scheme: light)");
+    const [systemLight, setSystemLight] = createSignal(lightScheme.matches);
+    lightScheme.addEventListener("change", (e) => setSystemLight(e.matches));
+    const tone = (): "dark" | "light" => {
+      const t = snap()?.appearance.dropTone ?? "dark";
+      if (t !== "system") return t;
+      const theme = snap()?.appearance.theme ?? "dark";
+      return theme === "system" ? (systemLight() ? "light" : "dark") : theme;
+    };
+    // Windows' accent colour, or ASTRA's blue (also when Windows has none).
+    const accent = () => accentOf(snap());
 
     // ── Sounds (only when nothing asks for quiet) ─────────────────────────────
     const sounds = new Sounds();
@@ -512,6 +536,10 @@ async function main() {
         autoCloseSecs={snap()?.general.autoCloseSecs ?? 5}
         gap={snap()?.general.dropGap ?? 3}
         grab={snap()?.general.grabDepth ?? 14}
+        textScale={look().scale}
+        contrast={look().contrast}
+        tone={tone()}
+        accent={accent()}
         outline={outline}
         view={views[current()]}
         pager={{

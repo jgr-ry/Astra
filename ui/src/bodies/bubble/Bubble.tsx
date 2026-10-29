@@ -5,6 +5,7 @@ import { Panel, type Pager, type ViewSpec } from "../../panel/Panel";
 import { ActivityGlyphs, type Activity } from "./Activity";
 import { BubbleController } from "./controller";
 import type { Presence } from "./presence";
+import { onAccent } from "../../shared/look";
 import "./bubble.css";
 
 interface Props {
@@ -25,6 +26,15 @@ interface Props {
   grab?: number;
   /** An open panel with the pointer away closes after this many seconds. */
   autoCloseSecs?: number;
+  /** Accessibility › Text size: the panel's content is drawn this many times
+   * larger (and the panel grows with it). 1 = as designed. */
+  textScale?: number;
+  /** Accessibility: stronger secondary text, lines and fills. */
+  contrast?: boolean;
+  /** The drop's own colour: black (default) or white. */
+  tone?: "dark" | "light";
+  /** The accent colour (`#rrggbb`): Windows' or ASTRA's. */
+  accent?: string;
   outline: boolean;
   /** What the open panel shows. */
   view: ViewSpec;
@@ -143,6 +153,21 @@ export function Bubble(props: Props): JSX.Element {
   createEffect(() => {
     const grab = props.grab ?? 14;
     if (ctl) ctl.setGrab(grab);
+  });
+  createEffect(() => {
+    const k = props.textScale ?? 1;
+    if (ctl) ctl.setTextScale(k);
+  });
+  createEffect(() => {
+    stage.toggleAttribute("data-contrast", !!props.contrast);
+    stage.dataset.tone = props.tone ?? "dark";
+    if (props.accent) {
+      stage.style.setProperty("--accent", props.accent);
+      stage.style.setProperty("--on-accent", onAccent(props.accent));
+    } else {
+      stage.style.removeProperty("--accent");
+      stage.style.removeProperty("--on-accent");
+    }
   });
 
   // The panel takes the size of whatever view is on show.

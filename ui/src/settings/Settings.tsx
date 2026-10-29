@@ -1,13 +1,15 @@
 // ASTRA Settings: a sidebar of categories (with search) and the chosen page.
 
-import { createMemo, createSignal, For, Match, Show, Switch, type JSX } from "solid-js";
+import { createMemo, createSignal, For, Match, onCleanup, Show, Switch, type JSX } from "solid-js";
 import { on } from "../shared/bridge";
 import { AutomationsPage } from "./automations";
 import { UpdatesPage } from "./updates";
 import { MOVED, PAGES, SECTION_OF, type PageId } from "./meta";
+import { onGoToPage } from "./nav";
 import type { SettingsStore } from "./store";
 import {
   AboutPage,
+  AccessibilityPage,
   AiPage,
   IntegrationsPage,
   ShortcutsPage,
@@ -45,6 +47,7 @@ const STYLE: Record<PageId, { color: string; icon: string }> = {
   ai: { color: "#5e5ce6", icon: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8ZM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z" },
   automations: { color: "#e0a000", icon: "M13 3 5 13.5h6L10 21l8-10.5h-6Z" },
   shortcuts: { color: "#ac8e68", icon: "M4 7h16v10H4ZM7 10h1M10 10h1M13 10h1M16 10h1M8 14h8" },
+  accessibility: { color: "#0a84ff", icon: "M12 3.5a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2ZM5 8.5l5 1v4l-2 6M19 8.5l-5 1v4l2 6M10 9.5h4" },
   system: { color: "#30d158", icon: "M5 8h11.5a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 5 8ZM20.5 10.5v3M6.5 11v2M9.5 11v2" },
   privacy: { color: "#32ade6", icon: "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6Z" },
   backups: { color: "#af52de", icon: "M12 4a8 8 0 1 0 8 8M20 4v5h-5M12 8v4l3 2" },
@@ -92,8 +95,9 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
     setCurrentRaw(pick(page));
   };
   const [query, setQuery] = createSignal("");
-  // The panel can ask for a page ("add your API key" → AI).
+  // The panel can ask for a page ("add your API key" → AI); so can a page.
   void on<string>("astra://settings-page", (page) => setCurrent(page));
+  onCleanup(onGoToPage(setCurrent));
 
   // Each page's title plus words people search for, in the current language.
   const visible = createMemo(() => {
@@ -208,6 +212,9 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
             </Match>
             <Match when={current() === "shortcuts"}>
               <ShortcutsPage store={props.store} />
+            </Match>
+            <Match when={current() === "accessibility"}>
+              <AccessibilityPage store={props.store} />
             </Match>
             <Match when={current() === "integrations"}>
               <IntegrationsPage store={props.store} />

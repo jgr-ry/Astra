@@ -12,6 +12,7 @@ pub mod certificate;
 pub mod desktop;
 pub mod folders;
 pub mod keys;
+pub mod look;
 pub mod media;
 pub mod mirror;
 pub mod notifications;
@@ -30,6 +31,9 @@ pub type RawWindow = isize;
 pub enum SystemEvent {
     /// "Animation effects" switched (Settings › Accessibility › Visual effects).
     Animations,
+    /// Text size, contrast theme, transparency effects or the accent colour
+    /// changed (see `look`).
+    Look,
     /// Display language or regional formats changed.
     Locale,
     /// The PC is going to sleep / came back.

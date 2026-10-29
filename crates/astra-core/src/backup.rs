@@ -17,8 +17,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::config::{
-    self, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, FeaturesConfig, GeneralConfig, IntegrationsConfig,
-    MotionConfig, NotificationsConfig, ShortcutsConfig,
+    self, AccessibilityConfig, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, FeaturesConfig, GeneralConfig,
+    IntegrationsConfig, MotionConfig, NotificationsConfig, ShortcutsConfig,
 };
 
 pub const FORMAT: &str = "astra-backup";
@@ -36,6 +36,7 @@ const DOMAINS: &[(&str, Check)] = &[
     (GeneralConfig::FILE, config::check::<GeneralConfig>),
     (AppearanceConfig::FILE, config::check::<AppearanceConfig>),
     (MotionConfig::FILE, config::check::<MotionConfig>),
+    (AccessibilityConfig::FILE, config::check::<AccessibilityConfig>),
     (AiConfig::FILE, config::check::<AiConfig>),
     (IntegrationsConfig::FILE, config::check::<IntegrationsConfig>),
     (ShortcutsConfig::FILE, config::check::<ShortcutsConfig>),

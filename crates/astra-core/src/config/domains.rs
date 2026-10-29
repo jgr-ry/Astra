@@ -371,10 +371,103 @@ pub enum Theme {
     Light,
 }
 
+/// The drop's (and the island's) own colour: black, or white for light wallpapers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DropTone {
+    #[default]
+    Dark,
+    Light,
+    /// Follows ASTRA's theme (light theme → light drop).
+    System,
+}
+
+/// Where the accent colour comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AccentSource {
+    /// Windows' accent colour (Settings → Personalisation → Colours).
+    #[default]
+    Windows,
+    /// ASTRA's own blue.
+    Astra,
+}
+
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct AppearanceConfig {
     pub theme: Theme,
+    pub drop_tone: DropTone,
+    pub accent: AccentSource,
+}
+
+/// How big the text is, in ASTRA's windows and the open panel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TextSize {
+    /// Windows' own text size (Settings → Accessibility → Text size).
+    #[default]
+    System,
+    Normal,
+    Large,
+    Larger,
+    Largest,
+}
+
+impl TextSize {
+    /// The scale this size means (`System`: the system's, within bounds).
+    pub fn scale(self, system: f64) -> f64 {
+        match self {
+            TextSize::System => system.clamp(1.0, 1.5),
+            TextSize::Normal => 1.0,
+            TextSize::Large => 1.15,
+            TextSize::Larger => 1.3,
+            TextSize::Largest => 1.5,
+        }
+    }
+}
+
+/// Accessibility (Settings › Accessibility). Each of contrast and
+/// transparency has an own switch and a "follow Windows" one: the system's
+/// setting counts whenever the own one is off.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct AccessibilityConfig {
+    pub text_size: TextSize,
+    /// Stronger text and borders, less see-through.
+    pub increase_contrast: bool,
+    /// Windows' high-contrast theme turns `increase_contrast` on.
+    pub follow_system_contrast: bool,
+    /// Opaque surfaces: no Mica, no glass.
+    pub reduce_transparency: bool,
+    /// Windows' "Transparency effects" off turns `reduce_transparency` on.
+    pub follow_system_transparency: bool,
+}
+
+impl Default for AccessibilityConfig {
+    fn default() -> Self {
+        Self {
+            text_size: TextSize::System,
+            increase_contrast: false,
+            follow_system_contrast: true,
+            reduce_transparency: false,
+            follow_system_transparency: true,
+        }
+    }
+}
+
+impl AccessibilityConfig {
+    /// What applies now, given what the system says.
+    pub fn effective(&self, system_high_contrast: bool, system_transparency: bool) -> (bool, bool) {
+        let contrast = self.increase_contrast || (self.follow_system_contrast && system_high_contrast);
+        let opaque = self.reduce_transparency || (self.follow_system_transparency && !system_transparency);
+        (contrast, opaque)
+    }
+}
+
+impl ConfigDomain for AccessibilityConfig {
+    const FILE: &'static str = "accessibility.json";
+    const VERSION: u32 = 1;
 }
 
 impl ConfigDomain for AppearanceConfig {
@@ -663,6 +756,51 @@ impl ConfigDomain for DeveloperConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn accessibility_follows_windows_unless_told_otherwise() {
+        let a = AccessibilityConfig::default();
+        assert_eq!(a.effective(false, true), (false, false));
+        // A contrast theme on, transparency effects off: both follow.
+        assert_eq!(a.effective(true, false), (true, true));
+        let own = AccessibilityConfig {
+            follow_system_contrast: false,
+            follow_system_transparency: false,
+            ..a.clone()
+        };
+        assert_eq!(
+            own.effective(true, false),
+            (false, false),
+            "not following: the system does not count"
+        );
+        let forced = AccessibilityConfig {
+            increase_contrast: true,
+            reduce_transparency: true,
+            ..own
+        };
+        assert_eq!(
+            forced.effective(false, true),
+            (true, true),
+            "the own switch wins over a plain system"
+        );
+    }
+
+    #[test]
+    fn text_size_scales_and_the_system_one_stays_within_bounds() {
+        assert_eq!(TextSize::Normal.scale(2.0), 1.0);
+        assert_eq!(TextSize::Largest.scale(1.0), 1.5);
+        assert_eq!(TextSize::System.scale(1.25), 1.25);
+        assert_eq!(TextSize::System.scale(2.25), 1.5, "Windows' 225 % is too much for the panel");
+        assert_eq!(TextSize::System.scale(0.5), 1.0);
+        // Older files (and the setup) have an appearance without the new fields.
+        let old: AppearanceConfig = serde_json::from_str(r#"{"theme":"dark"}"#).unwrap();
+        assert_eq!(old.drop_tone, DropTone::Dark);
+        assert_eq!(old.accent, AccentSource::Windows);
+        let a: AccessibilityConfig = serde_json::from_str(r#"{"textSize":"large"}"#).unwrap();
+        assert_eq!(a.text_size, TextSize::Large);
+        assert!(a.follow_system_contrast && a.follow_system_transparency);
+    }
+
     #[test]
     fn unknown_ais_are_skipped_and_v1_is_not_doubled() {
         let json = r#"{"active":"mistral","fallback":true,"providers":[

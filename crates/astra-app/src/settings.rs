@@ -13,8 +13,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use astra_core::agent_hooks::{self, HookPreview, HookStatus, Tool};
 use astra_core::config::{
-    AiConfig, AppearanceConfig, DeveloperConfig, FeaturesConfig, GeneralConfig, IntegrationsConfig, LanguagePref, MotionConfig,
-    NotificationsConfig, ShortcutsConfig,
+    AccessibilityConfig, AiConfig, AppearanceConfig, DeveloperConfig, FeaturesConfig, GeneralConfig, IntegrationsConfig,
+    LanguagePref, MotionConfig, NotificationsConfig, ShortcutsConfig,
 };
 use astra_core::i18n::{self, Catalog, ResolvedLanguage};
 use serde::Serialize;
@@ -36,6 +36,7 @@ const PAGES: &[&str] = &[
     "general",
     "features",
     "appearance",
+    "accessibility",
     "motion",
     "drop",
     "notifications",
@@ -78,9 +79,12 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
         // held across it would deadlock any command there that takes it.
         let title = app.state::<Arc<AppCore>>().catalog.lock().t("settings.title", &[]);
         let theme = window_theme(app.state::<Arc<AppCore>>().appearance.lock().theme);
-        // 920 × 640, or what a small or scaled screen has room for (a 1366 ×
-        // 768 laptop at 125 % has 576 logical px under its taskbar).
-        let (width, height) = crate::setup::fitting(&app, 920.0, 640.0, 640.0, 440.0);
+        // 920 × 640 (more with a larger text size: the page is zoomed as a
+        // whole, so the window grows with it), or what a small or scaled
+        // screen has room for (a 1366 × 768 laptop at 125 % has 576 logical
+        // px under its taskbar).
+        let k = text_scale(&app.state::<Arc<AppCore>>());
+        let (width, height) = crate::setup::fitting(&app, 920.0 * k, 640.0 * k, 640.0, 440.0);
         let built = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App(url.into()))
             .title(title)
             .inner_size(width, height)
@@ -99,6 +103,32 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
             tracing::error!(target: "ui", %err, "cannot open Settings");
         }
     });
+}
+
+/// Accessibility › Text size as a factor (Windows' own when following it).
+pub(crate) fn text_scale(core: &AppCore) -> f64 {
+    let system = core.system_look.lock().text_scale;
+    core.accessibility.lock().text_size.scale(system)
+}
+
+/// A larger text size grows Settings and the setup with it (never shrinks a
+/// window the user sized; never past the screen).
+pub(crate) fn grow_windows(app: &AppHandle, core: &AppCore) {
+    let k = text_scale(core);
+    for (label, w, h) in [(LABEL, 920.0, 640.0), (crate::setup::LABEL, 760.0, 600.0)] {
+        let Some(window) = app.get_webview_window(label) else {
+            continue;
+        };
+        let (want_w, want_h) = crate::setup::fitting(app, w * k, h * k, 0.0, 0.0);
+        let Ok(scale) = window.scale_factor() else { continue };
+        let Ok(now) = window.inner_size().map(|s| s.to_logical::<f64>(scale)) else {
+            continue;
+        };
+        if now.width + 1.0 < want_w || now.height + 1.0 < want_h {
+            let _ = window.set_size(tauri::LogicalSize::new(now.width.max(want_w), now.height.max(want_h)));
+            let _ = window.center();
+        }
+    }
 }
 
 /// Mica behind a window where there is Mica (Windows 11); otherwise an opaque
@@ -145,6 +175,7 @@ pub struct SettingsSnapshot {
     general: GeneralConfig,
     appearance: AppearanceConfig,
     motion: MotionConfig,
+    accessibility: AccessibilityConfig,
     developer: DeveloperConfig,
     ai: AiConfig,
     ai_key_present: bool,
@@ -167,6 +198,8 @@ pub struct SettingsSnapshot {
     /// Windows' regional format (dates, times, numbers), e.g. "es-ES".
     region_locale: String,
     system_reduced_motion: bool,
+    /// Windows' text size, contrast theme, transparency and accent colour.
+    system_look: astra_platform::look::SystemLook,
     autostart: bool,
     /// Laptop or desktop, how it is powered, and whether ASTRA is saving battery.
     device: crate::power::DeviceStatus,
@@ -357,6 +390,7 @@ pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
     let general = core.general.lock().clone();
     let appearance = core.appearance.lock().clone();
     let motion = core.motion.lock().clone();
+    let accessibility = core.accessibility.lock().clone();
     let developer = core.developer.lock().clone();
     let ai = core.ai.lock().clone();
     let integrations = core.integrations.lock().clone();
@@ -371,6 +405,7 @@ pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
         general,
         appearance,
         motion,
+        accessibility,
         developer,
         ai,
         ai_key_present: keys.ai,
@@ -394,6 +429,7 @@ pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
         languages: languages(),
         region_locale: astra_platform::region_locale(),
         system_reduced_motion: core.system_reduced_motion.load(std::sync::atomic::Ordering::Relaxed),
+        system_look: core.system_look.lock().clone(),
         autostart: astra_platform::autostart::autostart_command(AUTOSTART_NAME).is_some(),
         device: crate::power::status(core),
         platform: platform(),
@@ -594,6 +630,10 @@ pub fn settings_set(
         }
         "motion" => {
             store(&core, &core.motion, parse::<MotionConfig>(value)?)?;
+        }
+        "accessibility" => {
+            store(&core, &core.accessibility, parse::<AccessibilityConfig>(value)?)?;
+            grow_windows(&app, &core);
         }
         "developer" => {
             let next: DeveloperConfig = parse(value)?;

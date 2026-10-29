@@ -56,6 +56,9 @@ export class BubbleController {
   /** Closed, the drop takes a click this close to the edge (Settings › Drop). */
   private grab = 14;
   private cursor = { x: 0, y: 0, far: true };
+  /** The view's size as designed; the shape takes it times `textScale`. */
+  private viewSize: Size = { width: 360, height: 118 };
+  private textScale = 1;
   private panel: Size = { width: 360, height: 118 };
 
   private nx = new Spring(0, springs.follow);
@@ -106,7 +109,7 @@ export class BubbleController {
     // A new monitor: the drop starts from wherever the pointer is, out of sight.
     if (this.machine.state === "hidden") this.e.jump(0);
     if (this.fixed()) this.px.jump(p.windowWidth / 2);
-    this.retarget();
+    this.fitPanel();
     // Rust dropped the shape it had (drawn for the old placement): the one
     // drawn now goes out even if it happens to be the same.
     this.pushed = { x: -1, y: -1, w: -1, h: -1 };
@@ -161,7 +164,27 @@ export class BubbleController {
 
   /** The open panel's size, from the view on show. */
   setPanelSize(size: Size): void {
-    this.panel = size;
+    this.viewSize = size;
+    this.fitPanel();
+  }
+
+  /** Accessibility › Text size: the content is zoomed (CSS `zoom` on the
+   * panel, bubble.css), so the shape grows by the same factor. */
+  setTextScale(scale: number): void {
+    this.textScale = Math.min(2, Math.max(1, scale || 1));
+    this.fitPanel();
+  }
+
+  /** The shape's panel: the view times the text scale, as far as the window
+   * (480 px tall, monitor wide) has room — a tall view at 150 % stays whole
+   * at what fits, rather than cut at the window's edge. The content itself
+   * is zoomed by `--text-zoom` (Bubble.tsx): the same factor, so it fits. */
+  private fitPanel(): void {
+    const roomY = this.placement.windowHeight - 28 - this.gap;
+    const roomX = this.placement.windowWidth - 24;
+    const k = Math.max(1, Math.min(this.textScale, roomY / this.viewSize.height, roomX / this.viewSize.width));
+    this.panel = { width: Math.round(this.viewSize.width * k), height: Math.round(this.viewSize.height * k) };
+    this.els.stage.style.setProperty("--text-zoom", String(k));
     this.retarget();
   }
 

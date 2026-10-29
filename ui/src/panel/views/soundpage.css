@@ -16,7 +16,7 @@
   row-gap: 4px;
   padding: 10px 12px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgb(var(--fg) / calc(0.07 * var(--cl)));
 }
 
 .snd-main .snd-mute {
@@ -44,7 +44,7 @@
 .snd-value {
   font-size: 12px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
   font-variant-numeric: tabular-nums;
 }
 
@@ -57,14 +57,14 @@
   border-radius: 10px;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+  color: rgb(var(--fg));
   transition: background 160ms ease;
 }
 
 .snd-mute:hover,
 .snd-icon:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgb(var(--fg) / calc(0.16 * var(--cl)));
 }
 
 .snd-mute svg,
@@ -114,14 +114,14 @@
   gap: 6px;
   padding: 7px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.9);
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+  color: rgb(var(--fg) / 0.9);
   font: 600 11.5px/1 var(--astra-font);
   transition: background 160ms ease;
 }
 
 .snd-mic:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgb(var(--fg) / calc(0.16 * var(--cl)));
 }
 
 .snd-mic.snd-off {
@@ -138,7 +138,7 @@
   margin: 4px 6px 0;
   font-size: 12px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
 }
 
 .snd-list {
@@ -162,7 +162,7 @@
 }
 
 .snd-idle .snd-name {
-  color: rgba(255, 255, 255, 0.55);
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
 }
 
 .snd-name {
@@ -179,7 +179,7 @@
 .snd-empty {
   padding: 18px 6px;
   font-size: 12.5px;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
 }
 
 /* A slim track filled up to the value, with a round thumb. */
@@ -195,7 +195,7 @@
 .snd-range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(to right, rgba(255, 255, 255, 0.9) var(--v), rgba(255, 255, 255, 0.16) var(--v));
+  background: linear-gradient(to right, rgb(var(--fg) / 0.9) var(--v), rgb(var(--fg) / calc(0.16 * var(--cl))) var(--v));
 }
 
 .snd-range::-webkit-slider-thumb {
@@ -204,7 +204,7 @@
   height: 14px;
   margin-top: -5px;
   border-radius: 50%;
-  background: #fff;
+  background: rgb(var(--fg));
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 

@@ -20,7 +20,7 @@
 .notice-icon svg {
   width: 20px;
   height: 20px;
-  fill: #fff;
+  fill: rgb(var(--fg));
 }
 
 .notice-body {
@@ -34,7 +34,7 @@
 .notice-title {
   font-size: 12px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -43,7 +43,7 @@
 .notice-more {
   margin-left: 6px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgb(var(--fg) / calc(0.4 * var(--ct)));
 }
 
 .notice-text {

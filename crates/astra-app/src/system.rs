@@ -1,5 +1,6 @@
-//! Reacting to Windows: animation effects switched, language or regional
-//! formats changed, sleep and wake, lock and unlock, power changes.
+//! Reacting to Windows: animation effects switched, text size, contrast
+//! theme, transparency or accent colour changed, language or regional formats
+//! changed, sleep and wake, lock and unlock, power changes.
 //!
 //! The surface window receives the messages (`astra_platform::watch_system`);
 //! this module turns them into state and events for the rest of ASTRA.
@@ -37,6 +38,12 @@ pub fn on_event(event: SystemEvent) {
     });
 }
 
+/// Called on a system thread when the text size, the contrast theme, the
+/// transparency effects or the accent colour change (`look::watch_look`).
+pub fn on_look() {
+    on_event(SystemEvent::Look);
+}
+
 fn handle(app: &AppHandle, core: &Arc<AppCore>, event: SystemEvent) {
     match event {
         SystemEvent::Animations => {
@@ -44,6 +51,22 @@ fn handle(app: &AppHandle, core: &Arc<AppCore>, event: SystemEvent) {
             core.system_reduced_motion.store(reduced, Ordering::Relaxed);
             tracing::info!(target: "windows", reduced, "animation effects changed");
             crate::settings::broadcast(app, core);
+        }
+        SystemEvent::Look => {
+            let look = astra_platform::look::system_look();
+            let changed = {
+                let mut current = core.system_look.lock();
+                let changed = *current != look;
+                *current = look;
+                changed
+            };
+            // The four events arrive in bursts (a theme change fires them
+            // all); every window redraws once per real change.
+            if changed {
+                tracing::info!(target: "windows", look = ?core.system_look.lock(), "system look changed");
+                crate::settings::grow_windows(app, core);
+                crate::settings::broadcast(app, core);
+            }
         }
         SystemEvent::Locale => {
             // "Automatic" follows Windows' display language; formats follow the region.

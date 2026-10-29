@@ -9,7 +9,7 @@
   left: 0;
   top: 0;
   box-sizing: border-box;
-  color: rgba(255, 255, 255, 0.96);
+  color: rgb(var(--fg) / 0.96);
   font-family: var(--astra-font);
   transform-origin: 50% 0%;
   transition:
@@ -43,11 +43,23 @@
   }
 }
 
+/* Keyboard focus: one ring for every control in the panel (a view with a
+   ring of its own, drawn as a box-shadow on a card, keeps it: more specific).
+   Text fields draw their own focus; the ring would sit on the drop's edge. */
+.panel :is(button, [role="button"], [role="radio"], [role="tab"], [role="option"], a[href], input[type="range"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.stage[data-contrast] .panel :focus-visible {
+  outline-width: 3px;
+}
+
 /* Shared bits for views. */
 .label {
   font-size: 12px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
 }
 
 .pill {
@@ -56,8 +68,8 @@
   border-radius: 999px;
   padding: 7px 14px;
   font: 600 12.5px/1 var(--astra-font);
-  color: rgba(255, 255, 255, 0.95);
-  background: rgba(255, 255, 255, 0.1);
+  color: rgb(var(--fg) / 0.95);
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
   cursor: default;
   transition:
     background 160ms ease,
@@ -65,7 +77,7 @@
 }
 
 .pill:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgb(var(--fg) / calc(0.16 * var(--cl)));
 }
 
 .pill:active {
@@ -73,12 +85,12 @@
 }
 
 .pill.primary {
-  background: #f5f6f8;
-  color: #0b0c0e;
+  background: rgb(var(--fg) / 0.96);
+  color: rgb(var(--bg));
 }
 
 .pill.primary:hover {
-  background: #ffffff;
+  background: rgb(var(--fg));
 }
 
 .icon-button {
@@ -90,7 +102,7 @@
   display: grid;
   place-items: center;
   background: transparent;
-  color: rgba(255, 255, 255, 0.92);
+  color: rgb(var(--fg) / 0.92);
   cursor: default;
   transition:
     background 160ms ease,
@@ -98,7 +110,7 @@
 }
 
 .icon-button:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
 }
 
 .icon-button:active {
@@ -142,14 +154,14 @@
   width: 5px;
   height: 5px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.28);
+  background: rgb(var(--fg) / calc(0.28 * var(--cl)));
   transition:
     width 360ms cubic-bezier(0.2, 0.9, 0.25, 1.15),
     background 200ms ease;
 }
 
 .pager-dot:hover::before {
-  background: rgba(255, 255, 255, 0.5);
+  background: rgb(var(--fg) / 0.5);
 }
 
 .pager-dot[data-on] {
@@ -158,5 +170,5 @@
 
 .pager-dot[data-on]::before {
   width: 14px;
-  background: rgba(255, 255, 255, 0.9);
+  background: rgb(var(--fg) / 0.9);
 }

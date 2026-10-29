@@ -171,9 +171,22 @@
       "system": "System",
       "light": "Light",
       "dark": "Dark",
-      "dropNote": "The drop and its panel are always black, like a notch: they melt into the edge of the screen.",
-      "keywords": "theme dark light colours colors animations motion springs reduce bounce",
-      "subtitle": "This window's theme and how the drop moves."
+      "keywords": "theme dark light colours colors drop white black accent accent colour",
+      "subtitle": "This window's theme, the drop's colour and the accent colour.",
+      "tone": "Drop colour",
+      "toneHint": "Black like a notch, it melts into the edge; white for light wallpapers.",
+      "toneDark": "Black",
+      "toneLight": "White",
+      "toneSystem": "Like the theme",
+      "toneNote": "With \"Like the theme\", the drop is white whenever the theme is light.",
+      "accent": "Accent colour",
+      "accentHint": "Buttons, selection and focus, in the drop and in Settings.",
+      "accentWindows": "Windows'",
+      "accentAstra": "ASTRA blue",
+      "accentNone": "This system has no accent colour: ASTRA's blue is used.",
+      "a11yLink": "Motion, text size and contrast",
+      "a11yLinkHint": "Now in Accessibility.",
+      "a11yOpen": "Open Accessibility"
     },
     "motion": {
       "title": "Motion",
@@ -1179,6 +1192,35 @@
         "api": "{name} did not hand over the key. Try again.",
         "open": "Could not open the browser."
       }
+    },
+    "accessibility": {
+      "title": "Accessibility",
+      "subtitle": "Larger text, more contrast, less transparency and less motion.",
+      "keywords": "accessibility text large size contrast transparency opaque motion animations reduce zoom focus",
+      "text": "Text",
+      "textSize": "Text size",
+      "textSizeHint": "In the drop's panel, in Settings and in the setup.",
+      "size": {
+        "system": "Like Windows",
+        "normal": "100 %",
+        "large": "115 %",
+        "larger": "130 %",
+        "largest": "150 %"
+      },
+      "systemSize": "Windows: {percent}.",
+      "systemSizeCapped": "Windows: {percent}. ASTRA uses 150 %, its largest.",
+      "vision": "Contrast and transparency",
+      "contrast": "Increase contrast",
+      "contrastHint": "More legible secondary text; stronger borders, controls and focus.",
+      "followContrast": "Follow Windows' contrast theme",
+      "followContrastOn": "Windows has a contrast theme on: ASTRA increases contrast.",
+      "followContrastOff": "Windows has no contrast theme on.",
+      "transparency": "Reduce transparency",
+      "transparencyHint": "Settings and the setup on an opaque background, without translucent material.",
+      "followTransparency": "Follow Windows' transparency effects",
+      "followTransparencyOn": "Windows' transparency effects are on.",
+      "followTransparencyOff": "Windows' transparency effects are off: ASTRA uses opaque backgrounds.",
+      "visionNote": "The drop keeps its own colours under a contrast theme too; agent states are shown by shape as well as colour."
     }
   },
   "connect": {

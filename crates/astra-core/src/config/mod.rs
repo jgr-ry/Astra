@@ -12,9 +12,10 @@ mod domains;
 mod store;
 
 pub use domains::{
-    AiConfig, AiProviderSetting, AppearanceConfig, Arrival, BatterySaver, CalendarEntry, DeveloperConfig, DisplayMode,
-    FeaturesConfig, GeneralConfig, IntegrationsConfig, LanguagePref, MotionConfig, MotionPreset, NotchItem, NotchScreen,
-    NotificationsConfig, PanelPage, ShortcutsConfig, Shown, TapOpens, Theme, TodayConfig,
+    AccentSource, AccessibilityConfig, AiConfig, AiProviderSetting, AppearanceConfig, Arrival, BatterySaver, CalendarEntry,
+    DeveloperConfig, DisplayMode, DropTone, FeaturesConfig, GeneralConfig, IntegrationsConfig, LanguagePref, MotionConfig,
+    MotionPreset, NotchItem, NotchScreen, NotificationsConfig, PanelPage, ShortcutsConfig, Shown, TapOpens, TextSize, Theme,
+    TodayConfig,
 };
 pub use store::{check, load, peek, save, ConfigDomain, LoadOutcome, Loaded, MigrationError};
 

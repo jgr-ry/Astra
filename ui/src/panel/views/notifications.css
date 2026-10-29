@@ -21,7 +21,7 @@
 
 .nf-count {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
 }
 
 .nf-grow {
@@ -31,8 +31,8 @@
 .nf-clear {
   appearance: none;
   border: none;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.85);
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+  color: rgb(var(--fg) / 0.85);
   font: 600 11.5px/1 var(--astra-font);
   padding: 6px 10px;
   border-radius: 999px;
@@ -40,7 +40,7 @@
 }
 
 .nf-clear:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgb(var(--fg) / calc(0.16 * var(--cl)));
 }
 
 .nf-list {
@@ -69,7 +69,7 @@
   box-sizing: border-box;
   padding: 9px 34px 9px 12px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgb(var(--fg) / calc(0.07 * var(--cl)));
   animation: nf-in 380ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
   transition: background 160ms ease;
 }
@@ -80,7 +80,7 @@
 
 .nf-card.nf-can-open:hover,
 .nf-card.nf-can-open:focus-visible {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgb(var(--fg) / calc(0.12 * var(--cl)));
   outline: none;
 }
 
@@ -103,7 +103,7 @@
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgb(var(--fg) / calc(0.12 * var(--cl)));
 }
 
 .nf-icon img {
@@ -114,7 +114,7 @@
 
 .nf-initial {
   font: 700 14px/1 var(--astra-font);
-  color: rgba(255, 255, 255, 0.8);
+  color: rgb(var(--fg) / calc(0.8 * var(--ct)));
 }
 
 .nf-body {
@@ -129,7 +129,7 @@
   display: flex;
   gap: 8px;
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
 }
 
 .nf-app {
@@ -147,7 +147,7 @@
 .nf-text {
   font-size: 13px;
   line-height: 1.32;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgb(var(--fg) / 0.85);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -157,7 +157,7 @@
 
 .nf-text strong {
   font-weight: 600;
-  color: #fff;
+  color: rgb(var(--fg));
 }
 
 .nf-x {
@@ -171,7 +171,7 @@
   display: grid;
   place-items: center;
   background: transparent;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
   opacity: 0;
   transition:
     opacity 160ms ease,
@@ -184,8 +184,8 @@
 }
 
 .nf-x:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: rgb(var(--fg) / calc(0.12 * var(--cl)));
+  color: rgb(var(--fg));
 }
 
 .nf-x svg {
@@ -205,7 +205,7 @@
   height: 26px;
   padding: 0 4px 0 6px;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.62);
+  color: rgb(var(--fg) / calc(0.62 * var(--ct)));
 }
 
 .nf-icon-small {
@@ -223,10 +223,10 @@
   padding: 1px 6px;
   box-sizing: border-box;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgb(var(--fg) / calc(0.12 * var(--cl)));
   font: 600 10.5px/16px var(--astra-font);
   text-align: center;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgb(var(--fg) / calc(0.8 * var(--ct)));
 }
 
 .nf-tool {
@@ -237,7 +237,7 @@
   display: grid;
   place-items: center;
   background: transparent;
-  color: rgba(255, 255, 255, 0.45);
+  color: rgb(var(--fg) / calc(0.45 * var(--ct)));
   transition:
     background 160ms ease,
     color 160ms ease;
@@ -245,8 +245,8 @@
 
 .nf-tool:hover,
 .nf-tool:focus-visible {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: rgb(var(--fg) / calc(0.12 * var(--cl)));
+  color: rgb(var(--fg));
 }
 
 .nf-tool svg {
@@ -264,7 +264,7 @@
 
 .nf-head-text {
   font-weight: 600;
-  color: #fff;
+  color: rgb(var(--fg));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -273,7 +273,7 @@
 
 .nf-line .nf-when {
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.45);
+  color: rgb(var(--fg) / calc(0.45 * var(--ct)));
 }
 
 .nf-more {
@@ -281,21 +281,21 @@
   margin-left: 6px;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgb(var(--fg) / calc(0.6 * var(--ct)));
   font: 600 11.5px/1 var(--astra-font);
   padding: 6px 8px;
   border-radius: 999px;
 }
 
 .nf-more:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
+  color: rgb(var(--fg));
 }
 
 .nf-note {
   margin: 0 6px;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgb(var(--fg) / calc(0.7 * var(--ct)));
   animation: nf-in 240ms ease both;
 }
 
@@ -326,7 +326,7 @@
 
 .nf-one-main.nf-can-open:hover,
 .nf-one-main.nf-can-open:focus-visible {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgb(var(--fg) / calc(0.07 * var(--cl)));
   outline: none;
 }
 
@@ -339,7 +339,7 @@
 .nf-one-text {
   font-size: 13.5px;
   line-height: 1.34;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgb(var(--fg) / 0.85);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -349,7 +349,7 @@
 
 .nf-one-text strong {
   font-weight: 600;
-  color: #fff;
+  color: rgb(var(--fg));
 }
 
 .nf-one-actions {
@@ -360,14 +360,14 @@
 
 .nf-one-note {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgb(var(--fg) / calc(0.6 * var(--ct)));
 }
 
 .nf-primary {
-  background: rgba(255, 255, 255, 0.9);
-  color: #111;
+  background: rgb(var(--fg) / 0.9);
+  color: rgb(var(--bg));
 }
 
 .nf-primary:hover {
-  background: #fff;
+  background: rgb(var(--fg));
 }

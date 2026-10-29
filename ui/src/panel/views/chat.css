@@ -14,12 +14,12 @@
   gap: 10px;
   padding: 8px 8px 8px 12px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
   transition: background 200ms ease;
 }
 
 .chat-ask:focus-within {
-  background: rgba(255, 255, 255, 0.11);
+  background: rgb(var(--fg) / calc(0.11 * var(--cl)));
 }
 
 .chat-spark {
@@ -37,7 +37,7 @@
   border: none;
   outline: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.96);
+  color: rgb(var(--fg) / 0.96);
   font: 14px/20px var(--astra-font);
   padding: 5px 0;
   max-height: 66px;
@@ -46,7 +46,7 @@
 }
 
 .chat-input::placeholder {
-  color: rgba(255, 255, 255, 0.4);
+  color: rgb(var(--fg) / calc(0.4 * var(--ct)));
 }
 
 .chat-send {
@@ -58,8 +58,8 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #f5f6f8;
-  color: #0b0c0e;
+  background: rgb(var(--fg) / 0.96);
+  color: rgb(var(--bg));
   cursor: default;
   transition:
     transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -124,7 +124,7 @@
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  scrollbar-color: rgb(var(--fg) / 0.2) transparent;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px);
   mask-image: linear-gradient(to bottom, transparent 0, #000 10px);
 }
@@ -158,13 +158,13 @@
   max-width: 82%;
   padding: 6px 12px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.82);
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+  color: rgb(var(--fg) / 0.82);
   font-size: 13px;
 }
 
 .chat-msg[data-role="assistant"] {
-  color: rgba(255, 255, 255, 0.95);
+  color: rgb(var(--fg) / 0.95);
   white-space: normal;
 }
 
@@ -178,7 +178,7 @@
 
 .chat-searching {
   font-size: 13px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0.35) 100%);
+  background: linear-gradient(90deg, rgb(var(--fg) / 0.35) 0%, rgb(var(--fg) / 0.95) 50%, rgb(var(--fg) / 0.35) 100%);
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -205,7 +205,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgb(var(--fg) / 0.6);
   animation: chat-dot 1s ease-in-out infinite;
 }
 
@@ -242,13 +242,13 @@
   appearance: none;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.45);
+  color: rgb(var(--fg) / calc(0.45 * var(--ct)));
   font: 500 11.5px/1 var(--astra-font);
   cursor: default;
 }
 
 .chat-new:hover {
-  color: rgba(255, 255, 255, 0.8);
+  color: rgb(var(--fg) / calc(0.8 * var(--ct)));
 }
 
 .chat-nokey {
@@ -265,7 +265,7 @@
 .chat-nokey p {
   margin: 0;
   font-size: 13.5px;
-  color: rgba(255, 255, 255, 0.75);
+  color: rgb(var(--fg) / calc(0.75 * var(--ct)));
 }
 
 .stage:not([data-presence="expanded"]):not([data-presence="interactive"]) .chat-dots i,
@@ -330,10 +330,10 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
   box-shadow:
     0 8px 18px rgba(0, 0, 0, 0.45),
-    0 0 0 1px rgba(255, 255, 255, 0.16);
+    0 0 0 1px rgb(var(--fg) / calc(0.16 * var(--cl)));
   color: #ddd2ff;
   transform: rotate(calc((var(--i) - 1.5) * 6deg)) translateY(8px);
   opacity: 0;
@@ -421,8 +421,8 @@
   padding: 4px 9px 4px 6px;
   margin-left: -4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.85);
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
+  color: rgb(var(--fg) / 0.85);
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -431,7 +431,7 @@
 
 .chat-ai:hover,
 .chat-ai[aria-expanded="true"] {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgb(var(--fg) / calc(0.15 * var(--cl)));
 }
 
 .chat-ai .chat-spark {
@@ -466,7 +466,7 @@
   gap: 1px;
   padding: 6px 10px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgb(var(--fg) / calc(0.07 * var(--cl)));
   color: inherit;
   font: inherit;
   font-size: 12.5px;
@@ -485,7 +485,7 @@
 .chat-ai-model {
   font-size: 11px;
   font-weight: 400;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -494,19 +494,19 @@
 
 .chat-ai-settings {
   justify-content: center;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgb(var(--fg) / calc(0.7 * var(--ct)));
 }
 
 .chat-by {
   display: block;
   margin-top: 6px;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.45);
+  color: rgb(var(--fg) / calc(0.45 * var(--ct)));
 }
 
 .chat-ai:focus-visible,
 .chat-ai-option:focus-visible {
-  outline: 2px solid #0a84ff;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -522,7 +522,7 @@
   display: grid;
   place-items: center;
   background: transparent;
-  color: rgba(255, 255, 255, 0.62);
+  color: rgb(var(--fg) / calc(0.62 * var(--ct)));
   cursor: default;
   transition:
     background 160ms ease,
@@ -531,8 +531,8 @@
 }
 
 .chat-tool:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.92);
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+  color: rgb(var(--fg) / 0.92);
 }
 
 .chat-tool:disabled {
@@ -551,7 +551,7 @@
 }
 
 .chat-tool:focus-visible {
-  outline: 2px solid #0a84ff;
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -576,7 +576,7 @@
   width: 30px;
   object-fit: cover;
   border-radius: 7px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 0 1px rgb(var(--fg) / calc(0.18 * var(--cl)));
 }
 
 .chat-file[data-kind="screen"] img {
@@ -659,7 +659,7 @@
   height: 44px;
   object-fit: cover;
   border-radius: 9px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
+  box-shadow: 0 0 0 1px rgb(var(--fg) / calc(0.16 * var(--cl)));
 }
 
 .chat-msg-file[data-kind="screen"] img {
@@ -715,7 +715,7 @@
 }
 
 .chat-fails strong {
-  color: #fff;
+  color: rgb(var(--fg));
   font-weight: 600;
 }
 
@@ -726,13 +726,13 @@
   border-radius: 999px;
   padding: 4px 9px;
   font: 600 11px/1.2 var(--astra-font);
-  color: #fff;
-  background: rgba(255, 255, 255, 0.12);
+  color: rgb(var(--fg));
+  background: rgb(var(--fg) / calc(0.12 * var(--cl)));
   cursor: default;
 }
 
 .chat-fix:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgb(var(--fg) / calc(0.2 * var(--cl)));
 }
 
 /* ── An answer's formatting ───────────────────────────────────────────── */
@@ -758,12 +758,12 @@
 
 .md .md-h {
   font-weight: 650;
-  color: #fff;
+  color: rgb(var(--fg));
 }
 
 .md strong {
   font-weight: 650;
-  color: #fff;
+  color: rgb(var(--fg));
 }
 
 .md ul,
@@ -797,14 +797,14 @@
 .md blockquote {
   padding-left: 10px;
   border-left: 2px solid rgba(201, 184, 255, 0.45);
-  color: rgba(255, 255, 255, 0.75);
+  color: rgb(var(--fg) / calc(0.75 * var(--ct)));
   white-space: pre-wrap;
 }
 
 .md hr {
   border: none;
   height: 1px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgb(var(--fg) / calc(0.12 * var(--cl)));
   margin: 10px 0;
 }
 
@@ -812,26 +812,26 @@
   font: 12.5px/1.45 ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
   padding: 1px 5px;
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
   color: #f0e9ff;
 }
 
 .md a {
-  color: #9ec5ff;
+  color: color-mix(in srgb, var(--accent) 60%, rgb(var(--fg)));
   text-decoration: none;
   border-bottom: 1px solid rgba(158, 197, 255, 0.35);
   cursor: pointer;
 }
 
 .md a:hover {
-  border-bottom-color: #9ec5ff;
+  border-bottom-color: color-mix(in srgb, var(--accent) 60%, rgb(var(--fg)));
 }
 
 .md-code {
   margin: 0 0 8px;
   border-radius: 12px;
-  background: rgba(0, 0, 0, 0.42);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  background: rgb(var(--bg));
+  box-shadow: inset 0 0 0 1px rgb(var(--fg) / calc(0.08 * var(--cl)));
   overflow: hidden;
 }
 
@@ -841,8 +841,8 @@
   justify-content: space-between;
   padding: 5px 6px 4px 12px;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.45);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: rgb(var(--fg) / calc(0.45 * var(--ct)));
+  border-bottom: 1px solid rgb(var(--fg) / calc(0.06 * var(--cl)));
 }
 
 .md-copy {
@@ -851,14 +851,14 @@
   border-radius: 999px;
   padding: 3px 9px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgb(var(--fg) / calc(0.6 * var(--ct)));
   font: 600 11px/1.2 var(--astra-font);
   cursor: default;
 }
 
 .md-copy:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+  color: rgb(var(--fg));
 }
 
 .md-copy[data-done] {
@@ -870,7 +870,7 @@
   padding: 9px 12px 10px;
   overflow-x: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  scrollbar-color: rgb(var(--fg) / 0.2) transparent;
 }
 
 .md-code pre code {
@@ -885,8 +885,8 @@
   margin: 4px 0 10px;
   padding: 9px 10px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  background: rgb(var(--fg) / calc(0.06 * var(--cl)));
+  box-shadow: inset 0 0 0 1px rgb(var(--fg) / calc(0.07 * var(--cl)));
   white-space: normal;
   animation: act-in 340ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
   transition:
@@ -914,7 +914,7 @@
 
 .act[data-status="failed"],
 .act[data-status="denied"] {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgb(var(--fg) / calc(0.04 * var(--cl)));
 }
 
 .act-row {
@@ -970,7 +970,7 @@
 .act-title {
   font-size: 13px;
   font-weight: 600;
-  color: #fff;
+  color: rgb(var(--fg));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -978,7 +978,7 @@
 
 .act-sub {
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1017,7 +1017,7 @@
 
 .act[data-status="failed"] .act-state,
 .act[data-status="denied"] .act-state {
-  color: rgba(255, 255, 255, 0.4);
+  color: rgb(var(--fg) / calc(0.4 * var(--ct)));
 }
 
 .act-spin {
@@ -1048,8 +1048,8 @@
   border-radius: 999px;
   padding: 6px 13px;
   font: 600 12px/1.2 var(--astra-font);
-  color: #fff;
-  background: rgba(255, 255, 255, 0.12);
+  color: rgb(var(--fg));
+  background: rgb(var(--fg) / calc(0.12 * var(--cl)));
   cursor: default;
   transition:
     background 160ms ease,
@@ -1057,7 +1057,7 @@
 }
 
 .act-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgb(var(--fg) / calc(0.2 * var(--cl)));
 }
 
 .act-btn:active {
@@ -1065,23 +1065,23 @@
 }
 
 .act-btn.primary {
-  background: #f5f6f8;
-  color: #0b0c0e;
+  background: rgb(var(--fg) / 0.96);
+  color: rgb(var(--bg));
 }
 
 .act-btn.primary:hover {
-  background: #fff;
+  background: rgb(var(--fg));
 }
 
 .act-btn.quiet {
   background: transparent;
-  color: rgba(255, 255, 255, 0.65);
+  color: rgb(var(--fg) / calc(0.65 * var(--ct)));
 }
 
 .act-btn:focus-visible,
 .act-file button:focus-visible,
 .chat-mini:focus-visible {
-  outline: 2px solid #0a84ff;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -1103,7 +1103,7 @@
 }
 
 .act-file:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgb(var(--fg) / calc(0.07 * var(--cl)));
 }
 
 .act-file-main {
@@ -1138,7 +1138,7 @@
 
 .act-file-name {
   font-size: 12.5px;
-  color: #fff;
+  color: rgb(var(--fg));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1146,7 +1146,7 @@
 
 .act-file-meta {
   font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.45);
+  color: rgb(var(--fg) / calc(0.45 * var(--ct)));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1162,7 +1162,7 @@
   display: grid;
   place-items: center;
   background: transparent;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
   opacity: 0;
   cursor: default;
   transition:
@@ -1177,8 +1177,8 @@
 }
 
 .act-file-tool:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: rgb(var(--fg) / calc(0.12 * var(--cl)));
+  color: rgb(var(--fg));
 }
 
 .act-file-tool svg {
@@ -1232,7 +1232,7 @@
   padding: 4px 8px;
   border-radius: 999px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgb(var(--fg) / calc(0.6 * var(--ct)));
   font: 500 11.5px/1.2 var(--astra-font);
   cursor: default;
   transition:
@@ -1241,8 +1241,8 @@
 }
 
 .chat-mini:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+  color: rgb(var(--fg));
 }
 
 .chat-mini[data-done] {
@@ -1267,7 +1267,7 @@
   background: rgba(30, 30, 36, 0.98);
   box-shadow:
     0 10px 30px rgba(0, 0, 0, 0.5),
-    0 0 0 1px rgba(255, 255, 255, 0.1);
+    0 0 0 1px rgb(var(--fg) / calc(0.1 * var(--cl)));
   z-index: 4;
   animation: chat-ais-in 180ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
@@ -1291,7 +1291,7 @@
   display: grid;
   place-items: center;
   background: transparent;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
   opacity: 0;
   cursor: default;
   transition:
@@ -1305,8 +1305,8 @@
 }
 
 .chat-edit:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: rgb(var(--fg) / calc(0.12 * var(--cl)));
+  color: rgb(var(--fg));
 }
 
 .chat-edit svg {
@@ -1334,14 +1334,14 @@
   appearance: none;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgb(var(--fg) / calc(0.6 * var(--ct)));
   font: 600 11.5px/1 var(--astra-font);
   margin-left: auto;
   cursor: default;
 }
 
 .chat-editing button:hover {
-  color: #fff;
+  color: rgb(var(--fg));
 }
 
 .chat-ask[data-editing] {

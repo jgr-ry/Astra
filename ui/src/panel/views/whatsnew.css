@@ -51,11 +51,11 @@
   gap: 3px;
   font-size: 12.5px;
   line-height: 1.45;
-  color: rgba(255, 255, 255, 0.82);
+  color: rgb(var(--fg) / 0.82);
 }
 
 .wn-list li::marker {
-  color: rgba(255, 255, 255, 0.35);
+  color: rgb(var(--fg) / calc(0.35 * var(--ct)));
 }
 
 .wn-actions {
@@ -74,22 +74,22 @@
   border: none;
   border-radius: 999px;
   padding: 7px 12px;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.92);
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+  color: rgb(var(--fg) / 0.92);
   font: 600 12px/1 var(--astra-font);
   white-space: nowrap;
   transition: background 160ms ease;
 }
 
 .wn-btn:hover {
-  background: rgba(255, 255, 255, 0.17);
+  background: rgb(var(--fg) / calc(0.17 * var(--cl)));
 }
 
 .wn-primary {
-  background: #0a84ff;
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent, #fff);
 }
 
 .wn-primary:hover {
-  background: #2a95ff;
+  background: color-mix(in srgb, var(--accent) 88%, #fff);
 }

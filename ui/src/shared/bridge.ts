@@ -37,6 +37,63 @@ export interface ResolvedLanguage {
 
 export type ThemePref = "system" | "dark" | "light";
 export type MotionPreset = "full" | "balanced" | "minimal" | "reduced";
+/** The drop's own colour: black, white, or white with the light theme. */
+export type DropTone = "dark" | "light" | "system";
+/** Where the accent colour comes from: Windows' own, or ASTRA's blue. */
+export type AccentSource = "windows" | "astra";
+export type TextSize = "system" | "normal" | "large" | "larger" | "largest";
+
+export interface AppearanceConfig {
+  theme: ThemePref;
+  dropTone: DropTone;
+  accent: AccentSource;
+}
+
+/** Settings › Accessibility (crates/astra-core/src/config/domains.rs). */
+export interface AccessibilityConfig {
+  textSize: TextSize;
+  increaseContrast: boolean;
+  followSystemContrast: boolean;
+  reduceTransparency: boolean;
+  followSystemTransparency: boolean;
+}
+
+/** What Windows says about how things should look (astra-platform/src/look.rs). */
+export interface SystemLook {
+  /** 1.0 = 100 %. */
+  textScale: number;
+  highContrast: boolean;
+  transparency: boolean;
+  /** `#rrggbb`, when the system has one. */
+  accent: string | null;
+  /** Apps use the light theme. */
+  lightTheme: boolean;
+}
+
+/** The scale each text size means (`system`: Windows' own, within bounds). */
+export function textScale(size: TextSize, system: number): number {
+  switch (size) {
+    case "system":
+      return Math.min(1.5, Math.max(1.0, Number.isFinite(system) ? system : 1));
+    case "normal":
+      return 1;
+    case "large":
+      return 1.15;
+    case "larger":
+      return 1.3;
+    case "largest":
+      return 1.5;
+  }
+}
+
+/** What applies now: stronger contrast and opaque surfaces, from the own switches and Windows'. */
+export function effectiveLook(a: AccessibilityConfig, look: SystemLook): { contrast: boolean; opaque: boolean; scale: number } {
+  return {
+    contrast: a.increaseContrast || (a.followSystemContrast && look.highContrast),
+    opaque: a.reduceTransparency || (a.followSystemTransparency && !look.transparency),
+    scale: textScale(a.textSize, look.textScale),
+  };
+}
 export type DisplayMode = "bubble" | "notch" | "island";
 /** Rests in one place on its screen (the notch, the island) rather than following the pointer (the drop). */
 export const isFixedMode = (m: DisplayMode): boolean => m !== "bubble";
@@ -496,8 +553,9 @@ export interface SettingsSnapshot {
   general: GeneralConfig;
   features: FeaturesConfig;
   notifications: NotificationsConfig;
-  appearance: { theme: ThemePref };
+  appearance: AppearanceConfig;
   motion: { preset: MotionPreset; followSystem: boolean };
+  accessibility: AccessibilityConfig;
   developer: { outline: boolean; verbose: boolean };
   language: ResolvedLanguage;
   /** What "Automatic" would pick from Windows' languages (the setup recommends it). */
@@ -506,6 +564,7 @@ export interface SettingsSnapshot {
   /** Windows' regional format ("es-ES"): the 12/24-hour clock comes from here. */
   regionLocale: string;
   systemReducedMotion: boolean;
+  systemLook: SystemLook;
   autostart: boolean;
   device: DeviceStatus;
   /** What this system lets ASTRA do (Linux is a beta). */
@@ -525,6 +584,7 @@ export type SettingsDomain =
   | "general"
   | "appearance"
   | "motion"
+  | "accessibility"
   | "developer"
   | "ai"
   | "integrations"

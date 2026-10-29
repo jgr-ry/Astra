@@ -171,9 +171,22 @@
       "system": "Sistema",
       "light": "Claro",
       "dark": "Oscuro",
-      "dropNote": "La gota y su panel son siempre negros, como un notch: se funden con el borde de la pantalla.",
-      "keywords": "tema oscuro claro theme colores animaciones movimiento muelles reducir rebote",
-      "subtitle": "El tema de esta ventana y cómo se mueve la gota."
+      "keywords": "tema oscuro claro theme colores gota blanca negra acento color de acento",
+      "subtitle": "El tema de esta ventana, el color de la gota y el color de acento.",
+      "tone": "Color de la gota",
+      "toneHint": "Negra como un notch, se funde con el borde; blanca para fondos claros.",
+      "toneDark": "Negra",
+      "toneLight": "Blanca",
+      "toneSystem": "Como el tema",
+      "toneNote": "Con «Como el tema», la gota es blanca cuando el tema es claro.",
+      "accent": "Color de acento",
+      "accentHint": "Botones, selección y foco, en la gota y en Ajustes.",
+      "accentWindows": "El de Windows",
+      "accentAstra": "Azul de ASTRA",
+      "accentNone": "Este sistema no tiene color de acento: se usa el azul de ASTRA.",
+      "a11yLink": "Movimiento, tamaño del texto y contraste",
+      "a11yLinkHint": "Ahora en Accesibilidad.",
+      "a11yOpen": "Abrir Accesibilidad"
     },
     "motion": {
       "title": "Movimiento",
@@ -1179,6 +1192,35 @@
         "api": "{name} no ha entregado la clave. Prueba otra vez.",
         "open": "No se pudo abrir el navegador."
       }
+    },
+    "accessibility": {
+      "title": "Accesibilidad",
+      "subtitle": "Texto más grande, más contraste, menos transparencia y menos movimiento.",
+      "keywords": "accesibilidad texto grande tamaño contraste transparencia opaco movimiento animaciones reducir zoom foco",
+      "text": "Texto",
+      "textSize": "Tamaño del texto",
+      "textSizeHint": "En el panel de la gota, en Ajustes y en la configuración inicial.",
+      "size": {
+        "system": "Como Windows",
+        "normal": "100 %",
+        "large": "115 %",
+        "larger": "130 %",
+        "largest": "150 %"
+      },
+      "systemSize": "Windows: {percent}.",
+      "systemSizeCapped": "Windows: {percent}. ASTRA usa 150 %, su máximo.",
+      "vision": "Contraste y transparencia",
+      "contrast": "Aumentar el contraste",
+      "contrastHint": "Texto secundario más legible; bordes, controles y foco más marcados.",
+      "followContrast": "Seguir el tema de contraste de Windows",
+      "followContrastOn": "Windows tiene un tema de contraste activado: ASTRA aumenta el contraste.",
+      "followContrastOff": "Windows no tiene ningún tema de contraste activado.",
+      "transparency": "Reducir la transparencia",
+      "transparencyHint": "Ajustes y la configuración inicial sobre un fondo opaco, sin material translúcido.",
+      "followTransparency": "Seguir los efectos de transparencia de Windows",
+      "followTransparencyOn": "Los efectos de transparencia de Windows están activados.",
+      "followTransparencyOff": "Los efectos de transparencia de Windows están desactivados: ASTRA usa fondos opacos.",
+      "visionNote": "La gota conserva sus colores también con un tema de contraste; el estado de los agentes se muestra con forma además de color."
     }
   },
   "connect": {

@@ -18,6 +18,7 @@ export const PAGES = [
   "phone",
   "automations",
   "shortcuts",
+  "accessibility",
   "system",
   "privacy",
   "backups",
@@ -39,6 +40,7 @@ export const SECTION_OF: Record<(typeof PAGES)[number], string | null> = {
   phone: "tools",
   automations: "tools",
   shortcuts: "tools",
+  accessibility: "pc",
   system: "pc",
   privacy: "pc",
   backups: "pc",
@@ -48,7 +50,7 @@ export const SECTION_OF: Record<(typeof PAGES)[number], string | null> = {
 
 /** Pages that moved: an old link opens their new home. */
 export const MOVED: Record<string, (typeof PAGES)[number]> = {
-  motion: "appearance",
+  motion: "accessibility",
   media: "features",
   clipboard: "shortcuts",
   plugins: "features",

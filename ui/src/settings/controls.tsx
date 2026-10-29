@@ -1,7 +1,7 @@
 // The handful of controls Settings is built from, Apple-style: grouped rows,
 // a switch, a segmented control with a sliding thumb, a select, a button.
 
-import { createEffect, createSignal, For, onMount, Show, type JSX } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
 
 export function Page(props: { title: string; subtitle?: string; children: JSX.Element }): JSX.Element {
   return (
@@ -75,7 +75,15 @@ export function Segmented<T extends string>(props: { value: T; options: Option<T
     const el = box?.children[i + 1] as HTMLElement | undefined;
     if (el) setThumb({ x: el.offsetLeft, w: el.offsetWidth });
   };
-  onMount(() => requestAnimationFrame(place));
+  onMount(() => {
+    requestAnimationFrame(place);
+    // The control reflows (a narrower window, a larger text size): the thumb follows.
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(() => place());
+      ro.observe(box);
+      onCleanup(() => ro.disconnect());
+    }
+  });
   createEffect(() => {
     void props.value;
     void props.options.length;

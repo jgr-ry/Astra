@@ -28,7 +28,7 @@
 
 .ag-agent {
   font-size: 12.5px;
-  color: rgba(255, 255, 255, 0.45);
+  color: rgb(var(--fg) / calc(0.45 * var(--ct)));
   white-space: nowrap;
 }
 
@@ -56,18 +56,57 @@
   fill: none;
 }
 
-/* Status: a small light, breathing while the agent works. */
+/* Status: a small light, breathing while the agent works. Each state has a
+   shape too (bubble.css `--shape-*`), so none is told by colour alone:
+   working is the plain light, thinking a target, finished a check, an error
+   a cross, approval "!", a question "?", a rate limit pause bars, idle a ring. */
 .ag-dot {
   --state: hsl(0 0% 60%);
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--state);
   box-shadow: 0 0 8px var(--state);
   transition:
     background 300ms ease,
     box-shadow 300ms ease;
+}
+
+.ag-dot[data-state="working"] {
+  width: 8px;
+  height: 8px;
+  margin: 1px;
+}
+
+.ag-dot:not([data-state="working"]) {
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 0 4px var(--state));
+  -webkit-mask: var(--shape) center / contain no-repeat;
+  mask: var(--shape) center / contain no-repeat;
+}
+
+.ag-dot[data-state="thinking"] {
+  --shape: var(--shape-target);
+}
+.ag-dot[data-state="approval"] {
+  --shape: var(--shape-bang);
+}
+.ag-dot[data-state="question"] {
+  --shape: var(--shape-ask);
+}
+.ag-dot[data-state="finished"] {
+  --shape: var(--shape-check);
+}
+.ag-dot[data-state="error"] {
+  --shape: var(--shape-cross);
+}
+.ag-dot[data-state="rateLimited"] {
+  --shape: var(--shape-pause);
+}
+.ag-dot[data-state="idle"] {
+  --shape: var(--shape-ring);
 }
 
 [data-state="thinking"] {
@@ -160,7 +199,7 @@
 .ag-step-label {
   flex: none;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.92);
+  color: rgb(var(--fg) / 0.92);
 }
 
 .ag-step-detail {
@@ -171,7 +210,7 @@
   text-overflow: ellipsis;
   font-family: var(--astra-font-mono, ui-monospace, "Cascadia Code", Consolas, monospace);
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgb(var(--fg) / calc(0.6 * var(--ct)));
 }
 
 .ag-step-detail[data-kind="prompt"],
@@ -194,15 +233,15 @@
   gap: 6px;
   padding: 4px 10px 4px 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.8);
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
+  color: rgb(var(--fg) / calc(0.8 * var(--ct)));
   font: 500 11.5px/1 var(--astra-font);
   cursor: default;
   transition: background 160ms ease;
 }
 
 .ag-chip:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgb(var(--fg) / calc(0.14 * var(--cl)));
 }
 
 .ag-chip .ag-dot {
@@ -227,8 +266,8 @@
   font-family: var(--astra-font-mono, ui-monospace, "Cascadia Code", Consolas, monospace);
   font-size: 12.5px;
   line-height: 18px;
-  color: rgba(255, 255, 255, 0.92);
-  background: rgba(255, 255, 255, 0.07);
+  color: rgb(var(--fg) / 0.92);
+  background: rgb(var(--fg) / calc(0.07 * var(--cl)));
   border-radius: 11px;
   padding: 9px 12px;
   /* The whole command, scrollable: what is allowed must be readable in full. */
@@ -238,7 +277,7 @@
   white-space: pre-wrap;
   word-break: break-all;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+  scrollbar-color: rgb(var(--fg) / 0.25) transparent;
   -webkit-user-select: text;
   user-select: text;
 }
@@ -303,7 +342,7 @@
   align-items: center;
   gap: 6px;
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
   white-space: nowrap;
 }
 
@@ -314,18 +353,18 @@
   margin-left: 8px;
   padding: 1px 7px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
   color: inherit;
   font: inherit;
   transition: background 160ms ease;
 }
 
 .ag-change:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgb(var(--fg) / calc(0.16 * var(--cl)));
 }
 
 .ag-change:focus-visible {
-  outline: 2px solid #0a84ff;
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -336,7 +375,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: #000;
+  background: rgb(var(--bg));
   border-radius: inherit;
   animation: ag-diff-in 240ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
@@ -379,7 +418,7 @@
   overflow: auto;
   font: 11.5px/1.5 "Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, monospace;
   white-space: pre;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgb(var(--fg) / calc(0.6 * var(--ct)));
 }
 
 .ag-line[data-kind="add"] {
@@ -393,5 +432,5 @@
 }
 
 .ag-line[data-kind="gap"] {
-  color: rgba(255, 255, 255, 0.3);
+  color: rgb(var(--fg) / calc(0.3 * var(--ct)));
 }

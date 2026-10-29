@@ -5,6 +5,7 @@ import { render } from "solid-js/web";
 import { behaveLikeAnApp } from "../shared/appwindow";
 import { bridge, IS_TAURI, settingsBridge } from "../shared/bridge";
 import { createSettingsStore, demoSnapshot } from "../settings/store";
+import { applyWindowLook } from "../shared/look";
 import { Setup } from "./Setup";
 import "../settings/settings.css";
 import "./setup.css";
@@ -29,6 +30,8 @@ async function main() {
       document.documentElement.dataset.os = store.snap()?.platform?.os ?? "windows";
       // Windows 10 (no Mica) and Linux: an opaque page.
       document.documentElement.dataset.mica = String(store.snap()?.platform?.mica ?? true);
+      // Text size, contrast, opaque surfaces and the accent (Accessibility, Appearance).
+      applyWindowLook(store.snap());
       document.documentElement.lang = store.catalog().tag;
       document.title = store.catalog().t("setup.title");
     });

@@ -190,9 +190,11 @@ ASTRA cannot open its setup window and will close. If it happens again, reinstal
     });
 }
 
-/// 760 × 600, or less on a small screen: the footer's buttons must stay on screen.
+/// 760 × 600 (more with a larger text size), or less on a small screen: the
+/// footer's buttons must stay on screen.
 fn fitting_size(app: &AppHandle) -> (f64, f64) {
-    fitting(app, 760.0, 600.0, 480.0, 400.0)
+    let k = crate::settings::text_scale(&app.state::<Arc<AppCore>>());
+    fitting(app, 760.0 * k, 600.0 * k, 480.0, 400.0)
 }
 
 /// `w` × `h` logical pixels, or less on a small screen (the work area of the

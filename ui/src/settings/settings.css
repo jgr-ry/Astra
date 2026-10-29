@@ -65,15 +65,52 @@ body.settings-body {
   height: 100%;
 }
 
-/* No Mica (Windows 10, Linux): an opaque window in the theme's colours. */
+/* No Mica (Windows 10, Linux), or "Reduce transparency" (Accessibility):
+   an opaque window in the theme's colours, painted over the material. */
 :root[data-os="linux"][data-theme="dark"] body.settings-body,
-:root[data-mica="false"][data-theme="dark"] body.settings-body {
+:root[data-mica="false"][data-theme="dark"] body.settings-body,
+:root[data-opaque][data-theme="dark"] body.settings-body {
   background: #1f1f23;
 }
 
 :root[data-os="linux"][data-theme="light"] body.settings-body,
-:root[data-mica="false"][data-theme="light"] body.settings-body {
+:root[data-mica="false"][data-theme="light"] body.settings-body,
+:root[data-opaque][data-theme="light"] body.settings-body {
   background: #ececef;
+}
+
+/* "Increase contrast" (Accessibility): secondary text reads, every edge shows. */
+:root[data-contrast][data-theme="dark"] {
+  --text-2: rgba(255, 255, 255, 0.8);
+  --text-3: rgba(255, 255, 255, 0.64);
+  --group-border: rgba(255, 255, 255, 0.3);
+  --separator: rgba(255, 255, 255, 0.24);
+  --field: rgba(255, 255, 255, 0.12);
+  --track: rgba(255, 255, 255, 0.4);
+  --segment-thumb: rgba(255, 255, 255, 0.28);
+}
+
+:root[data-contrast][data-theme="light"] {
+  --text-2: rgba(0, 0, 0, 0.76);
+  --text-3: rgba(0, 0, 0, 0.6);
+  --group-border: rgba(0, 0, 0, 0.32);
+  --separator: rgba(0, 0, 0, 0.24);
+  --field: rgba(0, 0, 0, 0.08);
+  --track: rgba(0, 0, 0, 0.4);
+}
+
+:root[data-contrast] :focus-visible {
+  outline-width: 3px;
+}
+
+/* A colour beside its choice (the accent in Appearance). */
+.swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  margin-right: 10px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  flex: none;
 }
 
 button,
@@ -85,7 +122,8 @@ select {
 
 .settings {
   display: grid;
-  grid-template-columns: 236px 1fr;
+  /* The sidebar gives way a little in a narrow window (or at a large text size). */
+  grid-template-columns: clamp(180px, 27%, 236px) 1fr;
   height: 100%;
 }
 
@@ -178,6 +216,13 @@ select {
   transition: background 140ms ease;
 }
 
+.cat > span:last-child {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .cat:hover {
   background: var(--hover);
 }
@@ -215,6 +260,39 @@ select {
   overflow-y: auto;
   padding: 26px 34px 40px;
   scrollbar-width: thin;
+  container-type: inline-size;
+}
+
+/* Little room (a narrow window, or 150 % text): a row with a wide control
+   (a segmented choice) stacks it under its words, full width. */
+@container (max-width: 560px) {
+  .content {
+    padding-inline: 20px;
+  }
+
+  .row:has(> .row-control > .segmented) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .row:has(> .row-control > .segmented) .row-control {
+    justify-content: flex-start;
+  }
+
+  .row:has(> .row-control > .segmented) .segmented {
+    display: flex;
+    flex: 1;
+  }
+
+  .row:has(> .row-control > .segmented) .segmented button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 6px;
+    line-height: 1.2;
+  }
 }
 
 .page {
@@ -488,7 +566,7 @@ select {
 
 .button[data-kind="primary"] {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
 }
 
 .button[data-kind="primary"]:hover {

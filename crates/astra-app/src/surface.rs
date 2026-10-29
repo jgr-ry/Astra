@@ -327,6 +327,7 @@ pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>) {
     host.prepare(on_display_change, on_press);
     crate::system::init(app);
     astra_platform::watch_system(host.raw(), crate::system::on_event);
+    astra_platform::look::watch_look(crate::system::on_look);
     // Nothing is drawn yet: nothing may take the mouse.
     host.set_input(Input::Nothing);
 
@@ -359,10 +360,12 @@ struct Knobs {
     hide_in_fullscreen: bool,
     notch_screen: NotchScreen,
     notch_monitors: Vec<String>,
+    /// The resting notch on the other screens is white (Appearance › Drop colour).
+    light: bool,
 }
 
 impl Knobs {
-    fn from(g: &astra_core::config::GeneralConfig) -> Knobs {
+    fn from(g: &astra_core::config::GeneralConfig, light: bool) -> Knobs {
         Knobs {
             notch: g.display_mode.is_fixed(),
             island: g.display_mode == DisplayMode::Island,
@@ -370,7 +373,25 @@ impl Knobs {
             hide_in_fullscreen: g.hide_in_fullscreen,
             notch_screen: g.notch_screen,
             notch_monitors: g.notch_monitors.clone(),
+            light,
         }
+    }
+}
+
+/// The drop is white: chosen so, or "like the theme" with a light theme
+/// (ASTRA's, or Windows' apps theme when ASTRA follows it). The same rule as
+/// the page's (ui/src/main.tsx `tone`), for the mirrors Rust paints.
+fn light_drop(core: &AppCore) -> bool {
+    use astra_core::config::{DropTone, Theme};
+    let Some(a) = core.appearance.try_lock() else { return false };
+    match a.drop_tone {
+        DropTone::Dark => false,
+        DropTone::Light => true,
+        DropTone::System => match a.theme {
+            Theme::Light => true,
+            Theme::Dark => false,
+            Theme::System => core.system_look.try_lock().map(|l| l.light_theme).unwrap_or(false),
+        },
     }
 }
 
@@ -447,7 +468,7 @@ impl Driver {
         *MONITORS.lock() = monitors.clone();
         let global = host.global_pointer();
         tracing::info!(target: "windows", monitors = monitors.len(), global, "drop driver ready");
-        let knobs = Knobs::from(&core.general.lock());
+        let knobs = Knobs::from(&core.general.lock(), light_drop(&core));
         Driver {
             win,
             host,
@@ -552,6 +573,7 @@ impl Driver {
                     radius,
                     ear,
                     gap,
+                    light: self.knobs.light,
                 }
             })
             .collect()
@@ -670,7 +692,7 @@ impl Driver {
             let step = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 // Settings, if nobody is saving them this instant (else last round's).
                 if let Some(g) = self.core.general.try_lock() {
-                    self.knobs = Knobs::from(&g);
+                    self.knobs = Knobs::from(&g, light_drop(&self.core));
                 }
                 // Screens first: a "Show" right after a change must not place
                 // the window on a monitor that is no longer there.

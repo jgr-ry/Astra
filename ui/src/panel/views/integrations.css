@@ -16,7 +16,7 @@
   min-width: 0;
   padding: 10px 12px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.065);
+  background: rgb(var(--fg) / calc(0.065 * var(--cl)));
   color: inherit;
   font: inherit;
   display: flex;
@@ -30,7 +30,7 @@
 }
 
 .int:not(:disabled):hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
 }
 
 .int:not(:disabled):active {
@@ -39,7 +39,7 @@
 
 /* Something just happened here: a soft glow that fades. */
 .int[data-fresh] {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
+  box-shadow: 0 0 0 1px rgb(var(--fg) / calc(0.22 * var(--cl)));
 }
 
 .int-head {
@@ -63,7 +63,7 @@
 .int-name {
   font-size: 11.5px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
   flex: 1;
 }
 
@@ -99,7 +99,7 @@
 
 .int-sub {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
 }
 
 .int-error {
@@ -176,7 +176,7 @@
   appearance: none;
   border: none;
   background: none;
-  color: rgba(255, 255, 255, 0.75);
+  color: rgb(var(--fg) / calc(0.75 * var(--ct)));
   font: 600 12px/1 var(--astra-font);
   display: flex;
   align-items: center;
@@ -188,8 +188,8 @@
 
 .gh-back:hover,
 .gh-link:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
+  color: rgb(var(--fg));
 }
 
 .gh-back svg {
@@ -206,7 +206,7 @@
   flex: 1;
   text-align: center;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
 }
 
 .gh-body {
@@ -243,7 +243,7 @@
   width: 11px;
   height: 11px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgb(var(--fg) / calc(0.07 * var(--cl)));
 }
 
 .gh-week i[data-level="1"] {
@@ -264,7 +264,7 @@
 
 .gh-caption {
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
 }
 
 .gh-title {
@@ -273,13 +273,13 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgb(var(--fg) / calc(0.4 * var(--ct)));
 }
 
 .gh-row {
   appearance: none;
   border: none;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgb(var(--fg) / calc(0.05 * var(--cl)));
   color: inherit;
   text-align: left;
   display: flex;
@@ -293,7 +293,7 @@
 }
 
 .gh-row:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
 }
 
 .gh-dot {
@@ -324,12 +324,12 @@
 
 .gh-sub {
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
 }
 
 .gh-empty {
   padding: 18px 4px;
   text-align: center;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
 }

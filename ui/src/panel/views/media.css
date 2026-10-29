@@ -22,7 +22,7 @@
   height: 56px;
   border-radius: 13px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
   /* The cover sinks a little while paused, like Apple's player. */
   transform: scale(0.92);
   transition: transform 420ms cubic-bezier(0.2, 0.9, 0.25, 1.2);
@@ -79,7 +79,7 @@
 .np-note {
   width: 24px;
   height: 24px;
-  fill: rgba(255, 255, 255, 0.5);
+  fill: rgb(var(--fg) / calc(0.5 * var(--ct)));
 }
 
 .np-meta {
@@ -123,7 +123,7 @@
 
 .np-artist {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
 }
 
 /* Four bars in the cover's colour. Each bar (i) waves inside a holder (span)
@@ -216,7 +216,7 @@
   font-size: 11px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
 }
 
 .np-time:last-child {
@@ -242,7 +242,7 @@
   flex: 1;
   height: 5px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgb(var(--fg) / calc(0.16 * var(--cl)));
   overflow: hidden;
   transition: height 180ms ease;
 }
@@ -257,7 +257,7 @@
 .np-fill {
   height: 100%;
   border-radius: inherit;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgb(var(--fg) / 0.92);
   transform-origin: 0 50%;
   transition: transform 1s linear;
 }

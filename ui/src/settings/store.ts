@@ -184,8 +184,9 @@ export function demoSnapshot(): SettingsSnapshot {
     actions: ["openApp", "openSettings", "openLink", "searchFiles", "openFile", "readFile", "media", "volume", "doNotDisturb", "screenshot", "clipboard"],
     // `?updates` shows the page with a release server set up.
     updates: { current: "0.1.0", configured: new URLSearchParams(location.search).has("updates"), host: "github.com", supported: true },
-    appearance: { theme: "system" },
+    appearance: { theme: "system", dropTone: "dark", accent: "windows" },
     motion: { preset: "full", followSystem: true },
+    accessibility: { textSize: "system", increaseContrast: false, followSystemContrast: true, reduceTransparency: false, followSystemTransparency: true },
     developer: { outline: false, verbose: false },
     language: { tag: navigator.language.startsWith("es") ? "es-ES" : "en-US", source: "system", detected: navigator.language },
     recommendedLanguage: "es-ES",
@@ -194,6 +195,7 @@ export function demoSnapshot(): SettingsSnapshot {
       { tag: "es-ES", name: "Español" },
     ],
     systemReducedMotion: false,
+    systemLook: { textScale: 1, highContrast: false, transparency: true, accent: "#0078d4", lightTheme: false },
     autostart: false,
     paths: { data: "C:\\Users\\you\\AppData\\Local\\ASTRA", logs: "C:\\Users\\you\\AppData\\Local\\ASTRA\\logs" },
   };
