@@ -421,6 +421,16 @@ async function main() {
             const e = soonest(today().events, n, 15 * 60_000);
             return e ? { soon: catalog.t("today.soon", { count: Math.max(1, Math.ceil((e.start - n) / 60_000)) }) } : null;
           })(),
+          weather: (() => {
+            const w = today().weather;
+            return w ? { code: w.code, day: w.isDay, temp: `${Math.round(w.temperature)}°` } : null;
+          })(),
+          battery: (() => {
+            const d = snap()?.device;
+            if (!d || d.kind !== "portable" || d.power.battery === null) return null;
+            const percent = Math.round(d.power.battery);
+            return { percent, text: catalog.percent(percent), charging: d.power.charging, onBattery: d.power.onBattery };
+          })(),
         },
         notchItems(),
       );

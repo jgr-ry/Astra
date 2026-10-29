@@ -4,6 +4,7 @@
 // order, is the user's choice (panel/notch.ts).
 
 import { Match, Show, Switch, type JSX } from "solid-js";
+import { WeatherIcon } from "../../shared/WeatherIcon";
 
 export type Activity =
   | { kind: "media"; artwork: string | null; playing: boolean; accent: string }
@@ -15,7 +16,11 @@ export type Activity =
   /** The timer counting down: what is left, and a ring that empties as it goes. */
   | { kind: "timer"; left: string; done: number; paused: boolean }
   /** An event starts soon: how long until it. */
-  | { kind: "event"; soon: string };
+  | { kind: "event"; soon: string }
+  /** The weather now: a small drawing and the temperature as shown. */
+  | { kind: "weather"; code: number; day: boolean; temp: string }
+  /** The battery while it is used or charged: the level, filling or low. */
+  | { kind: "battery"; percent: number; text: string; charging: boolean; low: boolean };
 
 export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Element {
   return (
@@ -67,6 +72,25 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
                   <path class="act-stroke" d="M12 7v5l3 2M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z" />
                 </svg>
               </Match>
+              <Match when={a().kind === "weather" && (a() as Extract<Activity, { kind: "weather" }>)}>
+                {(w) => (
+                  <span class="act-glyph act-wx">
+                    <WeatherIcon code={w().code} day={w().day} />
+                  </span>
+                )}
+              </Match>
+              <Match when={a().kind === "battery" && (a() as Extract<Activity, { kind: "battery" }>)}>
+                {(b) => (
+                  <svg class="act-glyph act-battery" viewBox="0 0 24 24" aria-hidden="true" data-low={b().low ? "" : undefined} data-charging={b().charging ? "" : undefined}>
+                    <rect class="act-battery-case" x="2.5" y="7" width="17" height="10" rx="2.5" />
+                    <path class="act-battery-cap" d="M20.5 10.5v3" />
+                    <rect class="act-battery-level" x="4.5" y="9" width={String(Math.max(0.6, 13 * Math.min(1, Math.max(0, b().percent / 100))))} height="6" rx="1" />
+                    <Show when={b().charging}>
+                      <path class="act-battery-bolt" d="M12.5 8.5 9.5 12.6h2.6l-.8 3 3-4.1h-2.6Z" />
+                    </Show>
+                  </svg>
+                )}
+              </Match>
             </Switch>
           </span>
           <span class="act-slot">
@@ -103,6 +127,16 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
               </Match>
               <Match when={a().kind === "event" && (a() as Extract<Activity, { kind: "event" }>)}>
                 {(ev) => <span class="act-time">{ev().soon}</span>}
+              </Match>
+              <Match when={a().kind === "weather" && (a() as Extract<Activity, { kind: "weather" }>)}>
+                {(w) => <span class="act-time">{w().temp}</span>}
+              </Match>
+              <Match when={a().kind === "battery" && (a() as Extract<Activity, { kind: "battery" }>)}>
+                {(b) => (
+                  <span class="act-time" data-low={b().low ? "" : undefined}>
+                    {b().text}
+                  </span>
+                )}
               </Match>
             </Switch>
           </span>

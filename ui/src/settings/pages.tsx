@@ -524,6 +524,11 @@ export function DropPage(props: P): JSX.Element {
           items={s().general.notchItems}
           t={t}
           label={(id) => t(`drop.notchItem.${id}`)}
+          description={(id) => {
+            if (id === "battery" && s().device.kind !== "portable") return t("drop.notchItemBatteryDesktop");
+            if (id === "weather" && !s().general.today?.place) return t("drop.notchItemWeatherOff");
+            return undefined;
+          }}
           onChange={(notchItems) => void props.store.update("general", { notchItems })}
         />
       </Group>

@@ -160,21 +160,29 @@ pub enum NotchItem {
     Timer,
     /// The next event, a few minutes before it starts.
     Event,
+    /// The weather now (Today's place): a glyph and the temperature.
+    Weather,
+    /// The battery while it is being used or charged (laptops).
+    Battery,
 }
 
 impl NotchItem {
-    pub const ALL: [NotchItem; 6] = [
+    pub const ALL: [NotchItem; 8] = [
         NotchItem::Notices,
         NotchItem::Agents,
         NotchItem::Timer,
         NotchItem::Event,
         NotchItem::Media,
+        NotchItem::Weather,
+        NotchItem::Battery,
         NotchItem::Clock,
     ];
 
-    /// Shown unless the user hides it (the clock is new: off until asked for).
+    /// Shown unless the user hides it. The items that always have something
+    /// to show (the clock, the weather, the battery) would keep the resting
+    /// notch busy: off until asked for.
     pub fn shown_by_default(self) -> bool {
-        self != NotchItem::Clock
+        !matches!(self, NotchItem::Clock | NotchItem::Weather | NotchItem::Battery)
     }
 }
 
@@ -930,7 +938,23 @@ mod tests {
         assert_eq!(&pages[..3], &[PanelPage::Chat, PanelPage::Clock, PanelPage::Timer]);
         assert!(g.pages[2].visible);
         let items: Vec<NotchItem> = g.notch_items.iter().map(|p| p.id).collect();
-        assert_eq!(&items[..3], &[NotchItem::Media, NotchItem::Agents, NotchItem::Timer]);
+        // Each newcomer right after its default neighbour: the timer after the
+        // agents, the weather and the battery after the media (first here), off.
+        assert_eq!(
+            &items[..5],
+            &[
+                NotchItem::Media,
+                NotchItem::Weather,
+                NotchItem::Battery,
+                NotchItem::Agents,
+                NotchItem::Timer
+            ]
+        );
+        assert!(g
+            .notch_items
+            .iter()
+            .filter(|n| matches!(n.id, NotchItem::Weather | NotchItem::Battery))
+            .all(|n| !n.visible));
     }
 
     #[test]

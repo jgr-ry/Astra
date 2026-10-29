@@ -1,0 +1,33 @@
+/* The weather drawing (WeatherIcon.tsx): lines in the panel's colours, the
+   sun and the bolt warm, the rain cool. Sized by whoever shows it. */
+
+.wx-icon {
+  overflow: visible;
+}
+
+.wx-sun,
+.wx-cloud,
+.wx-drops,
+.wx-bolt {
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wx-sun {
+  stroke: #ffd36b;
+}
+
+.wx-cloud {
+  stroke: rgb(var(--fg) / 0.85);
+  fill: rgb(var(--fg) / 0.08);
+}
+
+.wx-drops {
+  stroke: #7cc4ff;
+}
+
+.wx-bolt {
+  stroke: #ffd36b;
+}

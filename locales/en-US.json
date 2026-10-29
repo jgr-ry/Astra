@@ -257,6 +257,8 @@
         "notices": "Notes and notifications",
         "agents": "Agents working or done",
         "media": "Music playing",
+        "weather": "Weather (temperature and sky)",
+        "battery": "Battery (while in use or charging; laptops)",
         "clock": "Time",
         "timer": "Timer (time left)",
         "event": "Next event (when it starts soon)"
@@ -287,7 +289,9 @@
       "island": "Island",
       "islandText": "A black pill floating below the edge, like a phone's island: it swells under the pointer and opens into a rounded panel.",
       "bubbleText": "Comes out of the top edge when the pointer gets close, follows it and opens where you click.",
-      "notchText": "A tab fixed at the top centre that shows your music, your agents or the time in small."
+      "notchText": "A tab fixed at the top centre that shows your music, your agents or the time in small.",
+      "notchItemBatteryDesktop": "This PC has no battery: it will not show.",
+      "notchItemWeatherOff": "Pick a city in Today so there is weather to show."
     },
     "notifications": {
       "title": "Alerts and quiet",

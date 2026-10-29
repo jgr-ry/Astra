@@ -257,6 +257,8 @@
         "notices": "Notas y notificaciones",
         "agents": "Agentes trabajando o terminados",
         "media": "Música sonando",
+        "weather": "Tiempo (temperatura y cielo)",
+        "battery": "Batería (mientras se usa o se carga; portátiles)",
         "clock": "Hora",
         "timer": "Temporizador (lo que queda)",
         "event": "Próximo evento (cuando falta poco)"
@@ -287,7 +289,9 @@
       "island": "Isla",
       "islandText": "Una píldora negra que flota bajo el borde, como la isla de un iPhone: se hincha al pasar el ratón y se abre en un panel redondeado.",
       "bubbleText": "Sale del borde de arriba cuando acercas el ratón, lo sigue y se abre donde haces clic.",
-      "notchText": "Una pestaña fija arriba en el centro que enseña en pequeño la música, tus agentes o la hora."
+      "notchText": "Una pestaña fija arriba en el centro que enseña en pequeño la música, tus agentes o la hora.",
+      "notchItemBatteryDesktop": "Este PC no tiene batería: no se mostrará.",
+      "notchItemWeatherOff": "Elige una ciudad en Hoy para que haya tiempo que mostrar."
     },
     "notifications": {
       "title": "Avisos y silencio",

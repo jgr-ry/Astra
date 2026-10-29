@@ -7,19 +7,23 @@
 import type { Activity } from "../bodies/bubble/Activity";
 import type { AgentState } from "../shared/bridge";
 
-export type NotchItemId = "notices" | "agents" | "timer" | "event" | "media" | "clock";
+export type NotchItemId = "notices" | "agents" | "timer" | "event" | "media" | "weather" | "battery" | "clock";
 export interface NotchItemSetting {
   id: NotchItemId;
   visible: boolean;
 }
 
-/** The default order (the same as Rust's `NotchItem::ALL`; the clock off). */
+/** The default order (the same as Rust's `NotchItem::ALL`). The items that
+ *  always have something to show — the weather, the battery, the clock — are
+ *  off until asked for: the resting notch stays quiet. */
 export const DEFAULT_NOTCH: NotchItemSetting[] = [
   { id: "notices", visible: true },
   { id: "agents", visible: true },
   { id: "timer", visible: true },
   { id: "event", visible: true },
   { id: "media", visible: true },
+  { id: "weather", visible: false },
+  { id: "battery", visible: false },
   { id: "clock", visible: false },
 ];
 
@@ -38,6 +42,19 @@ export interface NotchState {
   timer?: { left: string; done: number; paused: boolean } | null;
   /** The next event when it starts soon: how long until it ("8 min"). */
   event?: { soon: string } | null;
+  /** The weather of Today's place, when known: its WMO code, day or night, and the temperature as shown ("21°"). */
+  weather?: { code: number; day: boolean; temp: string } | null;
+  /** A laptop's battery: percent (and as the user reads it, "64 %"),
+   *  charging, and whether it is being used (unplugged). Null on a desktop PC
+   *  or when the level is unknown. */
+  battery?: { percent: number; text: string; charging: boolean; onBattery: boolean } | null;
+}
+
+/** The battery earns its place while it is being used or filled: plugged in
+ *  and full (or nearly), there is nothing to say. */
+export function batteryShows(b: { percent: number; charging: boolean; onBattery: boolean } | null | undefined): boolean {
+  if (!b) return false;
+  return b.onBattery || (b.charging && b.percent < 100);
 }
 
 export function notchActivity(s: NotchState, items: NotchItemSetting[] = DEFAULT_NOTCH): Activity | null {
@@ -61,6 +78,15 @@ export function notchActivity(s: NotchState, items: NotchItemSetting[] = DEFAULT
         break;
       case "event":
         if (s.event) return { kind: "event", soon: s.event.soon };
+        break;
+      case "weather":
+        if (s.weather) return { kind: "weather", code: s.weather.code, day: s.weather.day, temp: s.weather.temp };
+        break;
+      case "battery":
+        if (batteryShows(s.battery)) {
+          const b = s.battery!;
+          return { kind: "battery", percent: b.percent, text: b.text, charging: b.charging, low: !b.charging && b.percent <= 20 };
+        }
         break;
       case "clock":
         return { kind: "clock", time: s.time };

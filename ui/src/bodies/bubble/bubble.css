@@ -141,6 +141,57 @@
   fill: #30d158;
 }
 
+/* The weather in the notch: the shared drawing at glyph size. */
+.act-wx {
+  display: inline-flex;
+  fill: none;
+}
+
+.act-wx .wx-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* The battery: a case with its level; green while charging, red when low. */
+.act-battery {
+  fill: none;
+}
+
+.act-battery-case {
+  stroke: rgb(var(--fg) / 0.7);
+  stroke-width: 1.6;
+}
+
+.act-battery-cap {
+  stroke: rgb(var(--fg) / 0.7);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.act-battery-level {
+  fill: rgb(var(--fg) / 0.9);
+  transition: width 400ms ease;
+}
+
+.act-battery[data-charging] .act-battery-level {
+  fill: #30d158;
+}
+
+.act-battery[data-low] .act-battery-level {
+  fill: #ff453a;
+}
+
+.act-battery-bolt {
+  fill: rgb(var(--bg));
+  stroke: rgb(var(--bg));
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+
+.act-time[data-low] {
+  color: #ff6b61;
+}
+
 /* The timer: a ring of what is left (warm while it runs, dim when paused). */
 .act-ring circle {
   fill: none;
