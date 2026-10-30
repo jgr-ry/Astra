@@ -425,6 +425,7 @@ export function DropPage(props: P): JSX.Element {
             name={(m) => t(`drop.${m}`)}
             text={(m) => t(`drop.${m}Text`)}
             groupLabel={t("drop.mode")}
+            floating={(s().general.dropGap ?? 3) > 0}
             reduced={s().motion.preset === "reduced" || (s().motion.followSystem && s().systemReducedMotion)}
           />
         </div>

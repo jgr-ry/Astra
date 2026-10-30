@@ -10,7 +10,7 @@ import { createEffect, on, onCleanup, onMount, type JSX } from "solid-js";
 import physics from "./tokens/physics.json";
 import { frames } from "./motion/frames";
 import { Spring, springs } from "./motion/spring";
-import { dropShape, FALL, shapePath, type Shape } from "../bodies/bubble/layout";
+import { dropShape, FALL, RISE, shapePath, smooth, type Shape } from "../bodies/bubble/layout";
 import type { DisplayMode } from "./bridge";
 import "./shapePreview.css";
 
@@ -21,8 +21,16 @@ const T = physics.drop;
 const N = physics.notch;
 const I = physics.island;
 
-export function ShapePreview(props: { mode: DisplayMode; open: boolean; hover: boolean; reduced?: boolean }): JSX.Element {
+export function ShapePreview(props: {
+  mode: DisplayMode;
+  open: boolean;
+  hover: boolean;
+  reduced?: boolean;
+  /** Drop mode: floating below the edge (Settings › Drop › gap > 0), the drop icon; else hanging from it. */
+  floating?: boolean;
+}): JSX.Element {
   let path!: SVGPathElement;
+  let sheen!: SVGPathElement;
   let clip!: SVGPathElement;
   let pointer!: SVGCircleElement;
   const mid = SCREEN.width / 2;
@@ -68,6 +76,7 @@ export function ShapePreview(props: { mode: DisplayMode; open: boolean; hover: b
         oy: oy.value,
         px: mid,
         panel: PANEL,
+        float: props.mode === "bubble" && (props.floating ?? true) ? smooth(e.value / RISE) : 0,
         notch: props.mode === "notch" ? { width: nw.value, height: N.height, hover: hv.value } : undefined,
         island: props.mode === "island" ? { width: nw.value, height: I.height, hover: hv.value } : undefined,
       },
@@ -78,9 +87,13 @@ export function ShapePreview(props: { mode: DisplayMode; open: boolean; hover: b
 
   const draw = () => {
     const s = shape();
+    // Floating: the gap (3 px as in the app's default) below the edge.
+    if (props.mode === "bubble" && (props.floating ?? true)) s.dy += 3 * smooth(e.value / RISE);
     const d = shapePath(s);
     path.setAttribute("d", d);
     clip.setAttribute("d", d);
+    sheen.setAttribute("d", d);
+    sheen.style.opacity = String(props.mode === "bubble" ? 1 - Math.min(1, Math.max(ox.value, oy.value) * 2) : 0);
     // The pointer that woke the drop, just under it.
     const show = props.mode === "bubble" && (props.hover || props.open) && !props.open;
     pointer.style.opacity = show ? "1" : "0";
@@ -115,12 +128,19 @@ export function ShapePreview(props: { mode: DisplayMode; open: boolean; hover: b
         <clipPath id={`${id}-clip`}>
           <path ref={clip} />
         </clipPath>
+        <radialGradient id={`${id}-light`} cx="0.36" cy="0.28" r="0.85">
+          <stop offset="0" class="shape-preview-light-a" />
+          <stop offset="0.42" class="shape-preview-light-b" />
+          <stop offset="0.8" class="shape-preview-light-c" />
+          <stop offset="1" class="shape-preview-light-d" />
+        </radialGradient>
       </defs>
       <rect class="shape-preview-screen" x="0" y="0" width={SCREEN.width} height={SCREEN.height} rx="18" fill={`url(#${id}-wall)`} />
       {/* A couple of windows on the desktop, so the edge reads as a screen. */}
       <rect class="shape-preview-window" x="26" y="44" width="150" height="118" rx="10" />
       <rect class="shape-preview-window" x="190" y="70" width="120" height="92" rx="10" />
       <path ref={path} class="shape-preview-shape" />
+      <path ref={sheen} class="shape-preview-sheen" fill={`url(#${id}-light)`} />
       {/* What the open panel holds: a few quiet lines. */}
       <g class="shape-preview-content" clip-path={`url(#${id}-clip)`}>
         <rect x={mid - PANEL.width / 2 + 20} y="24" width="30" height="30" rx="8" />

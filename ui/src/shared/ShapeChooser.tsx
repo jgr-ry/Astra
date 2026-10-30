@@ -19,6 +19,8 @@ export function ShapeChooser(props: {
   text: (mode: DisplayMode) => string;
   groupLabel: string;
   reduced?: boolean;
+  /** The drop floats below the edge (Settings › Drop › gap > 0): shown as the drop icon. */
+  floating?: boolean;
 }): JSX.Element {
   const [hovered, setHovered] = createSignal<DisplayMode | null>(null);
   return (
@@ -41,7 +43,7 @@ export function ShapeChooser(props: {
               onFocus={() => setHovered(m)}
               onBlur={() => setHovered((h) => (h === m ? null : h))}
             >
-              <ShapePreview mode={m} open={on()} hover={hovered() === m && !disabled()} reduced={props.reduced} />
+              <ShapePreview mode={m} open={on()} hover={hovered() === m && !disabled()} reduced={props.reduced} floating={props.floating} />
               <span class="shape-card-name">{props.name(m)}</span>
               <span class="shape-card-text">{props.text(m)}</span>
             </button>

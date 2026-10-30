@@ -52,6 +52,12 @@ interface Props {
 export function Bubble(props: Props): JSX.Element {
   let stage!: HTMLDivElement;
   let drop!: SVGPathElement;
+  let sheen!: SVGPathElement;
+  let spec!: SVGEllipseElement;
+  let liquid!: SVGGElement;
+  let film!: SVGRectElement;
+  let drip!: SVGEllipseElement;
+  let ripple!: SVGCircleElement;
   let content!: HTMLDivElement;
   let compact!: HTMLDivElement;
   let debug: HTMLDivElement | undefined;
@@ -63,7 +69,11 @@ export function Bubble(props: Props): JSX.Element {
   const applyReduced = () => ctl?.setReducedMotion(props.reducedMotion);
 
   onMount(() => {
-    ctl = new BubbleController({ stage, drop, content, compact, debug: debug ?? null }, props.placement, props.reducedMotion);
+    ctl = new BubbleController(
+      { stage, drop, sheen, spec, liquid, film, drip, ripple, content, compact, debug: debug ?? null },
+      props.placement,
+      props.reducedMotion,
+    );
     ctl.onPresence = (p) => {
       setExpanded(p === "expanded" || p === "interactive");
       props.onPresence?.(p);
@@ -183,14 +193,41 @@ export function Bubble(props: Props): JSX.Element {
   return (
     <div class="stage" ref={stage} data-outline={props.outline ? "" : undefined} data-presence="hidden">
       <svg class="liquid">
-        <path
-          ref={drop}
-          class="drop"
-          role="button"
-          aria-label={props.catalog.t("bubble.a11y.label")}
-          aria-expanded={expanded()}
-          shape-rendering="geometricPrecision"
-        />
+        <defs>
+          {/* The light on the liquid: brighter up and to the left, a thin rim below. */}
+          <radialGradient id="drop-light" cx="0.36" cy="0.28" r="0.85">
+            <stop offset="0" class="drop-light-a" />
+            <stop offset="0.42" class="drop-light-b" />
+            <stop offset="0.8" class="drop-light-c" />
+            <stop offset="1" class="drop-light-d" />
+          </radialGradient>
+          {/* The highlight on the bulb: a soft spot, not a sticker. */}
+          <radialGradient id="drop-spec" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" class="drop-spec-a" />
+            <stop offset="0.55" class="drop-spec-b" />
+            <stop offset="1" class="drop-spec-c" />
+          </radialGradient>
+          {/* Blur + alpha contrast: two shapes close together merge like liquid. */}
+          <filter id="goo" x="-20%" y="-50%" width="140%" height="200%" color-interpolation-filters="sRGB">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur" />
+            <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" />
+          </filter>
+        </defs>
+        <g ref={liquid} class="liquid-g">
+          <rect ref={film} class="film" x="0" y="-11" width="0" height="10.4" />
+          <path
+            ref={drop}
+            class="drop"
+            role="button"
+            aria-label={props.catalog.t("bubble.a11y.label")}
+            aria-expanded={expanded()}
+            shape-rendering="geometricPrecision"
+          />
+        </g>
+        <path ref={sheen} class="sheen" fill="url(#drop-light)" />
+        <ellipse ref={spec} class="spec" fill="url(#drop-spec)" />
+        <ellipse ref={drip} class="drip" rx="2.5" ry="2.5" />
+        <circle ref={ripple} class="ripple" r="10" />
       </svg>
 
       <div class="compact" ref={compact} aria-hidden="true">

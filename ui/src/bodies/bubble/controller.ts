@@ -23,7 +23,7 @@ import physics from "../../shared/tokens/physics.json";
 import { bridge, type DisplayMode, type MotionPreset, type Placement } from "../../shared/bridge";
 import { frames } from "../../shared/motion/frames";
 import { Spring, springs, type SpringToken } from "../../shared/motion/spring";
-import { clamp, dropShape, emergence, followX, panelCenterX, RISE, shapeBounds, shapePath, smooth, type Shape, type Size } from "./layout";
+import { clamp, dropShape, emergence, followX, lerp, panelCenterX, RISE, shapeBounds, shapePath, smooth, type Shape, type Size } from "./layout";
 import { PresenceMachine, type Presence, type PresenceInput } from "./presence";
 
 /** Top corner radius of the drop or panel floating below the edge (Settings › Drop › gap). */
@@ -38,11 +38,24 @@ const I = physics.island;
 export interface BubbleElements {
   stage: HTMLElement;
   drop: SVGPathElement;
+  /** The liquid's light: the same outline filled with a soft gradient, and a highlight on the bulb. */
+  sheen: SVGPathElement | null;
+  spec: SVGEllipseElement | null;
+  /** The group the liquid filter applies to (the drop and the film at the edge it merges with). */
+  liquid: SVGGElement | null;
+  film: SVGRectElement | null;
+  /** A droplet that falls off when the drop goes back in, and the ring a tap sends out. */
+  drip: SVGEllipseElement | null;
+  ripple: SVGCircleElement | null;
   content: HTMLElement;
   /** Notch mode: what is going on, shown small inside the closed notch. */
   compact: HTMLElement | null;
   debug: HTMLElement | null;
 }
+
+/** Gravity for the falling droplet, px/s². */
+const DRIP_G = 1400;
+const DRIP_LIFE_MS = 520;
 
 export class BubbleController {
   readonly machine = new PresenceMachine();
@@ -75,6 +88,9 @@ export class BubbleController {
   private nw = new Spring(N.width, springs.morph);
 
   private shape: Shape;
+  /** The falling droplet while it lives: where it is, how fast, how long. */
+  private dripState: { x: number; y: number; vy: number; age: number; r: number } | null = null;
+  private goo = false;
   private pushed = { x: -1, y: -1, w: -1, h: -1 };
   private ticker: number | null = null;
   /** Repeats the last shape to Rust every few seconds: a page that falls silent is reloaded. */
@@ -225,11 +241,62 @@ export class BubbleController {
   tap(x: number): void {
     if (!this.machine.expanded) {
       this.px.jump(panelCenterX(this.anchorX(x), this.panel.width, this.placement.windowWidth));
-      // A small press: the drop gives a little before it opens.
+      // A small press: the drop gives a little before it opens, and a ring
+      // goes out from where it was touched, as on water.
       if (this.fixed()) this.hv.velocity -= 6;
       else this.e.velocity -= 2.5;
+      this.ripple(this.fixed() ? this.shape.cx : clamp(x, 0, this.placement.windowWidth), Math.max(8, this.shape.dy + this.shape.yb * 0.6));
     }
     this.machine.tap(performance.now(), this.input());
+  }
+
+  /** Still: reduced motion, or the preset that wants no flourish. */
+  private lively(): boolean {
+    return this.reduced || this.preset === "reduced" || this.preset === "minimal";
+  }
+
+  private ripple(x: number, y: number): void {
+    const r = this.els.ripple;
+    if (!r || this.lively()) return;
+    r.setAttribute("cx", String(x));
+    r.setAttribute("cy", String(y));
+    r.classList.remove("on");
+    // Restart the CSS animation.
+    void r.getBoundingClientRect();
+    r.classList.add("on");
+  }
+
+  private startDrip(): void {
+    if (!this.els.drip) return;
+    const s = this.shape;
+    const bottom = s.dy + s.yb;
+    // Only from a drop that was really out (not from a bead at the edge).
+    if (bottom < 12) return;
+    this.dripState = { x: s.cx, y: bottom - 2, vy: 20, age: 0, r: Math.max(1.5, Math.min(3.2, s.w * 0.22)) };
+    frames.request();
+  }
+
+  /** Moves the falling droplet; true while it is still in the air. */
+  private advanceDrip(dt: number): boolean {
+    const d = this.dripState;
+    const el = this.els.drip;
+    if (!d || !el) return false;
+    d.age += dt * 1000;
+    d.vy += DRIP_G * dt;
+    d.y += d.vy * dt;
+    const life = clamp(d.age / DRIP_LIFE_MS, 0, 1);
+    if (life >= 1) {
+      this.dripState = null;
+      el.style.opacity = "0";
+      return false;
+    }
+    el.setAttribute("cx", String(d.x));
+    el.setAttribute("cy", String(d.y));
+    // Stretches a touch as it speeds up, and fades out at the end.
+    el.setAttribute("rx", String(d.r * (1 - life * 0.25)));
+    el.setAttribute("ry", String(d.r * (1 + life * 0.5)));
+    el.style.opacity = String(1 - smooth((life - 0.55) / 0.45));
+    return true;
   }
 
   outsidePress(): void {
@@ -295,6 +362,11 @@ export class BubbleController {
     return this.mode === "bubble" ? this.gap * smooth(this.e.value / RISE) : 0;
   }
 
+  /** How far the drop has let go of the edge (the gap): with the lift. */
+  private floating(): number {
+    return this.mode === "bubble" && this.gap > 0 ? smooth(this.e.value / RISE) : 0;
+  }
+
   private computeShape(): Shape {
     const shape = dropShape(
       {
@@ -307,6 +379,7 @@ export class BubbleController {
         oy: this.oy.value,
         px: this.px.value,
         panel: { width: this.pw.value, height: this.ph.value },
+        float: this.floating(),
         notch: this.mode === "notch" ? { width: this.nw.value, height: N.height, hover: this.hv.value } : undefined,
         island: this.mode === "island" ? { width: this.nw.value, height: I.height, hover: this.hv.value } : undefined,
       },
@@ -316,14 +389,19 @@ export class BubbleController {
     );
     const lift = this.lift();
     shape.dy += lift;
-    // Off the edge: a drop (or panel) of its own, top corners rounded.
-    if (lift >= 1) shape.rt = Math.min(shape.a, FLOAT_RADIUS);
+    // Off the edge: a drop (its point on top) or a panel (rounded top corners) of its own.
+    if (lift >= 1) {
+      const open = clamp(Math.max(this.ox.value, this.oy.value), 0, 1);
+      shape.rt = Math.min(shape.a, lerp(shape.rt ?? 0, FLOAT_RADIUS, smooth(open * 1.5)));
+    }
     return shape;
   }
 
   private presenceChanged(p: Presence): void {
     const expanded = p === "expanded" || p === "interactive";
     void bridge.setExpanded(expanded);
+    // Going back into the edge from hanging out: a droplet lets go and falls.
+    if (p === "hidden" && this.mode === "bubble" && !this.lively()) this.startDrip();
     this.els.stage.dataset.presence = p;
     // A slow timer only while something can still change on its own
     // (auto-collapse, linger). Hidden = no timers at all. Started before the
@@ -408,6 +486,7 @@ export class BubbleController {
     let busy = false;
     for (const s of [this.nx, this.bx, this.px, this.pw, this.ph, this.nw]) busy = s.advance(dt, 0.05) || busy;
     for (const s of [this.e, this.r, this.ox, this.oy, this.hv]) busy = s.advance(dt, 0.002) || busy;
+    busy = this.advanceDrip(dt) || busy;
     this.draw();
     return busy;
   };
@@ -415,7 +494,9 @@ export class BubbleController {
   private draw(): void {
     const { drop, content } = this.els;
     const s = (this.shape = this.computeShape());
-    drop.setAttribute("d", shapePath(s));
+    const d = shapePath(s);
+    drop.setAttribute("d", d);
+    this.drawLiquid(s, d);
 
     // The panel's content sits at its final size and is clipped by the outline,
     // so the shape reveals it as it grows and nothing ever reflows.
@@ -451,6 +532,52 @@ export class BubbleController {
     }
 
     this.pushShape(s);
+  }
+
+  /**
+   * What makes the drop read as water: a soft light over the outline and a
+   * highlight on the bulb (both gone once it is the panel), and, while it
+   * comes out of the edge or goes back in, the liquid filter that merges it
+   * with a film at the edge so the neck pinches off like a real drop. The
+   * filter is on only in that window: at rest and open the outline is crisp
+   * and costs nothing to keep.
+   */
+  private drawLiquid(s: Shape, d: string): void {
+    const { sheen, spec, liquid, film } = this.els;
+    const open = clamp(Math.max(this.ox.value, this.oy.value), 0, 1);
+    const closed = 1 - smooth(open * 2.2);
+    const bubble = this.mode === "bubble";
+    if (sheen) {
+      sheen.setAttribute("d", d);
+      sheen.style.opacity = String(closed);
+    }
+    if (spec) {
+      // On the bulb: up and to the left of its centre, tilted with the light.
+      const r = Math.max(1, Math.min(s.rbx, s.rby));
+      const cy = s.dy + s.yb - s.rby;
+      const show = closed * clamp((s.dy + s.yb - 6) / 10, 0, 1);
+      spec.setAttribute("cx", String(s.cx - r * 0.34));
+      spec.setAttribute("cy", String(cy - r * 0.3));
+      spec.setAttribute("rx", String(r * 0.36));
+      spec.setAttribute("ry", String(r * 0.22));
+      spec.setAttribute("transform", `rotate(-28 ${s.cx - r * 0.34} ${cy - r * 0.3})`);
+      spec.style.opacity = String(show);
+    }
+    if (liquid && film) {
+      const e = this.e.value;
+      const want = bubble && !this.lively() && open < 0.05 && e > 0.02 && (e < RISE + 0.12 || Math.abs(this.e.velocity) > 0.6);
+      if (want !== this.goo) {
+        this.goo = want;
+        liquid.classList.toggle("goo", want);
+      }
+      if (want) {
+        // The film the drop merges with, just inside the edge over it: never
+        // seen itself, only its blur reaching the drop's top.
+        const half = Math.max(12, s.w * 1.1);
+        film.setAttribute("x", String(s.ax - half));
+        film.setAttribute("width", String(half * 2));
+      }
+    }
   }
 
   /** Reports the drawn outline to Rust, which decides click-through from it
