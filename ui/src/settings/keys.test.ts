@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import en from "../../../locales/en-US.json";
 import es from "../../../locales/es-ES.json";
+import ca from "../../../locales/ca-ES.json";
 import pkg from "../../../package.json";
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES, type ViewId } from "../panel/router";
@@ -21,6 +22,7 @@ const VIEWS: ViewId[] = ["approval", "notice", "notifications", "arrived", "agen
 describe.each([
   ["en-US", en],
   ["es-ES", es],
+  ["ca-ES", ca],
 ])("%s has words for", (_, catalogue) => {
   const keys = flat(catalogue as T);
   const has = (k: string) => keys.has(k) || keys.has(`${k}.other`);

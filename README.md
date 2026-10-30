@@ -36,7 +36,7 @@ Made by **JoseGR**. It runs on **Windows 10 and 11** (now in **beta**: 0.3.0-bet
 | **Automations** | WHEN / IF / THEN rules: time and days, music, coding agents, full screen, battery, integrations → Do not disturb, music, open the drop on a view, a note, open an https link. Templates and "Try it now". |
 | **Backups** | `.astra-backup` files (readable JSON) with all settings and **no secrets**; restore with a preview; the current settings are saved first. |
 | **Updates** | *Settings › Updates*: check, download with progress, verify the signature and install (Windows installer, Linux AppImage); a note in the drop when there is a new version, and **what's new** once after updating. It looks by itself at start and every 6 hours (switch off). Every package is signed by JoseGR and nothing unsigned is installed. Versions are published in [`jgr-ry/ASTRA-UPDATES`](https://github.com/jgr-ry/ASTRA-UPDATES) ([`tools/release/README.md`](tools/release/README.md)). |
-| **Settings** | General and Features (each part on or off, in one place); *The drop*: Drop, Appearance, Alerts and quiet (with what makes a sound, each one to hear and switch off), Today; *Tools*: Coding agents, Artificial intelligence, Integrations, Phone, Automations, Keyboard and clipboard; *Your PC*: Battery (laptops), Privacy & security, Backups, Updates, Developer; About. English and Spanish, switched live. |
+| **Settings** | General and Features (each part on or off, in one place); *The drop*: Drop, Appearance, Alerts and quiet (with what makes a sound, each one to hear and switch off), Today; *Tools*: Coding agents, Artificial intelligence, Integrations, Phone, Automations, Keyboard and clipboard; *Your PC*: Battery (laptops), Privacy & security, Backups, Updates, Developer; About; Accessibility (text size, contrast, transparency, motion). English, Spanish and Catalan, switched live. |
 | **Laptops** | Battery saver (fewer animation frames) only on portable PCs, following Windows' energy saver or low battery. |
 
 #### Linux (beta)
@@ -172,7 +172,7 @@ crates/astra-platform   Windows (Win32/WinRT) and Linux (X11, D-Bus, /sys): moni
 crates/astra-hook       the coding agents' relay (stdin → pipe/socket → stdout)
 crates/astra-app        the astra binary (Tauri 2): start-up, tray, windows, services, commands
 ui/src                  SolidJS: drop/notch body, panel views, state stores, Settings, i18n
-locales/                texts shared by Rust and the UI (en-US, es-ES)
+locales/                texts shared by Rust and the UI (en-US, es-ES, ca-ES)
 docs/                   decisions (adr/) and status, measurements and QA (dev/)
 tools/dev/              Windows helper scripts
 tools/release/          update signing key (made on your PC) and the update manifest
@@ -224,7 +224,7 @@ Hecho por **JoseGR**. Funciona en **Windows 10 y 11** (ahora en **beta**: 0.3.0-
 | **Automatizaciones** | Reglas CUANDO / SI / ENTONCES: hora y días, música, agentes de código, pantalla completa, batería, integraciones → No molestar, música, abrir la gota en una vista, una nota, abrir un enlace https. Plantillas y "Probar ahora". |
 | **Copias de seguridad** | Archivos `.astra-backup` (JSON legible) con todos los ajustes y **sin secretos**; restaurar con vista previa; antes se guarda una copia de lo actual. |
 | **Actualizaciones** | *Ajustes › Actualizaciones*: buscar, descargar con progreso, verificar la firma e instalar (instalador de Windows, AppImage en Linux); aviso en la gota si hay versión nueva y **qué hay de nuevo** una vez tras actualizar. Busca sola al arrancar y cada 6 horas (se apaga). Cada paquete va firmado por JoseGR y nada sin firma se instala. Las versiones se publican en [`jgr-ry/ASTRA-UPDATES`](https://github.com/jgr-ry/ASTRA-UPDATES) ([`tools/release/README.md`](tools/release/README.md)). |
-| **Ajustes** | General y Funciones (cada parte se enciende o apaga en un solo sitio); *La gota*: Gota, Apariencia, Avisos y silencio (con qué suena, cada sonido para escucharlo y apagarlo), Hoy; *Herramientas*: Agentes de código, Inteligencia artificial, Integraciones, Móvil, Automatizaciones, Teclado y portapapeles; *Tu PC*: Batería (portátiles), Privacidad y seguridad, Copias de seguridad, Actualizaciones, Desarrollador; Acerca de. En español e inglés, con cambio en vivo. |
+| **Ajustes** | General y Funciones (cada parte se enciende o apaga en un solo sitio); *La gota*: Gota, Apariencia, Avisos y silencio (con qué suena, cada sonido para escucharlo y apagarlo), Hoy; *Herramientas*: Agentes de código, Inteligencia artificial, Integraciones, Móvil, Automatizaciones, Teclado y portapapeles; *Tu PC*: Batería (portátiles), Privacidad y seguridad, Copias de seguridad, Actualizaciones, Desarrollador; Acerca de; Accesibilidad (tamaño del texto, contraste, transparencia, movimiento). En español, inglés y catalán, con cambio en vivo. |
 | **Portátiles** | Ahorro de batería (menos fotogramas de animación) solo en equipos portátiles, siguiendo el ahorro de energía de Windows o la batería baja. |
 
 #### Linux (beta)
@@ -360,7 +360,7 @@ crates/astra-platform   Windows (Win32/WinRT) y Linux (X11, D-Bus, /sys): monito
 crates/astra-hook       el relé de los agentes de código (stdin → tubería/socket → stdout)
 crates/astra-app        el binario astra (Tauri 2): arranque, bandeja, ventanas, servicios, comandos
 ui/src                  SolidJS: cuerpo de la gota/notch, vistas del panel, stores, Ajustes, i18n
-locales/                textos compartidos por Rust y la UI (en-US, es-ES)
+locales/                textos compartidos por Rust y la UI (en-US, es-ES, ca-ES)
 docs/                   decisiones (adr/) y estado, mediciones y QA (dev/)
 tools/dev/              scripts de ayuda para Windows
 tools/release/          clave que firma las actualizaciones (se crea en tu PC) y el manifiesto de versiones

@@ -1,0 +1,2024 @@
+{
+  "$language": "Català",
+  "app": {
+    "name": "ASTRA"
+  },
+  "tray": {
+    "tooltip": "ASTRA",
+    "showBubble": "Mostra l'ASTRA",
+    "quit": "Surt de l'ASTRA",
+    "pause": "No molestis",
+    "settings": "Configuració…"
+  },
+  "bubble": {
+    "a11y": {
+      "label": "Gota de l'ASTRA",
+      "expand": "Obre",
+      "collapse": "Tanca"
+    },
+    "clock": {
+      "label": "Ara"
+    }
+  },
+  "notice": {
+    "configRecovered": "No s'ha pogut llegir un fitxer de configuració. S'ha desat com a {file} i l'ASTRA ha arrencat amb valors segurs.",
+    "configLocked": "No s'ha pogut llegir {file} (potser un altre programa el tenia obert). L'ASTRA el deixa com està i fa servir valors segurs fins a la pròxima arrencada."
+  },
+  "media": {
+    "play": "Reprodueix",
+    "pause": "Pausa",
+    "next": "Següent",
+    "previous": "Anterior",
+    "seek": "Posició a la cançó"
+  },
+  "panel": {
+    "pages": "Vistes",
+    "settings": "Configuració",
+    "ask": "Pregunta a la IA",
+    "notice": {
+      "more": "i {count} més",
+      "dismiss": "Descarta",
+      "open": "Mostra"
+    },
+    "view": {
+      "approval": "Permís",
+      "notice": "Avís",
+      "notifications": "Notificacions",
+      "agent": "Agents de codi",
+      "media": "Música",
+      "integrations": "Integracions",
+      "clock": "Avui",
+      "system": "Sistema",
+      "chat": "Xat",
+      "palette": "Ordres",
+      "question": "Pregunta",
+      "arrived": "Notificació",
+      "timer": "Temporitzador",
+      "sound": "So",
+      "files": "Fitxers",
+      "fileArrived": "Fitxer nou",
+      "phone": "Mòbil",
+      "whatsNew": "Novetats"
+    }
+  },
+  "agent": {
+    "claudeCode": "Claude Code",
+    "openTerminal": "Obre el terminal",
+    "state": {
+      "idle": "En espera",
+      "thinking": "Pensant…",
+      "working": "Treballant…",
+      "approval": "Necessita permís",
+      "question": "Té una pregunta",
+      "finished": "Acabat",
+      "error": "S'ha aturat amb un error",
+      "rateLimited": "Límit d'ús"
+    },
+    "step": {
+      "prompt": "Petició",
+      "failed": "{tool} ha fallat",
+      "subagentStart": "Subagent en marxa",
+      "subagentStop": "Subagent acabat"
+    },
+    "tool": {
+      "Bash": "Executa",
+      "PowerShell": "Executa",
+      "Read": "Llegeix",
+      "Write": "Escriu",
+      "Edit": "Edita",
+      "MultiEdit": "Edita",
+      "NotebookEdit": "Edita el notebook",
+      "Glob": "Cerca fitxers",
+      "Grep": "Cerca",
+      "LS": "Llista",
+      "WebSearch": "Cerca al web",
+      "WebFetch": "Obre",
+      "TodoWrite": "Tasques",
+      "Task": "Agent",
+      "apply_patch": "Edita",
+      "Shell": "Executa",
+      "shell": "Executa",
+      "StrReplace": "Edita",
+      "Delete": "Esborra",
+      "AskUserQuestion": "Pregunta"
+    },
+    "approval": {
+      "needs": "demana permís",
+      "allow": "Permet",
+      "deny": "Denega",
+      "target": "El que demana fer",
+      "truncated": "És massa llarg per veure'l sencer aquí: respon-lo al terminal.",
+      "inTerminal": "Respon al terminal",
+      "needsFrom": "{agent} demana permís"
+    },
+    "openEditor": "Obre el projecte al VS Code",
+    "name": {
+      "claude": "Claude Code",
+      "codex": "Codex",
+      "cursor": "Cursor",
+      "gemini": "Gemini CLI"
+    },
+    "question": {
+      "asks": "{agent} et pregunta",
+      "of": "{n} de {total}",
+      "other": "Una altra resposta…",
+      "otherPlaceholder": "Escriu la resposta i prem Retorn",
+      "inTerminal": "Respon al terminal",
+      "back": "Enrere",
+      "next": "Següent",
+      "send": "Respon"
+    },
+    "diff": {
+      "back": "Torna",
+      "written": "fitxer escrit sencer",
+      "truncated": "El canvi continua: aquí no es mostra sencer.",
+      "turn": "El que ha canviat en aquesta petició",
+      "files": {
+        "one": "{count} fitxer",
+        "other": "{count} fitxers"
+      },
+      "open": "Mostra els canvis a {file}",
+      "deleted": "fitxer esborrat"
+    }
+  },
+  "settings": {
+    "title": "Configuració de l'ASTRA",
+    "search": "Cerca",
+    "noResults": "Sense resultats",
+    "general": {
+      "title": "General",
+      "language": "Idioma",
+      "languageHint": "Si en tries un, l'ASTRA el manté encara que canviï el del Windows.",
+      "languageAuto": "Automàtic ({name})",
+      "autostart": "Inicia amb el Windows",
+      "autostartHint": "L'ASTRA s'obre en iniciar la sessió, sense finestres.",
+      "dnd": "No molestis",
+      "dndHint": "Res no s'obre sol i els agents pregunten al seu terminal.",
+      "fullscreen": "Amaga a pantalla completa",
+      "fullscreenHint": "Jocs, vídeos i presentacions van primer.",
+      "quit": "Surt de l'ASTRA",
+      "quitHint": "Tanca l'ASTRA fins que la tornis a obrir o iniciïs la sessió.",
+      "quitButton": "Surt",
+      "keywords": "idioma language inici windows arrencada sortir tancar",
+      "setupAgain": "Configuració inicial",
+      "setupAgainHint": "Torna a triar l'idioma, la forma, les funcions i la IA.",
+      "setupAgainButton": "Repeteix"
+    },
+    "appearance": {
+      "title": "Aparença",
+      "theme": "Tema de la Configuració",
+      "themeHint": "Clar, fosc o el del Windows.",
+      "system": "Sistema",
+      "light": "Clar",
+      "dark": "Fosc",
+      "keywords": "tema fosc clar theme colors gota blanca negra accent color d'accent",
+      "subtitle": "El tema d'aquesta finestra, el color de la gota i el color d'accent.",
+      "tone": "Color de la gota",
+      "toneHint": "Negra com un notch, es fon amb la vora; blanca per a fons clars.",
+      "toneDark": "Negra",
+      "toneLight": "Blanca",
+      "toneSystem": "Com el tema",
+      "toneNote": "Amb «Com el tema», la gota és blanca quan el tema és clar.",
+      "accent": "Color d'accent",
+      "accentHint": "Botons, selecció i focus, a la gota i a la Configuració.",
+      "accentWindows": "El del Windows",
+      "accentAstra": "Blau de l'ASTRA",
+      "accentNone": "Aquest sistema no té color d'accent: es fa servir el blau de l'ASTRA.",
+      "a11yLink": "Moviment, mida del text i contrast",
+      "a11yLinkHint": "Ara a Accessibilitat.",
+      "a11yOpen": "Obre Accessibilitat"
+    },
+    "motion": {
+      "title": "Moviment",
+      "subtitle": "Com es mou la gota: molles físiques, sense animacions de durada fixa.",
+      "preset": "Animacions",
+      "full": "Completes",
+      "balanced": "Equilibrades",
+      "minimal": "Mínimes",
+      "reduced": "Reduïdes",
+      "followSystem": "Segueix el Windows",
+      "systemOn": "Els efectes d'animació del Windows estan activats.",
+      "systemOff": "Els efectes d'animació del Windows estan desactivats: l'ASTRA fa servir moviment reduït.",
+      "note": {
+        "full": "Rebots, balanceig i estirament: la gota es comporta com un líquid.",
+        "balanced": "Igual de fluid, amb menys rebot.",
+        "minimal": "Transicions ràpides i directes, sense rebot.",
+        "reduced": "Només l'imprescindible: canvis suaus sense desplaçaments."
+      },
+      "keywords": "animacions moviment molles reduir"
+    },
+    "drop": {
+      "title": "Gota",
+      "subtitle": "El cos de l'ASTRA: una gota negra a la vora superior, o un notch fix a dalt al centre.",
+      "mode": "Forma",
+      "bubble": "Gota",
+      "notch": "Notch",
+      "howTitle": "Com es fa servir",
+      "how1": "Porta el ratolí a la vora superior de qualsevol pantalla: la gota surt i et segueix.",
+      "how2": "Fes clic a la gota, a prop de la vora de dalt, per obrir-la just allà (la zona s'ajusta a sota); més avall, el clic arriba a la finestra que hi hagi a sota (pestanyes, barra de títol). Clic a fora per tancar-la.",
+      "how3": "Amb diverses vistes (música, agents, rellotge…), fes servir els punts o la roda del ratolí per canviar.",
+      "notchHow1": "El notch (o l'illa) viu a dalt al centre de la pantalla. Ensenya en petit el que triïs a sota (avisos, agents, música, el temps o l'hora).",
+      "notchHow2": "Passa-hi el ratolí per sobre per despertar-lo i fes clic per obrir-lo. Clic a fora per tancar-lo.",
+      "screen": "Pantalla",
+      "screenHint": {
+        "primary": "Amb diverses pantalles, on viu el notch o l'illa: sempre a la principal.",
+        "cursor": "Amb diverses pantalles, on viu el notch o l'illa: se'n va a la pantalla on sigui el ratolí.",
+        "chosen": "Un notch (o una illa) a cada pantalla que triïs a sota. S'obre a la que tinguis el ratolí."
+      },
+      "screenPrimary": "Principal",
+      "screenCursor": "La del ratolí",
+      "autoClose": "Tanca sola",
+      "autoCloseHint": "Oberta i amb el ratolí fora, la gota es tanca passat aquest temps.",
+      "seconds": {
+        "one": "{count} segon",
+        "other": "{count} segons"
+      },
+      "notchHow1Cursor": "El notch apareix a dalt al centre de la pantalla on sigui el ratolí. Mentre sona música o treballa un agent, treu el cap una mica per dir-t'ho.",
+      "keywords": "gota notch forma pantalla tancar sola pàgines ordre amagar hora separació forat clic zona",
+      "pagesTitle": "Pàgines del panell",
+      "pagesNote": "Quines pàgines surten en obrir la gota o el notch, i en quin ordre. Els permisos i les preguntes dels agents, i les notes de les teves automatitzacions, surten sempre primer.",
+      "page": {
+        "notifications": "Notificacions",
+        "agent": "Agents de codi",
+        "media": "Música",
+        "integrations": "Integracions",
+        "clock": "Avui (hora, temps i calendari)",
+        "system": "Sistema",
+        "chat": "Xat amb IA",
+        "timer": "Temporitzador",
+        "sound": "So (volum de cada app)",
+        "files": "Fitxers (captures, baixades, del mòbil)"
+      },
+      "pageOff": "Apagada a Funcions",
+      "notchTitle": "Notch o illa tancats",
+      "notchNote": "El que el notch o l'illa ensenyen en petit mentre estan tancats: el primer de la llista que tingui alguna cosa per mostrar. Un agent esperant la teva resposta surt sempre.",
+      "notchOnly": "Es veu en els modes Notch i Illa.",
+      "notchItem": {
+        "notices": "Notes i notificacions",
+        "agents": "Agents treballant o acabats",
+        "media": "Música sonant",
+        "weather": "Temps (temperatura i cel)",
+        "battery": "Bateria (mentre es fa servir o es carrega; portàtils)",
+        "clock": "Hora",
+        "timer": "Temporitzador (el que queda)",
+        "event": "Pròxim esdeveniment (quan falta poc)"
+      },
+      "moveUp": "Puja",
+      "moveDown": "Baixa",
+      "show": "Mostra: {name}",
+      "grab": "Zona de clic",
+      "grabHint": "Des d'aquesta distància de la vora cap amunt, un clic obre la gota. Més avall, el clic arriba a la finestra de sota (pestanyes, barra de títol).",
+      "grabSize": {
+        "fine": "Fina ({count} px)",
+        "normal": "Normal ({count} px)",
+        "wide": "Àmplia ({count} px)"
+      },
+      "gap": "Separació de la vora",
+      "gapHint": "Un forat fi entre la vora de dalt de la pantalla i la gota.",
+      "gapNone": "Enganxada",
+      "px": "{count} px",
+      "tapOpens": "En prémer",
+      "tapOpensHint": "Què s'obre en prémer la gota o el notch tancat. Els permisos dels agents sempre van primer.",
+      "tapMedia": "La música si sona",
+      "tapFirst": "La primera pàgina",
+      "pageUnavailable": "No disponible en aquest sistema",
+      "screenChosen": "Les que triï",
+      "screenN": "Pantalla {n}",
+      "screenMain": "principal",
+      "notchHow1Chosen": "Hi ha un notch a dalt al centre de cada pantalla triada. Es desperta i s'obre a la que tinguis el ratolí; a les altres espera en repòs.",
+      "island": "Illa",
+      "islandText": "Una píndola negra que flota sota la vora, com l'illa d'un iPhone: s'infla en passar-hi el ratolí i s'obre en un panell arrodonit.",
+      "bubbleText": "Surt de la vora de dalt quan hi acostes el ratolí, el segueix i s'obre on fas clic.",
+      "notchText": "Una pestanya fixa a dalt al centre que ensenya en petit la música, els teus agents o l'hora.",
+      "notchItemBatteryDesktop": "Aquest PC no té bateria: no es mostrarà.",
+      "notchItemWeatherOff": "Tria una ciutat a Avui perquè hi hagi temps per mostrar."
+    },
+    "notifications": {
+      "title": "Avisos i silenci",
+      "agentFinished": "Obre quan un agent acaba",
+      "agentFinishedHint": "Un agent (Claude Code, Codex o Cursor) ha acabat o s'ha aturat amb un error.",
+      "approvalNote": "Les peticions de permís i les preguntes obren sempre el panell, tret d'amb No molestis.",
+      "subtitle": "Quan t'avisa l'ASTRA, quan calla i com sona.",
+      "soundsTitle": "Sons",
+      "sounds": "Sons",
+      "soundsHint": "Un to suau quan alguna cosa et necessita, acaba o falla.",
+      "volume": "Volum",
+      "test": "Prova",
+      "quietTitle": "Silenci",
+      "quietNote": "En silenci, l'ASTRA desa el que arriba sense obrir-se ni sonar. Les peticions de permís esperen a la gota igualment.",
+      "followWindows": "Respecta el silenci del Windows",
+      "followWindowsHint": "No molestis, les hores de silenci, una presentació o una app a pantalla completa.",
+      "quietNow": {
+        "doNotDisturb": "Ara mateix el Windows està en No molestis.",
+        "quietTime": "Ara mateix el Windows està en hores de silenci.",
+        "presenting": "Ara mateix estàs presentant o amb una app a pantalla completa."
+      },
+      "windowsTitle": "Notificacions del Windows",
+      "windowsNote": "L'ASTRA les llegeix al teu PC amb el teu permís; no en surten. Pots retirar el permís quan vulguis a Configuració del Windows › Privadesa. Les que una app treu de seguida (el Discord esborra les seves als 5 segons) es queden aquí fins que les descartis; les que treus tu al Windows desapareixen també de l'ASTRA.",
+      "access": "Permís del Windows",
+      "accessHint": {
+        "allowed": "L'ASTRA pot llegir les teves notificacions.",
+        "denied": "Vas retirar el permís. Torna a donar-lo a la Configuració del Windows.",
+        "unspecified": "El Windows et preguntarà un cop si l'ASTRA les pot llegir.",
+        "unavailable": "Aquesta versió del Windows no deixa llegir les notificacions."
+      },
+      "accessState": {
+        "allowed": "Permès",
+        "denied": "Denegat",
+        "unspecified": "Sense demanar",
+        "unavailable": "No disponible"
+      },
+      "allow": "Permet…",
+      "openWindows": "Obre la Configuració del Windows",
+      "hideBanners": "Amaga els bàners del Windows",
+      "hideBannersHint": "Les apps que l'ASTRA et mostra deixen de treure el bàner a la cantonada, per no veure-les dos cops.",
+      "bannersNote": "Continuen al centre de notificacions del Windows. En apagar aquesta opció, apagar les notificacions o sortir de l'ASTRA, cada app torna a com la tenies.",
+      "appsTitle": "Apps",
+      "appsNone": "Apareixeran aquí quan arribi la seva primera notificació.",
+      "appsNote": "Apaga una app perquè no aparegui a l'ASTRA (continua avisant al Windows).",
+      "showApp": "Mostra {app} a l'ASTRA",
+      "keywords": "avisos notificacions sons volum silenci no molestis concentració pantalla completa joc mode bàners windows",
+      "fullscreenTitle": "Pantalla completa",
+      "agentsTitle": "Agents",
+      "windowsOff": "Apagades a Funcions: engega-les per veure-les a la gota.",
+      "whatTitle": "Què sona",
+      "whatNote": "Escolta cada so amb ▶ i apaga els que no vulguis. Són de l'ASTRA, fets al vol: cap fitxer d'una altra app.",
+      "listen": "Escolta: {what}",
+      "what": {
+        "agentNeeds": "Un agent et necessita (permís o pregunta)",
+        "agentFinished": "Un agent acaba",
+        "agentError": "Un agent falla o arriba al seu límit",
+        "chatReply": "La resposta del xat és a punt (si no l'estaves mirant)",
+        "chatAsk": "El xat demana permís per a una acció",
+        "chatAction": "El xat acaba una acció",
+        "chatFiles": "Arriben fitxers al xat",
+        "notification": "Notificacions del Windows",
+        "notice": "Avisos de les teves automatitzacions",
+        "integration": "Integracions (pagaments, desplegaments…)",
+        "timerDone": "El temporitzador acaba",
+        "fileArrived": "Arriba una captura o una baixada",
+        "eventSoon": "Un esdeveniment del teu calendari és a punt de començar",
+        "phoneOffer": "El mòbil et vol enviar alguna cosa"
+      },
+      "arrival": "En arribar una notificació",
+      "arrivalHint": "Només aquella: la gota s'obre amb la nova i la llista queda a un toc. Amb No molestis no s'obre.",
+      "arrivalOne": "Només aquella",
+      "arrivalList": "La llista",
+      "arrivalClosed": "No obris"
+    },
+    "today": {
+      "title": "Avui",
+      "keywords": "avui temps clima ciutat temperatura graus celsius fahrenheit calendari esdeveniments agenda ical ics google outlook icloud avís recordatori reunió",
+      "subtitle": "L'hora, el temps de la teva ciutat i els pròxims esdeveniments, a la pàgina Avui de la gota.",
+      "weather": "El temps",
+      "weatherNote": "L'ASTRA demana el temps a Open-Meteo només amb les coordenades de la ciutat que triïs, mai amb la ubicació del PC. S'actualitza cada mitja hora.",
+      "city": "Ciutat",
+      "cityNone": "Cap: la pàgina Avui mostra només l'hora.",
+      "cityPlaceholder": "Cerca la teva ciutat",
+      "search": "Cerca",
+      "searching": "Cercant…",
+      "noPlaces": "No hi ha cap ciutat amb aquest nom.",
+      "choose": "Tria",
+      "remove": "Treu",
+      "units": "Temperatura en",
+      "calendars": "Calendaris",
+      "calendarsNote": "Fins a 3. L'enllaç privat de cada calendari es desa xifrat a l'Administrador de credencials del Windows (al Linux, al clauer del sistema), mai en un fitxer, i només serveix per llegir els teus esdeveniments cada 15 minuts.",
+      "linkStored": "Enllaç desat de manera segura",
+      "full": "Ja tens 3 calendaris. Treu-ne un per afegir-ne un altre.",
+      "addCalendar": "Afegeix un calendari",
+      "addHint": "Enganxa'n l'adreça privada en format iCal (comença per https:// o webcal://).",
+      "linkPlaceholder": "https://…/basic.ics",
+      "add": "Afegeix",
+      "checking": "Comprovant…",
+      "added": {
+        "one": "«{name}» afegit: {count} esdeveniment en els pròxims 7 dies.",
+        "other": "«{name}» afegit: {count} esdeveniments en els pròxims 7 dies."
+      },
+      "remind": "Avisa abans de cada esdeveniment",
+      "remindHint": "Un avís a la gota i, si vols, un so (Notificacions).",
+      "remindNone": "No avisis",
+      "remindBefore": {
+        "one": "{count} minut abans",
+        "other": "{count} minuts abans"
+      },
+      "howTitle": "On és l'enllaç privat",
+      "howGoogle": "Google Calendar",
+      "howGoogleHint": "A calendar.google.com: Configuració › el teu calendari › Integra el calendari › «Adreça secreta en format iCal».",
+      "howOutlook": "Outlook",
+      "howOutlookHint": "A outlook.com: Configuració › Calendari › Calendaris compartits › Publica un calendari. Tria el calendari i «Pot veure tots els detalls», prem Publica i copia l'enllaç ICS.",
+      "howOther": "Altres (iCloud, Proton, Fastmail…)",
+      "howOtherHint": "Serveix qualsevol enllaç de subscripció .ics. Qui tingui l'enllaç pot veure el teu calendari: no el comparteixis.",
+      "error": {
+        "badLink": "Aquest enllaç no és vàlid. Ha de començar per https:// o webcal://.",
+        "notFound": "Aquest enllaç no porta a cap calendari. Potser l'has restablert: copia el nou.",
+        "notCalendar": "Aquest enllaç no és un calendari en format iCal.",
+        "tooBig": "Aquest calendari és massa gran per llegir-lo (més de 8 MB).",
+        "keyStore": "L'Administrador de credencials no ha respost. L'enllaç no s'ha desat.",
+        "network": "No s'ha pogut connectar. Comprova la connexió i torna-ho a provar.",
+        "noLink": "Falta l'enllaç d'un calendari. Treu-lo i torna'l a afegir.",
+        "weather": "Open-Meteo ha respost una cosa inesperada. Torna-ho a provar més tard."
+      }
+    },
+    "claude": {
+      "title": "Agents de codi",
+      "subtitle": "Claude Code, Codex i Cursor a la gota: què fan, què canvien i, quan pregunten, la teva resposta.",
+      "connection": "Connexió",
+      "relay": "Relé",
+      "relayReady": "Instal·lat",
+      "relayMissing": "No s'ha trobat",
+      "state": {
+        "on": "Connectat",
+        "off": "No connectat",
+        "stale": "Desactualitzat",
+        "problem": "No es pot llegir",
+        "unknown": "Comprovant…"
+      },
+      "connect": "Connecta {name}…",
+      "update": "Actualitza la connexió…",
+      "disconnect": "Desconnecta…",
+      "previewInstall": "Canvis a {file}",
+      "previewRemove": "Es trauran les entrades de l'ASTRA",
+      "backupNote": "Abans d'escriure es desa una còpia a {path}. No es toca res més.",
+      "cancel": "Cancel·la",
+      "apply": "Aplica els canvis",
+      "done": "Fet.",
+      "doneBackup": "Fet. Còpia de seguretat: {path}",
+      "changed": "El fitxer ha canviat des de la previsualització. No s'ha escrit res: revisa els canvis de nou.",
+      "howTitle": "Què fa",
+      "how1": "Afegeix a la configuració de cada agent un ganxo per esdeveniment que crida el relé de l'ASTRA. Els seus altres ganxos i ajustos no es toquen, i abans d'escriure veus el canvi exacte.",
+      "how2": "Si l'ASTRA està tancada, el relé surt a l'instant i l'agent continua com sempre.",
+      "how3": "Els permisos i les preguntes esperen la teva resposta a la gota; si no respons a temps, l'agent pregunta al seu terminal.",
+      "unreadable": "No es pot llegir la teva configuració de {name}. L'ASTRA no la tocarà fins que es pugui llegir.",
+      "writeFailed": "No s'ha pogut escriure la configuració de {name}. No s'ha canviat res.",
+      "keywords": "agents claude code codex cursor hooks ganxos terminal permisos diff preguntes",
+      "tool": {
+        "claude": "Claude Code",
+        "codex": "Codex",
+        "cursor": "Cursor"
+      },
+      "toolNote": {
+        "claude": "Sessions, diffs en viu, permisos i preguntes des de la gota. Modifica ~/.claude/settings.json.",
+        "codex": "Sessions, diffs en viu i permisos des de la gota. Modifica ~/.codex/hooks.json; el Codex et demanarà confiar en els ganxos un cop.",
+        "cursor": "Les sessions de l'agent del Cursor i els seus canvis en viu. Els permisos continuen al Cursor. Modifica ~/.cursor/hooks.json."
+      },
+      "codexTrust": "Ara obre el Codex i escriu /hooks per confiar en els de l'ASTRA.",
+      "codexWaiting": "Esperant la teva resposta a l'ASTRA",
+      "how4": "Cada fitxer que l'agent edita apareix amb les línies afegides i tretes; toca'l per veure el canvi."
+    },
+    "ai": {
+      "title": "Intel·ligència artificial",
+      "subtitle": "El xat de la gota amb la IA que prefereixis. Si es queda sense saldo, la següent respon per ella.",
+      "anthropic": "Anthropic",
+      "key": "Clau d'API",
+      "keyStored": "Desada a l'Administrador de credencials del Windows.",
+      "keyMissing": "Aconsegueix-la a platform.claude.com → API keys.",
+      "stored": "Desada",
+      "none": "Sense clau",
+      "keyPlaceholder": "sk-ant-…",
+      "save": "Desa",
+      "remove": "Treu",
+      "saved": "Clau desada.",
+      "removed": "Clau treta.",
+      "invalid": "Això no sembla una clau d'API.",
+      "keyNote": "La clau no s'escriu mai en un fitxer ni es mostra a la pantalla; només l'ASTRA la pot fer servir, i només en enviar la teva pregunta.",
+      "model": "Model",
+      "modelHint": "Opus respon millor; Haiku, més ràpid.",
+      "webSearch": "Cerca al web",
+      "webSearchHint": "Claude pot cercar quan la pregunta ho necessita (es cobra a part al teu compte d'Anthropic).",
+      "sentTitle": "Què s'envia",
+      "sent1": "Només el que escrius i envies, els fitxers que adjuntes (deixant-los anar a la gota o amb el clip), la captura de pantalla que demanes amb el seu botó i el que comparteix una acció quan la permets (els noms que troba una cerca, un fitxer que llegeix, una captura). Res no s'envia sol.",
+      "sent2": "Va directe del teu PC a la IA que triïs, amb la teva clau. L'ASTRA no té servidors.",
+      "sent3": "La conversa es desa a la carpeta de l'ASTRA d'aquest PC fins que l'acabes o passa el temps triat sense fer-la servir; aleshores s'esborra. Les captures s'esborren tan bon punt s'envien.",
+      "keywords": "ia claude xat clau api model openai gpt gemini openrouter ollama lm studio local reserva conversa desar esborrar minuts captura pantalla fitxers adjuntar accions obrir apps cercar fitxers volum música permís",
+      "active": "IA del xat",
+      "activeHint": "La que respon primer. També es canvia des del xat.",
+      "activeTag": "en ús",
+      "fallback": "Passa a la següent si no pot",
+      "fallbackHint": "Sense saldo, sense testimonis, saturada o sense connexió: respon la següent engegada, en l'ordre de sota.",
+      "fallbackNote": "Només canvia abans de començar a escriure la resposta, i el xat diu quina IA ha respost.",
+      "use": "Fes servir {name}",
+      "moveUp": "Puja",
+      "moveDown": "Baixa",
+      "server": "Adreça del servidor",
+      "pickModel": "Tria un model",
+      "modelMissing": "Sense model: l'ASTRA en triarà un de la llista en preguntar, o tria'l tu.",
+      "modelPlaceholder": "Nom del model",
+      "loadModels": "Carrega els models",
+      "loading": "Carregant…",
+      "noModels": "Encara no ofereix cap model.",
+      "keyHint": {
+        "anthropic": "sk-ant-…",
+        "openai": "Clau d'API d'OpenAI (sk-…)",
+        "gemini": "Clau de Google AI Studio",
+        "openrouter": "Clau d'OpenRouter (sk-or-…)"
+      },
+      "about": {
+        "anthropic": "Claude, d'Anthropic, per la seva API. Llegeix PDF i imatges i pot cercar al web. Compte: el pla Pro o Max no inclou l'API; es paga a part, per ús, amb crèdits a platform.claude.com.",
+        "openai": "Els models GPT d'OpenAI, per la seva API. El ChatGPT (gratuït o de pagament) no inclou l'API: necessita crèdits a platform.openai.com.",
+        "gemini": "Gemini, de Google. La seva API té pla gratuït (amb límits per minut i per dia). Clau a aistudio.google.com.",
+        "openrouter": "Centenars de models amb un sol compte d'openrouter.ai, i molts de gratuïts (els que acaben en «:free», amb límit diari).",
+        "ollama": "Models que corren al teu PC amb l'Ollama. Res no surt del teu equip.",
+        "lmstudio": "Models que corren al teu PC amb l'LM Studio (activa'n el servidor local). Res no surt del teu equip."
+      },
+      "reach": {
+        "generic": "No s'ha pogut consultar.",
+        "noKey": "Desa abans la clau.",
+        "offline": "El servidor no respon. Està obert?",
+        "network": "Sense connexió.",
+        "unauthorized": "La clau no és vàlida.",
+        "billing": "El compte no té saldo.",
+        "rateLimited": "Massa peticions; prova-ho d'aquí a un moment.",
+        "overloaded": "El servei està saturat."
+      },
+      "sent4": "Amb un model local (Ollama, LM Studio), res no surt del teu equip.",
+      "chatTitle": "Conversa",
+      "keep": "Esborra el xat després de",
+      "keepHint": "Temps sense preguntes ni respostes. Fins aleshores la conversa es desa en aquest PC encara que tanquis la gota o l'ASTRA; «Conversa nova» l'acaba abans.",
+      "keepMinutes": "{n} min",
+      "keepHours": "{n} h",
+      "keepDay": "1 dia",
+      "keepDays": "{n} dies",
+      "keepNever": "Mai (fins que l'acabi)",
+      "free": "gratuït",
+      "actionsTitle": "Accions al teu PC",
+      "actionsNote": "Abans de cada acció, el xat t'ensenya una targeta per permetre-la (un cop o sempre) o no. No obre mai programes ni scripts com a fitxers, i només obre o llegeix fitxers que ha trobat una cerca o que has adjuntat.",
+      "actions": "Deixa que el xat faci coses al teu PC",
+      "actionsHint": "Obrir apps i apartats, cercar i obrir els teus fitxers, controlar la música i el volum…",
+      "action": {
+        "openApp": "Obrir apps",
+        "openSettings": "Obrir la Configuració del Windows",
+        "openLink": "Obrir webs i enllaços d'apps",
+        "searchFiles": "Cercar als teus fitxers",
+        "openFile": "Obrir fitxers trobats",
+        "readFile": "Llegir fitxers trobats",
+        "media": "Controlar la música",
+        "volume": "Canviar el volum",
+        "doNotDisturb": "Posar o treure No molestis",
+        "screenshot": "Mirar la teva pantalla",
+        "clipboard": "Copiar al porta-retalls"
+      },
+      "actionHint": {
+        "openApp": "Qualsevol app instal·lada, també les de la Store.",
+        "openSettings": "Bluetooth, pantalla, so, Wi-Fi…",
+        "openLink": "Webs (https) i enllaços de l'Spotify, l'Steam, el Discord, el WhatsApp, el Teams…",
+        "searchFiles": "A Escriptori, Documents, Baixades, Imatges, Música i Vídeos. Els noms que trobi s'envien a la IA.",
+        "openFile": "Amb la seva app de sempre, o mostrar-los a la seva carpeta.",
+        "readFile": "El seu contingut s'envia a la IA.",
+        "media": "Reproduir, pausar, següent…",
+        "volume": "El volum principal del PC.",
+        "doNotDisturb": "El No molestis de l'ASTRA.",
+        "screenshot": "La captura (sense l'ASTRA) s'envia a la IA.",
+        "clipboard": "Text que et deixa a punt per enganxar."
+      },
+      "policy": {
+        "ask": "Pregunta",
+        "always": "Sempre",
+        "never": "Mai",
+        "resetLabel": "Torna a preguntar",
+        "resetHint": "Ara sense preguntar: {list}.",
+        "reset": "Pregunta sempre"
+      }
+    },
+    "automations": {
+      "title": "Automatitzacions",
+      "subtitle": "Quan passa alguna cosa, l'ASTRA fa el que li diguis. Tot passa al teu PC.",
+      "new": "Automatització nova",
+      "newTitle": "Automatització nova",
+      "untitled": "Sense nom",
+      "add": "Afegeix",
+      "startFrom": "Per començar",
+      "note": "Només fan coses segures: no executen programes ni ordres. Cada regla descansa un minut entre un cop i el següent.",
+      "lastRun": "Últim cop {when}",
+      "saveFailed": "No s'ha pogut desar: revisa la regla.",
+      "tryFailed": "No s'ha pogut provar aquesta regla.",
+      "namePlaceholder": "Nom (p. ex. Nit tranquil·la)",
+      "whenTitle": "Quan",
+      "whenLabel": "Passa això",
+      "ifTitle": "Si",
+      "ifNone": "Sense condicions: sempre que passi.",
+      "thenTitle": "Aleshores",
+      "addCondition": "Afegeix una condició",
+      "addAction": "Afegeix una acció",
+      "remove": "Treu",
+      "delete": "Elimina",
+      "try": "Prova-ho ara",
+      "cancel": "Cancel·la",
+      "save": "Desa",
+      "timeLabel": "Hora",
+      "daysLabel": "Dies",
+      "daysHint": "Cap de marcat: tots els dies.",
+      "percentLabel": "Per sota de",
+      "providerLabel": "Servei",
+      "anyProvider": "Qualsevol",
+      "from": "Des de",
+      "to": "Fins a",
+      "and": "i",
+      "notifyPlaceholder": "El que vols que et digui",
+      "problem": {
+        "name": "Posa-li un nom.",
+        "when": "Revisa quan s'activa.",
+        "if": "Revisa les condicions.",
+        "then": "Revisa les accions: un avís necessita text i una web, una adreça https://."
+      },
+      "days": {
+        "every": "tots els dies",
+        "weekdays": "de dilluns a divendres",
+        "weekends": "els caps de setmana"
+      },
+      "when": {
+        "started": "En iniciar l'ASTRA",
+        "at": "A una hora",
+        "atText": "A les {time}, {days}",
+        "mediaStarted": "Quan comença a sonar música",
+        "mediaStopped": "Quan la música s'atura",
+        "agentFinished": "Quan un agent acaba",
+        "agentNeedsYou": "Quan un agent et necessita",
+        "fullscreenEntered": "En entrar a pantalla completa",
+        "fullscreenLeft": "En sortir de pantalla completa",
+        "batteryBelow": "Quan la bateria baixa de…",
+        "batteryText": "Quan la bateria baixa del {percent}",
+        "integration": "Quan passa alguna cosa en una integració",
+        "integrationText": "Quan passa alguna cosa a {provider}"
+      },
+      "if": {
+        "betweenText": "entre les {from} i les {to}",
+        "between": {
+          "label": "Entre dues hores"
+        },
+        "days": {
+          "label": "Certs dies"
+        },
+        "doNotDisturb": {
+          "label": "No molestis",
+          "on": "amb No molestis activat",
+          "off": "sense No molestis"
+        },
+        "fullscreen": {
+          "label": "Pantalla completa",
+          "on": "amb alguna cosa a pantalla completa",
+          "off": "sense res a pantalla completa"
+        },
+        "mediaPlaying": {
+          "label": "Música",
+          "on": "si sona música",
+          "off": "si no sona música"
+        },
+        "charging": {
+          "label": "Carregador",
+          "on": "si està carregant",
+          "off": "si no està carregant"
+        }
+      },
+      "then": {
+        "doNotDisturb": {
+          "label": "No molestis"
+        },
+        "media": {
+          "label": "Música",
+          "toggle": "Reprodueix o pausa",
+          "next": "Cançó següent",
+          "previous": "Cançó anterior"
+        },
+        "show": {
+          "label": "Obre la gota"
+        },
+        "notify": {
+          "label": "Avisa'm"
+        },
+        "openUrl": {
+          "label": "Obre una web"
+        },
+        "dnd": {
+          "on": "Activa No molestis",
+          "off": "Desactiva No molestis"
+        },
+        "showText": "Obre la gota a {view}",
+        "notifyText": "Avisa: «{text}»",
+        "openText": "Obre {host}"
+      },
+      "views": {
+        "clock": "Rellotge",
+        "media": "Música",
+        "system": "Sistema",
+        "integrations": "Integracions",
+        "chat": "Xat amb IA",
+        "agent": "Agents de codi"
+      },
+      "templates": {
+        "night": "Nit tranquil·la",
+        "morning": "Bon dia",
+        "game": "Jugar sense música",
+        "battery": "Bateria baixa",
+        "batteryText": "Bateria al 20 %. Endolla el portàtil."
+      },
+      "keywords": "automatitzacions regles quan si aleshores"
+    },
+    "shortcuts": {
+      "title": "Teclat i porta-retalls",
+      "subtitle": "Dreceres que funcionen des de qualsevol app, i el que copies, a mà a la paleta.",
+      "off": "Desactivat",
+      "palette": "Paleta d'ordres",
+      "paletteHint": "Obre la gota amb un cercador: accions, porta-retalls o una pregunta a la IA.",
+      "media": "Reprodueix / pausa",
+      "mediaHint": "Per al que estigui sonant.",
+      "note": "Si una altra app ja fa servir una drecera, el Windows no deixa registrar-la: tria'n una altra.",
+      "taken": "{combo} el fa servir una altra app: tria'n un altre.",
+      "fallback": "{combo} el fa servir una altra app, així que l'ASTRA fa servir {active}.",
+      "keywords": "dreceres teclat combinació tecla paleta porta-retalls copiar enganxar historial",
+      "keysTitle": "Dreceres"
+    },
+    "clipboard": {
+      "title": "Porta-retalls",
+      "subtitle": "El que copies, a mà a la paleta d'ordres.",
+      "history": "Historial del porta-retalls",
+      "historyHint": "Els últims 30 textos copiats.",
+      "note": "Només en memòria: no es desa al disc i s'esborra en sortir de l'ASTRA. El que les apps marquen com a privat (gestors de contrasenyes) no es desa mai.",
+      "clear": "Esborra l'historial",
+      "cleared": "Esborrat",
+      "keywords": "porta-retalls copiar enganxar historial",
+      "off": "Apagat a Funcions."
+    },
+    "system": {
+      "title": "Bateria",
+      "subtitle": "Al portàtil, l'ASTRA gasta menys quan cal.",
+      "gameMode": "Mode joc",
+      "gameModeHint": "Amb un joc o una app a pantalla completa al davant, l'ASTRA no treu el cap: les peticions dels agents tornen al terminal i els avisos esperen que en surtis.",
+      "batteryTitle": "Bateria",
+      "batterySaver": "Estalvi de bateria",
+      "batterySaverAuto": "Automàtic",
+      "batterySaverOnBattery": "Amb bateria",
+      "batterySaverOff": "Mai",
+      "batterySaverHint": {
+        "auto": "Quan el Windows estalvia energia o la bateria baixa del 20 %.",
+        "onBattery": "Sempre que el portàtil està desendollat.",
+        "off": "L'ASTRA no canvia res amb la bateria."
+      },
+      "batteryNote": "Estalviant: animacions més senzilles i els serveis connectats es consulten amb menys freqüència. Tot continua funcionant.",
+      "batteryNow": "Ara",
+      "charging": "carregant",
+      "onBattery": "amb bateria",
+      "pluggedIn": "endollat",
+      "windowsSaver": "estalvi d'energia del Windows",
+      "saving": "Estalviant",
+      "notSaving": "Normal",
+      "keywords": "bateria estalvi energia portàtil carregador rendiment"
+    },
+    "privacy": {
+      "title": "Privadesa i seguretat",
+      "subtitle": "Què fa l'ASTRA amb les teves dades, sense lletra petita: què es queda al teu PC, què en surt, cap a on i quan.",
+      "keywords": "privadesa seguretat dades telemetria claus esborrar registres xat",
+      "neverTitle": "L'essencial",
+      "leavesTitle": "Què surt del teu PC",
+      "leavesNote": "Cada cosa només quan fas servir aquella funció, directament a aquell servei i amb la teva clau: l'ASTRA no té cap servidor propi per on passi res.",
+      "leavesCols": {
+        "what": "Funció",
+        "to": "Cap a on",
+        "sent": "Què s'envia",
+        "when": "Quan"
+      },
+      "leaves": {
+        "1": {
+          "what": "Xat",
+          "to": "La IA que triïs: Anthropic, OpenAI, Google o OpenRouter (Ollama o LM Studio, al teu PC)",
+          "sent": "La teva pregunta, els últims 16 missatges i el que hi vas adjuntar, amb la teva clau",
+          "when": "En enviar"
+        },
+        "2": {
+          "what": "IA de reserva",
+          "to": "La següent IA que tinguis activada i amb clau",
+          "sent": "El mateix, si la primera falla (ho apagues a Configuració › IA)",
+          "when": "Només si falla"
+        },
+        "3": {
+          "what": "Cerca web de Claude",
+          "to": "Anthropic, que cerca per tu",
+          "sent": "El que Claude decideixi cercar per respondre't",
+          "when": "Si està activada (Configuració › IA)"
+        },
+        "4": {
+          "what": "Accions de la IA",
+          "to": "La IA del xat",
+          "sent": "El que troba o llegeix: noms i camins de fitxers, el seu contingut, una captura",
+          "when": "Només després del teu «Permet» (o si tries «Sempre»)"
+        },
+        "5": {
+          "what": "Integracions",
+          "to": "GitHub, Stripe, Vercel, Resend, Notion, Cal.com, n8n",
+          "sent": "La teva clau, per llegir les teves dades d'aquell servei",
+          "when": "Cada 15 s a 5 min, només les engegades"
+        },
+        "6": {
+          "what": "Temps",
+          "to": "Open-Meteo",
+          "sent": "Les coordenades de la ciutat que triïs (i el que escrius en cercar-la)",
+          "when": "Cada 30 min"
+        },
+        "7": {
+          "what": "Calendaris",
+          "to": "El servidor de cada enllaç",
+          "sent": "Només la petició del calendari",
+          "when": "Cada 15 min"
+        },
+        "8": {
+          "what": "Actualitzacions",
+          "to": "GitHub (jgr-ry/ASTRA-UPDATES)",
+          "sent": "Només la petició de latest.json i, si instal·les, la baixada",
+          "when": "En arrencar i cada 6 h"
+        },
+        "9": {
+          "what": "Mòbil (LocalSend)",
+          "to": "La teva xarxa de casa",
+          "sent": "El nom del teu PC i el que enviïs",
+          "when": "Només amb Mòbil engegat"
+        },
+        "10": {
+          "what": "Inicia la sessió amb OpenRouter",
+          "to": "OpenRouter, al teu navegador",
+          "sent": "El codi d'inici de sessió",
+          "when": "Només si ho prems"
+        }
+      },
+      "keepsTitle": "Què es queda al teu PC",
+      "keepsCols": {
+        "what": "Què",
+        "where": "On",
+        "howLong": "Quant de temps"
+      },
+      "keeps": {
+        "1": {
+          "what": "La teva configuració",
+          "where": "%LOCALAPPDATA%\\ASTRA\\config",
+          "howLong": "Fins que la canviïs"
+        },
+        "2": {
+          "what": "La conversa del xat (amb el que hi vas adjuntar)",
+          "where": "…\\state\\chat.json",
+          "howLong": "Per defecte, 30 min sense fer-la servir (Configuració › IA), o fins que l'acabes"
+        },
+        "3": {
+          "what": "Una captura per al xat",
+          "where": "…\\state\\captures",
+          "howLong": "Fins que l'envies o la descartes"
+        },
+        "4": {
+          "what": "Els teus fitxers recents (nom i camí)",
+          "where": "…\\state\\recent.json",
+          "howLong": "Els 30 últims, fins que els treus"
+        },
+        "5": {
+          "what": "Registres (què ha fet l'ASTRA i els seus errors; mai els teus missatges ni les teves claus)",
+          "where": "…\\logs",
+          "howLong": "7 dies"
+        },
+        "6": {
+          "what": "Còpies de seguretat (només si les fas; sense claus)",
+          "where": "…\\backups",
+          "howLong": "Les 12 últimes"
+        },
+        "7": {
+          "what": "Claus d'IA i d'integracions, enllaços de calendaris, PIN i clau del mòbil",
+          "where": "Administrador de credencials del Windows (ASTRA/…)",
+          "howLong": "Fins que les treus o desinstal·les esborrant les dades"
+        },
+        "8": {
+          "what": "El que reps del mòbil",
+          "where": "Baixades\\ASTRA",
+          "howLong": "És teu: l'ASTRA no ho esborra"
+        }
+      },
+      "openData": "Obre la carpeta de dades",
+      "readsTitle": "Què mira l'ASTRA al teu PC",
+      "securityTitle": "Seguretat",
+      "security": {
+        "1": "Les teves claus només les llegeix l'ASTRA per dins (la part en Rust), just abans de fer-les servir: la finestra no les rep mai i mai no van als registres.",
+        "2": "Cada actualització va signada per JoseGR i l'ASTRA comprova la signatura abans d'instal·lar-la.",
+        "3": "El canal amb el Claude Code, el Codex i el Cursor només el pot obrir el teu usuari del Windows.",
+        "4": "Mòbil: connexió xifrada (TLS) amb el certificat comprovat, PIN opcional, i no entra cap fitxer sense «Accepta». El que arriba no s'obre mai sol i el Windows ho marca com a baixat d'internet.",
+        "5": "L'ASTRA no obre mai programes ni scripts que arribin (baixades, mòbil, xat): només te n'ensenya la carpeta.",
+        "6": "La IA només pot obrir o llegir fitxers que tu li has donat o que has permès que cerqués, i cada acció et demana permís (tret de les que marquis «Sempre»).",
+        "7": "Els enllaços de les integracions només s'obren si són https i d'aquell servei."
+      },
+      "deleteTitle": "Esborra les teves dades",
+      "delete": {
+        "1": "Per esborrar-ho tot: desinstal·la l'ASTRA i marca «Elimina les dades de l'aplicació». Se'n van la configuració, la conversa, els registres, les còpies i les claus.",
+        "2": "Sense aquesta casella, les teves dades es queden per si tornes a instal·lar l'ASTRA.",
+        "3": "No es toquen: el que has rebut del mòbil (Baixades\\ASTRA), les còpies que has exportat i, si vas connectar el Claude Code, el Codex o el Cursor, la seva configuració (treu-la abans a Configuració › Agents de codi)."
+      }
+    },
+    "backups": {
+      "title": "Còpies de seguretat",
+      "subtitle": "Tota la teva configuració en un fitxer .astra-backup, per tornar enrere o portar-la a un altre PC.",
+      "create": "Còpia en aquest PC",
+      "createHint": "Es desa a la carpeta de l'ASTRA.",
+      "createButton": "Crea una còpia",
+      "export": "Desa una còpia a…",
+      "exportHint": "Tria on: un USB, una altra carpeta…",
+      "exportButton": "Desa…",
+      "import": "Restaura des d'un fitxer",
+      "importHint": "Un .astra-backup d'aquest o d'un altre PC.",
+      "importButton": "Tria un fitxer…",
+      "secretsNote": "No inclou claus ni testimonis (IA, integracions): continuen a l'Administrador de credencials del Windows. En un altre PC, torna a escriure'ls.",
+      "local": "En aquest PC",
+      "none": "Encara no hi ha còpies.",
+      "keep": "Es desen les 12 més recents.",
+      "restore": "Restaura…",
+      "openFolder": "Obre la carpeta",
+      "made": "Còpia creada.",
+      "exported": "Desada com a {name}.",
+      "failed": "No s'ha pogut: {reason}",
+      "invalid": "Aquest fitxer no es pot restaurar: {reason}",
+      "confirmTitle": "Restaura aquesta còpia",
+      "confirmNote": "Abans es desa una còpia de la teva configuració d'ara. L'ASTRA es reiniciarà.",
+      "from": "Còpia del {date} (ASTRA {version}).",
+      "holds": "Conté:",
+      "empty": "res",
+      "cancel": "Cancel·la",
+      "restoreNow": "Restaura i reinicia",
+      "autoLabel": "Còpia automàtica abans de restaurar",
+      "dialogSave": "Desa la còpia de seguretat de l'ASTRA",
+      "dialogOpen": "Restaura una còpia de seguretat de l'ASTRA",
+      "dialogFilter": "Còpia de seguretat de l'ASTRA",
+      "error": {
+        "generic": "alguna cosa ha anat malament",
+        "invalid": "el nom no és vàlid",
+        "disk": "no s'ha pogut llegir o escriure al disc",
+        "tooLarge": "és massa gran per ser una còpia de l'ASTRA",
+        "notABackup": "no és una còpia de seguretat de l'ASTRA",
+        "fromFuture": "és d'una versió més nova de l'ASTRA",
+        "badFile": "està malmesa",
+        "nothing": "no hi ha cap còpia triada"
+      },
+      "keywords": "còpies seguretat restaurar exportar importar"
+    },
+    "developer": {
+      "title": "Desenvolupador",
+      "outline": "Contorn de la finestra",
+      "outlineHint": "Dibuixa els límits de la finestra de la gota i el seu estat.",
+      "verbose": "Registre detallat",
+      "verboseHint": "Més detall als registres, al moment.",
+      "openLogs": "Obre els registres",
+      "subtitle": "Per veure què fa l'ASTRA per dins.",
+      "logsTitle": "Registre",
+      "logsNote": "Les últimes línies, en viu mentre aquesta pàgina és oberta. Les claus i els testimonis apareixen ocults.",
+      "eventsTitle": "Esdeveniments",
+      "eventsNote": "L'últim que ha passat pel bus intern de l'ASTRA.",
+      "empty": "Res encara.",
+      "pause": "Pausa",
+      "resume": "Reprèn",
+      "copy": "Copia",
+      "keywords": "desenvolupador registres logs esdeveniments depurar"
+    },
+    "about": {
+      "title": "Quant a",
+      "version": "Versió {version}",
+      "beta": "Beta",
+      "tagline": "La teva capa a la vora de la pantalla: música, agents de codi, IA, avisos i fitxers, a un clic.",
+      "madeBy": "Creat per JoseGR",
+      "rights": "© 2026 JoseGR. Tots els drets reservats.",
+      "github": "GitHub de JoseGR",
+      "updates": "Baixades i novetats",
+      "updatesHint": "github.com/jgr-ry/ASTRA-UPDATES: cada versió amb les seves novetats i el seu instal·lador.",
+      "open": "Obre",
+      "build": "Compilació",
+      "buildValue": "{commit} · {date}",
+      "system": "Sistema",
+      "privacy": "Privadesa i seguretat",
+      "privacyHint": "Què fa l'ASTRA amb les teves dades, al detall.",
+      "checkUpdates": "Actualitzacions",
+      "checkUpdatesHint": "Cerca i instal·la la versió nova.",
+      "licenseTitle": "Llicències",
+      "licenseNote": "La llicència d'ús d'aquesta beta, escrita en clar.",
+      "license": "Llicència d'ús de l'ASTRA",
+      "licenseHint": "Instal·lar-la i fer-la servir per a ús personal; sense copiar, modificar, vendre ni redistribuir sense permís de JoseGR.",
+      "openSource": "Components de codi obert",
+      "openSourceHint": "L'ASTRA està feta amb {count} components de codi obert; cadascun conserva la seva llicència.",
+      "show": "Mostra",
+      "hide": "Amaga"
+    },
+    "integrations": {
+      "title": "Integracions",
+      "subtitle": "Petites vistes dels teus serveis a la gota: saldo, desplegaments, reunions, execucions…",
+      "announce": "Avisa de les novetats",
+      "announceHint": "Un pagament, un desplegament acabat o un workflow fallit obren la gota.",
+      "keysNote": "Les claus es desen a l'Administrador de credencials del Windows. Només es consulta el que actives.",
+      "keyStored": "Clau desada",
+      "noKey": "Sense clau",
+      "replace": "Enganxa una clau nova per substituir-la",
+      "badUrl": "L'URL de n8n ha de començar per https://",
+      "about": {
+        "stripe": "Saldo i últims pagaments.",
+        "vercel": "Últim desplegament i el seu estat.",
+        "github": "Les teves pull requests i la seva CI, les revisions que et demanen i un avís quan la CI acaba.",
+        "calcom": "Pròxima reunió.",
+        "n8n": "Última execució de workflow (instància pròpia o cloud).",
+        "resend": "Últims correus enviats.",
+        "notion": "Última pàgina editada."
+      },
+      "keyHint": {
+        "stripe": "Clau secreta o restringida (sk_… / rk_…)",
+        "vercel": "Testimoni de Vercel",
+        "github": "Testimoni de GitHub (només lectura: contingut, pull requests, checks i estats)",
+        "calcom": "Clau d'API de Cal.com",
+        "n8n": "Clau d'API de n8n",
+        "resend": "Clau d'API de Resend (re_…)",
+        "notion": "Testimoni d'integració de Notion"
+      },
+      "keywords": "integracions stripe github vercel n8n resend notion cal.com tokens testimonis"
+    },
+    "phone": {
+      "title": "Mòbil",
+      "keywords": "mòbil mobil telèfon telefon iphone android localsend enviar rebre fitxers fotos wifi airdrop pin compartir",
+      "subtitle": "Passa fotos i fitxers entre el mòbil i el PC amb el LocalSend, per la teva wifi i sense comptes.",
+      "thisPc": "Aquest PC",
+      "state": "Estat",
+      "on": "Visible",
+      "off": "Apagat",
+      "visible": "Els mòbils amb el LocalSend el veuen com a «{name}».",
+      "notVisible": "No es veu a la xarxa.",
+      "name": "Nom",
+      "nameHint": "Com apareix al LocalSend. Buit: el nom del PC.",
+      "namePlaceholder": "Nom del PC",
+      "receive": "Rep",
+      "receiveNote": "L'ASTRA et pregunta abans d'acceptar res i no obre mai el que arriba. Al Windows, el que es rep es marca com a baixat d'internet.",
+      "folder": "Carpeta",
+      "folderHint": "Baixades › ASTRA",
+      "openFolder": "Obre",
+      "pin": "PIN",
+      "pinHint": "Opcional: el mòbil l'haurà d'escriure per enviar-te alguna cosa (de 4 a 12 xifres).",
+      "pinOn": "Activat: el mòbil l'ha d'escriure per enviar-te alguna cosa.",
+      "pinPlaceholder": "PIN nou",
+      "pinReplace": "Canvia el PIN",
+      "pinSaved": "PIN desat de manera segura.",
+      "pinRemoved": "PIN tret.",
+      "pinInvalid": "El PIN ha de tenir de 4 a 12 xifres.",
+      "howTitle": "Com començar",
+      "how1": "1. Instal·la el LocalSend al mòbil",
+      "how1Hint": "És gratuït i de codi obert, a l'App Store i al Google Play.",
+      "how2": "2. A la mateixa wifi",
+      "how2Hint": "El mòbil i el PC a la mateixa xarxa. A l'iPhone, tingues el LocalSend obert mentre envies o reps.",
+      "how3": "3. Deixa passar l'ASTRA",
+      "how3Hint": "El primer cop, el Windows pregunta si l'ASTRA pot fer servir la xarxa: marca «Xarxes privades» i prem Permet.",
+      "how4": "4. Envia",
+      "how4Hint": "Des del mòbil, tria aquest PC al LocalSend. Des del PC, el botó del mòbil a la pàgina Fitxers de la gota.",
+      "error": {
+        "port": "El port 53317 està en ús. Tens el LocalSend obert en aquest PC? Tanca'l i torna a engegar Mòbil a Funcions.",
+        "certificate": "No s'ha pogut crear el certificat d'aquest PC. Els detalls són al registre (Configuració › Desenvolupador).",
+        "network": "No s'ha pogut fer servir la xarxa."
+      }
+    },
+    "close": "Tanca",
+    "readOnly": "Alguns ajustos ({list}) no es poden canviar en aquesta sessió: els va desar una versió més nova de l'ASTRA o no s'han pogut llegir en arrencar.",
+    "keys": {
+      "ctrl": "Ctrl",
+      "alt": "Alt",
+      "shift": "Maj",
+      "space": "Espai",
+      "win": "Win"
+    },
+    "errors": {
+      "generic": "No s'ha pogut desar el canvi. Torna-ho a provar.",
+      "invalid": "Aquest valor no és vàlid. No s'ha canviat res.",
+      "invalidShortcut": "Aquesta drecera no es pot fer servir.",
+      "unknownModel": "Aquest model ja no està disponible. Tria'n un altre.",
+      "readOnly": "Aquest ajust el va desar una versió més nova de l'ASTRA i no es pot canviar des d'aquí.",
+      "disk": "No s'ha pogut escriure a la carpeta de l'ASTRA. Comprova que hi ha espai al disc.",
+      "autostart": "El Windows no ha deixat canviar l'inici automàtic.",
+      "keyStore": "L'Administrador de credencials del Windows no ha respost. La clau no s'ha desat."
+    },
+    "features": {
+      "title": "Funcions",
+      "subtitle": "Engega només el que fas servir. El que apagues s'apaga del tot.",
+      "note": "Una funció apagada no llegeix res, no es connecta a internet i no treballa en segon pla. La seva configuració es conserva per quan la tornis a engegar.",
+      "offBanner": "{name} està apagat.",
+      "turnOn": "Engega",
+      "media": "Música",
+      "mediaHint": "El que sona a l'Spotify, al navegador o al Reproductor multimèdia, amb els seus controls.",
+      "agents": "Agents de codi",
+      "agentsHint": "Les teves sessions del Claude Code, el Codex i el Cursor, els seus permisos, preguntes i canvis, a la gota.",
+      "chat": "Xat amb IA",
+      "chatHint": "Pregunta a la IA que triïs des de la gota, també sobre un fitxer que hi arrosseguis.",
+      "integrations": "Integracions",
+      "integrationsHint": "Stripe, GitHub, Vercel i la resta de serveis que connectis.",
+      "notifications": "Notificacions del Windows",
+      "notificationsHint": "Les notificacions de les teves apps, també a la gota.",
+      "clipboard": "Historial del porta-retalls",
+      "clipboardHint": "L'últim que has copiat, a mà a la paleta. Només en memòria.",
+      "palette": "Paleta d'ordres",
+      "paletteHint": "Accions ràpides amb una drecera de teclat.",
+      "system": "Sistema",
+      "systemHint": "Processador, memòria, disc i bateria a la gota, i el mode joc.",
+      "automations": "Automatitzacions",
+      "automationsHint": "Les teves regles «quan… aleshores…».",
+      "keywords": "funcions activar desactivar apagar mòduls engegar música multimèdia spotify porta-retalls sistema xat agents integracions paleta automatitzacions notificacions",
+      "screenshots": "Captures",
+      "screenshotsHint": "Cada captura que deses (Win+Maj+S, Retalls) apareix a la gota: copia'n el text, pregunta-ho a la IA o arrossega-la a una altra app. Només mira la teva carpeta de captures, al teu PC.",
+      "downloads": "Baixades",
+      "downloadsHint": "Quan acaba una baixada apareix a la gota per obrir-la, mostrar-la o arrossegar-la. Els programes baixats només es mostren a la seva carpeta, mai s'obren des d'aquí.",
+      "phone": "Mòbil (LocalSend)",
+      "phoneHint": "Rep i envia fotos i fitxers entre el mòbil i el PC per la teva wifi, amb l'app gratuïta LocalSend. Obre un port a la teva xarxa de casa."
+    },
+    "platform": {
+      "unavailable": "Encara no està disponible al Linux (beta).",
+      "notchOnly": "Al Wayland cap app pot veure el punter fora de la seva pròpia finestra, així que la gota no el pot seguir: l'ASTRA fa servir el mode Notch.",
+      "noFullscreen": "Al Wayland l'ASTRA no pot saber si hi ha una app a pantalla completa.",
+      "noHotkeys": "Encara no hi ha dreceres globals al Linux (beta): obre la paleta des de la gota."
+    },
+    "updates": {
+      "title": "Actualitzacions",
+      "subtitle": "Instal·la la versió nova de l'ASTRA des d'aquí, sense anar a baixar-la.",
+      "keywords": "actualitzar actualització versió nova instal·lar baixar cercar signatura",
+      "current": "Versió instal·lada",
+      "checkButton": "Cerca actualitzacions",
+      "checking": "Cercant…",
+      "upToDate": "Tens l'última versió.",
+      "notConfigured": "Aquesta compilació de l'ASTRA no té servidor d'actualitzacions, així que no cerca versions noves ni es connecta a res. Les versions publicades el porten configurat.",
+      "unsupported": "Vas instal·lar l'ASTRA amb un paquet .deb o .rpm: instal·la la versió nova amb aquest mateix tipus de paquet. L'AppImage s'actualitza sola des d'aquí.",
+      "available": "ASTRA {version} disponible",
+      "published": "Publicada el {date}.",
+      "install": "Baixa i instal·la",
+      "preparing": "Preparant la baixada…",
+      "downloading": "Baixant… {done}",
+      "downloadingOf": "Baixant… {done} de {total}",
+      "installing": "Instal·lant… L'ASTRA es reiniciarà sola.",
+      "windowsNote": "Al Windows s'obre l'instal·lador en mode passiu (només una barra de progrés), l'ASTRA es tanca mentrestant i es torna a obrir en acabar.",
+      "signedNote": "Cada versió va signada: si la signatura no coincideix amb la clau de l'ASTRA, no s'instal·la.",
+      "auto": "Cerca sola",
+      "autoHint": "En obrir l'ASTRA i cada 6 hores pregunta a {host} si hi ha una versió nova i, si n'hi ha, t'avisa a la gota. No envia res teu.",
+      "autoOff": "Sense servidor d'actualitzacions no hi ha res a cercar.",
+      "error": {
+        "generic": "No s'ha pogut completar l'actualització.",
+        "network": "No s'ha pogut connectar amb el servidor d'actualitzacions. Mira la connexió.",
+        "signature": "La baixada no porta una signatura vàlida de l'ASTRA: no s'ha instal·lat.",
+        "install": "No s'ha pogut instal·lar la versió nova.",
+        "busy": "Ja hi ha una cerca o una instal·lació en marxa.",
+        "notConfigured": "Aquesta compilació no té servidor d'actualitzacions.",
+        "unsupported": "Aquesta instal·lació no es pot actualitzar des de l'ASTRA.",
+        "noUpdate": "Cerca abans la versió nova.",
+        "server": "El servidor d'actualitzacions no ha donat una versió vàlida. Prova-ho més tard.",
+        "noBuild": "La versió nova encara no és per a aquest sistema."
+      },
+      "beta": "beta",
+      "releases": "Totes les versions",
+      "releasesHint": "Les seves novetats i els seus instal·ladors, a github.com/jgr-ry/ASTRA-UPDATES.",
+      "open": "Obre"
+    },
+    "section": {
+      "look": "La gota",
+      "tools": "Eines",
+      "pc": "El teu PC"
+    },
+    "connect": {
+      "make": "Crea una clau",
+      "makeHint": "Copia-la en aquella pàgina i torna aquí: l'ASTRA la reconeix i la deses amb un clic.",
+      "makeHintPaste": "Copia-la en aquella pàgina, torna aquí i enganxa-la a sota.",
+      "githubHint": "Al GitHub tria a quins repositoris arriba (o «All repositories») i prem «Generate token».",
+      "paste": "Enganxa la copiada",
+      "copied": "Clau de {name} copiada: {hint}",
+      "save": "Desa",
+      "done": "Connectat ({hint}).",
+      "env": "En aquest PC hi ha una clau a {var}: {hint}",
+      "use": "Fes servir",
+      "gh": "Fes servir la meva sessió del GitHub CLI",
+      "signIn": "Inicia la sessió amb {name}",
+      "signInWaiting": "Accepta al navegador…",
+      "cancel": "Cancel·la",
+      "foundTitle": "En aquest PC",
+      "foundNote": "L'ASTRA només ho fa servir si prems «Fes servir». La clau es desa al magatzem de credencials del sistema.",
+      "foundEnv": "{name}: clau a la variable {var} ({hint})",
+      "foundLocal": "{name} està obert en aquest PC",
+      "foundGh": "GitHub: la teva sessió del GitHub CLI",
+      "error": {
+        "notFound": "No hi ha cap clau de {name} al porta-retalls.",
+        "ghSignedOut": "El GitHub CLI no té cap sessió oberta. Executa «gh auth login» i torna-ho a provar.",
+        "timeout": "El navegador no ha tornat a temps. Prova-ho un altre cop.",
+        "denied": "Has cancel·lat a {name}: no s'ha connectat res.",
+        "network": "No s'ha pogut parlar amb {name}. Revisa la connexió.",
+        "api": "{name} no ha lliurat la clau. Prova-ho un altre cop.",
+        "open": "No s'ha pogut obrir el navegador."
+      }
+    },
+    "accessibility": {
+      "title": "Accessibilitat",
+      "subtitle": "Text més gran, més contrast, menys transparència i menys moviment.",
+      "keywords": "accessibilitat text gran mida contrast transparència opac moviment animacions reduir zoom focus",
+      "text": "Text",
+      "textSize": "Mida del text",
+      "textSizeHint": "Al panell de la gota, a la Configuració i a la configuració inicial.",
+      "size": {
+        "system": "Com el Windows",
+        "normal": "100 %",
+        "large": "115 %",
+        "larger": "130 %",
+        "largest": "150 %"
+      },
+      "systemSize": "Windows: {percent}.",
+      "systemSizeCapped": "Windows: {percent}. L'ASTRA fa servir el 150 %, el seu màxim.",
+      "vision": "Contrast i transparència",
+      "contrast": "Augmenta el contrast",
+      "contrastHint": "Text secundari més llegible; vores, controls i focus més marcats.",
+      "followContrast": "Segueix el tema de contrast del Windows",
+      "followContrastOn": "El Windows té un tema de contrast activat: l'ASTRA augmenta el contrast.",
+      "followContrastOff": "El Windows no té cap tema de contrast activat.",
+      "transparency": "Redueix la transparència",
+      "transparencyHint": "La Configuració i la configuració inicial sobre un fons opac, sense material translúcid.",
+      "followTransparency": "Segueix els efectes de transparència del Windows",
+      "followTransparencyOn": "Els efectes de transparència del Windows estan activats.",
+      "followTransparencyOff": "Els efectes de transparència del Windows estan desactivats: l'ASTRA fa servir fons opacs.",
+      "visionNote": "La gota conserva els seus colors també amb un tema de contrast; l'estat dels agents es mostra amb forma a més de color."
+    }
+  },
+  "connect": {
+    "pageTitle": "ASTRA",
+    "pageDone": "Fet: l'OpenRouter està connectat. Ja pots tancar aquesta pestanya i tornar a l'ASTRA.",
+    "pageFailed": "L'OpenRouter no ha lliurat la clau. Torna a l'ASTRA i prova-ho un altre cop.",
+    "pageDenied": "No s'ha connectat res. Pots tancar aquesta pestanya."
+  },
+  "chat": {
+    "placeholder": "Pregunta el que vulguis…",
+    "placeholderFile": "Pregunta per aquest fitxer…",
+    "send": "Envia",
+    "stop": "Atura",
+    "thinking": "Pensant",
+    "searching": "Cercant al web…",
+    "new": "Conversa nova",
+    "removeFile": "Treu el fitxer",
+    "noKey": "Per fer servir el xat, configura una IA a la Configuració: Claude, OpenAI, Gemini, OpenRouter o un model local (Ollama, LM Studio).",
+    "openSettings": "Obre la Configuració",
+    "error": {
+      "generic": "No s'ha pogut respondre.",
+      "noKey": "Falta la clau d'API.",
+      "refusal": "La IA no pot ajudar amb això.",
+      "tooLarge": "Un fitxer és massa gran (imatges fins a 5 MB, PDF fins a 20 MB, 20 MB per pregunta).",
+      "unsupported": "Aquest tipus de fitxer no es pot llegir.",
+      "unreadable": "No s'ha pogut llegir el fitxer.",
+      "network": "Sense connexió amb la IA.",
+      "badKey": "La clau d'API no és vàlida.",
+      "notDropped": "Aquest fitxer ja no es pot adjuntar: afegeix-lo de nou.",
+      "rateLimited": "Massa peticions seguides. Torna-ho a provar d'aquí a un moment.",
+      "overloaded": "La IA està saturada ara mateix. Torna-ho a provar d'aquí a un moment.",
+      "billing": "El teu compte de la IA no té saldo.",
+      "tooLong": "La conversa és massa llarga: comença'n una de nova.",
+      "empty": "La IA no ha tornat cap resposta.",
+      "disabled": "El xat està apagat a Configuració › Funcions.",
+      "noModel": "Tria un model per a aquesta IA a la Configuració.",
+      "model": "Aquest model no està disponible: tria'n un altre a la Configuració.",
+      "offline": "El servidor local no respon. Està obert l'Ollama o l'LM Studio?",
+      "fileUnsupported": "Aquesta IA no pot llegir aquest fitxer (els PDF només els llegeix Claude).",
+      "tooMany": "Com a màxim 5 fitxers per pregunta.",
+      "capture": "No s'ha pogut capturar la pantalla."
+    },
+    "dropHere": "Deixa anar els fitxers per preguntar-hi",
+    "chooseAi": "{name} · tria la IA",
+    "ais": "IA",
+    "aiNoKey": "Falta la clau",
+    "aiSettings": "Configuració d'IA…",
+    "answeredBy": "Ha respost {name}",
+    "tried": "Ho ha intentat {name}",
+    "switched": {
+      "one": "{from} no ha pogut; ha respost {to}",
+      "other": "{from} no han pogut; ha respost {to}"
+    },
+    "switchedFailed": {
+      "one": "{from} no ha pogut; {to} tampoc",
+      "other": "{from} no han pogut; {to} tampoc"
+    },
+    "reason": {
+      "billing": "sense saldo",
+      "rateLimited": "límit d'ús",
+      "overloaded": "saturat",
+      "network": "sense connexió",
+      "offline": "no respon",
+      "noKey": "sense clau",
+      "unauthorized": "clau no vàlida",
+      "model": "model no disponible",
+      "noModel": "sense model triat",
+      "fileUnsupported": "no llegeix aquest fitxer"
+    },
+    "cut": "La resposta s'ha tallat per la llargada. Demana que continuï si la necessites sencera.",
+    "placeholderFiles": "Pregunta per aquests fitxers…",
+    "placeholderScreen": "Pregunta per la teva pantalla…",
+    "attach": "Adjunta fitxers",
+    "capture": "Mira la pantalla",
+    "captureHint": "Fa una captura de la pantalla de la gota (sense l'ASTRA) per preguntar-hi. La veus aquí abans d'enviar-la i només s'envia si prems Envia.",
+    "screen": "Captura de pantalla",
+    "pickTitle": "Adjunta al xat",
+    "keepHint": "Acaba aquesta conversa. Si no, s'esborra sola després de {time} sense fer-la servir.",
+    "keepForever": "Acaba aquesta conversa (es desa fins que ho facis).",
+    "why": {
+      "billing": "sense crèdits d'API.",
+      "rateLimited": "ha arribat al seu límit d'ús; prova-ho d'aquí a un moment.",
+      "overloaded": "està saturada ara mateix; prova-ho d'aquí a un moment.",
+      "network": "sense connexió.",
+      "offline": "el servidor local no respon: està obert?",
+      "noKey": "falta la clau.",
+      "unauthorized": "la clau no és vàlida.",
+      "model": "cap model disponible: tria'n un a la Configuració.",
+      "noModel": "no té cap model triat.",
+      "fileUnsupported": "no llegeix aquest tipus de fitxer.",
+      "anthropic": {
+        "billing": "sense crèdits d'API. El pla Pro o Max serveix a claude.ai i al Claude Code, però l'API (la que fa servir l'ASTRA) es paga a part, per ús."
+      },
+      "openai": {
+        "billing": "sense crèdits d'API. El ChatGPT, gratuït o de pagament, no inclou l'API: es paga a part, per ús."
+      },
+      "openrouter": {
+        "billing": "sense crèdits. Tria un model gratuït (acaben en «:free») a la Configuració."
+      },
+      "gemini": {
+        "rateLimited": "límit del pla gratuït assolit (per minut o per dia); prova-ho d'aquí a una estona."
+      }
+    },
+    "addCredit": "Afegeix crèdits",
+    "copy": "Copia",
+    "copied": "Copiat",
+    "code": "codi",
+    "retry": "Repeteix",
+    "retryOther": "Una altra IA",
+    "retryWith": "Pregunta a {name}",
+    "edit": "Edita la pregunta",
+    "editing": "Editant la teva última pregunta (els seus fitxers es mantenen)",
+    "cancelEdit": "Cancel·la",
+    "noActions": "Aquest model no pot fer accions al teu PC: prova amb una altra IA o un altre model.",
+    "allow": "Permet",
+    "always": "Sempre",
+    "deny": "No",
+    "alwaysHint": "Permet aquest tipus d'acció sense preguntar (es canvia a Configuració › IA).",
+    "act": {
+      "openApp": "Obre {label}",
+      "openSettings": "Obre la Configuració del Windows: {label}",
+      "openLink": "Obre {label}",
+      "searchFiles": "Cerca «{label}» als teus fitxers",
+      "openFile": "Obre {label}",
+      "reveal": "Mostra {label} a la seva carpeta",
+      "readFile": "Llegeix {label}",
+      "media": "Música: {label}",
+      "volume": {
+        "set": "Posa el volum al {n} %",
+        "up": "Apuja el volum {n}",
+        "down": "Abaixa el volum {n}",
+        "mute": "Silencia el so",
+        "unmute": "Treu el silenci",
+        "now": "Volum al {n} %",
+        "muted": "So silenciat",
+        "check": "Mira el volum"
+      },
+      "dndOn": "Activa No molestis",
+      "dndOff": "Treu No molestis",
+      "screenshot": "Mira la teva pantalla",
+      "clipboard": "Copia al porta-retalls"
+    },
+    "mediaAction": {
+      "playPause": "reproduir o pausar",
+      "play": "reproduir",
+      "pause": "pausar",
+      "next": "següent",
+      "previous": "anterior"
+    },
+    "actState": {
+      "ask": "Necessita el teu permís",
+      "running": "En marxa…",
+      "done": "Fet",
+      "denied": "No permès",
+      "failed": "No s'ha pogut"
+    },
+    "actShare": {
+      "searchFiles": "Els noms i carpetes que trobi s'enviaran a {ai}.",
+      "readFile": "El contingut del fitxer s'enviarà a {ai}.",
+      "screenshot": "La captura (sense l'ASTRA) s'enviarà a {ai}."
+    },
+    "actError": {
+      "off": "Aquesta acció està apagada a Configuració › IA.",
+      "noApp": "No he trobat cap app amb aquest nom.",
+      "ambiguous": "N'hi ha diverses: {detail}.",
+      "notAllowed": "Només s'obren fitxers que ha trobat una cerca o que has adjuntat.",
+      "notFound": "Ja no hi és.",
+      "program": "Els programes i els scripts no s'obren des del xat.",
+      "fileUnsupported": "Aquesta IA no pot llegir aquest fitxer (els PDF només els llegeix Claude).",
+      "too-large": "És massa gran per llegir-lo.",
+      "unsupported": "No és un format que es pugui llegir.",
+      "noMedia": "No hi ha res sonant ni en pausa.",
+      "noAudio": "No s'ha pogut canviar el volum.",
+      "notInstalled": "No hi ha cap app instal·lada per a aquest enllaç.",
+      "clipboard": "No s'ha pogut copiar.",
+      "capture": "No s'ha pogut capturar la pantalla.",
+      "invalid": "La IA ha demanat una cosa que no és vàlida.",
+      "stopped": "S'ha aturat.",
+      "system": "El sistema no ho ha pogut fer."
+    },
+    "found": {
+      "count": {
+        "one": "{count} resultat",
+        "other": "{count} resultats"
+      },
+      "none": "No he trobat res amb aquest nom.",
+      "more": {
+        "one": "Mostra'n {count} més",
+        "other": "Mostra'n {count} més"
+      },
+      "reveal": "Mostra a la seva carpeta",
+      "attach": "Adjunta al xat"
+    },
+    "drop": {
+      "title": {
+        "one": "Deixa anar per afegir {count} fitxer",
+        "other": "Deixa anar per afegir {count} fitxers"
+      },
+      "bad": {
+        "one": "{names} no es pot afegir: {why}.",
+        "other": "{names} no es poden afegir: {why}."
+      },
+      "why": {
+        "unsupported": "format que no es pot llegir",
+        "tooLarge": "massa gran"
+      }
+    }
+  },
+  "integrations": {
+    "payment": "Pagament",
+    "noPayments": "Sense pagaments recents",
+    "noDeploys": "Sense desplegaments",
+    "deployed": "Desplegat",
+    "deployFailed": "Ha fallat",
+    "deployCanceled": "Cancel·lat",
+    "noBookings": "Sense reunions pròximes",
+    "meeting": "Reunió",
+    "noRuns": "Sense execucions",
+    "runOk": "Completada",
+    "runFailed": "Ha fallat",
+    "noEmails": "Sense correus",
+    "email": "Correu",
+    "noPages": "Sense pàgines",
+    "untitled": "Sense títol",
+    "error": {
+      "unauthorized": "Clau no vàlida",
+      "forbidden": "La clau no té permís",
+      "not-found": "No s'ha trobat",
+      "rate-limited": "Massa peticions; tornant-ho a provar",
+      "service-down": "El servei no respon",
+      "network": "Sense connexió",
+      "bad-response": "Resposta inesperada",
+      "no-url": "Falta l'URL de n8n",
+      "bad-url": "URL de n8n no vàlid",
+      "error": "Error",
+      "no-key": "Falta la clau · toca per afegir-la"
+    },
+    "refresh": "Actualitza",
+    "emailEvent": {
+      "sent": "enviat",
+      "delivered": "lliurat",
+      "delivery_delayed": "amb retard",
+      "complained": "marcat com a brossa",
+      "bounced": "rebotat",
+      "opened": "obert",
+      "clicked": "amb clic",
+      "scheduled": "programat",
+      "queued": "a la cua",
+      "failed": "fallit",
+      "canceled": "cancel·lat"
+    },
+    "reviews": {
+      "one": "{count} revisió pendent",
+      "other": "{count} revisions pendents"
+    },
+    "prs": {
+      "one": "{count} pull request oberta",
+      "other": "{count} pull requests obertes"
+    },
+    "ciFailed": "La CI ha fallat",
+    "ciRunning": {
+      "one": "{count} CI en curs",
+      "other": "{count} CI en curs"
+    },
+    "ciPassed": {
+      "one": "{count} CI en verd",
+      "other": "{count} CI en verd"
+    },
+    "noPrs": "Sense pull requests obertes",
+    "mainFailed": "La CI de {branch} ha fallat",
+    "contributions": {
+      "one": "{count} contribució aquest any",
+      "other": "{count} contribucions aquest any"
+    },
+    "github": {
+      "back": "Integracions",
+      "open": "Obre el GitHub",
+      "mine": "Les teves pull requests",
+      "toReview": "Per revisar",
+      "repos": "CI dels teus repositoris",
+      "activity": {
+        "one": "{count} contribució l'últim any",
+        "other": "{count} contribucions l'últim any"
+      },
+      "draft": "esborrany",
+      "by": "de @{name}",
+      "review": {
+        "approved": "aprovada",
+        "changesRequested": "demanen canvis",
+        "required": "falta revisió"
+      },
+      "ci": {
+        "pending": "CI en curs",
+        "success": "CI en verd",
+        "failure": "CI fallant",
+        "none": "sense CI"
+      },
+      "empty": "Res pendent al GitHub.",
+      "less": "Menys",
+      "more": "Més"
+    }
+  },
+  "palette": {
+    "placeholder": "Cerca una acció o pregunta a la IA…",
+    "ask": "Pregunta a la IA: «{text}»",
+    "copy": "Copia",
+    "empty": "Res que hi coincideixi",
+    "actions": {
+      "play": "Reprodueix",
+      "pause": "Pausa",
+      "next": "Cançó següent",
+      "previous": "Cançó anterior",
+      "terminal": "Obre el terminal de l'agent",
+      "dndOn": "Activa No molestis",
+      "dndOff": "Desactiva No molestis",
+      "newChat": "Conversa nova amb la IA",
+      "settings": "Obre la Configuració",
+      "integrations": "Obre la configuració de les integracions",
+      "clipClear": "Esborra l'historial del porta-retalls",
+      "editor": "Obre el projecte al VS Code",
+      "quit": "Surt de l'ASTRA",
+      "timerFor": {
+        "one": "Temporitzador d'{count} minut",
+        "other": "Temporitzador de {count} minuts"
+      },
+      "timerPause": "Pausa el temporitzador",
+      "timerResume": "Continua el temporitzador",
+      "timerStop": "Atura el temporitzador"
+    },
+    "keywords": {
+      "media": "música cançó reprodueix pausa següent anterior spotify",
+      "terminal": "claude code terminal consola",
+      "editor": "vs code visual studio code editor projecte",
+      "dnd": "no molestis silenci concentració focus",
+      "chat": "claude xat conversa pregunta ia",
+      "settings": "configuració preferències ajustos opcions",
+      "integrations": "integracions stripe github vercel n8n resend notion cal.com",
+      "clipboard": "porta-retalls copia esborra historial",
+      "quit": "surt tanca apaga",
+      "timer": "temporitzador compte enrere alarma minuts"
+    }
+  },
+  "system": {
+    "cpu": "Processador",
+    "memory": "Memòria",
+    "disk": "Disc del sistema",
+    "battery": "Bateria",
+    "of": "{a} de {b}",
+    "free": "{a} lliures",
+    "batteryCharging": "{level}, carregant"
+  },
+  "notifications": {
+    "title": "Notificacions",
+    "count": {
+      "one": "{count} notificació",
+      "other": "{count} notificacions"
+    },
+    "clearAll": "Esborra-ho tot",
+    "dismiss": "Descarta",
+    "unknownApp": "Aplicació",
+    "open": "Obre",
+    "openHint": "Obre {app}",
+    "cantOpen": "{app} no es pot obrir des d'aquí",
+    "mute": "Silencia l'app",
+    "muteHint": "No tornis a mostrar aquesta app a l'ASTRA (es recupera a Configuració › Avisos i silenci)",
+    "muted": "{app} silenciada: torna a Configuració › Avisos i silenci",
+    "clearApp": "Esborra les d'aquesta app",
+    "more": "Mostra'n {count} més",
+    "less": "Mostra'n menys",
+    "seeAll": "Mostra-les totes ({count})"
+  },
+  "linux": {
+    "settings": {
+      "general": {
+        "languageHint": "Si en tries un, l'ASTRA el manté encara que canviï el del sistema.",
+        "autostart": "Inicia amb la sessió"
+      },
+      "appearance": {
+        "themeHint": "Clar, fosc o el del sistema."
+      },
+      "motion": {
+        "followSystem": "Segueix el sistema",
+        "systemOn": "Les animacions del sistema estan activades.",
+        "systemOff": "Les animacions del sistema estan desactivades: l'ASTRA fa servir moviment reduït."
+      },
+      "ai": {
+        "keyStored": "Desada al clauer del sistema (Secret Service).",
+        "actionHint": {
+          "openApp": "Qualsevol app del menú d'aplicacions."
+        }
+      },
+      "shortcuts": {
+        "note": "Si una altra app ja fa servir una drecera, el sistema no deixa registrar-la: tria'n una altra."
+      },
+      "system": {
+        "batterySaverHint": {
+          "auto": "Quan el perfil d'estalvi d'energia està actiu o la bateria baixa del 20 %."
+        },
+        "windowsSaver": "estalvi d'energia del sistema"
+      },
+      "backups": {
+        "secretsNote": "No inclou claus ni testimonis (IA, integracions): continuen al clauer del sistema. En un altre PC, torna a escriure'ls."
+      },
+      "integrations": {
+        "keysNote": "Les claus es desen al clauer del sistema (Secret Service). Només es consulta el que actives."
+      },
+      "errors": {
+        "autostart": "No s'ha pogut canviar l'inici automàtic.",
+        "keyStore": "El clauer del sistema no ha respost (hi ha instal·lat el GNOME Keyring o el KWallet?). La clau no s'ha desat."
+      },
+      "features": {
+        "mediaHint": "El que sona a l'Spotify, al navegador o a qualsevol reproductor, amb els seus controls."
+      },
+      "drop": {
+        "pageUnavailable": "Necessita pactl (PulseAudio o PipeWire)"
+      },
+      "privacy": {
+        "keeps": {
+          "1": {
+            "where": "~/.local/share/astra/config"
+          },
+          "7": {
+            "where": "El clauer del sistema (servei «ASTRA»)"
+          },
+          "8": {
+            "where": "Baixades/ASTRA"
+          },
+          "2": {
+            "where": "…/state/chat.json"
+          },
+          "3": {
+            "where": "…/state/captures"
+          },
+          "4": {
+            "where": "…/state/recent.json"
+          },
+          "5": {
+            "where": "…/logs"
+          },
+          "6": {
+            "where": "…/backups"
+          }
+        },
+        "security": {
+          "3": "El canal amb els agents de codi és un sòcol a la teva carpeta privada de sessió: només el pot obrir el teu usuari.",
+          "4": "Mòbil: connexió xifrada (TLS) amb el certificat comprovat, PIN opcional, i no entra cap fitxer sense «Accepta». El que arriba no s'obre mai sol."
+        },
+        "delete": {
+          "1": "Per esborrar-ho tot: esborra la carpeta ~/.local/share/astra i les entrades «ASTRA» del clauer del sistema.",
+          "2": "Desinstal·lar el paquet no esborra les teves dades, per si tornes a instal·lar l'ASTRA."
+        }
+      }
+    },
+    "setup": {
+      "ai": {
+        "subtitle": "Opcional: per preguntar des de la gota. La clau es desa al clauer del sistema, mai en un fitxer."
+      },
+      "language": {
+        "recommended": "Recomanat · és l'idioma del teu sistema"
+      },
+      "consent": {
+        "keeps": {
+          "1": "Tot es queda al teu PC, a ~/.local/share/astra: la configuració, la conversa del xat (per defecte, fins a 30 minuts sense fer-la servir; ho canvies a Configuració › IA), els fitxers recents i els registres dels últims 7 dies (sense els teus missatges ni les teves claus).",
+          "2": "Les claus d'IA i d'integracions i els enllaços privats dels calendaris van al clauer del sistema, xifrats. Mai a fitxers ni a còpies de seguretat, i la finestra de l'ASTRA no els veu mai."
+        },
+        "does": {
+          "2": "Al Linux no llegeix les notificacions ni desa el que copies: aquestes dues funcions són del Windows.",
+          "3": "El porta-retalls, només per reconèixer una clau que acabes de copiar en connectar un compte a la Configuració (no es desa)."
+        }
+      }
+    }
+  },
+  "updates": {
+    "noticeTitle": "Actualització disponible",
+    "noticeText": "L'ASTRA {version} està a punt per instal·lar."
+  },
+  "timer": {
+    "countdown": "Temporitzador",
+    "minutes": {
+      "one": "{count} min",
+      "other": "{count} min"
+    },
+    "less": "Menys minuts",
+    "more": "Més minuts",
+    "start": "Comença",
+    "stop": "Atura",
+    "paused": "En pausa",
+    "endsAt": "Acaba a les {time}",
+    "resume": "Continua",
+    "pause": "Pausa",
+    "plusOne": "+1 min",
+    "up": "S'ha acabat el temps",
+    "upHint": "El temporitzador de {time} ha acabat.",
+    "again": "Un altre cop",
+    "other": "Un altre temps"
+  },
+  "sound": {
+    "reading": "Llegint el so…",
+    "main": "Volum",
+    "muted": "Silenciat",
+    "mute": "Silencia",
+    "unmute": "Activa el so",
+    "micOn": "Activa el micròfon",
+    "micOff": "Silencia el micròfon",
+    "micMuted": "Micro silenciat",
+    "micLive": "Micro actiu",
+    "apps": "Apps",
+    "none": "Cap app té so ara mateix.",
+    "system": "Sons del sistema",
+    "unknown": "App",
+    "muteApp": "Silencia {app}",
+    "unmuteApp": "Activa el so de {app}",
+    "appVolume": "Volum de {app}"
+  },
+  "files": {
+    "title": "Fitxers",
+    "dragHint": "Arrossega'ls a qualsevol app",
+    "empty": "Aquí apareixeran les captures, les baixades que acabin i el que t'arribi del mòbil.",
+    "copyText": "Copia el text",
+    "reading": "Llegint…",
+    "copied": {
+      "one": "Text copiat ({count} caràcter)",
+      "other": "Text copiat ({count} caràcters)"
+    },
+    "ask": "Pregunta a la IA",
+    "open": "Obre",
+    "reveal": "Mostra a la seva carpeta",
+    "programHint": "És un programa: es mostra a la seva carpeta, no s'obre des d'aquí",
+    "forget": "Treu de la llista (el fitxer es queda)",
+    "seeAll": "Mostra'ls tots",
+    "source": {
+      "screenshot": "Captura",
+      "download": "Baixada",
+      "phone": "Del mòbil"
+    },
+    "arrived": {
+      "screenshot": "Captura nova",
+      "download": "Baixada acabada",
+      "phone": "Rebut del mòbil"
+    },
+    "error": {
+      "noText": "No hi ha text a la imatge",
+      "noLanguage": "Falta el reconeixement de text del teu idioma: Configuració del Windows › Hora i idioma › Idioma",
+      "tooBig": "La imatge és massa gran",
+      "gone": "El fitxer ja no hi és",
+      "other": "No s'ha pogut fer"
+    },
+    "sendPhone": "Envia al mòbil"
+  },
+  "today": {
+    "reminderTitle": "Comença d'aquí a {count} min",
+    "calendarN": "Calendari {n}",
+    "soon": {
+      "one": "{count} min",
+      "other": "{count} min"
+    },
+    "now": "Ara",
+    "inMinutes": {
+      "one": "d'aquí a {count} min",
+      "other": "d'aquí a {count} min"
+    },
+    "tomorrow": "Demà",
+    "allDay": "Tot el dia",
+    "events": "Pròxims esdeveniments",
+    "untitled": "(Sense títol)",
+    "credit": "Dades del temps d'Open-Meteo.com",
+    "sky": {
+      "clear": "Serè",
+      "partly": "Parcialment ennuvolat",
+      "cloudy": "Ennuvolat",
+      "fog": "Boira",
+      "drizzle": "Plugim",
+      "rain": "Pluja",
+      "snow": "Neu",
+      "showers": "Ruixats",
+      "storm": "Tempesta"
+    }
+  },
+  "phone": {
+    "offer": {
+      "one": "{name} et vol enviar un fitxer",
+      "other": "{name} et vol enviar {count} fitxers"
+    },
+    "more": {
+      "one": "i {count} més",
+      "other": "i {count} més"
+    },
+    "savedIn": "Es desa a Baixades › ASTRA",
+    "decline": "Rebutja",
+    "accept": "Accepta",
+    "message": "Missatge de {name}",
+    "openLink": "Obre l'enllaç",
+    "copy": "Copia",
+    "copied": "Copiat",
+    "copyFailed": "No s'ha pogut copiar",
+    "close": "Tanca",
+    "receiving": "Rebent de {name}",
+    "ofFiles": "{done} de {count}",
+    "cancel": "Cancel·la",
+    "waiting": "Esperant {name}",
+    "waitingHint": "Accepta al mòbil per començar.",
+    "sending": "Enviant a {name}",
+    "received": {
+      "one": "Rebut de {name}",
+      "other": "{count} fitxers rebuts de {name}"
+    },
+    "receivedHint": "Són a Fitxers i a Baixades › ASTRA.",
+    "receivedMissed": {
+      "one": "No ha arribat 1 fitxer (no ha passat la comprovació o s'ha cancel·lat).",
+      "other": "No han arribat {count} fitxers (no han passat la comprovació o s'ha cancel·lat)."
+    },
+    "show": "Mostra",
+    "seeFiles": "Mostra a Fitxers",
+    "sent": {
+      "one": "Enviat a {name}",
+      "other": "{count} fitxers enviats a {name}"
+    },
+    "sentNothing": "Fet: {name} no necessitava res",
+    "failed": {
+      "rejected": "{name} ho ha rebutjat",
+      "busy": "{name} està ocupat amb un altre enviament",
+      "pin": "{name} demana un PIN",
+      "tooMany": "{name} no admet més intents ara",
+      "identity": "{name} no és el dispositiu que diu ser",
+      "network": "No s'ha pogut connectar amb {name}",
+      "cancelled": "Enviament cancel·lat",
+      "failed": "L'enviament no s'ha pogut completar"
+    },
+    "failedHint": {
+      "rejected": "",
+      "busy": "Espera que acabi i torna-ho a provar.",
+      "pin": "L'ASTRA encara no envia amb PIN: treu-lo a la configuració del LocalSend del mòbil.",
+      "tooMany": "Espera un minut.",
+      "identity": "Per seguretat no s'ha enviat res. Torna a cercar el mòbil.",
+      "network": "Comprova que el mòbil és a la mateixa wifi i amb el LocalSend obert.",
+      "cancelled": "",
+      "failed": "El que ha arribat sencer és a Baixades › ASTRA."
+    },
+    "sendTitle": {
+      "one": "Envia al mòbil",
+      "other": "Envia {count} fitxers al mòbil"
+    },
+    "sendHint": "Tria el dispositiu (amb el LocalSend obert, a la mateixa wifi).",
+    "offHint": "El mòbil no està disponible: mira Configuració › Mòbil.",
+    "searching": "Cercant…",
+    "noDevices": "No n'apareix cap. Obre el LocalSend al mòbil, a la mateixa wifi, i torna a cercar.",
+    "searchAgain": "Torna a cercar",
+    "sendError": {
+      "busy": "Ja hi ha un enviament en curs.",
+      "gone": "Aquest dispositiu ja no hi és. Torna a cercar.",
+      "off": "El mòbil està apagat a Funcions.",
+      "other": "No s'ha pogut començar l'enviament."
+    }
+  },
+  "whatsNew": {
+    "title": "Novetats de l'ASTRA",
+    "features": "Mostra les funcions",
+    "ok": "Entesos",
+    "v0_2_0": {
+      "1": "Notificacions refetes: només salta la nova, la llista sencera és a la gota i en prémer-ne una s'obre la seva app.",
+      "2": "Un clic al notch obre la música si està sonant (ho pots canviar a Configuració › Gota).",
+      "3": "Temporitzador, amb el compte enrere al notch.",
+      "4": "So: el volum de cada app i silenciar el micròfon.",
+      "5": "Fitxers: les captures i baixades recents; copia el text d'una captura o arrossega-les a qualsevol app.",
+      "6": "Avui: el temps de la teva ciutat i els pròxims esdeveniments (Configuració › Avui).",
+      "7": "Mòbil ↔ PC amb el LocalSend, per la teva wifi (engega-ho a Funcions).",
+      "8": "El notch a les pantalles que triïs (Configuració › Gota)."
+    },
+    "v0_3_0_beta_1": {
+      "1": "Primera beta de l'ASTRA, de JoseGR.",
+      "2": "Instal·lador en castellà i anglès: posa primer el que l'ASTRA necessita (WebView2) i després l'ASTRA, sense demanar administrador.",
+      "3": "Configuració inicial: idioma, gota o notch, funcions, iniciar amb el Windows i tema, i la teva IA.",
+      "4": "Abans de començar, un avís clar de què fa l'ASTRA amb les teves dades; sense acceptar-lo no arrenca res.",
+      "5": "Privadesa i seguretat al detall a la Configuració: què es queda al teu PC, què en surt, cap a on i quan.",
+      "6": "Actualitzacions signades des de github.com/jgr-ry/ASTRA-UPDATES: en arrencar i cada 6 hores.",
+      "7": "Quant a: autor, versió, llicència d'ús i components de codi obert.",
+      "8": "Molts arranjaments: una Configuració que es podia bloquejar, Windows 10 sense Mica, OneDrive, pantalles petites…"
+    },
+    "v0_3_0_beta_3": {
+      "1": "Clics que l'ASTRA es quedava: amb el notch (i de vegades amb la gota) la franja de dalt de la pantalla es podia quedar «sòlida» i no deixar-te tancar pestanyes ni minimitzar finestres. Ara la finestra es comprova i es corregeix a cada instant, i una pulsació que ha començat en una altra app és sempre d'aquella app.",
+      "2": "La gota sobre una finestra maximitzada: un clic ràpid en una pestanya enganxada a la vora va a la pestanya; la gota s'obre quan el punter s'hi posa un moment (veuràs com s'infla).",
+      "3": "El panell de novetats ja no es queda clavat sobre les teves pestanyes: es tanca amb un clic a fora, com qualsevol pàgina. El xat ja no manté el panell obert només per tenir conversa: s'hi queda mentre escrius, mentre arriba una resposta i un minut i mig després; i la paleta es tanca si te'n vas a una altra finestra amb Alt+Tab.",
+      "4": "Diverses pantalles amb escales diferents (un portàtil al 150 % al costat d'un monitor al 100 %): la gota ja no es dibuixa al doble de mida ni falta d'un terç de la pantalla; amb la barra de tasques a dalt, la gota penja a sota.",
+      "5": "Si la pàgina de la gota es penja o deixa de respondre, deixa d'agafar clics de seguida i es recarrega sola al cap d'una estona.",
+      "6": "En arrencar: si falta el WebView2 o no es pot crear la carpeta de dades (antivirus, disc ple), l'ASTRA ho diu en lloc de desaparèixer; si no es pot desar l'acceptació de l'avís, ho diu i deixa tornar-ho a provar.",
+      "7": "La Configuració cap a pantalles petites (portàtils 1366×768 al 125 %); les notificacions que una app substitueix per una altra d'igual no es dupliquen; «Inicia amb el Windows» només es repara quan apunta a una còpia que ja no existeix; la baixada d'una actualització ja no fa quequejar la finestra."
+    },
+    "v0_3_0_beta_2": {
+      "1": "Notificacions que no arribaven: el Discord (i webs com el WhatsApp Web) esborren les seves al cap de pocs segons i a l'ASTRA s'esfumaven. Ara s'hi queden fins que les descartis.",
+      "2": "Notificacions: es llegeixen les d'apps amb plantilles antigues; en retirar el permís al Windows la llista es buida al moment; descartar refresca a l'instant.",
+      "3": "Actualitzar: si l'instal·lador no arrenca, l'ASTRA continua visible i amb la icona a la safata; «Cerca» espera una cerca en marxa en lloc de dir «ocupat».",
+      "4": "Inicia amb el Windows diu la veritat si ho vas apagar a l'Administrador de tasques, i engegar-ho des de l'ASTRA torna a funcionar.",
+      "5": "Xat: respostes llargues sense tallar (el doble d'espai), el text no t'arrossega cap avall mentre llegeixes, i una acció aturada no es queda girant.",
+      "6": "Agents: els ganxos del Codex i el Cursor funcionen amb noms d'usuari amb &, ( ) o %.",
+      "7": "Desinstal·lar torna els avisos del Windows amb l'ASTRA ja tancada; el progrés d'una actualització continua en canviar de pàgina a la Configuració; i una vintena d'arranjaments més."
+    }
+  },
+  "setup": {
+    "title": "Configura l'ASTRA",
+    "step": "Pas {n} de {count}",
+    "next": "Següent",
+    "back": "Enrere",
+    "skip": "Salta la configuració",
+    "language": {
+      "title": "En quin idioma?",
+      "subtitle": "Ho pots canviar quan vulguis a Configuració › General.",
+      "recommended": "Recomanat · és l'idioma del teu Windows",
+      "recommendedOther": "Recomanat · l'ASTRA encara no és en {name}"
+    },
+    "shape": {
+      "title": "Gota, notch o illa?",
+      "subtitle": "L'ASTRA viu a la vora de dalt de la pantalla. Tria com es veu.",
+      "bubble": "Gota",
+      "bubbleText": "Surt de la vora de dalt quan hi acostes el ratolí, el segueix i s'obre on fas clic.",
+      "notch": "Notch",
+      "notchText": "Una pestanya fixa a dalt al centre que t'ensenya en petit la música, els teus agents o l'hora.",
+      "island": "Illa",
+      "islandText": "Una píndola que flota sota la vora, com l'illa d'un iPhone: s'infla en passar-hi el ratolí i s'obre en un panell arrodonit."
+    },
+    "features": {
+      "title": "Què vols a l'ASTRA?",
+      "subtitle": "El que apaguis no gasta res: ni xarxa ni memòria. Tot això i més, a Configuració › Funcions."
+    },
+    "start": {
+      "title": "Arrencada i aspecte",
+      "subtitle": "L'ASTRA es pot obrir sola en engegar el PC i seguir el tema que prefereixis.",
+      "recommended": "Recomanat"
+    },
+    "ai": {
+      "title": "Connecta una IA",
+      "subtitle": "Opcional: per preguntar des de la gota. La clau es desa a l'Administrador de credencials del Windows, mai en un fitxer.",
+      "connected": "Connectada",
+      "use": "Fes servir {name}",
+      "active": "És la que farà servir el xat",
+      "local": "{name} funciona al teu PC, sense claus. Obre'l i prem Comprova.",
+      "check": "Comprova",
+      "localFound": "{name} està obert en aquest PC.",
+      "localMissing": "No trobo {name} obert en aquest PC.",
+      "later": "Et pots saltar aquest pas: el xat et dirà com connectar-la quan la necessitis."
+    },
+    "done": {
+      "title": "Fet!",
+      "subtitle": "Així es fa servir:",
+      "note": "Tota la resta (dreceres, integracions, automatitzacions, el mòbil…) és a la Configuració.",
+      "settings": "Obre la Configuració",
+      "start": "Comença",
+      "how": {
+        "bubble2": "Fes clic a la gota per obrir-la; clic a fora per tancar-la.",
+        "notch1": "El notch (o l'illa) viu a dalt al centre de la pantalla i ensenya en petit el que passa: avisos, agents, música o l'hora."
+      }
+    },
+    "consent": {
+      "title": "Abans de començar",
+      "subtitle": "Què fa l'ASTRA al teu PC i què passa amb les teves dades. Llegeix-ho amb calma: per fer servir l'ASTRA cal acceptar-ho.",
+      "doesTitle": "Què mira l'ASTRA al teu PC",
+      "does": {
+        "1": "La música que sona (títol, artista i portada), per ensenyar-la a la gota.",
+        "2": "Les teves notificacions del Windows, només si ho actives i el Windows t'hi dona permís.",
+        "3": "El que copies, per a l'historial del porta-retalls: només en memòria, s'esborra en tancar l'ASTRA i no va mai a la IA. El que les apps marquen com a privat (contrasenyes) no hi entra.",
+        "4": "Les captures i baixades noves (el nom, la mida i una miniatura), per tenir-les a mà. No obre mai programes.",
+        "5": "Les sessions del Claude Code, el Codex o el Cursor, només si en connectes els ganxos a la Configuració: què fan i el que et pregunten.",
+        "6": "La teva pantalla, només quan prems «Mira la pantalla» al xat o permets que la IA la miri.",
+        "7": "Els teus fitxers, només els que hi deixes anar o tries, o els que permets que la IA cerqui o llegeixi (a Escriptori, Documents, Baixades, Imatges, Música i Vídeos).",
+        "8": "No grava àudio, no llegeix el que escrius (només les seves dreceres de teclat) i no fa servir la càmera, la ubicació ni el Bluetooth."
+      },
+      "keepsTitle": "Què desa i on",
+      "keeps": {
+        "1": "Tot es queda al teu PC, a %LOCALAPPDATA%\\ASTRA: la configuració, la conversa del xat (per defecte, fins a 30 minuts sense fer-la servir; ho canvies a Configuració › IA), els fitxers recents i els registres dels últims 7 dies (sense els teus missatges ni les teves claus).",
+        "2": "Les claus d'IA i d'integracions i els enllaços privats dels calendaris van a l'Administrador de credencials del Windows, xifrats amb el teu compte. Mai a fitxers ni a còpies de seguretat, i la finestra de l'ASTRA no els veu mai."
+      },
+      "leavesTitle": "Què surt del teu PC (només quan fas servir aquella funció)",
+      "leaves": {
+        "1": "Xat → la IA que triïs (Anthropic, OpenAI, Google, OpenRouter, o una al teu PC com l'Ollama): la pregunta, la conversa recent i el que hi adjuntis, amb la teva clau. Si aquella IA falla, la següent que tinguis activada.",
+        "2": "Integracions (GitHub, Stripe, Vercel…) → cada servei que connectis, amb la teva clau, cada pocs minuts mentre estiguin engegades.",
+        "3": "Temps → Open-Meteo: només les coordenades de la ciutat que triïs, mai on ets.",
+        "4": "Calendaris → els enllaços que afegeixis, cada 15 minuts.",
+        "5": "Actualitzacions → github.com/jgr-ry/ASTRA-UPDATES, en arrencar i cada 6 hores, per veure si hi ha versió nova (ho apagues a Configuració › Actualitzacions).",
+        "6": "Mòbil (LocalSend) → només dins de la teva xarxa de casa, apagat de sèrie, i no entra cap fitxer sense el teu «Accepta»."
+      },
+      "neverTitle": "El que l'ASTRA no fa mai",
+      "never": {
+        "1": "No té servidor ni comptes: no et registres enlloc.",
+        "2": "No envia res a JoseGR ni a ningú que no hagis triat tu.",
+        "3": "Sense telemetria, analítiques ni anuncis. No ven ni comparteix les teves dades.",
+        "4": "No instal·la cap actualització que no vingui signada per JoseGR."
+      },
+      "betaTitle": "És una beta",
+      "beta": "L'ASTRA, de JoseGR, està en proves i pot fallar. Es fa servir segons la seva llicència d'ús (Configuració › Quant a), la mateixa que acceptes en instal·lar-la.",
+      "more": "Tot això, amb més detall, a Configuració › Privadesa i seguretat.",
+      "accept": "He llegit com funciona l'ASTRA i ho accepto, juntament amb la seva llicència d'ús.",
+      "decline": "Si no ho acceptes, tanca aquesta finestra: l'ASTRA es tancarà sense haver fet res.",
+      "continue": "Accepta i comença",
+      "starting": "Preparant l'ASTRA…",
+      "failed": "No s'ha pogut desar la teva acceptació ({why}). Comprova l'antivirus (accés controlat a carpetes) o l'espai al disc i torna-ho a provar."
+    }
+  }
+}

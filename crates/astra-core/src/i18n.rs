@@ -18,6 +18,7 @@ pub const FALLBACK: &str = "en-US";
 pub const BUNDLED: &[(&str, &str)] = &[
     ("en-US", include_str!("../../../locales/en-US.json")),
     ("es-ES", include_str!("../../../locales/es-ES.json")),
+    ("ca-ES", include_str!("../../../locales/ca-ES.json")),
 ];
 
 pub fn supported() -> Vec<&'static str> {
@@ -207,12 +208,41 @@ mod tests {
     #[test]
     fn bundled_catalogs_have_the_same_keys() {
         let en = parse(BUNDLED[0].1);
+        assert_eq!(supported(), vec!["en-US", "es-ES", "ca-ES"]);
         for (tag, json) in BUNDLED {
             let other = parse(json);
             let mut missing: Vec<_> = en.keys().filter(|k| !other.contains_key(*k)).collect();
             missing.sort();
             assert!(missing.is_empty(), "{tag} is missing {missing:?}");
+            let mut extra: Vec<_> = other.keys().filter(|k| !en.contains_key(*k)).collect();
+            extra.sort();
+            assert!(extra.is_empty(), "{tag} has keys en-US lacks: {extra:?}");
+            // The same placeholders in every language, or a value goes missing in one.
+            for (k, v) in &en {
+                let holes = |s: &str| {
+                    let mut h: Vec<String> = s
+                        .split('{')
+                        .skip(1)
+                        .filter_map(|p| p.split('}').next().map(str::to_string))
+                        .collect();
+                    h.sort();
+                    h
+                };
+                assert_eq!(holes(v), holes(&other[k]), "{tag}: {k} placeholders differ");
+            }
         }
+    }
+
+    #[test]
+    fn catalan_is_whole_and_its_own() {
+        let ca = Catalog::bundled("ca-ES");
+        assert_eq!(ca.t("tray.quit", &[]), "Surt de l'ASTRA");
+        assert_eq!(ca.t("settings.title", &[]), "Configuració de l'ASTRA");
+        // Valencian, Andorran or an older tag all land on the one Catalan.
+        for want in ["ca-ES-valencia", "ca-AD", "ca", "CA-es"] {
+            assert_eq!(match_tag(want, &supported()).as_deref(), Some("ca-ES"), "{want}");
+        }
+        assert_eq!(resolve(&LanguagePref::Auto, &sys(&["ca-ES"]), &supported()).tag, "ca-ES");
     }
 
     #[test]

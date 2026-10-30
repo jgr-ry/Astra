@@ -11,11 +11,12 @@
 import { createSignal } from "solid-js";
 import enUS from "@locales/en-US.json";
 import esES from "@locales/es-ES.json";
+import caES from "@locales/ca-ES.json";
 
 type Tree = { [key: string]: string | Tree };
 export type Args = Record<string, string | number>;
 
-const BUNDLED: Record<string, Tree> = { "en-US": enUS as Tree, "es-ES": esES as Tree };
+const BUNDLED: Record<string, Tree> = { "en-US": enUS as Tree, "es-ES": esES as Tree, "ca-ES": caES as Tree };
 export const FALLBACK = "en-US";
 const PLURAL_FORMS = ["zero", "one", "two", "few", "many", "other"];
 

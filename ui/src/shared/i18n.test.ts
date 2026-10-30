@@ -2,6 +2,7 @@ import { createRoot, createEffect } from "solid-js";
 import { describe, expect, it } from "vitest";
 import en from "../../../locales/en-US.json";
 import es from "../../../locales/es-ES.json";
+import ca from "../../../locales/ca-ES.json";
 import { Catalog, forSystem, matchTag } from "./i18n";
 
 describe("i18n", () => {
@@ -10,7 +11,30 @@ describe("i18n", () => {
     expect(matchTag("es-MX")).toBe("es-ES");
     expect(matchTag("es_419")).toBe("es-ES");
     expect(matchTag("en-GB")).toBe("en-US");
+    expect(matchTag("ca-ES-valencia")).toBe("ca-ES");
+    expect(matchTag("ca")).toBe("ca-ES");
     expect(matchTag("ja-JP")).toBeNull();
+  });
+
+  it("Catalan is whole: every key of the other two, with the same placeholders, and pluralised", () => {
+    type T = { [k: string]: string | T };
+    const flat = (t: T, p = "", out: Record<string, string> = {}) => {
+      for (const [k, v] of Object.entries(t)) {
+        if (typeof v === "string") out[p + k] = v;
+        else flat(v, `${p}${k}.`, out);
+      }
+      return out;
+    };
+    const [fen, fes, fca] = [flat(en as T), flat(es as T), flat(ca as T)];
+    expect(Object.keys(fca).sort()).toEqual(Object.keys(fen).sort());
+    expect(Object.keys(fca).sort()).toEqual(Object.keys(fes).sort());
+    const holes = (s: string) => (s.match(/\{[^}]+\}/g) ?? []).sort();
+    for (const k of Object.keys(fen)) expect(holes(fca[k]), k).toEqual(holes(fen[k]));
+    const c = new Catalog("ca-ES");
+    expect(c.t("tray.quit")).toBe("Surt de l'ASTRA");
+    expect(c.t("integrations.contributions", { count: 1 })).toBe("1 contribució aquest any");
+    expect(c.t("integrations.contributions", { count: 3 })).toBe("3 contribucions aquest any");
+    expect(c.percent(76)).toMatch(/^76\s%$/);
   });
 
   it("falls back to English, then to the key", () => {
