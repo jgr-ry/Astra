@@ -1,6 +1,8 @@
 .tm {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto 0;
+  height: 172px;
+  box-sizing: border-box;
   padding: 18px 20px 24px;
   display: flex;
   align-items: center;
@@ -125,4 +127,186 @@
   text-align: center;
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
+}
+
+
+/* Reminders, under the timer: a field with a bell, then the ones waiting. */
+.rm {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 172px;
+  padding: 0 20px 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.rm-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-top: -6px;
+  padding: 0 6px 0 10px;
+  border-radius: 12px;
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
+  transition: background 160ms ease;
+}
+
+.rm-field:focus-within {
+  background: rgb(var(--fg) / calc(0.12 * var(--cl)));
+}
+
+.rm-bell {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: rgb(var(--fg) / calc(0.55 * var(--ct)));
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rm-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: rgb(var(--fg) / 0.96);
+  font: 13px/20px var(--astra-font);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.rm-input::placeholder {
+  color: rgb(var(--fg) / calc(0.42 * var(--ct)));
+}
+
+.rm-add {
+  flex: none;
+  appearance: none;
+  border: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgb(var(--fg) / 0.9);
+  color: rgb(var(--bg));
+  transition:
+    opacity 160ms ease,
+    transform 220ms cubic-bezier(0.2, 0.9, 0.25, 1.3);
+}
+
+.rm-add:disabled {
+  opacity: 0.25;
+  transform: scale(0.9);
+}
+
+.rm-add svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.rm-error {
+  height: 20px;
+  padding: 4px 10px 0;
+  font-size: 11.5px;
+  color: #ff9f0a;
+  box-sizing: border-box;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rm-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.rm-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 4px 0 10px;
+  animation: rm-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger, 26ms));
+}
+
+@keyframes rm-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+:root[data-reduced] .rm-row {
+  animation: none;
+}
+
+.rm-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rm-when {
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
+}
+
+.rm-remove {
+  flex: none;
+  appearance: none;
+  border: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.rm-remove:hover {
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+  color: rgb(var(--fg) / 0.9);
+}
+
+.rm-remove svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.rm-more {
+  height: 30px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
 }

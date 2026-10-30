@@ -55,6 +55,7 @@
       "question": "Question",
       "arrived": "Notification",
       "timer": "Timer",
+      "note": "Note",
       "sound": "Sound",
       "files": "Files",
       "fileArrived": "New file",
@@ -247,6 +248,7 @@
         "system": "System",
         "chat": "AI chat",
         "timer": "Timer",
+        "note": "Quick note",
         "sound": "Sound (each app's volume)",
         "files": "Files (screenshots, downloads, from the phone)"
       },
@@ -359,6 +361,7 @@
         "timerDone": "The timer ends",
         "fileArrived": "A screenshot or a download arrives",
         "eventSoon": "A calendar event is about to start",
+        "reminder": "A reminder's time comes",
         "phoneOffer": "The phone wants to send you something"
       },
       "arrival": "When a notification arrives",
@@ -556,7 +559,8 @@
         "volume": "Change the volume",
         "doNotDisturb": "Turn Do not disturb on or off",
         "screenshot": "Look at your screen",
-        "clipboard": "Copy to the clipboard"
+        "clipboard": "Copy to the clipboard",
+        "remind": "Set reminders"
       },
       "actionHint": {
         "openApp": "Any installed app, Store apps included.",
@@ -569,7 +573,8 @@
         "volume": "The PC's main volume.",
         "doNotDisturb": "ASTRA's Do not disturb.",
         "screenshot": "The screenshot (without ASTRA) is sent to the AI.",
-        "clipboard": "Text it leaves ready to paste."
+        "clipboard": "Text it leaves ready to paste.",
+        "remind": "With words and a time; they stay on your PC."
       },
       "policy": {
         "ask": "Ask",
@@ -722,10 +727,12 @@
       "paletteHint": "Opens the drop with a search field: actions, clipboard or a question for the AI.",
       "media": "Play / pause",
       "mediaHint": "For whatever is playing.",
+      "quickNote": "Quick note",
+      "quickNoteHint": "Opens the drop on the note, ready to type.",
       "note": "If another app already uses a shortcut, Windows will not register it: pick another.",
       "taken": "Another app is using {combo}: pick another one.",
       "fallback": "Another app is using {combo}, so ASTRA uses {active}.",
-      "keywords": "shortcuts keyboard hotkey key palette clipboard copy paste history",
+      "keywords": "shortcuts keyboard hotkey key palette clipboard copy paste history note",
       "keysTitle": "Shortcuts"
     },
     "clipboard": {
@@ -891,6 +898,16 @@
           "what": "What you receive from your phone",
           "where": "Downloads\\ASTRA",
           "howLong": "It is yours: ASTRA does not delete it"
+        },
+        "9": {
+          "what": "The quick note",
+          "where": "…\\state\\note.json",
+          "howLong": "Until you clear it"
+        },
+        "10": {
+          "what": "Your reminders",
+          "where": "…\\state\\reminders.json",
+          "howLong": "Until they ring or you remove them"
         }
       },
       "openData": "Open data folder",
@@ -1375,7 +1392,8 @@
       "dndOn": "Turn on Do not disturb",
       "dndOff": "Turn off Do not disturb",
       "screenshot": "Look at your screen",
-      "clipboard": "Copy to the clipboard"
+      "clipboard": "Copy to the clipboard",
+      "remind": "Reminder: {label}"
     },
     "mediaAction": {
       "playPause": "play or pause",
@@ -1412,6 +1430,10 @@
       "clipboard": "Couldn't copy.",
       "capture": "Couldn't capture the screen.",
       "invalid": "The AI asked for something that isn't valid.",
+      "full": "There are too many reminders.",
+      "past": "That time has passed.",
+      "noText": "The reminder had no text.",
+      "noTime": "I couldn't tell when.",
       "stopped": "It was stopped.",
       "system": "The system couldn't do it."
     },
@@ -1540,6 +1562,7 @@
   "palette": {
     "placeholder": "Search for an action or ask the AI…",
     "ask": "Ask the AI: “{text}”",
+    "remind": "Reminder: “{text}”",
     "copy": "Copy",
     "empty": "Nothing matches",
     "actions": {
@@ -1562,7 +1585,9 @@
       },
       "timerPause": "Pause the timer",
       "timerResume": "Resume the timer",
-      "timerStop": "Stop the timer"
+      "timerStop": "Stop the timer",
+      "note": "Open the quick note",
+      "reminder": "New reminder"
     },
     "keywords": {
       "media": "music song play pause next previous spotify",
@@ -1574,7 +1599,9 @@
       "integrations": "integrations stripe github vercel n8n resend notion cal.com",
       "clipboard": "clipboard copy clear history",
       "quit": "quit exit close",
-      "timer": "timer countdown alarm minutes"
+      "timer": "timer countdown alarm minutes",
+      "note": "note jot write notepad text",
+      "reminder": "reminder remind alert alarm time"
     }
   },
   "system": {
@@ -1676,6 +1703,12 @@
           },
           "6": {
             "where": "…/backups"
+          },
+          "9": {
+            "where": "…/state/note.json"
+          },
+          "10": {
+            "where": "…/state/reminders.json"
           }
         },
         "security": {
@@ -1697,7 +1730,7 @@
       },
       "consent": {
         "keeps": {
-          "1": "Everything stays on your PC, in ~/.local/share/astra: your settings, the chat conversation (by default until it has not been used for 30 minutes; change it in Settings › AI), your recent files and the logs of the last 7 days (without your messages or your keys).",
+          "1": "Everything stays on your PC, in ~/.local/share/astra: your settings, the chat conversation (by default until it has not been used for 30 minutes; change it in Settings › AI), your recent files, the quick note, your reminders and the logs of the last 7 days (without your messages or your keys).",
           "2": "Your AI and integration keys and your calendars' private links go to the system keyring, encrypted. Never to files or backups, and ASTRA's window never sees them."
         },
         "does": {
@@ -1730,6 +1763,34 @@
     "upHint": "The {time} timer is done.",
     "again": "Again",
     "other": "Another length"
+  },
+  "reminders": {
+    "title": "Reminders",
+    "placeholder": "Remind me… (e.g. “call Ana at 5pm”)",
+    "add": "Add reminder",
+    "remove": "Remove: {text}",
+    "more": {
+      "one": "and {count} more",
+      "other": "and {count} more"
+    },
+    "today": "Today, {time}",
+    "tomorrow": "Tomorrow, {time}",
+    "noticeTitle": "Reminder",
+    "error": {
+      "noTime": "No time: try “at 5pm” or “in 20 min”.",
+      "noText": "Say what to remind you of.",
+      "past": "That time has already passed.",
+      "full": "You already have 50 reminders: remove one."
+    }
+  },
+  "note": {
+    "title": "Quick note",
+    "placeholder": "Write anything you want to keep handy…",
+    "empty": "Saved by itself, on your PC.",
+    "saved": "Saved · {when}",
+    "copy": "Copy",
+    "copied": "Copied",
+    "clear": "Clear"
   },
   "sound": {
     "reading": "Reading the sound…",
@@ -2051,7 +2112,7 @@
       },
       "keepsTitle": "What it keeps, and where",
       "keeps": {
-        "1": "Everything stays on your PC, in %LOCALAPPDATA%\\ASTRA: your settings, the chat conversation (by default until it has not been used for 30 minutes; change it in Settings › AI), your recent files and the logs of the last 7 days (without your messages or your keys).",
+        "1": "Everything stays on your PC, in %LOCALAPPDATA%\\ASTRA: your settings, the chat conversation (by default until it has not been used for 30 minutes; change it in Settings › AI), your recent files, the quick note, your reminders and the logs of the last 7 days (without your messages or your keys).",
         "2": "Your AI and integration keys and your calendars' private links go to Windows Credential Manager, encrypted with your account. Never to files or backups, and ASTRA's window never sees them."
       },
       "leavesTitle": "What leaves your PC (only when you use that feature)",

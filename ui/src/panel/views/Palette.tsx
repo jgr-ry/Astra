@@ -7,7 +7,7 @@ import { clipboardBridge, type ClipItem } from "../../shared/bridge";
 import { keyboard } from "../../shared/keyboard";
 import type { Catalog } from "../../shared/i18n";
 import type { PaletteAction } from "../actions";
-import { rank } from "../palette";
+import { looksLikeReminder, rank } from "../palette";
 import type { ViewSpec } from "../Panel";
 import "./palette.css";
 
@@ -15,9 +15,20 @@ const WIDTH = 560;
 const ROW = 40;
 const MAX_ROWS = 7;
 
-type Result = { kind: "action"; action: PaletteAction } | { kind: "clip"; clip: ClipItem } | { kind: "ask"; text: string };
+type Result =
+  | { kind: "action"; action: PaletteAction }
+  | { kind: "clip"; clip: ClipItem }
+  /** What was typed, as a reminder (it reads like one). */
+  | { kind: "remind"; text: string }
+  | { kind: "ask"; text: string };
 
-export function paletteView(catalog: Catalog, actions: Accessor<PaletteAction[]>, ask: (text: string) => void, close: () => void): ViewSpec {
+export function paletteView(
+  catalog: Catalog,
+  actions: Accessor<PaletteAction[]>,
+  ask: (text: string) => void,
+  remind: (text: string) => Promise<boolean>,
+  close: () => void,
+): ViewSpec {
   const [rows, setRows] = createSignal(4);
   return {
     id: "palette",
@@ -25,7 +36,7 @@ export function paletteView(catalog: Catalog, actions: Accessor<PaletteAction[]>
     get size() {
       return { width: WIDTH, height: 78 + Math.max(1, rows()) * ROW + 12 };
     },
-    render: () => <Palette catalog={catalog} actions={actions} ask={ask} close={close} onRows={setRows} />,
+    render: () => <Palette catalog={catalog} actions={actions} ask={ask} remind={remind} close={close} onRows={setRows} />,
   };
 }
 
@@ -33,6 +44,7 @@ function Palette(props: {
   catalog: Catalog;
   actions: Accessor<PaletteAction[]>;
   ask: (text: string) => void;
+  remind: (text: string) => Promise<boolean>;
   close: () => void;
   onRows: (n: number) => void;
 }): JSX.Element {
@@ -70,6 +82,7 @@ function Palette(props: {
     // ago never appears just by opening the palette.
     const cl = q ? rank(q, clips(), (c) => c.text).slice(0, 3) : [];
     const out: Result[] = [...acts.map((action) => ({ kind: "action" as const, action })), ...cl.map((clip) => ({ kind: "clip" as const, clip }))];
+    if (looksLikeReminder(q)) out.push({ kind: "remind", text: q.trim() });
     if (q.trim()) out.push({ kind: "ask", text: q.trim() });
     props.onRows(Math.min(MAX_ROWS, out.length));
     const rows = out.slice(0, MAX_ROWS);
@@ -84,7 +97,8 @@ function Palette(props: {
     if (r.kind === "action") r.action.run();
     else if (r.kind === "clip") {
       void clipboardBridge.copy(r.clip.id).then(() => props.close());
-    } else props.ask(r.text);
+    } else if (r.kind === "remind") void props.remind(r.text);
+    else props.ask(r.text);
   };
 
   const onKey = (e: KeyboardEvent) => {
@@ -153,13 +167,21 @@ function Palette(props: {
                         ? r.action.icon
                         : r.kind === "clip"
                           ? "M9 4h6v2H9ZM7 5H6v15h12V5h-1M9 11h6M9 15h4"
-                          : "M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7Z"
+                          : r.kind === "remind"
+                            ? "M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14zM10 20.5a2 2 0 0 0 4 0"
+                            : "M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7Z"
                     }
                   />
                 </svg>
               </span>
               <span class="pal-label">
-                {r.kind === "action" ? r.action.label : r.kind === "clip" ? preview(r.clip.text) : t("palette.ask", { text: r.text })}
+                {r.kind === "action"
+                  ? r.action.label
+                  : r.kind === "clip"
+                    ? preview(r.clip.text)
+                    : r.kind === "remind"
+                      ? t("palette.remind", { text: r.text })
+                      : t("palette.ask", { text: r.text })}
               </span>
               <Show when={r.kind === "clip"}>
                 <span class="pal-hint">{t("palette.copy")}</span>

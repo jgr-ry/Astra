@@ -15,6 +15,7 @@ export type ViewId =
   | "integrations"
   | "clock"
   | "timer"
+  | "note"
   | "sound"
   | "files"
   | "fileArrived"
@@ -53,14 +54,14 @@ export interface Availability {
 }
 
 /** The panel's pages the user can show, hide and order (Settings › Drop). */
-export type PageId = "notifications" | "agent" | "media" | "integrations" | "clock" | "timer" | "sound" | "files" | "system" | "chat";
+export type PageId = "notifications" | "agent" | "media" | "integrations" | "clock" | "timer" | "note" | "sound" | "files" | "system" | "chat";
 export interface PageSetting {
   id: PageId;
   visible: boolean;
 }
 
 /** The default order (the same as Rust's `PanelPage::ALL`). */
-export const DEFAULT_PAGES: PageSetting[] = (["notifications", "agent", "media", "integrations", "clock", "timer", "sound", "files", "system", "chat"] as PageId[]).map(
+export const DEFAULT_PAGES: PageSetting[] = (["notifications", "agent", "media", "integrations", "clock", "timer", "note", "sound", "files", "system", "chat"] as PageId[]).map(
   (id) => ({ id, visible: true }),
 );
 
@@ -80,6 +81,7 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
     integrations: !!a.integrations,
     clock: true,
     timer: true,
+    note: true,
     sound: !!a.sound,
     files: !!a.files,
     system: a.system !== false,
@@ -115,9 +117,13 @@ export function chooseView(available: ViewId[], chosen: ViewId | null, arrived =
 
 /**
  * What a click on the closed drop opens: the music while it plays (Settings ›
- * Drop › "A click opens"), else whatever was already picked (`null`: the first page).
+ * Drop › "A click opens"), else whatever was already picked (`null`: the first
+ * page). On the notch or the island, a note waiting in it (a reminder, an
+ * automation's note, unread notifications) is what the user is looking at:
+ * the click opens that, music or not.
  */
-export function tapChoice(chosen: ViewId | null, playing: boolean, tapOpens: "media" | "first"): ViewId | null {
+export function tapChoice(chosen: ViewId | null, playing: boolean, tapOpens: "media" | "first", waiting: "notice" | "notifications" | null = null): ViewId | null {
+  if (waiting) return waiting;
   return tapOpens === "media" && playing ? "media" : chosen;
 }
 

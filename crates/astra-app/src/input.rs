@@ -18,6 +18,7 @@ use crate::{surface, AppCore};
 
 const PALETTE: i32 = 1;
 const MEDIA: i32 = 2;
+const NOTE: i32 = 3;
 const MAX_ITEMS: usize = 30;
 const MAX_ITEM_BYTES: usize = 100_000;
 /// When the default palette shortcut is taken by another app, these are tried
@@ -38,6 +39,7 @@ pub struct HotkeyStatus {
 pub struct ShortcutsStatus {
     pub palette: HotkeyStatus,
     pub media: HotkeyStatus,
+    pub note: HotkeyStatus,
 }
 
 static STATUS: Mutex<Option<ShortcutsStatus>> = Mutex::new(None);
@@ -74,6 +76,13 @@ fn on_hotkey(id: i32) {
             }
         }
         MEDIA => crate::media::command(astra_core::media::MediaCommand::TogglePlayPause),
+        NOTE => {
+            tracing::debug!(target: "ui", "note shortcut");
+            let _ = app.emit_to(surface::LABEL, "astra://hotkey", json!({ "action": "note" }));
+            if let Some(s) = surface::surface() {
+                s.reveal();
+            }
+        }
         _ => {}
     }
 }
@@ -120,7 +129,11 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
         // Where the system has no global shortcuts for ASTRA (Linux beta),
         // nothing is tried: Settings says why instead of "taken".
         let hotkeys = crate::settings::platform().hotkeys;
-        for (id, combo) in [(PALETTE, &shortcuts.palette), (MEDIA, &shortcuts.media)] {
+        for (id, combo) in [
+            (PALETTE, &shortcuts.palette),
+            (MEDIA, &shortcuts.media),
+            (NOTE, &shortcuts.note),
+        ] {
             astra_platform::unregister_hotkey(w, id);
             // The palette's shortcut goes with the palette feature.
             if (id == PALETTE && !palette) || !hotkeys {
@@ -142,10 +155,10 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
                 requested: Some(c.clone()),
                 active: active.map(str::to_string),
             };
-            if id == PALETTE {
-                status.palette = s;
-            } else {
-                status.media = s;
+            match id {
+                PALETTE => status.palette = s,
+                MEDIA => status.media = s,
+                _ => status.note = s,
             }
         }
         *STATUS.lock() = Some(status);
@@ -172,6 +185,15 @@ pub async fn clipboard_copy(app: AppHandle, id: u64) -> Result<bool, String> {
     let Some(text) = HISTORY.lock().iter().find(|i| i.id == id).map(|i| i.text.clone()) else {
         return Ok(false);
     };
+    write_text(&app, text).await
+}
+
+/// Text of the page's own (the quick note) onto the clipboard.
+#[tauri::command]
+pub async fn clipboard_write(app: AppHandle, text: String) -> Result<bool, String> {
+    if text.is_empty() || text.len() > MAX_ITEM_BYTES {
+        return Ok(false);
+    }
     write_text(&app, text).await
 }
 

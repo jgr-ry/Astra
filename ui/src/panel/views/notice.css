@@ -17,6 +17,15 @@
   background: #30d158;
 }
 
+/* A reminder is orange, an event red (as the phone's own apps); a note from an automation green. */
+.notice-icon[data-kind="reminder"] {
+  background: #ff9f0a;
+}
+
+.notice-icon[data-kind="event"] {
+  background: #ff453a;
+}
+
 .notice-icon svg {
   width: 20px;
   height: 20px;

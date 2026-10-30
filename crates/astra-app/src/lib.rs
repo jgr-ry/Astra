@@ -17,6 +17,7 @@ mod integrations;
 mod logging;
 mod lyrics;
 mod media;
+mod note;
 mod notifications;
 mod paths;
 mod phone;
@@ -25,6 +26,7 @@ mod probe;
 mod recent;
 #[cfg(test)]
 mod release_checks;
+mod reminders;
 mod settings;
 mod setup;
 mod sound;
@@ -403,6 +405,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             commands::system_sample,
             input::clipboard_items,
             input::clipboard_copy,
+            input::clipboard_write,
             input::clipboard_clear,
             commands::dev_logs,
             commands::dev_events,
@@ -422,6 +425,11 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             timer::timer_resume,
             timer::timer_stop,
             timer::timer_add,
+            reminders::reminders_get,
+            reminders::reminder_add,
+            reminders::reminder_remove,
+            note::note_get,
+            note::note_set,
             sound::sound_mixer,
             sound::sound_set_app,
             sound::sound_set_main,
@@ -484,6 +492,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             input::apply(&handle, &setup_core);
             notifications::init(&handle, &setup_core);
             timer::init(&handle, &setup_core);
+            reminders::init(&handle, &setup_core);
             recent::init(&handle, &setup_core);
             today::init(&handle, &setup_core);
             phone::apply(&handle, &setup_core);

@@ -31,10 +31,12 @@ pub enum ActionKind {
     DoNotDisturb,
     Screenshot,
     Clipboard,
+    /// A reminder with words, at a time or after a delay.
+    Remind,
 }
 
 impl ActionKind {
-    pub const ALL: [ActionKind; 11] = [
+    pub const ALL: [ActionKind; 12] = [
         ActionKind::OpenApp,
         ActionKind::OpenSettings,
         ActionKind::OpenLink,
@@ -46,6 +48,7 @@ impl ActionKind {
         ActionKind::DoNotDisturb,
         ActionKind::Screenshot,
         ActionKind::Clipboard,
+        ActionKind::Remind,
     ];
 
     /// Its id in settings and in the UI.
@@ -62,6 +65,7 @@ impl ActionKind {
             ActionKind::DoNotDisturb => "doNotDisturb",
             ActionKind::Screenshot => "screenshot",
             ActionKind::Clipboard => "clipboard",
+            ActionKind::Remind => "remind",
         }
     }
 
@@ -83,6 +87,7 @@ impl ActionKind {
             ActionKind::DoNotDisturb => "do_not_disturb",
             ActionKind::Screenshot => "screenshot",
             ActionKind::Clipboard => "copy_to_clipboard",
+            ActionKind::Remind => "set_reminder",
         }
     }
 
@@ -373,6 +378,12 @@ pub enum Request {
     Clipboard {
         text: String,
     },
+    Remind {
+        text: String,
+        /// When, in words ("in 20 minutes", "at 17:30", "tomorrow at 9"): read
+        /// by `reminders::parse` against the clock when it runs.
+        when: String,
+    },
 }
 
 impl Request {
@@ -389,6 +400,7 @@ impl Request {
             Request::DoNotDisturb { .. } => ActionKind::DoNotDisturb,
             Request::Screenshot => ActionKind::Screenshot,
             Request::Clipboard { .. } => ActionKind::Clipboard,
+            Request::Remind { .. } => ActionKind::Remind,
         }
     }
 
@@ -414,6 +426,7 @@ impl Request {
             Request::DoNotDisturb { on } => if *on { "on" } else { "off" }.into(),
             Request::Screenshot => String::new(),
             Request::Clipboard { text } => text.chars().take(80).collect(),
+            Request::Remind { text, .. } => text.chars().take(80).collect(),
         }
     }
 }
@@ -528,6 +541,10 @@ pub fn parse(tool: &str, input: &Value) -> Result<Request, String> {
             }
             Request::Clipboard { text: t.to_string() }
         }
+        ActionKind::Remind => Request::Remind {
+            text: text(input, "text", crate::reminders::MAX_TEXT)?,
+            when: text(input, "when", 80)?,
+        },
     })
 }
 
@@ -623,6 +640,13 @@ pub fn specs(kinds: &[ActionKind]) -> Vec<ToolSpec> {
                 ActionKind::Clipboard => (
                     "Put text on the clipboard so the user can paste it.".to_string(),
                     json!({ "type": "object", "properties": { "text": { "type": "string" } }, "required": ["text"] }),
+                ),
+                ActionKind::Remind => (
+                    "Set a reminder: ASTRA shows the text on the user's screen with a sound when the time comes (it works with ASTRA closed too, but not while the computer is off). Give the time in words: a delay (\"in 20 minutes\", \"in 2 hours\"), a time of day (\"at 17:30\", \"at 5pm\"), with a day if needed (\"tomorrow at 9\", \"on monday at 10am\"). The result says when it was set for.".to_string(),
+                    json!({ "type": "object", "properties": {
+                        "text": { "type": "string", "description": "What to remind the user of, in their language, short." },
+                        "when": { "type": "string", "description": "When, in words: \"in 20 minutes\", \"at 17:30\", \"tomorrow at 9\"." }
+                    }, "required": ["text", "when"] }),
                 ),
             };
             ToolSpec {

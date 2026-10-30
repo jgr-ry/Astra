@@ -17,6 +17,7 @@ import { buildActions } from "./panel/actions";
 import { paletteView } from "./panel/views/Palette";
 import { systemView } from "./panel/views/System";
 import { clockView } from "./panel/views/Clock";
+import { noteView } from "./panel/views/Note";
 import { timerView } from "./panel/views/Timer";
 import { soundView } from "./panel/views/Sound";
 import { fileArrivedView, filesView, type FileHooks } from "./panel/views/Files";
@@ -35,6 +36,8 @@ import { createChatStore } from "./state/chat";
 import { createIntegrationsStore } from "./state/integrations";
 import { createLyricsStore } from "./state/lyrics";
 import { createMediaStore } from "./state/media";
+import { createNoteStore } from "./state/note";
+import { createRemindersStore } from "./state/reminders";
 import { createNotificationsStore } from "./state/notifications";
 import { clock as timerClock, createTimerStore } from "./state/timer";
 import physics from "./shared/tokens/physics.json";
@@ -253,6 +256,17 @@ async function main() {
       suggest("timer");
       void cue("timerDone", "timer");
     });
+    // Reminders (listed under the timer; one typed in the palette lands there
+    // half-written when it could not be read) and the quick note (opened to
+    // type by its shortcut or from the palette).
+    const reminders = createRemindersStore();
+    const [reminderDraft, setReminderDraft] = createSignal<string | null>(null);
+    const note = createNoteStore();
+    const [noteFocus, setNoteFocus] = createSignal(false);
+    const openNote = () => {
+      setChosen("note");
+      setNoteFocus(true);
+    };
     // The weather and the next events (Today), and a clock for "in 8 min" in
     // the notch that ticks only while an event is less than an hour away.
     const today = createTodayStore();
@@ -325,8 +339,8 @@ async function main() {
     void on<Notice>("astra://notice", (n) => {
       setNotices((l) => [n, ...l].slice(0, 5));
       suggest("notice");
-      // A reminder of an event (Today) has a sound of its own in Settings.
-      void cue(n.id.startsWith("event-") ? "eventSoon" : "notice", "notice");
+      // A reminder of an event (Today) and one of the user's own have sounds of their own in Settings.
+      void cue(n.id.startsWith("event-") ? "eventSoon" : n.id.startsWith("reminder-") ? "reminder" : "notice", "notice");
     });
     // An automation's "show this page": like anything else from the background,
     // it never pulls the panel away from what the user is looking at or typing in.
@@ -334,6 +348,7 @@ async function main() {
     // The global shortcut opens the drop on the command palette.
     void on<{ action: string }>("astra://hotkey", (e) => {
       if (e.action === "palette" && features().palette) setChosen("palette");
+      if (e.action === "note") openNote();
     });
     let closePanel = () => {};
     let revealPanel: (x?: number) => void = () => {};
@@ -486,7 +501,8 @@ async function main() {
         today,
         () => snap()?.general.today?.place?.name ?? null,
       ),
-      timer: timerView(catalog, timer),
+      timer: timerView(catalog, timer, reminders, open, { draft: reminderDraft, clearDraft: () => setReminderDraft(null) }),
+      note: noteView(catalog, note, open, noteFocus, () => setNoteFocus(false)),
       sound: soundView(catalog, open, () => current() === "sound"),
       files: filesView(catalog, files, fileHooks),
       fileArrived: fileArrivedView(catalog, files, { ...fileHooks, seeAll: () => setChosen("files") }),
@@ -530,6 +546,11 @@ async function main() {
               stop: () => timer.stop(),
               show: () => setChosen("timer"),
             },
+            note: openNote,
+            reminder: () => {
+              setChosen("timer");
+              setReminderDraft("");
+            },
           }),
         ),
         (text) => {
@@ -538,6 +559,14 @@ async function main() {
           // An answer still coming: the question waits in the chat's field.
           if (chat.busy()) chat.setDraft(text);
           else void chat.send(text, false);
+        },
+        // Typed as a reminder: set it and show the list; one that could not
+        // be read goes to the field under the timer, to be finished there.
+        async (text) => {
+          const r = await reminders.add(text);
+          setChosen("timer");
+          if (!r.ok) setReminderDraft(text);
+          return r.ok;
         },
         () => closePanel(),
       ),
@@ -581,7 +610,8 @@ async function main() {
             return;
           }
           const playing = features().media && (media.info()?.playing ?? false);
-          setChosen(tapChoice(chosen(), playing, snap()?.general.tapOpens ?? "media"));
+          const waiting = isFixedMode(mode()) && activity()?.kind === "notice" ? (notices().length > 0 ? "notice" : "notifications") : null;
+          setChosen(tapChoice(chosen(), playing, snap()?.general.tapOpens ?? "media", waiting));
         }}
         onPresence={(p) => {
           setPresence(p);

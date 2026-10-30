@@ -55,6 +55,7 @@
       "question": "Pregunta",
       "arrived": "Notificación",
       "timer": "Temporizador",
+      "note": "Nota",
       "sound": "Sonido",
       "files": "Archivos",
       "fileArrived": "Archivo nuevo",
@@ -247,6 +248,7 @@
         "system": "Sistema",
         "chat": "Chat con IA",
         "timer": "Temporizador",
+        "note": "Nota rápida",
         "sound": "Sonido (volumen de cada app)",
         "files": "Archivos (capturas, descargas, del móvil)"
       },
@@ -359,6 +361,7 @@
         "timerDone": "El temporizador termina",
         "fileArrived": "Llega una captura o una descarga",
         "eventSoon": "Un evento de tu calendario está a punto de empezar",
+        "reminder": "Llega la hora de un recordatorio",
         "phoneOffer": "El móvil quiere enviarte algo"
       },
       "arrival": "Al llegar una notificación",
@@ -556,7 +559,8 @@
         "volume": "Cambiar el volumen",
         "doNotDisturb": "Poner o quitar No molestar",
         "screenshot": "Mirar tu pantalla",
-        "clipboard": "Copiar al portapapeles"
+        "clipboard": "Copiar al portapapeles",
+        "remind": "Poner recordatorios"
       },
       "actionHint": {
         "openApp": "Cualquier app instalada, también las de la Store.",
@@ -569,7 +573,8 @@
         "volume": "El volumen principal del PC.",
         "doNotDisturb": "El No molestar de ASTRA.",
         "screenshot": "La captura (sin ASTRA) se envía a la IA.",
-        "clipboard": "Texto que te deja listo para pegar."
+        "clipboard": "Texto que te deja listo para pegar.",
+        "remind": "Con texto y hora; se quedan en tu PC."
       },
       "policy": {
         "ask": "Preguntar",
@@ -722,10 +727,12 @@
       "paletteHint": "Abre la gota con un buscador: acciones, portapapeles o una pregunta a la IA.",
       "media": "Reproducir / pausar",
       "mediaHint": "Para lo que esté sonando.",
+      "quickNote": "Nota rápida",
+      "quickNoteHint": "Abre la gota en la nota, lista para escribir.",
       "note": "Si otra app ya usa un atajo, Windows no deja registrarlo: elige otro.",
       "taken": "{combo} lo está usando otra app: elige otro.",
       "fallback": "{combo} lo está usando otra app, así que ASTRA usa {active}.",
-      "keywords": "atajos teclado combinación tecla paleta portapapeles copiar pegar historial",
+      "keywords": "atajos teclado combinación tecla paleta portapapeles copiar pegar historial nota",
       "keysTitle": "Atajos"
     },
     "clipboard": {
@@ -891,6 +898,16 @@
           "what": "Lo que recibes del móvil",
           "where": "Descargas\\ASTRA",
           "howLong": "Es tuyo: ASTRA no lo borra"
+        },
+        "9": {
+          "what": "La nota rápida",
+          "where": "…\\state\\note.json",
+          "howLong": "Hasta que la borras"
+        },
+        "10": {
+          "what": "Tus recordatorios",
+          "where": "…\\state\\reminders.json",
+          "howLong": "Hasta que suenan o los quitas"
         }
       },
       "openData": "Abrir carpeta de datos",
@@ -1375,7 +1392,8 @@
       "dndOn": "Activar No molestar",
       "dndOff": "Quitar No molestar",
       "screenshot": "Mirar tu pantalla",
-      "clipboard": "Copiar al portapapeles"
+      "clipboard": "Copiar al portapapeles",
+      "remind": "Recordatorio: {label}"
     },
     "mediaAction": {
       "playPause": "reproducir o pausar",
@@ -1412,6 +1430,10 @@
       "clipboard": "No se pudo copiar.",
       "capture": "No se pudo capturar la pantalla.",
       "invalid": "La IA pidió algo que no es válido.",
+      "full": "Hay demasiados recordatorios.",
+      "past": "Esa hora ya pasó.",
+      "noText": "Faltaba el texto del recordatorio.",
+      "noTime": "No entendí cuándo.",
       "stopped": "Se detuvo.",
       "system": "El sistema no pudo hacerlo."
     },
@@ -1540,6 +1562,7 @@
   "palette": {
     "placeholder": "Busca una acción o pregunta a la IA…",
     "ask": "Preguntar a la IA: «{text}»",
+    "remind": "Recordatorio: «{text}»",
     "copy": "Copiar",
     "empty": "Nada que coincida",
     "actions": {
@@ -1562,7 +1585,9 @@
       },
       "timerPause": "Pausar el temporizador",
       "timerResume": "Seguir con el temporizador",
-      "timerStop": "Parar el temporizador"
+      "timerStop": "Parar el temporizador",
+      "note": "Abrir la nota rápida",
+      "reminder": "Nuevo recordatorio"
     },
     "keywords": {
       "media": "música canción reproducir pausa siguiente anterior spotify",
@@ -1574,7 +1599,9 @@
       "integrations": "integraciones stripe github vercel n8n resend notion cal.com",
       "clipboard": "portapapeles copiar borrar historial",
       "quit": "salir cerrar apagar",
-      "timer": "temporizador cuenta atrás alarma minutos"
+      "timer": "temporizador cuenta atrás alarma minutos",
+      "note": "nota apuntar escribir bloc texto",
+      "reminder": "recordatorio recordar avisar alarma hora"
     }
   },
   "system": {
@@ -1676,6 +1703,12 @@
           },
           "6": {
             "where": "…/backups"
+          },
+          "9": {
+            "where": "…/state/note.json"
+          },
+          "10": {
+            "where": "…/state/reminders.json"
           }
         },
         "security": {
@@ -1697,7 +1730,7 @@
       },
       "consent": {
         "keeps": {
-          "1": "Todo se queda en tu PC, en ~/.local/share/astra: tus ajustes, la conversación del chat (por defecto, hasta 30 minutos sin usarla; lo cambias en Ajustes › IA), tus archivos recientes y los registros de los últimos 7 días (sin tus mensajes ni tus claves).",
+          "1": "Todo se queda en tu PC, en ~/.local/share/astra: tus ajustes, la conversación del chat (por defecto, hasta 30 minutos sin usarla; lo cambias en Ajustes › IA), tus archivos recientes, la nota rápida, tus recordatorios y los registros de los últimos 7 días (sin tus mensajes ni tus claves).",
           "2": "Tus claves de IA y de integraciones y los enlaces privados de tus calendarios van al llavero del sistema, cifrados. Nunca a archivos ni a copias de seguridad, y la ventana de ASTRA nunca los ve."
         },
         "does": {
@@ -1730,6 +1763,34 @@
     "upHint": "El temporizador de {time} ha terminado.",
     "again": "Otra vez",
     "other": "Otro tiempo"
+  },
+  "reminders": {
+    "title": "Recordatorios",
+    "placeholder": "Recuérdame… (p. ej. «llamar a Ana a las 17:00»)",
+    "add": "Añadir recordatorio",
+    "remove": "Quitar: {text}",
+    "more": {
+      "one": "y {count} más",
+      "other": "y {count} más"
+    },
+    "today": "Hoy, {time}",
+    "tomorrow": "Mañana, {time}",
+    "noticeTitle": "Recordatorio",
+    "error": {
+      "noTime": "Sin hora: prueba «a las 17:00» o «en 20 min».",
+      "noText": "Falta qué tengo que recordarte.",
+      "past": "Esa hora ya ha pasado.",
+      "full": "Ya tienes 50 recordatorios: quita alguno."
+    }
+  },
+  "note": {
+    "title": "Nota rápida",
+    "placeholder": "Escribe lo que quieras tener a mano…",
+    "empty": "Se guarda sola, en tu PC.",
+    "saved": "Guardada · {when}",
+    "copy": "Copiar",
+    "copied": "Copiada",
+    "clear": "Borrar"
   },
   "sound": {
     "reading": "Leyendo el sonido…",
@@ -2051,7 +2112,7 @@
       },
       "keepsTitle": "Qué guarda y dónde",
       "keeps": {
-        "1": "Todo se queda en tu PC, en %LOCALAPPDATA%\\ASTRA: tus ajustes, la conversación del chat (por defecto, hasta 30 minutos sin usarla; lo cambias en Ajustes › IA), tus archivos recientes y los registros de los últimos 7 días (sin tus mensajes ni tus claves).",
+        "1": "Todo se queda en tu PC, en %LOCALAPPDATA%\\ASTRA: tus ajustes, la conversación del chat (por defecto, hasta 30 minutos sin usarla; lo cambias en Ajustes › IA), tus archivos recientes, la nota rápida, tus recordatorios y los registros de los últimos 7 días (sin tus mensajes ni tus claves).",
         "2": "Tus claves de IA y de integraciones y los enlaces privados de tus calendarios van al Administrador de credenciales de Windows, cifrados con tu cuenta. Nunca a archivos ni a copias de seguridad, y la ventana de ASTRA nunca los ve."
       },
       "leavesTitle": "Qué sale de tu PC (solo cuando usas esa función)",

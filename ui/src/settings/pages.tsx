@@ -69,6 +69,7 @@ const SOUND_EVENTS: { id: SoundEvent; cue: Cue }[] = [
   { id: "timerDone", cue: "timer" },
   { id: "fileArrived", cue: "drop" },
   { id: "eventSoon", cue: "notice" },
+  { id: "reminder", cue: "notice" },
 ];
 
 /** The chat's actions, in the order Settings lists them. */
@@ -84,6 +85,7 @@ const ACTION_KINDS: ActionKind[] = [
   "doNotDisturb",
   "screenshot",
   "clipboard",
+  "remind",
 ];
 import type { NotchItemId } from "../panel/notch";
 import type { PageId } from "../panel/router";
@@ -1700,6 +1702,7 @@ function ClipboardGroup(props: P): JSX.Element {
 
 const PALETTE_KEYS = ["Ctrl+Alt+Space", "Ctrl+Shift+Space", "Alt+Shift+Space", "Ctrl+Alt+K"];
 const MEDIA_KEYS = ["Ctrl+Alt+P", "Ctrl+Alt+M", "Ctrl+Shift+F9"];
+const NOTE_KEYS = ["Ctrl+Alt+N", "Ctrl+Shift+N", "Ctrl+Alt+J"];
 
 export function ShortcutsPage(props: P): JSX.Element {
   const t = tr(props);
@@ -1707,7 +1710,7 @@ export function ShortcutsPage(props: P): JSX.Element {
   const key = (combo: string) => keyLabel(combo, t);
   const options = (keys: string[]) => [{ value: "off", label: t("shortcuts.off") }, ...keys.map((k) => ({ value: k, label: key(k) }))];
   // Another app may have the shortcut: say so, and which one ASTRA uses instead.
-  const hotkeyNote = (which: "palette" | "media") => {
+  const hotkeyNote = (which: "palette" | "media" | "note") => {
     const st = s().shortcutStatus?.[which];
     if (!st?.requested) return null;
     if (!st.active) return t("shortcuts.taken", { combo: key(st.requested) });
@@ -1736,6 +1739,14 @@ export function ShortcutsPage(props: P): JSX.Element {
             value={s().shortcuts.media ?? "off"}
             options={options(MEDIA_KEYS)}
             onChange={(v) => void props.store.update("shortcuts", { media: v === "off" ? null : v })}
+          />
+        </Row>
+        <Row label={t("shortcuts.quickNote")} description={hotkeyNote("note") ?? t("shortcuts.quickNoteHint")}>
+          <Select
+            label={t("shortcuts.quickNote")}
+            value={s().shortcuts.note ?? "off"}
+            options={options(NOTE_KEYS)}
+            onChange={(v) => void props.store.update("shortcuts", { note: v === "off" ? null : v })}
           />
         </Row>
       </Group>

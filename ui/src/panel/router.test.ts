@@ -4,13 +4,13 @@ import { availableViews, chooseView, DEFAULT_PAGES, stepView, tapChoice, type Pa
 const none = { approval: false, agent: false, media: false };
 
 describe("view router", () => {
-  it("orders agent work, then what is playing, and always keeps the clock and the timer", () => {
-    expect(availableViews({ ...none, agent: true, media: true })).toEqual(["agent", "media", "clock", "timer", "system", "chat"]);
-    expect(availableViews({ ...none, media: true })).toEqual(["media", "clock", "timer", "system", "chat"]);
-    expect(availableViews(none)).toEqual(["clock", "timer", "system", "chat"]);
+  it("orders agent work, then what is playing, and always keeps the clock, the timer and the note", () => {
+    expect(availableViews({ ...none, agent: true, media: true })).toEqual(["agent", "media", "clock", "timer", "note", "system", "chat"]);
+    expect(availableViews({ ...none, media: true })).toEqual(["media", "clock", "timer", "note", "system", "chat"]);
+    expect(availableViews(none)).toEqual(["clock", "timer", "note", "system", "chat"]);
   });
   it("shows connected integrations after what is playing", () => {
-    expect(availableViews({ ...none, media: true, integrations: true })).toEqual(["media", "integrations", "clock", "timer", "system", "chat"]);
+    expect(availableViews({ ...none, media: true, integrations: true })).toEqual(["media", "integrations", "clock", "timer", "note", "system", "chat"]);
   });
   it("gives a permission request the whole panel", () => {
     const v = availableViews({ approval: true, agent: true, media: true });
@@ -60,9 +60,9 @@ describe("view router", () => {
     expect(chooseView(availableViews(none), "fileArrived", false, true)).toBe("clock");
   });
 
-  it("features switched off leave the drop; the clock and the timer always stay", () => {
-    expect(availableViews({ ...none, system: false, chat: false })).toEqual(["clock", "timer"]);
-    expect(availableViews({ ...none, notifications: true })).toEqual(["notifications", "clock", "timer", "system", "chat"]);
+  it("features switched off leave the drop; the clock, the timer and the note always stay", () => {
+    expect(availableViews({ ...none, system: false, chat: false })).toEqual(["clock", "timer", "note"]);
+    expect(availableViews({ ...none, notifications: true })).toEqual(["notifications", "clock", "timer", "note", "system", "chat"]);
   });
 
   it("follows the user's order and leaves hidden pages out", () => {
@@ -97,5 +97,11 @@ describe("what just arrived and what a click opens", () => {
     expect(tapChoice(null, false, "media")).toBeNull();
     expect(tapChoice("integrations", false, "media")).toBe("integrations");
     expect(tapChoice(null, true, "first")).toBeNull();
+  });
+
+  it("on the notch or the island, a click opens the note the pill shows, music or not", () => {
+    expect(tapChoice(null, true, "media", "notice")).toBe("notice");
+    expect(tapChoice("chat", true, "first", "notifications")).toBe("notifications");
+    expect(tapChoice("media", false, "media", null)).toBe("media");
   });
 });

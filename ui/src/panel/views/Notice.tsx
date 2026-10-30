@@ -1,5 +1,7 @@
-// A note from one of the user's automations ("Battery at 20 %"). It waits in
-// the drop until it is dismissed; several stack, newest first.
+// A note from one of the user's automations ("Battery at 20 %"), a reminder of
+// theirs or of an event. It waits in the drop until it is dismissed; several
+// stack, newest first. Each kind has its own icon and colour (the id says
+// which: `reminder-…`, `event-…`).
 
 import { Show, type Accessor, type JSX } from "solid-js";
 import { settingsBridge } from "../../shared/bridge";
@@ -24,6 +26,16 @@ export function noticeView(catalog: Catalog, notices: Accessor<Notice[]>, dismis
   };
 }
 
+/** A bolt for an automation's note, a bell for a reminder, a calendar for an event. */
+const ICONS = {
+  note: "M13 3 5 13.5h6L10 21l8-10.5h-6Z",
+  reminder: "M12 3.2a1.3 1.3 0 0 1 1.3 1.3v.6a6 6 0 0 1 4.7 5.9v4.2l1.6 2.1a.8.8 0 0 1-.6 1.3H5a.8.8 0 0 1-.6-1.3L6 15.2V11a6 6 0 0 1 4.7-5.9v-.6A1.3 1.3 0 0 1 12 3.2ZM9.8 19.8h4.4a2.2 2.2 0 0 1-4.4 0Z",
+  event: "M7.5 3.5a1 1 0 0 1 1 1V5h7v-.5a1 1 0 1 1 2 0V5h.5A2.5 2.5 0 0 1 20.5 7.5v10A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5v-10A2.5 2.5 0 0 1 6 5h.5v-.5a1 1 0 0 1 1-1ZM5.5 10v7.5c0 .3.2.5.5.5h12c.3 0 .5-.2.5-.5V10Z",
+};
+export function noticeKind(id: string): keyof typeof ICONS {
+  return id.startsWith("reminder-") ? "reminder" : id.startsWith("event-") ? "event" : "note";
+}
+
 function NoticePanel(props: { catalog: Catalog; notices: Accessor<Notice[]>; dismiss: () => void }): JSX.Element {
   const first = () => props.notices()[0];
   const more = () => props.notices().length - 1;
@@ -31,9 +43,9 @@ function NoticePanel(props: { catalog: Catalog; notices: Accessor<Notice[]>; dis
     <Show when={first()}>
       {(n) => (
         <div class="notice">
-          <span class="notice-icon" aria-hidden="true">
+          <span class="notice-icon" data-kind={noticeKind(n().id)} aria-hidden="true">
             <svg viewBox="0 0 24 24">
-              <path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z" />
+              <path d={ICONS[noticeKind(n().id)]} />
             </svg>
           </span>
           <div class="notice-body">

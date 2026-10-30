@@ -1,0 +1,65 @@
+.qn {
+  position: absolute;
+  inset: 0;
+  padding: 18px 20px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qn-area {
+  flex: 1;
+  min-height: 0;
+  resize: none;
+  border: none;
+  outline: none;
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: rgb(var(--fg) / calc(0.07 * var(--cl)));
+  color: rgb(var(--fg) / 0.96);
+  font: 14px/21px var(--astra-font);
+  -webkit-user-select: text;
+  user-select: text;
+  scrollbar-width: thin;
+  transition: background 160ms ease;
+}
+
+.qn-area:focus {
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+}
+
+.qn-area::placeholder {
+  color: rgb(var(--fg) / calc(0.4 * var(--ct)));
+}
+
+.qn-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+}
+
+.qn-when {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qn-btn {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  font: 600 12px/1 var(--astra-font);
+  padding: 7px 11px;
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+  color: rgb(var(--fg) / 0.9);
+  transition: background 160ms ease;
+}
+
+.qn-btn:hover {
+  background: rgb(var(--fg) / calc(0.17 * var(--cl)));
+}

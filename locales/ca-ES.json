@@ -55,6 +55,7 @@
       "question": "Pregunta",
       "arrived": "Notificació",
       "timer": "Temporitzador",
+      "note": "Nota",
       "sound": "So",
       "files": "Fitxers",
       "fileArrived": "Fitxer nou",
@@ -247,6 +248,7 @@
         "system": "Sistema",
         "chat": "Xat amb IA",
         "timer": "Temporitzador",
+        "note": "Nota ràpida",
         "sound": "So (volum de cada app)",
         "files": "Fitxers (captures, baixades, del mòbil)"
       },
@@ -359,6 +361,7 @@
         "timerDone": "El temporitzador acaba",
         "fileArrived": "Arriba una captura o una baixada",
         "eventSoon": "Un esdeveniment del teu calendari és a punt de començar",
+        "reminder": "Arriba l'hora d'un recordatori",
         "phoneOffer": "El mòbil et vol enviar alguna cosa"
       },
       "arrival": "En arribar una notificació",
@@ -556,7 +559,8 @@
         "volume": "Canviar el volum",
         "doNotDisturb": "Posar o treure No molestis",
         "screenshot": "Mirar la teva pantalla",
-        "clipboard": "Copiar al porta-retalls"
+        "clipboard": "Copiar al porta-retalls",
+        "remind": "Posar recordatoris"
       },
       "actionHint": {
         "openApp": "Qualsevol app instal·lada, també les de la Store.",
@@ -569,7 +573,8 @@
         "volume": "El volum principal del PC.",
         "doNotDisturb": "El No molestis de l'ASTRA.",
         "screenshot": "La captura (sense l'ASTRA) s'envia a la IA.",
-        "clipboard": "Text que et deixa a punt per enganxar."
+        "clipboard": "Text que et deixa a punt per enganxar.",
+        "remind": "Amb text i hora; es queden al teu PC."
       },
       "policy": {
         "ask": "Pregunta",
@@ -722,10 +727,12 @@
       "paletteHint": "Obre la gota amb un cercador: accions, porta-retalls o una pregunta a la IA.",
       "media": "Reprodueix / pausa",
       "mediaHint": "Per al que estigui sonant.",
+      "quickNote": "Nota ràpida",
+      "quickNoteHint": "Obre la gota a la nota, a punt per escriure.",
       "note": "Si una altra app ja fa servir una drecera, el Windows no deixa registrar-la: tria'n una altra.",
       "taken": "{combo} el fa servir una altra app: tria'n un altre.",
       "fallback": "{combo} el fa servir una altra app, així que l'ASTRA fa servir {active}.",
-      "keywords": "dreceres teclat combinació tecla paleta porta-retalls copiar enganxar historial",
+      "keywords": "dreceres teclat combinació tecla paleta porta-retalls copiar enganxar historial nota",
       "keysTitle": "Dreceres"
     },
     "clipboard": {
@@ -891,6 +898,16 @@
           "what": "El que reps del mòbil",
           "where": "Baixades\\ASTRA",
           "howLong": "És teu: l'ASTRA no ho esborra"
+        },
+        "9": {
+          "what": "La nota ràpida",
+          "where": "…\\state\\note.json",
+          "howLong": "Fins que l'esborres"
+        },
+        "10": {
+          "what": "Els teus recordatoris",
+          "where": "…\\state\\reminders.json",
+          "howLong": "Fins que sonen o els treus"
         }
       },
       "openData": "Obre la carpeta de dades",
@@ -1375,7 +1392,8 @@
       "dndOn": "Activa No molestis",
       "dndOff": "Treu No molestis",
       "screenshot": "Mira la teva pantalla",
-      "clipboard": "Copia al porta-retalls"
+      "clipboard": "Copia al porta-retalls",
+      "remind": "Recordatori: {label}"
     },
     "mediaAction": {
       "playPause": "reproduir o pausar",
@@ -1412,6 +1430,10 @@
       "clipboard": "No s'ha pogut copiar.",
       "capture": "No s'ha pogut capturar la pantalla.",
       "invalid": "La IA ha demanat una cosa que no és vàlida.",
+      "full": "Hi ha massa recordatoris.",
+      "past": "Aquesta hora ja ha passat.",
+      "noText": "Faltava el text del recordatori.",
+      "noTime": "No he entès quan.",
       "stopped": "S'ha aturat.",
       "system": "El sistema no ho ha pogut fer."
     },
@@ -1540,6 +1562,7 @@
   "palette": {
     "placeholder": "Cerca una acció o pregunta a la IA…",
     "ask": "Pregunta a la IA: «{text}»",
+    "remind": "Recordatori: «{text}»",
     "copy": "Copia",
     "empty": "Res que hi coincideixi",
     "actions": {
@@ -1562,7 +1585,9 @@
       },
       "timerPause": "Pausa el temporitzador",
       "timerResume": "Continua el temporitzador",
-      "timerStop": "Atura el temporitzador"
+      "timerStop": "Atura el temporitzador",
+      "note": "Obre la nota ràpida",
+      "reminder": "Recordatori nou"
     },
     "keywords": {
       "media": "música cançó reprodueix pausa següent anterior spotify",
@@ -1574,7 +1599,9 @@
       "integrations": "integracions stripe github vercel n8n resend notion cal.com",
       "clipboard": "porta-retalls copia esborra historial",
       "quit": "surt tanca apaga",
-      "timer": "temporitzador compte enrere alarma minuts"
+      "timer": "temporitzador compte enrere alarma minuts",
+      "note": "nota apuntar escriure bloc text",
+      "reminder": "recordatori recordar avisar alarma hora"
     }
   },
   "system": {
@@ -1676,6 +1703,12 @@
           },
           "6": {
             "where": "…/backups"
+          },
+          "9": {
+            "where": "…/state/note.json"
+          },
+          "10": {
+            "where": "…/state/reminders.json"
           }
         },
         "security": {
@@ -1697,7 +1730,7 @@
       },
       "consent": {
         "keeps": {
-          "1": "Tot es queda al teu PC, a ~/.local/share/astra: la configuració, la conversa del xat (per defecte, fins a 30 minuts sense fer-la servir; ho canvies a Configuració › IA), els fitxers recents i els registres dels últims 7 dies (sense els teus missatges ni les teves claus).",
+          "1": "Tot es queda al teu PC, a ~/.local/share/astra: la configuració, la conversa del xat (per defecte, fins a 30 minuts sense fer-la servir; ho canvies a Configuració › IA), els fitxers recents, la nota ràpida, els recordatoris i els registres dels últims 7 dies (sense els teus missatges ni les teves claus).",
           "2": "Les claus d'IA i d'integracions i els enllaços privats dels calendaris van al clauer del sistema, xifrats. Mai a fitxers ni a còpies de seguretat, i la finestra de l'ASTRA no els veu mai."
         },
         "does": {
@@ -1730,6 +1763,34 @@
     "upHint": "El temporitzador de {time} ha acabat.",
     "again": "Un altre cop",
     "other": "Un altre temps"
+  },
+  "reminders": {
+    "title": "Recordatoris",
+    "placeholder": "Recorda'm… (p. ex. «trucar a l'Anna a les 17:00»)",
+    "add": "Afegeix un recordatori",
+    "remove": "Treu: {text}",
+    "more": {
+      "one": "i {count} més",
+      "other": "i {count} més"
+    },
+    "today": "Avui, {time}",
+    "tomorrow": "Demà, {time}",
+    "noticeTitle": "Recordatori",
+    "error": {
+      "noTime": "Sense hora: prova «a les 17:00» o «d'aquí a 20 min».",
+      "noText": "Falta què t'he de recordar.",
+      "past": "Aquesta hora ja ha passat.",
+      "full": "Ja tens 50 recordatoris: treu-ne algun."
+    }
+  },
+  "note": {
+    "title": "Nota ràpida",
+    "placeholder": "Escriu el que vulguis tenir a mà…",
+    "empty": "Es desa sola, al teu PC.",
+    "saved": "Desada · {when}",
+    "copy": "Copia",
+    "copied": "Copiada",
+    "clear": "Esborra"
   },
   "sound": {
     "reading": "Llegint el so…",
@@ -2051,7 +2112,7 @@
       },
       "keepsTitle": "Què desa i on",
       "keeps": {
-        "1": "Tot es queda al teu PC, a %LOCALAPPDATA%\\ASTRA: la configuració, la conversa del xat (per defecte, fins a 30 minuts sense fer-la servir; ho canvies a Configuració › IA), els fitxers recents i els registres dels últims 7 dies (sense els teus missatges ni les teves claus).",
+        "1": "Tot es queda al teu PC, a %LOCALAPPDATA%\\ASTRA: la configuració, la conversa del xat (per defecte, fins a 30 minuts sense fer-la servir; ho canvies a Configuració › IA), els fitxers recents, la nota ràpida, els recordatoris i els registres dels últims 7 dies (sense els teus missatges ni les teves claus).",
         "2": "Les claus d'IA i d'integracions i els enllaços privats dels calendaris van a l'Administrador de credencials del Windows, xifrats amb el teu compte. Mai a fitxers ni a còpies de seguretat, i la finestra de l'ASTRA no els veu mai."
       },
       "leavesTitle": "Què surt del teu PC (només quan fas servir aquella funció)",

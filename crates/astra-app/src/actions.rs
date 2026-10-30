@@ -17,6 +17,7 @@ use astra_core::ai;
 use astra_core::ai_providers::AiProvider;
 use astra_core::media::MediaCommand;
 use base64::Engine;
+use chrono::TimeZone;
 use parking_lot::Mutex;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
@@ -538,6 +539,21 @@ async fn perform(
                 return Err("clipboard".into());
             }
             Ok(text(json!({ "ok": true })))
+        }
+        Request::Remind { text: what, when } => {
+            // The AI's words are read like the user's own: "in 20 minutes", "at 17:30"…
+            // The time alone first; then with the text, in case the day is there.
+            let parsed = crate::reminders::parse(when)
+                .or_else(|| crate::reminders::parse(&format!("{what} {when}")))
+                .ok_or("noTime")?;
+            let at = crate::reminders::unix_ms(parsed.at).ok_or("noTime")?;
+            let r = crate::reminders::add(to.app, core, what, at)?;
+            let local = chrono::Local
+                .timestamp_millis_opt(at)
+                .single()
+                .map(|d| d.format("%Y-%m-%d %H:%M").to_string());
+            view.detail = local.clone();
+            Ok(text(json!({ "ok": true, "text": r.text, "at": local })))
         }
     }
 }

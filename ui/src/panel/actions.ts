@@ -41,6 +41,10 @@ export function buildActions(
       /** Shows the timer's page. */
       show: () => void;
     };
+    /** Opens the quick note, ready to type. */
+    note?: () => void;
+    /** Opens the reminders' field (under the timer), ready to type. */
+    reminder?: () => void;
   },
 ): PaletteAction[] {
   const t = (k: string) => catalog.t(`palette.actions.${k}`);
@@ -98,6 +102,10 @@ export function buildActions(
     if (tm.state === "running") list.push({ id: "timer-pause", label: t("timerPause"), keywords: words("timer"), icon: "M8 5h3v14H8ZM13 5h3v14h-3Z", run: then(tm.pause) });
     if (tm.state === "paused") list.push({ id: "timer-resume", label: t("timerResume"), keywords: words("timer"), icon: "M8 5.5v13l10-6.5Z", run: then(tm.resume) });
     if (tm.state !== "idle") list.push({ id: "timer-stop", label: t("timerStop"), keywords: words("timer"), icon: "M7 7h10v10H7Z", run: after(tm.stop) });
+  }
+  if (ctx.note) list.push({ id: "note", label: t("note"), keywords: words("note"), icon: "M6 4.5h12v15H6zM9 9h6M9 12.5h6M9 16h3", run: ctx.note });
+  if (ctx.reminder) {
+    list.push({ id: "reminder", label: t("reminder"), keywords: words("reminder"), icon: "M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14zM10 20.5a2 2 0 0 0 4 0", run: ctx.reminder });
   }
   list.push({
     id: "settings",

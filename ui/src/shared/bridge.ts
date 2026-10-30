@@ -380,6 +380,7 @@ export type SoundEvent =
   | "timerDone"
   | "fileArrived"
   | "eventSoon"
+  | "reminder"
   | "phoneOffer";
 
 /** What ASTRA does at all; off = fully off (crates/astra-core/src/config/domains.rs). */
@@ -501,7 +502,8 @@ export type ActionKind =
   | "volume"
   | "doNotDisturb"
   | "screenshot"
-  | "clipboard";
+  | "clipboard"
+  | "remind";
 export type ActionPolicy = "ask" | "always" | "never";
 
 export interface ActionsConfig {
@@ -568,9 +570,9 @@ export interface SettingsSnapshot {
   /** Which cloud AIs have a key stored. */
   aiKeys: Record<string, boolean>;
   integrations: { enabled: ProviderId[]; announce: boolean };
-  shortcuts: { palette: string | null; media: string | null };
+  shortcuts: { palette: string | null; media: string | null; note: string | null };
   /** What Windows registered: `active` null while `requested` is set means another app has it. */
-  shortcutStatus: Record<"palette" | "media", { requested: string | null; active: string | null }>;
+  shortcutStatus: Record<"palette" | "media" | "note", { requested: string | null; active: string | null }>;
   integrationKeys: Record<ProviderId, boolean>;
   n8nUrlPresent: boolean;
   models: { tag: string; name: string }[];
@@ -877,6 +879,8 @@ export const devBridge = {
 export const clipboardBridge = {
   items: () => call<ClipItem[]>("clipboard_items"),
   copy: (id: number) => call<boolean>("clipboard_copy", { id }),
+  /** Text of the page's own (the quick note). */
+  write: (text: string) => call<boolean>("clipboard_write", { text }),
   clear: () => call<void>("clipboard_clear"),
 };
 
@@ -996,6 +1000,38 @@ export const timerBridge = {
   resume: () => call<TimerView>("timer_resume"),
   stop: () => call<TimerView>("timer_stop"),
   add: (minutes: number) => call<TimerView>("timer_add", { minutes }),
+};
+
+// ── Reminders (crates/astra-app/src/reminders.rs) ──────────────────────────────
+
+export interface Reminder {
+  id: number;
+  text: string;
+  /** When (Unix ms). */
+  at: number;
+}
+
+/** Why a phrase made no reminder. */
+export type ReminderError = "noTime" | "noText" | "past" | "full";
+
+export const remindersBridge = {
+  get: () => call<Reminder[]>("reminders_get"),
+  /** A phrase with its time inside ("llamar a Ana a las 17:00"). */
+  add: (phrase: string) => attempt<Reminder>("reminder_add", { phrase }),
+  remove: (id: number) => call<Reminder[]>("reminder_remove", { id }),
+};
+
+// ── Quick note (crates/astra-app/src/note.rs) ──────────────────────────────────
+
+export interface Note {
+  text: string;
+  /** Unix ms; 0 for an empty note. */
+  updatedAtMs: number;
+}
+
+export const noteBridge = {
+  get: () => call<Note>("note_get"),
+  set: (text: string) => attempt<Note>("note_set", { text }),
 };
 
 // ── Today page (crates/astra-app/src/today.rs) ─────────────────────────────────
@@ -1269,6 +1305,7 @@ export type EventName =
   | "astra://automations-ran"
   | "astra://notifications"
   | "astra://timer"
+  | "astra://reminders"
   | "astra://files"
   | "astra://today"
   | "astra://phone";

@@ -29,6 +29,7 @@ pub mod motion;
 pub mod phone;
 pub mod recent;
 pub mod redact;
+pub mod reminders;
 pub mod screenshot;
 pub mod state;
 pub mod timer;

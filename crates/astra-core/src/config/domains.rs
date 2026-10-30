@@ -121,6 +121,8 @@ pub enum PanelPage {
     Integrations,
     Clock,
     Timer,
+    /// The quick note.
+    Note,
     Sound,
     Files,
     System,
@@ -129,13 +131,14 @@ pub enum PanelPage {
 
 impl PanelPage {
     /// Every page, in the order they come by default.
-    pub const ALL: [PanelPage; 10] = [
+    pub const ALL: [PanelPage; 11] = [
         PanelPage::Notifications,
         PanelPage::Agent,
         PanelPage::Media,
         PanelPage::Integrations,
         PanelPage::Clock,
         PanelPage::Timer,
+        PanelPage::Note,
         PanelPage::Sound,
         PanelPage::Files,
         PanelPage::System,
@@ -284,6 +287,7 @@ pub const SOUND_EVENTS: &[&str] = &[
     "timerDone",
     "fileArrived",
     "eventSoon",
+    "reminder",
     "phoneOffer",
 ];
 
@@ -729,6 +733,8 @@ pub struct ShortcutsConfig {
     pub palette: Option<String>,
     /// Play / pause what is playing.
     pub media: Option<String>,
+    /// Opens the drop on the quick note.
+    pub note: Option<String>,
 }
 
 impl Default for ShortcutsConfig {
@@ -736,6 +742,7 @@ impl Default for ShortcutsConfig {
         Self {
             palette: Some("Ctrl+Alt+Space".into()),
             media: None,
+            note: None,
         }
     }
 }

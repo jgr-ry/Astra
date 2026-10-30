@@ -124,6 +124,7 @@ const ACTION_ICON: Record<ActionView["kind"], string> = {
   doNotDisturb: "M19.5 14.5A7.8 7.8 0 1 1 9.5 4.5a6.2 6.2 0 0 0 10 10Z",
   screenshot: "M3.5 5h17v11.5h-17zM8.5 20h7M12 16.5V20",
   clipboard: "M9 3.5h6v3H9zM7.5 5H5.5v15.5h13V5h-2",
+  remind: "M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14zM10 20.5a2 2 0 0 0 4 0",
 };
 
 /** Each kind of file's icon. */
