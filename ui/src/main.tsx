@@ -332,7 +332,8 @@ async function main() {
     // An update's news: shown once (the drop comes out for it at start).
     const [news, setNews] = createSignal<string | null>(null);
     void whatsNewBridge.pending().then((v) => v && setNews(v));
-    if (!IS_TAURI && new URLSearchParams(location.search).has("news")) setNews("0.2.0");
+    // Browser preview: `?news` shows a version's news (`?news=0.3.0-beta.5`; 0.2.0 by default).
+    if (!IS_TAURI && new URLSearchParams(location.search).has("news")) setNews(new URLSearchParams(location.search).get("news") || "0.2.0");
     // Something happened in an integration: its tiles come first when the drop opens.
     const integrations = createIntegrationsStore((_, what) => {
       suggest("integrations");

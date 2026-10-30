@@ -274,6 +274,20 @@ Mejoras de la misma revisión (ronda H): el chat no arrastra abajo mientras lees
 
 ## Pruebas en vivo
 
+### Ronda de ADR 0021 en Linux (Xvfb + openbox + xcompmgr, X11; HOME de pruebas; reproductor MPRIS simulado con lista y carátulas)
+
+| Prueba | Resultado |
+|---|---|
+| Gota: reposo, hover, salida, irse, abrir | ✅ Perla negra y mate sin brillo ni filo; al salir del borde se estira unida a él (goo solo en la transición), al volver se aplasta, se inclina tras el puntero, suelta una gotita al irse y hace una onda al pulsar |
+| Hoy como Tiempo | ✅ (navegador, fixtures) Cielo de día, de noche, con lluvia y con nieve; por horas, 10 días con barras, fichas; el reloj de 12 h en una línea. En vivo con Open-Meteo: la IP de la nube había agotado su cuota diaria |
+| Letras (LRCLIB de verdad) | ✅ *Yellow*: 49 líneas sincronizadas; la isla cerrada con la línea de ahora; karaoke en Música; clic en una línea → `SetPosition` y la línea salta; en pausa se para; pista sin letra (*Clair de lune*) → sin bloque; volver a la primera sale de la caché sin pedir nada; el aviso v2 se pide otra vez |
+| Isla partida | ✅ Temporizador en la píldora y música en la burbuja (brota con el filtro líquido); clic en la burbuja → Música |
+| Recordatorios | ✅ «en 1 min probar ASTRA» salta a su hora (campana naranja y sonido `reminder`); una frase sin hora lo dice; uno vencido hace 1 h con ASTRA cerrado → la gota se abre sola al arrancar con él (QA 198); otro a los 40 s se apila («y 1 más»); la isla cerrada muestra la campana naranja |
+| Nota | ✅ Se guarda sola y sigue ahí tras reiniciar; «Copiar» (`note_copy`) deja en el portapapeles la nota guardada («Copiada»; leída con `xclip -o`) |
+| Animaciones | ✅ Páginas que entran por su lado, números que ruedan, carátula y título que se deslizan según siguiente/anterior, bloque de letra estable al cambiar de canción |
+| Recorte | ✅ Arrastrar una zona → la captura cae en Archivos y abre la gota; Intro = pantalla entera; Esc = nada; Alt+F4 en la capa → «snipping let go» a los 55 ms y otro recorte justo después (QA 206) |
+| No probado en Linux | La capa excluida de la captura (`WDA_EXCLUDEFROMCAPTURE`, solo Windows), la batería Bluetooth (SetupAPI: sonda en el PC de Jose), el atajo global de la nota (en Linux no hay atajos globales) |
+
 ### Ronda de ADR 0020 en Linux (Xvfb + openbox + xcompmgr, X11; HOME de pruebas)
 
 | Prueba | Resultado |
