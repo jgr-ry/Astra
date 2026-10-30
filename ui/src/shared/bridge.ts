@@ -984,6 +984,46 @@ export interface Weather {
   high: number;
   low: number;
   tomorrow: { code: number; high: number; low: number } | null;
+  feelsLike?: number | null;
+  /** %. */
+  humidity?: number | null;
+  /** Speed in km/h (mph with Fahrenheit); direction it blows from, degrees from north. */
+  wind?: { speed: number; direction: number } | null;
+  uv?: number | null;
+  /** mm this hour. */
+  precipitation?: number | null;
+  /** Unix ms, today at the place. */
+  sunrise?: number | null;
+  sunset?: number | null;
+  /** The next 24 hours from the current one. */
+  hourly?: WeatherHour[];
+  /** Today and the days after (up to 10). */
+  days?: WeatherDay[];
+  utcOffsetSeconds?: number;
+  /** IANA zone of the place ("Europe/Madrid"), for its hours. */
+  timezone?: string | null;
+  /** °F and mph (Settings › Today). */
+  fahrenheit?: boolean;
+}
+
+export interface WeatherHour {
+  time: number;
+  temperature: number;
+  code: number;
+  isDay: boolean;
+  /** Chance of precipitation, %. */
+  rain: number | null;
+}
+
+export interface WeatherDay {
+  /** "YYYY-MM-DD" at the place. */
+  date: string;
+  code: number;
+  high: number;
+  low: number;
+  rain: number | null;
+  sunrise: number | null;
+  sunset: number | null;
 }
 
 export interface DayEvent {

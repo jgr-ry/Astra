@@ -1801,6 +1801,47 @@
       "snow": "Snow",
       "showers": "Showers",
       "storm": "Thunderstorm"
+    },
+    "today": "Today",
+    "high": "H",
+    "low": "L",
+    "hourly": "Hourly",
+    "tenDays": "{count}-day forecast",
+    "uv": "UV index",
+    "wind": "Wind",
+    "sunrise": "Sunrise",
+    "sunset": "Sunset",
+    "feelsLike": "Feels like",
+    "humidity": "Humidity",
+    "precipitation": "Precipitation",
+    "feelsSame": "Similar to the actual",
+    "feelsColder": "Wind makes it feel colder",
+    "feelsWarmer": "Humidity makes it feel warmer",
+    "humid": "Humid",
+    "dry": "Dry",
+    "comfortable": "Comfortable",
+    "rainChance": "{percent} chance today",
+    "lastHour": "In the last hour",
+    "uvLevel": {
+      "low": "Low",
+      "moderate": "Moderate",
+      "high": "High",
+      "veryHigh": "Very high",
+      "extreme": "Extreme"
+    },
+    "windUnit": {
+      "kmh": "km/h",
+      "mph": "mph"
+    },
+    "compass": {
+      "N": "N",
+      "NE": "NE",
+      "E": "E",
+      "SE": "SE",
+      "S": "S",
+      "SW": "SW",
+      "W": "W",
+      "NW": "NW"
     }
   },
   "phone": {

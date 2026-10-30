@@ -1801,6 +1801,47 @@
       "snow": "Nieve",
       "showers": "Chubascos",
       "storm": "Tormenta"
+    },
+    "today": "Hoy",
+    "high": "Máx.",
+    "low": "Mín.",
+    "hourly": "Por horas",
+    "tenDays": "Previsión de {count} días",
+    "uv": "Índice UV",
+    "wind": "Viento",
+    "sunrise": "Amanecer",
+    "sunset": "Anochecer",
+    "feelsLike": "Sensación",
+    "humidity": "Humedad",
+    "precipitation": "Precipitación",
+    "feelsSame": "Como la real",
+    "feelsColder": "El viento la baja",
+    "feelsWarmer": "La humedad la sube",
+    "humid": "Húmedo",
+    "dry": "Seco",
+    "comfortable": "Agradable",
+    "rainChance": "Hoy, {percent} de probabilidad",
+    "lastHour": "En la última hora",
+    "uvLevel": {
+      "low": "Bajo",
+      "moderate": "Moderado",
+      "high": "Alto",
+      "veryHigh": "Muy alto",
+      "extreme": "Extremo"
+    },
+    "windUnit": {
+      "kmh": "km/h",
+      "mph": "mph"
+    },
+    "compass": {
+      "N": "N",
+      "NE": "NE",
+      "E": "E",
+      "SE": "SE",
+      "S": "S",
+      "SW": "SO",
+      "W": "O",
+      "NW": "NO"
     }
   },
   "phone": {

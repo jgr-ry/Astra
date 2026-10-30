@@ -13,8 +13,35 @@ export function createTodayStore(): Accessor<TodayPayload> {
   onCleanup(() => void unlisten.then((f) => f()));
   if (!IS_TAURI && new URLSearchParams(location.search).has("today")) {
     const now = Date.now();
+    const hour = Math.floor(now / 3_600_000) * 3_600_000;
+    const codes = [2, 2, 3, 3, 61, 61, 80, 3, 2, 1, 0, 0, 0, 1, 2, 2, 3, 3, 3, 2, 1, 0, 0, 0];
+    const sky = new URLSearchParams(location.search).get("sky");
+    const code = sky ? Number(sky) : 2;
     setToday({
-      weather: { temperature: 23.4, code: 2, isDay: true, high: 27, low: 15, tomorrow: { code: 61, high: 22, low: 14 } },
+      weather: {
+        temperature: 23.4,
+        code,
+        isDay: !new URLSearchParams(location.search).has("night"),
+        high: 27,
+        low: 15,
+        tomorrow: { code: 61, high: 22, low: 14 },
+        feelsLike: 24.6,
+        humidity: 58,
+        wind: { speed: 14, direction: 240 },
+        uv: 5.2,
+        precipitation: 0,
+        sunrise: hour - 6 * 3_600_000,
+        sunset: hour + 5 * 3_600_000,
+        hourly: codes.map((c, i) => ({ time: hour + i * 3_600_000, temperature: 23.4 - Math.abs(i - 3) * 0.9 + (i > 12 ? 2 : 0), code: c, isDay: i < 6 || i > 19, rain: c >= 61 ? 40 + i * 3 : i === 7 ? 25 : 0 })),
+        days: Array.from({ length: 10 }, (_, i) => {
+          const d = new Date(now + i * 86_400_000);
+          const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          const c = [2, 61, 0, 1, 3, 80, 95, 0, 0, 2][i];
+          return { date, code: c, high: 27 - i * 0.8 + (i % 3), low: 15 - i * 0.5 + (i % 2), rain: c >= 61 ? 60 + i * 2 : i === 4 ? 20 : null, sunrise: null, sunset: null };
+        }),
+        timezone: null,
+        fahrenheit: false,
+      },
       weatherError: null,
       events: [
         { uid: "a", title: "Reunión de diseño", location: "Sala 2", start: now + 9 * 60_000, end: now + 69 * 60_000, allDay: false, calendar: "Trabajo" },

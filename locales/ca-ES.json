@@ -1801,6 +1801,47 @@
       "snow": "Neu",
       "showers": "Ruixats",
       "storm": "Tempesta"
+    },
+    "today": "Avui",
+    "high": "Màx.",
+    "low": "Mín.",
+    "hourly": "Per hores",
+    "tenDays": "Previsió de {count} dies",
+    "uv": "Índex UV",
+    "wind": "Vent",
+    "sunrise": "Sortida del sol",
+    "sunset": "Posta de sol",
+    "feelsLike": "Sensació",
+    "humidity": "Humitat",
+    "precipitation": "Precipitació",
+    "feelsSame": "Com la real",
+    "feelsColder": "El vent la baixa",
+    "feelsWarmer": "La humitat la puja",
+    "humid": "Humit",
+    "dry": "Sec",
+    "comfortable": "Agradable",
+    "rainChance": "Avui, {percent} de probabilitat",
+    "lastHour": "En l'última hora",
+    "uvLevel": {
+      "low": "Baix",
+      "moderate": "Moderat",
+      "high": "Alt",
+      "veryHigh": "Molt alt",
+      "extreme": "Extrem"
+    },
+    "windUnit": {
+      "kmh": "km/h",
+      "mph": "mph"
+    },
+    "compass": {
+      "N": "N",
+      "NE": "NE",
+      "E": "E",
+      "SE": "SE",
+      "S": "S",
+      "SW": "SO",
+      "W": "O",
+      "NW": "NO"
     }
   },
   "phone": {

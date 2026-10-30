@@ -25,6 +25,7 @@
   min-width: 0;
 }
 
+/* "8:29 AM" is wider than "20:29": the time never wraps, the day gives way. */
 .clock-time {
   font-family: var(--astra-font-display);
   font-size: 46px;
@@ -32,6 +33,19 @@
   line-height: 1;
   letter-spacing: -0.8px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: none;
+}
+
+.clock-day {
+  min-width: 0;
+}
+
+.clock-weekday,
+.clock-date {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .clock-day {
@@ -198,4 +212,647 @@
 
 .today-credit:hover {
   color: rgb(var(--fg) / calc(0.7 * var(--ct)));
+}
+
+/* ── The weather page: the sky as a backdrop ─────────────────────────────── */
+
+.today-wx {
+  padding: 0;
+  overflow: hidden;
+  color: #fff;
+  --sky-a: #2b6cb0;
+  --sky-b: #1a3f72;
+  --card: rgb(255 255 255 / 0.13);
+  --card-line: rgb(255 255 255 / 0.1);
+  --soft: rgb(255 255 255 / 0.72);
+  --softer: rgb(255 255 255 / 0.5);
+}
+
+.today-wx .clock-actions {
+  z-index: 2;
+}
+
+.today-wx .clock-actions .icon-button {
+  color: rgb(255 255 255 / 0.9);
+}
+
+.today-wx .clock-actions .icon-button:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+/* Each sky: a two-stop gradient, warm or cold, day or night. */
+.today-wx[data-sky="clear-day"] {
+  --sky-a: #3d8de6;
+  --sky-b: #7fbcf2;
+}
+
+.today-wx[data-sky="partly-day"] {
+  --sky-a: #3f7fc8;
+  --sky-b: #8fb7dc;
+}
+
+.today-wx[data-sky="clear-night"],
+.today-wx[data-sky="partly-night"] {
+  --sky-a: #0b1535;
+  --sky-b: #22346a;
+}
+
+.today-wx[data-sky="clear-golden"],
+.today-wx[data-sky="partly-golden"] {
+  --sky-a: #2b4a8a;
+  --sky-b: #f2a35c;
+}
+
+.today-wx[data-sky="cloudy-day"],
+.today-wx[data-sky="fog-day"] {
+  --sky-a: #5b6b80;
+  --sky-b: #98a6b8;
+}
+
+.today-wx[data-sky="cloudy-night"],
+.today-wx[data-sky="fog-night"] {
+  --sky-a: #1f2733;
+  --sky-b: #3d4a5c;
+}
+
+.today-wx[data-sky="drizzle"],
+.today-wx[data-sky="rain"],
+.today-wx[data-sky="showers"] {
+  --sky-a: #2a3a52;
+  --sky-b: #4e6380;
+}
+
+.today-wx[data-sky="snow"] {
+  --sky-a: #4d6283;
+  --sky-b: #8a9bb3;
+}
+
+.today-wx[data-sky="storm"] {
+  --sky-a: #1b1f33;
+  --sky-b: #3b3f5c;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, var(--sky-a), var(--sky-b));
+  overflow: hidden;
+  transition: background 600ms ease;
+}
+
+/* The sun: a warm disc with a glow, breathing slowly. The moon by night. */
+.sky-sun {
+  position: absolute;
+  top: -18px;
+  right: 54px;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff5c2 0 36%, #ffd36b 60%, rgb(255 211 107 / 0) 72%);
+  box-shadow: 0 0 60px 18px rgb(255 214 110 / 0.35);
+  animation: sky-breathe 7s ease-in-out infinite alternate;
+}
+
+.sky-sun[data-night] {
+  background: radial-gradient(circle at 60% 40%, #f4f6ff 0 44%, #c9d0ee 52%, rgb(201 208 238 / 0) 56%);
+  box-shadow: 0 0 40px 10px rgb(220 228 255 / 0.18);
+}
+
+.today-wx[data-sky$="golden"] .sky-sun {
+  top: 54px;
+  right: 20px;
+  background: radial-gradient(circle, #fff1c0 0 34%, #ffb347 60%, rgb(255 179 71 / 0) 72%);
+  box-shadow: 0 0 70px 24px rgb(255 160 70 / 0.4);
+}
+
+@keyframes sky-breathe {
+  from {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+
+  to {
+    transform: scale(1.07);
+    opacity: 1;
+  }
+}
+
+/* Stars: two layers of dots that twinkle out of step. */
+.sky-stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, rgb(255 255 255 / 0.9) 0 1px, transparent 1.6px),
+    radial-gradient(circle, rgb(255 255 255 / 0.6) 0 0.8px, transparent 1.4px);
+  background-size:
+    97px 71px,
+    61px 47px;
+  background-position:
+    13px 9px,
+    37px 29px;
+  animation: sky-twinkle 4s ease-in-out infinite alternate;
+}
+
+@keyframes sky-twinkle {
+  from {
+    opacity: 0.55;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* Clouds: soft blobs that drift. */
+.sky-cloud {
+  position: absolute;
+  height: 34px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: 0 0 30px 16px rgb(255 255 255 / 0.08);
+  animation: sky-drift 26s ease-in-out infinite alternate;
+}
+
+.sky-cloud-1 {
+  top: 26px;
+  right: 40px;
+  width: 150px;
+}
+
+.sky-cloud-2 {
+  top: 60px;
+  right: 130px;
+  width: 110px;
+  height: 28px;
+  animation-duration: 34s;
+  animation-delay: -9s;
+}
+
+.sky-cloud-3 {
+  top: 96px;
+  right: 10px;
+  width: 90px;
+  height: 22px;
+  animation-duration: 21s;
+  animation-delay: -16s;
+  opacity: 0.8;
+}
+
+.today-wx[data-kind="partly"] .sky-cloud {
+  background: rgb(255 255 255 / 0.2);
+}
+
+.today-wx[data-sky="cloudy-night"] .sky-cloud,
+.today-wx[data-sky="storm"] .sky-cloud {
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: 0 0 30px 16px rgb(255 255 255 / 0.05);
+}
+
+@keyframes sky-drift {
+  from {
+    transform: translateX(-14px);
+  }
+
+  to {
+    transform: translateX(14px);
+  }
+}
+
+/* Rain: slanted streaks on a layer twice the height, sliding down. Snow: dots. */
+.sky-rain {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -100%;
+  height: 200%;
+  background: repeating-linear-gradient(104deg, transparent 0 15px, rgb(255 255 255 / 0.16) 15px 16px, transparent 16px 31px);
+  background-size: 100% 48px;
+  animation: sky-fall 1.1s linear infinite;
+  opacity: 0.8;
+}
+
+.sky-rain[data-light] {
+  opacity: 0.4;
+  animation-duration: 1.8s;
+}
+
+.sky-snow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -100%;
+  height: 200%;
+  background-image:
+    radial-gradient(circle, rgb(255 255 255 / 0.9) 0 1.6px, transparent 2.4px),
+    radial-gradient(circle, rgb(255 255 255 / 0.6) 0 1.1px, transparent 1.9px);
+  background-size:
+    59px 53px,
+    41px 37px;
+  animation: sky-fall 7s linear infinite;
+}
+
+@keyframes sky-fall {
+  to {
+    transform: translateY(50%);
+  }
+}
+
+/* Lightning: a flash now and then. */
+.sky-flash {
+  position: absolute;
+  inset: 0;
+  background: rgb(255 255 255 / 0.9);
+  opacity: 0;
+  animation: sky-flash 9s linear infinite;
+}
+
+@keyframes sky-flash {
+  0%,
+  61%,
+  64%,
+  100% {
+    opacity: 0;
+  }
+
+  62% {
+    opacity: 0.35;
+  }
+
+  63% {
+    opacity: 0.1;
+  }
+
+  63.5% {
+    opacity: 0.28;
+  }
+}
+
+/* The sky only moves while the panel is open and shown; never with reduced motion. */
+.stage:not([data-presence="expanded"]):not([data-presence="interactive"]) .sky * {
+  animation-play-state: paused;
+}
+
+:root[data-reduced] .sky *,
+:root[data-preset="minimal"] .sky-rain,
+:root[data-preset="minimal"] .sky-snow {
+  animation: none;
+}
+
+/* ── The content over the sky ────────────────────────────────────────────── */
+
+.today-scroll {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* Room at the bottom for the page dots the panel draws. */
+  padding: 16px 18px 26px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.today-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.wx-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 4px 6px;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.18);
+}
+
+.wx-head-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wx-place-name {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+.wx-big {
+  font-family: var(--astra-font-display);
+  font-size: 64px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -2px;
+  margin: 2px 0 2px -2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wx-cond {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.wx-hilo {
+  font-size: 12.5px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.wx-head-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 30px 2px 0 0;
+  text-align: right;
+}
+
+.wx-clock-time {
+  font-family: var(--astra-font-display);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wx-clock-day {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--soft);
+  white-space: nowrap;
+}
+
+.wx-clock-day::first-letter {
+  text-transform: uppercase;
+}
+
+/* Cards and tiles: frosted on the sky (a flat tint; a blur would cost every frame). */
+.wx-card,
+.wx-tile {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--card-line);
+  border-radius: 16px;
+  padding: 10px 12px 12px;
+  animation: wx-in 420ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+
+@keyframes wx-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+:root[data-reduced] .wx-card,
+:root[data-reduced] .wx-tile {
+  animation: none;
+}
+
+.wx-card-title,
+.wx-tile-title {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--softer);
+}
+
+/* Hour by hour: a strip that scrolls sideways. */
+.wx-hours {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.wx-hours::-webkit-scrollbar {
+  display: none;
+}
+
+.wx-hour {
+  flex: none;
+  width: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 0;
+  border-radius: 10px;
+}
+
+.wx-hour:first-child {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.wx-hour .wx-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.wx-hour-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--soft);
+  white-space: nowrap;
+}
+
+.wx-hour-rain {
+  height: 12px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #9fd4ff;
+}
+
+.wx-hour-temp {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ten days: name, sky, low, the range on the week's scale, high. */
+.wx-days {
+  display: flex;
+  flex-direction: column;
+}
+
+.wx-day {
+  display: grid;
+  grid-template-columns: 52px 44px 36px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wx-day + .wx-day {
+  box-shadow: inset 0 1px 0 var(--card-line);
+}
+
+.wx-day-name {
+  font-weight: 600;
+}
+
+.wx-day-name::first-letter {
+  text-transform: uppercase;
+}
+
+.wx-day-icon {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.wx-day-icon .wx-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.wx-day-rain {
+  font-size: 10px;
+  font-weight: 600;
+  color: #9fd4ff;
+  min-width: 22px;
+}
+
+.wx-day-low {
+  color: var(--soft);
+  text-align: right;
+}
+
+.wx-day-high {
+  font-weight: 600;
+  text-align: right;
+}
+
+.wx-day-track {
+  position: relative;
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 0.22);
+}
+
+.wx-day-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+}
+
+.wx-day-now {
+  position: absolute;
+  top: -1.5px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--sky-b);
+}
+
+/* Tiles, two by two. */
+.wx-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.wx-tile {
+  display: flex;
+  flex-direction: column;
+  min-height: 86px;
+  animation-delay: calc(min(var(--i, 0), 6) * 40ms);
+}
+
+.wx-tile-value {
+  font-family: var(--astra-font-display);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.wx-tile-value small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.wx-tile-sub {
+  margin-top: auto;
+  padding-top: 4px;
+  font-size: 11.5px;
+  color: var(--soft);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wx-arrow {
+  width: 14px;
+  height: 14px;
+  fill: #fff;
+}
+
+.wx-uv-scale {
+  position: relative;
+  margin-top: 6px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #30d158, #ffd60a, #ff9f0a, #ff453a, #bf5af2);
+}
+
+.wx-uv-dot {
+  position: absolute;
+  top: -2px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.3);
+}
+
+/* Events and the credit, on the sky. */
+.today-wx .ev-list {
+  padding: 0;
+}
+
+.today-wx .ev {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--card-line);
+}
+
+.today-wx .ev-when {
+  color: var(--soft);
+}
+
+.today-wx .ev-place {
+  color: var(--softer);
+}
+
+.today-wx .today-foot {
+  padding: 0;
+}
+
+.today-wx .today-credit {
+  color: var(--softer);
+}
+
+/* The weather drawing on the sky: lines in white. */
+.today-wx .wx-cloud {
+  stroke: rgb(255 255 255 / 0.9);
+  fill: rgb(255 255 255 / 0.12);
 }

@@ -207,7 +207,9 @@ async fn read_weather(place: &Place, fahrenheit: bool) -> Result<Weather, String
         return Err("network".into());
     }
     let text = resp.text().await.map_err(|_| "network".to_string())?;
-    weather::parse_forecast(&text)
+    let mut w = weather::parse_forecast(&text)?;
+    w.fahrenheit = fahrenheit;
+    Ok(w)
 }
 
 fn config(core: &AppCore) -> TodayConfig {
