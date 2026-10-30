@@ -27,6 +27,9 @@ const CALENDAR_EVERY: Duration = Duration::from_secs(15 * 60);
 const AHEAD_MS: i64 = 7 * 24 * 3_600_000;
 /// The biggest calendar feed read (a feed with years of history can be large).
 const MAX_FEED: usize = 8 * 1024 * 1024;
+/// Ten days of forecast are some tens of KB; a list of places, a few.
+const MAX_WEATHER: usize = 1024 * 1024;
+const MAX_PLACES: usize = 256 * 1024;
 const MAX_EVENTS: usize = 30;
 /// After a failed read, the next tries come sooner than the usual interval.
 const RETRY: [Duration; 4] = [
@@ -115,19 +118,24 @@ async fn fetch_feed(link: &str) -> Result<String, String> {
             "network".into()
         });
     }
-    if resp.content_length().is_some_and(|n| n > MAX_FEED as u64) {
+    let bytes = read_capped(&mut resp, MAX_FEED).await?;
+    String::from_utf8(bytes).map_err(|_| "notCalendar".to_string())
+}
+
+/// A reply's body, read piece by piece: one bigger than `max` stops at the
+/// limit ("tooBig") instead of filling memory first, with or without a length.
+async fn read_capped(resp: &mut reqwest::Response, max: usize) -> Result<Vec<u8>, String> {
+    if resp.content_length().is_some_and(|n| n > max as u64) {
         return Err("tooBig".into());
     }
-    // Read piece by piece: a link to something huge stops at the limit
-    // instead of filling memory first.
     let mut bytes = Vec::new();
     while let Some(chunk) = resp.chunk().await.map_err(|_| "network".to_string())? {
-        if bytes.len() + chunk.len() > MAX_FEED {
+        if bytes.len() + chunk.len() > max {
             return Err("tooBig".into());
         }
         bytes.extend_from_slice(&chunk);
     }
-    String::from_utf8(bytes).map_err(|_| "notCalendar".to_string())
+    Ok(bytes)
 }
 
 /// The user's own time zone for floating times and all-day dates.
@@ -198,7 +206,7 @@ async fn read_calendars(cals: &[CalendarEntry], kept: &mut BTreeMap<u8, Vec<DayE
 }
 
 async fn read_weather(place: &Place, fahrenheit: bool) -> Result<Weather, String> {
-    let resp = client()?
+    let mut resp = client()?
         .get(weather::forecast_url(place, fahrenheit))
         .send()
         .await
@@ -206,7 +214,8 @@ async fn read_weather(place: &Place, fahrenheit: bool) -> Result<Weather, String
     if !resp.status().is_success() {
         return Err("network".into());
     }
-    let text = resp.text().await.map_err(|_| "network".to_string())?;
+    let bytes = read_capped(&mut resp, MAX_WEATHER).await.map_err(|_| "network".to_string())?;
+    let text = String::from_utf8(bytes).map_err(|_| "network".to_string())?;
     let mut w = weather::parse_forecast(&text)?;
     w.fahrenheit = fahrenheit;
     Ok(w)
@@ -385,12 +394,13 @@ pub async fn today_search_place(core: State<'_, Arc<AppCore>>, query: String) ->
         return Ok(Vec::new());
     }
     let lang = core.language.lock().tag.clone();
-    let resp = client()?
+    let mut resp = client()?
         .get(weather::search_url(&q, &lang))
         .send()
         .await
         .map_err(|_| "network".to_string())?;
-    let text = resp.text().await.map_err(|_| "network".to_string())?;
+    let bytes = read_capped(&mut resp, MAX_PLACES).await.map_err(|_| "network".to_string())?;
+    let text = String::from_utf8(bytes).map_err(|_| "network".to_string())?;
     weather::parse_places(&text)
 }
 
