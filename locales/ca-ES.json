@@ -1912,6 +1912,14 @@
       "6": "En arrencar: si falta el WebView2 o no es pot crear la carpeta de dades (antivirus, disc ple), l'ASTRA ho diu en lloc de desaparèixer; si no es pot desar l'acceptació de l'avís, ho diu i deixa tornar-ho a provar.",
       "7": "La Configuració cap a pantalles petites (portàtils 1366×768 al 125 %); les notificacions que una app substitueix per una altra d'igual no es dupliquen; «Inicia amb el Windows» només es repara quan apunta a una còpia que ja no existeix; la baixada d'una actualització ja no fa quequejar la finestra."
     },
+    "v0_3_0_beta_4": {
+      "1": "Illa: una tercera forma, com la Dynamic Island de l'iPhone. Una píndola negra flotant sota la vora que s'infla en passar-hi el ratolí i s'obre en un panell amb totes les cantonades arrodonides. Tries gota, notch o illa amb previsualitzacions animades (Configuració › Gota i la configuració inicial).",
+      "2": "Accessibilitat, pàgina nova a la Configuració: mida del text (del 100 al 150 %, o la del Windows), augmentar el contrast i reduir la transparència, cadascun seguint el Windows si vols; el moviment s'ha traslladat aquí. L'estat dels agents es veu per la forma, no només pel color, i tot control del panell ensenya el focus amb el teclat.",
+      "3": "Aparença: la gota (i l'illa) també en blanc, o segons el tema; i el color d'accent del Windows a la gota i a la Configuració (o el blau de l'ASTRA).",
+      "4": "El notch i l'illa poden ensenyar el temps de la teva ciutat i, als portàtils, la bateria mentre es fa servir o es carrega (Configuració › Gota, apagats de sèrie).",
+      "5": "L'ASTRA en català: tercer idioma, complet, amb canvi en viu.",
+      "6": "Moviment: les llistes arriben en cascada, el contingut del panell s'assenta en obrir-se, les files cedeixen en prémer-les, els passos de la configuració inicial llisquen i les pàgines de la Configuració entren grup a grup. Amb «Mínimes» o moviment reduït, res d'això no distreu."
+    },
     "v0_3_0_beta_2": {
       "1": "Notificacions que no arribaven: el Discord (i webs com el WhatsApp Web) esborren les seves al cap de pocs segons i a l'ASTRA s'esfumaven. Ara s'hi queden fins que les descartis.",
       "2": "Notificacions: es llegeixen les d'apps amb plantilles antigues; en retirar el permís al Windows la llista es buida al moment; descartar refresca a l'instant.",

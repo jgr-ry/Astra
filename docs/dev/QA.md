@@ -215,6 +215,12 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 185 | Gota (Wayland) | Baja | Con el puntero de la página, una pulsación sobre el contorno del panel abierto fuera de su contenido (los primeros 200 ms, las orejas) contaba como "tap" y lo colapsaba, anclado incluido. | Una pulsación en cualquier punto del panel abierto es del panel. | revisión del código |
 | 186 | Archivos (UI) | Baja | `fileArrived` elegido con el archivo ya quitado abría una página vacía. | La lista mientras no hay archivo recién llegado. | `the file that just arrived is shown while there is one, the list after` |
 | 187 | Gota (UI) | Baja | `presenceChanged` avisaba a la app antes de arrancar el temporizador lento: un oyente que lanzara dejaba un panel abierto sin el temporizador que lo cierra. | Temporizador primero; el oyente, protegido. | revisión del código |
+| 188 | Ajustes (UI) | Media | Con el texto al 150 % (Accesibilidad, nuevo) la ventana de 920 px lógicos quedaba en 613 y una fila con un control segmentado de cinco opciones dejaba al texto una letra por línea; el pulgar del segmentado se quedaba donde se midió antes del reflujo. | La ventana de Ajustes y la del setup crecen con el tamaño del texto (920 × 640 × escala, hasta lo que quepa en la pantalla; nunca se encogen); con poco sitio (`@container ≤ 560 px`) la fila apila el control debajo de sus palabras a todo el ancho; el pulgar se recoloca con un `ResizeObserver`; los nombres de la barra lateral no parten en dos líneas. | Linux en vivo (captura al 150 %) |
+| 189 | Setup (UI) | Baja | Los pasos del setup no tenían transición: `setup-in` animaba `.setup-main`, que se monta una vez, y cada paso aparecía de golpe. | Cada paso es un elemento nuevo (`<Show keyed>`) que entra desde el lado hacia el que se va (atrás, desde la izquierda) con la curva de las vistas del panel. | revisión del código; Linux en vivo |
+| 190 | Movimiento | Baja | El movimiento reducido de ASTRA (Ajustes, no el de Windows) solo llegaba al panel: Ajustes y el setup seguían animando páginas y pasos (sus CSS solo miraban `prefers-reduced-motion`); la paleta animaba sus filas también con movimiento reducido. | `data-reduced` en la raíz de Ajustes y del setup con la misma regla que la gota (preajuste o Windows si se sigue), y reglas `:root[data-reduced]` en cada animación; la paleta incluida. | revisión del código |
+| 191 | Gota (UI) | Baja | El tema de la gota (`data-theme` y los tokens `--astra-*`) se aplicaba solo al arrancar: un cambio de tema en Ajustes no llegaba al panel hasta reiniciar. | Se aplica también con cada `settings-changed`. | revisión del código |
+| 192 | Notch (UI) | Baja | `.act-status` y `.ag-dot` decían el estado solo por el color (naranja = te necesita, verde = hecho, rojo = error): con daltonismo, indistinguibles. | Cada estado tiene además una forma (máscaras SVG en `--shape-*`): check, aspa, «!», «?», barras de pausa, anillo, diana; el trabajo sigue siendo el punto que respira. | página de desarrollo `ui/dev/activity.html`; capturas |
+| 193 | Ajustes (Rust) | Baja | `PAGES` (las páginas que el panel puede pedir) no conocía `accessibility`: `openSettings("accessibility")` habría abierto General. | Añadida; `MOVED.motion` lleva a Accesibilidad. | revisión del código |
 
 Mejoras de la misma revisión (ronda I): la página del aviso dice por qué no se guardó la aceptación; una vista `stay` se cierra como mucho a los 3 min sin el puntero (`even a panel that asks to stay closes…`); la consulta a la ventana bajo el puntero se repite a los 4 px (no a 1) o 150 ms.
 
@@ -241,6 +247,7 @@ Mejoras de la misma revisión (ronda H): el chat no arrastra abajo mientras lees
 - Instalador sin firmar (ADR 0016): descargado de internet, SmartScreen avisa la primera vez ("Más información" → "Ejecutar de todas formas").
 - "Eliminar los datos de aplicación" al desinstalar se probó en Linux, no en el PC de Jose (borraría sus claves de verdad).
 - Linux: al arrancar, la detección de X11 y `pactl` corren aún en el hilo de GTK (un `pactl` colgado retrasa la primera ventana); `settings_set` sigue siendo síncrono en el hilo principal (las claves ya no lo bloquean).
+- Tamaño del texto (ADR 0020): el panel de la gota lo acota a 150 % aunque Windows esté al 225 %, y la escala baja sola si una vista alta no cabe en la ventana de 480 px; el notch y la isla cerrados (28–30 px) no escalan. Con un tema de contraste de Windows la gota conserva su paleta (negra o blanca) y sube su contraste; Ajustes y el setup toman los colores del sistema. En Linux no hay "aspecto del sistema": texto 100 %, sin tema de contraste, transparencia activa, sin acento (se usa el azul de ASTRA).
 - Beta sin firma de código: SmartScreen avisa ("Más información" → "Ejecutar de todas formas") y, en un Windows 11 recién instalado con **Smart App Control** activado, Windows puede bloquear ASTRA sin dejar abrirla (solo lo evita un certificado).
 - Sin probar en un PC real: Windows 10 (Mica, permiso de notificaciones), pantallas con escalas distintas al pasar la gota de una a otra.
 - Notch (#156–158): el notch cubre 184 × 36 px del centro superior de su pantalla y lo que queda debajo (una pestaña del navegador, el título de una ventana pequeña) no se puede pulsar, como con un notch de verdad; la gota, que sigue al puntero, no tiene ese límite. La gota cerrada sobre una ventana maximizada necesita que el puntero se pose 260 ms: un clic al llegar es de la pestaña.
@@ -248,6 +255,22 @@ Mejoras de la misma revisión (ronda H): el chat no arrastra abajo mientras lees
 - Notificaciones (#128): ASTRA no puede saber si un aviso que Discord borra a los 5 s se leyó en Discord; se queda hasta que el usuario lo descarta (o 3 días). Un aviso que el usuario quita en el centro de Windows en sus primeros 30 s también se queda. Un aviso que una app quita antes de la siguiente lectura (1,5 s) no se ve. Apps que dibujan sus propios avisos (sin pasar por Windows: Steam, juegos) o configuradas en Windows para no ir al centro de notificaciones no se pueden leer.
 
 ## Pruebas en vivo
+
+### Ronda de ADR 0020 en Linux (Xvfb + openbox + xcompmgr, X11; HOME de pruebas)
+
+| Prueba | Resultado |
+|---|---|
+| Isla: reposo, hover, abrir | ✅ Píldora negra 160 × 30 a 7 px del borde; se hincha 8 px al pasar el ratón; se abre en un panel flotante con las cuatro esquinas a 30 px y el contenido (Hoy) dentro; al cerrarse vuelve a la píldora con rebote |
+| Ajustes › Gota: tres tarjetas con preview | ✅ Gota, Notch e Isla dibujadas con la silueta real; la elegida se ve abierta; la que está bajo el ratón se despierta; "Gota" atenuada en Wayland |
+| Setup › "¿Gota, notch o isla?" | ✅ Las mismas tarjetas; elegir una cambia la forma al momento |
+| Accesibilidad: página | ✅ Texto (Como Windows / 100 / 115 / 130 / 150 %), Contraste y transparencia (cuatro interruptores con el estado de Windows en su descripción), Movimiento (mudado de Apariencia); Apariencia enlaza con "Abrir Accesibilidad" |
+| Texto al 150 % | ✅ Ajustes se abre a 1380 × 960 (crece con la escala; en una ventana de 920 las filas con segmentado apilan el control debajo); el panel de la isla se dibuja a 1,5× con su contenido ampliado (zoom del panel, forma a juego); el notch cerrado no cambia |
+| Aumentar el contraste | ✅ Ajustes: bordes de grupo y separadores visibles, texto secundario más claro; panel: fecha y puntos de página más legibles (`--ct` 1,5, `--cl` 2) |
+| Gota blanca | ✅ Isla y panel en #f2f2f5 con texto negro; el botón primario invertido (negro con texto blanco); el trazo del contorno a 0,16 |
+| Formas de estado (`ui/dev/activity.html`) | ✅ check, aspa, «!», «?», barras de pausa, anillo y diana en ambos tonos; tiempo con icono y grados; batería con nivel, roja al 12 %, verde cargando |
+| Catalán | ✅ Ajustes entero en catalán (títulos, filas, barra lateral, "Quant a"), con las palabras de Linux; el panel con "Divendres, 30 d'octubre"; `Català` en el selector de idioma |
+| Cascadas y pasos | ✅ Grupos de Ajustes entran escalonados tras el título; los pasos del setup se deslizan desde el lado hacia el que se va |
+| No probado en Linux | El acento de Windows, el tema de contraste y el tamaño de texto del sistema (`UISettings`/`AccessibilitySettings`: solo Windows; en Linux valen los valores por defecto); los espejos en blanco (solo Windows); el tiempo real en el notch (sin ciudad configurada en la prueba) |
 
 ### Ronda de ADR 0017 en Linux (Xvfb + openbox + xcompmgr, X11; HOME nuevo y uno de antes)
 

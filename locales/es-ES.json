@@ -1912,6 +1912,14 @@
       "6": "Al arrancar: si falta WebView2 o no se puede crear la carpeta de datos (antivirus, disco lleno), ASTRA lo dice en vez de desaparecer; si no se puede guardar la aceptación del aviso, lo dice y deja reintentar.",
       "7": "Ajustes cabe en pantallas pequeñas (portátiles 1366×768 al 125 %); las notificaciones que una app sustituye por otra igual no se duplican; «Iniciar con Windows» solo se repara cuando apunta a una copia que ya no existe; la descarga de una actualización ya no hace tartamudear la ventana."
     },
+    "v0_3_0_beta_4": {
+      "1": "Isla: una tercera forma, como la Dynamic Island del iPhone. Una píldora negra flotando bajo el borde que se hincha al pasar el ratón y se abre en un panel con todas las esquinas redondas. Eliges gota, notch o isla con previews animadas (Ajustes › Gota y la configuración inicial).",
+      "2": "Accesibilidad, página nueva en Ajustes: tamaño del texto (100 a 150 %, o el de Windows), aumentar el contraste y reducir la transparencia, cada uno siguiendo a Windows si quieres; el movimiento se ha mudado aquí. El estado de los agentes se ve por su forma, no solo por su color, y todo control del panel enseña su foco con el teclado.",
+      "3": "Apariencia: la gota (y la isla) también en blanco, o según el tema; y el color de acento de Windows en la gota y en Ajustes (o el azul de ASTRA).",
+      "4": "El notch y la isla pueden enseñar el tiempo de tu ciudad y, en portátiles, la batería mientras se usa o se carga (Ajustes › Gota, apagados de serie).",
+      "5": "ASTRA en català: tercer idioma, completo, con cambio en vivo.",
+      "6": "Movimiento: las listas llegan en cascada, el contenido del panel se asienta al abrirse, las filas ceden al pulsarlas, los pasos de la configuración inicial se deslizan y las páginas de Ajustes entran grupo a grupo. Con «Mínimas» o movimiento reducido, nada de esto distrae."
+    },
     "v0_3_0_beta_2": {
       "1": "Notificaciones que no llegaban: Discord (y webs como WhatsApp Web) borran las suyas a los pocos segundos y en ASTRA se esfumaban. Ahora se quedan hasta que las descartes.",
       "2": "Notificaciones: se leen las de apps con plantillas antiguas; al retirar el permiso en Windows la lista se vacía al momento; descartar refresca al instante.",

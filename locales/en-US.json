@@ -1912,6 +1912,14 @@
       "6": "At start: if WebView2 is missing or the data folder cannot be created (antivirus, full disk), ASTRA says so instead of vanishing; if accepting the notice cannot be saved, it says so and lets you try again.",
       "7": "Settings fits small screens (1366×768 laptops at 125 %); notifications an app replaces with a like one are not duplicated; “Start with Windows” is only repaired when it points at a copy that no longer exists; downloading an update no longer makes the window stutter."
     },
+    "v0_3_0_beta_4": {
+      "1": "Island: a third shape, like the iPhone's Dynamic Island. A black pill floating below the edge that swells under the pointer and opens into a panel with every corner rounded. Pick drop, notch or island from animated previews (Settings › Drop and the setup).",
+      "2": "Accessibility, a new Settings page: text size (100 to 150 %, or Windows'), increase contrast and reduce transparency, each following Windows if you like; motion moved here. Agent states show by shape, not only colour, and every control in the panel shows its keyboard focus.",
+      "3": "Appearance: the drop (and the island) in white too, or like the theme; and Windows' accent colour in the drop and in Settings (or ASTRA's blue).",
+      "4": "The notch and the island can show your city's weather and, on laptops, the battery while it is used or charged (Settings › Drop, off by default).",
+      "5": "ASTRA in Catalan: a third language, complete, switched live.",
+      "6": "Motion: lists arrive in a cascade, the panel's content settles as it opens, rows give under a press, setup steps slide, and Settings pages come in group by group. With \"Minimal\" or reduced motion, none of it distracts."
+    },
     "v0_3_0_beta_2": {
       "1": "Notifications that never arrived: Discord (and web apps like WhatsApp Web) remove theirs after a few seconds, and in ASTRA they vanished. Now they stay until you dismiss them.",
       "2": "Notifications: older toast templates are read too; taking the permission away in Windows empties the list at once; dismissing refreshes instantly.",
