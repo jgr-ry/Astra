@@ -1041,6 +1041,9 @@ pub struct FeaturesConfig {
     /// A dot in the notch and the island while an app uses the camera
     /// (green) or the microphone (yellow), as Windows records it.
     pub in_use: bool,
+    /// The palette's shortcut reads the text selected in the app in front, to
+    /// summarise, translate, correct or explain it with the AI (with the chat).
+    pub selection: bool,
 }
 
 impl Default for FeaturesConfig {
@@ -1061,6 +1064,7 @@ impl Default for FeaturesConfig {
             phone: false,
             dictation: true,
             in_use: true,
+            selection: true,
         }
     }
 }

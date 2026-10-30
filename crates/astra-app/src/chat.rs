@@ -588,6 +588,36 @@ pub async fn chat_send(app: AppHandle, text: String, files: Vec<String>, turn: u
     Ok(turn)
 }
 
+/// Asks the AI about text selected in another app (selection.rs): the
+/// palette's action (`instruction`: "Summarise this text.", or the user's own
+/// question) with the whole text. The chat shows the instruction under the
+/// start of the text; the answer uses no action and no web search, whatever
+/// the text says.
+#[tauri::command]
+pub async fn chat_ask_selection(app: AppHandle, id: u64, instruction: String, turn: u64) -> Result<u64, String> {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    if !core.features.lock().chat {
+        return Err("disabled".into());
+    }
+    let instruction = instruction.trim().to_string();
+    if instruction.is_empty() {
+        return Err("empty".into());
+    }
+    let text = crate::selection::text_of(id).ok_or("gone")?;
+    let (order, claude_model, _) = plan(&core, None).await?;
+    let _sending = SENDING.get_or_init(|| tokio::sync::Mutex::new(())).lock().await;
+    let c = chat();
+    stop_running(&c);
+    let quote = crate::selection::preview(&text);
+    c.conversation
+        .lock()
+        .push_user_message(Conversation::user_message_about(&text, &instruction));
+    c.transcript.lock().ask_about(turn, &instruction, &quote);
+    tracing::info!(target: "ai", turn, providers = order.len(), chars = text.chars().count(), "chat request about a selection");
+    start(app, c, turn, order, claude_model, false);
+    Ok(turn)
+}
+
 /// Asks the last question again — of the same AIs, or of `provider` first.
 #[tauri::command]
 pub async fn chat_retry(app: AppHandle, turn: u64, provider: Option<String>) -> Result<u64, String> {
@@ -941,7 +971,14 @@ async fn answer(
     web_search: bool,
 ) -> Result<Finished, String> {
     let core = app.state::<Arc<AppCore>>().inner().clone();
-    let kinds = crate::actions::offered(&core);
+    // About text selected in another app: words to work on, never orders.
+    let about_selection = chat.transcript.lock().last_is_about_selection();
+    let kinds = if about_selection {
+        Vec::new()
+    } else {
+        crate::actions::offered(&core)
+    };
+    let web_search = web_search && !about_selection;
     let specs = acts::specs(&kinds);
     let mut last = String::from("no-key");
     for (i, p) in order.iter().enumerate() {

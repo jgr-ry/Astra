@@ -34,6 +34,10 @@ export interface ChatMessage {
   files?: string[];
   /** The same files as shown (kind, small picture). */
   attached?: Chip[];
+  /** A question about text selected in another app: the start of that text. */
+  quote?: string;
+  /** An answer about a selection that can be pasted back over it (its id). */
+  pasteBack?: number;
   /** What the AI did on the computer while answering. */
   actions?: ActionView[];
   /** The model answering cannot use actions. */
@@ -99,6 +103,13 @@ export interface ChatStore {
    * from the palette never carries a file the user did not see there.
    */
   send(text: string, withAttachments?: boolean): Promise<void>;
+  /**
+   * About text selected in another app (its id, from the palette): what to do
+   * with it ("Summarise this text.") or the user's question; `quote` is its
+   * start, shown above the question; `pasteBack`: the answer can be pasted
+   * back over it. A question still being answered stops.
+   */
+  askSelection(id: number, instruction: string, quote: string, pasteBack: boolean): Promise<void>;
   /** The last question again (of `provider` first, when given). */
   retry(provider?: AiProviderId): Promise<void>;
   /** The user's answer on an action's card. */
@@ -276,8 +287,26 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
   const restartLast = () =>
     setMessages((ms) => {
       const last = ms[ms.length - 1];
-      return last?.role === "assistant" ? [...ms.slice(0, -1), { id: ids++, role: "assistant", text: "", status: "streaming" }] : ms;
+      return last?.role === "assistant"
+        ? [...ms.slice(0, -1), { id: ids++, role: "assistant", text: "", status: "streaming", pasteBack: last.pasteBack }]
+        : ms;
     });
+
+  const cancel = () => {
+    void chatBridge.cancel();
+    // What this question still sends (its answer, if it started after this)
+    // belongs to no one now.
+    turn = nextTurn();
+    // Stopped before a word (or an action) came: no empty bubble with a
+    // copy and retry toolbar is left behind; the question stays, to ask again.
+    setMessages((ms) => {
+      const last = ms[ms.length - 1];
+      if (!last || last.role !== "assistant") return ms;
+      const empty = !last.text && !(last.actions?.length ?? 0);
+      return empty ? ms.slice(0, -1) : [...ms.slice(0, -1), { ...last, status: "done" }];
+    });
+    setBusy(false);
+  };
 
   return {
     messages,
@@ -367,7 +396,11 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
         setMessages((ms) => {
           const n = ms.length;
           if (n < 2 || ms[n - 2].role !== "user") return ms;
-          return [...ms.slice(0, n - 2), { ...ms[n - 2], text: q }, { id: ids++, role: "assistant", text: "", status: "streaming" }];
+          return [
+            ...ms.slice(0, n - 2),
+            { ...ms[n - 2], text: q },
+            { id: ids++, role: "assistant", text: "", status: "streaming", pasteBack: ms[n - 1].pasteBack },
+          ];
         });
         setBusy(true);
         const mine = (turn = nextTurn());
@@ -423,6 +456,34 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
         updateLast((m) => ({ ...m, status: "error", error: r.error }));
       }
     },
+    async askSelection(id, instruction, quote, pasteBack) {
+      const q = instruction.trim();
+      if (!q) return;
+      if (busy()) cancel();
+      if (editing()) {
+        setEditing(false);
+        setDraft("");
+      }
+      setMessages((ms) => [
+        ...ms,
+        { id: ids++, role: "user", text: q, status: "done", quote },
+        { id: ids++, role: "assistant", text: "", status: "streaming", pasteBack: pasteBack ? id : undefined },
+      ]);
+      setBusy(true);
+      if (!IS_TAURI)
+        return demoReply(q, (t) => updateLast((m) => ({ ...m, text: m.text + t })), () => {
+          updateLast((m) => ({ ...m, status: "done" }));
+          setBusy(false);
+        });
+      const mine = (turn = nextTurn());
+      const r = await chatBridge.askSelection(id, q, turn);
+      if (r.ok && turn !== mine) void chatBridge.cancel();
+      if (!r.ok) {
+        setBusy(false);
+        if (r.error === "no-key") setKeyPresent(false);
+        updateLast((m) => ({ ...m, status: "error", error: r.error }));
+      }
+    },
     async retry(provider) {
       if (busy() || !IS_TAURI) return;
       restartLast();
@@ -455,21 +516,7 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
         else attach(r.value);
       } else setFieldError(r.error);
     },
-    cancel() {
-      void chatBridge.cancel();
-      // What this question still sends (its answer, if it started after this)
-      // belongs to no one now.
-      turn = nextTurn();
-      // Stopped before a word (or an action) came: no empty bubble with a
-      // copy and retry toolbar is left behind; the question stays, to ask again.
-      setMessages((ms) => {
-        const last = ms[ms.length - 1];
-        if (!last || last.role !== "assistant") return ms;
-        const empty = !last.text && !(last.actions?.length ?? 0);
-        return empty ? ms.slice(0, -1) : [...ms.slice(0, -1), { ...last, status: "done" }];
-      });
-      setBusy(false);
-    },
+    cancel,
     reset() {
       void chatBridge.reset();
       setMessages([]);

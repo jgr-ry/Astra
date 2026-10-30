@@ -1,6 +1,7 @@
 // The command palette: a global shortcut opens the drop with a field. Type to
 // find an action or something you copied; Enter runs it; anything else is a
-// question for Claude.
+// question for Claude. With text selected in the app in front, the palette
+// shows its start and offers to act on it first (ADR 0022).
 
 import { createMemo, createSignal, For, onCleanup, onMount, Show, type Accessor, type JSX, untrack } from "solid-js";
 import { clipboardBridge, type ClipItem } from "../../shared/bridge";
@@ -9,16 +10,33 @@ import type { Catalog } from "../../shared/i18n";
 import type { PaletteAction } from "../actions";
 import { looksLikeReminder, rank } from "../palette";
 import type { ViewSpec } from "../Panel";
+import { ASK_ICON, selectionActions, type SelectionAction } from "../selectionActions";
 import { MicButton } from "../../shared/MicButton";
 import type { DictationStore } from "../../state/dictation";
+import type { SelectionStore } from "../../state/selection";
 import "./palette.css";
 
 const WIDTH = 560;
 const ROW = 40;
 const MAX_ROWS = 7;
+/** The selected text's card above the results, with its gap. */
+const SEL_ROOM = 58;
+
+/** Text selected in the app in front: what acts on it. */
+export interface PaletteSelection {
+  store: SelectionStore;
+  /** The AI that would answer ("Claude"). */
+  ai: () => string;
+  /** One of its actions, or a question about it: to the chat. */
+  ask: (instruction: string) => void;
+}
 
 type Result =
   | { kind: "action"; action: PaletteAction }
+  /** Something to do with the selected text. */
+  | { kind: "sel"; act: SelectionAction }
+  /** What was typed, as a question about the selected text. */
+  | { kind: "selAsk"; text: string }
   | { kind: "clip"; clip: ClipItem }
   /** What was typed, as a reminder (it reads like one). */
   | { kind: "remind"; text: string }
@@ -31,6 +49,7 @@ export function paletteView(
   remind: (text: string) => Promise<boolean>,
   close: () => void,
   dictation: DictationStore,
+  selection: PaletteSelection,
 ): ViewSpec {
   const [rows, setRows] = createSignal(4);
   // The dictation's first-time choice or note, under the field.
@@ -39,10 +58,21 @@ export function paletteView(
     id: "palette",
     stay: true,
     get size() {
-      return { width: WIDTH, height: 78 + Math.max(1, rows()) * ROW + 12 + extra() };
+      const sel = selection.store.current() ? SEL_ROOM : 0;
+      return { width: WIDTH, height: 78 + Math.max(1, rows()) * ROW + 12 + extra() + sel };
     },
     render: () => (
-      <Palette catalog={catalog} actions={actions} ask={ask} remind={remind} close={close} onRows={setRows} onExtra={setExtra} dictation={dictation} />
+      <Palette
+        catalog={catalog}
+        actions={actions}
+        ask={ask}
+        remind={remind}
+        close={close}
+        onRows={setRows}
+        onExtra={setExtra}
+        dictation={dictation}
+        selection={selection}
+      />
     ),
   };
 }
@@ -56,8 +86,11 @@ function Palette(props: {
   onRows: (n: number) => void;
   onExtra: (px: number) => void;
   dictation: DictationStore;
+  selection: PaletteSelection;
 }): JSX.Element {
-  const t = (k: string, a?: Record<string, string>) => props.catalog.t(k, a);
+  const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(k, a);
+  const sel = () => props.selection.store.current();
+  const selActs = createMemo(() => selectionActions(props.catalog));
   let input!: HTMLInputElement;
   let micSlot: HTMLDivElement | undefined;
   // What the microphone shows under the field takes room of its own.
@@ -93,11 +126,23 @@ function Palette(props: {
 
   const results = createMemo<Result[]>(() => {
     const q = query();
-    const acts = rank(q, props.actions(), (a) => `${a.label} ${a.keywords ?? ""}`).slice(0, q ? 5 : 6);
+    // With a selection, what acts on it comes first: the actions that match
+    // what is typed, then what is typed as a question about it.
+    const onSel: Result[] = sel()
+      ? [
+          ...rank(q, selActs(), (a) => `${a.label} ${a.keywords}`).map((act) => ({ kind: "sel" as const, act })),
+          ...(q.trim() ? [{ kind: "selAsk" as const, text: q.trim() }] : []),
+        ]
+      : [];
+    const acts = rank(q, props.actions(), (a) => `${a.label} ${a.keywords ?? ""}`).slice(0, sel() ? (q ? 3 : 2) : q ? 5 : 6);
     // Copied text only shows when searched for: a password copied a minute
     // ago never appears just by opening the palette.
     const cl = q ? rank(q, clips(), (c) => c.text).slice(0, 3) : [];
-    const out: Result[] = [...acts.map((action) => ({ kind: "action" as const, action })), ...cl.map((clip) => ({ kind: "clip" as const, clip }))];
+    const out: Result[] = [
+      ...onSel,
+      ...acts.map((action) => ({ kind: "action" as const, action })),
+      ...cl.map((clip) => ({ kind: "clip" as const, clip })),
+    ];
     if (looksLikeReminder(q)) out.push({ kind: "remind", text: q.trim() });
     if (q.trim()) out.push({ kind: "ask", text: q.trim() });
     props.onRows(Math.min(MAX_ROWS, out.length));
@@ -111,6 +156,8 @@ function Palette(props: {
   const run = (r: Result | undefined) => {
     if (!r) return;
     if (r.kind === "action") r.action.run();
+    else if (r.kind === "sel") props.selection.ask(r.act.instruction);
+    else if (r.kind === "selAsk") props.selection.ask(r.text);
     else if (r.kind === "clip") {
       void clipboardBridge.copy(r.clip.id).then(() => props.close());
     } else if (r.kind === "remind") void props.remind(r.text);
@@ -181,6 +228,37 @@ function Palette(props: {
           micRoom.observe(el);
         }}
       />
+      <Show when={sel()}>
+        {(s) => (
+          <div class="pal-sel">
+            <span class="pal-sel-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M6 17c-1.5-1.5-2-3-2-5 0-3 2-5.5 5-6.5l.6 1.4C7.7 7.8 6.8 9.3 6.8 11H10v6Zm9 0c-1.5-1.5-2-3-2-5 0-3 2-5.5 5-6.5l.6 1.4c-1.9.9-2.8 2.4-2.8 4.1H19v6Z" />
+              </svg>
+            </span>
+            <span class="pal-sel-text">
+              <span class="pal-sel-preview">{s().preview}</span>
+              <span class="pal-sel-meta">
+                {s().cut ? t("selection.cut", { count: s().chars }) : t("selection.chars", { count: s().chars })} · {t("selection.with", { ai: props.selection.ai() })}
+              </span>
+            </span>
+            <button
+              class="pal-sel-x"
+              aria-label={t("selection.dismiss")}
+              title={t("selection.dismiss")}
+              onClick={() => {
+                props.selection.store.dismiss();
+                setSelected(0);
+                requestAnimationFrame(() => input?.focus());
+              }}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 7l10 10M17 7 7 17" />
+              </svg>
+            </button>
+          </div>
+        )}
+      </Show>
       <div class="pal-results" role="listbox" id="pal-results">
         <For each={results()}>
           {(r, i) => (
@@ -201,7 +279,11 @@ function Palette(props: {
                     d={
                       r.kind === "action"
                         ? r.action.icon
-                        : r.kind === "clip"
+                        : r.kind === "sel"
+                          ? r.act.icon
+                          : r.kind === "selAsk"
+                            ? ASK_ICON
+                            : r.kind === "clip"
                           ? "M9 4h6v2H9ZM7 5H6v15h12V5h-1M9 11h6M9 15h4"
                           : r.kind === "remind"
                             ? "M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14zM10 20.5a2 2 0 0 0 4 0"
@@ -213,7 +295,11 @@ function Palette(props: {
               <span class="pal-label">
                 {r.kind === "action"
                   ? r.action.label
-                  : r.kind === "clip"
+                  : r.kind === "sel"
+                    ? r.act.label
+                    : r.kind === "selAsk"
+                      ? t("selection.ask", { text: r.text })
+                      : r.kind === "clip"
                     ? preview(r.clip.text)
                     : r.kind === "remind"
                       ? t("palette.remind", { text: r.text })

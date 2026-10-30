@@ -5,6 +5,7 @@ import ca from "../../../locales/ca-ES.json";
 import pkg from "../../../package.json";
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES, type ViewId } from "../panel/router";
+import { SELECTION_ACTIONS } from "../panel/selectionActions";
 import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURES, PAGES, PHONE_ERRORS, TODAY_ERRORS, UPDATE_ERRORS } from "./meta";
 
 type T = { [k: string]: string | T };
@@ -53,6 +54,9 @@ describe.each([
       expect(has(`phone.failedHint.${r}`), r).toBe(true);
     }
     for (const e of ["busy", "gone", "off", "other"]) expect(has(`phone.sendError.${e}`), e).toBe(true);
+    // What the palette offers for selected text, and what the chat says when it is gone.
+    for (const a of SELECTION_ACTIONS) for (const part of ["label", "keywords", "instruction"]) expect(has(`selection.${a}.${part}`), `${a}.${part}`).toBe(true);
+    expect(has("chat.error.selectionGone")).toBe(true);
     // Why a dictation wrote nothing, or the model did not come (crates/astra-app/src/dictation.rs).
     for (const e of ["nothing", "noMic", "denied", "noModel", "model", "system", "busy", "disabled", "network", "disk", "corrupt", "cancelled"]) {
       expect(has(`dictation.error.${e}`), e).toBe(true);

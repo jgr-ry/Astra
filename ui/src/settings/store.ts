@@ -171,6 +171,7 @@ export function demoSnapshot(): SettingsSnapshot {
       phone: false,
       dictation: true,
       inUse: true,
+      selection: true,
     },
     notifications: { hideWindowsBanners: false, muted: [], arrival: "one" },
     regionLocale: navigator.language,

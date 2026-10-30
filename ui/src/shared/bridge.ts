@@ -406,6 +406,9 @@ export interface FeaturesConfig {
   dictation: boolean;
   /** The dot in the notch and the island while an app uses the camera or the microphone. */
   inUse: boolean;
+  /** The palette's shortcut reads the text selected in the app in front, to
+   *  act on it with the AI (needs the chat and the palette). */
+  selection: boolean;
 }
 export type FeatureId = keyof FeaturesConfig;
 
@@ -657,6 +660,8 @@ export interface ChatLine {
   cut?: boolean;
   files?: string[];
   attached?: Chip[];
+  /** A question about text selected in another app: the start of that text. */
+  quote?: string;
   actions?: ActionView[];
   noActions?: boolean;
 }
@@ -1098,6 +1103,26 @@ export const inUseBridge = {
   snapshot: () => call<InUse>("in_use_snapshot"),
 };
 
+/** Text selected in the app in front when the palette's shortcut was pressed
+ *  (crates/astra-app/src/selection.rs): only its start comes here. */
+export interface SelectionInfo {
+  id: number;
+  preview: string;
+  chars: number;
+  /** Longer than ASTRA takes: only the start goes to the AI. */
+  cut: boolean;
+  /** An answer can be pasted back over it (Windows). */
+  replace: boolean;
+}
+
+export const selectionBridge = {
+  /** An answer, on the clipboard and pasted over the selection when its
+   *  window can be brought back: "pasted" or "copied". */
+  replace: (id: number, text: string) => attempt<"pasted" | "copied">("selection_replace", { id, text }),
+  /** The user put it aside in the palette. */
+  forget: (id: number) => call<void>("selection_forget", { id }),
+};
+
 export const noteBridge = {
   get: () => call<Note>("note_get"),
   set: (text: string) => attempt<Note>("note_set", { text }),
@@ -1325,6 +1350,8 @@ export const chatBridge = {
   keyPresent: () => call<boolean>("ai_key_present"),
   /** `turn` is chosen here, so no reply event can arrive before the UI knows it. */
   send: (text: string, files: string[], turn: number) => attempt<number>("chat_send", { text, files, turn }),
+  /** About text selected in another app (its id): what to do with it, or a question. */
+  askSelection: (id: number, instruction: string, turn: number) => attempt<number>("chat_ask_selection", { id, instruction, turn }),
   cancel: () => call<void>("chat_cancel"),
   reset: () => call<void>("chat_reset"),
   /** The conversation kept so far, and the turn still being answered. */
@@ -1383,7 +1410,8 @@ export type EventName =
   | "astra://dictation"
   | "astra://dictation-level"
   | "astra://dictation-result"
-  | "astra://in-use";
+  | "astra://in-use"
+  | "astra://selection";
 
 export async function on<T>(name: EventName, handler: (payload: T) => void): Promise<() => void> {
   if (!IS_TAURI) return () => {};

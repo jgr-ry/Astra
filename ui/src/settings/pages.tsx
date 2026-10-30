@@ -159,8 +159,17 @@ export function FeaturesPage(props: P): JSX.Element {
             // song's words need Music on.
             const unavailable = () => id === "clipboard" && !can(s(), "clipboard");
             const needsMedia = () => id === "lyrics" && !s().features.media;
-            const off = () => unavailable() || needsMedia();
-            const description = () => (unavailable() ? t("platform.unavailable") : needsMedia() ? t("features.lyricsNeedsMedia") : t(`features.${id}Hint`));
+            // Acting on the selected text needs the palette (to choose) and the chat (to answer).
+            const needsChat = () => id === "selection" && (!s().features.chat || !s().features.palette);
+            const off = () => unavailable() || needsMedia() || needsChat();
+            const description = () =>
+              unavailable()
+                ? t("platform.unavailable")
+                : needsMedia()
+                  ? t("features.lyricsNeedsMedia")
+                  : needsChat()
+                    ? t("features.selectionNeedsChat")
+                    : t(`features.${id}Hint`);
             return (
               <Row label={t(`features.${id}`)} description={description()} disabled={off()}>
                 <Toggle label={t(`features.${id}`)} checked={s().features[id] && !off()} disabled={off()} onChange={(v) => set(id, v)} />

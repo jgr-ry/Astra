@@ -20,6 +20,7 @@ const ALL: FeaturesConfig = {
   phone: false,
   dictation: true,
   inUse: true,
+  selection: true,
 };
 const c = new Catalog("en-US");
 const ids = (over: Partial<Parameters<typeof buildActions>[1]> = {}) =>

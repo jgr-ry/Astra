@@ -65,15 +65,32 @@ fn raw(app: &AppHandle) -> Option<astra_platform::RawWindow> {
     crate::host::raw_of(&app.get_webview_window(surface::LABEL)?)
 }
 
+/// The drop opens on the palette.
+fn open_palette(app: &AppHandle) {
+    let _ = app.emit_to(surface::LABEL, "astra://hotkey", json!({ "action": "palette" }));
+    if let Some(s) = surface::surface() {
+        s.reveal();
+    }
+}
+
+/// The palette's shortcut, or `astra --palette` (a shortcut of the desktop's
+/// own, where ASTRA has none: Linux): the text selected in the app in front is
+/// read first (selection.rs), before the drop takes the keyboard.
+pub fn palette(app: &AppHandle) {
+    let on = app.state::<Arc<AppCore>>().features.lock().palette;
+    if on {
+        crate::selection::capture_then(app, open_palette);
+    } else if let Some(s) = surface::surface() {
+        s.reveal();
+    }
+}
+
 fn on_hotkey(id: i32) {
     let Some(app) = APP.get() else { return };
     match id {
         PALETTE => {
             tracing::debug!(target: "ui", "palette shortcut");
-            let _ = app.emit_to(surface::LABEL, "astra://hotkey", json!({ "action": "palette" }));
-            if let Some(s) = surface::surface() {
-                s.reveal();
-            }
+            palette(app);
         }
         MEDIA => crate::media::command(astra_core::media::MediaCommand::TogglePlayPause),
         NOTE => {
@@ -117,10 +134,14 @@ fn on_clipboard(text: String) {
 pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
     let _ = APP.set(app.clone());
     let shortcuts = core.shortcuts.lock().clone();
-    let (clipboard, palette) = {
+    let (clipboard, palette, selection) = {
         let f = core.features.lock();
-        (f.clipboard, f.palette)
+        (f.clipboard, f.palette, f.selection && f.chat)
     };
+    // The selection is read at the palette's shortcut: ready before the first press.
+    if palette && selection {
+        astra_platform::selection::prepare();
+    }
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         let Some(w) = raw(&handle) else { return };

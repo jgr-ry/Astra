@@ -857,6 +857,12 @@
           "to": "Hugging Face (huggingface.co), la página de OpenAI",
           "sent": "Solo la petición de descarga del modelo (151 o 290 MB); nunca tu voz",
           "when": "Una vez, al elegir el modelo"
+        },
+        "13": {
+          "what": "Acciones con la selección",
+          "to": "La IA del chat",
+          "sent": "El texto que tenías seleccionado (hasta 20 000 caracteres) y lo que eliges hacer con él",
+          "when": "Solo al elegir Resumir, Traducir, Corregir, Explicar o preguntar sobre él"
         }
       },
       "keepsTitle": "Qué se queda en tu PC",
@@ -1163,13 +1169,16 @@
       "dictation": "Dictado",
       "dictationHint": "Un micro en el chat y en la paleta: hablas y aparece el texto, para revisarlo antes de enviarlo. Se pasa a texto en tu PC con Whisper, de OpenAI; la primera vez se descarga el modelo (151 o 290 MB).",
       "inUse": "Cámara y micro en uso",
-      "inUseHint": "Un punto en el notch y la isla mientras una app usa la cámara (verde) o el micrófono (amarillo), como en el iPhone; al pulsarlo, qué apps. Se lee de lo que Windows apunta para su propio indicador."
+      "inUseHint": "Un punto en el notch y la isla mientras una app usa la cámara (verde) o el micrófono (amarillo), como en el iPhone; al pulsarlo, qué apps. Se lee de lo que Windows apunta para su propio indicador.",
+      "selection": "Acciones con la selección",
+      "selectionHint": "Al abrir la paleta con su atajo, ASTRA lee el texto que tienes seleccionado en la app de delante y te ofrece resumirlo, traducirlo, corregirlo, explicarlo o preguntar sobre él. No sale de tu PC hasta que eliges qué hacer; nunca lee un campo de contraseña.",
+      "selectionNeedsChat": "Necesita el chat y la paleta encendidos."
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
       "notchOnly": "En Wayland ninguna app puede ver el puntero fuera de su propia ventana, así que la gota no puede seguirlo: ASTRA usa el modo Notch.",
       "noFullscreen": "En Wayland ASTRA no puede saber si hay una app a pantalla completa.",
-      "noHotkeys": "Aún no hay atajos globales en Linux (beta): abre la paleta desde la gota."
+      "noHotkeys": "Aún no hay atajos globales en Linux (beta). Para abrir la paleta con una tecla, crea un atajo de teclado en tu escritorio con la orden «astra --palette»."
     },
     "updates": {
       "title": "Actualizaciones",
@@ -1329,7 +1338,8 @@
       "offline": "El servidor local no responde. ¿Está abierto Ollama o LM Studio?",
       "fileUnsupported": "Esta IA no puede leer ese archivo (los PDF solo los lee Claude).",
       "tooMany": "Como mucho 5 archivos por pregunta.",
-      "capture": "No se pudo capturar la pantalla."
+      "capture": "No se pudo capturar la pantalla.",
+      "selectionGone": "Ese texto seleccionado ya no está guardado: selecciónalo otra vez y abre la paleta."
     },
     "dropHere": "Suelta los archivos para preguntar por ellos",
     "chooseAi": "{name} · elegir IA",
@@ -1500,7 +1510,13 @@
         "unsupported": "formato que no se puede leer",
         "tooLarge": "demasiado grande"
       }
-    }
+    },
+    "selected": "El texto que tenías seleccionado",
+    "replace": "Reemplazar",
+    "replaceHint": "Pega la respuesta en lugar del texto que tenías seleccionado",
+    "replaceCopied": "Copiado: pégalo con Ctrl+V",
+    "replaceCopiedHint": "La ventana de antes ya no estaba delante: la respuesta está en el portapapeles",
+    "replaceFailed": "No se ha podido"
   },
   "integrations": {
     "payment": "Pago",
@@ -1643,6 +1659,39 @@
       "snip": "recortar recorte captura pantalla zona imagen"
     }
   },
+  "selection": {
+    "chars": {
+      "one": "1 carácter",
+      "other": "{count} caracteres"
+    },
+    "cut": {
+      "one": "Solo el primer carácter",
+      "other": "Solo los primeros {count} caracteres"
+    },
+    "with": "irá a {ai} al elegir",
+    "dismiss": "Quitar la selección",
+    "ask": "Preguntar sobre la selección: «{text}»",
+    "summarize": {
+      "label": "Resumir",
+      "keywords": "resumen resume corto breve idea",
+      "instruction": "Resume este texto. Responde solo con el resumen."
+    },
+    "translate": {
+      "label": "Traducir (español ⇄ inglés)",
+      "keywords": "traduce traducción idioma inglés english",
+      "instruction": "Traduce este texto al español; si ya está en español, tradúcelo al inglés. Responde solo con la traducción, sin comentarios."
+    },
+    "improve": {
+      "label": "Corregir y mejorar",
+      "keywords": "corrige ortografía gramática mejora redacción revisa",
+      "instruction": "Corrige y mejora este texto sin cambiar su sentido, su idioma ni su tono. Responde solo con el texto corregido, sin comentarios ni formato añadido."
+    },
+    "explain": {
+      "label": "Explicar",
+      "keywords": "explica qué significa entender aclara",
+      "instruction": "Explica este texto de forma clara y breve."
+    }
+  },
   "system": {
     "cpu": "Procesador",
     "memory": "Memoria",
@@ -1781,7 +1830,8 @@
         "does": {
           "2": "En Linux no lee tus notificaciones ni guarda lo que copias: esas dos funciones son de Windows.",
           "3": "El portapapeles, solo para reconocer una clave que acabas de copiar al conectar una cuenta en Ajustes (no se guarda).",
-          "9": "Qué apps usan la cámara o el micrófono (las grabaciones de PulseAudio y los programas con la cámara abierta; solo sus nombres), para el punto verde o amarillo del notch y la isla."
+          "9": "Qué apps usan la cámara o el micrófono (las grabaciones de PulseAudio y los programas con la cámara abierta; solo sus nombres), para el punto verde o amarillo del notch y la isla.",
+          "11": "El texto que seleccionaste por última vez (la selección primaria), solo al abrir la paleta con «astra --palette», para ofrecerte qué hacer con él; se queda en memoria un cuarto de hora como mucho."
         }
       }
     }
@@ -2178,7 +2228,8 @@
         "7": "Tus archivos, solo los que sueltas o eliges, o los que permites que la IA busque o lea (en Escritorio, Documentos, Descargas, Imágenes, Música y Vídeos).",
         "8": "No graba audio salvo mientras dictas (con el micro del chat o la paleta), no lee lo que escribes (solo sus atajos de teclado) y no usa la cámara, la ubicación ni el Bluetooth.",
         "9": "Qué apps usan la cámara o el micrófono, de lo que Windows apunta para su propio indicador (solo sus nombres), para el punto verde o amarillo del notch y la isla.",
-        "10": "Tu voz, solo mientras dictas: se pasa a texto en tu PC, no se guarda y nunca sale de él."
+        "10": "Tu voz, solo mientras dictas: se pasa a texto en tu PC, no se guarda y nunca sale de él.",
+        "11": "El texto que tienes seleccionado en la app de delante, solo al pulsar el atajo de la paleta y nunca en un campo de contraseña, para ofrecerte qué hacer con él; se queda en memoria un cuarto de hora como mucho."
       },
       "keepsTitle": "Qué guarda y dónde",
       "keeps": {
@@ -2194,7 +2245,8 @@
         "5": "Actualizaciones → github.com/jgr-ry/ASTRA-UPDATES, al arrancar y cada 6 horas, para ver si hay versión nueva (lo apagas en Ajustes › Actualizaciones).",
         "6": "Móvil (LocalSend) → solo dentro de tu red de casa, apagado de serie, y no entra ningún archivo sin tu «Aceptar».",
         "7": "Letra de la canción → LRCLIB (lrclib.net): el título, el artista, el álbum y la duración de lo que suena, al empezar cada canción (lo apagas en Ajustes › Funciones).",
-        "8": "Dictado → huggingface.co (la página de OpenAI): solo la primera vez que lo usas, la descarga del modelo de voz. Tu voz se pasa a texto en tu PC y nunca sale de él."
+        "8": "Dictado → huggingface.co (la página de OpenAI): solo la primera vez que lo usas, la descarga del modelo de voz. Tu voz se pasa a texto en tu PC y nunca sale de él.",
+        "9": "Acciones con la selección → la IA del chat: el texto que tenías seleccionado, solo cuando eliges en la paleta qué hacer con él (Resumir, Traducir…)."
       },
       "neverTitle": "Lo que ASTRA no hace nunca",
       "never": {

@@ -63,6 +63,8 @@ export function chatView(
   /** Whether (and how) the chat can look at the screen here. */
   capture: Accessor<PlatformInfo["capture"]>,
   dictation: DictationStore,
+  /** An answer about a selection, pasted back over it (or only copied). */
+  pasteBack: (id: number, text: string) => Promise<"pasted" | "copied" | "failed">,
 ): ViewSpec {
   const [height, setHeight] = createSignal(MIN_HEIGHT);
   return {
@@ -100,6 +102,7 @@ export function chatView(
         ai={ai}
         capture={capture}
         dictation={dictation}
+        pasteBack={pasteBack}
       />
     ),
   };
@@ -110,6 +113,7 @@ const PATHS = {
   copy: "M9 9h10v11H9zM5 15V4h10",
   retry: "M4.5 12a7.5 7.5 0 0 1 13-5.1M19.5 4.5V8H16M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 19.5V16H8",
   edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
+  paste: "M9 4.5h6v3H9zM7.5 6H5.5v14.5h7M16.5 6h2v5M14.5 15.5h7M18.5 12.5l3 3-3 3",
   folder: "M3.5 6.5h6l2 2h9v10h-17z",
   check: "M5 12.5l4.5 4.5L19 7.5",
   cross: "M7 7l10 10M17 7 7 17",
@@ -160,6 +164,7 @@ function ChatPanel(props: {
   ai: AiChoice;
   capture: Accessor<PlatformInfo["capture"]>;
   dictation: DictationStore;
+  pasteBack: (id: number, text: string) => Promise<"pasted" | "copied" | "failed">;
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(k, a);
   const [choosing, setChoosing] = createSignal(false);
@@ -305,6 +310,7 @@ function ChatPanel(props: {
     fileUnsupported: "fileUnsupported",
     "too-many": "tooMany",
     capture: "capture",
+    gone: "selectionGone",
   };
   const errorText = (e?: string) => t(`chat.error.${(e && ERRORS[e]) || "generic"}`);
   // Why each AI could not answer, in its own words when it has them ("Claude:
@@ -602,6 +608,16 @@ function ChatPanel(props: {
                         copy={copy}
                         others={choices().filter((p) => ready(p.id) && p.id !== m().provider).map((p) => p.id)}
                         retry={(p) => void props.chat.retry(p)}
+                        paste={
+                          // The last answer about a selection: back over it, then the panel goes.
+                          m().pasteBack !== undefined && i === lastIndex() && m().status === "done"
+                            ? async (text) => {
+                                const r = await props.pasteBack(m().pasteBack!, text);
+                                if (r === "pasted") props.close();
+                                return r;
+                              }
+                            : undefined
+                        }
                       />
                     </Show>
                   </div>
@@ -632,6 +648,13 @@ function UserMessage(props: { catalog: Catalog; message: Accessor<ChatMessage>; 
     props.message().attached ?? (props.message().files ?? []).map((name) => ({ name, kind: isCapture(name) ? "screen" : "other" }));
   return (
     <div class="chat-msg" data-role="user">
+      <Show when={props.message().quote}>
+        {(q) => (
+          <blockquote class="chat-quote" title={t("chat.selected")}>
+            {q()}
+          </blockquote>
+        )}
+      </Show>
       <Show when={chips().length}>
         <div class="chat-msg-files">
           <For each={chips()}>
@@ -867,10 +890,18 @@ function Toolbar(props: {
   copy: (text: string) => Promise<boolean>;
   others: AiProviderId[];
   retry: (provider?: AiProviderId) => void;
+  /** Pastes the answer back over the text it is about (an answer about a selection). */
+  paste?: (text: string) => Promise<"pasted" | "copied" | "failed">;
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(k, a);
   const [copied, setCopied] = createSignal(false);
   const [menu, setMenu] = createSignal(false);
+  /** What pasting it back did: on the clipboard only, or it failed. */
+  const [pasted, setPasted] = createSignal<"copied" | "failed" | null>(null);
+  const paste = async () => {
+    const r = await props.paste?.(props.message().text);
+    if (r === "copied" || r === "failed") setPasted(r);
+  };
   let timer = 0;
   onCleanup(() => window.clearTimeout(timer));
   const copy = async () => {
@@ -882,6 +913,18 @@ function Toolbar(props: {
   };
   return (
     <div class="chat-tools" data-last={props.last ? "" : undefined}>
+      <Show when={props.paste && props.message().text.trim()}>
+        <button
+          class="chat-mini"
+          data-primary=""
+          data-done={pasted() === "copied" ? "" : undefined}
+          onClick={() => void paste()}
+          title={pasted() === "copied" ? t("chat.replaceCopiedHint") : t("chat.replaceHint")}
+        >
+          <Icon d={pasted() === "copied" ? PATHS.check : PATHS.paste} />
+          <span>{pasted() === "copied" ? t("chat.replaceCopied") : pasted() === "failed" ? t("chat.replaceFailed") : t("chat.replace")}</span>
+        </button>
+      </Show>
       <Show when={props.message().text.trim()}>
         <button class="chat-mini" data-done={copied() ? "" : undefined} onClick={() => void copy()} title={t("chat.copy")}>
           <Icon d={copied() ? PATHS.check : PATHS.copy} />

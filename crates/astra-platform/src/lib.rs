@@ -24,6 +24,7 @@ pub mod open;
 pub mod os;
 pub mod power;
 pub mod secrets;
+pub mod selection;
 pub mod system;
 
 /// A raw window handle passed between threads (`HWND` as an integer; unused on Linux).

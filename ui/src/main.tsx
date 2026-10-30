@@ -38,6 +38,8 @@ import { createIntegrationsStore } from "./state/integrations";
 import { createLyricsStore } from "./state/lyrics";
 import { createDictationStore } from "./state/dictation";
 import { createInUseStore } from "./state/inUse";
+import { createSelectionStore } from "./state/selection";
+import { AI_NAMES } from "./shared/ai";
 import { createMediaStore } from "./state/media";
 import { createNoteStore } from "./state/note";
 import { createRemindersStore } from "./state/reminders";
@@ -102,6 +104,7 @@ const ALL_ON: FeaturesConfig = {
   phone: !IS_TAURI,
   dictation: true,
   inUse: true,
+  selection: true,
 };
 
 let revealOnStart: (() => void) | null = null;
@@ -235,6 +238,9 @@ async function main() {
     const lyrics = createLyricsStore(media);
     const dictation = createDictationStore();
     const inUse = createInUseStore();
+    // Text selected in the app in front when the palette's shortcut was
+    // pressed: only for the palette that shortcut opens.
+    const selection = createSelectionStore(() => chosen() === "palette");
     const agents = createAgentsStore(() => snap()?.platform?.terminal !== false);
     // The chat: a sound when an answer is ready and the chat is not in view,
     // when an action needs the user (the drop opens on it) or is done, and
@@ -575,7 +581,7 @@ async function main() {
         config: () => snap()?.ai ?? null,
         keys: () => snap()?.aiKeys ?? {},
         models: () => snap()?.models ?? [],
-      }, () => snap()?.platform?.capture ?? null, dictation),
+      }, () => snap()?.platform?.capture ?? null, dictation, (id, text) => selection.replace(id, text)),
       palette: paletteView(
         catalog,
         createMemo(() =>
@@ -629,6 +635,17 @@ async function main() {
         },
         () => closePanel(),
         dictation,
+        {
+          store: selection,
+          ai: () => AI_NAMES[snap()?.ai?.active ?? "anthropic"],
+          ask: (instruction) => {
+            const s = selection.current();
+            if (!s || !features().chat) return;
+            setChosen("chat");
+            void chat.askSelection(s.id, instruction, s.preview, s.replace);
+            selection.clear();
+          },
+        },
       ),
     };
     return (
@@ -688,6 +705,8 @@ async function main() {
           if (p === "hidden") {
             notifications.clearArrived();
             files.clearArrived();
+            // A selection not acted on is not offered again by surprise.
+            selection.clear();
             // A request to type in the note is for this opening only.
             setNoteFocus(false);
             if (newsShown && news() !== null) {

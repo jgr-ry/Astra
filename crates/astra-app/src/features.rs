@@ -26,6 +26,10 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
     if previous.chat != next.chat && !next.chat {
         crate::chat::stop();
     }
+    // Selected text kept to act on goes with what acts on it.
+    if !(next.selection && next.chat && next.palette) {
+        crate::selection::forget_all();
+    }
     if previous.in_use != next.in_use {
         if next.in_use {
             crate::in_use::start(app, core);
@@ -42,7 +46,11 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
     if previous.integrations != next.integrations {
         crate::integrations::refresh_all();
     }
-    if previous.clipboard != next.clipboard || previous.palette != next.palette {
+    if previous.clipboard != next.clipboard
+        || previous.palette != next.palette
+        || previous.selection != next.selection
+        || previous.chat != next.chat
+    {
         crate::input::apply(app, core);
     }
     if previous.automations != next.automations {

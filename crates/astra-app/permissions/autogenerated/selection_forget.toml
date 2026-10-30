@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-selection-forget"
+description = "Enables the selection_forget command without any pre-configured scope."
+commands.allow = ["selection_forget"]
+
+[[permission]]
+identifier = "deny-selection-forget"
+description = "Denies the selection_forget command without any pre-configured scope."
+commands.deny = ["selection_forget"]

@@ -29,6 +29,7 @@ mod recent;
 #[cfg(test)]
 mod release_checks;
 mod reminders;
+mod selection;
 mod settings;
 mod setup;
 mod snip;
@@ -334,12 +335,15 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             // A second launch talks to this one instead of starting another ASTRA:
-            // `--settings` opens Settings, anything else shows the drop (or,
-            // while the notice waits to be accepted, the notice).
+            // `--settings` opens Settings, `--palette` the palette (with what is
+            // selected), anything else shows the drop (or, while the notice
+            // waits to be accepted, the notice).
             if setup::gated() {
                 setup::open(app);
             } else if argv.iter().any(|a| a == "--settings") {
                 settings::open(app, None);
+            } else if argv.iter().any(|a| a == "--palette") {
+                input::palette(app);
             } else if let Some(s) = surface::surface() {
                 s.reveal();
             }
@@ -379,6 +383,9 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             chat::ai_models,
             chat::ai_key_set,
             chat::chat_send,
+            chat::chat_ask_selection,
+            selection::selection_replace,
+            selection::selection_forget,
             chat::chat_cancel,
             chat::chat_reset,
             chat::chat_history,

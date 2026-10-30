@@ -32,7 +32,7 @@
 | L-2 | El dictado escribe, no envía | El texto queda en el campo para revisarlo; Intro como siempre | Un error de transcripción nunca ejecuta nada |
 | L-3 | Grabar | Clic en el micro; para con otro clic, tras 1,2 s de silencio después de hablar o a los 30 s; la voz vive en memoria y se descarta | Sin teclas de mantener (sin ganchos de teclado) |
 | L-4 | Cámara y micro | Punto a la derecha de la píldora (isla y notch), dentro de ella y sobre cualquier actividad (lo de ese lado se aparta); **un solo punto como en el iPhone**: verde si hay cámara (aunque también haya micro), amarillo si solo micro; clic en el extremo derecho → vista con qué apps usan cada uno; interruptor en Ajustes › Funciones «Cámara y micro», encendido de serie (en vez de un elemento del notch: es un indicador de privacidad y no compite por el sitio) | Como el iPhone; lo pidió Jose. Cambio sobre el plan (dos puntos → uno): así lo hace el iPhone y la vista dice el resto |
-| L-5 | Acciones con la selección | Se lee la selección al pulsar el atajo de la paleta, antes de que ASTRA tome el foco; la paleta enseña el texto y a qué IA iría; «Reemplazar» copia el resultado, devuelve el foco a la ventana de antes y pega (Ctrl+V); en Linux solo Copiar | Elegido por Jose; nada sale sin pulsar una acción |
+| L-5 | Acciones con la selección | Se lee la selección al pulsar el atajo de la paleta, antes de que ASTRA tome el foco (la gota espera como mucho 150 ms a que la app de delante diga qué tiene el foco); la paleta enseña el principio del texto, cuántos caracteres y a qué IA iría; la acción va al chat (la instrucción como pregunta, el texto entero aparte; se puede repetir o editar), **sin acciones de la IA ni búsqueda web** en esa respuesta; «Reemplazar» en la última respuesta pega con Ctrl+V en la ventana de antes si sigue delante (o la trae, si ASTRA tenía el teclado) y si no, solo copia; en Linux solo Copiar. Interruptor propio en Funciones (necesita chat y paleta). Linux no tiene atajos globales: `astra --palette` (atajo del escritorio) hace lo mismo que el atajo | Elegido por Jose; nada sale sin pulsar una acción; el texto no puede mandar a la IA hacer cosas |
 | L-6 | Al volver | 10 min sin entrada (o bloqueo) y vuelta; la tarjeta solo si llegó algo; sin IA; con No molestar espera en la gota sin abrirse | Elegido; local |
 | L-7 | Buenos días | La primera vuelta del día a partir de las 5:00 (o el primer arranque): tiempo, eventos de hoy (con Unirse), recordatorios de hoy y lo de la noche; una vez al día (`state/morning.json`) | Elegido |
 | L-8 | Reuniones | Solo `https` de meet.google.com, teams.microsoft.com, teams.live.com, zoom.us (y subdominios) y webex.com (y subdominios); el enlace lo guarda Rust y la página pide abrir el de un evento | La página no abre enlaces arbitrarios |
@@ -49,4 +49,5 @@
 |---|---|---|
 | 1 Dictado | hecho (Linux en vivo; clippy Windows) | — |
 | 2 Cámara y micro | hecho (capturas; clippy Windows; sonda en el PC pendiente) | — |
-| 3–6 | en marcha | — |
+| 3 Acciones con la selección | hecho (Linux en vivo con PRIMARY y `--palette`; clippy Windows; UIA y pegar, en el PC) | — |
+| 4–6 | en marcha | — |

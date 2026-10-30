@@ -70,6 +70,10 @@ pub struct Line {
     /// The same files as shown (kind, small picture).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub attached: Vec<Chip>,
+    /// A question about text selected in another app: the start of that
+    /// text, as shown above the question (the whole of it went to the AI).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quote: Option<String>,
     /// What the AI did on the computer while answering.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub actions: Vec<ActionView>,
@@ -91,6 +95,7 @@ impl Line {
             cut: false,
             files: Vec::new(),
             attached: Vec::new(),
+            quote: None,
             actions: Vec::new(),
             no_actions: false,
         }
@@ -138,6 +143,24 @@ impl Transcript {
         let extra = self.lines.len().saturating_sub(MAX_LINES);
         // Whole exchanges go: never a reply without its question.
         self.lines.drain(..extra + extra % 2);
+    }
+
+    /// A question about selected text (`quote`: its start, as shown), and the
+    /// reply that starts.
+    pub fn ask_about(&mut self, turn: u64, text: &str, quote: &str) {
+        self.ask(turn, text, Vec::new());
+        let n = self.lines.len();
+        self.lines[n - 2].quote = Some(quote.to_string());
+    }
+
+    /// The last question is about selected text: its answer uses no action
+    /// and no web search, whatever that text says (asked again or edited too).
+    pub fn last_is_about_selection(&self) -> bool {
+        self.lines
+            .iter()
+            .rev()
+            .find(|l| l.role == Role::User)
+            .is_some_and(|l| l.quote.is_some())
     }
 
     /// The reply being written, if `turn` is its turn (0: whichever it is).
@@ -407,5 +430,29 @@ mod tests {
         t.settle();
         assert_eq!(t.lines()[1].actions[0].status, A::Denied);
         assert!(!Transcript::default().retry(1));
+    }
+
+    #[test]
+    fn a_question_about_selected_text_shows_it_and_stays_one_through_edits() {
+        let mut t = Transcript::default();
+        t.ask(1, "hola", vec![]);
+        t.done(1, false);
+        assert!(!t.last_is_about_selection());
+        t.ask_about(2, "Resume este texto.", "El informe trimestral muestra…");
+        assert_eq!(t.lines()[2].quote.as_deref(), Some("El informe trimestral muestra…"));
+        assert!(t.lines()[3].quote.is_none());
+        assert!(t.last_is_about_selection());
+        t.done(2, false);
+        // Asked again or with other words: still about the same text.
+        assert!(t.edit(3, "Tradúcelo."));
+        assert!(t.last_is_about_selection());
+        assert_eq!(t.lines()[2].quote.as_deref(), Some("El informe trimestral muestra…"));
+        // Read back from disk the same; an older file without it reads too.
+        let back: Line = serde_json::from_str(&serde_json::to_string(&t.lines()[2]).unwrap()).unwrap();
+        assert_eq!(back.quote, t.lines()[2].quote);
+        let old: Line = serde_json::from_str(r#"{"role":"user","text":"x","status":"done"}"#).unwrap();
+        assert!(old.quote.is_none());
+        t.ask(4, "otra cosa", vec![]);
+        assert!(!t.last_is_about_selection());
     }
 }

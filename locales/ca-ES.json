@@ -857,6 +857,12 @@
           "to": "Hugging Face (huggingface.co), la pàgina d'OpenAI",
           "sent": "Només la petició de baixada del model (151 o 290 MB); mai la teva veu",
           "when": "Un cop, en triar el model"
+        },
+        "13": {
+          "what": "Accions amb la selecció",
+          "to": "La IA del xat",
+          "sent": "El text que tenies seleccionat (fins a 20.000 caràcters) i el que tries fer-ne",
+          "when": "Només en triar Resumir, Traduir, Corregir, Explicar o preguntar-ne"
         }
       },
       "keepsTitle": "Què es queda al teu PC",
@@ -1163,13 +1169,16 @@
       "dictation": "Dictat",
       "dictationHint": "Un micro al xat i a la paleta: parles i apareix el text, per revisar-lo abans d'enviar-lo. Es passa a text al teu PC amb Whisper, d'OpenAI; la primera vegada es baixa el model (151 o 290 MB).",
       "inUse": "Càmera i micro en ús",
-      "inUseHint": "Un punt al notch i a l'illa mentre una app fa servir la càmera (verd) o el micròfon (groc), com a l'iPhone; en prémer-lo, quines apps. Es llegeix del que Windows anota per al seu propi indicador."
+      "inUseHint": "Un punt al notch i a l'illa mentre una app fa servir la càmera (verd) o el micròfon (groc), com a l'iPhone; en prémer-lo, quines apps. Es llegeix del que Windows anota per al seu propi indicador.",
+      "selection": "Accions amb la selecció",
+      "selectionHint": "En obrir la paleta amb la seva drecera, ASTRA llegeix el text que tens seleccionat a l'app de davant i t'ofereix resumir-lo, traduir-lo, corregir-lo, explicar-lo o preguntar-ne. No surt del teu PC fins que tries què fer-ne; mai no llegeix un camp de contrasenya.",
+      "selectionNeedsChat": "Necessita el xat i la paleta encesos."
     },
     "platform": {
       "unavailable": "Encara no està disponible al Linux (beta).",
       "notchOnly": "Al Wayland cap app pot veure el punter fora de la seva pròpia finestra, així que la gota no el pot seguir: l'ASTRA fa servir el mode Notch.",
       "noFullscreen": "Al Wayland l'ASTRA no pot saber si hi ha una app a pantalla completa.",
-      "noHotkeys": "Encara no hi ha dreceres globals al Linux (beta): obre la paleta des de la gota."
+      "noHotkeys": "Encara no hi ha dreceres globals a Linux (beta). Per obrir la paleta amb una tecla, crea una drecera de teclat al teu escriptori amb l'ordre «astra --palette»."
     },
     "updates": {
       "title": "Actualitzacions",
@@ -1329,7 +1338,8 @@
       "offline": "El servidor local no respon. Està obert l'Ollama o l'LM Studio?",
       "fileUnsupported": "Aquesta IA no pot llegir aquest fitxer (els PDF només els llegeix Claude).",
       "tooMany": "Com a màxim 5 fitxers per pregunta.",
-      "capture": "No s'ha pogut capturar la pantalla."
+      "capture": "No s'ha pogut capturar la pantalla.",
+      "selectionGone": "Aquest text seleccionat ja no es guarda: torna a seleccionar-lo i obre la paleta."
     },
     "dropHere": "Deixa anar els fitxers per preguntar-hi",
     "chooseAi": "{name} · tria la IA",
@@ -1500,7 +1510,13 @@
         "unsupported": "format que no es pot llegir",
         "tooLarge": "massa gran"
       }
-    }
+    },
+    "selected": "El text que tenies seleccionat",
+    "replace": "Substituir",
+    "replaceHint": "Enganxa la resposta en lloc del text que tenies seleccionat",
+    "replaceCopied": "Copiat: enganxa-ho amb Ctrl+V",
+    "replaceCopiedHint": "La finestra d'abans ja no era al davant: la resposta és al porta-retalls",
+    "replaceFailed": "No s'ha pogut"
   },
   "integrations": {
     "payment": "Pagament",
@@ -1643,6 +1659,39 @@
       "snip": "retallar retall captura pantalla zona imatge"
     }
   },
+  "selection": {
+    "chars": {
+      "one": "1 caràcter",
+      "other": "{count} caràcters"
+    },
+    "cut": {
+      "one": "Només el primer caràcter",
+      "other": "Només els primers {count} caràcters"
+    },
+    "with": "anirà a {ai} quan triïs",
+    "dismiss": "Treure la selecció",
+    "ask": "Preguntar sobre la selecció: «{text}»",
+    "summarize": {
+      "label": "Resumir",
+      "keywords": "resum resumeix curt breu idea",
+      "instruction": "Resumeix aquest text. Respon només amb el resum."
+    },
+    "translate": {
+      "label": "Traduir (català ⇄ castellà)",
+      "keywords": "tradueix traducció idioma castellà espanyol",
+      "instruction": "Tradueix aquest text al català; si ja és en català, tradueix-lo al castellà. Respon només amb la traducció, sense comentaris."
+    },
+    "improve": {
+      "label": "Corregir i millorar",
+      "keywords": "corregeix ortografia gramàtica millora redacció revisa",
+      "instruction": "Corregeix i millora aquest text sense canviar-ne el sentit, l'idioma ni el to. Respon només amb el text corregit, sense comentaris ni format afegit."
+    },
+    "explain": {
+      "label": "Explicar",
+      "keywords": "explica què vol dir entendre aclareix",
+      "instruction": "Explica aquest text de manera clara i breu."
+    }
+  },
   "system": {
     "cpu": "Processador",
     "memory": "Memòria",
@@ -1781,7 +1830,8 @@
         "does": {
           "2": "Al Linux no llegeix les notificacions ni desa el que copies: aquestes dues funcions són del Windows.",
           "3": "El porta-retalls, només per reconèixer una clau que acabes de copiar en connectar un compte a la Configuració (no es desa).",
-          "9": "Quines apps fan servir la càmera o el micròfon (les gravacions de PulseAudio i els programes amb la càmera oberta; només els seus noms), per al punt verd o groc del notch i l'illa."
+          "9": "Quines apps fan servir la càmera o el micròfon (les gravacions de PulseAudio i els programes amb la càmera oberta; només els seus noms), per al punt verd o groc del notch i l'illa.",
+          "11": "El text que vas seleccionar per última vegada (la selecció primària), només en obrir la paleta amb «astra --palette», per oferir-te què fer-ne; es queda a la memòria un quart d'hora com a màxim."
         }
       }
     }
@@ -2178,7 +2228,8 @@
         "7": "Els teus fitxers, només els que hi deixes anar o tries, o els que permets que la IA cerqui o llegeixi (a Escriptori, Documents, Baixades, Imatges, Música i Vídeos).",
         "8": "No grava àudio llevat de mentre dictes (amb el micro del xat o de la paleta), no llegeix el que escrius (només les seves dreceres de teclat) i no fa servir la càmera, la ubicació ni el Bluetooth.",
         "9": "Quines apps fan servir la càmera o el micròfon, del que Windows anota per al seu propi indicador (només els seus noms), per al punt verd o groc del notch i l'illa.",
-        "10": "La teva veu, només mentre dictes: es passa a text al teu PC, no es desa i no en surt mai."
+        "10": "La teva veu, només mentre dictes: es passa a text al teu PC, no es desa i no en surt mai.",
+        "11": "El text que tens seleccionat a l'app de davant, només en prémer la drecera de la paleta i mai en un camp de contrasenya, per oferir-te què fer-ne; es queda a la memòria un quart d'hora com a màxim."
       },
       "keepsTitle": "Què desa i on",
       "keeps": {
@@ -2194,7 +2245,8 @@
         "5": "Actualitzacions → github.com/jgr-ry/ASTRA-UPDATES, en arrencar i cada 6 hores, per veure si hi ha versió nova (ho apagues a Configuració › Actualitzacions).",
         "6": "Mòbil (LocalSend) → només dins de la teva xarxa de casa, apagat de sèrie, i no entra cap fitxer sense el teu «Accepta».",
         "7": "Lletra de la cançó → LRCLIB (lrclib.net): el títol, l'artista, l'àlbum i la durada del que sona, en començar cada cançó (ho apagues a Configuració › Funcions).",
-        "8": "Dictat → huggingface.co (la pàgina d'OpenAI): només la primera vegada que el fas servir, la baixada del model de veu. La teva veu es passa a text al teu PC i no en surt mai."
+        "8": "Dictat → huggingface.co (la pàgina d'OpenAI): només la primera vegada que el fas servir, la baixada del model de veu. La teva veu es passa a text al teu PC i no en surt mai.",
+        "9": "Accions amb la selecció → la IA del xat: el text que tenies seleccionat, només quan tries a la paleta què fer-ne (Resumir, Traduir…)."
       },
       "neverTitle": "El que l'ASTRA no fa mai",
       "never": {

@@ -176,6 +176,24 @@
   white-space: pre-wrap;
 }
 
+/* A question about text selected in another app: the start of that text
+   above the question, three lines at most. */
+.chat-quote {
+  margin: 2px 0 6px;
+  padding: 0 0 0 9px;
+  border-left: 2px solid rgb(var(--fg) / calc(0.28 * var(--cl)));
+  color: rgb(var(--fg) / calc(0.6 * var(--ct)));
+  font-style: italic;
+  font-size: 12.5px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
 .chat-searching {
   font-size: 13px;
   background: linear-gradient(90deg, rgb(var(--fg) / 0.35) 0%, rgb(var(--fg) / 0.95) 50%, rgb(var(--fg) / 0.35) 100%);
@@ -1247,6 +1265,12 @@
 
 .chat-mini[data-done] {
   color: #39d377;
+}
+
+/* Paste the answer back over the selection: the answer's first step. */
+.chat-mini[data-primary]:not([data-done]) {
+  color: rgb(var(--fg) / 0.92);
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
 }
 
 .chat-mini svg {

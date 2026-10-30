@@ -857,6 +857,12 @@
           "to": "Hugging Face (huggingface.co), OpenAI's page",
           "sent": "Only the request to download the model (151 or 290 MB); never your voice",
           "when": "Once, when you choose the model"
+        },
+        "13": {
+          "what": "Actions on the selection",
+          "to": "The chat's AI",
+          "sent": "The text you had selected (up to 20,000 characters) and what you choose to do with it",
+          "when": "Only when you choose Summarise, Translate, Correct, Explain or ask about it"
         }
       },
       "keepsTitle": "What stays on your PC",
@@ -1163,13 +1169,16 @@
       "dictation": "Dictation",
       "dictationHint": "A microphone in the chat and the palette: you speak and the text appears, to check before sending. It is turned into text on your PC with OpenAI's Whisper; the model is downloaded the first time (151 or 290 MB).",
       "inUse": "Camera and microphone in use",
-      "inUseHint": "A dot in the notch and the island while an app uses the camera (green) or the microphone (yellow), as on the iPhone; click it to see which apps. Read from what Windows records for its own indicator."
+      "inUseHint": "A dot in the notch and the island while an app uses the camera (green) or the microphone (yellow), as on the iPhone; click it to see which apps. Read from what Windows records for its own indicator.",
+      "selection": "Actions on the selection",
+      "selectionHint": "When you open the palette with its shortcut, ASTRA reads the text selected in the app in front and offers to summarise, translate, correct or explain it, or a question about it. It stays on your PC until you choose what to do; a password field is never read.",
+      "selectionNeedsChat": "Needs the chat and the palette on."
     },
     "platform": {
       "unavailable": "Not available on Linux yet (beta).",
       "notchOnly": "On Wayland no app can see the pointer outside its own window, so the drop can't follow it: ASTRA uses Notch mode.",
       "noFullscreen": "On Wayland ASTRA can't tell whether an app is full screen.",
-      "noHotkeys": "No global shortcuts on Linux yet (beta): open the palette from the drop."
+      "noHotkeys": "No global shortcuts on Linux yet (beta). To open the palette with a key, make a keyboard shortcut in your desktop that runs “astra --palette”."
     },
     "updates": {
       "title": "Updates",
@@ -1329,7 +1338,8 @@
       "offline": "The local server isn't responding. Is Ollama or LM Studio running?",
       "fileUnsupported": "This AI can't read that file (only Claude reads PDFs).",
       "tooMany": "At most 5 files per question.",
-      "capture": "The screen could not be captured."
+      "capture": "The screen could not be captured.",
+      "selectionGone": "That selected text is no longer kept: select it again and open the palette."
     },
     "dropHere": "Drop the files to ask about them",
     "chooseAi": "{name} · choose AI",
@@ -1500,7 +1510,13 @@
         "unsupported": "a format that can't be read",
         "tooLarge": "too large"
       }
-    }
+    },
+    "selected": "The text you had selected",
+    "replace": "Replace",
+    "replaceHint": "Pastes the answer in place of the text you had selected",
+    "replaceCopied": "Copied: paste it with Ctrl+V",
+    "replaceCopiedHint": "The window from before was no longer in front: the answer is on the clipboard",
+    "replaceFailed": "Couldn't"
   },
   "integrations": {
     "payment": "Payment",
@@ -1643,6 +1659,39 @@
       "snip": "snip screenshot capture screen area region image"
     }
   },
+  "selection": {
+    "chars": {
+      "one": "1 character",
+      "other": "{count} characters"
+    },
+    "cut": {
+      "one": "Only the first character",
+      "other": "Only the first {count} characters"
+    },
+    "with": "goes to {ai} when you choose",
+    "dismiss": "Put the selection aside",
+    "ask": "Ask about the selection: “{text}”",
+    "summarize": {
+      "label": "Summarise",
+      "keywords": "summary summarize short brief gist tldr",
+      "instruction": "Summarise this text. Reply with the summary only."
+    },
+    "translate": {
+      "label": "Translate (English ⇄ Spanish)",
+      "keywords": "translation language spanish español",
+      "instruction": "Translate this text into English; if it is already in English, translate it into Spanish. Reply with the translation only, without comments."
+    },
+    "improve": {
+      "label": "Correct and improve",
+      "keywords": "fix spelling grammar proofread rewrite polish",
+      "instruction": "Correct and improve this text without changing its meaning, language or tone. Reply with the corrected text only, without comments or added formatting."
+    },
+    "explain": {
+      "label": "Explain",
+      "keywords": "explain meaning understand clarify what",
+      "instruction": "Explain this text clearly and briefly."
+    }
+  },
   "system": {
     "cpu": "Processor",
     "memory": "Memory",
@@ -1781,7 +1830,8 @@
         "does": {
           "2": "On Linux it does not read your notifications or keep what you copy: those two features are Windows-only.",
           "3": "The clipboard, only to recognise a key you have just copied while connecting an account in Settings (it is not kept).",
-          "9": "Which apps are using the camera or the microphone (PulseAudio's recordings and the programs with the camera open; only their names), for the green or yellow dot in the notch and the island."
+          "9": "Which apps are using the camera or the microphone (PulseAudio's recordings and the programs with the camera open; only their names), for the green or yellow dot in the notch and the island.",
+          "11": "The text you last selected (the primary selection), only when you open the palette with “astra --palette”, to offer what to do with it; it stays in memory for a quarter of an hour at most."
         }
       }
     }
@@ -2178,7 +2228,8 @@
         "7": "Your files, only the ones you drop or pick, or the ones you allow the AI to search for or read (in Desktop, Documents, Downloads, Pictures, Music and Videos).",
         "8": "It doesn't record audio except while you dictate (with the chat's or the palette's microphone), doesn't read what you type (only its keyboard shortcuts) and doesn't use the camera, your location or Bluetooth.",
         "9": "Which apps are using the camera or the microphone, from what Windows records for its own indicator (only their names), for the green or yellow dot in the notch and the island.",
-        "10": "Your voice, only while you dictate: it is turned into text on your PC, not kept, and never leaves it."
+        "10": "Your voice, only while you dictate: it is turned into text on your PC, not kept, and never leaves it.",
+        "11": "The text selected in the app in front, only when you press the palette’s shortcut and never in a password field, to offer what to do with it; it stays in memory for a quarter of an hour at most."
       },
       "keepsTitle": "What it keeps, and where",
       "keeps": {
@@ -2194,7 +2245,8 @@
         "5": "Updates → github.com/jgr-ry/ASTRA-UPDATES, at start and every 6 hours, to see whether there is a new version (switch it off in Settings › Updates).",
         "6": "Phone (LocalSend) → only within your home network, off by default, and no file comes in without your “Accept”.",
         "7": "Lyrics → LRCLIB (lrclib.net): the title, artist, album and length of what's playing, when each song starts (turn it off in Settings › Features).",
-        "8": "Dictation → huggingface.co (OpenAI's page): only the first time you use it, the download of the voice model. Your voice is turned into text on your PC and never leaves it."
+        "8": "Dictation → huggingface.co (OpenAI's page): only the first time you use it, the download of the voice model. Your voice is turned into text on your PC and never leaves it.",
+        "9": "Actions on the selection → the chat's AI: the text you had selected, only when you choose in the palette what to do with it (Summarise, Translate…)."
       },
       "neverTitle": "What ASTRA never does",
       "never": {
