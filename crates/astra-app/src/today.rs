@@ -279,10 +279,13 @@ fn remind(app: &AppHandle, core: &Arc<AppCore>) {
             _ => e.event.title.clone(),
         };
         tracing::info!(target: "core", minutes = left, "event reminder");
-        let live = surface::notice(
-            app,
-            serde_json::json!({ "id": format!("event-{}-{}", e.event.uid, e.event.start), "title": title, "text": text }),
-        );
+        let mut notice =
+            serde_json::json!({ "id": format!("event-{}-{}", e.event.uid, e.event.start), "title": title, "text": text });
+        // A video call: the note can join it (the link stays here; see `today_join`).
+        if let Some(service) = e.event.join {
+            notice["join"] = serde_json::json!({ "uid": e.event.uid, "start": e.event.start, "service": service });
+        }
+        let live = surface::notice(app, notice);
         if live && !core.general.lock().do_not_disturb {
             if let Some(s) = surface::surface() {
                 s.alert(false);
@@ -384,6 +387,29 @@ pub fn init(app: &AppHandle, core: &Arc<AppCore>) {
 #[tauri::command]
 pub fn today_snapshot() -> Today {
     STATE.lock().clone()
+}
+
+/// Joins the video call of today's event `uid` starting at `start` (Unirse a
+/// reuniones, ADR 0022): its own link, read from the calendar and kept here,
+/// opened in the browser (or the service's app). The page names the event,
+/// never a URL.
+#[tauri::command]
+pub async fn today_join(uid: String, start: i64) -> Result<(), String> {
+    let link = STATE
+        .lock()
+        .events
+        .iter()
+        .find(|e| e.event.uid == uid && e.event.start == start)
+        .and_then(|e| e.event.meeting.clone())
+        .ok_or("gone")?;
+    // Checked again where it is opened: a video call's own https link only.
+    if astra_core::calendar::service_of(&link).is_none() {
+        return Err("invalid".into());
+    }
+    tracing::info!(target: "core", "joining a meeting");
+    tauri::async_runtime::spawn_blocking(move || astra_platform::desktop::open_uri(&link))
+        .await
+        .map_err(|_| "system".to_string())?
 }
 
 /// Cities named like `query` (Settings › Today), from Open-Meteo's geocoding.

@@ -61,7 +61,8 @@
       "fileArrived": "Fitxer nou",
       "phone": "Mòbil",
       "whatsNew": "Novetats",
-      "inUse": "Càmera i micròfon"
+      "inUse": "Càmera i micròfon",
+      "back": "Mentre no hi eres"
     }
   },
   "agent": {
@@ -931,6 +932,11 @@
           "what": "El model de veu del dictat (la teva veu no es desa: es passa a text en memòria)",
           "where": "…\\models",
           "howLong": "Fins que l'esborres (Configuració › Teclat i porta-retalls) o desinstal·les esborrant les dades"
+        },
+        "13": {
+          "what": "El dia de l’últim «Bon dia»",
+          "where": "…\\state\\morning.json",
+          "howLong": "Fins a l'endemà"
         }
       },
       "openData": "Obre la carpeta de dades",
@@ -1172,7 +1178,11 @@
       "inUseHint": "Un punt al notch i a l'illa mentre una app fa servir la càmera (verd) o el micròfon (groc), com a l'iPhone; en prémer-lo, quines apps. Es llegeix del que Windows anota per al seu propi indicador.",
       "selection": "Accions amb la selecció",
       "selectionHint": "En obrir la paleta amb la seva drecera, ASTRA llegeix el text que tens seleccionat a l'app de davant i t'ofereix resumir-lo, traduir-lo, corregir-lo, explicar-lo o preguntar-ne. No surt del teu PC fins que tries què fer-ne; mai no llegeix un camp de contrasenya.",
-      "selectionNeedsChat": "Necessita el xat i la paleta encesos."
+      "selectionNeedsChat": "Necessita el xat i la paleta encesos.",
+      "away": "Mentre no hi eres",
+      "awayHint": "En tornar després de 10 minuts o més sense tocar el teclat ni el ratolí, la gota t'ensenya el que ha arribat mentrestant: notificacions, agents, baixades, recordatoris… Només si ha arribat alguna cosa; amb No molestis espera a la gota sense obrir-se.",
+      "morning": "Bon dia",
+      "morningHint": "La primera vegada que tornes cada matí (des de les 5:00) o encens el PC: el temps, els teus esdeveniments i recordatoris d'avui i el que ha arribat a la nit. Un cop al dia."
     },
     "platform": {
       "unavailable": "Encara no està disponible al Linux (beta).",
@@ -1692,6 +1702,51 @@
       "instruction": "Explica aquest text de manera clara i breu."
     }
   },
+  "back": {
+    "title": "Mentre no hi eres",
+    "morning": "Bon dia",
+    "since": "Des de les {time} · {long}",
+    "minutes": {
+      "one": "1 min",
+      "other": "{count} min"
+    },
+    "hours": "{h} h {m} min",
+    "hoursOnly": "{h} h",
+    "range": "Màx {high} · Mín {low}",
+    "today": "Avui",
+    "reminders": "Recordatoris",
+    "meanwhile": "Mentre no hi eres",
+    "allDay": "Tot el dia",
+    "untitled": "(Sense títol)",
+    "join": "Unir-se",
+    "notifications": {
+      "one": "1 notificació",
+      "other": "{count} notificacions"
+    },
+    "agent": {
+      "finished": "{name} ha acabat a {project}",
+      "question": "{name} et pregunta una cosa a {project}",
+      "approval": "{name} espera el teu permís a {project}",
+      "error": "{name} s'ha aturat per un error a {project}",
+      "rateLimited": "{name} ha arribat al seu límit a {project}"
+    },
+    "files": {
+      "download": {
+        "one": "1 baixada",
+        "other": "{count} baixades"
+      },
+      "screenshot": {
+        "one": "1 captura",
+        "other": "{count} captures"
+      },
+      "phone": {
+        "one": "1 fitxer del mòbil",
+        "other": "{count} fitxers del mòbil"
+      }
+    },
+    "chat": "La IA t'ha respost",
+    "ok": "Entesos"
+  },
   "system": {
     "cpu": "Processador",
     "memory": "Memòria",
@@ -1803,6 +1858,9 @@
           },
           "12": {
             "where": "…/models"
+          },
+          "13": {
+            "where": "…/state/morning.json"
           }
         },
         "security": {
@@ -2022,7 +2080,9 @@
       "SW": "SO",
       "W": "O",
       "NW": "NO"
-    }
+    },
+    "join": "Unir-se",
+    "joinWith": "Unir-se amb {service}"
   },
   "phone": {
     "offer": {
@@ -2229,7 +2289,8 @@
         "8": "No grava àudio llevat de mentre dictes (amb el micro del xat o de la paleta), no llegeix el que escrius (només les seves dreceres de teclat) i no fa servir la càmera, la ubicació ni el Bluetooth.",
         "9": "Quines apps fan servir la càmera o el micròfon, del que Windows anota per al seu propi indicador (només els seus noms), per al punt verd o groc del notch i l'illa.",
         "10": "La teva veu, només mentre dictes: es passa a text al teu PC, no es desa i no en surt mai.",
-        "11": "El text que tens seleccionat a l'app de davant, només en prémer la drecera de la paleta i mai en un camp de contrasenya, per oferir-te què fer-ne; es queda a la memòria un quart d'hora com a màxim."
+        "11": "El text que tens seleccionat a l'app de davant, només en prémer la drecera de la paleta i mai en un camp de contrasenya, per oferir-te què fer-ne; es queda a la memòria un quart d'hora com a màxim.",
+        "12": "Quanta estona fa que no toques el teclat ni el ratolí (només aquest temps, mai quines tecles ni on), per a «Mentre no hi eres» i «Bon dia»."
       },
       "keepsTitle": "Què desa i on",
       "keeps": {

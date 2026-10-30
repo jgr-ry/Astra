@@ -11,6 +11,7 @@ import { Rolling } from "../../shared/Rolling";
 import type { Catalog } from "../../shared/i18n";
 import type { ViewSpec } from "../Panel";
 import { WeatherIcon, weatherKind } from "../../shared/WeatherIcon";
+import { isLink, join, joinable, SERVICE_NAMES } from "../../shared/meetings";
 import "./clock.css";
 
 /** How many events the page lists. */
@@ -149,8 +150,17 @@ function Today(props: { catalog: Catalog; open: Accessor<boolean>; ask: () => vo
               <span class="ev-title" title={e.calendar}>
                 {e.title || t("untitled")}
               </span>
-              <Show when={e.location}>
-                <span class="ev-place">{e.location}</span>
+              <Show
+                when={joinable(e, now().getTime())}
+                fallback={
+                  <Show when={e.location && !isLink(e.location)}>
+                    <span class="ev-place">{e.location}</span>
+                  </Show>
+                }
+              >
+                <button class="ev-join" title={t("joinWith", { service: SERVICE_NAMES[e.join!] })} onClick={() => join(e)}>
+                  {t("join")}
+                </button>
               </Show>
             </div>
           )}

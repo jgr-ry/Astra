@@ -129,6 +129,75 @@ pub struct Event {
     pub end: i64,
     /// A whole-day event (`VALUE=DATE`), placed at local midnight.
     pub all_day: bool,
+    /// The video call it can be joined with, when its link is one of
+    /// [`Service`]'s (ADR 0022). The page gets only which service: the link
+    /// stays in Rust and is opened by the event, never from a page's URL.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub join: Option<Service>,
+    #[serde(skip)]
+    pub meeting: Option<String>,
+}
+
+/// The video-call services a meeting is joined with from ASTRA: their own
+/// https links only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Service {
+    Meet,
+    Teams,
+    Zoom,
+    Webex,
+}
+
+/// Longer than this is not a meeting link.
+const MAX_LINK: usize = 2048;
+/// How much of a long DESCRIPTION is looked through for one.
+const MAX_SCAN: usize = 64 * 1024;
+
+/// The service of an https link, when it is one of them: Google Meet and
+/// Teams by their exact host, Zoom and Webex also by their subdomains (each
+/// company has its own). No user name, no port, nothing but plain ASCII.
+pub fn service_of(url: &str) -> Option<Service> {
+    if url.len() > MAX_LINK || !url.chars().all(|c| c.is_ascii_graphic()) {
+        return None;
+    }
+    let rest = url.strip_prefix("https://")?;
+    let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let authority = &rest[..end];
+    if authority.is_empty() || authority.contains(['@', ':', '\\']) {
+        return None;
+    }
+    let host = authority.trim_end_matches('.').to_ascii_lowercase();
+    let under = |domain: &str| host == domain || host.strip_suffix(domain).is_some_and(|sub| sub.ends_with('.'));
+    match host.as_str() {
+        "meet.google.com" => Some(Service::Meet),
+        "teams.microsoft.com" | "teams.live.com" => Some(Service::Teams),
+        _ if under("zoom.us") => Some(Service::Zoom),
+        _ if under("webex.com") => Some(Service::Webex),
+        _ => None,
+    }
+}
+
+/// The first video-call link in `text` (a LOCATION, a DESCRIPTION, a URL).
+pub fn meeting_in(text: &str) -> Option<(String, Service)> {
+    let mut end = text.len().min(MAX_SCAN);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    let mut rest = &text[..end];
+    while let Some(i) = rest.find("https://") {
+        let tail = &rest[i..];
+        let stop = tail
+            .find(|c: char| c.is_whitespace() || matches!(c, '<' | '>' | '"' | '\'' | '`' | '{' | '}' | '|' | '\\' | '^'))
+            .unwrap_or(tail.len());
+        // Punctuation that ends the sentence, not the link.
+        let url = tail[..stop].trim_end_matches(['.', ',', ';', ':', ')', ']', '!', '?']);
+        if let Some(service) = service_of(url) {
+            return Some((url.to_string(), service));
+        }
+        rest = &tail["https://".len()..];
+    }
+    None
 }
 
 /// Parses an ICS feed and returns the event instances that overlap [from, to) (Unix ms),
@@ -158,6 +227,7 @@ pub fn upcoming(
         if ev.cancelled {
             continue;
         }
+        let meeting = ev.meeting();
         let Some(start) = ev.dtstart.as_ref().and_then(prop_when) else {
             continue;
         };
@@ -202,6 +272,8 @@ pub fn upcoming(
                     start: s.start,
                     end,
                     all_day: matches!(start, When::Date(_)),
+                    join: meeting.as_ref().map(|(_, service)| *service),
+                    meeting: meeting.as_ref().map(|(link, _)| link.clone()),
                 });
             }
         }
@@ -343,6 +415,20 @@ struct RawEvent {
     exdates: Vec<Prop>,
     recurrence_id: Option<Prop>,
     cancelled: bool,
+    /// Where a video-call link may be, most specific first: Google's and
+    /// Microsoft's own properties, then URL, LOCATION and DESCRIPTION.
+    conference: Option<String>,
+    url: Option<String>,
+    description: Option<String>,
+}
+
+impl RawEvent {
+    fn meeting(&self) -> Option<(String, Service)> {
+        [&self.conference, &self.url, &self.location, &self.description]
+            .into_iter()
+            .flatten()
+            .find_map(|text| meeting_in(text))
+    }
 }
 
 impl RawEvent {
@@ -363,6 +449,11 @@ impl RawEvent {
             "EXDATE" => self.exdates.push(prop),
             "RECURRENCE-ID" => self.recurrence_id = Some(prop),
             "STATUS" => self.cancelled = prop.value.trim().eq_ignore_ascii_case("CANCELLED"),
+            "X-GOOGLE-CONFERENCE" | "X-MICROSOFT-SKYPETEAMSMEETINGURL" if self.conference.is_none() => {
+                self.conference = Some(prop.value.trim().to_string());
+            }
+            "URL" => self.url = Some(prop.value.trim().to_string()),
+            "DESCRIPTION" => self.description = Some(unescape(&prop.value)),
             _ => {}
         }
     }
@@ -800,6 +891,99 @@ mod tests {
         assert_eq!(got.len(), 1);
         assert_eq!(got[0].title, "Lunch, then review; notes \\ done\nok");
         assert_eq!(got[0].location.as_deref(), Some("Room 4, floor 2"));
+    }
+
+    #[test]
+    fn video_calls_are_known_by_their_own_https_links_only() {
+        assert_eq!(service_of("https://meet.google.com/abc-defg-hij"), Some(Service::Meet));
+        assert_eq!(
+            service_of("https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0"),
+            Some(Service::Teams)
+        );
+        assert_eq!(service_of("https://teams.live.com/meet/9876"), Some(Service::Teams));
+        assert_eq!(service_of("https://us02web.zoom.us/j/123456?pwd=abc"), Some(Service::Zoom));
+        assert_eq!(service_of("https://zoom.us/j/1"), Some(Service::Zoom));
+        assert_eq!(service_of("https://acme.webex.com/meet/ana"), Some(Service::Webex));
+        assert_eq!(service_of("https://Meet.Google.com/x"), Some(Service::Meet));
+        for bad in [
+            "http://meet.google.com/abc",
+            "https://evil.com/meet.google.com",
+            "https://meet.google.com.evil.com/x",
+            "https://zoom.us.evil.com/j/1",
+            "https://notzoom.us/j/1",
+            "https://ana@zoom.us/j/1",
+            "https://zoom.us:8443/j/1",
+            "https://zoom.us\\@evil.com/",
+            "https://meet.google.com/caf\u{e9}",
+            "javascript:alert(1)",
+            "https://",
+        ] {
+            assert_eq!(service_of(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_meeting_link_is_found_in_the_invitation_text() {
+        let teams = "Reunión de Microsoft Teams\n________________\nUnirse: <https://teams.microsoft.com/l/meetup-join/19%3ameeting_ab%40thread.v2/0?context=%7b%7d>\nId: 123";
+        assert_eq!(
+            meeting_in(teams).map(|(l, s)| (s, l.ends_with("%7b%7d"))),
+            Some((Service::Teams, true))
+        );
+        assert_eq!(
+            meeting_in("Join (https://us02web.zoom.us/j/555?pwd=k). Then https://meet.google.com/x"),
+            Some(("https://us02web.zoom.us/j/555?pwd=k".to_string(), Service::Zoom))
+        );
+        // A first link of another site does not hide the call after it.
+        assert_eq!(
+            meeting_in("Agenda: https://docs.google.com/d/1 — call: https://meet.google.com/abc-defg-hij.").map(|(l, _)| l),
+            Some("https://meet.google.com/abc-defg-hij".to_string())
+        );
+        assert_eq!(meeting_in("Sala 2, planta 3"), None);
+        assert_eq!(
+            meeting_in("https://evil.example/?u=https://meet.google.com/x").map(|(l, _)| l),
+            Some("https://meet.google.com/x".to_string())
+        );
+    }
+
+    #[test]
+    fn events_say_which_call_they_join_but_never_carry_the_link_to_the_page() {
+        let got = events(
+            "BEGIN:VEVENT
+             UID:g
+             SUMMARY:Diseño
+             DTSTART:20261008T100000Z
+             LOCATION:Sala 2
+             DESCRIPTION:Agenda en https://docs.example.com/x
+             X-GOOGLE-CONFERENCE:https://meet.google.com/abc-defg-hij
+             END:VEVENT
+             BEGIN:VEVENT
+             UID:z
+             SUMMARY:Cliente
+             DTSTART:20261009T100000Z
+             DESCRIPTION:Únete a Zoom:\\nhttps://us02web.zoom.us/j/555?pwd=k\\nGracias
+             END:VEVENT
+             BEGIN:VEVENT
+             UID:n
+             SUMMARY:Comida
+             DTSTART:20261010T100000Z
+             LOCATION:https://maps.example.com/x
+             END:VEVENT",
+            OCT.0,
+            OCT.1,
+        );
+        assert_eq!(got.len(), 3);
+        assert_eq!(
+            (got[0].join, got[0].meeting.as_deref()),
+            (Some(Service::Meet), Some("https://meet.google.com/abc-defg-hij"))
+        );
+        assert_eq!(
+            (got[1].join, got[1].meeting.as_deref()),
+            (Some(Service::Zoom), Some("https://us02web.zoom.us/j/555?pwd=k"))
+        );
+        assert_eq!((got[2].join, got[2].meeting.as_deref()), (None, None));
+        let json = serde_json::to_string(&got[0]).unwrap();
+        assert!(json.contains("\"join\":\"meet\""), "{json}");
+        assert!(!json.contains("meet.google.com"), "{json}");
     }
 
     #[test]

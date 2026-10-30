@@ -409,6 +409,10 @@ export interface FeaturesConfig {
   /** The palette's shortcut reads the text selected in the app in front, to
    *  act on it with the AI (needs the chat and the palette). */
   selection: boolean;
+  /** Back after ten minutes or more: what arrived meanwhile. */
+  away: boolean;
+  /** The first time back each morning: the day ahead. */
+  morning: boolean;
 }
 export type FeatureId = keyof FeaturesConfig;
 
@@ -1103,6 +1107,20 @@ export const inUseBridge = {
   snapshot: () => call<InUse>("in_use_snapshot"),
 };
 
+/** Back after ten minutes or more without a key or the mouse
+ *  (crates/astra-app/src/away.rs): when the user left off and came back. */
+export interface BackEvent {
+  since: number;
+  until: number;
+  /** The first time back this morning (from 5:00, once a day). */
+  morning: boolean;
+}
+
+export const awayBridge = {
+  /** At the page's start: the morning's greeting, if this is the first start today. */
+  boot: () => call<BackEvent | null>("away_boot"),
+};
+
 /** Text selected in the app in front when the palette's shortcut was pressed
  *  (crates/astra-app/src/selection.rs): only its start comes here. */
 export interface SelectionInfo {
@@ -1192,7 +1210,12 @@ export interface DayEvent {
   allDay: boolean;
   /** The calendar's name. */
   calendar: string;
+  /** A video call it can be joined with (its link stays in Rust: `todayBridge.join`). */
+  join?: MeetingService;
 }
+
+/** The video-call services ASTRA joins (crates/astra-core/src/calendar.rs). */
+export type MeetingService = "meet" | "teams" | "zoom" | "webex";
 
 export interface TodayPayload {
   weather: Weather | null;
@@ -1203,6 +1226,8 @@ export interface TodayPayload {
 
 export const todayBridge = {
   snapshot: () => call<TodayPayload>("today_snapshot"),
+  /** Joins the video call of today's event (by the event: never a URL from here). */
+  join: (uid: string, start: number) => attempt<void>("today_join", { uid, start }),
   searchPlace: (query: string) => attempt<Place[]>("today_search_place", { query }),
   /** Checks the link is a calendar and keeps it in the system's secret store. */
   addCalendar: (slot: number, link: string) => attempt<{ name: string; upcoming: number }>("today_add_calendar", { slot, link }),
@@ -1411,7 +1436,8 @@ export type EventName =
   | "astra://dictation-level"
   | "astra://dictation-result"
   | "astra://in-use"
-  | "astra://selection";
+  | "astra://selection"
+  | "astra://back";
 
 export async function on<T>(name: EventName, handler: (payload: T) => void): Promise<() => void> {
   if (!IS_TAURI) return () => {};

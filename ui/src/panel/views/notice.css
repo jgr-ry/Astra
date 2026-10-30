@@ -64,3 +64,13 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* A video call about to start: join it from the note. */
+.notice .notice-join {
+  background: #30d158;
+  color: #04220e;
+}
+
+.notice .notice-join:hover {
+  background: #4ade74;
+}

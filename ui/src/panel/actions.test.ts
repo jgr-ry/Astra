@@ -21,6 +21,8 @@ const ALL: FeaturesConfig = {
   dictation: true,
   inUse: true,
   selection: true,
+  away: true,
+  morning: true,
 };
 const c = new Catalog("en-US");
 const ids = (over: Partial<Parameters<typeof buildActions>[1]> = {}) =>

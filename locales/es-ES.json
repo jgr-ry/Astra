@@ -61,7 +61,8 @@
       "fileArrived": "Archivo nuevo",
       "phone": "Móvil",
       "whatsNew": "Novedades",
-      "inUse": "Cámara y micrófono"
+      "inUse": "Cámara y micrófono",
+      "back": "Mientras no estabas"
     }
   },
   "agent": {
@@ -931,6 +932,11 @@
           "what": "El modelo de voz del dictado (tu voz no se guarda: se pasa a texto en memoria)",
           "where": "…\\models",
           "howLong": "Hasta que lo borras (Ajustes › Teclado y portapapeles) o desinstalas borrando los datos"
+        },
+        "13": {
+          "what": "El día del último «Buenos días»",
+          "where": "…\\state\\morning.json",
+          "howLong": "Hasta el día siguiente"
         }
       },
       "openData": "Abrir carpeta de datos",
@@ -1172,7 +1178,11 @@
       "inUseHint": "Un punto en el notch y la isla mientras una app usa la cámara (verde) o el micrófono (amarillo), como en el iPhone; al pulsarlo, qué apps. Se lee de lo que Windows apunta para su propio indicador.",
       "selection": "Acciones con la selección",
       "selectionHint": "Al abrir la paleta con su atajo, ASTRA lee el texto que tienes seleccionado en la app de delante y te ofrece resumirlo, traducirlo, corregirlo, explicarlo o preguntar sobre él. No sale de tu PC hasta que eliges qué hacer; nunca lee un campo de contraseña.",
-      "selectionNeedsChat": "Necesita el chat y la paleta encendidos."
+      "selectionNeedsChat": "Necesita el chat y la paleta encendidos.",
+      "away": "Mientras no estabas",
+      "awayHint": "Al volver tras 10 minutos o más sin tocar el teclado ni el ratón, la gota te enseña lo que llegó mientras tanto: notificaciones, agentes, descargas, recordatorios… Solo si llegó algo; con No molestar espera en la gota sin abrirse.",
+      "morning": "Buenos días",
+      "morningHint": "La primera vez que vuelves cada mañana (desde las 5:00) o enciendes el PC: el tiempo, tus eventos y recordatorios de hoy y lo que llegó por la noche. Una vez al día."
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
@@ -1692,6 +1702,51 @@
       "instruction": "Explica este texto de forma clara y breve."
     }
   },
+  "back": {
+    "title": "Mientras no estabas",
+    "morning": "Buenos días",
+    "since": "Desde las {time} · {long}",
+    "minutes": {
+      "one": "1 min",
+      "other": "{count} min"
+    },
+    "hours": "{h} h {m} min",
+    "hoursOnly": "{h} h",
+    "range": "Máx {high} · Mín {low}",
+    "today": "Hoy",
+    "reminders": "Recordatorios",
+    "meanwhile": "Mientras no estabas",
+    "allDay": "Todo el día",
+    "untitled": "(Sin título)",
+    "join": "Unirse",
+    "notifications": {
+      "one": "1 notificación",
+      "other": "{count} notificaciones"
+    },
+    "agent": {
+      "finished": "{name} terminó en {project}",
+      "question": "{name} te pregunta algo en {project}",
+      "approval": "{name} espera tu permiso en {project}",
+      "error": "{name} se paró por un error en {project}",
+      "rateLimited": "{name} llegó a su límite en {project}"
+    },
+    "files": {
+      "download": {
+        "one": "1 descarga",
+        "other": "{count} descargas"
+      },
+      "screenshot": {
+        "one": "1 captura",
+        "other": "{count} capturas"
+      },
+      "phone": {
+        "one": "1 archivo del móvil",
+        "other": "{count} archivos del móvil"
+      }
+    },
+    "chat": "La IA te ha respondido",
+    "ok": "Entendido"
+  },
   "system": {
     "cpu": "Procesador",
     "memory": "Memoria",
@@ -1803,6 +1858,9 @@
           },
           "12": {
             "where": "…/models"
+          },
+          "13": {
+            "where": "…/state/morning.json"
           }
         },
         "security": {
@@ -2022,7 +2080,9 @@
       "SW": "SO",
       "W": "O",
       "NW": "NO"
-    }
+    },
+    "join": "Unirse",
+    "joinWith": "Unirse con {service}"
   },
   "phone": {
     "offer": {
@@ -2229,7 +2289,8 @@
         "8": "No graba audio salvo mientras dictas (con el micro del chat o la paleta), no lee lo que escribes (solo sus atajos de teclado) y no usa la cámara, la ubicación ni el Bluetooth.",
         "9": "Qué apps usan la cámara o el micrófono, de lo que Windows apunta para su propio indicador (solo sus nombres), para el punto verde o amarillo del notch y la isla.",
         "10": "Tu voz, solo mientras dictas: se pasa a texto en tu PC, no se guarda y nunca sale de él.",
-        "11": "El texto que tienes seleccionado en la app de delante, solo al pulsar el atajo de la paleta y nunca en un campo de contraseña, para ofrecerte qué hacer con él; se queda en memoria un cuarto de hora como mucho."
+        "11": "El texto que tienes seleccionado en la app de delante, solo al pulsar el atajo de la paleta y nunca en un campo de contraseña, para ofrecerte qué hacer con él; se queda en memoria un cuarto de hora como mucho.",
+        "12": "Cuánto rato llevas sin tocar el teclado ni el ratón (solo ese tiempo, nunca qué teclas ni dónde), para «Mientras no estabas» y «Buenos días»."
       },
       "keepsTitle": "Qué guarda y dónde",
       "keeps": {

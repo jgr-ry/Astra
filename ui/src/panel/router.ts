@@ -21,6 +21,8 @@ export type ViewId =
   | "fileArrived"
   | "phone"
   | "whatsNew"
+  /** Back after a while away (and good morning): what arrived meanwhile. */
+  | "back"
   | "system"
   | "chat"
   | "palette"
@@ -50,6 +52,8 @@ export interface Availability {
   phone?: boolean;
   /** An update's news, not seen yet. */
   whatsNew?: boolean;
+  /** Back after a while away: what arrived meanwhile (or good morning). */
+  back?: boolean;
   /** Features switched off leave the drop (both on unless said otherwise). */
   system?: boolean;
   chat?: boolean;
@@ -96,6 +100,7 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
   // The phone waits for an answer (or shows a transfer): first.
   if (a.phone) views.push("phone");
   if (a.whatsNew) views.push("whatsNew");
+  if (a.back) views.push("back");
   if (a.notice) views.push("notice");
   for (const p of pages) {
     if ((p.visible || p.id === asked) && has[p.id] && !views.includes(p.id)) views.push(p.id);

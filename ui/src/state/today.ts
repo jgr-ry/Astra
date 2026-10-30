@@ -44,7 +44,7 @@ export function createTodayStore(): Accessor<TodayPayload> {
       },
       weatherError: null,
       events: [
-        { uid: "a", title: "Reunión de diseño", location: "Sala 2", start: now + 9 * 60_000, end: now + 69 * 60_000, allDay: false, calendar: "Trabajo" },
+        { uid: "a", title: "Reunión de diseño", location: "https://meet.google.com/abc-defg-hij", start: now + 9 * 60_000, end: now + 69 * 60_000, allDay: false, calendar: "Trabajo", join: "meet" },
         { uid: "b", title: "Cena con Marta", location: null, start: now + 5 * 3_600_000, end: now + 7 * 3_600_000, allDay: false, calendar: "Personal" },
         { uid: "c", title: "Cumpleaños de Lucía", location: null, start: now + 20 * 3_600_000, end: now + 44 * 3_600_000, allDay: true, calendar: "Personal" },
       ],

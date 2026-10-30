@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-away-boot"
+description = "Enables the away_boot command without any pre-configured scope."
+commands.allow = ["away_boot"]
+
+[[permission]]
+identifier = "deny-away-boot"
+description = "Denies the away_boot command without any pre-configured scope."
+commands.deny = ["away_boot"]

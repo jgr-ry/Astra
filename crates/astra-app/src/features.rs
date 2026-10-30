@@ -30,6 +30,13 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
     if !(next.selection && next.chat && next.palette) {
         crate::selection::forget_all();
     }
+    if (previous.away || previous.morning) != (next.away || next.morning) {
+        if next.away || next.morning {
+            crate::away::start(app, core);
+        } else {
+            crate::away::stop();
+        }
+    }
     if previous.in_use != next.in_use {
         if next.in_use {
             crate::in_use::start(app, core);

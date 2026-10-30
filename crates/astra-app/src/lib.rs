@@ -6,6 +6,7 @@
 mod actions;
 mod agents;
 mod automations;
+mod away;
 mod backup;
 mod chat;
 mod commands;
@@ -442,6 +443,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             note::note_copy,
             dictation::dictation_status,
             in_use::in_use_snapshot,
+            away::away_boot,
             dictation::dictation_download,
             dictation::dictation_cancel_download,
             dictation::dictation_delete,
@@ -461,6 +463,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             recent::files_text,
             recent::files_drag,
             today::today_snapshot,
+            today::today_join,
             today::today_search_place,
             today::today_add_calendar,
             today::today_remove_calendar,
@@ -515,6 +518,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             timer::init(&handle, &setup_core);
             reminders::init(&handle, &setup_core);
             in_use::start(&handle, &setup_core);
+            away::start(&handle, &setup_core);
             recent::init(&handle, &setup_core);
             today::init(&handle, &setup_core);
             phone::apply(&handle, &setup_core);

@@ -1,0 +1,208 @@
+/* «Mientras no estabas» and «Buenos días» (Back.tsx). */
+
+.back {
+  position: absolute;
+  inset: 0;
+  padding: 16px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: back-in 360ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@keyframes back-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.back-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px 2px;
+}
+
+.back-title {
+  font-size: 15px;
+  font-weight: 650;
+  color: rgb(var(--fg));
+  white-space: nowrap;
+}
+
+.back-sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
+}
+
+.back-sub::first-letter {
+  text-transform: uppercase;
+}
+
+.back-weather {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: rgb(var(--fg) / calc(0.06 * var(--cl)));
+}
+
+.back-wx {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+}
+
+.back-wx svg {
+  width: 22px;
+  height: 22px;
+}
+
+.back-temp {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--fg));
+}
+
+.back-range {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: rgb(var(--fg) / calc(0.6 * var(--ct)));
+}
+
+.back-lines {
+  display: flex;
+  flex-direction: column;
+}
+
+.back-part {
+  height: 22px;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 6px 3px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: rgb(var(--fg) / calc(0.45 * var(--ct)));
+}
+
+.back-line {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  animation: back-in 300ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  animation-delay: calc(60ms + min(var(--i, 0), 6) * var(--stagger, 22ms));
+}
+
+.back-go {
+  appearance: none;
+  border: none;
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: transparent;
+  color: rgb(var(--fg) / 0.9);
+  font: 500 12.5px/1 var(--astra-font);
+  text-align: left;
+  cursor: default;
+  transition: background 120ms ease;
+}
+
+.back-go:not(:disabled):hover {
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
+}
+
+.back-go svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: rgb(var(--fg) / calc(0.55 * var(--ct)));
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.back-time {
+  flex: none;
+  min-width: 38px;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--fg) / calc(0.6 * var(--ct)));
+}
+
+.back-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.back-act {
+  appearance: none;
+  border: none;
+  flex: none;
+  border-radius: 999px;
+  padding: 6px 11px;
+  background: #30d158;
+  color: #04220e;
+  font: 650 11.5px/1 var(--astra-font);
+  cursor: default;
+}
+
+.back-act:hover {
+  background: #4ade74;
+}
+
+.back-actions {
+  margin-top: auto;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.back-ok {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+  font: 600 12px/1 var(--astra-font);
+  cursor: default;
+}
+
+.back-ok:hover {
+  background: color-mix(in srgb, var(--accent) 88%, #fff);
+}
+
+:root[data-reduced] .back,
+:root[data-reduced] .back-line {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back,
+  .back-line {
+    animation: none;
+  }
+}

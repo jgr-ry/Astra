@@ -4,9 +4,10 @@
 // which: `reminder-…`, `event-…`).
 
 import { Show, type Accessor, type JSX } from "solid-js";
-import { settingsBridge } from "../../shared/bridge";
+import { settingsBridge, type MeetingService } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import type { ViewSpec } from "../Panel";
+import { join, SERVICE_NAMES } from "../../shared/meetings";
 import "./notice.css";
 
 export interface Notice {
@@ -16,6 +17,8 @@ export interface Notice {
   text: string;
   /** A Settings page that goes with it ("updates"): a button opens it. */
   settings?: string;
+  /** An event about to begin that is a video call: a button joins it. */
+  join?: { uid: string; start: number; service: MeetingService };
 }
 
 export function noticeView(catalog: Catalog, notices: Accessor<Notice[]>, dismiss: () => void): ViewSpec {
@@ -57,6 +60,20 @@ function NoticePanel(props: { catalog: Catalog; notices: Accessor<Notice[]>; dis
             </span>
             <span class="notice-text">{n().text}</span>
           </div>
+          <Show when={n().join}>
+            {(j) => (
+              <button
+                class="pill notice-join"
+                title={props.catalog.t("today.joinWith", { service: SERVICE_NAMES[j().service] })}
+                onClick={() => {
+                  join(j());
+                  props.dismiss();
+                }}
+              >
+                {props.catalog.t("today.join")}
+              </button>
+            )}
+          </Show>
           <Show when={n().settings}>
             {(page) => (
               <button

@@ -856,3 +856,21 @@
   stroke: rgb(255 255 255 / 0.9);
   fill: rgb(255 255 255 / 0.12);
 }
+
+/* A video call about to start (or going on): «Unirse» in place of the place. */
+.ev-join {
+  appearance: none;
+  border: none;
+  justify-self: start;
+  margin-top: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #30d158;
+  color: #04220e;
+  font: 650 11.5px/1.2 var(--astra-font);
+  cursor: default;
+}
+
+.ev-join:hover {
+  background: #4ade74;
+}

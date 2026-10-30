@@ -61,7 +61,8 @@
       "fileArrived": "New file",
       "phone": "Phone",
       "whatsNew": "What's new",
-      "inUse": "Camera and microphone"
+      "inUse": "Camera and microphone",
+      "back": "While you were away"
     }
   },
   "agent": {
@@ -931,6 +932,11 @@
           "what": "The dictation's voice model (your voice is not kept: it is turned into text in memory)",
           "where": "…\\models",
           "howLong": "Until you delete it (Settings › Keyboard and clipboard) or uninstall deleting the data"
+        },
+        "13": {
+          "what": "The day of the last “Good morning”",
+          "where": "…\\state\\morning.json",
+          "howLong": "Until the next day"
         }
       },
       "openData": "Open data folder",
@@ -1172,7 +1178,11 @@
       "inUseHint": "A dot in the notch and the island while an app uses the camera (green) or the microphone (yellow), as on the iPhone; click it to see which apps. Read from what Windows records for its own indicator.",
       "selection": "Actions on the selection",
       "selectionHint": "When you open the palette with its shortcut, ASTRA reads the text selected in the app in front and offers to summarise, translate, correct or explain it, or a question about it. It stays on your PC until you choose what to do; a password field is never read.",
-      "selectionNeedsChat": "Needs the chat and the palette on."
+      "selectionNeedsChat": "Needs the chat and the palette on.",
+      "away": "While you were away",
+      "awayHint": "Back after 10 minutes or more without touching the keyboard or the mouse, the drop shows what arrived meanwhile: notifications, agents, downloads, reminders… Only if something did; with Do not disturb it waits in the drop without opening.",
+      "morning": "Good morning",
+      "morningHint": "The first time you come back each morning (from 5:00) or turn on the PC: the weather, today’s events and reminders, and what arrived overnight. Once a day."
     },
     "platform": {
       "unavailable": "Not available on Linux yet (beta).",
@@ -1692,6 +1702,51 @@
       "instruction": "Explain this text clearly and briefly."
     }
   },
+  "back": {
+    "title": "While you were away",
+    "morning": "Good morning",
+    "since": "Since {time} · {long}",
+    "minutes": {
+      "one": "1 min",
+      "other": "{count} min"
+    },
+    "hours": "{h} h {m} min",
+    "hoursOnly": "{h} h",
+    "range": "High {high} · Low {low}",
+    "today": "Today",
+    "reminders": "Reminders",
+    "meanwhile": "While you were away",
+    "allDay": "All day",
+    "untitled": "(No title)",
+    "join": "Join",
+    "notifications": {
+      "one": "1 notification",
+      "other": "{count} notifications"
+    },
+    "agent": {
+      "finished": "{name} finished in {project}",
+      "question": "{name} has a question in {project}",
+      "approval": "{name} is waiting for your permission in {project}",
+      "error": "{name} stopped with an error in {project}",
+      "rateLimited": "{name} reached its limit in {project}"
+    },
+    "files": {
+      "download": {
+        "one": "1 download",
+        "other": "{count} downloads"
+      },
+      "screenshot": {
+        "one": "1 screenshot",
+        "other": "{count} screenshots"
+      },
+      "phone": {
+        "one": "1 file from the phone",
+        "other": "{count} files from the phone"
+      }
+    },
+    "chat": "The AI answered you",
+    "ok": "Got it"
+  },
   "system": {
     "cpu": "Processor",
     "memory": "Memory",
@@ -1803,6 +1858,9 @@
           },
           "12": {
             "where": "…/models"
+          },
+          "13": {
+            "where": "…/state/morning.json"
           }
         },
         "security": {
@@ -2022,7 +2080,9 @@
       "SW": "SW",
       "W": "W",
       "NW": "NW"
-    }
+    },
+    "join": "Join",
+    "joinWith": "Join with {service}"
   },
   "phone": {
     "offer": {
@@ -2229,7 +2289,8 @@
         "8": "It doesn't record audio except while you dictate (with the chat's or the palette's microphone), doesn't read what you type (only its keyboard shortcuts) and doesn't use the camera, your location or Bluetooth.",
         "9": "Which apps are using the camera or the microphone, from what Windows records for its own indicator (only their names), for the green or yellow dot in the notch and the island.",
         "10": "Your voice, only while you dictate: it is turned into text on your PC, not kept, and never leaves it.",
-        "11": "The text selected in the app in front, only when you press the palette’s shortcut and never in a password field, to offer what to do with it; it stays in memory for a quarter of an hour at most."
+        "11": "The text selected in the app in front, only when you press the palette’s shortcut and never in a password field, to offer what to do with it; it stays in memory for a quarter of an hour at most.",
+        "12": "How long since you last touched the keyboard or the mouse (only that time, never which keys or where), for “While you were away” and “Good morning”."
       },
       "keepsTitle": "What it keeps, and where",
       "keeps": {

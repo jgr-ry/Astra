@@ -76,6 +76,7 @@
     "allow-files-text",
     "allow-files-drag",
     "allow-today-snapshot",
+    "allow-today-join",
     "allow-phone-status",
     "allow-phone-answer",
     "allow-phone-cancel",
@@ -92,6 +93,7 @@
     "allow-dictation-start",
     "allow-dictation-stop",
     "allow-dictation-discard",
-    "allow-in-use-snapshot"
+    "allow-in-use-snapshot",
+    "allow-away-boot"
   ]
 }

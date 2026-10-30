@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-today-join"
+description = "Enables the today_join command without any pre-configured scope."
+commands.allow = ["today_join"]
+
+[[permission]]
+identifier = "deny-today-join"
+description = "Denies the today_join command without any pre-configured scope."
+commands.deny = ["today_join"]

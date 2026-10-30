@@ -39,6 +39,9 @@ import { createLyricsStore } from "./state/lyrics";
 import { createDictationStore } from "./state/dictation";
 import { createInUseStore } from "./state/inUse";
 import { createSelectionStore } from "./state/selection";
+import { createAwayStore, type BackCard } from "./state/away";
+import { backView, cardReady } from "./panel/views/Back";
+import { join, joinable } from "./shared/meetings";
 import { AI_NAMES } from "./shared/ai";
 import { createMediaStore } from "./state/media";
 import { createNoteStore } from "./state/note";
@@ -105,6 +108,8 @@ const ALL_ON: FeaturesConfig = {
   dictation: true,
   inUse: true,
   selection: true,
+  away: true,
+  morning: true,
 };
 
 let revealOnStart: (() => void) | null = null;
@@ -229,6 +234,8 @@ async function main() {
     let fromPending = false;
     /** The news were on show in this opening: closing counts as having read them. */
     let newsShown = false;
+    /** The same for «Mientras no estabas». */
+    let backShown = false;
     const suggest = (view: ViewId) => {
       if (open()) pendingView = view;
       else setChosen(view);
@@ -246,9 +253,12 @@ async function main() {
     // when an action needs the user (the drop opens on it) or is done, and
     // when files land in its field.
     const chatInView = () => open() && current() === "chat";
+    /** When the AI last answered with the chat out of sight («Mientras no estabas»). */
+    let replyAt: number | null = null;
     const chat = createChatStore({
       onEvent: (e) => {
         if (e.kind === "done" && e.turn !== 0 && !chatInView()) {
+          replyAt = Date.now();
           suggest("chat");
           void cue("chatReply", "message");
         } else if (e.kind === "action" && e.action.status === "ask") {
@@ -388,12 +398,42 @@ async function main() {
     const [notices, setNotices] = createSignal<Notice[]>((boot?.notices ?? []).slice(0, 5));
     // A reminder of an event (Today) and one of the user's own have sounds of their own in Settings.
     const noticeSound = (id: string): SoundEvent => (id.startsWith("event-") ? "eventSoon" : id.startsWith("reminder-") ? "reminder" : "notice");
+    /** When each note came («Mientras no estabas» says only what came while away). */
+    const noticeTimes = new Map<string, number>();
     hearNotice = (n) => {
+      noticeTimes.set(n.id, Date.now());
       setNotices((l) => [n, ...l].slice(0, 5));
       suggest("notice");
       void cue(noticeSound(n.id), "notice");
     };
     earlyNotices.splice(0).forEach(hearNotice);
+    // Back after ten minutes or more: what arrived meanwhile, from what the
+    // drop already holds; the first time back each morning, the day ahead too.
+    const startedAt = performance.now();
+    const away = createAwayStore({
+      sources: {
+        notifications: () => (features().notifications ? notifications.items() : []),
+        sessions: () => (features().agents ? agents.sessions() : []),
+        files: () => files.items(),
+        notices: () => notices().map((n) => ({ ...n, at: noticeTimes.get(n.id) ?? 0 })),
+        chatReplyAt: () => replyAt,
+      },
+      wanted: () => ({ away: features().away, morning: features().morning }),
+      // A morning with nothing to say yet (the weather still coming at
+      // start-up) waits a minute for it; then it is not worth a card.
+      onCard: (card) => window.setTimeout(() => away.card() === card && !backReady() && away.dismiss(), 60_000),
+    });
+    const backReady = () => cardReady(away.card(), today(), reminders.list(), Date.now());
+    // The drop comes out once for each card, as soon as it is worth it.
+    let backFor: BackCard | null = null;
+    createEffect(() => {
+      const card = away.card();
+      if (!card || card === backFor || !backReady()) return;
+      backFor = card;
+      suggest("back");
+      // Just started: the drop is placed first (as for the notes of a start).
+      if (!dnd()) window.setTimeout(() => revealPanel(), performance.now() - startedAt < 5_000 ? 1_200 : 0);
+    });
     // One due while ASTRA was closed rings as it is shown (start-up fixes do not).
     const dueAtStart = (boot?.notices ?? []).find((n) => noticeSound(n.id) !== "notice");
     if (dueAtStart) void cue(noticeSound(dueAtStart.id), "notice");
@@ -448,6 +488,7 @@ async function main() {
           files: features().screenshots || features().downloads || features().phone,
           phone: features().phone && phone.busy(),
           whatsNew: news() !== null,
+          back: backReady(),
         },
         snap()?.general.pages,
         chosen(),
@@ -460,6 +501,7 @@ async function main() {
     // the current one a moment after the panel opened (its data arriving).
     createEffect(() => {
       if (open() && current() === "whatsNew") newsShown = true;
+      if (open() && current() === "back") backShown = true;
     });
 
     // Notch mode: what the closed notch shows — an agent waiting for an
@@ -576,6 +618,18 @@ async function main() {
         closePanel();
       }),
       system: systemView(catalog, open, saving),
+      back: backView(catalog, away, today, reminders.list, {
+        go: (view) => {
+          away.dismiss();
+          setChosen(view);
+        },
+        done: () => {
+          away.dismiss();
+          closePanel();
+        },
+        place: () => snap()?.general.today?.place?.name ?? null,
+        join: (e) => (joinable(e, Date.now()) ? () => join(e) : null),
+      }),
       inUse: inUseView(catalog, inUse),
       chat: chatView(catalog, chat, open, () => closePanel(), dragging, {
         config: () => snap()?.ai ?? null,
@@ -709,6 +763,10 @@ async function main() {
             selection.clear();
             // A request to type in the note is for this opening only.
             setNoteFocus(false);
+            if (backShown) {
+              backShown = false;
+              away.dismiss();
+            }
             if (newsShown && news() !== null) {
               newsShown = false;
               setNews(null);

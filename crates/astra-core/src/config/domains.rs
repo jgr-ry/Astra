@@ -1044,6 +1044,11 @@ pub struct FeaturesConfig {
     /// The palette's shortcut reads the text selected in the app in front, to
     /// summarise, translate, correct or explain it with the AI (with the chat).
     pub selection: bool,
+    /// Back after ten minutes or more: what arrived meanwhile, in the drop.
+    pub away: bool,
+    /// The first time back each morning: the weather, today's events and
+    /// reminders, and what arrived overnight.
+    pub morning: bool,
 }
 
 impl Default for FeaturesConfig {
@@ -1065,6 +1070,8 @@ impl Default for FeaturesConfig {
             dictation: true,
             in_use: true,
             selection: true,
+            away: true,
+            morning: true,
         }
     }
 }

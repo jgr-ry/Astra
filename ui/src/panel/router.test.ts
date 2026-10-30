@@ -59,6 +59,11 @@ describe("view router", () => {
     expect(chooseView(availableViews(none), "phone")).toBe("clock");
   });
 
+  it("back after a while away, what arrived comes first (after an update's news), never over a permission request", () => {
+    expect(availableViews({ ...none, media: true, notice: true, back: true }).slice(0, 3)).toEqual(["back", "notice", "media"]);
+    expect(availableViews({ ...none, whatsNew: true, back: true }).slice(0, 2)).toEqual(["whatsNew", "back"]);
+    expect(availableViews({ ...none, approval: true, back: true })).toEqual(["approval"]);
+  });
   it("the file that just arrived is shown while there is one, the list after", () => {
     const v = availableViews({ ...none, files: true });
     expect(chooseView(v, "fileArrived", false, true)).toBe("fileArrived");

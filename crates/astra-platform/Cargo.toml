@@ -77,7 +77,8 @@ windows = { version = "0.62", features = [
 # already bring: no new system library).
 gio = "0.18"
 gdk-pixbuf = "0.18"
-x11rb = "0.13"
+# The screen saver extension: how long since the last key or mouse movement.
+x11rb = { version = "0.13", features = ["screensaver"] }
 dbus = "0.9"
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
 libc = "0.2"

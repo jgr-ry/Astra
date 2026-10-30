@@ -12,6 +12,7 @@ pub mod capture;
 pub mod certificate;
 pub mod desktop;
 pub mod folders;
+pub mod idle;
 pub mod inuse;
 pub mod keys;
 pub mod look;
