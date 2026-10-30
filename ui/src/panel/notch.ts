@@ -1,8 +1,10 @@
-// What the closed notch shows: pure, so the rules are tested, not eyeballed.
+// What the closed notch (or island) shows: pure, so the rules are tested, not
+// eyeballed.
 //
 // An agent waiting for an answer (a permission, a question) always shows. Then
 // the user's items in the user's order (Settings › Drop): the first one that
-// has something to show wins.
+// has something to show wins — and, on the island, the next one gets the side
+// bubble.
 
 import type { Activity } from "../bodies/bubble/Activity";
 import type { AgentState } from "../shared/bridge";
@@ -58,40 +60,60 @@ export function batteryShows(b: { percent: number; charging: boolean; onBattery:
   return b.onBattery || (b.charging && b.percent < 100);
 }
 
+/** What the notch shows: the first thing going on (panel/notch.ts's rules). */
 export function notchActivity(s: NotchState, items: NotchItemSetting[] = DEFAULT_NOTCH): Activity | null {
-  if (s.attention || s.agents.some((a) => a === "question" || a === "approval")) return { kind: "agent", state: "attention" };
+  return notchActivities(s, items).primary;
+}
+
+/**
+ * What the island shows: the first thing going on in the pill and, when a
+ * second is going on, that one in a bubble beside it (the split island). An
+ * agent waiting for an answer is always first. The clock is never the second:
+ * a time does not fit a bubble, and the pill says it when nothing else is on.
+ */
+export function notchActivities(s: NotchState, items: NotchItemSetting[] = DEFAULT_NOTCH): { primary: Activity | null; secondary: Activity | null } {
+  const all = activities(s, items);
+  const primary = all[0] ?? null;
+  const secondary = all.slice(1).find((a) => a.kind !== "clock" && a.kind !== primary?.kind) ?? null;
+  return { primary, secondary };
+}
+
+/** Everything going on, in the user's order, one per item. */
+function activities(s: NotchState, items: NotchItemSetting[]): Activity[] {
+  const out: Activity[] = [];
+  if (s.attention || s.agents.some((a) => a === "question" || a === "approval")) out.push({ kind: "agent", state: "attention" });
   for (const item of items) {
     if (!item.visible) continue;
-    switch (item.id) {
-      case "notices":
-        if (s.notices) return { kind: "notice" };
-        break;
-      case "agents":
-        if (s.agents.some((a) => a === "working" || a === "thinking")) return { kind: "agent", state: "working" };
-        if (s.agents.some((a) => a === "error" || a === "rateLimited")) return { kind: "agent", state: "error" };
-        if (s.agents.some((a) => a === "finished")) return { kind: "agent", state: "done" };
-        break;
-      case "media":
-        if (s.media) return { kind: "media", artwork: s.media.artwork, playing: true, accent: s.media.accent, lyric: s.media.lyric ?? null };
-        break;
-      case "timer":
-        if (s.timer) return { kind: "timer", left: s.timer.left, done: s.timer.done, paused: s.timer.paused };
-        break;
-      case "event":
-        if (s.event) return { kind: "event", soon: s.event.soon };
-        break;
-      case "weather":
-        if (s.weather) return { kind: "weather", code: s.weather.code, day: s.weather.day, temp: s.weather.temp };
-        break;
-      case "battery":
-        if (batteryShows(s.battery)) {
-          const b = s.battery!;
-          return { kind: "battery", percent: b.percent, text: b.text, charging: b.charging, low: !b.charging && b.percent <= 20 };
-        }
-        break;
-      case "clock":
-        return { kind: "clock", time: s.time };
-    }
+    const a = activityOf(item.id, s);
+    // The agent waiting for an answer already stands for the agents.
+    if (a && !(a.kind === "agent" && out[0]?.kind === "agent")) out.push(a);
   }
-  return null;
+  return out;
+}
+
+function activityOf(id: NotchItemId, s: NotchState): Activity | null {
+  switch (id) {
+    case "notices":
+      return s.notices ? { kind: "notice" } : null;
+    case "agents":
+      if (s.agents.some((a) => a === "working" || a === "thinking")) return { kind: "agent", state: "working" };
+      if (s.agents.some((a) => a === "error" || a === "rateLimited")) return { kind: "agent", state: "error" };
+      if (s.agents.some((a) => a === "finished")) return { kind: "agent", state: "done" };
+      return null;
+    case "media":
+      return s.media ? { kind: "media", artwork: s.media.artwork, playing: true, accent: s.media.accent, lyric: s.media.lyric ?? null } : null;
+    case "timer":
+      return s.timer ? { kind: "timer", left: s.timer.left, done: s.timer.done, paused: s.timer.paused } : null;
+    case "event":
+      return s.event ? { kind: "event", soon: s.event.soon } : null;
+    case "weather":
+      return s.weather ? { kind: "weather", code: s.weather.code, day: s.weather.day, temp: s.weather.temp } : null;
+    case "battery": {
+      if (!batteryShows(s.battery)) return null;
+      const b = s.battery!;
+      return { kind: "battery", percent: b.percent, text: b.text, charging: b.charging, low: !b.charging && b.percent <= 20 };
+    }
+    case "clock":
+      return { kind: "clock", time: s.time };
+  }
 }

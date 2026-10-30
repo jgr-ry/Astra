@@ -50,6 +50,8 @@ export interface BubbleElements {
   content: HTMLElement;
   /** Notch mode: what is going on, shown small inside the closed notch. */
   compact: HTMLElement | null;
+  /** Island mode: the second thing going on, inside the side bubble. */
+  compactSide: HTMLElement | null;
   debug: HTMLElement | null;
 }
 
@@ -67,6 +69,8 @@ export class BubbleController {
   private activity = false;
   /** The activity carries a line of text (a lyric): the notch widens further for it. */
   private wide = false;
+  /** Island mode: a second activity buds off into the side bubble. */
+  private split = false;
   private gap = 0;
   /** Closed, the drop takes a click this close to the edge (Settings › Drop). */
   private grab = 14;
@@ -88,6 +92,8 @@ export class BubbleController {
   /** Notch and island modes: woken by the pointer (0–1), and the resting width. */
   private hv = new Spring(0, springs.drip);
   private nw = new Spring(N.width, springs.morph);
+  /** Island mode: how far the side bubble is out (0–1, bounces past). */
+  private sb = new Spring(0, springs.island);
 
   private shape: Shape;
   /** The falling droplet while it lives: where it is, how fast, how long. */
@@ -155,13 +161,22 @@ export class BubbleController {
   }
 
   /** Notch mode: something is going on (music, an agent) — the notch widens
-   *  for it, and further when it carries a line of text (the song's words). */
-  setActivity(on: boolean, wide = false): void {
+   *  for it, and further when it carries a line of text (the song's words).
+   *  Island mode: a second thing going on buds off into a bubble beside it. */
+  setActivity(on: boolean, wide = false, split = false): void {
     wide = on && wide;
-    if (on === this.activity && wide === this.wide) return;
+    split = on && split;
+    if (on === this.activity && wide === this.wide && split === this.split) return;
     this.activity = on;
     this.wide = wide;
+    this.split = split;
     this.retarget();
+  }
+
+  /** A click at `x` lands on the side bubble (the island's second activity). */
+  hitSide(x: number): boolean {
+    const side = this.shape.side;
+    return !!side && side.r > 6 && Math.abs(x - side.cx) <= side.r + 4;
   }
 
   setReducedMotion(on: boolean): void {
@@ -386,7 +401,7 @@ export class BubbleController {
         panel: { width: this.pw.value, height: this.ph.value },
         float: this.floating(),
         notch: this.mode === "notch" ? { width: this.nw.value, height: N.height, hover: this.hv.value } : undefined,
-        island: this.mode === "island" ? { width: this.nw.value, height: I.height, hover: this.hv.value } : undefined,
+        island: this.mode === "island" ? { width: this.nw.value, height: I.height, hover: this.hv.value, side: this.sb.value } : undefined,
       },
       T,
       N,
@@ -455,6 +470,7 @@ export class BubbleController {
       const widths = island ? I : N;
       const rest = this.wide ? widths.lyricWidth : this.activity ? widths.activityWidth : widths.width;
       this.nw.to(rest, this.token(wake));
+      this.sb.to(island && this.split && !open ? 1 : 0, this.token(springs.island));
     } else if (open) {
       e = 1;
       r = T.hoverRadius;
@@ -491,7 +507,7 @@ export class BubbleController {
     this.bx.configure(this.token(springs.swing));
     let busy = false;
     for (const s of [this.nx, this.bx, this.px, this.pw, this.ph, this.nw]) busy = s.advance(dt, 0.05) || busy;
-    for (const s of [this.e, this.r, this.ox, this.oy, this.hv]) busy = s.advance(dt, 0.002) || busy;
+    for (const s of [this.e, this.r, this.ox, this.oy, this.hv, this.sb]) busy = s.advance(dt, 0.002) || busy;
     busy = this.advanceDrip(dt) || busy;
     this.draw();
     return busy;
@@ -524,8 +540,8 @@ export class BubbleController {
     // Notch and island modes: the activity sits inside the closed shape and
     // fades as it opens. The island floats: its box starts at its own top.
     const compact = this.els.compact;
+    const shown = this.fixed() ? clamp(1 - Math.max(this.ox.value, this.oy.value) * 3, 0, 1) * clamp(this.e.value, 0, 1) : 0;
     if (compact) {
-      const shown = this.fixed() ? clamp(1 - Math.max(this.ox.value, this.oy.value) * 3, 0, 1) * clamp(this.e.value, 0, 1) : 0;
       compact.style.opacity = `${shown}`;
       if (shown > 0) {
         const w = s.w * 2;
@@ -534,6 +550,18 @@ export class BubbleController {
         compact.style.transform = `translate3d(${s.cx - s.w}px, ${top}px, 0)`;
         compact.style.width = `${w}px`;
         compact.style.height = `${Math.max(0, h)}px`;
+      }
+    }
+    // The side bubble's content: shown once the bubble has pinched off.
+    const side = this.els.compactSide;
+    if (side) {
+      const b = s.side;
+      const out = b ? shown * clamp((this.sb.value - 0.6) / 0.3, 0, 1) : 0;
+      side.style.opacity = `${out}`;
+      if (b && out > 0) {
+        side.style.transform = `translate3d(${b.cx - b.r}px, ${s.dy + b.cy - b.r}px, 0)`;
+        side.style.width = `${b.r * 2}px`;
+        side.style.height = `${b.r * 2}px`;
       }
     }
 
@@ -572,15 +600,17 @@ export class BubbleController {
     }
     if (liquid && film) {
       const e = this.e.value;
-      const want = bubble && !this.lively() && open < 0.05 && e > 0.02 && (e < RISE + 0.12 || Math.abs(this.e.velocity) > 0.6);
+      const budding = this.mode === "island" && this.sb.value > 0.02 && this.sb.value < 0.92;
+      const want = !this.lively() && open < 0.05 && ((bubble && e > 0.02 && (e < RISE + 0.12 || Math.abs(this.e.velocity) > 0.6)) || budding);
       if (want !== this.goo) {
         this.goo = want;
         liquid.classList.toggle("goo", want);
       }
       if (want) {
         // The film the drop merges with, just inside the edge over it: never
-        // seen itself, only its blur reaching the drop's top.
-        const half = Math.max(12, s.w * 1.1);
+        // seen itself, only its blur reaching the drop's top. The island has
+        // no film: it merges with its own bubble.
+        const half = bubble ? Math.max(12, s.w * 1.1) : 0;
         film.setAttribute("x", String(s.ax - half));
         film.setAttribute("width", String(half * 2));
       }

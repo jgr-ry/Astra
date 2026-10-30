@@ -2,7 +2,7 @@ import { createEffect, createSignal, onCleanup, onMount, type JSX } from "solid-
 import { bridge, IS_TAURI, isFixedMode, on, type AtX, type CursorEvent, type DisplayMode, type MotionPreset, type Placement } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import { Panel, type Pager, type ViewSpec } from "../../panel/Panel";
-import { ActivityGlyphs, type Activity } from "./Activity";
+import { ActivityGlyph, ActivityGlyphs, type Activity } from "./Activity";
 import { BubbleController } from "./controller";
 import type { Presence } from "./presence";
 import { onAccent } from "../../shared/look";
@@ -20,6 +20,8 @@ interface Props {
   pagePointer?: boolean;
   /** Notch mode: what is going on, shown small in the closed notch. */
   activity?: Activity | null;
+  /** Island mode: a second thing going on, in a bubble beside the pill. */
+  secondary?: Activity | null;
   /** Drop mode: px between the top of the screen and the drop. */
   gap?: number;
   /** Drop mode: how far below the edge a click opens the closed drop. */
@@ -41,8 +43,9 @@ interface Props {
   /** Page dots when several views are available. */
   pager?: Pager;
   onPresence?: (p: Presence) => void;
-  /** A click on the closed drop, just before it opens (to pick what it opens on). */
-  onTap?: () => void;
+  /** A click on the closed drop, just before it opens (to pick what it opens
+   *  on); `side`: it landed on the island's side bubble. */
+  onTap?: (side: boolean) => void;
   /** Lets the views close the panel (an answered alert, a button). */
   bindClose?: (close: () => void) => void;
   /** Lets the app open the panel by itself (alerts). */
@@ -60,6 +63,7 @@ export function Bubble(props: Props): JSX.Element {
   let ripple!: SVGCircleElement;
   let content!: HTMLDivElement;
   let compact!: HTMLDivElement;
+  let compactSide!: HTMLDivElement;
   let debug: HTMLDivElement | undefined;
   let ctl!: BubbleController;
   const [expanded, setExpanded] = createSignal(false);
@@ -70,7 +74,7 @@ export function Bubble(props: Props): JSX.Element {
 
   onMount(() => {
     ctl = new BubbleController(
-      { stage, drop, sheen, spec, liquid, film, drip, ripple, content, compact, debug: debug ?? null },
+      { stage, drop, sheen, spec, liquid, film, drip, ripple, content, compact, compactSide, debug: debug ?? null },
       props.placement,
       props.reducedMotion,
     );
@@ -80,7 +84,7 @@ export function Bubble(props: Props): JSX.Element {
     };
     props.bindClose?.(() => ctl.close());
     const tap = (x: number) => {
-      if (!ctl.machine.expanded) props.onTap?.();
+      if (!ctl.machine.expanded) props.onTap?.(ctl.hitSide(x));
       ctl.tap(x);
     };
     props.bindReveal?.((x) => ctl.reveal(x ?? ctl.cursorX()));
@@ -150,7 +154,7 @@ export function Bubble(props: Props): JSX.Element {
   });
   createEffect(() => {
     const a = props.activity;
-    if (ctl) ctl.setActivity(!!a, a?.kind === "media" && !!a.lyric);
+    if (ctl) ctl.setActivity(!!a, a?.kind === "media" && !!a.lyric, !!props.secondary);
   });
   createEffect(() => {
     const secs = props.autoCloseSecs ?? 5;
@@ -232,6 +236,9 @@ export function Bubble(props: Props): JSX.Element {
 
       <div class="compact" ref={compact} aria-hidden="true">
         <ActivityGlyphs activity={isFixedMode(props.mode ?? "bubble") ? (props.activity ?? null) : null} />
+      </div>
+      <div class="compact compact-side" ref={compactSide} aria-hidden="true">
+        <ActivityGlyph activity={props.mode === "island" ? (props.secondary ?? null) : null} />
       </div>
 
       <div class="content" ref={content}>

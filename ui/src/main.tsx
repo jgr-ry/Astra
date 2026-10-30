@@ -8,8 +8,8 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { Activity } from "./bodies/bubble/Activity";
 import { Bubble } from "./bodies/bubble/Bubble";
 import type { Presence } from "./bodies/bubble/presence";
-import { DEFAULT_NOTCH, notchActivity } from "./panel/notch";
-import { availableViews, chooseView, tapChoice, type ViewId } from "./panel/router";
+import { DEFAULT_NOTCH, notchActivities } from "./panel/notch";
+import { availableViews, chooseView, tapChoice, viewOfActivity, type ViewId } from "./panel/router";
 import { agentView, approvalView } from "./panel/views/Agent";
 import { chatView } from "./panel/views/Chat";
 import { integrationsView } from "./panel/views/Integrations";
@@ -407,10 +407,10 @@ async function main() {
       tick();
       onCleanup(() => window.clearTimeout(timer));
     });
-    const activity = createMemo<Activity | null>(() => {
+    const activities = createMemo<{ primary: Activity | null; secondary: Activity | null }>(() => {
       const f = features();
       const m = media.info();
-      return notchActivity(
+      return notchActivities(
         {
           attention: f.agents && (agents.approval() !== null || agents.question() !== null),
           agents: f.agents ? agents.sessions().map((s) => s.state) : [],
@@ -440,6 +440,9 @@ async function main() {
         notchItems(),
       );
     });
+    const activity = () => activities().primary;
+    // The island splits for a second thing going on; the notch is one tab.
+    const secondary = () => (mode() === "island" ? activities().secondary : null);
     // What the Files page does with the chat and the panel.
     const fileHooks: FileHooks = {
       canAsk: () => features().chat,
@@ -548,6 +551,7 @@ async function main() {
         mode={mode()}
         pagePointer={pagePointer()}
         activity={activity()}
+        secondary={secondary()}
         autoCloseSecs={snap()?.general.autoCloseSecs ?? 5}
         gap={snap()?.general.dropGap ?? 3}
         grab={snap()?.general.grabDepth ?? 14}
@@ -566,8 +570,16 @@ async function main() {
         }}
         bindClose={(close) => (closePanel = close)}
         bindReveal={(reveal) => (revealPanel = reveal)}
-        onTap={() => {
-          // A click (not something that just happened): the music while it plays.
+        onTap={(side) => {
+          // The island's side bubble opens what it shows; otherwise a click
+          // (not something that just happened) opens the music while it plays.
+          const second = side ? secondary() : null;
+          if (second) {
+            // A notice is a page only while there is one; the list stands in.
+            const view = second.kind === "notice" && notices().length === 0 ? "notifications" : viewOfActivity(second.kind);
+            setChosen(view);
+            return;
+          }
           const playing = features().media && (media.info()?.playing ?? false);
           setChosen(tapChoice(chosen(), playing, snap()?.general.tapOpens ?? "media"));
         }}

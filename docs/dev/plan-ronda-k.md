@@ -43,6 +43,7 @@
 | K-9 | Letras: qué se pide y cuándo | `/api/get` exacto (título, artista, álbum, duración) y, si no está, `/api/search` eligiendo el resultado de duración más cercana (±8 s), sincronizado antes que plano; 1,5 s de espera tras el cambio de pista; caché en memoria (80 pistas, también los "no hay"); un fallo de red no se guarda | Una petición por canción, ninguna al saltar deprisa por una lista; el título nunca va a los registros |
 | K-10 | Letras en el notch/isla cerrados | La línea actual entre la portada y el medidor; el notch se ensancha a 336/340 px solo mientras hay línea; sin marquesina (puntos suspensivos) | Legible sin animar texto en bucle; la anchura vuelve sola cuando la canción no tiene letra |
 | K-11 | Letras planas (sin tiempos) | El mismo bloque, desplazable con la rueda (`.scrolls`), sin karaoke | No fingir sincronía donde no la hay |
+| K-12 | Isla partida: qué va en la burbuja | La segunda cosa que pasa en el orden del usuario (Ajustes › Gota), nunca el reloj ni una gemela de la primera; solo su dibujo (portada, anillo, icono); la píldora se corre 18 px a la izquierda para que el conjunto siga centrado; brota del extremo derecho con el filtro líquido y se desprende (muelle `island`); al abrir, el panel se la traga | Como el iPhone; una hora no cabe en 30 px |
 
 ## Siempre / Nunca
 
@@ -56,4 +57,5 @@
 | 1 La gota | hecha; verificada en Linux (reposo, hover, salida con goo, gotita, apertura) y previews | 883627a |
 | 2 Hoy como Tiempo | hecha; `parse_forecast` con fixture nueva, capturas día/noche/lluvia/nieve (Playwright); en vivo pendiente de cuota de Open-Meteo | d5c2095 |
 | 3 Letras | hecha; tests de LRC/elección, vitest de la línea actual; en vivo en Linux con MPRIS simulado: *Yellow* (49 líneas sincronizadas, LRCLIB), isla cerrada con la línea, karaoke, clic = salto (`SetPosition`), pausa, pista sin letra (*Clair de lune*), vuelta a la primera desde la caché; el aviso v2 se pide de nuevo | fcb8a28 |
-| 4–9 | pendientes | — |
+| 4 Isla partida | hecha; tests de `notchActivities` (primaria + secundaria) y de `layout` (dos subtrazos, centrado, brote, tragada al abrir); capturas del brote (goo) en el navegador; en vivo en Linux: temporizador en la píldora + música en la burbuja, clic en la burbuja abre Música | (fase 4) |
+| 5–9 | pendientes | — |

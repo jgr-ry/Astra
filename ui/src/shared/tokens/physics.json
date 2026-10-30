@@ -76,6 +76,8 @@
     "activityWidth": 236,
     "lyricWidth": 340,
     "gap": 7,
+    "sideRadius": 15,
+    "sideGap": 6,
     "hoverGrow": 8,
     "hoverDrop": 2,
     "panelRadius": 30

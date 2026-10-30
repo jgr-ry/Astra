@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batteryShows, DEFAULT_NOTCH, notchActivity, type NotchItemSetting, type NotchState } from "./notch";
+import { batteryShows, DEFAULT_NOTCH, notchActivities, notchActivity, type NotchItemSetting, type NotchState } from "./notch";
 
 const idle: NotchState = { attention: false, agents: [], notices: false, media: null, time: "17:42" };
 const playing = { artwork: null, accent: "#fff" };
@@ -50,5 +50,32 @@ describe("closed notch", () => {
     expect(notchActivity({ ...idle, battery: { ...battery, percent: 100, onBattery: false } }, on)).toEqual({ kind: "clock", time: "17:42" });
     expect(batteryShows(null)).toBe(false);
     expect(batteryShows({ percent: 100, charging: true, onBattery: false })).toBe(false);
+  });
+
+  it("the island splits: the second thing going on gets the side bubble, never the clock, never a twin", () => {
+    const timer = { left: "12:04", done: 0.3, paused: false };
+    // Music first (the default order puts the timer before it, but a timer is a second thing too).
+    const both = notchActivities({ ...idle, media: playing, timer });
+    expect(both.primary?.kind).toBe("timer");
+    expect(both.secondary?.kind).toBe("media");
+    // One thing: no bubble.
+    expect(notchActivities({ ...idle, media: playing }).secondary).toBeNull();
+    // The clock (on) never rides in the bubble.
+    const withClock = DEFAULT_NOTCH.map((i) => (i.id === "clock" ? { ...i, visible: true } : i));
+    expect(notchActivities({ ...idle, media: playing }, withClock)).toEqual({ primary: expect.objectContaining({ kind: "media" }), secondary: null });
+    // Clock first in the user's order, the weather beside it.
+    const mine: NotchItemSetting[] = [
+      { id: "clock", visible: true },
+      { id: "weather", visible: true },
+    ];
+    const w = notchActivities({ ...idle, weather: { code: 0, day: true, temp: "21°" } }, mine);
+    expect(w.primary?.kind).toBe("clock");
+    expect(w.secondary?.kind).toBe("weather");
+    // An agent waiting for an answer is first; a working agent is not a second agent beside it.
+    const a = notchActivities({ ...idle, attention: true, agents: ["working"], media: playing });
+    expect(a.primary).toEqual({ kind: "agent", state: "attention" });
+    expect(a.secondary?.kind).toBe("media");
+    // The old single answer is the first of the two.
+    expect(notchActivity({ ...idle, media: playing, timer })).toEqual(both.primary);
   });
 });

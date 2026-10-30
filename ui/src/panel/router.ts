@@ -121,6 +121,26 @@ export function tapChoice(chosen: ViewId | null, playing: boolean, tapOpens: "me
   return tapOpens === "media" && playing ? "media" : chosen;
 }
 
+/** The page that goes with what the island's side bubble shows (a click on it opens that). */
+export function viewOfActivity(kind: "media" | "agent" | "notice" | "clock" | "timer" | "event" | "weather" | "battery"): ViewId {
+  switch (kind) {
+    case "media":
+      return "media";
+    case "agent":
+      return "agent";
+    case "notice":
+      return "notice";
+    case "timer":
+      return "timer";
+    case "battery":
+      return "system";
+    case "clock":
+    case "event":
+    case "weather":
+      return "clock";
+  }
+}
+
 /** The view `step` pages away from `current`, clamped to the ends. */
 export function stepView(available: ViewId[], current: ViewId, step: number): ViewId {
   const i = Math.max(0, available.indexOf(current));
