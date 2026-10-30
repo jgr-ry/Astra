@@ -3,8 +3,8 @@
 // question for Claude. With text selected in the app in front, the palette
 // shows its start and offers to act on it first (ADR 0022).
 
-import { createMemo, createSignal, For, onCleanup, onMount, Show, type Accessor, type JSX, untrack } from "solid-js";
-import { clipboardBridge, type ClipItem } from "../../shared/bridge";
+import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, type Accessor, type JSX, untrack } from "solid-js";
+import { clipboardBridge, type ClipItem, type SelectionInfo } from "../../shared/bridge";
 import { keyboard } from "../../shared/keyboard";
 import type { Catalog } from "../../shared/i18n";
 import type { PaletteAction } from "../actions";
@@ -19,6 +19,8 @@ import "./palette.css";
 const WIDTH = 560;
 const ROW = 40;
 const MAX_ROWS = 7;
+/** The tallest the palette gets (the drop's window is 480 px): the list scrolls inside. */
+const MAX_HEIGHT = 440;
 /** The selected text's card above the results, with its gap. */
 const SEL_ROOM = 58;
 
@@ -27,8 +29,8 @@ export interface PaletteSelection {
   store: SelectionStore;
   /** The AI that would answer ("Claude"). */
   ai: () => string;
-  /** One of its actions, or a question about it: to the chat. */
-  ask: (instruction: string) => void;
+  /** One of its actions, or a question about it, about the selection the palette shows: to the chat. */
+  ask: (instruction: string, selection: SelectionInfo) => void;
 }
 
 type Result =
@@ -54,12 +56,14 @@ export function paletteView(
   const [rows, setRows] = createSignal(4);
   // The dictation's first-time choice or note, under the field.
   const [extra, setExtra] = createSignal(0);
+  // The selected text's card is on show.
+  const [selShown, setSelShown] = createSignal(false);
   return {
     id: "palette",
     stay: true,
     get size() {
-      const sel = selection.store.current() ? SEL_ROOM : 0;
-      return { width: WIDTH, height: 78 + Math.max(1, rows()) * ROW + 12 + extra() + sel };
+      const sel = selShown() ? SEL_ROOM : 0;
+      return { width: WIDTH, height: Math.min(MAX_HEIGHT, 78 + Math.max(1, rows()) * ROW + 12 + extra() + sel) };
     },
     render: () => (
       <Palette
@@ -70,6 +74,7 @@ export function paletteView(
         close={close}
         onRows={setRows}
         onExtra={setExtra}
+        onSel={setSelShown}
         dictation={dictation}
         selection={selection}
       />
@@ -85,11 +90,11 @@ function Palette(props: {
   close: () => void;
   onRows: (n: number) => void;
   onExtra: (px: number) => void;
+  onSel: (shown: boolean) => void;
   dictation: DictationStore;
   selection: PaletteSelection;
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(k, a);
-  const sel = () => props.selection.store.current();
   const selActs = createMemo(() => selectionActions(props.catalog));
   let input!: HTMLInputElement;
   let micSlot: HTMLDivElement | undefined;
@@ -102,6 +107,23 @@ function Palette(props: {
   const [query, setQuery] = createSignal("");
   const [clips, setClips] = createSignal<ClipItem[]>([]);
   const [selected, setSelected] = createSignal(0);
+  // The selected text this palette acts on. It is read after the palette
+  // opens (UI Automation may take a moment): it comes in only while the user
+  // has neither typed nor moved through the list, never sliding new rows
+  // under what Enter was about to run.
+  const [sel, setSel] = createSignal<SelectionInfo | null>(untrack(() => props.selection.store.current()));
+  createEffect(
+    on(
+      () => props.selection.store.current(),
+      (s) => {
+        if (!s) setSel(null);
+        else if (!untrack(query).trim() && untrack(selected) === 0) setSel(s);
+      },
+      { defer: true },
+    ),
+  );
+  createEffect(() => props.onSel(sel() !== null));
+  onCleanup(() => props.onSel(false));
 
   const kb = keyboard.owner("palette");
   // The user went elsewhere (Alt-Tab, a click on another window the mouse
@@ -155,23 +177,28 @@ function Palette(props: {
 
   const run = (r: Result | undefined) => {
     if (!r) return;
+    const s = sel();
     if (r.kind === "action") r.action.run();
-    else if (r.kind === "sel") props.selection.ask(r.act.instruction);
-    else if (r.kind === "selAsk") props.selection.ask(r.text);
+    else if (r.kind === "sel") s && props.selection.ask(r.act.instruction, s);
+    else if (r.kind === "selAsk") s && props.selection.ask(r.text, s);
     else if (r.kind === "clip") {
       void clipboardBridge.copy(r.clip.id).then(() => props.close());
     } else if (r.kind === "remind") void props.remind(r.text);
     else props.ask(r.text);
   };
 
+  // A list taller than the palette scrolls: the highlighted row stays in view.
+  const reveal = (i: number) => requestAnimationFrame(() => document.getElementById(`pal-opt-${i}`)?.scrollIntoView({ block: "nearest" }));
   const onKey = (e: KeyboardEvent) => {
     const n = results().length;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setSelected((i) => (n ? (i + 1) % n : 0));
+      reveal(selected());
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setSelected((i) => (n ? (i - 1 + n) % n : 0));
+      reveal(selected());
     } else if (e.key === "Enter") {
       e.preventDefault();
       run(results()[Math.min(selected(), n - 1)]);
@@ -248,6 +275,7 @@ function Palette(props: {
               title={t("selection.dismiss")}
               onClick={() => {
                 props.selection.store.dismiss();
+                setSel(null);
                 setSelected(0);
                 requestAnimationFrame(() => input?.focus());
               }}

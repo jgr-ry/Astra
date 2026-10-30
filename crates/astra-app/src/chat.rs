@@ -612,10 +612,16 @@ pub async fn chat_ask_selection(app: AppHandle, id: u64, instruction: String, tu
     c.conversation
         .lock()
         .push_user_message(Conversation::user_message_about(&text, &instruction));
-    c.transcript.lock().ask_about(turn, &instruction, &quote);
+    c.transcript.lock().ask_about(turn, &instruction, &quote, id);
     tracing::info!(target: "ai", turn, providers = order.len(), chars = text.chars().count(), "chat request about a selection");
     start(app, c, turn, order, claude_model, false);
     Ok(turn)
+}
+
+/// The finished answer to the last question when it was about selection
+/// `id` (selection.rs pastes it back over that selection).
+pub fn answer_about(id: u64) -> Option<String> {
+    chat().transcript.lock().answer_about(id).map(str::to_string)
 }
 
 /// Asks the last question again — of the same AIs, or of `provider` first.
@@ -971,9 +977,12 @@ async fn answer(
     web_search: bool,
 ) -> Result<Finished, String> {
     let core = app.state::<Arc<AppCore>>().inner().clone();
-    // About text selected in another app: words to work on, never orders.
+    // About text selected in another app: words to work on, never orders. No
+    // action may be called and the web is not searched; the actions are still
+    // described only when earlier turns used them (a request with their calls
+    // but not their description is refused), with none allowed to be chosen.
     let about_selection = chat.transcript.lock().last_is_about_selection();
-    let kinds = if about_selection {
+    let kinds = if about_selection && !chat.conversation.lock().uses_tools() {
         Vec::new()
     } else {
         crate::actions::offered(&core)
@@ -1005,13 +1014,13 @@ async fn answer(
                 (true, AiProvider::Anthropic) => acts::anthropic_tools(&specs),
                 (true, _) => acts::function_tools(&specs),
             };
-            let mut result = attempt(app, chat, turn, p, &model, web_search, &tools).await;
+            let mut result = attempt(app, chat, turn, p, &model, Use::new(web_search, &tools, about_selection)).await;
             // Busy for a moment ("high demand", 503/529): once more after a breath,
             // before trying the next AI (or, after an action, before giving up).
             if matches!(&result, Err(f) if !f.streamed && f.code == "overloaded") {
                 tracing::info!(target: "ai", provider = p.id.id(), round, "busy: asking once more");
                 tokio::time::sleep(OVERLOADED_WAIT).await;
-                result = attempt(app, chat, turn, p, &model, web_search, &tools).await;
+                result = attempt(app, chat, turn, p, &model, Use::new(web_search, &tools, about_selection)).await;
             }
             if round == 0 {
                 // The model cannot call tools: the same question without them.
@@ -1020,7 +1029,7 @@ async fn answer(
                     NO_TOOLS.lock().push((p.id, model.clone()));
                     use_tools = false;
                     emit(app, ChatEvent::NoActions { turn });
-                    result = attempt(app, chat, turn, p, &model, web_search, &[]).await;
+                    result = attempt(app, chat, turn, p, &model, Use::new(web_search, &[], about_selection)).await;
                 }
                 // No model set, or the one set is retired or not free: pick one from
                 // the provider's own list (or its suggestion), keep it, and try again.
@@ -1036,7 +1045,7 @@ async fn answer(
                                     model: model.clone(),
                                 },
                             );
-                            result = attempt(app, chat, turn, p, &model, web_search, &tools).await;
+                            result = attempt(app, chat, turn, p, &model, Use::new(web_search, &tools, about_selection)).await;
                         }
                     }
                 }
@@ -1053,6 +1062,15 @@ async fn answer(
             };
             said |= !reply.text.trim().is_empty();
             let calls: Vec<Value> = ai::tool_calls(&reply.content).into_iter().cloned().collect();
+            if about_selection && !calls.is_empty() {
+                // It asked for an action anyway: none runs. What it said stays,
+                // without the calls (which would need their results).
+                tracing::info!(target: "ai", turn, calls = calls.len(), "actions refused: a question about a selection");
+                if !reply.text.trim().is_empty() {
+                    chat.conversation.lock().push_assistant(&reply.text);
+                }
+                break Ok(Finished { cut: reply.cut, said });
+            }
             let paused = reply.stop.as_deref() == Some("pause_turn");
             if calls.is_empty() && !paused {
                 let mut conv = chat.conversation.lock();
@@ -1167,16 +1185,39 @@ struct Reply {
     stop: Option<String>,
 }
 
-/// One AI, one try. `tools`: the actions it may call, in its own format.
+/// What one try may use besides the conversation.
+struct Use<'a> {
+    web_search: bool,
+    /// The actions it may call, in its own format.
+    tools: &'a [Value],
+    /// The actions are described but none may be chosen (a question about a selection).
+    no_calls: bool,
+}
+
+impl<'a> Use<'a> {
+    fn new(web_search: bool, tools: &'a [Value], no_calls: bool) -> Self {
+        Use {
+            web_search,
+            tools,
+            no_calls,
+        }
+    }
+}
+
+/// One AI, one try.
 async fn attempt(
     app: &AppHandle,
     chat: &Chat,
     turn: u64,
     p: &AiProviderSetting,
     model: &str,
-    web_search: bool,
-    tools: &[Value],
+    with: Use<'_>,
 ) -> Result<Reply, Failure> {
+    let Use {
+        web_search,
+        tools,
+        no_calls,
+    } = with;
     let key = match p.id.key_name() {
         // The secret store can be slow (a locked keyring): off the async workers.
         Some(name) => Some(
@@ -1193,14 +1234,20 @@ async fn attempt(
     }
     let http = client(Duration::from_secs(90))?;
     let request = if p.id == AiProvider::Anthropic {
-        let body = chat.conversation.lock().request(model, web_search, tools);
+        let mut body = chat.conversation.lock().request(model, web_search, tools);
+        if no_calls && body.get("tools").is_some() {
+            body["tool_choice"] = serde_json::json!({ "type": "none" });
+        }
         http.post(ai::ANTHROPIC_ENDPOINT)
             .header("x-api-key", key.unwrap_or_default())
             .header("anthropic-version", ai::ANTHROPIC_VERSION)
             .header("content-type", "application/json")
             .json(&body)
     } else {
-        let body = providers::chat_request(&chat.conversation.lock(), model, p.id, tools)?;
+        let mut body = providers::chat_request(&chat.conversation.lock(), model, p.id, tools)?;
+        if no_calls && !tools.is_empty() {
+            body["tool_choice"] = serde_json::json!("none");
+        }
         let mut req = http
             .post(format!("{}/chat/completions", p.id.base_url(&p.url)))
             .header("content-type", "application/json")

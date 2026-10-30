@@ -16,8 +16,8 @@ export interface SelectionStore {
   /** The drop went away: the palette forgets it (Rust keeps it a while for
    *  an answer still coming). */
   clear(): void;
-  /** An answer, pasted back over selection `id` (or only copied). */
-  replace(id: number, text: string): Promise<"pasted" | "copied" | "failed">;
+  /** The chat's last answer, pasted back over selection `id` (or only copied). */
+  replace(id: number): Promise<"pasted" | "copied" | "failed">;
   dispose(): void;
 }
 
@@ -48,9 +48,9 @@ export function createSelectionStore(wanted: () => boolean): SelectionStore {
     clear() {
       if (IS_TAURI) setCurrent(null);
     },
-    async replace(id, text) {
+    async replace(id) {
       if (!IS_TAURI) return "copied";
-      const r = await selectionBridge.replace(id, text);
+      const r = await selectionBridge.replace(id);
       return r.ok ? r.value : "failed";
     },
     dispose: () => void unlisten.then((f) => f()),

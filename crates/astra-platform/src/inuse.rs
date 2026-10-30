@@ -42,8 +42,8 @@ pub fn read() -> InUse {
     imp::read()
 }
 
-/// Calls `changed` whenever that may have changed, until `stop` is set
-/// (blocks: run it on a thread of its own).
+/// Calls `changed` at once and whenever that may have changed after, until
+/// `stop` is set (blocks: run it on a thread of its own).
 pub fn watch(stop: &AtomicBool, changed: &mut dyn FnMut()) {
     imp::watch(stop, changed)
 }
@@ -209,7 +209,9 @@ mod imp {
             return;
         };
         while !stop.load(Ordering::SeqCst) {
-            // Armed again before each wait: one notification per call.
+            // Armed before reading: a change while it is read (the camera and
+            // the microphone stop a few ms apart) wakes the next wait instead
+            // of being missed. One notification per call.
             // SAFETY: `store` and `event` live for the whole loop.
             let armed = unsafe {
                 RegNotifyChangeKeyValue(
@@ -223,6 +225,7 @@ mod imp {
             if armed != ERROR_SUCCESS {
                 break;
             }
+            changed();
             // Woken by a change, or every second to see whether to stop.
             loop {
                 if stop.load(Ordering::SeqCst) {
@@ -230,7 +233,6 @@ mod imp {
                 }
                 // SAFETY: waiting on the event created above.
                 if unsafe { WaitForSingleObject(event, 1000) } == WAIT_OBJECT_0 {
-                    changed();
                     break;
                 }
             }
@@ -321,6 +323,7 @@ mod imp {
     }
 
     pub fn watch(stop: &AtomicBool, changed: &mut dyn FnMut()) {
+        changed();
         while !stop.load(Ordering::SeqCst) {
             for _ in 0..3 {
                 if stop.load(Ordering::SeqCst) {

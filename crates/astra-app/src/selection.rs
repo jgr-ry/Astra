@@ -152,18 +152,17 @@ pub fn selection_forget(id: u64) {
     kept().retain(|h| h.id != id);
 }
 
-/// An answer about a selection, put on the clipboard and (Windows, when the
-/// window it was selected in can be brought back) pasted over it:
-/// `"pasted"` or `"copied"`.
+/// The chat's last answer, when it is about selection `id`: put on the
+/// clipboard and (Windows, when the window it was selected in can be brought
+/// back) pasted over it: `"pasted"` or `"copied"`. The page names the
+/// selection, never the text: what is pasted is the answer the chat holds.
 #[tauri::command]
-pub async fn selection_replace(app: AppHandle, id: u64, text: String) -> Result<String, String> {
+pub async fn selection_replace(app: AppHandle, id: u64) -> Result<String, String> {
     let core = app.state::<Arc<AppCore>>().inner().clone();
     if !wanted(&core) {
         return Err("disabled".into());
     }
-    if text.trim().is_empty() {
-        return Err("empty".into());
-    }
+    let text = crate::chat::answer_about(id).ok_or("gone")?;
     let target = kept().iter().find(|h| h.id == id).map(|h| h.window);
     let Some(target) = target else {
         return Err("gone".into());

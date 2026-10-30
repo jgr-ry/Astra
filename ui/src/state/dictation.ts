@@ -83,7 +83,15 @@ export function createDictationStore(): DictationStore {
       });
     },
     stop: () => void dictationBridge.stop(),
-    discard: () => void dictationBridge.discard(),
+    discard() {
+      void dictationBridge.discard();
+      // Answered now: whatever Rust still writes for it comes to no one.
+      const w = waiting;
+      waiting = null;
+      setOwner(null);
+      setLevel(0);
+      w?.resolve({ error: "discarded" });
+    },
     async download(model) {
       const r = await dictationBridge.download(model === "fast" ? "tiny" : "base");
       return r.ok ? null : r.error;

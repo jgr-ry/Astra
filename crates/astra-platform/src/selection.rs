@@ -289,6 +289,10 @@ mod imp {
             }) {
                 return false;
             }
+            // Still the one in front (the wait above may have let the user move on).
+            if GetForegroundWindow() != h {
+                return false;
+            }
             let keys = [
                 key(VK_CONTROL, false),
                 key(VK_V, false),

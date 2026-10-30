@@ -1134,9 +1134,10 @@ export interface SelectionInfo {
 }
 
 export const selectionBridge = {
-  /** An answer, on the clipboard and pasted over the selection when its
-   *  window can be brought back: "pasted" or "copied". */
-  replace: (id: number, text: string) => attempt<"pasted" | "copied">("selection_replace", { id, text }),
+  /** The chat's last answer about selection `id` (Rust's own copy of it), on
+   *  the clipboard and pasted over the selection when its window can be
+   *  brought back: "pasted" or "copied". */
+  replace: (id: number) => attempt<"pasted" | "copied">("selection_replace", { id }),
   /** The user put it aside in the palette. */
   forget: (id: number) => call<void>("selection_forget", { id }),
 };

@@ -37,8 +37,11 @@ export function MicButton(props: {
     setNote(t(`error.${code}`));
     noteTimer = window.setTimeout(() => setNote(null), 4000);
   };
+  /** The view is still there: words that come after it went are dropped. */
+  let alive = true;
   // The panel closing (or the view going) drops a dictation half heard.
   onCleanup(() => {
+    alive = false;
     window.clearTimeout(noteTimer);
     if (mine()) props.store.discard();
   });
@@ -54,13 +57,14 @@ export function MicButton(props: {
     if (writing() || props.store.owner()) return;
     if (!s().model) return setChoosing(!choosing());
     const r = await props.store.start(props.owner);
+    if (!alive) return;
     if ("text" in r) props.onText(r.text);
     else if (r.error !== "discarded") say(r.error);
   };
   const get = async (model: "fast" | "better") => {
     setChoosing(false);
     const error = await props.store.download(model);
-    if (error && error !== "cancelled") say(error);
+    if (alive && error && error !== "cancelled") say(error);
   };
   const label = () =>
     s().download ? t("downloading", { percent: percent() }) : listening() ? t("stop") : writing() ? t("transcribing") : t("mic");

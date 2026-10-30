@@ -74,6 +74,10 @@ pub struct Line {
     /// text, as shown above the question (the whole of it went to the AI).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quote: Option<String>,
+    /// The selection that question is about (its id in the app), while ASTRA
+    /// runs: the answer may be pasted back over it. Never kept on disk.
+    #[serde(skip)]
+    pub about: Option<u64>,
     /// What the AI did on the computer while answering.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub actions: Vec<ActionView>,
@@ -96,6 +100,7 @@ impl Line {
             files: Vec::new(),
             attached: Vec::new(),
             quote: None,
+            about: None,
             actions: Vec::new(),
             no_actions: false,
         }
@@ -145,12 +150,28 @@ impl Transcript {
         self.lines.drain(..extra + extra % 2);
     }
 
-    /// A question about selected text (`quote`: its start, as shown), and the
-    /// reply that starts.
-    pub fn ask_about(&mut self, turn: u64, text: &str, quote: &str) {
+    /// A question about selected text (`quote`: its start, as shown; `about`:
+    /// the selection's id), and the reply that starts.
+    pub fn ask_about(&mut self, turn: u64, text: &str, quote: &str, about: u64) {
         self.ask(turn, text, Vec::new());
         let n = self.lines.len();
         self.lines[n - 2].quote = Some(quote.to_string());
+        self.lines[n - 2].about = Some(about);
+    }
+
+    /// The finished answer to the last question, when that question was about
+    /// selection `about`: what may be pasted back over it (nothing the page
+    /// names).
+    pub fn answer_about(&self, about: u64) -> Option<&str> {
+        let [.., question, answer] = self.lines.as_slice() else {
+            return None;
+        };
+        (question.role == Role::User
+            && question.about == Some(about)
+            && answer.role == Role::Assistant
+            && answer.status == Status::Done
+            && !answer.text.trim().is_empty())
+        .then_some(answer.text.as_str())
     }
 
     /// The last question is about selected text: its answer uses no action
@@ -438,11 +459,18 @@ mod tests {
         t.ask(1, "hola", vec![]);
         t.done(1, false);
         assert!(!t.last_is_about_selection());
-        t.ask_about(2, "Resume este texto.", "El informe trimestral muestra…");
+        t.ask_about(2, "Resume este texto.", "El informe trimestral muestra…", 9);
+        assert_eq!(t.answer_about(9), None);
+        t.delta(2, "Ventas al alza.");
+        // Still being written: nothing to paste yet.
+        assert_eq!(t.answer_about(9), None);
         assert_eq!(t.lines()[2].quote.as_deref(), Some("El informe trimestral muestra…"));
         assert!(t.lines()[3].quote.is_none());
         assert!(t.last_is_about_selection());
         t.done(2, false);
+        assert_eq!(t.answer_about(9), Some("Ventas al alza."));
+        // Only the selection it is about.
+        assert_eq!(t.answer_about(8), None);
         // Asked again or with other words: still about the same text.
         assert!(t.edit(3, "Tradúcelo."));
         assert!(t.last_is_about_selection());
@@ -450,9 +478,12 @@ mod tests {
         // Read back from disk the same; an older file without it reads too.
         let back: Line = serde_json::from_str(&serde_json::to_string(&t.lines()[2]).unwrap()).unwrap();
         assert_eq!(back.quote, t.lines()[2].quote);
+        // Which selection it was about is not kept: after a restart nothing pastes back.
+        assert_eq!(back.about, None);
         let old: Line = serde_json::from_str(r#"{"role":"user","text":"x","status":"done"}"#).unwrap();
         assert!(old.quote.is_none());
         t.ask(4, "otra cosa", vec![]);
         assert!(!t.last_is_about_selection());
+        assert_eq!(t.answer_about(9), None);
     }
 }

@@ -163,10 +163,11 @@ mod imp {
                 self.tries -= 1;
                 return None;
             }
-            // On Wayland the X server only sees its own windows: the
-            // compositor's own count first.
+            // On Wayland the X server (XWayland) only sees input to its own
+            // windows: its count would make up absences while the user types
+            // in Wayland apps. There, the compositor's own count or nothing.
             let order: &[Source] = if std::env::var_os("WAYLAND_DISPLAY").is_some() {
-                &[Source::Gnome, Source::Kde, Source::X11]
+                &[Source::Gnome, Source::Kde]
             } else {
                 &[Source::X11, Source::Gnome, Source::Kde]
             };

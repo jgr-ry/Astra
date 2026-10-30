@@ -85,8 +85,17 @@
 }
 
 .back-lines {
+  /* Capped with the card: a long morning scrolls, the button stays. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
+}
+
+.back-lines > * {
+  flex: none;
 }
 
 .back-part {

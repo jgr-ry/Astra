@@ -292,10 +292,8 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
         : ms;
     });
 
-  const cancel = () => {
-    void chatBridge.cancel();
-    // What this question still sends (its answer, if it started after this)
-    // belongs to no one now.
+  /** The answer still coming is let go here: what it still sends belongs to no one. */
+  const settleLast = () => {
     turn = nextTurn();
     // Stopped before a word (or an action) came: no empty bubble with a
     // copy and retry toolbar is left behind; the question stays, to ask again.
@@ -306,6 +304,10 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
       return empty ? ms.slice(0, -1) : [...ms.slice(0, -1), { ...last, status: "done" }];
     });
     setBusy(false);
+  };
+  const cancel = () => {
+    void chatBridge.cancel();
+    settleLast();
   };
 
   return {
@@ -459,7 +461,10 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
     async askSelection(id, instruction, quote, pasteBack) {
       const q = instruction.trim();
       if (!q) return;
-      if (busy()) cancel();
+      // Rust stops an answer still coming when this question arrives (as for
+      // any new one); here it is only settled. A cancel would send back an
+      // echo that lands on the new answer.
+      if (busy()) settleLast();
       if (editing()) {
         setEditing(false);
         setDraft("");

@@ -39,8 +39,17 @@
 }
 
 .pal-results {
+  /* Capped with the palette (the drop's window): what does not fit scrolls. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
+}
+
+.pal-results > .pal-row {
+  flex: none;
 }
 
 .pal-row {

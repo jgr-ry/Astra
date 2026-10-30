@@ -67,10 +67,12 @@ pub fn start(app: &AppHandle, core: &Arc<AppCore>) {
         let mut names: Option<HashMap<String, String>> = None;
         let mut look = || {
             let now = named(inuse::read(), &mut names);
+            let mut last = NOW.lock();
+            // Looked at under the lock `stop` clears it with: nothing old is
+            // published after the dot went.
             if stop.load(Ordering::SeqCst) {
                 return;
             }
-            let mut last = NOW.lock();
             if *last != now {
                 tracing::info!(target: "core", camera = now.camera.len(), microphone = now.microphone.len(), "camera and microphone");
                 (*last).clone_from(&now);
@@ -78,7 +80,6 @@ pub fn start(app: &AppHandle, core: &Arc<AppCore>) {
                 let _ = app.emit("astra://in-use", &now);
             }
         };
-        look();
         inuse::watch(&stop, &mut look);
     });
     if spawned.is_err() {

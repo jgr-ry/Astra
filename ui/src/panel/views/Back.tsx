@@ -13,6 +13,8 @@ import { agentName } from "./Agent";
 import "./back.css";
 
 const WIDTH = 420;
+/** The tallest it gets (the drop's window is 480 px): the lines scroll inside. */
+const MAX_HEIGHT = 440;
 const ROW = 34;
 const HEAD = 22;
 /** Each part shows this many lines at most. */
@@ -136,7 +138,7 @@ export function backView(catalog: Catalog, away: AwayStore, today: Accessor<Toda
       // away, the title says what the lines are.
       const heads = morning ? sections.length * HEAD : 0;
       const lines = sections.reduce((n, l) => n + l.length, 0);
-      return { width: WIDTH, height: 54 + (p.weather ? 44 : 0) + heads + lines * ROW + 52 };
+      return { width: WIDTH, height: Math.min(MAX_HEIGHT, 54 + (p.weather ? 44 : 0) + heads + lines * ROW + 52) };
     },
     // Read at leisure, like the news; a click elsewhere closes it.
     stay: true,
@@ -206,7 +208,7 @@ function Back(props: { catalog: Catalog; card: Accessor<BackCard | null>; parts:
           </div>
         )}
       </Show>
-      <div class="back-lines">
+      <div class="back-lines scrolls" tabIndex={0}>
         {section(morning() ? t("today") : null, props.parts().events)}
         {section(morning() ? t("reminders") : null, props.parts().reminders)}
         {section(morning() ? t("meanwhile") : null, props.parts().meanwhile)}

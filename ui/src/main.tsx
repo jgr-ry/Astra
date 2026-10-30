@@ -442,7 +442,11 @@ async function main() {
     void on<{ view: ViewId }>("astra://show-view", (e) => suggest(e.view));
     // The global shortcut opens the drop on the command palette.
     void on<{ action: string }>("astra://hotkey", (e) => {
-      if (e.action === "palette" && features().palette) setChosen("palette");
+      if (e.action === "palette" && features().palette) {
+        // The text selected now comes next (or nothing): never the last one.
+        selection.clear();
+        setChosen("palette");
+      }
       if (e.action === "note") openNote();
     });
     let closePanel = () => {};
@@ -635,7 +639,7 @@ async function main() {
         config: () => snap()?.ai ?? null,
         keys: () => snap()?.aiKeys ?? {},
         models: () => snap()?.models ?? [],
-      }, () => snap()?.platform?.capture ?? null, dictation, (id, text) => selection.replace(id, text)),
+      }, () => snap()?.platform?.capture ?? null, dictation, (id) => selection.replace(id)),
       palette: paletteView(
         catalog,
         createMemo(() =>
@@ -692,9 +696,8 @@ async function main() {
         {
           store: selection,
           ai: () => AI_NAMES[snap()?.ai?.active ?? "anthropic"],
-          ask: (instruction) => {
-            const s = selection.current();
-            if (!s || !features().chat) return;
+          ask: (instruction, s) => {
+            if (!features().chat) return;
             setChosen("chat");
             void chat.askSelection(s.id, instruction, s.preview, s.replace);
             selection.clear();
@@ -786,7 +789,7 @@ async function main() {
             pendingView = null;
             fromPending = true;
           } else if (p === "hidden" && !fromPending) setChosen(null);
-          else if (p !== "hidden" && chosen() === "palette") setChosen(null);
+          else if (p !== "hidden" && (chosen() === "palette" || chosen() === "inUse")) setChosen(null);
         }}
       />
     );

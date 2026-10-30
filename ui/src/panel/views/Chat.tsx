@@ -63,8 +63,9 @@ export function chatView(
   /** Whether (and how) the chat can look at the screen here. */
   capture: Accessor<PlatformInfo["capture"]>,
   dictation: DictationStore,
-  /** An answer about a selection, pasted back over it (or only copied). */
-  pasteBack: (id: number, text: string) => Promise<"pasted" | "copied" | "failed">,
+  /** The answer about a selection, pasted back over it (or only copied): Rust
+   *  pastes the answer it holds, never text from here. */
+  pasteBack: (id: number) => Promise<"pasted" | "copied" | "failed">,
 ): ViewSpec {
   const [height, setHeight] = createSignal(MIN_HEIGHT);
   return {
@@ -164,7 +165,7 @@ function ChatPanel(props: {
   ai: AiChoice;
   capture: Accessor<PlatformInfo["capture"]>;
   dictation: DictationStore;
-  pasteBack: (id: number, text: string) => Promise<"pasted" | "copied" | "failed">;
+  pasteBack: (id: number) => Promise<"pasted" | "copied" | "failed">;
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(k, a);
   const [choosing, setChoosing] = createSignal(false);
@@ -203,7 +204,11 @@ function ChatPanel(props: {
 
   createEffect(
     on(props.open, (o) => {
-      if (!o) giveKeyboard();
+      if (o) return;
+      giveKeyboard();
+      // The panel went (the chat stays the page on show): a dictation half
+      // heard is dropped, as when the view goes.
+      if (props.dictation.owner() === "chat") props.dictation.discard();
     }),
   );
   onCleanup(giveKeyboard);
@@ -611,8 +616,8 @@ function ChatPanel(props: {
                         paste={
                           // The last answer about a selection: back over it, then the panel goes.
                           m().pasteBack !== undefined && i === lastIndex() && m().status === "done"
-                            ? async (text) => {
-                                const r = await props.pasteBack(m().pasteBack!, text);
+                            ? async () => {
+                                const r = await props.pasteBack(m().pasteBack!);
                                 if (r === "pasted") props.close();
                                 return r;
                               }
@@ -891,15 +896,20 @@ function Toolbar(props: {
   others: AiProviderId[];
   retry: (provider?: AiProviderId) => void;
   /** Pastes the answer back over the text it is about (an answer about a selection). */
-  paste?: (text: string) => Promise<"pasted" | "copied" | "failed">;
+  paste?: () => Promise<"pasted" | "copied" | "failed">;
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(k, a);
   const [copied, setCopied] = createSignal(false);
   const [menu, setMenu] = createSignal(false);
   /** What pasting it back did: on the clipboard only, or it failed. */
   const [pasted, setPasted] = createSignal<"copied" | "failed" | null>(null);
+  /** Pasting now: a second click never pastes it twice. */
+  const [pasting, setPasting] = createSignal(false);
   const paste = async () => {
-    const r = await props.paste?.(props.message().text);
+    if (pasting()) return;
+    setPasting(true);
+    const r = await props.paste?.();
+    setPasting(false);
     if (r === "copied" || r === "failed") setPasted(r);
   };
   let timer = 0;
@@ -918,6 +928,7 @@ function Toolbar(props: {
           class="chat-mini"
           data-primary=""
           data-done={pasted() === "copied" ? "" : undefined}
+          disabled={pasting()}
           onClick={() => void paste()}
           title={pasted() === "copied" ? t("chat.replaceCopiedHint") : t("chat.replaceHint")}
         >

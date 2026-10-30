@@ -87,6 +87,9 @@ static DISCARD: AtomicBool = AtomicBool::new(false);
 static CANCEL_DOWNLOAD: AtomicBool = AtomicBool::new(false);
 /// The loaded model and when it was last used.
 static LOADED: Mutex<Option<(Model, Transcriber, Instant)>> = Mutex::new(None);
+/// Moves on whenever the models on disk change (downloaded, deleted): a model
+/// loaded before that is not put back.
+static MODELS: AtomicU64 = AtomicU64::new(0);
 
 fn models_dir(core: &AppCore) -> PathBuf {
     core.paths.root.join("models")
@@ -152,7 +155,11 @@ async fn fetch_file(
     mut progress: impl FnMut(u64),
 ) -> Result<(), String> {
     use tokio::io::AsyncWriteExt;
-    let mut resp = client.get(url).send().await.map_err(|_| "network".to_string())?;
+    // A server that takes the connection and never answers holds nothing up for ever.
+    let mut resp = match tokio::time::timeout(STALL, client.get(url).send()).await {
+        Ok(Ok(r)) => r,
+        _ => return Err("network".into()),
+    };
     if !resp.status().is_success() {
         return Err("network".into());
     }
@@ -217,6 +224,7 @@ async fn download(app: AppHandle, core: Arc<AppCore>, model: Model) -> Result<()
     for other in Model::ALL.into_iter().filter(|m| *m != model) {
         let _ = std::fs::remove_dir_all(dir.join(other.folder()));
     }
+    MODELS.fetch_add(1, Ordering::SeqCst);
     *LOADED.lock() = None;
     tracing::info!(target: "dictation", model = model.id(), "model ready");
     Ok(())
@@ -225,6 +233,9 @@ async fn download(app: AppHandle, core: Arc<AppCore>, model: Model) -> Result<()
 #[tauri::command]
 pub async fn dictation_download(app: AppHandle, model: String) -> Result<(), String> {
     let core = app.state::<Arc<AppCore>>().inner().clone();
+    if !core.features.lock().dictation {
+        return Err("disabled".into());
+    }
     let model = Model::from_id(&model).ok_or("model")?;
     {
         let mut live = LIVE.lock();
@@ -257,8 +268,10 @@ pub fn dictation_cancel_download() {
 }
 
 /// Settings › the model: removed from the PC (it can be downloaded again).
-#[tauri::command]
+/// (Off the window's thread: removing 290 MB may take a moment.)
+#[tauri::command(async)]
 pub fn dictation_delete(app: AppHandle, core: State<'_, Arc<AppCore>>) {
+    MODELS.fetch_add(1, Ordering::SeqCst);
     *LOADED.lock() = None;
     for m in Model::ALL {
         let _ = std::fs::remove_dir_all(models_dir(&core).join(m.folder()));
@@ -317,9 +330,11 @@ pub fn dictation_discard() {
     STOP.store(true, Ordering::SeqCst);
 }
 
-/// The feature went off: whatever is being heard is dropped.
+/// The feature went off: whatever is being heard is dropped, and a model
+/// still downloading stops.
 pub fn stop_all() {
     dictation_discard();
+    CANCEL_DOWNLOAD.store(true, Ordering::SeqCst);
 }
 
 fn listen_and_write(app: AppHandle, core: Arc<AppCore>, model: Model, id: u64, lang: String) {
@@ -358,31 +373,26 @@ fn listen_and_write(app: AppHandle, core: Arc<AppCore>, model: Model, id: u64, l
     }
     set_phase(&app, &core, Phase::Transcribing);
     let started = Instant::now();
-    let text = {
-        let mut loaded = LOADED.lock();
-        if loaded.as_ref().is_none_or(|(m, _, _)| *m != model) {
-            match Transcriber::load(&models_dir(&core).join(model.folder())) {
-                Ok(t) => *loaded = Some((model, t, Instant::now())),
-                Err(e) => {
-                    tracing::warn!(target: "dictation", error = %e, "cannot load the model");
-                    drop(loaded);
-                    return finish(String::new(), Some("model".into()));
-                }
+    // The model is taken out while it works (loaded from disk if it has to
+    // be): nothing else waits on it meanwhile, and it goes back afterwards
+    // unless the models changed on disk since.
+    let generation = MODELS.load(Ordering::SeqCst);
+    let taken = LOADED.lock().take();
+    let mut transcriber = match taken {
+        Some((m, t, _)) if m == model => t,
+        _ => match Transcriber::load(&models_dir(&core).join(model.folder())) {
+            Ok(t) => t,
+            Err(e) => {
+                tracing::warn!(target: "dictation", error = %e, "cannot load the model");
+                return finish(String::new(), Some("model".into()));
             }
-        }
-        let (_, t, used) = loaded.as_mut().expect("loaded just above");
-        *used = Instant::now();
-        t.transcribe(&pcm, &lang)
+        },
     };
-    // The recording is gone with this function; only the words go on.
-    drop(pcm);
-    tracing::info!(target: "dictation", ms = started.elapsed().as_millis() as u64, "written");
-    match text {
-        Ok(t) if t.is_empty() => finish(String::new(), Some("nothing".into())),
-        Ok(t) => finish(t, None),
-        Err(e) => {
-            tracing::warn!(target: "dictation", error = %e, "cannot transcribe");
-            finish(String::new(), Some("system".into()))
+    let text = transcriber.transcribe(&pcm, &lang);
+    {
+        let mut loaded = LOADED.lock();
+        if loaded.is_none() && MODELS.load(Ordering::SeqCst) == generation {
+            *loaded = Some((model, transcriber, Instant::now()));
         }
     }
     // Let the model go when it has not been used for a while.
@@ -394,4 +404,20 @@ fn listen_and_write(app: AppHandle, core: Arc<AppCore>, model: Model, id: u64, l
             tracing::info!(target: "dictation", "model let go");
         }
     });
+    // The recording is gone with this function; only the words go on.
+    drop(pcm);
+    tracing::info!(target: "dictation", ms = started.elapsed().as_millis() as u64, "written");
+    // Put aside (or the feature went off) while it was being written: dropped.
+    if DISCARD.load(Ordering::SeqCst) {
+        tracing::info!(target: "dictation", "discarded");
+        return finish(String::new(), Some("discarded".into()));
+    }
+    match text {
+        Ok(t) if t.is_empty() => finish(String::new(), Some("nothing".into())),
+        Ok(t) => finish(t, None),
+        Err(e) => {
+            tracing::warn!(target: "dictation", error = %e, "cannot transcribe");
+            finish(String::new(), Some("system".into()))
+        }
+    }
 }

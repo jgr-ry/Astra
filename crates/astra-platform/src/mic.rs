@@ -131,11 +131,18 @@ mod imp {
 #[cfg(target_os = "linux")]
 mod imp {
     use std::io::Read;
+    use std::os::fd::AsRawFd;
     use std::process::{Command, Stdio};
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::{Duration, Instant};
 
     use super::RATE;
+
+    /// Nothing at all this long after starting: no microphone is giving any
+    /// sound (a sound server with no source): said, not waited on for ever.
+    const SILENT_START: Duration = Duration::from_secs(3);
+    /// How long one wait for sound lasts: Stop is seen within it.
+    const WAIT_MS: i32 = 100;
 
     pub fn record(stop: &AtomicBool, max: Duration, chunk: &mut dyn FnMut(&[f32]) -> bool) -> Result<(), String> {
         let mut child = Command::new("parec")
@@ -155,6 +162,7 @@ mod imp {
             .spawn()
             .map_err(|_| "noMic".to_string())?;
         let mut out = child.stdout.take().ok_or("system")?;
+        let fd = out.as_raw_fd();
         let started = Instant::now();
         let mut buf = [0u8; 3200];
         let mut carry: Vec<u8> = Vec::new();
@@ -162,6 +170,26 @@ mod imp {
         let result = loop {
             if stop.load(Ordering::SeqCst) || started.elapsed() >= max {
                 break Ok(());
+            }
+            // Never a read that waits for ever: sound, or a look at Stop.
+            let mut ready = libc::pollfd {
+                fd,
+                events: libc::POLLIN,
+                revents: 0,
+            };
+            // SAFETY: one pollfd for a descriptor this function owns, for WAIT_MS at most.
+            let n = unsafe { libc::poll(&mut ready, 1, WAIT_MS) };
+            if n < 0 {
+                if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
+                    continue;
+                }
+                break Err("system".into());
+            }
+            if n == 0 {
+                if !got_any && started.elapsed() >= SILENT_START {
+                    break Err("noMic".into());
+                }
+                continue;
             }
             let n = match out.read(&mut buf) {
                 Ok(0) => break if got_any { Ok(()) } else { Err("noMic".into()) },
