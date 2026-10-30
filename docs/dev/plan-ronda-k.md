@@ -44,5 +44,21 @@
 | K-10 | Letras en el notch/isla cerrados | La línea actual entre la portada y el medidor; el notch se ensancha a 336/340 px solo mientras hay línea; sin marquesina (puntos suspensivos) | Legible sin animar texto en bucle; la anchura vuelve sola cuando la canción no tiene letra |
 | K-11 | Letras planas (sin tiempos) | El mismo bloque, desplazable con la rueda (`.scrolls`), sin karaoke | No fingir sincronía donde no la hay |
 | K-12 | Isla partida: qué va en la burbuja | La segunda cosa que pasa en el orden del usuario (Ajustes › Gota), nunca el reloj ni una gemela de la primera; solo su dibujo (portada, anillo, icono); la píldora se corre 18 px a la izquierda para que el conjunto siga centrado; brota del extremo derecho con el filtro líquido y se desprende (muelle `island`); al abrir, el panel se la traga | Como el iPhone; una hora no cabe en 30 px |
-| K-14 | Nota y recordatorios | Una sola nota (texto, `state/note.json`, se escribe 0,5 s después de dejar de teclear, 20 000 caracteres); recordatorios en el temporizador (campo + lista), en la paleta (si lo escrito suena a recordatorio) y como acción del chat `set_reminder` (con permiso, como las demás); `state/reminders.json`, 50 como mucho, hasta un año; el que venció con ASTRA cerrado salta al abrir; aviso con campana y sonido `reminder` propio | Elegido por Jose; todo en el PC (Privacidad › Qué se queda) |
 | K-13 | La gota, revisada (30 oct, Jose: «no quiero que sea una gota literalmente… me refería al estilo»; «ese brillo… lo quiero negro totalmente») | No es un dibujo de gota: una perla negra y mate que cuelga del borde (separación 0: menisco pequeño, sin cuello, fondo redondo) o un canto rodado que flota (con separación). Lo líquido es el movimiento: muelles, se estira al salir y se aplasta al volver, se inclina tras el puntero, el filtro la une al borde al salir y al entrar, una gotita al irse, una onda al pulsar. Sin brillo ni destello en la gota, el notch y la isla, y sin el filo claro de 1,5 px: negro total (un filo solo con «Aumentar el contraste»; el tono blanco conserva su borde) | Lo pidió Jose; el estilo es del movimiento, no del dibujo |
+| K-14 | Nota y recordatorios | Una sola nota (texto, `state/note.json`, se escribe 0,5 s después de dejar de teclear, 20 000 caracteres); recordatorios en el temporizador (campo + lista), en la paleta (si lo escrito suena a recordatorio) y como acción del chat `set_reminder` (con permiso, como las demás); `state/reminders.json`, 50 como mucho, hasta un año; el que venció con ASTRA cerrado salta al abrir; aviso con campana y sonido `reminder` propio | Elegido por Jose; todo en el PC (Privacidad › Qué se queda) |
+
+## Siempre / Nunca
+
+- Siempre: una silueta por `shapePath`; cada texto en los tres catálogos; movimiento reducido respetado; el filtro goo nunca activo en reposo; cada nuevo destino de red en Privacidad y en el aviso.
+- Nunca: API de Windows sin comprobar en `windows` 0.62; la vía interna de Spotify; animar `filter`/`width`/`height` en bucle salvo el goo en transición.
+
+## Progreso
+
+| Fase | Estado | Commit |
+|---|---|---|
+| 1 La gota | hecha y revisada (K-13: perla mate, negro total); verificada en Linux (reposo, hover, salida con goo, gotita, apertura) y previews | 883627a, 17072d3 |
+| 2 Hoy como Tiempo | hecha; `parse_forecast` con fixture nueva, capturas día/noche/lluvia/nieve (Playwright); en vivo pendiente de cuota de Open-Meteo | d5c2095 |
+| 3 Letras | hecha; tests de LRC/elección, vitest de la línea actual; en vivo en Linux con MPRIS simulado: *Yellow* (49 líneas sincronizadas, LRCLIB), isla cerrada con la línea, karaoke, clic = salto (`SetPosition`), pausa, pista sin letra (*Clair de lune*), vuelta a la primera desde la caché; el aviso v2 se pide de nuevo | fcb8a28 |
+| 4 Isla partida | hecha; tests de `notchActivities` (primaria + secundaria) y de `layout` (dos subtrazos, centrado, brote, tragada al abrir); capturas del brote (goo) en el navegador; en vivo en Linux: temporizador en la píldora + música en la burbuja, clic en la burbuja abre Música | 73b01a4 |
+| 5 Nota y recordatorios | hecha; tests del analizador (es/en/ca: plazos, horas, días, «de la tarde», «y media», frases sin hora o pasadas), de la lista, de la paleta y del texto de la hora; en vivo en Linux: «en 1 min probar ASTRA» salta a su hora (aviso con campana naranja y sonido `reminder`), la frase sin hora lo dice, la nota sobrevive a un reinicio | da9d17b |
+| 6–9 | pendientes | — |
