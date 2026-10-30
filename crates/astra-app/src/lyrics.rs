@@ -57,8 +57,11 @@ static STATE: Mutex<State> = Mutex::new(State {
     },
 });
 
-fn emit(app: &AppHandle, payload: LyricsPayload) {
-    STATE.lock().latest = payload.clone();
+/// Keeps what the page was last told and tells it, under the lock: an answer
+/// for the previous track can then never reach the page after the next
+/// track's (events leave in the order they are sent).
+fn emit_locked(st: &mut State, app: &AppHandle, payload: LyricsPayload) {
+    st.latest = payload.clone();
     let _ = app.emit_to(surface::LABEL, "astra://lyrics", payload);
 }
 
@@ -83,34 +86,36 @@ pub fn track_changed(app: &AppHandle, core: &Arc<AppCore>, info: Option<&MediaIn
         return;
     };
     let key = track.key();
-    let (generation, cached) = {
+    let generation = {
         let mut st = STATE.lock();
         if st.current == key {
             return;
         }
         st.current.clone_from(&key);
         st.generation += 1;
-        (st.generation, st.cache.get(&key).cloned())
-    };
-    if let Some(known) = cached {
-        emit(
+        if let Some(known) = st.cache.get(&key).cloned() {
+            emit_locked(
+                &mut st,
+                app,
+                LyricsPayload {
+                    key,
+                    lyrics: known,
+                    pending: false,
+                },
+            );
+            return;
+        }
+        emit_locked(
+            &mut st,
             app,
             LyricsPayload {
-                key,
-                lyrics: known,
-                pending: false,
+                key: key.clone(),
+                lyrics: None,
+                pending: true,
             },
         );
-        return;
-    }
-    emit(
-        app,
-        LyricsPayload {
-            key: key.clone(),
-            lyrics: None,
-            pending: true,
-        },
-    );
+        st.generation
+    };
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(DEBOUNCE).await;
@@ -133,15 +138,9 @@ pub fn track_changed(app: &AppHandle, core: &Arc<AppCore>, info: Option<&MediaIn
             Some(l) => tracing::info!(target: "lyrics", synced = l.synced, lines = l.lines.len(), "lyrics found"),
             None => tracing::info!(target: "lyrics", "no lyrics for this track"),
         }
-        st.latest = LyricsPayload {
-            key: key.clone(),
-            lyrics: lyrics.clone(),
-            pending: false,
-        };
-        drop(st);
-        let _ = handle.emit_to(
-            surface::LABEL,
-            "astra://lyrics",
+        emit_locked(
+            &mut st,
+            &handle,
             LyricsPayload {
                 key,
                 lyrics,
@@ -153,15 +152,12 @@ pub fn track_changed(app: &AppHandle, core: &Arc<AppCore>, info: Option<&MediaIn
 
 /// Nothing plays (or the feature went off): the panel forgets the words.
 pub fn clear(app: &AppHandle) {
-    let had = {
-        let mut st = STATE.lock();
-        let had = !st.current.is_empty() || !st.latest.key.is_empty() || st.latest.pending;
-        st.current.clear();
-        st.generation += 1;
-        had
-    };
+    let mut st = STATE.lock();
+    let had = !st.current.is_empty() || !st.latest.key.is_empty() || st.latest.pending;
+    st.current.clear();
+    st.generation += 1;
     if had {
-        emit(app, LyricsPayload::default());
+        emit_locked(&mut st, app, LyricsPayload::default());
     }
 }
 
@@ -204,21 +200,26 @@ fn client() -> Result<reqwest::Client, ()> {
 /// A reply's body, or nothing for an error status, a network failure or an
 /// oversized body. `Ok(None)` is "not there" (404), to go on to the search.
 async fn body(client: &reqwest::Client, url: String) -> Result<Option<String>, ()> {
-    let resp = client.get(url).send().await.map_err(|_| ())?;
+    let mut resp = client.get(url).send().await.map_err(|_| ())?;
     if resp.status() == reqwest::StatusCode::NOT_FOUND {
         return Ok(None);
     }
     if !resp.status().is_success() {
         return Err(());
     }
-    if resp.content_length().is_some_and(|n| n as usize > MAX_REPLY) {
+    if resp.content_length().is_some_and(|n| n > MAX_REPLY as u64) {
         return Err(());
     }
-    let text = resp.text().await.map_err(|_| ())?;
-    if text.len() > MAX_REPLY {
-        return Err(());
+    // Piece by piece: a reply without a length (chunked) stops at the limit
+    // instead of filling memory first.
+    let mut bytes = Vec::new();
+    while let Some(chunk) = resp.chunk().await.map_err(|_| ())? {
+        if bytes.len() + chunk.len() > MAX_REPLY {
+            return Err(());
+        }
+        bytes.extend_from_slice(&chunk);
     }
-    Ok(Some(text))
+    String::from_utf8(bytes).map(Some).map_err(|_| ())
 }
 
 /// The exact lookup first; when that is not there, the search, picking the

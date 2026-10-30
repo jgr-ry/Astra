@@ -270,12 +270,11 @@ fn remind(app: &AppHandle, core: &Arc<AppCore>) {
             _ => e.event.title.clone(),
         };
         tracing::info!(target: "core", minutes = left, "event reminder");
-        let _ = app.emit_to(
-            surface::LABEL,
-            "astra://notice",
+        let live = surface::notice(
+            app,
             serde_json::json!({ "id": format!("event-{}-{}", e.event.uid, e.event.start), "title": title, "text": text }),
         );
-        if !core.general.lock().do_not_disturb {
+        if live && !core.general.lock().do_not_disturb {
             if let Some(s) = surface::surface() {
                 s.alert(false);
             }

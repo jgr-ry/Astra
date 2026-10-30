@@ -76,6 +76,15 @@ describe("view router", () => {
     const allHidden = DEFAULT_PAGES.map((p) => ({ ...p, visible: false }));
     expect(availableViews({ ...none, media: true }, allHidden)).toEqual(["clock"]);
     expect(availableViews({ ...none, notice: true }, allHidden)).toEqual(["notice"]);
+    // A hidden page asked for by name (the note's shortcut, the palette) is
+    // there while it is the one asked for, in its place; the others stay out.
+    const noNote = DEFAULT_PAGES.map((p) => (p.id === "note" || p.id === "timer" ? { ...p, visible: false } : p));
+    expect(availableViews(none, noNote)).toEqual(["clock", "system", "chat"]);
+    expect(availableViews(none, noNote, "note")).toEqual(["clock", "note", "system", "chat"]);
+    expect(chooseView(availableViews(none, noNote, "note"), "note")).toBe("note");
+    expect(availableViews({ ...none, media: true }, allHidden, "timer")).toEqual(["timer"]);
+    // Asked for, but not there to show (no music): left out all the same.
+    expect(availableViews(none, allHidden, "media")).toEqual(["clock"]);
   });
 });
 

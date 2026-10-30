@@ -115,12 +115,11 @@ impl Service {
                 Action::Notify { text } => {
                     // The note waits in the drop; it only opens it by itself
                     // when nothing says not to (do not disturb, full screen).
-                    let _ = self.app.emit_to(
-                        surface::LABEL,
-                        "astra://notice",
+                    let live = surface::notice(
+                        &self.app,
                         json!({ "id": format!("{id}-{}", now_ms()), "title": name, "text": text }),
                     );
-                    if !dnd() {
+                    if live && !dnd() {
                         if let Some(s) = surface::surface() {
                             s.alert(false);
                         }

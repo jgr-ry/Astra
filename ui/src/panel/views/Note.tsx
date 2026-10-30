@@ -3,7 +3,6 @@
 // while the user is in it, and the panel stays open while they type.
 
 import { createEffect, createSignal, on, onCleanup, Show, type Accessor, type JSX } from "solid-js";
-import { clipboardBridge } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import { keyboard } from "../../shared/keyboard";
 import type { NoteStore } from "../../state/note";
@@ -43,7 +42,7 @@ function QuickNote(props: {
   const give = () => {
     kb.release();
     props.typing(false);
-    props.note.flush();
+    void props.note.flush();
   };
   createEffect(on(props.open, (o) => !o && give()));
   onCleanup(give);
@@ -59,9 +58,9 @@ function QuickNote(props: {
   });
   const [copied, setCopied] = createSignal(false);
   const copy = () => {
-    const text = props.note.text();
-    if (!text) return;
-    void clipboardBridge.write(text).then(() => {
+    if (!props.note.text()) return;
+    void props.note.copy().then((ok) => {
+      if (!ok) return;
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1400);
     });

@@ -36,6 +36,9 @@ export interface NotchState {
   agents: AgentState[];
   /** A note from an automation, or unread notifications. */
   notices: boolean;
+  /** What the first note waiting is, when it is one of the user's reminders
+   *  or an event about to begin (its glyph and colour in the notch). */
+  noticeOf?: "reminder" | "event" | null;
   /** What is playing (null when nothing plays or the feature is off), and the
    *  line of the song being sung when its words are known. */
   media: { artwork: string | null; accent: string; lyric?: string | null } | null;
@@ -94,7 +97,8 @@ function activities(s: NotchState, items: NotchItemSetting[]): Activity[] {
 function activityOf(id: NotchItemId, s: NotchState): Activity | null {
   switch (id) {
     case "notices":
-      return s.notices ? { kind: "notice" } : null;
+      if (!s.notices) return null;
+      return s.noticeOf ? { kind: "notice", of: s.noticeOf } : { kind: "notice" };
     case "agents":
       if (s.agents.some((a) => a === "working" || a === "thinking")) return { kind: "agent", state: "working" };
       if (s.agents.some((a) => a === "error" || a === "rateLimited")) return { kind: "agent", state: "error" };

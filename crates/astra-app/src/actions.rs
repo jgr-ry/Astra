@@ -546,7 +546,7 @@ async fn perform(
             let parsed = crate::reminders::parse(when)
                 .or_else(|| crate::reminders::parse(&format!("{what} {when}")))
                 .ok_or("noTime")?;
-            let at = crate::reminders::unix_ms(parsed.at).ok_or("noTime")?;
+            let at = crate::reminders::unix_ms(&parsed).ok_or("noTime")?;
             let r = crate::reminders::add(to.app, core, what, at)?;
             let local = chrono::Local
                 .timestamp_millis_opt(at)

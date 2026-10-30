@@ -40,6 +40,14 @@ pub fn method() -> Option<Method> {
     imp::method()
 }
 
+/// Keeps one of ASTRA's own windows out of every capture for its whole life
+/// (the snipping layer), where the system can: it may still be fading away
+/// when the screen is copied. False where it cannot (the window must be gone
+/// from the screen first).
+pub fn keep_out(window: RawWindow) -> bool {
+    imp::keep_out(window)
+}
+
 /// The screen rectangle (physical pixels) as RGB. `exclude` is the drop's
 /// window (left out where the system can).
 pub fn screen(x: i32, y: i32, width: u32, height: u32, exclude: RawWindow) -> Result<Rgb, String> {
@@ -100,6 +108,12 @@ mod imp {
                 Method::Hide
             }
         }))
+    }
+
+    pub fn keep_out(window: RawWindow) -> bool {
+        window != 0
+            && method() == Some(Method::Exclude)
+            && unsafe { SetWindowDisplayAffinity(HWND(window as *mut c_void), WDA_EXCLUDEFROMCAPTURE) }.is_ok()
     }
 
     pub fn screen(x: i32, y: i32, width: u32, height: u32, exclude: RawWindow) -> Result<Rgb, String> {
@@ -198,6 +212,11 @@ mod imp {
         (!crate::wayland_session() && std::env::var_os("DISPLAY").is_some_and(|d| !d.is_empty())).then_some(Method::Hide)
     }
 
+    /// X11 copies whatever is on screen: the window has to be gone first.
+    pub fn keep_out(_window: RawWindow) -> bool {
+        false
+    }
+
     pub fn screen(x: i32, y: i32, width: u32, height: u32, _exclude: RawWindow) -> Result<Rgb, String> {
         if method().is_none() {
             return Err("capture".into());
@@ -252,6 +271,10 @@ mod imp {
 
     pub fn method() -> Option<Method> {
         None
+    }
+
+    pub fn keep_out(_window: RawWindow) -> bool {
+        false
     }
 
     pub fn screen(_x: i32, _y: i32, _width: u32, _height: u32, _exclude: RawWindow) -> Result<Rgb, String> {

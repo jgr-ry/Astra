@@ -5,7 +5,7 @@
 //! the rest as the what. Pure: the app passes the local time and keeps the
 //! list (`state/reminders.json`).
 
-use chrono::{Datelike, NaiveDateTime, NaiveTime, TimeDelta, Weekday};
+use chrono::{Datelike, LocalResult, NaiveDate, NaiveDateTime, NaiveTime, TimeDelta, TimeZone, Weekday};
 use serde::{Deserialize, Serialize};
 
 /// One reminder, as kept and as the UI gets it.
@@ -22,7 +22,37 @@ pub struct Reminder {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Parsed {
     pub text: String,
+    /// When, on the clock on the wall.
     pub at: NaiveDateTime,
+    /// Said as a delay of hours, minutes or seconds ("en 20 min"): that much
+    /// real time from now, whatever the clocks do meanwhile (a change of
+    /// clocks tonight does not make "in 2 hours" one or three).
+    pub delay: Option<TimeDelta>,
+}
+
+impl Parsed {
+    /// When, as Unix ms, for a phrase read at `now_ms` in the zone `tz`.
+    pub fn unix_ms<Tz: TimeZone>(&self, tz: &Tz, now_ms: i64) -> Option<i64> {
+        match self.delay {
+            Some(d) => now_ms.checked_add(d.num_milliseconds()),
+            None => wall_ms(tz, self.at),
+        }
+    }
+}
+
+/// A reading of the clock on the wall as an instant (Unix ms) in `tz`. When
+/// the clocks go back some readings come twice: the first. When they go
+/// forward some never come: the same reading past the jump ("a las 2:30" that
+/// night is 3:30).
+pub fn wall_ms<Tz: TimeZone>(tz: &Tz, at: NaiveDateTime) -> Option<i64> {
+    match tz.from_local_datetime(&at) {
+        LocalResult::Single(t) => Some(t.timestamp_millis()),
+        LocalResult::Ambiguous(first, _) => Some(first.timestamp_millis()),
+        LocalResult::None => [1, 2]
+            .into_iter()
+            .find_map(|h| tz.from_local_datetime(&(at + TimeDelta::hours(h))).earliest())
+            .map(|t| t.timestamp_millis()),
+    }
 }
 
 /// The most kept at once; the oldest due go first anyway.
@@ -58,12 +88,24 @@ const OPENERS: &[&str] = &[
     "avisa'm",
 ];
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Smallest first: the parts of a delay go down ("2 horas y 30 minutos").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Unit {
     Second,
     Minute,
     Hour,
     Day,
+}
+
+impl Unit {
+    fn seconds(self) -> f64 {
+        match self {
+            Unit::Second => 1.0,
+            Unit::Minute => 60.0,
+            Unit::Hour => 3_600.0,
+            Unit::Day => 86_400.0,
+        }
+    }
 }
 
 fn unit(word: &str) -> Option<Unit> {
@@ -166,6 +208,61 @@ fn number_and_unit(word: &str) -> (Option<f64>, Option<Unit>) {
     (Some(n), if rest.is_empty() { None } else { unit(rest) })
 }
 
+/// A delay from `words[at]`: "20 min", "an hour and a half", "2 horas y 30
+/// minutos", "1h 30m", "3 días". Returns its seconds, whether it is whole days
+/// and nothing else (a day, not a stretch of time: it can take a time of
+/// day), and how many words it took.
+fn read_delay(words: &[String], at: usize) -> Option<(f64, bool, usize)> {
+    let w = |k: usize| words.get(at + k).map(String::as_str).unwrap_or("");
+    let mut k = 0;
+    let mut secs = 0.0;
+    let mut whole_days = true;
+    let mut last: Option<Unit> = None;
+    loop {
+        let mut j = k;
+        // Between two parts: "y", "and", "i", or nothing ("1h 30m").
+        if last.is_some() && matches!(w(j), "y" | "and" | "i") {
+            j += 1;
+        }
+        let (n, glued) = number_and_unit(w(j));
+        let Some(n) = n else { break };
+        j += 1;
+        // "half an hour", "media hora": an article may sit before the unit.
+        if glued.is_none() && matches!(w(j), "an" | "a" | "un" | "una") && unit(w(j + 1)).is_some() {
+            j += 1;
+        }
+        let Some(u) = glued.or_else(|| unit(w(j))) else { break };
+        if glued.is_none() {
+            j += 1;
+        }
+        // Each part smaller than the one before.
+        if last.is_some_and(|l| u >= l) {
+            break;
+        }
+        secs += n * u.seconds();
+        whole_days &= u == Unit::Day && n.fract() == 0.0;
+        last = Some(u);
+        k = j;
+        // "una hora y media", "an hour and a half", "una hora i mitja", "… y cuarto".
+        if u == Unit::Hour && matches!(w(k), "y" | "and" | "i") {
+            let (extra, taken) = match (w(k + 1), w(k + 2)) {
+                ("media" | "mitja" | "half", _) => (1_800.0, 2),
+                ("a", "half") => (1_800.0, 3),
+                ("cuarto" | "quart" | "quarter", _) => (900.0, 2),
+                ("a", "quarter") => (900.0, 3),
+                _ => (0.0, 0),
+            };
+            if taken > 0 {
+                secs += extra;
+                whole_days = false;
+                k += taken;
+                break;
+            }
+        }
+    }
+    last.map(|_| (secs, whole_days, k))
+}
+
 /// "de la tarde", "pm", "at night"…: whether the hour is in the afternoon or
 /// night (true), the morning (false). Eats the words it reads.
 fn period(words: &[String], i: usize) -> Option<(bool, usize)> {
@@ -211,7 +308,10 @@ pub fn parse(input: &str, now: NaiveDateTime) -> Option<Parsed> {
         .collect();
     let mut used = vec![false; words.len()];
 
+    // A delay of hours, minutes or seconds; one of whole days is a day instead
+    // ("en 2 días a las 10").
     let mut delay: Option<TimeDelta> = None;
+    let mut days_ahead: Option<i64> = None;
     let mut time: Option<(u32, u32, Option<bool>)> = None;
     let mut day_offset: Option<i64> = None;
     let mut on_weekday: Option<Weekday> = None;
@@ -222,7 +322,7 @@ pub fn parse(input: &str, now: NaiveDateTime) -> Option<Parsed> {
         let next = |k: usize| words.get(i + k).map(String::as_str).unwrap_or("");
 
         // Days: tomorrow, the day after, a weekday, today.
-        if delay.is_none() && day_offset.is_none() && on_weekday.is_none() {
+        if delay.is_none() && days_ahead.is_none() && day_offset.is_none() && on_weekday.is_none() {
             if (w == "pasado" || w == "demà" || w == "dema")
                 && (next(1) == "mañana" || next(1) == "manana" || next(1) == "passat")
             {
@@ -270,9 +370,10 @@ pub fn parse(input: &str, now: NaiveDateTime) -> Option<Parsed> {
             }
         }
 
-        // A delay: "en 20 min", "in an hour", "d'aquí a 2 hores", "dentro de media hora".
-        if delay.is_none() && time.is_none() {
-            let mut k = 0;
+        // A delay: "en 20 min", "in an hour", "d'aquí a 2 hores", "dentro de
+        // media hora", "en 2 horas y 30 minutos". One of days may go with a
+        // time of day, before or after it ("a las 10 en 2 días").
+        if delay.is_none() && days_ahead.is_none() && day_offset.is_none() && on_weekday.is_none() {
             let opener = match (w, next(1), next(2)) {
                 ("dentro" | "dins" | "dintre", "de", _) => 2,
                 ("en" | "in" | "dins", _, _) => 1,
@@ -282,33 +383,19 @@ pub fn parse(input: &str, now: NaiveDateTime) -> Option<Parsed> {
                 _ => 0,
             };
             if opener > 0 {
-                k += opener;
-                let (n, glued) = number_and_unit(next(k));
-                if let Some(n) = n {
-                    k += 1;
-                    // "half an hour", "media hora": an article may sit before the unit.
-                    if glued.is_none() && matches!(next(k), "an" | "a" | "un" | "una") && unit(next(k + 1)).is_some() {
-                        k += 1;
-                    }
-                    let u = glued.or_else(|| unit(next(k)));
-                    if let Some(u) = u {
-                        if glued.is_none() {
-                            k += 1;
-                        }
-                        let secs = match u {
-                            Unit::Second => n,
-                            Unit::Minute => n * 60.0,
-                            Unit::Hour => n * 3600.0,
-                            Unit::Day => n * 86_400.0,
-                        };
-                        if secs >= 1.0 && secs <= (MAX_AHEAD_DAYS as f64) * 86_400.0 {
+                if let Some((secs, whole_days, k)) = read_delay(&words, i + opener) {
+                    let k = opener + k;
+                    if secs >= 1.0 && secs <= (MAX_AHEAD_DAYS as f64) * 86_400.0 && (whole_days || time.is_none()) {
+                        if whole_days {
+                            days_ahead = Some((secs / 86_400.0).round() as i64);
+                        } else {
                             delay = Some(TimeDelta::seconds(secs.round() as i64));
-                            for j in 0..k {
-                                used[i + j] = true;
-                            }
-                            i += k;
-                            continue;
                         }
+                        for j in 0..k {
+                            used[i + j] = true;
+                        }
+                        i += k;
+                        continue;
                     }
                 }
             }
@@ -374,40 +461,54 @@ pub fn parse(input: &str, now: NaiveDateTime) -> Option<Parsed> {
     let at = if let Some(d) = delay {
         now + d
     } else if let Some((h, m, pm)) = time {
-        let hour = match pm {
-            Some(true) if h < 12 => h + 12,
-            Some(false) if h == 12 => 0,
-            _ => h,
+        // The hour as said: "a las 5 de la tarde" is 17, "at 5am" is 5; "a
+        // las 5" alone may be either (from one to eleven).
+        let said = match pm {
+            Some(true) if h < 12 => Some(h + 12),
+            Some(false) if h == 12 => Some(0),
+            Some(_) => Some(h),
+            None if h == 0 || h >= 12 => Some(h),
+            None => None,
         };
-        let t = NaiveTime::from_hms_opt(hour, m, 0)?;
-        let base = if let Some(wd) = on_weekday {
-            let today = now.weekday().num_days_from_monday() as i64;
-            let mut ahead = (wd.num_days_from_monday() as i64 - today).rem_euclid(7);
-            // "el lunes" said on a Monday after that hour: next Monday.
-            if ahead == 0 && now.time() >= t {
-                ahead = 7;
+        let on = |date: NaiveDate, hour: u32| NaiveTime::from_hms_opt(hour, m, 0).map(|t| date.and_time(t));
+        // Today: the first of its readings still to come ("a las 5" at two in
+        // the afternoon is five in the afternoon).
+        let today_at = |date: NaiveDate| -> Option<NaiveDateTime> {
+            let hours = match said {
+                Some(x) => [x, x],
+                None => [h, h + 12],
+            };
+            hours.into_iter().filter_map(|x| on(date, x)).find(|c| *c > now)
+        };
+        // Another day: one to six is the afternoon ("mañana a las 5", "el lunes
+        // a la una"), seven to eleven the morning ("mañana a las 9").
+        let other_day = |date: NaiveDate| on(date, said.unwrap_or(if h <= 6 { h + 12 } else { h }));
+        let today = now.date();
+        if let Some(days) = days_ahead {
+            other_day(today + TimeDelta::days(days))?
+        } else if let Some(wd) = on_weekday {
+            let ahead = (wd.num_days_from_monday() as i64 - today.weekday().num_days_from_monday() as i64).rem_euclid(7);
+            // "el viernes a las 4" said on a Friday morning: this afternoon;
+            // once that hour has gone, next Friday.
+            match other_day(today).filter(|c| ahead == 0 && *c > now) {
+                Some(c) => c,
+                None => other_day(today + TimeDelta::days(if ahead == 0 { 7 } else { ahead }))?,
             }
-            now.date() + TimeDelta::days(ahead)
         } else {
-            now.date() + TimeDelta::days(day_offset.unwrap_or(0))
-        };
-        let candidate = base.and_time(t);
-        if candidate > now {
-            candidate
-        } else if pm.is_none()
-            && h < 12
-            && day_offset.is_none()
-            && on_weekday.is_none()
-            && base.and_time(t + TimeDelta::hours(12)) > now
-        {
-            // "a las 5" at two in the afternoon: five in the afternoon.
-            base.and_time(t + TimeDelta::hours(12))
-        } else if day_offset.is_none() && on_weekday.is_none() {
-            // Already past today: tomorrow.
-            (base + TimeDelta::days(1)).and_time(t)
-        } else {
-            return None;
+            match day_offset {
+                // "hoy a las 5": only today.
+                Some(0) => today_at(today)?,
+                Some(d) => other_day(today + TimeDelta::days(d))?,
+                // No day said: the next time the clock reads it.
+                None => match today_at(today) {
+                    Some(c) => c,
+                    None => on(today + TimeDelta::days(1), said.unwrap_or(h))?,
+                },
+            }
         }
+    } else if let Some(days) = days_ahead {
+        // "en 3 días": that day, at this time.
+        now + TimeDelta::days(days)
     } else if let Some(d) = day_offset.filter(|d| *d > 0) {
         // "mañana" alone: nine in the morning.
         (now.date() + TimeDelta::days(d)).and_time(NaiveTime::from_hms_opt(9, 0, 0)?)
@@ -442,7 +543,26 @@ pub fn parse(input: &str, now: NaiveDateTime) -> Option<Parsed> {
     while let Some(last) = rest.last() {
         if matches!(
             last.to_lowercase().as_str(),
-            "que" | "de" | "to" | "a" | "," | "-" | "–" | "el" | "la" | "the"
+            "que"
+                | "de"
+                | "del"
+                | "to"
+                | "a"
+                | ","
+                | "-"
+                | "–"
+                | "el"
+                | "la"
+                | "the"
+                | "on"
+                | "at"
+                | "en"
+                | "per"
+                | "for"
+                | "this"
+                | "next"
+                | "este"
+                | "aquest"
         ) {
             rest.pop();
         } else {
@@ -459,7 +579,7 @@ pub fn parse(input: &str, now: NaiveDateTime) -> Option<Parsed> {
         Some(c) => c.to_uppercase().collect::<String>() + chars.as_str(),
         None => String::new(),
     };
-    Some(Parsed { text, at })
+    Some(Parsed { text, at, delay })
 }
 
 /// The kept list, in time order, trimmed to [`MAX`].
@@ -494,43 +614,33 @@ mod tests {
     fn p(s: &str) -> Parsed {
         parse(s, now()).unwrap_or_else(|| panic!("{s:?} should parse"))
     }
+    /// What and when (on the wall clock).
+    fn pt(s: &str) -> (String, NaiveDateTime) {
+        let r = p(s);
+        (r.text, r.at)
+    }
 
     #[test]
     fn delays_in_three_languages() {
         assert_eq!(
-            p("Sacar la pizza en 20 min"),
-            Parsed {
-                text: "Sacar la pizza".into(),
-                at: at(2026, 10, 30, 14, 20)
-            }
+            pt("Sacar la pizza en 20 min"),
+            ("Sacar la pizza".into(), at(2026, 10, 30, 14, 20))
         );
         assert_eq!(
-            p("en 2 horas llamar a Ana"),
-            Parsed {
-                text: "Llamar a Ana".into(),
-                at: at(2026, 10, 30, 16, 0)
-            }
+            pt("en 2 horas llamar a Ana"),
+            ("Llamar a Ana".into(), at(2026, 10, 30, 16, 0))
         );
         assert_eq!(
-            p("remind me to stretch in an hour"),
-            Parsed {
-                text: "Stretch".into(),
-                at: at(2026, 10, 30, 15, 0)
-            }
+            pt("remind me to stretch in an hour"),
+            ("Stretch".into(), at(2026, 10, 30, 15, 0))
         );
         assert_eq!(
-            p("in 90 seconds check the oven"),
-            Parsed {
-                text: "Check the oven".into(),
-                at: at(2026, 10, 30, 14, 1) + TimeDelta::seconds(30)
-            }
+            pt("in 90 seconds check the oven"),
+            ("Check the oven".into(), at(2026, 10, 30, 14, 1) + TimeDelta::seconds(30))
         );
         assert_eq!(
-            p("d'aquí a 10 minuts trucar al Pau"),
-            Parsed {
-                text: "Trucar al Pau".into(),
-                at: at(2026, 10, 30, 14, 10)
-            }
+            pt("d'aquí a 10 minuts trucar al Pau"),
+            ("Trucar al Pau".into(), at(2026, 10, 30, 14, 10))
         );
         assert_eq!(
             p("recorda'm que dins de mitja hora he de sortir").at,
@@ -539,26 +649,17 @@ mod tests {
         assert_eq!(p("dentro de media hora, el café").text, "El café");
         assert_eq!(p("en 3 días renovar el DNI").at, at(2026, 11, 2, 14, 0));
         assert_eq!(p("Regar en 2h").text, "Regar");
+        assert_eq!(pt("en 1 hora y media salir"), ("Salir".into(), at(2026, 10, 30, 15, 30)));
+        assert_eq!(p("in an hour and a half leave").at, at(2026, 10, 30, 15, 30));
+        assert_eq!(p("d'aquí a 2 hores i quart sortir").at, at(2026, 10, 30, 16, 15));
     }
 
     #[test]
     fn times_of_day_pick_the_next_one_that_makes_sense() {
         // Five said at two in the afternoon: five in the afternoon.
-        assert_eq!(
-            p("llamar a mamá a las 5"),
-            Parsed {
-                text: "Llamar a mamá".into(),
-                at: at(2026, 10, 30, 17, 0)
-            }
-        );
+        assert_eq!(pt("llamar a mamá a las 5"), ("Llamar a mamá".into(), at(2026, 10, 30, 17, 0)));
         assert_eq!(p("a las 17:30 reunión").at, at(2026, 10, 30, 17, 30));
-        assert_eq!(
-            p("at 5pm call mom"),
-            Parsed {
-                text: "Call mom".into(),
-                at: at(2026, 10, 30, 17, 0)
-            }
-        );
+        assert_eq!(pt("at 5pm call mom"), ("Call mom".into(), at(2026, 10, 30, 17, 0)));
         assert_eq!(p("call mom at 5 in the afternoon").at, at(2026, 10, 30, 17, 0));
         // Nine said at two in the afternoon: tomorrow at nine (nine at night is also there, but the morning is meant by "de la mañana").
         assert_eq!(p("a las 9 de la mañana gimnasio").at, at(2026, 10, 31, 9, 0));
@@ -573,30 +674,77 @@ mod tests {
 
     #[test]
     fn days_and_weekdays() {
-        assert_eq!(
-            p("mañana a las 9 dentista"),
-            Parsed {
-                text: "Dentista".into(),
-                at: at(2026, 10, 31, 9, 0)
-            }
-        );
+        assert_eq!(pt("mañana a las 9 dentista"), ("Dentista".into(), at(2026, 10, 31, 9, 0)));
         assert_eq!(p("tomorrow at 9:15 standup").at, at(2026, 10, 31, 9, 15));
         assert_eq!(p("demà a les 9 dentista").at, at(2026, 10, 31, 9, 0));
         assert_eq!(p("pasado mañana a las 10 revisión").at, at(2026, 11, 1, 10, 0));
         assert_eq!(p("mañana comprar pan").at, at(2026, 10, 31, 9, 0));
         // Friday at two: "el viernes a las 10" is next Friday; "el lunes a las 10" is in three days.
         assert_eq!(p("el viernes a las 10 informe").at, at(2026, 11, 6, 10, 0));
-        assert_eq!(
-            p("el lunes a las 10 informe"),
-            Parsed {
-                text: "Informe".into(),
-                at: at(2026, 11, 2, 10, 0)
-            }
-        );
+        assert_eq!(pt("el lunes a las 10 informe"), ("Informe".into(), at(2026, 11, 2, 10, 0)));
         assert_eq!(p("on monday at 10am report").at, at(2026, 11, 2, 10, 0));
         assert_eq!(p("dilluns a les 10 informe").at, at(2026, 11, 2, 10, 0));
         assert_eq!(p("el viernes a las 16 café").at, at(2026, 10, 30, 16, 0));
         assert_eq!(p("el domingo llamar a los abuelos").at, at(2026, 11, 1, 9, 0));
+        // The joint before a day or a time is not the what.
+        assert_eq!(p("informe del viernes a las 10").text, "Informe");
+        assert_eq!(p("call Ana on monday at 10am").text, "Call Ana");
+    }
+
+    #[test]
+    fn today_a_weekday_and_another_day_read_the_hour_as_it_is_meant() {
+        // "hoy a las 5" at two: five in the afternoon (it used to be nothing).
+        assert_eq!(p("hoy a las 5 llamar").at, at(2026, 10, 30, 17, 0));
+        assert_eq!(p("today at 3 call").at, at(2026, 10, 30, 15, 0));
+        assert_eq!(p("avui a les 6 trucar").at, at(2026, 10, 30, 18, 0));
+        // Today, with both readings gone: nothing, never tomorrow by surprise.
+        assert!(parse("hoy a las 1 nada", now()).is_none());
+        // Another day: one to six is the afternoon, seven to eleven the morning.
+        assert_eq!(p("mañana a las 5 gimnasio").at, at(2026, 10, 31, 17, 0));
+        assert_eq!(p("mañana a la una comer").at, at(2026, 10, 31, 13, 0));
+        assert_eq!(p("el lunes a las 5 dentista").at, at(2026, 11, 2, 17, 0));
+        assert_eq!(p("el lunes a las 5 de la mañana vuelo").at, at(2026, 11, 2, 5, 0));
+        // Today's weekday: this afternoon while it is still ahead.
+        assert_eq!(p("el viernes a las 4 café").at, at(2026, 10, 30, 16, 0));
+    }
+
+    #[test]
+    fn both_parts_of_a_delay_and_a_day_with_its_time_are_read() {
+        assert_eq!(
+            pt("en 2 horas y 30 minutos salir"),
+            ("Salir".into(), at(2026, 10, 30, 16, 30))
+        );
+        assert_eq!(pt("in 1h 30m stretch"), ("Stretch".into(), at(2026, 10, 30, 15, 30)));
+        assert_eq!(p("in 1 hour 15 minutes tea").at, at(2026, 10, 30, 15, 15));
+        assert_eq!(p("d'aquí a 1 hora i 10 minuts sortir").at, at(2026, 10, 30, 15, 10));
+        assert_eq!(pt("in 2 days at 10am dentist"), ("Dentist".into(), at(2026, 11, 1, 10, 0)));
+        assert_eq!(pt("a las 10 en 2 días revisión"), ("Revisión".into(), at(2026, 11, 1, 10, 0)));
+        assert_eq!(p("en 2 días a las 5 llamar").at, at(2026, 11, 1, 17, 0));
+        // Days alone keep the time it is (on the clock); hours count real time.
+        assert_eq!(p("en 3 días renovar").delay, None);
+        assert_eq!(p("en 2 horas y 30 minutos salir").delay, Some(TimeDelta::minutes(150)));
+        // A second part that does not go down is not part of it.
+        assert_eq!(p("en 5 minutos y 2 horas").text, "Y 2 horas");
+    }
+
+    #[test]
+    fn a_change_of_clocks_neither_loses_nor_moves_a_reminder() {
+        use chrono_tz::Europe::Madrid;
+        let ms = |y: i32, mo: u32, d: u32, h: u32, mi: u32| {
+            chrono::Utc.with_ymd_and_hms(y, mo, d, h, mi, 0).unwrap().timestamp_millis()
+        };
+        // 29 March 2026, 2:00 jumps to 3:00: "a las 2:30" that night is 3:30 (UTC+2).
+        assert_eq!(wall_ms(&Madrid, at(2026, 3, 29, 2, 30)), Some(ms(2026, 3, 29, 1, 30)));
+        // 25 October 2026, 3:00 goes back to 2:00: 2:30 comes twice; the first (UTC+2).
+        assert_eq!(wall_ms(&Madrid, at(2026, 10, 25, 2, 30)), Some(ms(2026, 10, 25, 0, 30)));
+        assert_eq!(wall_ms(&Madrid, at(2026, 10, 30, 17, 0)), Some(ms(2026, 10, 30, 16, 0)));
+        // "En 2 horas" at 1:00 that night: two real hours, not three.
+        let said = ms(2026, 10, 24, 23, 0);
+        let r = parse("en 2 horas salir", at(2026, 10, 25, 1, 0)).unwrap();
+        assert_eq!(r.unix_ms(&Madrid, said), Some(said + 2 * 3_600_000));
+        // A reading of the clock is the clock's: nine that morning is UTC+1 already.
+        let r = parse("mañana a las 9 dentista", at(2026, 10, 24, 20, 0)).unwrap();
+        assert_eq!(r.unix_ms(&Madrid, said), Some(ms(2026, 10, 25, 8, 0)));
     }
 
     #[test]

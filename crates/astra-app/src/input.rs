@@ -188,15 +188,6 @@ pub async fn clipboard_copy(app: AppHandle, id: u64) -> Result<bool, String> {
     write_text(&app, text).await
 }
 
-/// Text of the page's own (the quick note) onto the clipboard.
-#[tauri::command]
-pub async fn clipboard_write(app: AppHandle, text: String) -> Result<bool, String> {
-    if text.is_empty() || text.len() > MAX_ITEM_BYTES {
-        return Ok(false);
-    }
-    write_text(&app, text).await
-}
-
 /// Puts text on the clipboard: through ASTRA's window on Windows (the
 /// clipboard needs an owner), the session's clipboard tool on Linux.
 pub async fn write_text(app: &AppHandle, text: String) -> Result<bool, String> {

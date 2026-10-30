@@ -297,6 +297,38 @@ pub fn surface() -> Option<Arc<Surface>> {
     SURFACE.get().cloned()
 }
 
+/// Notes for the user (`astra://notice`) said before the drop's page first
+/// asked for its boot info — a reminder whose time came while ASTRA was
+/// closed is said a millisecond after start-up, long before any page listens.
+/// They wait here and go with the boot info; `None` once the page has them.
+static EARLY_NOTICES: Mutex<Option<Vec<serde_json::Value>>> = Mutex::new(Some(Vec::new()));
+/// More than the drop ever shows at once (it keeps five).
+const MAX_EARLY_NOTICES: usize = 16;
+
+/// Says a note in the drop (an automation's, a reminder, an update…), or keeps
+/// it for the page while that is still loading. `false`: kept — the page
+/// opens the drop on it by itself when it starts, so there is nothing to
+/// reveal yet.
+pub fn notice(app: &tauri::AppHandle, notice: serde_json::Value) -> bool {
+    {
+        let mut early = EARLY_NOTICES.lock();
+        if let Some(list) = early.as_mut() {
+            list.push(notice);
+            let extra = list.len().saturating_sub(MAX_EARLY_NOTICES);
+            list.drain(..extra);
+            return false;
+        }
+    }
+    let _ = app.emit_to(LABEL, "astra://notice", notice);
+    true
+}
+
+/// The notes kept for the page (`surface_boot`); from now on they are sent
+/// to it as they come.
+pub fn take_early_notices() -> Vec<serde_json::Value> {
+    EARLY_NOTICES.lock().take().unwrap_or_default()
+}
+
 /// Prepares the window and starts the driver. Runs on the main thread (setup).
 pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>) {
     let Some(win) = app.get_webview_window(LABEL) else {

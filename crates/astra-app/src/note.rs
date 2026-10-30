@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
 
 use crate::AppCore;
 
@@ -72,4 +72,16 @@ pub fn note_get(core: State<'_, Arc<AppCore>>) -> Note {
 #[tauri::command]
 pub fn note_set(core: State<'_, Arc<AppCore>>, text: String) -> Result<Note, String> {
     set(&core, text)
+}
+
+/// Puts the note, as saved, on the clipboard. The page names no text of its
+/// own: it cannot put anything else there through this.
+#[tauri::command]
+pub async fn note_copy(app: AppHandle) -> Result<bool, String> {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    let text = get(&core).text;
+    if text.is_empty() {
+        return Ok(false);
+    }
+    crate::input::write_text(&app, text).await
 }

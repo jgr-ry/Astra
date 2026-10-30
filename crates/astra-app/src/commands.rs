@@ -48,25 +48,26 @@ pub fn surface_boot(app: tauri::AppHandle, core: State<'_, Arc<AppCore>>) -> Boo
     // the end of it, and parking_lot mutexes are not re-entrant.
     let outline = core.developer.lock().outline;
     let recovered = std::mem::take(&mut *crate::RECOVERED.lock());
-    let notices = {
+    // Newest first, as the drop stacks them: what was said while the page was
+    // loading (a reminder that came due while ASTRA was closed), then what
+    // start-up had to fix.
+    let mut notices: Vec<Value> = surface::take_early_notices();
+    notices.reverse();
+    {
         let c = core.catalog.lock();
-        recovered
-            .iter()
-            .enumerate()
-            .map(|(i, r)| {
-                let text = if r.kept.is_empty() {
-                    c.t("notice.configLocked", &[("file", r.file)])
-                } else {
-                    c.t("notice.configRecovered", &[("file", &r.kept)])
-                };
-                json!({
-                    "id": format!("recovered-{i}"),
-                    "title": c.t("app.name", &[]),
-                    "text": text,
-                })
+        notices.extend(recovered.iter().enumerate().map(|(i, r)| {
+            let text = if r.kept.is_empty() {
+                c.t("notice.configLocked", &[("file", r.file)])
+            } else {
+                c.t("notice.configRecovered", &[("file", &r.kept)])
+            };
+            json!({
+                "id": format!("recovered-{i}"),
+                "title": c.t("app.name", &[]),
+                "text": text,
             })
-            .collect()
-    };
+        }));
+    }
     BootInfo {
         version: env!("CARGO_PKG_VERSION"),
         reduced_motion: core.reduced_motion(),

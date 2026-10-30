@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use astra_core::reminders::{self, Reminder};
-use chrono::{Local, TimeZone};
+use chrono::Local;
 use parking_lot::Mutex;
 use tauri::{AppHandle, Emitter, State};
 use tokio::sync::Notify;
@@ -52,16 +52,16 @@ fn fire(app: &AppHandle, core: &Arc<AppCore>) {
     }
     let catalog = core.catalog.lock().clone();
     let title = catalog.t("reminders.noticeTitle", &[]);
+    let mut live = false;
     for r in &fired {
         tracing::info!(target: "core", id = r.id, "reminder due");
-        let _ = app.emit_to(
-            surface::LABEL,
-            "astra://notice",
+        live |= surface::notice(
+            app,
             serde_json::json!({ "id": format!("reminder-{}", r.id), "title": title, "text": r.text }),
         );
     }
     publish(app, core);
-    if !core.general.lock().do_not_disturb {
+    if live && !core.general.lock().do_not_disturb {
         if let Some(s) = surface::surface() {
             s.alert(false);
         }
@@ -103,10 +103,11 @@ pub fn parse(phrase: &str) -> Option<reminders::Parsed> {
     reminders::parse(phrase, Local::now().naive_local())
 }
 
-/// A parsed time as Unix ms (the local zone; a time that does not exist, in
-/// a change of clocks, takes the later reading).
-pub fn unix_ms(at: chrono::NaiveDateTime) -> Option<i64> {
-    Local.from_local_datetime(&at).latest().map(|d| d.timestamp_millis())
+/// When a parsed phrase falls, as Unix ms: a delay is real time from now, a
+/// reading of the clock is the local zone's (`reminders::wall_ms` says what a
+/// change of clocks does to it).
+pub fn unix_ms(parsed: &reminders::Parsed) -> Option<i64> {
+    parsed.unix_ms(&Local, now_ms())
 }
 
 /// Adds a reminder with its words and its time (Unix ms); the id is the time it
@@ -141,7 +142,7 @@ pub fn add(app: &AppHandle, core: &AppCore, text: &str, at: i64) -> Result<Remin
 /// A phrase with its time inside ("llamar a Ana a las 17:00").
 pub fn add_phrase(app: &AppHandle, core: &AppCore, phrase: &str) -> Result<Reminder, String> {
     let parsed = parse(phrase).ok_or("noTime")?;
-    let at = unix_ms(parsed.at).ok_or("noTime")?;
+    let at = unix_ms(&parsed).ok_or("noTime")?;
     add(app, core, &parsed.text, at)
 }
 

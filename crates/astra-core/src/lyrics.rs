@@ -54,6 +54,13 @@ impl Track {
 
 /// How far a result's length may be from the track's and still be it.
 const DURATION_SLACK_S: i64 = 8;
+/// A reply is read up to here and no further, whatever it holds: a song has a
+/// few hundred lines of a few words, a chorus a handful of times.
+pub const MAX_LINES: usize = 2_000;
+const MAX_LINE_CHARS: usize = 300;
+const MAX_TIMES_PER_LINE: usize = 32;
+/// Nothing is sung after a day (and no sum below can overflow).
+const MAX_T_MS: u64 = 24 * 3_600_000;
 
 /// The exact lookup: all four fields, a hit only when they all match.
 /// `None` when the track lacks what it needs (an artist).
@@ -121,10 +128,8 @@ impl Record {
             .lines()
             .map(str::trim)
             .filter(|l| !l.is_empty())
-            .map(|l| Line {
-                t: 0,
-                text: l.to_string(),
-            })
+            .take(MAX_LINES)
+            .map(|l| Line { t: 0, text: clip(l) })
             .collect();
         (!lines.is_empty()).then_some(Lyrics { synced: false, lines })
     }
@@ -143,9 +148,9 @@ pub fn pick(json: &str, duration_ms: Option<u64>) -> Option<Lyrics> {
     let want = duration_ms.filter(|d| *d > 0).map(|d| (d / 1000) as i64);
     let mut best: Option<(i64, bool, Lyrics)> = None;
     for r in &records {
-        let Some(l) = r.lyrics() else { continue };
-        let gap = match (want, r.duration) {
-            (Some(w), Some(d)) => (d.round() as i64 - w).abs(),
+        // The length first: only a result that may be this track is read.
+        let gap = match (want, r.duration.filter(|d| d.is_finite())) {
+            (Some(w), Some(d)) => (d.round().clamp(-1e12, 1e12) as i64 - w).abs(),
             // The track's length is unknown: any result may be it.
             (None, _) => 0,
             // The result's is: it may be a different cut; last resort.
@@ -154,6 +159,7 @@ pub fn pick(json: &str, duration_ms: Option<u64>) -> Option<Lyrics> {
         if gap > DURATION_SLACK_S {
             continue;
         }
+        let Some(l) = r.lyrics() else { continue };
         let better = match &best {
             None => true,
             Some((g, synced, _)) => (l.synced && !synced) || (l.synced == *synced && gap < *g),
@@ -168,10 +174,15 @@ pub fn pick(json: &str, duration_ms: Option<u64>) -> Option<Lyrics> {
 /// LRC → lines in time order. A line may carry several times (a chorus);
 /// tags like `[ar: …]` and `[offset:…]` are skipped (the offset is applied).
 /// Empty timed lines are kept (one per silence): they say "nothing is sung now".
+/// Read up to [`MAX_LINES`] lines, each of a few hundred characters: whatever
+/// the reply holds, the words take a bounded room.
 pub fn parse_lrc(src: &str) -> Vec<Line> {
     let mut offset_ms: i64 = 0;
     let mut out: Vec<Line> = Vec::new();
     for raw in src.lines() {
+        if out.len() >= MAX_LINES {
+            break;
+        }
         let line = raw.trim_start_matches('\u{feff}').trim();
         if line.is_empty() {
             continue;
@@ -183,24 +194,31 @@ pub fn parse_lrc(src: &str) -> Vec<Line> {
             let tag = &stripped[..end];
             rest = stripped[end + 1..].trim_start();
             if let Some(t) = parse_time(tag) {
-                times.push(t);
+                if times.len() < MAX_TIMES_PER_LINE {
+                    times.push(t);
+                }
             } else if let Some(v) = tag.strip_prefix("offset:") {
-                offset_ms = v.trim().parse().unwrap_or(0);
+                offset_ms = v
+                    .trim()
+                    .parse::<i64>()
+                    .unwrap_or(0)
+                    .clamp(-(MAX_T_MS as i64), MAX_T_MS as i64);
             }
         }
         if times.is_empty() {
             continue;
         }
         // Word-level times inside the line (`<00:12.34>`) are dropped.
-        let text = strip_word_times(rest);
-        for t in times {
+        let text = clip(&strip_word_times(rest));
+        let room = MAX_LINES - out.len();
+        for t in times.into_iter().take(room) {
             out.push(Line { t, text: text.clone() });
         }
     }
     if offset_ms != 0 {
         for l in &mut out {
             // A positive offset in LRC means the lyrics are ahead: shift them back.
-            l.t = (l.t as i64 - offset_ms).max(0) as u64;
+            l.t = (l.t as i64).saturating_sub(offset_ms).max(0) as u64;
         }
     }
     out.sort_by_key(|l| l.t);
@@ -210,10 +228,11 @@ pub fn parse_lrc(src: &str) -> Vec<Line> {
     out
 }
 
-/// `mm:ss`, `mm:ss.xx`, `mm:ss.xxx`, `h:mm:ss.xx` → ms.
+/// `mm:ss`, `mm:ss.xx`, `mm:ss.xxx`, `h:mm:ss.xx` → ms. Digits only (a tag
+/// is whatever the reply put between brackets), and never past a day.
 fn parse_time(tag: &str) -> Option<u64> {
     let tag = tag.trim();
-    if tag.is_empty() || !tag.bytes().next().is_some_and(|b| b.is_ascii_digit()) {
+    if tag.is_empty() || !tag.bytes().all(|b| b.is_ascii_digit() || matches!(b, b':' | b'.' | b' ')) {
         return None;
     }
     let mut parts = tag.rsplitn(3, ':');
@@ -224,34 +243,56 @@ fn parse_time(tag: &str) -> Option<u64> {
         None => 0,
     };
     let (whole, frac) = match sec.split_once(['.', ':']) {
-        Some((w, f)) => (w, f),
+        Some((w, f)) => (w, f.trim()),
         None => (sec, ""),
     };
     let s: u64 = whole.trim().parse().ok()?;
-    if s >= 60 {
+    if s >= 60 || !frac.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
+    // ASCII digits from here: the first three bytes are the first three digits.
     let ms: u64 = match frac.len() {
         0 => 0,
         1 => frac.parse::<u64>().ok()? * 100,
         2 => frac.parse::<u64>().ok()? * 10,
         _ => frac[..3].parse::<u64>().ok()?,
     };
-    Some(((hour * 60 + min) * 60 + s) * 1000 + ms)
+    let t = hour
+        .checked_mul(60)?
+        .checked_add(min)?
+        .checked_mul(60)?
+        .checked_add(s)?
+        .checked_mul(1000)?
+        .checked_add(ms)?;
+    (t <= MAX_T_MS).then_some(t)
+}
+
+/// A line of a few hundred characters at most.
+fn clip(s: &str) -> String {
+    match s.char_indices().nth(MAX_LINE_CHARS) {
+        Some((i, _)) => s[..i].trim_end().to_string(),
+        None => s.to_string(),
+    }
 }
 
 fn strip_word_times(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
     while let Some(start) = rest.find('<') {
-        let Some(len) = rest[start..].find('>') else { break };
-        let inner = &rest[start + 1..start + len];
-        if parse_time(inner).is_some() {
-            out.push_str(&rest[..start]);
-            rest = &rest[start + len + 1..];
-        } else {
-            out.push_str(&rest[..start + 1]);
-            rest = &rest[start + 1..];
+        // A word's time is a dozen characters: its `>` is only looked for that
+        // near (a line full of `<` is read once, not once per `<`).
+        let near = &rest.as_bytes()[start..rest.len().min(start + 16)];
+        let close = near.iter().position(|&b| b == b'>');
+        // `<` and `>` are single bytes: both ends are on character boundaries.
+        match close.map(|len| (len, &rest[start + 1..start + len])) {
+            Some((len, inner)) if parse_time(inner).is_some() => {
+                out.push_str(&rest[..start]);
+                rest = &rest[start + len + 1..];
+            }
+            _ => {
+                out.push_str(&rest[..start + 1]);
+                rest = &rest[start + 1..];
+            }
         }
     }
     out.push_str(rest);
@@ -362,6 +403,49 @@ mod tests {
         assert_eq!(parse_time("1:02:03.5"), Some(3_723_500));
         assert_eq!(parse_time("00:75.00"), None);
         assert_eq!(parse_time("ti:Yellow"), None);
+    }
+
+    #[test]
+    fn whatever_the_reply_holds_the_words_take_a_bounded_room() {
+        // Not digits after the dot (a multibyte character where the third
+        // byte of the fraction would be): not a time, and no panic.
+        assert_eq!(parse_time("00:12.12é"), None);
+        assert_eq!(parse_time("00:12.é"), None);
+        assert_eq!(parse_time("０0:12.00"), None);
+        assert_eq!(
+            parse_lrc("[00:12.12é] line\n[00:13.00] <00:13.1é>word"),
+            vec![Line {
+                t: 13_000,
+                text: "<00:13.1é>word".into()
+            }]
+        );
+        // Numbers too big for a song: dropped, never an overflow.
+        assert_eq!(parse_time("99999999999999999:00:00"), None);
+        assert_eq!(parse_time("25:00:00.00"), None);
+        assert_eq!(
+            parse_lrc("[offset:-9223372036854775808]\n[00:01.00] a")[0].t,
+            1_000 + 86_400_000
+        );
+        assert_eq!(parse_lrc("[offset:9223372036854775807]\n[00:01.00] a")[0].t, 0);
+        // One line with thousands of times, and a long text: a few copies, clipped.
+        let many = format!("{} {}", "[00:01.00]".repeat(10_000), "la ".repeat(5_000));
+        let lines = parse_lrc(&many);
+        assert_eq!(lines.len(), 1, "the same time repeated is one line");
+        assert!(lines[0].text.chars().count() <= 300);
+        let spread: String = (0..10_000)
+            .map(|i| format!("[{:02}:{:02}.00]", i / 60 % 60, i % 60))
+            .collect::<String>()
+            + " chorus";
+        assert!(parse_lrc(&spread).len() <= 32);
+        let long: String = (0..5_000)
+            .map(|i| format!("[{:02}:{:02}.{:02}] line {i}\n", i / 6000, i / 100 % 60, i % 100))
+            .collect();
+        assert_eq!(parse_lrc(&long).len(), MAX_LINES);
+        // A line full of `<` (no word times) is read in one go.
+        let lt = format!("[00:01.00] {}", "<".repeat(200_000));
+        assert_eq!(parse_lrc(&lt)[0].text.chars().count(), 300);
+        let plain = format!(r#"{{"plainLyrics":"{}"}}"#, "x\\n".repeat(10_000));
+        assert_eq!(parse_get(&plain).unwrap().lines.len(), MAX_LINES);
     }
 
     #[test]

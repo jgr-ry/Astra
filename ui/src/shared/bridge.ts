@@ -879,8 +879,6 @@ export const devBridge = {
 export const clipboardBridge = {
   items: () => call<ClipItem[]>("clipboard_items"),
   copy: (id: number) => call<boolean>("clipboard_copy", { id }),
-  /** Text of the page's own (the quick note). */
-  write: (text: string) => call<boolean>("clipboard_write", { text }),
   clear: () => call<void>("clipboard_clear"),
 };
 
@@ -1051,6 +1049,8 @@ export const snipBridge = {
 export const noteBridge = {
   get: () => call<Note>("note_get"),
   set: (text: string) => attempt<Note>("note_set", { text }),
+  /** The note as saved onto the clipboard. */
+  copy: () => call<boolean>("note_copy"),
 };
 
 // ── Today page (crates/astra-app/src/today.rs) ─────────────────────────────────

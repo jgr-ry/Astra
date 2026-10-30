@@ -14,8 +14,10 @@ export interface NoteStore {
   updatedAt: Accessor<number>;
   /** The note as typed; written after a pause. */
   edit(text: string): void;
-  /** Writes now (the page is leaving). */
-  flush(): void;
+  /** Writes now (the page is leaving); done once it is saved. */
+  flush(): Promise<void>;
+  /** Saves, then puts the note on the clipboard. */
+  copy(): Promise<boolean>;
   clear(): void;
 }
 
@@ -30,7 +32,7 @@ export function createNoteStore(): NoteStore {
       setUpdatedAt(n.updatedAtMs);
     }
   });
-  const write = () => {
+  const write = async () => {
     window.clearTimeout(timer);
     timer = 0;
     if (!dirty) return;
@@ -40,9 +42,8 @@ export function createNoteStore(): NoteStore {
       setUpdatedAt(t ? Date.now() : 0);
       return;
     }
-    void noteBridge.set(t).then((r) => {
-      if (r.ok) setUpdatedAt(r.value.updatedAtMs);
-    });
+    const r = await noteBridge.set(t);
+    if (r.ok) setUpdatedAt(r.value.updatedAtMs);
   };
   return {
     text,
@@ -51,13 +52,18 @@ export function createNoteStore(): NoteStore {
       setText(t.length > MAX_CHARS ? t.slice(0, MAX_CHARS) : t);
       dirty = true;
       window.clearTimeout(timer);
-      timer = window.setTimeout(write, SAVE_AFTER_MS);
+      timer = window.setTimeout(() => void write(), SAVE_AFTER_MS);
     },
     flush: write,
+    async copy() {
+      await write();
+      if (!IS_TAURI) return navigator.clipboard?.writeText(text()).then(() => true, () => false) ?? false;
+      return (await noteBridge.copy()) ?? false;
+    },
     clear() {
       setText("");
       dirty = true;
-      write();
+      void write();
     },
   };
 }

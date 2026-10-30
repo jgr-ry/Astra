@@ -303,9 +303,8 @@ fn tell(app: &AppHandle, core: &Arc<AppCore>, found: &Available) {
             c.t("updates.noticeText", &[("version", &found.version)]),
         )
     };
-    let _ = app.emit_to(
-        crate::surface::LABEL,
-        "astra://notice",
+    crate::surface::notice(
+        app,
         json!({ "id": format!("update-{}", found.version), "title": title, "text": text, "settings": "updates" }),
     );
 }

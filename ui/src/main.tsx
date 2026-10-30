@@ -27,7 +27,7 @@ import { createPhoneStore } from "./state/phone";
 import { phoneView } from "./panel/views/Phone";
 import { whatsNewView } from "./panel/views/WhatsNew";
 import { mediaView } from "./panel/views/Media";
-import { noticeView, type Notice } from "./panel/views/Notice";
+import { noticeKind, noticeView, type Notice } from "./panel/views/Notice";
 import { arrivedView, notificationsView } from "./panel/views/Notifications";
 import { questionView } from "./panel/views/Question";
 import type { ViewSpec } from "./panel/Panel";
@@ -113,6 +113,12 @@ async function main() {
     latest = p;
     follow?.(p);
   });
+  // The same for the notes said in the drop: Rust keeps the ones said before
+  // the boot info and hands them over with it; one said between that and the
+  // page being drawn waits here.
+  const earlyNotices: Notice[] = [];
+  let hearNotice: ((n: Notice) => void) | null = null;
+  await on<Notice>("astra://notice", (n) => (hearNotice ? hearNotice(n) : earlyNotices.push(n)));
   const boot: BootInfo | null = await bridge.boot();
   const first = boot?.settings ?? null;
   const catalog = new Catalog(first?.language.tag ?? navigator.language, first?.regionLocale || undefined);
@@ -365,13 +371,18 @@ async function main() {
     }
     // Notes from automations wait in the drop until dismissed; a rule can also
     // open the drop on a view.
-    const [notices, setNotices] = createSignal<Notice[]>(boot?.notices ?? []);
-    void on<Notice>("astra://notice", (n) => {
+    const [notices, setNotices] = createSignal<Notice[]>((boot?.notices ?? []).slice(0, 5));
+    // A reminder of an event (Today) and one of the user's own have sounds of their own in Settings.
+    const noticeSound = (id: string): SoundEvent => (id.startsWith("event-") ? "eventSoon" : id.startsWith("reminder-") ? "reminder" : "notice");
+    hearNotice = (n) => {
       setNotices((l) => [n, ...l].slice(0, 5));
       suggest("notice");
-      // A reminder of an event (Today) and one of the user's own have sounds of their own in Settings.
-      void cue(n.id.startsWith("event-") ? "eventSoon" : n.id.startsWith("reminder-") ? "reminder" : "notice", "notice");
-    });
+      void cue(noticeSound(n.id), "notice");
+    };
+    earlyNotices.splice(0).forEach(hearNotice);
+    // One due while ASTRA was closed rings as it is shown (start-up fixes do not).
+    const dueAtStart = (boot?.notices ?? []).find((n) => noticeSound(n.id) !== "notice");
+    if (dueAtStart) void cue(noticeSound(dueAtStart.id), "notice");
     // An automation's "show this page": like anything else from the background,
     // it never pulls the panel away from what the user is looking at or typing in.
     void on<{ view: ViewId }>("astra://show-view", (e) => suggest(e.view));
@@ -425,6 +436,7 @@ async function main() {
           whatsNew: news() !== null,
         },
         snap()?.general.pages,
+        chosen(),
       ),
     );
     const current = createMemo(() => chooseView(available(), chosen(), notifications.latest() !== null, files.arrived() !== null));
@@ -460,6 +472,11 @@ async function main() {
           attention: f.agents && (agents.approval() !== null || agents.question() !== null),
           agents: f.agents ? agents.sessions().map((s) => s.state) : [],
           notices: notices().length > 0 || (f.notifications && notifications.unread() > 0),
+          noticeOf: (() => {
+            const first = notices()[0];
+            const k = first ? noticeKind(first.id) : "note";
+            return k === "note" ? null : k;
+          })(),
           media: f.media && m?.playing ? { artwork: media.artwork(), accent: media.accent(), lyric: f.lyrics ? lyrics.current() : null } : null,
           time: time(),
           timer:
@@ -655,6 +672,8 @@ async function main() {
           if (p === "hidden") {
             notifications.clearArrived();
             files.clearArrived();
+            // A request to type in the note is for this opening only.
+            setNoteFocus(false);
             if (newsShown && news() !== null) {
               newsShown = false;
               setNews(null);

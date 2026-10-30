@@ -10,6 +10,7 @@
 //! ASTRA left out). Only when the user asks; nothing leaves the PC.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -25,8 +26,11 @@ use crate::{surface, AppCore};
 pub const LABEL: &str = "snip";
 /// The user has this long to choose; then it is as if they pressed Esc.
 const WAIT: Duration = Duration::from_secs(120);
-/// The clear window has left the screen by then (one or two frames of the compositor).
+/// The clear window has left the screen by then (one or two frames of the
+/// compositor), where it could not be kept out of the copy.
 const SETTLE: Duration = Duration::from_millis(180);
+/// Kept out of the copy (Windows): only so the user no longer sees it.
+const SETTLE_KEPT_OUT: Duration = Duration::from_millis(40);
 /// A rectangle smaller than this is a click, not a choice.
 const MIN_EDGE: u32 = 4;
 
@@ -39,7 +43,31 @@ pub struct SnipRect {
     pub height: u32,
 }
 
-static PENDING: Mutex<Option<oneshot::Sender<Option<SnipRect>>>> = Mutex::new(None);
+/// The snip waiting for its answer, by number: a window that goes away late
+/// (the last one's) never answers for the next.
+static PENDING: Mutex<Option<(u64, oneshot::Sender<Option<SnipRect>>)>> = Mutex::new(None);
+static SEQ: AtomicU64 = AtomicU64::new(0);
+/// One snip at a time (two quick clicks open one layer).
+static ACTIVE: AtomicBool = AtomicBool::new(false);
+
+/// Hands the answer to the snip waiting (`seq`: only to that one).
+fn answer(seq: Option<u64>, rect: Option<SnipRect>) {
+    let mut pending = PENDING.lock();
+    if pending.as_ref().is_some_and(|(s, _)| seq.is_none_or(|q| q == *s)) {
+        if let Some((_, tx)) = pending.take() {
+            let _ = tx.send(rect);
+        }
+    }
+}
+
+/// Lets the next snip start however this one ends.
+struct Active;
+
+impl Drop for Active {
+    fn drop(&mut self) {
+        ACTIVE.store(false, Ordering::SeqCst);
+    }
+}
 
 /// The rectangle inside a monitor of `w`×`h`: clamped, or nothing when it is a click.
 pub fn clamp_rect(r: SnipRect, w: u32, h: u32) -> Option<(i32, i32, u32, u32)> {
@@ -75,17 +103,21 @@ pub async fn snip_start(app: AppHandle) -> Result<Option<String>, String> {
     if astra_platform::capture::method().is_none() {
         return Err("capture".into());
     }
-    if let Some(open) = app.get_webview_window(LABEL) {
-        let _ = open.set_focus();
+    if ACTIVE.swap(true, Ordering::SeqCst) {
+        if let Some(open) = app.get_webview_window(LABEL) {
+            let _ = open.set_focus();
+        }
         return Err("busy".into());
     }
+    let _active = Active;
     let surface = app.get_webview_window(surface::LABEL).ok_or("capture")?;
     let monitor = surface.current_monitor().ok().flatten().ok_or("capture")?;
     let (pos, size) = (*monitor.position(), *monitor.size());
     let exclude = crate::host::raw_of(&surface).unwrap_or(0);
 
     let (tx, rx) = oneshot::channel();
-    *PENDING.lock() = Some(tx);
+    let seq = SEQ.fetch_add(1, Ordering::SeqCst) + 1;
+    *PENDING.lock() = Some((seq, tx));
     let built = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("snip.html".into()))
         .title("ASTRA")
         .decorations(false)
@@ -109,21 +141,37 @@ pub async fn snip_start(app: AppHandle) -> Result<Option<String>, String> {
             return Err("capture".into());
         }
     };
-    // Over the whole monitor, in its own pixels.
+    // Closed without an answer (Alt+F4, the system): as if Esc, at once —
+    // not two minutes of "busy".
+    window.on_window_event(move |e| {
+        if matches!(e, tauri::WindowEvent::Destroyed) {
+            answer(Some(seq), None);
+        }
+    });
+    // Over the whole monitor, in its own pixels; never in a copy of the screen
+    // where the system can leave it out (it may still be fading as it goes).
     let _ = window.set_position(tauri::PhysicalPosition::new(pos.x, pos.y));
     let _ = window.set_size(tauri::PhysicalSize::new(size.width, size.height));
+    let kept_out = astra_platform::capture::keep_out(crate::host::raw_of(&window).unwrap_or(0));
     let _ = window.show();
     let _ = window.set_focus();
-    tracing::info!(target: "ui", "snipping");
+    tracing::info!(target: "ui", kept_out, "snipping");
 
     let chosen = tokio::time::timeout(WAIT, rx).await.ok().and_then(Result::ok).flatten();
     PENDING.lock().take();
-    let _ = window.destroy();
-    let Some(rect) = chosen.and_then(|r| clamp_rect(r, size.width, size.height)) else {
+    let rect = chosen.and_then(|r| clamp_rect(r, size.width, size.height));
+    let Some(rect) = rect else {
+        let _ = window.destroy();
         tracing::info!(target: "ui", "snipping let go");
         return Ok(None);
     };
-    tokio::time::sleep(SETTLE).await;
+    if kept_out {
+        let _ = window.hide();
+        tokio::time::sleep(SETTLE_KEPT_OUT).await;
+    } else {
+        let _ = window.destroy();
+        tokio::time::sleep(SETTLE).await;
+    }
 
     let name = {
         let stamp = chrono::Local::now().format("%Y-%m-%d %H%M%S").to_string();
@@ -140,7 +188,10 @@ pub async fn snip_start(app: AppHandle) -> Result<Option<String>, String> {
         Ok::<_, String>(path)
     })
     .await
-    .map_err(|_| "capture".to_string())??;
+    .map_err(|_| "capture".to_string());
+    // Gone in any case once the screen is copied.
+    let _ = window.destroy();
+    let path = path??;
     tracing::info!(target: "ui", "snip saved");
     Ok(Some(path.display().to_string()))
 }
@@ -148,9 +199,7 @@ pub async fn snip_start(app: AppHandle) -> Result<Option<String>, String> {
 /// The clear window's answer: the rectangle, or nothing (Esc, a right click).
 #[tauri::command]
 pub fn snip_done(rect: Option<SnipRect>) {
-    if let Some(tx) = PENDING.lock().take() {
-        let _ = tx.send(rect);
-    }
+    answer(None, rect);
 }
 
 #[derive(Serialize)]
@@ -189,6 +238,24 @@ mod tests {
         // Huge numbers do not overflow.
         assert_eq!(clamp_rect(r(i32::MAX - 1, 0, u32::MAX, 10), 1920, 1080), None);
         assert_eq!(clamp_rect(r(0, 0, u32::MAX, u32::MAX), 1920, 1080), Some((0, 0, 1920, 1080)));
+    }
+
+    #[test]
+    fn a_window_gone_late_never_answers_for_the_next_snip() {
+        let (tx, mut rx) = oneshot::channel();
+        *PENDING.lock() = Some((7, tx));
+        // The last snip's window, destroyed only now.
+        answer(Some(6), None);
+        assert!(rx.try_recv().is_err(), "still waiting");
+        // This snip's window closed without an answer.
+        answer(Some(7), None);
+        assert_eq!(rx.try_recv().ok().map(|r| r.is_none()), Some(true));
+        assert!(PENDING.lock().is_none());
+        // The page's answer goes to whichever snip waits.
+        let (tx, mut rx) = oneshot::channel();
+        *PENDING.lock() = Some((8, tx));
+        answer(None, Some(r(1, 2, 30, 40)));
+        assert_eq!(rx.try_recv().ok().flatten().map(|r| (r.x, r.width)), Some((1, 30)));
     }
 
     #[test]

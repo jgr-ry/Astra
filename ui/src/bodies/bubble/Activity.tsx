@@ -12,8 +12,9 @@ export type Activity =
   /** Music: the cover, the level meter and, when known, the line being sung. */
   | { kind: "media"; artwork: string | null; playing: boolean; accent: string; lyric?: string | null }
   | { kind: "agent"; state: "working" | "attention" | "done" | "error" }
-  /** A note from an automation is waiting. */
-  | { kind: "notice" }
+  /** A note is waiting: one of the user's reminders, an event about to
+   *  begin, or (no `of`) an automation's note or unread notifications. */
+  | { kind: "notice"; of?: "reminder" | "event" }
   /** The time (when the user put the clock in the notch). */
   | { kind: "clock"; time: string }
   /** The timer counting down: what is left, and a ring that empties as it goes. */
@@ -50,10 +51,21 @@ function Glyph(props: { a: Activity }): JSX.Element {
           <path class="act-stroke" d="M5 7l4 5-4 5M11 17h8" />
         </svg>
       </Match>
-      <Match when={a().kind === "notice"}>
-        <svg class="act-glyph act-notice" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z" />
-        </svg>
+      <Match when={a().kind === "notice" && (a() as Extract<Activity, { kind: "notice" }>)}>
+        {(n) => (
+          <svg class="act-glyph act-notice" data-of={n().of} viewBox="0 0 24 24" aria-hidden="true">
+            {/* The same drawings as the note itself (panel/views/Notice.tsx). */}
+            <path
+              d={
+                n().of === "reminder"
+                  ? "M12 3.2a1.3 1.3 0 0 1 1.3 1.3v.6a6 6 0 0 1 4.7 5.9v4.2l1.6 2.1a.8.8 0 0 1-.6 1.3H5a.8.8 0 0 1-.6-1.3L6 15.2V11a6 6 0 0 1 4.7-5.9v-.6A1.3 1.3 0 0 1 12 3.2ZM9.8 19.8h4.4a2.2 2.2 0 0 1-4.4 0Z"
+                  : n().of === "event"
+                    ? "M7.5 3.5a1 1 0 0 1 1 1V5h7v-.5a1 1 0 1 1 2 0V5h.5A2.5 2.5 0 0 1 20.5 7.5v10A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5v-10A2.5 2.5 0 0 1 6 5h.5v-.5a1 1 0 0 1 1-1ZM5.5 10v7.5c0 .3.2.5.5.5h12c.3 0 .5-.2.5-.5V10Z"
+                    : "M13 3 5 13.5h6L10 21l8-10.5h-6Z"
+              }
+            />
+          </svg>
+        )}
       </Match>
       <Match when={a().kind === "timer" && (a() as Extract<Activity, { kind: "timer" }>)}>
         {(tm) => (
@@ -165,8 +177,8 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
                   <Match when={a().kind === "agent" && (a() as Extract<Activity, { kind: "agent" }>)}>
                     {(g) => <span class="act-status" data-state={g().state} />}
                   </Match>
-                  <Match when={a().kind === "notice"}>
-                    <span class="act-status" data-state="done" />
+                  <Match when={a().kind === "notice" && (a() as Extract<Activity, { kind: "notice" }>)}>
+                    {(n) => <span class="act-status" data-state="done" data-of={n().of} />}
                   </Match>
                   <Match when={a().kind === "clock" && (a() as Extract<Activity, { kind: "clock" }>)}>
                     {(c) => (

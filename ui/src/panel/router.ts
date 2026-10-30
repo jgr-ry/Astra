@@ -68,10 +68,13 @@ export const DEFAULT_PAGES: PageSetting[] = (["notifications", "agent", "media",
 /**
  * The views the panel can show now, in order. A permission request (then a
  * question) takes the panel to itself; a note from an automation comes first;
- * then the user's pages in the user's order, the hidden ones left out. With
- * nothing to show, the clock (so the panel is never empty).
+ * then the user's pages in the user's order, the hidden ones left out — except
+ * the one asked for by name (`asked`: the quick note's shortcut, "Reminder" in
+ * the palette, a timer that rings), which is there, in its place, while it is
+ * the one asked for. With nothing to show, the clock (so the panel is never
+ * empty).
  */
-export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_PAGES): ViewId[] {
+export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_PAGES, asked: ViewId | null = null): ViewId[] {
   if (a.approval) return ["approval"];
   if (a.question) return ["question"];
   const has: Record<PageId, boolean> = {
@@ -93,7 +96,7 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
   if (a.whatsNew) views.push("whatsNew");
   if (a.notice) views.push("notice");
   for (const p of pages) {
-    if (p.visible && has[p.id] && !views.includes(p.id)) views.push(p.id);
+    if ((p.visible || p.id === asked) && has[p.id] && !views.includes(p.id)) views.push(p.id);
   }
   if (views.length === 0) views.push("clock");
   return views;

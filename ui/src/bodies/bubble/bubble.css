@@ -239,6 +239,15 @@
   fill: #30d158;
 }
 
+/* A reminder and an event wear the colours of their note (notice.css). */
+.act-glyph.act-notice[data-of="reminder"] {
+  fill: #ff9f0a;
+}
+
+.act-glyph.act-notice[data-of="event"] {
+  fill: #ff453a;
+}
+
 /* The line being sung, between the cover and the meter. A new line fades
    in from a few px below; a long one is cut with an ellipsis. */
 .act-lyric {
@@ -479,6 +488,14 @@
 
 .act-status[data-state="done"] {
   --shape: var(--shape-check);
+}
+
+.act-status[data-state="done"][data-of="reminder"] {
+  background: #ff9f0a;
+}
+
+.act-status[data-state="done"][data-of="event"] {
+  background: #ff453a;
 }
 
 .act-status[data-state="error"] {

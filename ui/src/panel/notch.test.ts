@@ -10,6 +10,9 @@ describe("closed notch", () => {
     expect(notchActivity({ ...idle, media: playing })?.kind).toBe("media");
     expect(notchActivity({ ...idle, media: playing, agents: ["working"] })).toEqual({ kind: "agent", state: "working" });
     expect(notchActivity({ ...idle, agents: ["working"], notices: true })).toEqual({ kind: "notice" });
+    // A reminder or an event waiting shows as one (its bell, its calendar).
+    expect(notchActivity({ ...idle, notices: true, noticeOf: "reminder" })).toEqual({ kind: "notice", of: "reminder" });
+    expect(notchActivity({ ...idle, notices: true, noticeOf: null })).toEqual({ kind: "notice" });
     expect(DEFAULT_NOTCH.find((i) => i.id === "clock")?.visible).toBe(false);
   });
 
