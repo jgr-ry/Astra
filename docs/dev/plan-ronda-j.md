@@ -61,11 +61,11 @@
 | 5 Tiempo y batería | ✅ | 1ae0b00 |
 | 6 Movimiento | ✅ | ffdb229 |
 | 7 Catalán | ✅ | e30f6b0 |
-| 8 0.3.0-beta.4 | ✅ docs y versión; `check.cmd` en el PC: ver el registro | — |
+| 8 0.3.0-beta.4 | ✅ versión, novedades, docs; `check.cmd` en el PC sobre cea8f9b: **RESULT: OK** (npm ci, tsc, 150 tests de UI, fmt, clippy 1.99, 263 tests de Rust, `tauri build` 162 s, relé presente) | cea8f9b |
 
 ## Registro de ejecución (30 oct 2026)
 
 - **Desviaciones del plan**: las fases 3 y 4 se hicieron juntas (el contraste necesitaba la paleta tokenizada que la gota clara también necesitaba). El tiempo y la batería van **apagados de serie** (como el reloj): un elemento que siempre tiene algo que enseñar dejaría el notch ocupado para quien no lo pidió; se encienden en Ajustes › Gota. El tamaño del texto hace crecer las ventanas de Ajustes y del setup (no estaba en el plan: al 150 % una ventana de 920 px no daba para una fila con cinco opciones); con poco sitio las filas con segmentado se apilan (`@container`). `SystemLook` lleva también el tema de las apps de Windows (`light_theme`) para que "Según el tema" valga en los espejos que pinta Rust.
 - **Decisiones nuevas**: J-11 el contraste del panel es un multiplicador de alfa (`--ct`, `--cl`) y no una paleta aparte: una regla, 215 colores; J-12 el foco del panel es un anillo único para todo control (`:focus-visible`), 3 px con contraste; J-13 las formas de estado son máscaras SVG en variables (`--shape-*`) compartidas por el panel y el notch; J-14 el acento de Windows se lee de `UIColorType::Accent` y el texto sobre él se decide por luminancia (un acento amarillo lleva texto negro).
-- **Verificación**: `cargo fmt`, `clippy` (Linux y Windows 1.99) limpios; `cargo test --workspace` (ver abajo), `tsc`, vitest 150; Linux en vivo con capturas (QA.md › Ronda de ADR 0020); `check.cmd` en el PC de Jose (sync + tests + release build).
+- **Verificación**: nube: `cargo fmt`, `clippy` (Linux y Windows 1.99) limpios, `cargo test --workspace` 281, `tsc`, vitest 150, `npm run build`; Linux en vivo con capturas (QA.md › Ronda de ADR 0020); PC de Jose (30 oct, 02:05): `sync.cmd` → HEAD cea8f9b y push a GitHub; `check.cmd` RESULT: OK (263 tests de Rust en Windows, clippy 1.99, `tauri build`). Pendiente de Jose: `tools\release\publish.cmd` (teclea él la contraseña de la clave).
 - **Fuera de esta ronda**: dividir la isla en dos actividades; escalar el notch cerrado; texto de Windows por encima del 150 % en el panel; Linux sin "aspecto del sistema" (valores por defecto).

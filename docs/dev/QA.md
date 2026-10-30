@@ -272,6 +272,14 @@ Mejoras de la misma revisión (ronda H): el chat no arrastra abajo mientras lees
 | Cascadas y pasos | ✅ Grupos de Ajustes entran escalonados tras el título; los pasos del setup se deslizan desde el lado hacia el que se va |
 | No probado en Linux | El acento de Windows, el tema de contraste y el tamaño de texto del sistema (`UISettings`/`AccessibilitySettings`: solo Windows; en Linux valen los valores por defecto); los espejos en blanco (solo Windows); el tiempo real en el notch (sin ciudad configurada en la prueba) |
 
+### Ronda de ADR 0020 en Windows 11 (el PC de Jose)
+
+| Prueba | Resultado |
+|---|---|
+| `sync.cmd` (cea8f9b) | ✅ bundle verificado, `HEAD is now at cea8f9b`, push a GitHub |
+| `check.cmd` (cea8f9b) | ✅ npm ci, tsc, 150 tests de UI, fmt, clippy (Rust 1.99, Windows), 263 tests de Rust, `tauri build` (162 s), relé presente: RESULT OK |
+| En vivo (acento, contraste, tamaño de texto de Windows, espejos blancos, actualización desde la beta.3) | Pendiente: su beta.3 instalada se actualizará a la beta.4 cuando Jose la publique con `publish.cmd`; la primera prueba real de `UISettings` es su propio PC |
+
 ### Ronda de ADR 0017 en Linux (Xvfb + openbox + xcompmgr, X11; HOME nuevo y uno de antes)
 
 | Prueba | Resultado |
