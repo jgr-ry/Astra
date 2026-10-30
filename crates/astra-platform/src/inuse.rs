@@ -48,6 +48,13 @@ pub fn watch(stop: &AtomicBool, changed: &mut dyn FnMut()) {
     imp::watch(stop, changed)
 }
 
+/// How many apps Windows' record knows for the camera and the microphone,
+/// in use or not; `None` when it cannot be read (or, off Windows, there is
+/// none). For the probe: tells "nothing in use" from "nothing readable".
+pub fn known() -> Option<(usize, usize)> {
+    imp::known()
+}
+
 /// A desktop program's key name back to its path (`C:#Program Files#x.exe`).
 pub fn path_of_key(key: &str) -> String {
     key.replace('#', "\\")
@@ -190,6 +197,23 @@ mod imp {
         out
     }
 
+    pub fn known() -> Option<(usize, usize)> {
+        let store = open(HKEY_CURRENT_USER, STORE, KEY_READ)?;
+        let count = |name: PCWSTR| -> usize {
+            let Some(key) = open(store.0, name, KEY_READ) else {
+                return 0;
+            };
+            subkeys(&key)
+                .iter()
+                .map(|sub| match sub.as_str() {
+                    "NonPackaged" => open(key.0, w!("NonPackaged"), KEY_READ).map_or(0, |np| subkeys(&np).len()),
+                    _ => 1,
+                })
+                .sum()
+        };
+        Some((count(w!("webcam")), count(w!("microphone"))))
+    }
+
     pub fn read() -> InUse {
         let Some(store) = open(HKEY_CURRENT_USER, STORE, KEY_READ) else {
             return InUse::default();
@@ -322,6 +346,10 @@ mod imp {
         }
     }
 
+    pub fn known() -> Option<(usize, usize)> {
+        None
+    }
+
     pub fn watch(stop: &AtomicBool, changed: &mut dyn FnMut()) {
         changed();
         while !stop.load(Ordering::SeqCst) {
@@ -344,6 +372,10 @@ mod imp {
 
     pub fn read() -> InUse {
         InUse::default()
+    }
+
+    pub fn known() -> Option<(usize, usize)> {
+        None
     }
 
     pub fn watch(_stop: &AtomicBool, _changed: &mut dyn FnMut()) {}

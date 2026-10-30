@@ -76,6 +76,17 @@ pub fn run(out: &PathBuf) {
     let t = Instant::now();
     let now = astra_platform::inuse::read();
     let _ = writeln!(r, "({} ms)", t.elapsed().as_millis());
+    if cfg!(windows) {
+        // Apps in the record, in use or not: "none" below is then a reading.
+        match astra_platform::inuse::known() {
+            Some((camera, microphone)) => {
+                let _ = writeln!(r, "record: {camera} apps for the camera, {microphone} for the microphone");
+            }
+            None => {
+                let _ = writeln!(r, "record: unreadable");
+            }
+        }
+    }
     for (what, list) in [("camera", &now.camera), ("microphone", &now.microphone)] {
         if list.is_empty() {
             let _ = writeln!(r, "{what}: none");
@@ -88,6 +99,23 @@ pub fn run(out: &PathBuf) {
                 u.exe.as_deref().unwrap_or("-"),
                 u.package.as_deref().unwrap_or("-")
             );
+        }
+    }
+
+    // «Mientras no estabas»: only the time since the last input (ADR 0022).
+    section(&mut r, "idle");
+    let t = Instant::now();
+    match astra_platform::idle::IdleClock::new().idle() {
+        Some(d) => {
+            let _ = writeln!(
+                r,
+                "{} ms since the last input ({} ms)",
+                d.as_millis(),
+                t.elapsed().as_millis()
+            );
+        }
+        None => {
+            let _ = writeln!(r, "unknown ({} ms)", t.elapsed().as_millis());
         }
     }
 

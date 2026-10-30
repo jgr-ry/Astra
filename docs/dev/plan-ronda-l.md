@@ -47,9 +47,16 @@
 
 | Fase | Estado | Commit |
 |---|---|---|
-| 1 Dictado | hecho (Linux en vivo; clippy Windows) | — |
-| 2 Cámara y micro | hecho (capturas; clippy Windows; sonda en el PC pendiente) | — |
-| 3 Acciones con la selección | hecho (Linux en vivo con PRIMARY y `--palette`; clippy Windows; UIA y pegar, en el PC) | — |
-| 4 Al volver y Buenos días | hecho (Linux en vivo: Buenos días al arrancar con un recordatorio; ausencia de 11 min con una captura) | — |
-| 5 Unirse a reuniones | hecho (tests del lector de enlaces; capturas) | — |
-| 6 Revisión y versión | revisión independiente (Rust y UI) hecha y corregida (QA 214–227); ADR 0022, QA, M2, README y novedades; falta el PC (check, sonda, prueba de Jose) y publicar | — |
+| 1 Dictado | hecho (Linux en vivo: dictado con el modelo de verdad, sin micro → `noMic`; clippy Windows) | 644c6c5 |
+| 2 Cámara y micro | hecho (Linux en vivo con una grabación falsa; capturas; sonda en el PC: lee el registro, nada en uso al probar) | 644c6c5 |
+| 3 Acciones con la selección | hecho (Linux en vivo con PRIMARY y `--palette`; clippy Windows; UIA y Reemplazar, en la prueba de Jose) | 50edb26 |
+| 4 Al volver y Buenos días | hecho (Linux en vivo: Buenos días al arrancar con un recordatorio; ausencia de 11 min con una captura) | e6f4002 |
+| 5 Unirse a reuniones | hecho (tests del lector de enlaces; capturas) | e6f4002 |
+| 6 Revisión y versión | revisión independiente (Rust y UI) hecha y corregida (QA 214–227); ADR 0022, QA, M2, README y novedades es/en/ca; PC: `sync.cmd` y `check.cmd` RESULT OK, sonda; falta la prueba de Jose y publicar | 351f386, 22a9354, (este commit) |
+
+## Registro de ejecución (30 oct 2026)
+
+- **Desviaciones del plan**: un solo punto en vez de dos (L-4: verde si hay cámara, amarillo si solo micro; la lista dice el resto), como el iPhone. Linux no podía abrir la paleta (sin atajos globales): `astra --palette` hace lo mismo que el atajo (QA 212). «Reemplazar» no pega lo que diga la página: Rust pega su propia copia de la última respuesta sobre esa selección (QA 214). La respuesta sobre la selección describe las acciones ya usadas con `tool_choice: none` porque la API de Anthropic rechaza una historia con `tool_use` sin herramientas (QA 215). En Wayland la inactividad sale solo de GNOME o KDE (XWayland no ve la entrada de las apps nativas, QA 220).
+- **Verificación en la nube**: `cargo fmt`, `clippy` (Linux y Windows 1.99) limpios; `cargo test --workspace` 319 (app 33, core 242, plataforma 25, voz 8 + 1 ignorado, relé y resto); `tsc`, vitest 173; Linux en vivo con capturas enviadas a Jose (QA.md › Ronda de ADR 0022 en Linux).
+- **Verificación en el PC de Jose** (Windows 11, AtlasOS): `sync.cmd` OK (872408b..22a9354 subido a GitHub); `check.cmd` sobre 22a9354 **RESULT: OK** (npm ci, tsc, 173 tests de UI, fmt, clippy, 301 tests de Rust en Windows, `tauri build` 193 s). Sonda: batería Bluetooth ninguna (5 ms; ningún dispositivo suyo la da a Windows), cámara y micro sin apps en uso (0 ms), notificaciones (WhatsApp, Claude), OCR y TLS del móvil como antes. La sonda ahora dice también cuántas apps tiene el registro de Windows para cada uno (así «nada en uso» es una lectura y no un fallo) y cuánto hace de la última entrada.
+- **Fuera de esta ronda**: dictado con tecla mantenida, acciones propias en la paleta, idiomas de traducción a elegir (no elegidos); atajos globales en Linux; Reemplazar en Linux.
