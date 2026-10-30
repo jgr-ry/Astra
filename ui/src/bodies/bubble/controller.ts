@@ -65,6 +65,8 @@ export class BubbleController {
   private preset: MotionPreset = "full";
   private mode: DisplayMode = "bubble";
   private activity = false;
+  /** The activity carries a line of text (a lyric): the notch widens further for it. */
+  private wide = false;
   private gap = 0;
   /** Closed, the drop takes a click this close to the edge (Settings › Drop). */
   private grab = 14;
@@ -152,10 +154,13 @@ export class BubbleController {
     return this.mode !== "bubble";
   }
 
-  /** Notch mode: something is going on (music, an agent) — the notch widens for it. */
-  setActivity(on: boolean): void {
-    if (on === this.activity) return;
+  /** Notch mode: something is going on (music, an agent) — the notch widens
+   *  for it, and further when it carries a line of text (the song's words). */
+  setActivity(on: boolean, wide = false): void {
+    wide = on && wide;
+    if (on === this.activity && wide === this.wide) return;
     this.activity = on;
+    this.wide = wide;
     this.retarget();
   }
 
@@ -447,7 +452,8 @@ export class BubbleController {
       // The island answers with a bouncier spring, as a phone's does.
       const wake = island ? springs.island : springs.drip;
       this.hv.to(s === "hover" ? 1 : 0, this.token(wake));
-      const rest = island ? (this.activity ? I.activityWidth : I.width) : this.activity ? N.activityWidth : N.width;
+      const widths = island ? I : N;
+      const rest = this.wide ? widths.lyricWidth : this.activity ? widths.activityWidth : widths.width;
       this.nw.to(rest, this.token(wake));
     } else if (open) {
       e = 1;
@@ -555,7 +561,8 @@ export class BubbleController {
       // On the bulb: up and to the left of its centre, tilted with the light.
       const r = Math.max(1, Math.min(s.rbx, s.rby));
       const cy = s.dy + s.yb - s.rby;
-      const show = closed * clamp((s.dy + s.yb - 6) / 10, 0, 1);
+      // The highlight is the drop's: on the notch or the island it would be a smudge.
+      const show = bubble ? closed * clamp((s.dy + s.yb - 6) / 10, 0, 1) : 0;
       spec.setAttribute("cx", String(s.cx - r * 0.34));
       spec.setAttribute("cy", String(cy - r * 0.3));
       spec.setAttribute("rx", String(r * 0.36));

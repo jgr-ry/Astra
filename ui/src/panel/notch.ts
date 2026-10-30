@@ -34,8 +34,9 @@ export interface NotchState {
   agents: AgentState[];
   /** A note from an automation, or unread notifications. */
   notices: boolean;
-  /** What is playing (null when nothing plays or the feature is off). */
-  media: { artwork: string | null; accent: string } | null;
+  /** What is playing (null when nothing plays or the feature is off), and the
+   *  line of the song being sung when its words are known. */
+  media: { artwork: string | null; accent: string; lyric?: string | null } | null;
   /** The time as the user reads it ("17:42"). */
   time: string;
   /** The timer while it runs or is paused: what is left ("12:04") and how much is done (0–1). */
@@ -71,7 +72,7 @@ export function notchActivity(s: NotchState, items: NotchItemSetting[] = DEFAULT
         if (s.agents.some((a) => a === "finished")) return { kind: "agent", state: "done" };
         break;
       case "media":
-        if (s.media) return { kind: "media", artwork: s.media.artwork, playing: true, accent: s.media.accent };
+        if (s.media) return { kind: "media", artwork: s.media.artwork, playing: true, accent: s.media.accent, lyric: s.media.lyric ?? null };
         break;
       case "timer":
         if (s.timer) return { kind: "timer", left: s.timer.left, done: s.timer.done, paused: s.timer.paused };

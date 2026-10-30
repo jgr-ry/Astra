@@ -1,13 +1,15 @@
 // Notch mode: what is going on, in a few pixels inside the closed notch — the
-// cover and a level meter while music plays, a spinner while Claude Code works,
-// an orange dot when it needs you, or the time. What shows, and in which
-// order, is the user's choice (panel/notch.ts).
+// cover and a level meter while music plays (and, between them, the line being
+// sung when the words are known), a spinner while Claude Code works, an orange
+// dot when it needs you, or the time. What shows, and in which order, is the
+// user's choice (panel/notch.ts).
 
 import { Match, Show, Switch, type JSX } from "solid-js";
 import { WeatherIcon } from "../../shared/WeatherIcon";
 
 export type Activity =
-  | { kind: "media"; artwork: string | null; playing: boolean; accent: string }
+  /** Music: the cover, the level meter and, when known, the line being sung. */
+  | { kind: "media"; artwork: string | null; playing: boolean; accent: string; lyric?: string | null }
   | { kind: "agent"; state: "working" | "attention" | "done" | "error" }
   /** A note from an automation is waiting. */
   | { kind: "notice" }
@@ -93,6 +95,17 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
               </Match>
             </Switch>
           </span>
+          <Show when={a().kind === "media" && (a() as Extract<Activity, { kind: "media" }>).lyric}>
+            {(line) => (
+              <Show keyed when={line()}>
+                {(text) => (
+                  <span class="act-lyric" style={{ "--accent": (a() as Extract<Activity, { kind: "media" }>).accent }}>
+                    {text}
+                  </span>
+                )}
+              </Show>
+            )}
+          </Show>
           <span class="act-slot">
             <Switch>
               <Match when={a().kind === "media" && (a() as Extract<Activity, { kind: "media" }>)}>

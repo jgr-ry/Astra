@@ -59,7 +59,7 @@ export const MOVED: Record<string, (typeof PAGES)[number]> = {
 export type PageId = (typeof PAGES)[number];
 
 /** What can be switched off entirely, in the order Features lists it. */
-export const FEATURES: FeatureId[] = ["media", "agents", "chat", "integrations", "notifications", "screenshots", "downloads", "phone", "clipboard", "palette", "system", "automations"];
+export const FEATURES: FeatureId[] = ["media", "lyrics", "agents", "chat", "integrations", "notifications", "screenshots", "downloads", "phone", "clipboard", "palette", "system", "automations"];
 
 /** Codes Rust answers Settings with (crates/astra-app/src/settings.rs and friends). */
 /** Errors from connecting an account (connect.rs) with words of their own; the rest are ERROR_CODES. */

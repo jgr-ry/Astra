@@ -68,6 +68,7 @@ pub fn start(app: &AppHandle, core: Arc<AppCore>) {
                 Source::Platform,
                 serde_json::to_value(&info).unwrap_or_default(),
             );
+            crate::lyrics::track_changed(&handle, &core, info.as_ref());
             let _ = handle.emit_to(surface::LABEL, "astra://media", MediaPayload { info, artwork: fresh });
         })
     };
@@ -82,6 +83,7 @@ pub fn start(app: &AppHandle, core: Arc<AppCore>) {
 pub fn stop(app: &AppHandle) {
     if MEDIA.lock().take().is_some() {
         tracing::info!(target: "media", "media off");
+        crate::lyrics::clear(app);
         let _ = app.emit_to(surface::LABEL, "astra://media", MediaPayload::default());
     }
 }

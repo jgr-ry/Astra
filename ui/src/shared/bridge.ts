@@ -153,6 +153,27 @@ export interface MediaPayload {
 
 export type MediaAction = "toggle" | "next" | "previous";
 
+/** One line of the song and when it is sung (ms from the start of the track). */
+export interface LyricLine {
+  t: number;
+  text: string;
+}
+
+/** The words of the track playing (crates/astra-core/src/lyrics.rs). */
+export interface Lyrics {
+  /** Timed lines, or plain ones (every `t` 0, in order). */
+  synced: boolean;
+  lines: LyricLine[];
+}
+
+export interface LyricsPayload {
+  /** The track these belong to; empty when there is none. */
+  key: string;
+  lyrics: Lyrics | null;
+  /** Still being looked up. */
+  pending: boolean;
+}
+
 /** Agent sessions (crates/astra-core/src/agents.rs). */
 export type AgentState = "idle" | "thinking" | "working" | "approval" | "question" | "finished" | "error" | "rateLimited";
 export type StepKind = "prompt" | "tool" | "failure" | "subagentStart" | "subagentStop" | "note";
@@ -258,6 +279,7 @@ export const bridge = {
   mediaSnapshot: () => call<MediaPayload>("media_snapshot"),
   mediaCommand: (action: MediaAction) => call<void>("media_command", { action }),
   mediaSeek: (positionMs: number) => call<void>("media_seek", { positionMs }),
+  lyricsSnapshot: () => call<LyricsPayload>("lyrics_snapshot"),
   /** Opens the page where credit for that AI's API is bought. */
   aiBillingOpen: (provider: AiProviderId) => call<void>("ai_billing_open", { provider }),
   agentsSnapshot: () => call<AgentsPayload>("agents_snapshot"),
@@ -363,6 +385,8 @@ export type SoundEvent =
 /** What ASTRA does at all; off = fully off (crates/astra-core/src/config/domains.rs). */
 export interface FeaturesConfig {
   media: boolean;
+  /** The words of the song that plays (LRCLIB); needs Media. */
+  lyrics: boolean;
   agents: boolean;
   chat: boolean;
   integrations: boolean;
@@ -1231,6 +1255,7 @@ export type EventName =
   | "astra://outside-press"
   | "astra://reveal"
   | "astra://media"
+  | "astra://lyrics"
   | "astra://agents"
   | "astra://settings-changed"
   | "astra://settings-page"

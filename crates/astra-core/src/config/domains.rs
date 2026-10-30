@@ -1005,6 +1005,8 @@ mod tests {
 pub struct FeaturesConfig {
     /// Now Playing (Windows media sessions).
     pub media: bool,
+    /// The words of the song that plays, from LRCLIB (needs Media).
+    pub lyrics: bool,
     /// Claude Code (the relay and its permission cards).
     pub agents: bool,
     /// Ask Claude from the drop.
@@ -1032,6 +1034,7 @@ impl Default for FeaturesConfig {
     fn default() -> Self {
         Self {
             media: true,
+            lyrics: true,
             agents: true,
             chat: true,
             integrations: true,

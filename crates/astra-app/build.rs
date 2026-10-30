@@ -12,6 +12,7 @@ const COMMANDS: &[&str] = &[
     "media_snapshot",
     "media_command",
     "media_seek",
+    "lyrics_snapshot",
     "agents_snapshot",
     "agent_ack",
     "agent_decide",

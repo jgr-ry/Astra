@@ -111,7 +111,7 @@ pub struct DayForecast {
 }
 
 /// Percent-encodes a query parameter (RFC 3986 unreserved kept).
-fn encode(s: &str) -> String {
+pub(crate) fn encode(s: &str) -> String {
     let mut out = String::new();
     for b in s.bytes() {
         match b {

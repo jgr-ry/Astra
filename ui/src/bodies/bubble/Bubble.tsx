@@ -149,8 +149,8 @@ export function Bubble(props: Props): JSX.Element {
     if (ctl) ctl.setMode(mode);
   });
   createEffect(() => {
-    const on = !!props.activity;
-    if (ctl) ctl.setActivity(on);
+    const a = props.activity;
+    if (ctl) ctl.setActivity(!!a, a?.kind === "media" && !!a.lyric);
   });
   createEffect(() => {
     const secs = props.autoCloseSecs ?? 5;

@@ -1,24 +1,41 @@
 // Now Playing: cover, title, artist, a progress bar you can drag to another
 // point of the track, and the three controls, tinted with a colour taken from
 // the cover. A new track crossfades its cover and slides its title in; pausing
-// lets the level meter settle instead of stopping dead.
+// lets the level meter settle instead of stopping dead. When the song's words
+// are known (state/lyrics.ts) they roll by under the title, the line being
+// sung lit, the one before and the one after dimmed; a click on a line goes
+// there.
 
 import { createEffect, createSignal, For, on, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
 import type { Catalog } from "../../shared/i18n";
+import type { LyricsStore } from "../../state/lyrics";
+import { shownText } from "../../state/lyrics";
 import type { MediaStore } from "../../state/media";
 import { formatTime, seekFraction } from "../../state/mediaTime";
 import type { ViewSpec } from "../Panel";
 import "./media.css";
 
 export const MEDIA_SIZE = { width: 420, height: 178 };
+/** One line of the song (media.css, `.np-line`). */
+export const LINE_H = 22;
+/** Lines on show: the one being sung in the middle. */
+const ROWS = 3;
+/** What the block of words adds to the view: the rows and the gap above it. */
+export const LYRICS_H = ROWS * LINE_H + 12;
 
 /** How long a cover takes to leave (media.css, `np-cover-out`). */
 const COVER_LEAVE_MS = 420;
 /** Arrow keys on the bar move this far. */
 const KEY_STEP_MS = 5000;
 
-export function mediaView(catalog: Catalog, media: MediaStore, open: Accessor<boolean>): ViewSpec {
-  return { id: "media", size: MEDIA_SIZE, render: () => <NowPlaying catalog={catalog} media={media} open={open} /> };
+export function mediaView(catalog: Catalog, media: MediaStore, lyrics: LyricsStore, open: Accessor<boolean>): ViewSpec {
+  return {
+    id: "media",
+    get size() {
+      return lyrics.lines().length > 0 ? { width: MEDIA_SIZE.width, height: MEDIA_SIZE.height + LYRICS_H } : MEDIA_SIZE;
+    },
+    render: () => <NowPlaying catalog={catalog} media={media} lyrics={lyrics} open={open} />,
+  };
 }
 
 /** One cover on stage; a new track's cover arrives over the old one, which fades away. */
@@ -36,7 +53,7 @@ function cover(key: number, src: string | null, fresh: boolean): Cover {
   return { key, src, fresh, leaving, leave: () => setLeaving(true) };
 }
 
-function NowPlaying(props: { catalog: Catalog; media: MediaStore; open: Accessor<boolean> }): JSX.Element {
+function NowPlaying(props: { catalog: Catalog; media: MediaStore; lyrics: LyricsStore; open: Accessor<boolean> }): JSX.Element {
   const t = (k: string) => props.catalog.t(k);
   const info = () => props.media.info();
   const [now, setNow] = createSignal(Date.now());
@@ -170,6 +187,10 @@ function NowPlaying(props: { catalog: Catalog; media: MediaStore; open: Accessor
         </div>
       </div>
 
+      <Show when={props.lyrics.lines().length > 0}>
+        <Lyrics catalog={props.catalog} media={props.media} lyrics={props.lyrics} canSeek={canSeek} />
+      </Show>
+
       <div class="np-progress" data-unknown={duration() === null ? "" : undefined}>
         <span class="np-time">{formatTime(shown())}</span>
         <div
@@ -240,6 +261,56 @@ function NowPlaying(props: { catalog: Catalog; media: MediaStore; open: Accessor
         </button>
       </div>
     </div>
+  );
+}
+
+/** The song's words. Synced: a roll that keeps the line being sung in the
+ *  middle row (the rows above and below are the lines before and after); a
+ *  click on a line jumps the track there. Plain (no times): the text, to be
+ *  scrolled by hand. */
+function Lyrics(props: { catalog: Catalog; media: MediaStore; lyrics: LyricsStore; canSeek: Accessor<boolean> }): JSX.Element {
+  const t = (k: string) => props.catalog.t(k);
+  const lines = () => props.lyrics.lines();
+  const index = () => props.lyrics.index();
+  // The line being sung sits in the middle row; before the first, the first
+  // waits in the bottom row.
+  const offset = () => -(index() - (ROWS - 1) / 2) * LINE_H;
+  const go = (ms: number) => {
+    if (props.canSeek()) props.media.seek(ms);
+  };
+  return (
+    <Show
+      when={props.lyrics.synced()}
+      fallback={
+        <div class="np-lyrics scrolls" data-plain="" aria-label={t("media.lyrics")}>
+          <For each={lines()}>{(l) => <p class="np-line">{l.text}</p>}</For>
+        </div>
+      }
+    >
+      <div class="np-lyrics" role="list" aria-label={t("media.lyrics")} data-seek={props.canSeek() ? "" : undefined}>
+        <div class="np-roll" style={{ transform: `translate3d(0, ${offset()}px, 0)` }}>
+          <For each={lines()}>
+            {(l, i) => {
+              const d = () => Math.max(-2, Math.min(2, i() - index()));
+              return (
+                <button
+                  class="np-line"
+                  role="listitem"
+                  type="button"
+                  tabIndex={-1}
+                  data-d={d()}
+                  data-empty={l.text.trim() ? undefined : ""}
+                  aria-current={d() === 0 ? "true" : undefined}
+                  onClick={() => go(l.t)}
+                >
+                  {shownText(l)}
+                </button>
+              );
+            }}
+          </For>
+        </div>
+      </div>
+    </Show>
   );
 }
 

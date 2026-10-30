@@ -17,6 +17,9 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
             crate::media::stop(app);
         }
     }
+    if previous.lyrics != next.lyrics {
+        crate::lyrics::set_enabled(app, core, next.lyrics);
+    }
     if previous.agents != next.agents {
         crate::agents::set_enabled(next.agents);
     }

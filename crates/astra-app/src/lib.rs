@@ -15,6 +15,7 @@ mod host;
 mod input;
 mod integrations;
 mod logging;
+mod lyrics;
 mod media;
 mod notifications;
 mod paths;
@@ -348,6 +349,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             commands::bubble_set_expanded,
             commands::ui_log,
             commands::media_snapshot,
+            commands::lyrics_snapshot,
             commands::media_command,
             commands::media_seek,
             commands::agents_snapshot,

@@ -40,6 +40,9 @@
 | K-6 | Isla partida | Solo en modo Isla; burbuja de 30 px a 6 px de la píldora con la segunda actividad; clic abre esa vista | Como el iPhone; el notch es una pestaña, no se parte |
 | K-7 | Recordatorios | Hora o plazo + texto, locales; aviso en la gota y sonido `notice`; sobreviven al reinicio | Elegido |
 | K-8 | Versión | 0.3.0-beta.5 | beta.4 lista para publicar |
+| K-9 | Letras: qué se pide y cuándo | `/api/get` exacto (título, artista, álbum, duración) y, si no está, `/api/search` eligiendo el resultado de duración más cercana (±8 s), sincronizado antes que plano; 1,5 s de espera tras el cambio de pista; caché en memoria (80 pistas, también los "no hay"); un fallo de red no se guarda | Una petición por canción, ninguna al saltar deprisa por una lista; el título nunca va a los registros |
+| K-10 | Letras en el notch/isla cerrados | La línea actual entre la portada y el medidor; el notch se ensancha a 336/340 px solo mientras hay línea; sin marquesina (puntos suspensivos) | Legible sin animar texto en bucle; la anchura vuelve sola cuando la canción no tiene letra |
+| K-11 | Letras planas (sin tiempos) | El mismo bloque, desplazable con la rueda (`.scrolls`), sin karaoke | No fingir sincronía donde no la hay |
 
 ## Siempre / Nunca
 
@@ -50,4 +53,7 @@
 
 | Fase | Estado | Commit |
 |---|---|---|
-| 1–9 | aprobado, en marcha | — |
+| 1 La gota | hecha; verificada en Linux (reposo, hover, salida con goo, gotita, apertura) y previews | 883627a |
+| 2 Hoy como Tiempo | hecha; `parse_forecast` con fixture nueva, capturas día/noche/lluvia/nieve (Playwright); en vivo pendiente de cuota de Open-Meteo | d5c2095 |
+| 3 Letras | hecha; tests de LRC/elección, vitest de la línea actual; en vivo en Linux con MPRIS simulado: *Yellow* (49 líneas sincronizadas, LRCLIB), isla cerrada con la línea, karaoke, clic = salto (`SetPosition`), pausa, pista sin letra (*Clair de lune*), vuelta a la primera desde la caché; el aviso v2 se pide de nuevo | (fase 3) |
+| 4–9 | pendientes | — |

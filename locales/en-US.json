@@ -29,7 +29,8 @@
     "pause": "Pause",
     "next": "Next",
     "previous": "Previous",
-    "seek": "Position in the track"
+    "seek": "Position in the track",
+    "lyrics": "Lyrics"
   },
   "panel": {
     "pages": "Views",
@@ -836,6 +837,12 @@
           "to": "OpenRouter, in your browser",
           "sent": "The sign-in code",
           "when": "Only if you press it"
+        },
+        "11": {
+          "what": "Lyrics",
+          "to": "LRCLIB (lrclib.net)",
+          "sent": "The title, artist, album and length of the song playing",
+          "when": "When each song starts, if it's on (Settings › Features)"
         }
       },
       "keepsTitle": "What stays on your PC",
@@ -1093,6 +1100,9 @@
       "turnOn": "Turn on",
       "media": "Music",
       "mediaHint": "What's playing in Spotify, your browser or Media Player, with its controls.",
+      "lyrics": "Lyrics",
+      "lyricsHint": "The words of what's playing, as it plays, in Music and in the notch or the island. Asked of LRCLIB (lrclib.net), a free catalogue, with only the song's title, artist, album and length.",
+      "lyricsNeedsMedia": "Needs Music on.",
       "agents": "Coding agents",
       "agentsHint": "Your Claude Code, Codex and Cursor sessions, their permissions, questions and changes, in the drop.",
       "chat": "AI chat",
@@ -2051,7 +2061,8 @@
         "3": "Weather → Open-Meteo: only the coordinates of the city you choose, never where you are.",
         "4": "Calendars → the links you add, every 15 minutes.",
         "5": "Updates → github.com/jgr-ry/ASTRA-UPDATES, at start and every 6 hours, to see whether there is a new version (switch it off in Settings › Updates).",
-        "6": "Phone (LocalSend) → only within your home network, off by default, and no file comes in without your “Accept”."
+        "6": "Phone (LocalSend) → only within your home network, off by default, and no file comes in without your “Accept”.",
+        "7": "Lyrics → LRCLIB (lrclib.net): the title, artist, album and length of what's playing, when each song starts (turn it off in Settings › Features)."
       },
       "neverTitle": "What ASTRA never does",
       "never": {

@@ -6,6 +6,7 @@ import { rank } from "./palette";
 
 const ALL: FeaturesConfig = {
   media: true,
+  lyrics: true,
   agents: true,
   chat: true,
   integrations: true,

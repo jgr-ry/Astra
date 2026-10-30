@@ -151,10 +151,14 @@ export function FeaturesPage(props: P): JSX.Element {
       <Group note={t("features.note")}>
         <For each={FEATURES.filter((id) => id !== "notifications" || can(s(), "notifications"))}>
           {(id) => {
-            // Clipboard history needs what this system cannot give yet.
-            const off = () => id === "clipboard" && !can(s(), "clipboard");
+            // Clipboard history needs what this system cannot give yet; the
+            // song's words need Music on.
+            const unavailable = () => id === "clipboard" && !can(s(), "clipboard");
+            const needsMedia = () => id === "lyrics" && !s().features.media;
+            const off = () => unavailable() || needsMedia();
+            const description = () => (unavailable() ? t("platform.unavailable") : needsMedia() ? t("features.lyricsNeedsMedia") : t(`features.${id}Hint`));
             return (
-              <Row label={t(`features.${id}`)} description={off() ? t("platform.unavailable") : t(`features.${id}Hint`)} disabled={off()}>
+              <Row label={t(`features.${id}`)} description={description()} disabled={off()}>
                 <Toggle label={t(`features.${id}`)} checked={s().features[id] && !off()} disabled={off()} onChange={(v) => set(id, v)} />
               </Row>
             );

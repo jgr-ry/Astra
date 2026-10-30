@@ -29,7 +29,8 @@
     "pause": "Pausa",
     "next": "Següent",
     "previous": "Anterior",
-    "seek": "Posició a la cançó"
+    "seek": "Posició a la cançó",
+    "lyrics": "Lletra"
   },
   "panel": {
     "pages": "Vistes",
@@ -836,6 +837,12 @@
           "to": "OpenRouter, al teu navegador",
           "sent": "El codi d'inici de sessió",
           "when": "Només si ho prems"
+        },
+        "11": {
+          "what": "Lletra de la cançó",
+          "to": "LRCLIB (lrclib.net)",
+          "sent": "El títol, l'artista, l'àlbum i la durada de la cançó que sona",
+          "when": "En començar cada cançó, si està encesa (Configuració › Funcions)"
         }
       },
       "keepsTitle": "Què es queda al teu PC",
@@ -1093,6 +1100,9 @@
       "turnOn": "Engega",
       "media": "Música",
       "mediaHint": "El que sona a l'Spotify, al navegador o al Reproductor multimèdia, amb els seus controls.",
+      "lyrics": "Lletra de la cançó",
+      "lyricsHint": "La lletra del que sona, alhora que sona, a Música i al notch o a l'illa. Es demana a LRCLIB (lrclib.net), un catàleg lliure, només amb el títol, l'artista, l'àlbum i la durada de la cançó.",
+      "lyricsNeedsMedia": "Necessita Música encesa.",
       "agents": "Agents de codi",
       "agentsHint": "Les teves sessions del Claude Code, el Codex i el Cursor, els seus permisos, preguntes i canvis, a la gota.",
       "chat": "Xat amb IA",
@@ -2051,7 +2061,8 @@
         "3": "Temps → Open-Meteo: només les coordenades de la ciutat que triïs, mai on ets.",
         "4": "Calendaris → els enllaços que afegeixis, cada 15 minuts.",
         "5": "Actualitzacions → github.com/jgr-ry/ASTRA-UPDATES, en arrencar i cada 6 hores, per veure si hi ha versió nova (ho apagues a Configuració › Actualitzacions).",
-        "6": "Mòbil (LocalSend) → només dins de la teva xarxa de casa, apagat de sèrie, i no entra cap fitxer sense el teu «Accepta»."
+        "6": "Mòbil (LocalSend) → només dins de la teva xarxa de casa, apagat de sèrie, i no entra cap fitxer sense el teu «Accepta».",
+        "7": "Lletra de la cançó → LRCLIB (lrclib.net): el títol, l'artista, l'àlbum i la durada del que sona, en començar cada cançó (ho apagues a Configuració › Funcions)."
       },
       "neverTitle": "El que l'ASTRA no fa mai",
       "never": {

@@ -153,6 +153,7 @@ export function demoSnapshot(): SettingsSnapshot {
     },
     features: {
       media: true,
+      lyrics: true,
       agents: true,
       chat: true,
       integrations: true,

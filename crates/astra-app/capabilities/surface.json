@@ -11,6 +11,7 @@
     "allow-media-snapshot",
     "allow-media-command",
     "allow-media-seek",
+    "allow-lyrics-snapshot",
     "allow-ai-billing-open",
     "allow-agents-snapshot",
     "allow-agent-ack",

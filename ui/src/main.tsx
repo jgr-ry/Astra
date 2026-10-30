@@ -33,6 +33,7 @@ import type { ViewSpec } from "./panel/Panel";
 import { createAgentsStore } from "./state/agents";
 import { createChatStore } from "./state/chat";
 import { createIntegrationsStore } from "./state/integrations";
+import { createLyricsStore } from "./state/lyrics";
 import { createMediaStore } from "./state/media";
 import { createNotificationsStore } from "./state/notifications";
 import { clock as timerClock, createTimerStore } from "./state/timer";
@@ -79,6 +80,7 @@ function browserPlacement(): Placement {
 
 const ALL_ON: FeaturesConfig = {
   media: true,
+  lyrics: true,
   agents: true,
   chat: true,
   integrations: true,
@@ -150,7 +152,7 @@ async function main() {
     // Without a global pointer (Wayland) the drop cannot see the pointer coming: notch only.
     const pagePointer = () => snap()?.platform?.drop === false;
     const mode = (): DisplayMode =>
-      pagePointer() ? "notch" : (snap()?.general.displayMode ?? (query.has("notch") ? "notch" : "bubble"));
+      pagePointer() ? "notch" : (snap()?.general.displayMode ?? (query.has("island") ? "island" : query.has("notch") ? "notch" : "bubble"));
     createEffect(() => {
       document.documentElement.toggleAttribute("data-reduced", reduced());
       document.documentElement.toggleAttribute("data-saving", saving());
@@ -215,6 +217,7 @@ async function main() {
     };
 
     const media = createMediaStore();
+    const lyrics = createLyricsStore(media);
     const agents = createAgentsStore(() => snap()?.platform?.terminal !== false);
     // The chat: a sound when an answer is ready and the chat is not in view,
     // when an action needs the user (the drop opens on it) or is done, and
@@ -412,7 +415,7 @@ async function main() {
           attention: f.agents && (agents.approval() !== null || agents.question() !== null),
           agents: f.agents ? agents.sessions().map((s) => s.state) : [],
           notices: notices().length > 0 || (f.notifications && notifications.unread() > 0),
-          media: f.media && m?.playing ? { artwork: media.artwork(), accent: media.accent() } : null,
+          media: f.media && m?.playing ? { artwork: media.artwork(), accent: media.accent(), lyric: f.lyrics ? lyrics.current() : null } : null,
           time: time(),
           timer:
             timer.view().state === "running" || timer.view().state === "paused"
@@ -471,7 +474,7 @@ async function main() {
         () => closePanel(),
       ),
       agent: agentView(catalog, agents, open),
-      media: mediaView(catalog, media, open),
+      media: mediaView(catalog, media, lyrics, open),
       integrations: integrationsView(catalog, integrations),
       clock: clockView(
         catalog,

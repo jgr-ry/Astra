@@ -318,7 +318,106 @@
   transform: scale(0.6);
 }
 
+/* The song's words: three rows, the line being sung in the middle. The roll
+   moves as a whole (one transform); the rows fade out at the edges. Only the
+   lines near the current one are visible, so the rest cost nothing to style. */
+.np-lyrics {
+  position: relative;
+  height: 66px;
+  margin: -2px 0;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+}
+
+.np-roll {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.np-line {
+  display: block;
+  flex: none;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: 500 14px/22px var(--astra-font);
+  letter-spacing: -0.1px;
+  color: rgb(var(--fg) / calc(0.42 * var(--ct)));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform-origin: 0 50%;
+  transition:
+    color 360ms ease,
+    opacity 360ms ease,
+    transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  cursor: default;
+}
+
+.np-lyrics[data-seek] .np-line {
+  cursor: pointer;
+}
+
+.np-lyrics[data-seek] .np-line:hover {
+  color: rgb(var(--fg) / calc(0.7 * var(--ct)));
+}
+
+.np-line[data-d="0"] {
+  color: rgb(var(--fg) / 0.96);
+  font-weight: 600;
+  transform: scale(1.06);
+}
+
+.np-line[data-d="-2"],
+.np-line[data-d="2"] {
+  opacity: 0;
+}
+
+.np-line[data-empty] {
+  letter-spacing: 0.2em;
+}
+
+.np-line[data-empty][data-d="0"] {
+  color: var(--accent);
+}
+
+/* Plain words (no times): a short list to scroll by hand. */
+.np-lyrics[data-plain] {
+  overflow-y: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+}
+
+.np-lyrics[data-plain] .np-line {
+  color: rgb(var(--fg) / calc(0.72 * var(--ct)));
+  transform: none;
+}
+
+.np-lyrics[data-plain] .np-line:first-child {
+  margin-top: 6px;
+}
+
+.np-lyrics[data-plain] .np-line:last-child {
+  margin-bottom: 6px;
+}
+
+:root[data-reduced] .np-roll,
+:root[data-reduced] .np-line {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .np-roll,
+  .np-line {
+    transition: none;
+  }
   .np-eq i,
   .np-cover[data-fresh],
   .np-cover[data-leaving],

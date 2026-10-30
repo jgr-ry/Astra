@@ -10,6 +10,7 @@ use tauri::{Manager, State};
 use astra_core::media::MediaCommand;
 
 use crate::agents::{self, AgentsPayload};
+use crate::lyrics::{self, LyricsPayload};
 use crate::media::{self, MediaPayload};
 use crate::surface::{self, PlacementPayload, Shape};
 use crate::AppCore;
@@ -145,6 +146,12 @@ pub fn media_command(action: String) {
 #[tauri::command]
 pub fn media_seek(position_ms: u64) {
     media::command(MediaCommand::Seek(position_ms));
+}
+
+/// The words of the track playing now (for a UI that just loaded).
+#[tauri::command]
+pub fn lyrics_snapshot() -> LyricsPayload {
+    lyrics::snapshot()
 }
 
 /// Agent sessions and the pending permission request (for a UI that just loaded).

@@ -29,7 +29,8 @@
     "pause": "Pausar",
     "next": "Siguiente",
     "previous": "Anterior",
-    "seek": "Posición en la canción"
+    "seek": "Posición en la canción",
+    "lyrics": "Letra"
   },
   "panel": {
     "pages": "Vistas",
@@ -836,6 +837,12 @@
           "to": "OpenRouter, en tu navegador",
           "sent": "El código de inicio de sesión",
           "when": "Solo si lo pulsas"
+        },
+        "11": {
+          "what": "Letra de la canción",
+          "to": "LRCLIB (lrclib.net)",
+          "sent": "El título, el artista, el álbum y la duración de la canción que suena",
+          "when": "Al empezar cada canción, si está encendida (Ajustes › Funciones)"
         }
       },
       "keepsTitle": "Qué se queda en tu PC",
@@ -1093,6 +1100,9 @@
       "turnOn": "Encender",
       "media": "Música",
       "mediaHint": "Lo que suena en Spotify, el navegador o el Reproductor multimedia, con sus controles.",
+      "lyrics": "Letra de la canción",
+      "lyricsHint": "La letra de lo que suena, a la vez que suena, en Música y en el notch o la isla. Se pide a LRCLIB (lrclib.net), un catálogo libre, solo con el título, el artista, el álbum y la duración de la canción.",
+      "lyricsNeedsMedia": "Necesita Música encendida.",
       "agents": "Agentes de código",
       "agentsHint": "Tus sesiones de Claude Code, Codex y Cursor, sus permisos, preguntas y cambios, en la gota.",
       "chat": "Chat con IA",
@@ -2051,7 +2061,8 @@
         "3": "Tiempo → Open-Meteo: solo las coordenadas de la ciudad que elijas, nunca dónde estás.",
         "4": "Calendarios → los enlaces que añadas, cada 15 minutos.",
         "5": "Actualizaciones → github.com/jgr-ry/ASTRA-UPDATES, al arrancar y cada 6 horas, para ver si hay versión nueva (lo apagas en Ajustes › Actualizaciones).",
-        "6": "Móvil (LocalSend) → solo dentro de tu red de casa, apagado de serie, y no entra ningún archivo sin tu «Aceptar»."
+        "6": "Móvil (LocalSend) → solo dentro de tu red de casa, apagado de serie, y no entra ningún archivo sin tu «Aceptar».",
+        "7": "Letra de la canción → LRCLIB (lrclib.net): el título, el artista, el álbum y la duración de lo que suena, al empezar cada canción (lo apagas en Ajustes › Funciones)."
       },
       "neverTitle": "Lo que ASTRA no hace nunca",
       "never": {
