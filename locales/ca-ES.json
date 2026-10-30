@@ -1816,7 +1816,8 @@
         "keyStore": "El clauer del sistema no ha respost (hi ha instal·lat el GNOME Keyring o el KWallet?). La clau no s'ha desat."
       },
       "features": {
-        "mediaHint": "El que sona a l'Spotify, al navegador o a qualsevol reproductor, amb els seus controls."
+        "mediaHint": "El que sona a l'Spotify, al navegador o a qualsevol reproductor, amb els seus controls.",
+        "inUseHint": "Un punt al notch i a l'illa mentre una app fa servir la càmera (verd) o el micròfon (groc), com a l'iPhone; en prémer-lo, quines apps. Es llegeix de les gravacions del servidor de so i dels programes amb la càmera oberta."
       },
       "drop": {
         "pageUnavailable": "Necessita pactl (PulseAudio o PipeWire)"
@@ -2200,7 +2201,12 @@
       "4": "L'illa es parteix en dues quan passen dues coses alhora, com el temporitzador i la música: la segona va en una bombolla al costat i un clic hi obre la seva pàgina.",
       "5": "Nota ràpida, una pàgina nova que es desa sola (amb una drecera que tries a Configuració › Teclat i porta-retalls), i recordatoris amb paraules: «trucar a l'Anna a les 17:00», «d'aquí a 20 min treure la pizza», «demà a les 9 dentista». Es posen al temporitzador, a la paleta o demanant-los al xat; si l'ASTRA era tancat a la seva hora, avisen en obrir-lo.",
       "6": "Retallar: a Fitxers (o a la paleta) arrossegues sobre la pantalla la zona que vulguis; Retorn l'agafa sencera i Esc ho deixa estar. La captura arriba a Fitxers amb el seu text, a punt per arrossegar-la o preguntar-ne.",
-      "7": "Moviment: les pàgines entren pel costat cap on vas, els números roden (rellotge, temperatura, temporitzador), la caràtula llisca en canviar de cançó i la lletra ja no fa salts. I arranjaments de la revisió: recordatoris amb «avui», «i 30 minuts» o canvi d'hora, lletres més robustes, i la nota s'obre amb la seva drecera encara que la pàgina estigui amagada."
+      "7": "Moviment: les pàgines entren pel costat cap on vas, els números roden (rellotge, temperatura, temporitzador), la caràtula llisca en canviar de cançó i la lletra ja no fa salts. I arranjaments de la revisió: recordatoris amb «avui», «i 30 minuts» o canvi d'hora, lletres més robustes, i la nota s'obre amb la seva drecera encara que la pàgina estigui amagada.",
+      "8": "Dictat al teu PC: un micro al xat i a la paleta; parles i apareix el text per revisar-lo abans d'enviar-lo. Whisper el passa a text al teu propi PC: la primera vegada tries el model (Ràpid, 151 MB, o Millor, 290 MB) i es baixa; la teva veu no es desa ni en surt.",
+      "9": "Càmera i micro, com a l'iPhone: un punt verd al notch o a l'illa mentre una app fa servir la càmera i un de groc si només fa servir el micròfon. En prémer-lo et diu quines apps són.",
+      "10": "Accions amb el que selecciones: selecciona text en qualsevol app i prem la drecera de la paleta per resumir-lo, traduir-lo, corregir-lo i millorar-lo, explicar-lo o preguntar-ne. No surt res fins que tries, i «Substituir» enganxa la resposta damunt del que has seleccionat.",
+      "11": "Mentre no hi eres: en tornar després de 10 minuts fora, la gota et diu el que ha arribat (notificacions, agents, baixades, recordatoris…), només si ha arribat alguna cosa. I cada matí, Bon dia amb el temps, els teus esdeveniments i recordatoris d'avui i el que ha arribat a la nit.",
+      "12": "Unir-se a reunions: les videotrucades de Meet, Teams, Zoom i Webex del teu calendari tenen botó «Unir-se» des d'un quart d'hora abans, a Avui, al seu avís i a Bon dia."
     },
     "v0_3_0_beta_4": {
       "1": "Illa: una tercera forma, com la Dynamic Island de l'iPhone. Una píndola negra flotant sota la vora que s'infla en passar-hi el ratolí i s'obre en un panell amb totes les cantonades arrodonides. Tries gota, notch o illa amb previsualitzacions animades (Configuració › Gota i la configuració inicial).",

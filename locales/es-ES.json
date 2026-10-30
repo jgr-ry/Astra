@@ -1816,7 +1816,8 @@
         "keyStore": "El llavero del sistema no respondió (¿está instalado GNOME Keyring o KWallet?). La clave no se ha guardado."
       },
       "features": {
-        "mediaHint": "Lo que suena en Spotify, el navegador o cualquier reproductor, con sus controles."
+        "mediaHint": "Lo que suena en Spotify, el navegador o cualquier reproductor, con sus controles.",
+        "inUseHint": "Un punto en el notch y la isla mientras una app usa la cámara (verde) o el micrófono (amarillo), como en el iPhone; al pulsarlo, qué apps. Se lee de las grabaciones del servidor de sonido y de los programas con la cámara abierta."
       },
       "drop": {
         "pageUnavailable": "Necesita pactl (PulseAudio o PipeWire)"
@@ -2200,7 +2201,12 @@
       "4": "La isla se parte en dos cuando pasan dos cosas a la vez, como el temporizador y la música: la segunda va en una burbuja a su lado y un clic en ella abre su página.",
       "5": "Nota rápida, una página nueva que se guarda sola (con un atajo que eliges en Ajustes › Teclado y portapapeles), y recordatorios con palabras: «llamar a Ana a las 17:00», «en 20 min sacar la pizza», «mañana a las 9 dentista». Se ponen en el temporizador, en la paleta o pidiéndoselos al chat; si ASTRA estaba cerrado a su hora, avisan al abrirlo.",
       "6": "Recortar: en Archivos (o en la paleta) arrastras sobre la pantalla la zona que quieras; Intro la toma entera y Esc lo deja. La captura cae en Archivos con su texto, lista para arrastrarla o preguntar por ella.",
-      "7": "Movimiento: las páginas entran por el lado hacia el que vas, los números ruedan (reloj, temperatura, temporizador), la carátula se desliza al cambiar de canción y la letra no da saltos. Y arreglos de la revisión: recordatorios con «hoy», «y 30 minutos» o cambio de hora, letras más robustas, y la nota se abre con su atajo aunque su página esté oculta."
+      "7": "Movimiento: las páginas entran por el lado hacia el que vas, los números ruedan (reloj, temperatura, temporizador), la carátula se desliza al cambiar de canción y la letra no da saltos. Y arreglos de la revisión: recordatorios con «hoy», «y 30 minutos» o cambio de hora, letras más robustas, y la nota se abre con su atajo aunque su página esté oculta.",
+      "8": "Dictado en tu PC: un micro en el chat y en la paleta; hablas y aparece el texto para revisarlo antes de enviarlo. Se pasa a texto con Whisper en tu propio PC: la primera vez eliges el modelo (Rápido, 151 MB, o Mejor, 290 MB) y se descarga; tu voz no se guarda ni sale de él.",
+      "9": "Cámara y micro, como en el iPhone: un punto verde en el notch o la isla mientras una app usa la cámara y uno amarillo si solo usa el micrófono. Al pulsarlo te dice qué apps son.",
+      "10": "Acciones con lo que seleccionas: selecciona texto en cualquier app y pulsa el atajo de la paleta para resumirlo, traducirlo, corregirlo y mejorarlo, explicarlo o preguntar sobre él. Nada sale hasta que eliges, y «Reemplazar» pega la respuesta encima de lo seleccionado.",
+      "11": "Mientras no estabas: al volver tras 10 minutos fuera, la gota te dice lo que llegó (notificaciones, agentes, descargas, recordatorios…), solo si llegó algo. Y cada mañana, Buenos días con el tiempo, tus eventos y recordatorios de hoy y lo de la noche.",
+      "12": "Unirse a reuniones: las videollamadas de Meet, Teams, Zoom y Webex de tu calendario tienen botón «Unirse» desde un cuarto de hora antes, en Hoy, en su aviso y en Buenos días."
     },
     "v0_3_0_beta_4": {
       "1": "Isla: una tercera forma, como la Dynamic Island del iPhone. Una píldora negra flotando bajo el borde que se hincha al pasar el ratón y se abre en un panel con todas las esquinas redondas. Eliges gota, notch o isla con previews animadas (Ajustes › Gota y la configuración inicial).",

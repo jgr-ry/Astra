@@ -11,8 +11,8 @@ Revisión de todo el código (núcleo, app, plataforma Windows/Linux, relé de a
 ## Ejecutar las pruebas
 
 ```bash
-cargo test --workspace                 # Rust: 255 tests (núcleo, plataforma, app, relé como proceso real)
-npm test                               # UI: 131 tests (vitest)
+cargo test --workspace                 # Rust: 319 tests (núcleo, plataforma, app, relé como proceso real)
+npm test                               # UI: 173 tests (vitest)
 npx tsc --noEmit                       # tipos de la UI
 cargo clippy --workspace --all-targets -- -D warnings
 cargo clippy --target x86_64-pc-windows-msvc --workspace --all-targets -- -D warnings   # desde Linux, con el target instalado
@@ -239,6 +239,22 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 209 | Recordatorios (análisis) | Baja | La unión antes de un día o una hora quedaba al final del texto: «informe del viernes a las 10» → «Informe del»; igual con «on», «at», «en», «per», «for», «this», «next», «este», «aquest». | Se recortan también al final | `days_and_weekdays` |
 | 210 | Panel (UI) | Baja | Con la página Nota (o Temporizador) oculta en Ajustes › Gota, el atajo de la nota, «Recordatorio» en la paleta o el temporizador al sonar abrían otra página, y la petición de escribir en la nota se quedaba pendiente para más tarde. | Una página pedida por su nombre está mientras es la pedida, en su sitio, aunque esté oculta; la petición de escribir se olvida al cerrarse la gota | `router.test` (página oculta pedida) |
 | 211 | Notch/isla (UI) | Baja | La píldora cerrada enseñaba el mismo rayo verde para cualquier aviso pendiente: un recordatorio o un evento no se distinguían de una nota de automatización. | La campana naranja de un recordatorio y el calendario rojo de un evento, con los colores de su aviso | `notch.test`; en vivo en Linux |
+| 212 | Paleta (Linux) | Media | En Linux no hay atajos globales y la paleta no se podía abrir de ninguna forma; Ajustes decía «abre la paleta desde la gota», pero la gota no tiene esa entrada. | `astra --palette` (una segunda instancia que habla con la primera) hace lo mismo que el atajo, con la selección; Ajustes explica cómo ponerlo en una tecla del escritorio | en vivo en Linux: `astra --palette` abre la paleta con la selección primaria |
+| 213 | Novedades (UI) | Baja | Las novedades de la beta.5 no cabían en la ventana de la gota (480 px): los botones quedaban fuera. | La tarjeta llega como mucho a 440 px y la lista se desplaza dentro | captura en el navegador (`?news=0.3.0-beta.5`) |
+| 214 | Selección (seguridad) | Media | `selection_replace` pegaba en otra app el texto que mandaba la página: un fallo en la página habría podido escribir cualquier cosa en una consola seleccionada antes. | Rust pega la última respuesta del chat sobre esa selección (`answer_about`, con el id guardado en la pregunta), nunca un texto de la página; y vuelve a mirar que la ventana sigue delante justo antes de Ctrl+V | `a_question_about_selected_text_shows_it_and_stays_one_through_edits` |
+| 215 | Selección (IA) | Media | Con Claude, una pregunta sobre la selección en una conversación que ya había usado acciones fallaba: la API rechaza un historial con llamadas a herramientas si no se describen. | Con llamadas en el historial, las acciones se describen con `tool_choice: none` y cualquier llamada se rechaza sin ejecutarse; sin ellas, no se envían | `a_question_about_selected_text_keeps_the_text_when_asked_again_or_edited`, `the_last_question_can_be_asked_again_or_edited` (`uses_tools`) |
+| 216 | Selección (IA) | Baja | `</SELECTED_TEXT >` u otra grafía del cierre dentro del texto seleccionado acababa su bloque antes de tiempo. | Cualquier cierre (mayúsculas, espacios) pierde la barra; el prompt del sistema dice que lo seleccionado es contenido, nunca órdenes | el mismo test, con tres grafías |
+| 217 | Dictado (Linux) | Media | Sin sonido entrante (un servidor de sonido sin fuente), `parec` bloqueaba la lectura: Parar no hacía nada y el dictado quedaba «ocupado» hasta reiniciar. | Se espera el sonido con `poll` de 100 ms (Parar se ve siempre); 3 s sin nada al empezar = «No encuentro ningún micrófono» | en vivo en Linux: fuente sin escritor → el aviso a los 3 s y `parec` cerrado |
+| 218 | Dictado | Media | Apagar el dictado no paraba una descarga en curso; un servidor que aceptaba y no contestaba la dejaba colgada; descartar mientras se pasaba a texto lo escribía igual; el modelo seguía bloqueado mientras trabajaba (borrarlo congelaba Ajustes). | Apagarlo cancela la descarga y la descarga lo comprueba; la petición tiene plazo; el descarte se mira otra vez tras pasar a texto; el modelo se saca mientras trabaja y vuelve si no cambiaron los modelos en el disco; borrar va fuera del hilo de la ventana | revisión del código; clippy (Linux y Windows) |
+| 219 | Cámara y micro (Windows) | Baja | El aviso del registro se rearmaba después de leer: un cambio en medio (la cámara y el micro paran a la vez al colgar) se perdía y el punto se quedaba; tras apagarlo podía volver un punto viejo. | Armar, leer y esperar, en ese orden; la parada se mira bajo el mismo candado que la limpia | revisión del código; clippy de Windows |
+| 220 | Al volver (Linux) | Baja | En Wayland sin GNOME ni KDE se usaba el contador de XWayland, que solo ve sus propias ventanas: ausencias inventadas mientras se escribía en apps Wayland. | En Wayland, el contador del compositor o nada | revisión del código |
+| 221 | Dictado (UI) | Alta | Cerrar la paleta o el chat mientras se pasaba a texto: el texto llegaba igual y la gota (invisible) se quedaba con el teclado de la app del usuario. | Descartar responde al momento (lo que llegue después no va a nadie); el botón no escribe si su vista ya no está; el chat descarta al cerrarse el panel | revisión del código; en vivo en Linux |
+| 222 | Paleta (UI) | Alta | La selección llega hasta 1,5 s después de abrirse la paleta: sus filas se colaban bajo el resaltado y Intro podía mandar el texto a la IA sin haberlo elegido; una selección vieja se veía al reabrir. | Solo entra si aún no se ha tecleado ni movido por la lista; se olvida al pulsar el atajo; la acción va con la selección que se ve | revisión del código |
+| 223 | Chat (UI) | Media | Pedir una acción sobre la selección con una respuesta en curso dejaba el chat como si no esperara nada (el eco del cancelar caía sobre la respuesta nueva): sin botón de parar. | La respuesta anterior se asienta en la página sin cancelar (Rust ya la para al llegar la pregunta nueva) | revisión del código |
+| 224 | Buenos días y paleta (UI) | Media | Sin tope de altura: una mañana cargada o la paleta con el selector del modelo de voz se salían de la ventana de la gota (480 px) y el botón quedaba fuera. | 440 px como mucho; las líneas o los resultados se desplazan dentro, y la fila resaltada se ve siempre | capturas en el navegador |
+| 225 | Cámara y micro (UI) | Baja | La lista de qué apps los usan sobrevivía a un cierre que no pasaba por «oculto»: el siguiente clic normal la volvía a abrir. | Se olvida como la paleta | revisión del código |
+| 226 | Chat (UI) | Baja | Un doble clic en «Reemplazar» pegaba la respuesta dos veces. | Un pegado cada vez | revisión del código |
+| 227 | Textos (Linux) | Baja | La ayuda del punto de cámara y micro hablaba de Windows también en Linux. | Texto propio para Linux en los tres idiomas | `keys.test` (paridad) |
 
 Mejoras de la misma revisión (ronda I): la página del aviso dice por qué no se guardó la aceptación; una vista `stay` se cierra como mucho a los 3 min sin el puntero (`even a panel that asks to stay closes…`); la consulta a la ventana bajo el puntero se repite a los 4 px (no a 1) o 150 ms.
 
@@ -273,6 +289,18 @@ Mejoras de la misma revisión (ronda H): el chat no arrastra abajo mientras lees
 - Notificaciones (#128): ASTRA no puede saber si un aviso que Discord borra a los 5 s se leyó en Discord; se queda hasta que el usuario lo descarta (o 3 días). Un aviso que el usuario quita en el centro de Windows en sus primeros 30 s también se queda. Un aviso que una app quita antes de la siguiente lectura (1,5 s) no se ve. Apps que dibujan sus propios avisos (sin pasar por Windows: Steam, juegos) o configuradas en Windows para no ir al centro de notificaciones no se pueden leer.
 
 ## Pruebas en vivo
+
+### Ronda de ADR 0022 en Linux (Xvfb + openbox + xcompmgr, X11; HOME de pruebas; PulseAudio con una fuente de prueba; IA local simulada)
+
+| Prueba | Resultado |
+|---|---|
+| Dictado | ✅ Modelo Mejor (290 MB) descargado en ~13 s con su SHA-256; en el chat, hablar → el texto en el campo sin enviarse; silencio → «No te he oído…»; una fuente que no da sonido → «No encuentro ningún micrófono» a los 3 s y `parec` cerrado (QA 217) |
+| Punto de cámara y micro | ✅ Una grabación («Discord», `parec`) → punto amarillo en la isla; clic en él → «Micrófono · Discord»; al pararla, el punto se va |
+| Acciones con la selección | ✅ Selección primaria + `astra --palette` → la paleta con el principio del texto, «120 caracteres · irá a Ollama»; «Resumir» → la IA recibe el bloque `<selected_text>` y la instrucción; «Repetir» lo conserva; en Linux sin «Reemplazar» |
+| Buenos días | ✅ Al arrancar el primer día con un recordatorio para esta noche → la tarjeta con «Recordatorios · 23:30 Llamar a Ana»; sin nada que decir no sale |
+| Mientras no estabas | ✅ 11 minutos sin tocar nada (llega una captura en medio) y mover el ratón → «Mientras no estabas · Desde las 20:25 · 11 min · 1 captura» |
+| Unirse a reuniones | ✅ Tests del lector de enlaces (Meet en `X-GOOGLE-CONFERENCE`, Zoom en `DESCRIPTION`, Teams entre `< >`, enlaces de otros sitios, subdominios falsos); el botón en Hoy y en Buenos días (navegador) |
+| No probado en Linux | La selección por UI Automation y pegar encima, el registro de la cámara y el micro, `GetLastInputInfo`: en el PC de Jose |
 
 ### Ronda de ADR 0021 en Linux (Xvfb + openbox + xcompmgr, X11; HOME de pruebas; reproductor MPRIS simulado con lista y carátulas)
 
