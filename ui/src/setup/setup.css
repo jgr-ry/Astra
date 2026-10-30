@@ -175,11 +175,15 @@
   color: var(--accent);
 }
 
-:root[data-theme="light"] .setup-scroll {
+/* What does not fit scrolls inside its step, in every theme: the notice's
+   box, the shapes and the list of features (QA 228: a light-theme prefix
+   left here by an edit made them scroll only in the light theme). The
+   padding keeps focus rings and the chosen card's ring unclipped. */
+.setup-scroll {
   min-height: 0;
   overflow-y: auto;
-  margin: 0 -8px;
-  padding: 0 8px;
+  margin: -4px -8px;
+  padding: 4px 8px;
 }
 
 /* The notice: read in a box of its own, then accepted below it. */

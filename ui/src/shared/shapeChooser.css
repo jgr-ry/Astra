@@ -3,15 +3,13 @@
 
 .shape-chooser {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Side by side wherever 140 px each fit (the setup's 760 px window and
+     Settings at its narrowest too); fewer per row only when the space itself
+     is narrow. A rule on the window's width stacked them one per row at the
+     setup's own width and they covered its buttons (QA 229). */
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 10px;
   width: 100%;
-}
-
-@media (max-width: 760px) {
-  .shape-chooser {
-    grid-template-columns: 1fr;
-  }
 }
 
 .shape-card {

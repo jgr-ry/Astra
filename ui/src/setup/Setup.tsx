@@ -289,15 +289,18 @@ function ShapeStep(props: P): JSX.Element {
   return (
     <>
       <Title title={t("shape.title")} subtitle={drop() ? t("shape.subtitle") : st("platform.notchOnly")} />
-      <ShapeChooser
-        value={mode()}
-        onChange={(displayMode) => void props.store.update("general", { displayMode })}
-        dropAvailable={drop()}
-        name={(m) => t(`shape.${m}`)}
-        text={(m) => t(`shape.${m}Text`)}
-        groupLabel={t("shape.title")}
-        reduced={s().motion.preset === "reduced" || (s().motion.followSystem && s().systemReducedMotion)}
-      />
+      {/* Scrolls on a small screen or with a large text size instead of covering the buttons. */}
+      <div class="setup-scroll">
+        <ShapeChooser
+          value={mode()}
+          onChange={(displayMode) => void props.store.update("general", { displayMode })}
+          dropAvailable={drop()}
+          name={(m) => t(`shape.${m}`)}
+          text={(m) => t(`shape.${m}Text`)}
+          groupLabel={t("shape.title")}
+          reduced={s().motion.preset === "reduced" || (s().motion.followSystem && s().systemReducedMotion)}
+        />
+      </div>
     </>
   );
 }
@@ -395,89 +398,91 @@ function AiStep(props: P): JSX.Element {
   return (
     <>
       <Title title={t("ai.title")} subtitle={t("ai.subtitle")} />
-      <div class="setup-ais" role="radiogroup" aria-label={t("ai.title")}>
-        <For each={AIS}>
-          {(id) => (
-            <button class="setup-ai" role="radio" aria-checked={picked() === id} data-on={picked() === id ? "" : undefined} onClick={() => pick(id)}>
-              <span>{AI_NAMES[id]}</span>
-              <Show when={!isLocal(id) && stored(id)}>
-                <span class="setup-ai-ok" aria-label={t("ai.connected")}>
-                  ✓
-                </span>
-              </Show>
-            </button>
-          )}
-        </For>
-      </div>
-      <div class="setup-ai-panel">
-        <p class="setup-ai-about">{st(`ai.about.${picked()}`)}</p>
-        <Show
-          when={!isLocal(picked())}
-          fallback={
-            <div class="setup-ai-row">
-              <span class="setup-ai-state">
-                {local() === null ? t("ai.local", { name: AI_NAMES[picked()] }) : local() ? t("ai.localFound", { name: AI_NAMES[picked()] }) : t("ai.localMissing", { name: AI_NAMES[picked()] })}
-              </span>
-              <Show when={local()} fallback={<Button onClick={() => void check()}>{t("ai.check")}</Button>}>
-                <Show when={s().ai.active !== picked()} fallback={<span class="setup-ai-active">{t("ai.active")}</span>}>
-                  <Button kind="primary" onClick={() => void use(picked())}>
-                    {t("ai.use", { name: AI_NAMES[picked()] })}
-                  </Button>
+      <div class="setup-scroll">
+        <div class="setup-ais" role="radiogroup" aria-label={t("ai.title")}>
+          <For each={AIS}>
+            {(id) => (
+              <button class="setup-ai" role="radio" aria-checked={picked() === id} data-on={picked() === id ? "" : undefined} onClick={() => pick(id)}>
+                <span>{AI_NAMES[id]}</span>
+                <Show when={!isLocal(id) && stored(id)}>
+                  <span class="setup-ai-ok" aria-label={t("ai.connected")}>
+                    ✓
+                  </span>
                 </Show>
-              </Show>
-            </div>
-          }
-        >
+              </button>
+            )}
+          </For>
+        </div>
+        <div class="setup-ai-panel">
+          <p class="setup-ai-about">{st(`ai.about.${picked()}`)}</p>
           <Show
-            when={!stored(picked())}
+            when={!isLocal(picked())}
             fallback={
               <div class="setup-ai-row">
-                <span class="setup-ai-state">✓ {t("ai.connected")}</span>
-                <Show when={s().ai.active !== picked()} fallback={<span class="setup-ai-active">{t("ai.active")}</span>}>
-                  <Button kind="primary" onClick={() => void use(picked())}>
-                    {t("ai.use", { name: AI_NAMES[picked()] })}
-                  </Button>
+                <span class="setup-ai-state">
+                  {local() === null ? t("ai.local", { name: AI_NAMES[picked()] }) : local() ? t("ai.localFound", { name: AI_NAMES[picked()] }) : t("ai.localMissing", { name: AI_NAMES[picked()] })}
+                </span>
+                <Show when={local()} fallback={<Button onClick={() => void check()}>{t("ai.check")}</Button>}>
+                  <Show when={s().ai.active !== picked()} fallback={<span class="setup-ai-active">{t("ai.active")}</span>}>
+                    <Button kind="primary" onClick={() => void use(picked())}>
+                      {t("ai.use", { name: AI_NAMES[picked()] })}
+                    </Button>
+                  </Show>
                 </Show>
               </div>
             }
           >
-            <ConnectRow
-              store={props.store}
-              account={picked() as AccountId}
-              name={AI_NAMES[picked()]}
-              found={found}
-              onConnected={async () => {
-                await use(picked());
-                await props.store.refresh();
-              }}
-            />
-            <div class="setup-ai-row">
-              <input
-                class="field"
-                type="password"
-                autocomplete="off"
-                spellcheck={false}
-                placeholder={st(`ai.keyHint.${picked()}`)}
-                value={key()}
-                onInput={(e) => setKey(e.currentTarget.value)}
-                onKeyDown={(e) => e.key === "Enter" && void save()}
+            <Show
+              when={!stored(picked())}
+              fallback={
+                <div class="setup-ai-row">
+                  <span class="setup-ai-state">✓ {t("ai.connected")}</span>
+                  <Show when={s().ai.active !== picked()} fallback={<span class="setup-ai-active">{t("ai.active")}</span>}>
+                    <Button kind="primary" onClick={() => void use(picked())}>
+                      {t("ai.use", { name: AI_NAMES[picked()] })}
+                    </Button>
+                  </Show>
+                </div>
+              }
+            >
+              <ConnectRow
+                store={props.store}
+                account={picked() as AccountId}
+                name={AI_NAMES[picked()]}
+                found={found}
+                onConnected={async () => {
+                  await use(picked());
+                  await props.store.refresh();
+                }}
               />
-              <Button kind="primary" disabled={!key().trim()} onClick={() => void save()}>
-                {st("ai.save")}
-              </Button>
-            </div>
+              <div class="setup-ai-row">
+                <input
+                  class="field"
+                  type="password"
+                  autocomplete="off"
+                  spellcheck={false}
+                  placeholder={st(`ai.keyHint.${picked()}`)}
+                  value={key()}
+                  onInput={(e) => setKey(e.currentTarget.value)}
+                  onKeyDown={(e) => e.key === "Enter" && void save()}
+                />
+                <Button kind="primary" disabled={!key().trim()} onClick={() => void save()}>
+                  {st("ai.save")}
+                </Button>
+              </div>
+            </Show>
           </Show>
-        </Show>
-        <Show when={note()}>
-          {(n) => (
-            <p class="connect-note" data-kind={n().kind}>
-              {n().text}
-            </p>
-          )}
-        </Show>
-        <Show when={!ready(picked())}>
-          <p class="setup-later">{t("ai.later")}</p>
-        </Show>
+          <Show when={note()}>
+            {(n) => (
+              <p class="connect-note" data-kind={n().kind}>
+                {n().text}
+              </p>
+            )}
+          </Show>
+          <Show when={!ready(picked())}>
+            <p class="setup-later">{t("ai.later")}</p>
+          </Show>
+        </div>
       </div>
     </>
   );

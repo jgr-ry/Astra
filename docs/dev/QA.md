@@ -12,7 +12,7 @@ Revisión de todo el código (núcleo, app, plataforma Windows/Linux, relé de a
 
 ```bash
 cargo test --workspace                 # Rust: 319 tests (núcleo, plataforma, app, relé como proceso real)
-npm test                               # UI: 173 tests (vitest)
+npm test                               # UI: 175 tests (vitest)
 npx tsc --noEmit                       # tipos de la UI
 cargo clippy --workspace --all-targets -- -D warnings
 cargo clippy --target x86_64-pc-windows-msvc --workspace --all-targets -- -D warnings   # desde Linux, con el target instalado
@@ -255,6 +255,8 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 225 | Cámara y micro (UI) | Baja | La lista de qué apps los usan sobrevivía a un cierre que no pasaba por «oculto»: el siguiente clic normal la volvía a abrir. | Se olvida como la paleta | revisión del código |
 | 226 | Chat (UI) | Baja | Un doble clic en «Reemplazar» pegaba la respuesta dos veces. | Un pegado cada vez | revisión del código |
 | 227 | Textos (Linux) | Baja | La ayuda del punto de cámara y micro hablaba de Windows también en Linux. | Texto propio para Linux en los tres idiomas | `keys.test` (paridad) |
+| 228 | Aviso (setup) | Crítica | Con el tema oscuro el aviso no se podía aceptar: su recuadro no se desplazaba y la casilla quedaba fuera de la ventana (lo vio Jose en su PC con la beta.5). Al quitar los dibujos viejos del setup (63927a8, beta.4) quedó `:root[data-theme="light"]` delante de `.setup-scroll`: solo se desplazaba en el tema claro (también la lista de Funciones). Con la beta.5 el aviso sale otra vez a todos: nadie con tema oscuro habría podido seguir usando ASTRA. | `.setup-scroll` para todos los temas | `themes.test.ts` (toda regla del tema claro tiene su regla para todos; falla sin el arreglo); `tools/dev/setup-audit.cjs` (setup entero a 4 tamaños y 2 temas, sin problemas) |
+| 229 | Setup (forma) | Alta | A 760 px de ancho (el tamaño del setup con el texto al 100 %) las tres formas se ponían una debajo de otra (`@media (max-width: 760px)`) y tapaban «Atrás» y «Siguiente». | Columnas de 140 px como mínimo (`auto-fit`): tres a la vez en el setup y en Ajustes a su ancho mínimo; el paso se desplaza (también el de la IA, que a 480 × 400 tapaba los botones) | `tools/dev/setup-audit.cjs` |
 
 Mejoras de la misma revisión (ronda I): la página del aviso dice por qué no se guardó la aceptación; una vista `stay` se cierra como mucho a los 3 min sin el puntero (`even a panel that asks to stay closes…`); la consulta a la ventana bajo el puntero se repite a los 4 px (no a 1) o 150 ms.
 
