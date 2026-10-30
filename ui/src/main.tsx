@@ -596,6 +596,7 @@ async function main() {
           select: (i) => setChosen(available()[i] ?? null),
           label: (i) => catalog.t(`panel.view.${available()[i] ?? "clock"}`),
           groupLabel: catalog.t("panel.pages"),
+          ids: available(),
         }}
         bindClose={(close) => (closePanel = close)}
         bindReveal={(reveal) => (revealPanel = reveal)}

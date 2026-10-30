@@ -5,6 +5,7 @@
 import { createEffect, createSignal, For, Match, on, onCleanup, Show, Switch, type Accessor, type JSX } from "solid-js";
 import type { Catalog } from "../../shared/i18n";
 import { keyboard } from "../../shared/keyboard";
+import { Rolling } from "../../shared/Rolling";
 import { whenText, type RemindersStore } from "../../state/reminders";
 import { clock, type TimerStore } from "../../state/timer";
 import type { ViewSpec } from "../Panel";
@@ -204,7 +205,9 @@ function TimerPanel(props: {
           <circle class="tm-track" cx="50" cy="50" r="46" />
           <circle class="tm-done" cx="50" cy="50" r="46" stroke-dasharray={String(RING)} stroke-dashoffset={String(RING * props.timer.done())} />
         </svg>
-        <span class="tm-time">{up() ? "00:00" : v().state === "idle" ? clock(mine() * 60_000) : clock(props.timer.left())}</span>
+        <span class="tm-time">
+          <Rolling text={up() ? "00:00" : v().state === "idle" ? clock(mine() * 60_000) : clock(props.timer.left())} />
+        </span>
       </div>
       <div class="tm-side">
         <Switch>

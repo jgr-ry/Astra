@@ -1,0 +1,123 @@
+/* Rolling.tsx: each character in its own slot; a changed one rolls. */
+.roll {
+  display: inline-flex;
+  white-space: nowrap;
+}
+
+.roll-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.roll-chars {
+  display: inline-flex;
+}
+
+/* No clip (it would cut a "p" or an accent): the character that leaves goes
+   less than half a line and is gone before it gets there. */
+.roll-slot {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
+}
+
+.roll-in {
+  display: inline-block;
+}
+
+.roll-out {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  animation: roll-out-up 300ms cubic-bezier(0.3, 0, 0.5, 1) both;
+}
+
+.roll-out:not([data-up]) {
+  animation-name: roll-out-down;
+}
+
+.roll-in[data-moved] {
+  animation: roll-in-up 460ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+
+.roll-in[data-moved]:not([data-up]) {
+  animation-name: roll-in-down;
+}
+
+@keyframes roll-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(0.42em) scale(0.92);
+    filter: blur(1.5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes roll-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-0.42em) scale(0.92);
+    filter: blur(1.5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes roll-out-up {
+  55% {
+    opacity: 0;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-0.42em) scale(0.9);
+    filter: blur(2px);
+  }
+}
+
+@keyframes roll-out-down {
+  55% {
+    opacity: 0;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(0.42em) scale(0.9);
+    filter: blur(2px);
+  }
+}
+
+/* Minimal: the roll without the blur. */
+:root[data-preset="minimal"] .roll-in[data-moved],
+:root[data-preset="minimal"] .roll-out {
+  filter: none !important;
+}
+
+:root[data-reduced] .roll-in[data-moved],
+:root[data-reduced] .roll-out {
+  animation: none;
+}
+
+:root[data-reduced] .roll-out {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roll-in[data-moved],
+  .roll-out {
+    animation: none;
+  }
+  .roll-out {
+    display: none;
+  }
+}

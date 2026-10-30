@@ -1,9 +1,13 @@
 // The open panel's content: one view at a time, swapped with Apple-like
 // continuity — the old view leaves (fade, blur, slight shrink) while the body
-// morphs to the new size, then the new view arrives a beat later.
+// morphs to the new size, then the new view arrives a beat later. Paging
+// through the dots has a direction: the new page comes in from the side it
+// lies on and the old one goes out the other way; anything else (an alert, a
+// view that is not a page) comes up from the depth.
 
 import { createEffect, For, Show, createSignal, on, type JSX } from "solid-js";
 import type { Size } from "../bodies/bubble/layout";
+import { pageDirection, type PageDirection } from "./router";
 import { wheelMayPage, type WheelGesture } from "./wheel";
 import "./panel.css";
 
@@ -27,12 +31,16 @@ interface Layer {
   spec: ViewSpec;
   phase: () => Phase;
   setPhase: (p: Phase) => void;
+  dir: () => PageDirection | null;
+  setDir: (d: PageDirection | null) => void;
 }
 
-function layer(key: number, spec: ViewSpec, phase: Phase): Layer {
+function layer(key: number, spec: ViewSpec, phase: Phase, dir: PageDirection | null = null): Layer {
   const [get, set] = createSignal<Phase>(phase);
-  return { key, spec, phase: get, setPhase: set };
+  const [getDir, setDir] = createSignal<PageDirection | null>(dir);
+  return { key, spec, phase: get, setPhase: set, dir: getDir, setDir };
 }
+
 
 /** Page dots under the view, when there is more than one to choose from. */
 export interface Pager {
@@ -42,10 +50,12 @@ export interface Pager {
   /** Each dot's name for screen readers ("Music", "Clock"…). */
   label: (index: number) => string;
   groupLabel: string;
+  /** The views behind the dots, in order (their ids): paging has a direction. */
+  ids?: readonly string[];
 }
 
-const LEAVE_MS = 170;
-const ENTER_DELAY_MS = 120;
+const LEAVE_MS = 200;
+const ENTER_DELAY_MS = 90;
 
 export function Panel(props: { view: ViewSpec; pager?: Pager }): JSX.Element {
   let next = 0;
@@ -57,8 +67,12 @@ export function Panel(props: { view: ViewSpec; pager?: Pager }): JSX.Element {
       (view) => {
         const current = layers().find((l) => l.phase() !== "leave");
         if (current && current.spec.id === view.id) return;
-        const entering = layer(next++, view, "enter");
-        for (const l of layers()) l.setPhase("leave");
+        const dir = pageDirection(props.pager?.ids, current?.spec.id, view.id);
+        const entering = layer(next++, view, "enter", dir);
+        for (const l of layers()) {
+          l.setDir(dir);
+          l.setPhase("leave");
+        }
         setLayers((ls) => [...ls, entering]);
         window.setTimeout(() => setLayers((ls) => ls.filter((l) => l.phase() !== "leave" || l.key > entering.key)), LEAVE_MS);
         window.setTimeout(() => entering.phase() === "enter" && entering.setPhase("shown"), ENTER_DELAY_MS);
@@ -95,7 +109,12 @@ export function Panel(props: { view: ViewSpec; pager?: Pager }): JSX.Element {
     <div class="panel" onWheel={onWheel}>
       <For each={layers()}>
         {(layer) => (
-          <div class="view" data-phase={layer.phase()} style={{ width: `${layer.spec.size.width}px`, height: `${layer.spec.size.height}px` }}>
+          <div
+            class="view"
+            data-phase={layer.phase()}
+            data-dir={layer.dir() ?? undefined}
+            style={{ width: `${layer.spec.size.width}px`, height: `${layer.spec.size.height}px` }}
+          >
             {layer.spec.render()}
           </div>
         )}

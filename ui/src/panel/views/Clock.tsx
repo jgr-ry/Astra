@@ -7,6 +7,7 @@
 
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, type Accessor, type JSX } from "solid-js";
 import { chatBridge, settingsBridge, type DayEvent, type TodayPayload, type Weather, type WeatherDay, type WeatherHour } from "../../shared/bridge";
+import { Rolling } from "../../shared/Rolling";
 import type { Catalog } from "../../shared/i18n";
 import type { ViewSpec } from "../Panel";
 import { WeatherIcon, weatherKind } from "../../shared/WeatherIcon";
@@ -165,7 +166,9 @@ function Today(props: { catalog: Catalog; open: Accessor<boolean>; ask: () => vo
           <div class="clock">
             {actions}
             <div class="clock-main">
-              <span class="clock-time">{c.time(now())}</span>
+              <span class="clock-time">
+                <Rolling text={c.time(now())} />
+              </span>
               <span class="clock-day">
                 <span class="clock-weekday">{c.date(now(), { weekday: "long" })}</span>
                 <span class="clock-date">{c.date(now(), { day: "numeric", month: "long" })}</span>
@@ -272,14 +275,18 @@ function WeatherPage(props: {
         <header class="wx-head">
           <div class="wx-head-main">
             <span class="wx-place-name">{props.place() ?? ""}</span>
-            <span class="wx-big">{deg(x().temperature)}</span>
+            <span class="wx-big">
+              <Rolling text={deg(x().temperature)} />
+            </span>
             <span class="wx-cond">{t(`sky.${kind()}`)}</span>
             <span class="wx-hilo">
               {t("high")} {deg(x().high)} · {t("low")} {deg(x().low)}
             </span>
           </div>
           <div class="wx-head-clock">
-            <span class="wx-clock-time">{c.time(props.now())}</span>
+            <span class="wx-clock-time">
+              <Rolling text={c.time(props.now())} />
+            </span>
             <span class="wx-clock-day">{c.date(props.now(), { weekday: "long", day: "numeric", month: "long" })}</span>
           </div>
         </header>

@@ -6,6 +6,7 @@
 
 import { Match, Show, Switch, type JSX } from "solid-js";
 import { WeatherIcon } from "../../shared/WeatherIcon";
+import { Rolling } from "../../shared/Rolling";
 
 export type Activity =
   /** Music: the cover, the level meter and, when known, the line being sung. */
@@ -95,78 +96,118 @@ function Glyph(props: { a: Activity }): JSX.Element {
   );
 }
 
+/** What decides that the activity is a new one (music → timer, an agent that
+ *  finished): the drawings swap in with a small pop; the same one (the next
+ *  second of a timer, another cover) updates in place. */
+function kindOf(a: Activity | null): string | null {
+  if (!a) return null;
+  return a.kind === "agent" ? `agent-${a.state}` : a.kind;
+}
+
 /** The drawing alone, for the island's side bubble (a second activity). */
 export function ActivityGlyph(props: { activity: Activity | null }): JSX.Element {
-  return <Show when={props.activity}>{(a) => <Glyph a={a()} />}</Show>;
+  return (
+    <Show keyed when={kindOf(props.activity)}>
+      {(_kind) => (
+        <Show when={props.activity}>
+          {(a) => (
+            <span class="act-slot">
+              <Glyph a={a()} />
+            </span>
+          )}
+        </Show>
+      )}
+    </Show>
+  );
 }
 
 export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Element {
   return (
-    <Show when={props.activity}>
-      {(a) => (
-        <>
-          <span class="act-slot">
-            <Glyph a={a()} />
-          </span>
-          <Show when={a().kind === "media" && (a() as Extract<Activity, { kind: "media" }>).lyric}>
-            {(line) => (
-              <Show keyed when={line()}>
-                {(text) => (
-                  <span class="act-lyric" style={{ "--accent": (a() as Extract<Activity, { kind: "media" }>).accent }}>
-                    {text}
-                  </span>
+    <Show keyed when={kindOf(props.activity)}>
+      {(_kind) => (
+        <Show when={props.activity}>
+          {(a) => (
+            <>
+              <span class="act-slot">
+                <Glyph a={a()} />
+              </span>
+              <Show when={a().kind === "media" && (a() as Extract<Activity, { kind: "media" }>).lyric}>
+                {(line) => (
+                  <Show keyed when={line()}>
+                    {(text) => (
+                      <span class="act-lyric" style={{ "--accent": (a() as Extract<Activity, { kind: "media" }>).accent }}>
+                        {text}
+                      </span>
+                    )}
+                  </Show>
                 )}
               </Show>
-            )}
-          </Show>
-          <span class="act-slot">
-            <Switch>
-              <Match when={a().kind === "media" && (a() as Extract<Activity, { kind: "media" }>)}>
-                {(m) => (
-                  <span class="act-bars" data-paused={m().playing ? undefined : ""} style={{ "--accent": m().accent }}>
-                    <i>
-                      <b />
-                    </i>
-                    <i>
-                      <b />
-                    </i>
-                    <i>
-                      <b />
-                    </i>
-                    <i>
-                      <b />
-                    </i>
-                  </span>
-                )}
-              </Match>
-              <Match when={a().kind === "agent" && (a() as Extract<Activity, { kind: "agent" }>)}>
-                {(g) => <span class="act-status" data-state={g().state} />}
-              </Match>
-              <Match when={a().kind === "notice"}>
-                <span class="act-status" data-state="done" />
-              </Match>
-              <Match when={a().kind === "clock" && (a() as Extract<Activity, { kind: "clock" }>)}>
-                {(c) => <span class="act-time">{c().time}</span>}
-              </Match>
-              <Match when={a().kind === "timer" && (a() as Extract<Activity, { kind: "timer" }>)}>
-                {(tm) => <span class="act-time">{tm().left}</span>}
-              </Match>
-              <Match when={a().kind === "event" && (a() as Extract<Activity, { kind: "event" }>)}>
-                {(ev) => <span class="act-time">{ev().soon}</span>}
-              </Match>
-              <Match when={a().kind === "weather" && (a() as Extract<Activity, { kind: "weather" }>)}>
-                {(w) => <span class="act-time">{w().temp}</span>}
-              </Match>
-              <Match when={a().kind === "battery" && (a() as Extract<Activity, { kind: "battery" }>)}>
-                {(b) => (
-                  <span class="act-time" data-low={b().low ? "" : undefined}>
-                    {b().text}
-                  </span>
-                )}
-              </Match>
-            </Switch>
-          </span>
-        </>
+              <span class="act-slot">
+                <Switch>
+                  <Match when={a().kind === "media" && (a() as Extract<Activity, { kind: "media" }>)}>
+                    {(m) => (
+                      <span class="act-bars" data-paused={m().playing ? undefined : ""} style={{ "--accent": m().accent }}>
+                        <i>
+                          <b />
+                        </i>
+                        <i>
+                          <b />
+                        </i>
+                        <i>
+                          <b />
+                        </i>
+                        <i>
+                          <b />
+                        </i>
+                      </span>
+                    )}
+                  </Match>
+                  <Match when={a().kind === "agent" && (a() as Extract<Activity, { kind: "agent" }>)}>
+                    {(g) => <span class="act-status" data-state={g().state} />}
+                  </Match>
+                  <Match when={a().kind === "notice"}>
+                    <span class="act-status" data-state="done" />
+                  </Match>
+                  <Match when={a().kind === "clock" && (a() as Extract<Activity, { kind: "clock" }>)}>
+                    {(c) => (
+                      <span class="act-time">
+                        <Rolling text={c().time} />
+                      </span>
+                    )}
+                  </Match>
+                  <Match when={a().kind === "timer" && (a() as Extract<Activity, { kind: "timer" }>)}>
+                    {(tm) => (
+                      <span class="act-time">
+                        <Rolling text={tm().left} />
+                      </span>
+                    )}
+                  </Match>
+                  <Match when={a().kind === "event" && (a() as Extract<Activity, { kind: "event" }>)}>
+                    {(ev) => (
+                      <span class="act-time">
+                        <Rolling text={ev().soon} />
+                      </span>
+                    )}
+                  </Match>
+                  <Match when={a().kind === "weather" && (a() as Extract<Activity, { kind: "weather" }>)}>
+                    {(w) => (
+                      <span class="act-time">
+                        <Rolling text={w().temp} />
+                      </span>
+                    )}
+                  </Match>
+                  <Match when={a().kind === "battery" && (a() as Extract<Activity, { kind: "battery" }>)}>
+                    {(b) => (
+                      <span class="act-time" data-low={b().low ? "" : undefined}>
+                        <Rolling text={b().text} />
+                      </span>
+                    )}
+                  </Match>
+                </Switch>
+              </span>
+            </>
+          )}
+        </Show>
       )}
     </Show>
   );

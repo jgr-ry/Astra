@@ -32,25 +32,40 @@ export function mediaView(catalog: Catalog, media: MediaStore, lyrics: LyricsSto
   return {
     id: "media",
     get size() {
-      return lyrics.lines().length > 0 ? { width: MEDIA_SIZE.width, height: MEDIA_SIZE.height + LYRICS_H } : MEDIA_SIZE;
+      return lyrics.block() ? { width: MEDIA_SIZE.width, height: MEDIA_SIZE.height + LYRICS_H } : MEDIA_SIZE;
     },
     render: () => <NowPlaying catalog={catalog} media={media} lyrics={lyrics} open={open} />,
   };
 }
 
-/** One cover on stage; a new track's cover arrives over the old one, which fades away. */
+/** One cover on stage; a new track's cover slides in over the old one, which
+ *  slides out the other way: from the right for the next track, from the left
+ *  after "previous". */
 interface Cover {
   key: number;
   src: string | null;
   /** Arrived after the view was shown (animates in). */
   fresh: boolean;
   leaving: Accessor<boolean>;
-  leave: () => void;
+  /** The way the track changed (1 forward, −1 back), for the slide. */
+  dir: Accessor<1 | -1>;
+  leave: (dir: 1 | -1) => void;
 }
 
-function cover(key: number, src: string | null, fresh: boolean): Cover {
+function cover(key: number, src: string | null, fresh: boolean, dir: 1 | -1 = 1): Cover {
   const [leaving, setLeaving] = createSignal(false);
-  return { key, src, fresh, leaving, leave: () => setLeaving(true) };
+  const [way, setWay] = createSignal<1 | -1>(dir);
+  return {
+    key,
+    src,
+    fresh,
+    leaving,
+    dir: way,
+    leave: (d) => {
+      setWay(d);
+      setLeaving(true);
+    },
+  };
 }
 
 function NowPlaying(props: { catalog: Catalog; media: MediaStore; lyrics: LyricsStore; open: Accessor<boolean> }): JSX.Element {
@@ -137,8 +152,9 @@ function NowPlaying(props: { catalog: Catalog; media: MediaStore; lyrics: Lyrics
       (src) => {
         const current = covers().find((c) => !c.leaving());
         if (current && current.src === src) return;
-        const entering = cover(next++, src, true);
-        for (const c of covers()) c.leave();
+        const dir = props.media.skipDir();
+        const entering = cover(next++, src, true, dir);
+        for (const c of covers()) c.leave(dir);
         setCovers((cs) => [...cs, entering]);
         window.setTimeout(() => setCovers((cs) => cs.filter((c) => !c.leaving() || c.key > entering.key)), COVER_LEAVE_MS);
       },
@@ -155,7 +171,12 @@ function NowPlaying(props: { catalog: Catalog; media: MediaStore; lyrics: Lyrics
         <div class="np-art">
           <For each={covers()}>
             {(c) => (
-              <div class="np-cover" data-fresh={c.fresh ? "" : undefined} data-leaving={c.leaving() ? "" : undefined}>
+              <div
+                class="np-cover"
+                data-fresh={c.fresh ? "" : undefined}
+                data-leaving={c.leaving() ? "" : undefined}
+                data-back={c.dir() < 0 ? "" : undefined}
+              >
                 <Show when={c.src} fallback={<NoteGlyph />}>
                   {(src) => <img src={src()} alt="" draggable={false} />}
                 </Show>
@@ -165,7 +186,7 @@ function NowPlaying(props: { catalog: Catalog; media: MediaStore; lyrics: Lyrics
         </div>
         <Show keyed when={track()}>
           {(_track) => (
-            <div class="np-meta" data-fresh={mounted ? "" : undefined}>
+            <div class="np-meta" data-fresh={mounted ? "" : undefined} data-back={props.media.skipDir() < 0 ? "" : undefined}>
               <div class="np-title">{info()?.title ?? ""}</div>
               <div class="np-artist">{info()?.artist || info()?.app || ""}</div>
             </div>
@@ -187,8 +208,17 @@ function NowPlaying(props: { catalog: Catalog; media: MediaStore; lyrics: Lyrics
         </div>
       </div>
 
-      <Show when={props.lyrics.lines().length > 0}>
-        <Lyrics catalog={props.catalog} media={props.media} lyrics={props.lyrics} canSeek={canSeek} />
+      <Show when={props.lyrics.block()}>
+        <Show
+          when={props.lyrics.lines().length > 0}
+          fallback={
+            <div class="np-lyrics np-wait" aria-hidden="true">
+              <span>♪</span>
+            </div>
+          }
+        >
+          <Lyrics catalog={props.catalog} media={props.media} lyrics={props.lyrics} canSeek={canSeek} />
+        </Show>
       </Show>
 
       <div class="np-progress" data-unknown={duration() === null ? "" : undefined}>

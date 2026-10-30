@@ -17,8 +17,14 @@ export interface MediaStore {
   command(action: MediaAction): void;
   /** Go to this point of the track (ms); the bar moves at once. */
   seek(positionMs: number): void;
+  /** Which way the last change of track went: back after "previous" (for a few
+   *  seconds), forward otherwise (a track that ends, "next"). */
+  skipDir(): 1 | -1;
   dispose(): void;
 }
+
+/** How long "previous" decides the way the next new track comes in. */
+const SKIP_WINDOW_MS = 6000;
 
 const NEUTRAL = "hsl(0 0% 88%)";
 
@@ -29,6 +35,7 @@ export function createMediaStore(): MediaStore {
   let receivedAt = Date.now();
   let artworkId = 0;
   let lastSeek: Seek | null = null;
+  let lastBack = 0;
 
   const apply = (p: MediaPayload) => {
     const now = Date.now();
@@ -64,6 +71,8 @@ export function createMediaStore(): MediaStore {
       return i ? positionAt(i, receivedAt, now) : null;
     },
     command(action) {
+      if (action === "previous") lastBack = Date.now();
+      else if (action === "next") lastBack = 0;
       const i = info();
       // Answer the click at once; the player's own report follows.
       if (action === "toggle" && i) {
@@ -83,6 +92,7 @@ export function createMediaStore(): MediaStore {
       receivedAt = now;
       void bridge.mediaSeek(target);
     },
+    skipDir: () => (Date.now() - lastBack < SKIP_WINDOW_MS ? -1 : 1),
     dispose: () => void unlisten.then((f) => f()),
   };
 }

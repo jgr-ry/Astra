@@ -149,7 +149,8 @@ export class BubbleController {
       this.nw.jump(mode === "island" ? I.width : N.width);
     }
     this.machine.update(this.input(), performance.now());
-    this.retarget();
+    // The room under the content depends on the mode (fitPanel retargets).
+    this.fitPanel();
   }
 
   /** Rests in one place (notch, island) rather than following the pointer. */
@@ -213,7 +214,9 @@ export class BubbleController {
    * at what fits, rather than cut at the window's edge. The content itself
    * is zoomed by `--text-zoom` (Bubble.tsx): the same factor, so it fits. */
   private fitPanel(): void {
-    const roomY = this.placement.windowHeight - 28 - this.gap;
+    // The room under the content's top (the drop's gap, the island's own).
+    const top = this.mode === "island" ? I.gap : this.mode === "bubble" ? this.gap : 0;
+    const roomY = this.placement.windowHeight - 28 - top;
     const roomX = this.placement.windowWidth - 24;
     const k = Math.max(1, Math.min(this.textScale, roomY / this.viewSize.height, roomX / this.viewSize.width));
     this.panel = { width: Math.round(this.viewSize.width * k), height: Math.round(this.viewSize.height * k) };
@@ -379,6 +382,12 @@ export class BubbleController {
     return this.mode === "bubble" ? this.gap * smooth(this.e.value / RISE) : 0;
   }
 
+  /** Where the content's top sits: under the drop's gap as it comes out, or
+   *  under the island's own (it floats `gap` below the edge, open or closed). */
+  private contentTop(): number {
+    return this.mode === "island" ? I.gap : this.lift();
+  }
+
   /** How far the drop has let go of the edge (the gap): with the lift. */
   private floating(): number {
     return this.mode === "bubble" && this.gap > 0 ? smooth(this.e.value / RISE) : 0;
@@ -523,7 +532,7 @@ export class BubbleController {
     // Hanging below the edge (the gap): the content moves down with the shape.
     // Opening, the content settles into place from a few px up, as the
     // outline catches up with it; still with reduced motion.
-    const lift = this.lift();
+    const lift = this.contentTop();
     const still = this.reduced || this.preset === "reduced";
     const settle = still ? 0 : -6 * (1 - smooth(clamp((open - 0.3) / 0.7, 0, 1)));
     content.style.transform = `translate3d(${left}px, ${lift + settle}px, 0)`;

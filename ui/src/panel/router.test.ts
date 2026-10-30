@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableViews, chooseView, DEFAULT_PAGES, stepView, tapChoice, type PageId, type PageSetting } from "./router";
+import { availableViews, chooseView, DEFAULT_PAGES, pageDirection, stepView, tapChoice, type PageId, type PageSetting } from "./router";
 
 const none = { approval: false, agent: false, media: false };
 
@@ -103,5 +103,16 @@ describe("what just arrived and what a click opens", () => {
     expect(tapChoice(null, true, "media", "notice")).toBe("notice");
     expect(tapChoice("chat", true, "first", "notifications")).toBe("notifications");
     expect(tapChoice("media", false, "media", null)).toBe("media");
+  });
+
+  it("paging has a direction; an alert or the palette comes from the depth", () => {
+    const ids = ["media", "clock", "timer", "note"];
+    expect(pageDirection(ids, "media", "timer")).toBe("next");
+    expect(pageDirection(ids, "note", "clock")).toBe("prev");
+    expect(pageDirection(ids, "palette", "clock")).toBeNull();
+    expect(pageDirection(ids, "clock", "notice")).toBeNull();
+    expect(pageDirection(ids, "clock", "clock")).toBeNull();
+    expect(pageDirection(undefined, "media", "clock")).toBeNull();
+    expect(pageDirection(ids, undefined, "clock")).toBeNull();
   });
 });

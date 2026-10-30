@@ -54,6 +54,10 @@ export interface LyricsStore {
   synced: Accessor<boolean>;
   /** Being looked up right now. */
   pending: Accessor<boolean>;
+  /** The words' block has its place: there are words, or the next track's are
+   *  being looked up after a track that had some (the view does not shrink
+   *  and grow back at every change of track). */
+  block: Accessor<boolean>;
   /** The line being sung now (−1 before the first; −1 too when not synced). */
   index: Accessor<number>;
   /** The line being sung, as text, for the closed notch (null when there is nothing to say). */
@@ -66,6 +70,12 @@ export function createLyricsStore(media: MediaStore): LyricsStore {
   const lines = createMemo(() => payload().lyrics?.lines ?? []);
   const synced = createMemo(() => !!payload().lyrics?.synced && lines().length > 0);
   const pending = () => payload().pending;
+  const [hadLines, setHadLines] = createSignal(false);
+  const apply = (p: LyricsPayload) => {
+    setPayload(p);
+    if (!p.pending) setHadLines(!!p.lyrics && p.lyrics.lines.length > 0);
+  };
+  const block = () => lines().length > 0 || (pending() && hadLines());
 
   // Which line: set when the lines or the player's report change, and again
   // at the moment the next line starts (while playing). Created in the app's
@@ -103,15 +113,16 @@ export function createLyricsStore(media: MediaStore): LyricsStore {
     return shownText(lines()[i]);
   });
 
-  const unlisten = on<LyricsPayload>("astra://lyrics", setPayload);
-  void bridge.lyricsSnapshot().then((p) => p && setPayload(p));
-  if (!IS_TAURI && new URLSearchParams(location.search).has("media")) setPayload(demo());
+  const unlisten = on<LyricsPayload>("astra://lyrics", apply);
+  void bridge.lyricsSnapshot().then((p) => p && apply(p));
+  if (!IS_TAURI && new URLSearchParams(location.search).has("media")) apply(demo());
 
   return {
     payload,
     lines,
     synced,
     pending,
+    block,
     index,
     current,
     dispose: () => void unlisten.then((f) => f()),

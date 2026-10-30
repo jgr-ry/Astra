@@ -152,3 +152,16 @@ export function stepView(available: ViewId[], current: ViewId, step: number): Vi
   const i = Math.max(0, available.indexOf(current));
   return available[Math.min(available.length - 1, Math.max(0, i + step))];
 }
+
+/** Which way the pages moved: the new one lies after (`next`) or before (`prev`) the old. */
+export type PageDirection = "next" | "prev";
+
+/** The way from one view to another among the pages, or null when either is
+ *  not a page (an alert, the palette). */
+export function pageDirection(ids: readonly string[] | undefined, from: string | undefined, to: string): PageDirection | null {
+  if (!ids || from === undefined) return null;
+  const i = ids.indexOf(from);
+  const j = ids.indexOf(to);
+  if (i < 0 || j < 0 || i === j) return null;
+  return j > i ? "next" : "prev";
+}
