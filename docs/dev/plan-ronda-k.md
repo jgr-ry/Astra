@@ -57,5 +57,5 @@
 | 1 La gota | hecha; verificada en Linux (reposo, hover, salida con goo, gotita, apertura) y previews | 883627a |
 | 2 Hoy como Tiempo | hecha; `parse_forecast` con fixture nueva, capturas día/noche/lluvia/nieve (Playwright); en vivo pendiente de cuota de Open-Meteo | d5c2095 |
 | 3 Letras | hecha; tests de LRC/elección, vitest de la línea actual; en vivo en Linux con MPRIS simulado: *Yellow* (49 líneas sincronizadas, LRCLIB), isla cerrada con la línea, karaoke, clic = salto (`SetPosition`), pausa, pista sin letra (*Clair de lune*), vuelta a la primera desde la caché; el aviso v2 se pide de nuevo | fcb8a28 |
-| 4 Isla partida | hecha; tests de `notchActivities` (primaria + secundaria) y de `layout` (dos subtrazos, centrado, brote, tragada al abrir); capturas del brote (goo) en el navegador; en vivo en Linux: temporizador en la píldora + música en la burbuja, clic en la burbuja abre Música | (fase 4) |
+| 4 Isla partida | hecha; tests de `notchActivities` (primaria + secundaria) y de `layout` (dos subtrazos, centrado, brote, tragada al abrir); capturas del brote (goo) en el navegador; en vivo en Linux: temporizador en la píldora + música en la burbuja, clic en la burbuja abre Música | 73b01a4 |
 | 5–9 | pendientes | — |
