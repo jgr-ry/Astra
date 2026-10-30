@@ -29,6 +29,7 @@ mod release_checks;
 mod reminders;
 mod settings;
 mod setup;
+mod snip;
 mod sound;
 mod surface;
 mod system;
@@ -430,6 +431,9 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             reminders::reminder_remove,
             note::note_get,
             note::note_set,
+            snip::snip_start,
+            snip::snip_done,
+            snip::snip_info,
             sound::sound_mixer,
             sound::sound_set_app,
             sound::sound_set_main,

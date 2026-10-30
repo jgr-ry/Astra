@@ -19,6 +19,7 @@ export default defineConfig({
         index: resolve(__dirname, "ui/index.html"),
         settings: resolve(__dirname, "ui/settings.html"),
         setup: resolve(__dirname, "ui/setup.html"),
+        snip: resolve(__dirname, "ui/snip.html"),
       },
     },
   },

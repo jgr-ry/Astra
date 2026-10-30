@@ -48,6 +48,7 @@ import {
   isFixedMode,
   on,
   settingsBridge,
+  snipBridge,
   whatsNewBridge,
   systemBridge,
   type AgentState,
@@ -267,6 +268,35 @@ async function main() {
       setChosen("note");
       setNoteFocus(true);
     };
+    // Snipping: the panel closes, the drop's page hides itself where the
+    // system cannot leave it out of a capture, and the layer opens; the
+    // capture lands with the screenshots (and so in Files) by itself.
+    const canSnip = () => features().screenshots && !!snap()?.platform?.capture;
+    let snipping = false;
+    const snip = async () => {
+      if (snipping || !canSnip()) return;
+      snipping = true;
+      closePanel();
+      const hide = snap()?.platform?.capture === "hide";
+      const root = document.documentElement;
+      try {
+        // The panel's close has gone by; then, where needed, out of the picture.
+        await new Promise((r) => window.setTimeout(r, 260));
+        if (hide) root.style.visibility = "hidden";
+        const r = await snipBridge.start();
+        if (!r.ok && r.error !== "busy") {
+          void bridge.log("warn", `snip: ${r.error}`);
+          // Said in the drop, as a note: the capture did not happen.
+          const why = r.error === "folder" ? "folder" : "capture";
+          setNotices((l) => [{ id: `snip-${Date.now()}`, title: catalog.t("snip.failedTitle"), text: catalog.t(`snip.failed.${why}`) }, ...l].slice(0, 5));
+          suggest("notice");
+          if (!dnd()) revealPanel();
+        }
+      } finally {
+        if (hide) root.style.visibility = "";
+        snipping = false;
+      }
+    };
     // The weather and the next events (Today), and a clock for "in 8 min" in
     // the notch that ticks only while an event is less than an hour away.
     const today = createTodayStore();
@@ -472,6 +502,8 @@ async function main() {
         phone.pick([f.path]);
         setChosen("phone");
       },
+      canSnip,
+      snip: () => void snip(),
     };
     const setDnd = (value: boolean) => {
       const s = snap();
@@ -547,6 +579,7 @@ async function main() {
               show: () => setChosen("timer"),
             },
             note: openNote,
+            snip: canSnip() ? () => void snip() : undefined,
             reminder: () => {
               setChosen("timer");
               setReminderDraft("");

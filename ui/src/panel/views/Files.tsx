@@ -22,6 +22,9 @@ export interface FileHooks {
   /** The phone is on: "Send to phone" picks a device. */
   canSend: () => boolean;
   send: (f: RecentFile) => void;
+  /** A part of the screen can be captured here (screenshots on, a screen ASTRA may read). */
+  canSnip: () => boolean;
+  snip: () => void;
 }
 
 export function filesView(catalog: Catalog, store: FilesStore, hooks: FileHooks): ViewSpec {
@@ -142,6 +145,14 @@ function FilesPanel(props: { catalog: Catalog; store: FilesStore; hooks: FileHoo
         <span class="fl-title">{t("title")}</span>
         <Show when={props.store.canDrag() && props.store.items().length > 0}>
           <span class="fl-hint">{t("dragHint")}</span>
+        </Show>
+        <Show when={props.hooks.canSnip()}>
+          <button class="fl-snip" onClick={() => props.hooks.snip()} title={t("snipHint")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6.5 3.5v13a1 1 0 0 0 1 1h13M3.5 6.5h13a1 1 0 0 1 1 1v13" />
+            </svg>
+            {t("snip")}
+          </button>
         </Show>
       </div>
       <Show when={a.note()}>

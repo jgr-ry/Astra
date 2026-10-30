@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-snip-start"
+description = "Enables the snip_start command without any pre-configured scope."
+commands.allow = ["snip_start"]
+
+[[permission]]
+identifier = "deny-snip-start"
+description = "Denies the snip_start command without any pre-configured scope."
+commands.deny = ["snip_start"]

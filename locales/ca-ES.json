@@ -908,6 +908,11 @@
           "what": "Els teus recordatoris",
           "where": "…\\state\\reminders.json",
           "howLong": "Fins que sonen o els treus"
+        },
+        "11": {
+          "what": "Els teus retalls (de «Retalla», a Fitxers)",
+          "where": "Imatges\\Captures de pantalla",
+          "howLong": "Són teus: l'ASTRA no els esborra"
         }
       },
       "openData": "Obre la carpeta de dades",
@@ -1138,7 +1143,7 @@
       "automationsHint": "Les teves regles «quan… aleshores…».",
       "keywords": "funcions activar desactivar apagar mòduls engegar música multimèdia spotify porta-retalls sistema xat agents integracions paleta automatitzacions notificacions",
       "screenshots": "Captures",
-      "screenshotsHint": "Cada captura que deses (Win+Maj+S, Retalls) apareix a la gota: copia'n el text, pregunta-ho a la IA o arrossega-la a una altra app. Només mira la teva carpeta de captures, al teu PC.",
+      "screenshotsHint": "Cada captura que deses (Win+Maj+S, Retalls, o «Retalla» a Fitxers) apareix a la gota: copia'n el text, pregunta-ho a la IA o arrossega-la a una altra app. Només mira la teva carpeta de captures, al teu PC.",
       "downloads": "Baixades",
       "downloadsHint": "Quan acaba una baixada apareix a la gota per obrir-la, mostrar-la o arrossegar-la. Els programes baixats només es mostren a la seva carpeta, mai s'obren des d'aquí.",
       "phone": "Mòbil (LocalSend)",
@@ -1587,7 +1592,8 @@
       "timerResume": "Continua el temporitzador",
       "timerStop": "Atura el temporitzador",
       "note": "Obre la nota ràpida",
-      "reminder": "Recordatori nou"
+      "reminder": "Recordatori nou",
+      "snip": "Retalla la pantalla"
     },
     "keywords": {
       "media": "música cançó reprodueix pausa següent anterior spotify",
@@ -1601,7 +1607,8 @@
       "quit": "surt tanca apaga",
       "timer": "temporitzador compte enrere alarma minuts",
       "note": "nota apuntar escriure bloc text",
-      "reminder": "recordatori recordar avisar alarma hora"
+      "reminder": "recordatori recordar avisar alarma hora",
+      "snip": "retallar retall captura pantalla zona imatge"
     }
   },
   "system": {
@@ -1709,6 +1716,9 @@
           },
           "10": {
             "where": "…/state/reminders.json"
+          },
+          "11": {
+            "where": "Imatges/Screenshots"
           }
         },
         "security": {
@@ -1792,6 +1802,17 @@
     "copied": "Copiada",
     "clear": "Esborra"
   },
+  "snip": {
+    "hint": "Arrossega per triar la zona",
+    "whole": "Pantalla completa",
+    "cancel": "Cancel·la",
+    "fileName": "Captura {stamp}",
+    "failedTitle": "No s'ha pogut fer el retall",
+    "failed": {
+      "folder": "No trobo la teva carpeta de captures de pantalla.",
+      "capture": "No s'ha pogut llegir la pantalla."
+    }
+  },
   "sound": {
     "reading": "Llegint el so…",
     "main": "Volum",
@@ -1813,6 +1834,8 @@
   "files": {
     "title": "Fitxers",
     "dragHint": "Arrossega'ls a qualsevol app",
+    "snip": "Retalla",
+    "snipHint": "Tria una part de la pantalla: es desa amb les teves captures i apareix aquí",
     "empty": "Aquí apareixeran les captures, les baixades que acabin i el que t'arribi del mòbil.",
     "copyText": "Copia el text",
     "reading": "Llegint…",
@@ -2106,7 +2129,7 @@
         "3": "El que copies, per a l'historial del porta-retalls: només en memòria, s'esborra en tancar l'ASTRA i no va mai a la IA. El que les apps marquen com a privat (contrasenyes) no hi entra.",
         "4": "Les captures i baixades noves (el nom, la mida i una miniatura), per tenir-les a mà. No obre mai programes.",
         "5": "Les sessions del Claude Code, el Codex o el Cursor, només si en connectes els ganxos a la Configuració: què fan i el que et pregunten.",
-        "6": "La teva pantalla, només quan prems «Mira la pantalla» al xat o permets que la IA la miri.",
+        "6": "La teva pantalla, només quan prems «Mira la pantalla» al xat, permets que la IA la miri o fas un retall a Fitxers (es desa amb les teves captures).",
         "7": "Els teus fitxers, només els que hi deixes anar o tries, o els que permets que la IA cerqui o llegeixi (a Escriptori, Documents, Baixades, Imatges, Música i Vídeos).",
         "8": "No grava àudio, no llegeix el que escrius (només les seves dreceres de teclat) i no fa servir la càmera, la ubicació ni el Bluetooth."
       },

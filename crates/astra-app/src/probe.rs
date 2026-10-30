@@ -55,6 +55,21 @@ pub fn run(out: &PathBuf) {
         }
     }
 
+    // Round K: the battery Windows keeps for Bluetooth devices (undocumented
+    // device property, read-only). Decides whether ASTRA shows it (ADR 0021).
+    section(&mut r, "bluetooth battery");
+    let t = Instant::now();
+    let found = astra_platform::bluetooth::batteries();
+    if found.is_empty() {
+        let _ = writeln!(r, "none ({} ms)", t.elapsed().as_millis());
+    }
+    for b in &found {
+        let _ = writeln!(r, "{} | {} % | {}", b.name, b.percent, b.instance_id);
+    }
+    if !found.is_empty() {
+        let _ = writeln!(r, "({} ms)", t.elapsed().as_millis());
+    }
+
     section(&mut r, "audio");
     let t = Instant::now();
     match astra_platform::audio::mixer() {

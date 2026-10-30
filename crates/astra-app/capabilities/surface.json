@@ -60,6 +60,7 @@
     "allow-reminder-remove",
     "allow-note-get",
     "allow-note-set",
+    "allow-snip-start",
     "allow-sound-mixer",
     "allow-sound-set-app",
     "allow-sound-set-main",

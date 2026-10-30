@@ -908,6 +908,11 @@
           "what": "Your reminders",
           "where": "…\\state\\reminders.json",
           "howLong": "Until they ring or you remove them"
+        },
+        "11": {
+          "what": "Your snips (from “Snip”, in Files)",
+          "where": "Pictures\\Screenshots",
+          "howLong": "They are yours: ASTRA does not delete them"
         }
       },
       "openData": "Open data folder",
@@ -1138,7 +1143,7 @@
       "automationsHint": "Your “when… then…” rules.",
       "keywords": "features enable disable turn off on modules music media spotify clipboard system chat agents integrations palette automations notifications",
       "screenshots": "Screenshots",
-      "screenshotsHint": "Every screenshot you save (Win+Shift+S, Snipping Tool) shows in the drop: copy its text, ask the AI about it or drag it to another app. Only your screenshots folder is watched, on your PC.",
+      "screenshotsHint": "Every screenshot you save (Win+Shift+S, Snipping Tool, or “Snip” in Files) shows in the drop: copy its text, ask the AI about it or drag it to another app. Only your screenshots folder is watched, on your PC.",
       "downloads": "Downloads",
       "downloadsHint": "When a download finishes it shows in the drop to open, show or drag. Downloaded programs are only shown in their folder, never opened from here.",
       "phone": "Phone (LocalSend)",
@@ -1587,7 +1592,8 @@
       "timerResume": "Resume the timer",
       "timerStop": "Stop the timer",
       "note": "Open the quick note",
-      "reminder": "New reminder"
+      "reminder": "New reminder",
+      "snip": "Snip the screen"
     },
     "keywords": {
       "media": "music song play pause next previous spotify",
@@ -1601,7 +1607,8 @@
       "quit": "quit exit close",
       "timer": "timer countdown alarm minutes",
       "note": "note jot write notepad text",
-      "reminder": "reminder remind alert alarm time"
+      "reminder": "reminder remind alert alarm time",
+      "snip": "snip screenshot capture screen area region image"
     }
   },
   "system": {
@@ -1709,6 +1716,9 @@
           },
           "10": {
             "where": "…/state/reminders.json"
+          },
+          "11": {
+            "where": "Pictures/Screenshots"
           }
         },
         "security": {
@@ -1792,6 +1802,17 @@
     "copied": "Copied",
     "clear": "Clear"
   },
+  "snip": {
+    "hint": "Drag to choose the area",
+    "whole": "Whole screen",
+    "cancel": "Cancel",
+    "fileName": "Screenshot {stamp}",
+    "failedTitle": "The snip could not be made",
+    "failed": {
+      "folder": "Your screenshots folder could not be found.",
+      "capture": "The screen could not be read."
+    }
+  },
   "sound": {
     "reading": "Reading the sound…",
     "main": "Volume",
@@ -1813,6 +1834,8 @@
   "files": {
     "title": "Files",
     "dragHint": "Drag them into any app",
+    "snip": "Snip",
+    "snipHint": "Choose a part of the screen: it is saved with your screenshots and shows here",
     "empty": "Your screenshots, finished downloads and what the phone sends will show here.",
     "copyText": "Copy text",
     "reading": "Reading…",
@@ -2106,7 +2129,7 @@
         "3": "What you copy, for the clipboard history: in memory only, gone when ASTRA closes, and never sent to the AI. What apps mark as private (passwords) is left out.",
         "4": "New screenshots and downloads (their name, size and a thumbnail), to keep them at hand. It never opens programs.",
         "5": "Your Claude Code, Codex or Cursor sessions, only if you connect their hooks in Settings: what they are doing and what they ask you.",
-        "6": "Your screen, only when you press “Look at the screen” in the chat or allow the AI to look.",
+        "6": "Your screen, only when you press “Look at the screen” in the chat, allow the AI to look or snip in Files (it is saved with your screenshots).",
         "7": "Your files, only the ones you drop or pick, or the ones you allow the AI to search for or read (in Desktop, Documents, Downloads, Pictures, Music and Videos).",
         "8": "It records no audio, does not read what you type (only its own keyboard shortcuts) and does not use the camera, location or Bluetooth."
       },

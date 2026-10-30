@@ -46,12 +46,13 @@ function files(dir: string): string[] {
   });
 }
 
-type Window = "surface" | "settings" | "setup";
+type Window = "surface" | "settings" | "setup" | "snip";
 
 /** Which window a source file is part of. The setup window is built from its
  *  own files and the Settings pieces it imports (store, connecting a key). */
 function windowsOf(rel: string): Window[] {
   if (rel.startsWith("setup/")) return ["setup"];
+  if (rel.startsWith("snip/")) return ["snip"];
   if (rel === "settings/store.ts" || rel === "settings/connect.tsx") return ["settings", "setup"];
   if (rel.startsWith("settings/")) return ["settings"];
   return ["surface"];
@@ -78,7 +79,7 @@ describe("command permissions", () => {
     for (const cmd of methods.values()) expect(registered, cmd).toContain(cmd);
   });
 
-  for (const window of ["surface", "settings", "setup"] as const) {
+  for (const window of ["surface", "settings", "setup", "snip"] as const) {
     it(`${window} may call what it uses, and only that`, () => {
       const need = used(window);
       const have = granted(window);

@@ -1029,6 +1029,25 @@ export interface Note {
   updatedAtMs: number;
 }
 
+// ── Snipping (crates/astra-app/src/snip.rs) ────────────────────────────────────
+
+/** A part of the screen, in the monitor's own pixels from its top-left. */
+export interface SnipRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export const snipBridge = {
+  /** Opens the layer to choose a part of the screen; the path of the capture
+   *  saved with the screenshots, or null when the user let it go. */
+  start: () => attempt<string | null>("snip_start"),
+  /** The layer's answer. */
+  done: (rect: SnipRect | null) => call<void>("snip_done", { rect }),
+  info: () => call<{ language: string }>("snip_info"),
+};
+
 export const noteBridge = {
   get: () => call<Note>("note_get"),
   set: (text: string) => attempt<Note>("note_set", { text }),

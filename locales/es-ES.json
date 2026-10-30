@@ -908,6 +908,11 @@
           "what": "Tus recordatorios",
           "where": "…\\state\\reminders.json",
           "howLong": "Hasta que suenan o los quitas"
+        },
+        "11": {
+          "what": "Tus recortes (de «Recortar», en Archivos)",
+          "where": "Imágenes\\Capturas de pantalla",
+          "howLong": "Son tuyos: ASTRA no los borra"
         }
       },
       "openData": "Abrir carpeta de datos",
@@ -1138,7 +1143,7 @@
       "automationsHint": "Tus reglas «cuando… entonces…».",
       "keywords": "funciones activar desactivar apagar módulos encender música multimedia spotify portapapeles sistema chat agentes integraciones paleta automatizaciones notificaciones",
       "screenshots": "Capturas",
-      "screenshotsHint": "Cada captura que guardas (Win+Mayús+S, Recortes) aparece en la gota: copia su texto, pregúntale a la IA o arrástrala a otra app. Mira solo tu carpeta de capturas, en tu PC.",
+      "screenshotsHint": "Cada captura que guardas (Win+Mayús+S, Recortes, o «Recortar» en Archivos) aparece en la gota: copia su texto, pregúntale a la IA o arrástrala a otra app. Mira solo tu carpeta de capturas, en tu PC.",
       "downloads": "Descargas",
       "downloadsHint": "Cuando termina una descarga aparece en la gota para abrirla, mostrarla o arrastrarla. Los programas descargados solo se muestran en su carpeta, nunca se abren desde aquí.",
       "phone": "Móvil (LocalSend)",
@@ -1587,7 +1592,8 @@
       "timerResume": "Seguir con el temporizador",
       "timerStop": "Parar el temporizador",
       "note": "Abrir la nota rápida",
-      "reminder": "Nuevo recordatorio"
+      "reminder": "Nuevo recordatorio",
+      "snip": "Recortar la pantalla"
     },
     "keywords": {
       "media": "música canción reproducir pausa siguiente anterior spotify",
@@ -1601,7 +1607,8 @@
       "quit": "salir cerrar apagar",
       "timer": "temporizador cuenta atrás alarma minutos",
       "note": "nota apuntar escribir bloc texto",
-      "reminder": "recordatorio recordar avisar alarma hora"
+      "reminder": "recordatorio recordar avisar alarma hora",
+      "snip": "recortar recorte captura pantalla zona imagen"
     }
   },
   "system": {
@@ -1709,6 +1716,9 @@
           },
           "10": {
             "where": "…/state/reminders.json"
+          },
+          "11": {
+            "where": "Imágenes/Screenshots"
           }
         },
         "security": {
@@ -1792,6 +1802,17 @@
     "copied": "Copiada",
     "clear": "Borrar"
   },
+  "snip": {
+    "hint": "Arrastra para elegir la zona",
+    "whole": "Pantalla completa",
+    "cancel": "Cancelar",
+    "fileName": "Captura {stamp}",
+    "failedTitle": "No se ha podido hacer el recorte",
+    "failed": {
+      "folder": "No encuentro tu carpeta de capturas de pantalla.",
+      "capture": "No se ha podido leer la pantalla."
+    }
+  },
   "sound": {
     "reading": "Leyendo el sonido…",
     "main": "Volumen",
@@ -1813,6 +1834,8 @@
   "files": {
     "title": "Archivos",
     "dragHint": "Arrástralos a cualquier app",
+    "snip": "Recortar",
+    "snipHint": "Elige una parte de la pantalla: se guarda con tus capturas y aparece aquí",
     "empty": "Aquí aparecerán tus capturas, las descargas que terminen y lo que te llegue del móvil.",
     "copyText": "Copiar texto",
     "reading": "Leyendo…",
@@ -2106,7 +2129,7 @@
         "3": "Lo que copias, para el historial del portapapeles: solo en memoria, se borra al cerrar ASTRA y nunca va a la IA. Lo que las apps marcan como privado (contraseñas) no entra.",
         "4": "Las capturas y descargas nuevas (su nombre, tamaño y una miniatura), para tenerlas a mano. Nunca abre programas.",
         "5": "Las sesiones de Claude Code, Codex o Cursor, solo si conectas sus hooks en Ajustes: qué hacen y lo que te preguntan.",
-        "6": "Tu pantalla, solo cuando pulsas «Mirar la pantalla» en el chat o permites que la IA la mire.",
+        "6": "Tu pantalla, solo cuando pulsas «Mirar la pantalla» en el chat, permites que la IA la mire o haces un recorte en Archivos (se guarda con tus capturas).",
         "7": "Tus archivos, solo los que sueltas o eliges, o los que permites que la IA busque o lea (en Escritorio, Documentos, Descargas, Imágenes, Música y Vídeos).",
         "8": "No graba audio, no lee lo que escribes (solo sus atajos de teclado) y no usa la cámara, la ubicación ni el Bluetooth."
       },
