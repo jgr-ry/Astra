@@ -41,15 +41,9 @@
   stroke: rgba(0, 0, 0, 0.06);
 }
 
+/* Plain black, as on screen: no light and no rim. */
 .shape-preview-shape {
   fill: var(--preview-shape, #000);
-  stroke: rgba(255, 255, 255, 0.14);
-  stroke-width: 1.5;
-  paint-order: stroke;
-}
-
-:root[data-theme="light"] .shape-preview-shape {
-  stroke: rgba(0, 0, 0, 0.1);
 }
 
 .shape-preview-content rect {
@@ -65,25 +59,4 @@
   stroke: rgba(0, 0, 0, 0.5);
   stroke-width: 1;
   transition: opacity 200ms ease;
-}
-
-/* The drop's light (as in bubble.css), only while it is a drop. */
-.shape-preview-sheen {
-  pointer-events: none;
-}
-
-.shape-preview-light-a {
-  stop-color: rgba(255, 255, 255, 0.26);
-}
-
-.shape-preview-light-b {
-  stop-color: rgba(255, 255, 255, 0.05);
-}
-
-.shape-preview-light-c {
-  stop-color: rgba(255, 255, 255, 0);
-}
-
-.shape-preview-light-d {
-  stop-color: rgba(255, 255, 255, 0.16);
 }

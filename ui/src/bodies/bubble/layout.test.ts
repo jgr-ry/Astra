@@ -43,12 +43,11 @@ describe("dropShape", () => {
     expect(s.dy + s.yb).toBeLessThan(0);
     expect(shapeBounds(s)).toBeNull();
   });
-  it("hangs below the edge at e = 1: a narrow neck and a round bulb", () => {
+  it("hangs below the edge at e = 1: a bead deeper than a half-circle", () => {
     const s = dropShape(at({}), T);
     expect(s.dy).toBe(0);
-    expect(s.a).toBeLessThan(s.w / 2);
     expect(s.rbx).toBe(s.w);
-    expect(s.yb).toBeGreaterThan(2 * s.w);
+    expect(s.yb).toBeGreaterThan(s.w);
     expect(shapeBounds(s)!.y1).toBe(s.yb);
   });
   it("the bulb trails the neck but never further than maxLean radii", () => {
@@ -78,36 +77,41 @@ describe("dropShape", () => {
       }
     }
   });
-  it("hanging from the edge it has ears, a thin neck with a waist and a bulb below", () => {
+  it("hanging from the edge it is a bead: a meniscus, no neck, a round bottom", () => {
     const s = dropShape(at({}), T);
     expect(s.f).toBeCloseTo(T.ear, 5);
-    expect(s.a).toBeCloseTo(T.neck, 5);
-    expect(s.bulge).toBeLessThan(0);
+    // As wide at the edge as in the body: nothing to pinch into a stalk.
+    expect(s.a).toBeCloseTo(s.w, 5);
     expect(s.rt).toBeUndefined();
-    // The bulb's centre sits `reach` radii under the ears.
-    expect(s.yb - s.rby).toBeCloseTo(s.f + s.rby * T.reach, 5);
+    expect(s.rbx).toBe(s.w);
+    // The bottom hangs `reach` radii under the meniscus.
+    expect(s.yb).toBeCloseTo(s.f + s.rby * T.reach, 5);
   });
-  it("floating (the gap) it is the drop everyone knows: a point on top, a belly below, bowed sides", () => {
+  it("floating (the gap) it is a pebble: round all over, no ears", () => {
     const s = dropShape(at({ float: 1 }), T);
     expect(s.f).toBe(0);
-    expect(s.a).toBeLessThan(1.5);
-    expect(s.rt).toBeCloseTo(s.a, 5);
-    expect(s.bulge).toBeGreaterThan(0.8);
-    expect(s.yb).toBeGreaterThan(2.4 * s.rby);
+    expect(s.a).toBeCloseTo(s.w, 5);
+    expect(s.rt).toBeCloseTo(s.w, 5);
+    expect(s.yb).toBeCloseTo(2 * s.rby, 5);
     const d = shapePath({ ...s, dy: s.dy + 3 });
     expect(d).not.toMatch(/NaN|Infinity/);
-    // Half way through letting go, every number sits between the two.
+    // Half way through letting go, the meniscus shrinks and the top rounds.
     const mid = dropShape(at({ float: 0.5 }), T);
     expect(mid.f).toBeGreaterThan(0);
     expect(mid.f).toBeLessThan(T.ear);
-    const hanging = dropShape(at({}), T);
-    expect(mid.bulge!).toBeGreaterThan(hanging.bulge!);
-    expect(mid.bulge!).toBeLessThan(s.bulge!);
+    expect(mid.rt!).toBeGreaterThan(0);
+    expect(mid.rt!).toBeLessThan(s.rt!);
   });
-  it("the drop's touches fade as it opens: no point and no bowing on the panel", () => {
-    const s = dropShape(at({ float: 1, ox: 1, oy: 1 }), T);
-    expect(s.bulge).toBeUndefined();
-    expect(s.a).toBe(210);
+  it("coming out it stretches, pulling back it squashes, and it leans after the pointer", () => {
+    const still = dropShape(at({}), T);
+    const out = dropShape(at({ ev: 3 }), T);
+    const back = dropShape(at({ ev: -2 }), T);
+    expect(out.rby).toBeGreaterThan(still.rby);
+    expect(out.rbx).toBeLessThan(still.rbx);
+    expect(back.rby).toBeLessThan(still.rby);
+    const leaning = dropShape(at({ bx: 520 }), T);
+    expect(leaning.cx).toBeGreaterThan(leaning.ax);
+    expect(leaning.cx - leaning.ax).toBeLessThanOrEqual(T.maxLean * 16);
   });
   it("floating below the edge (the gap), it has no ears and a rounded top", () => {
     for (const o of [0, 0.5, 1]) {

@@ -38,9 +38,6 @@ const I = physics.island;
 export interface BubbleElements {
   stage: HTMLElement;
   drop: SVGPathElement;
-  /** The liquid's light: the same outline filled with a soft gradient, and a highlight on the bulb. */
-  sheen: SVGPathElement | null;
-  spec: SVGEllipseElement | null;
   /** The group the liquid filter applies to (the drop and the film at the edge it merges with). */
   liquid: SVGGElement | null;
   film: SVGRectElement | null;
@@ -516,9 +513,8 @@ export class BubbleController {
   private draw(): void {
     const { drop, content } = this.els;
     const s = (this.shape = this.computeShape());
-    const d = shapePath(s);
-    drop.setAttribute("d", d);
-    this.drawLiquid(s, d);
+    drop.setAttribute("d", shapePath(s));
+    this.drawLiquid(s);
 
     // The panel's content sits at its final size and is clipped by the outline,
     // so the shape reveals it as it grows and nothing ever reflows.
@@ -569,35 +565,16 @@ export class BubbleController {
   }
 
   /**
-   * What makes the drop read as water: a soft light over the outline and a
-   * highlight on the bulb (both gone once it is the panel), and, while it
-   * comes out of the edge or goes back in, the liquid filter that merges it
-   * with a film at the edge so the neck pinches off like a real drop. The
-   * filter is on only in that window: at rest and open the outline is crisp
-   * and costs nothing to keep.
+   * What makes the drop read as liquid without painting a drop: while it
+   * comes out of the edge or goes back in, a filter merges it with a film
+   * just inside the edge so the join pinches off like water; the island's
+   * side bubble buds off the same way. On only in that window: at rest and
+   * open the outline is crisp, matte and costs nothing to keep.
    */
-  private drawLiquid(s: Shape, d: string): void {
-    const { sheen, spec, liquid, film } = this.els;
+  private drawLiquid(s: Shape): void {
+    const { liquid, film } = this.els;
     const open = clamp(Math.max(this.ox.value, this.oy.value), 0, 1);
-    const closed = 1 - smooth(open * 2.2);
     const bubble = this.mode === "bubble";
-    if (sheen) {
-      sheen.setAttribute("d", d);
-      sheen.style.opacity = String(closed);
-    }
-    if (spec) {
-      // On the bulb: up and to the left of its centre, tilted with the light.
-      const r = Math.max(1, Math.min(s.rbx, s.rby));
-      const cy = s.dy + s.yb - s.rby;
-      // The highlight is the drop's: on the notch or the island it would be a smudge.
-      const show = bubble ? closed * clamp((s.dy + s.yb - 6) / 10, 0, 1) : 0;
-      spec.setAttribute("cx", String(s.cx - r * 0.34));
-      spec.setAttribute("cy", String(cy - r * 0.3));
-      spec.setAttribute("rx", String(r * 0.36));
-      spec.setAttribute("ry", String(r * 0.22));
-      spec.setAttribute("transform", `rotate(-28 ${s.cx - r * 0.34} ${cy - r * 0.3})`);
-      spec.style.opacity = String(show);
-    }
     if (liquid && film) {
       const e = this.e.value;
       const budding = this.mode === "island" && this.sb.value > 0.02 && this.sb.value < 0.92;

@@ -5,16 +5,14 @@
 // without ever tearing apart:
 //
 //      ear ╮   ╭ ear        ← the liquid clings to the edge (concave fillets)
-//           │ │             ← neck
-//          ╱   ╲            ← sides: concave at the neck, convex at the bulb
-//         (  ·  )             (`bulge`), tangent to the bulb
-//          ╲___╱            ← bottom: two elliptical corners — the bulb, or
+//          │   │            ← the sides, straight into the corners
+//          (   )
+//          ╲___╱            ← bottom: two elliptical corners — the bead, or
 //                             the panel's rounded corners with a flat bottom
 //
-// Floating below the edge (Settings › Drop › gap) the closed drop is the drop
-// everyone knows — a point on top, a round belly below (💧): `rt` is a tiny
-// top radius and `bulge` bows the sides out. The same outline with other
-// numbers is the open panel: a notch with ears (or a floating card).
+// Floating below the edge (Settings › Drop › gap) the top is rounded too
+// (`rt`): a pebble, or the island's pill, or a floating card. The same outline
+// with other numbers is the open panel.
 
 export interface Point {
   x: number;
@@ -76,15 +74,13 @@ export function emergence(depth: number, zone: number): number {
 }
 
 export interface DropTokens {
-  /** Half-width of the neck when hanging. */
+  /** Half-width of the neck (Rust's mirrors on other screens; the bead itself has none). */
   neck: number;
-  /** Radius of the meniscus where the drop meets the edge. */
+  /** Radius of the meniscus where the bead meets the edge. */
   ear: number;
-  /** Distance from the neck to the bulb's centre when hanging, in bulb radii. */
+  /** How far below the meniscus the bead's bottom hangs once out, in radii (1 = a half-circle). */
   reach: number;
-  /** Floating: distance from the point to the belly's centre, in bulb radii. */
-  tipReach: number;
-  /** Furthest the bulb can trail the neck, in bulb radii. */
+  /** Furthest the body can trail the point it hangs from, in radii. */
   maxLean: number;
   panelRadius: number;
   panelEar: number;
@@ -139,12 +135,6 @@ export interface Shape {
    */
   rt?: number;
   /**
-   * How the sides leave the neck: −1 straight down (a waist, as a hanging
-   * drop's neck), 0 halfway to their course, +1 outwards (bowed sides that
-   * close into a point on top: the drop icon). Default 0.
-   */
-  bulge?: number;
-  /**
    * A second blob beside the main outline (the split island): a circle, its
    * centre's x absolute and its centre's y measured from `dy`, as `yb` is.
    */
@@ -194,55 +184,59 @@ export interface IslandTokens {
 }
 
 /**
- * The closed drop: neck (or point) under the pointer, bulb trailing it.
+ * The closed drop: a bead of liquid under the pointer, its body trailing it.
+ * Not a picture of a drop — the shape is plain and matte; what says "liquid"
+ * is how it moves (the springs, the stretch, the pinch-off through the
+ * filter in bubble.css `.goo`).
  *
- * Clinging to the edge (`float` 0): a meniscus (ears), a thin neck with a
- * waist, and a round bulb `reach` radii below — a drop hanging from a ceiling.
- * Floating (`float` 1, the gap): the drop icon, a point on top and a belly
- * below, the sides bowed. In between, one blends into the other while the
- * liquid filter (bubble.css `.goo`) makes the pinch-off look like water.
+ * Clinging to the edge (`float` 0): a round-bottomed bead as wide at the edge
+ * as in the body, with a small meniscus where it meets it. Floating (`float`
+ * 1, the gap): a pebble, round all over. In between, one blends into the other.
  */
 function closedDrop(s: DropState, t: DropTokens): Shape {
   const e = Math.max(0, s.e);
   const rise = smooth(e / RISE);
-  // Unclamped above: an overshooting `e` stretches the neck a little further.
+  // Unclamped above: an overshooting `e` stretches the bead a little further.
   const grow = Math.max(0, (e - RISE) / (1 - RISE));
   const g = Math.min(1, grow);
   const fl = clamp(s.float ?? 0, 0, 1);
 
-  // The bulb trails the neck, softly limited so it never swings off.
+  // The body trails the point it hangs from, softly limited so it never swings off.
   const maxLean = Math.max(1, t.maxLean * s.r);
   const lean = maxLean * Math.tanh((s.bx - s.nx) / maxLean);
   const pull = Math.abs(lean) / maxLean;
-  // Stretches while falling out, squashes while pulling back (volume roughly kept).
+  // Stretches while coming out, squashes while pulling back (volume roughly kept).
   const jelly = clamp(s.ev * 0.05, -0.12, 0.16);
 
   const size = s.r * lerp(0.82, 1, g);
-  const rx = size * (1 - jelly * 0.55 - pull * 0.07);
-  const ry = size * lerp(0.96, 1.02, fl) * (1 + jelly + pull * 0.05);
-  // Hanging: ears and a neck that thins quickly as the drop forms.
-  const fHang = t.ear * lerp(0.6, 1, g);
-  const aHang = lerp(rx * 0.8, t.neck, smooth(Math.min(1, g * 1.5))) * (1 - pull * 0.15);
-  const cyHang = fHang + ry * lerp(1.05, t.reach, grow) + pull * s.r * 0.4;
-  // Floating: a point on top, the belly `tipReach` radii below it.
-  const tip = 1.1;
-  const cyFloat = tip + ry * lerp(1.35, t.tipReach, grow) + pull * s.r * 0.3;
+  const rx = size * (1 - jelly * 0.5 - pull * 0.06);
+  const ry = size * (1 + jelly * 0.9 + pull * 0.05);
+  // Clinging to the edge: a round-bottomed bead as wide at the edge as in the
+  // body (no neck), with a small meniscus where it meets it; it hangs a touch
+  // lower as it comes out, and leans with the pointer.
+  const fHang = t.ear * lerp(0.5, 1, g);
+  const aHang = rx * (1 - pull * 0.08);
+  const yHang = fHang + ry * lerp(1, t.reach, grow) + pull * s.r * 0.3;
+  // Floating below the edge (the gap): a pebble — round, squashed only by its own motion.
+  const yFloat = 2 * ry * (1 + 0.08 * Math.max(0, grow - 1)) + pull * s.r * 0.2;
 
-  const cy = lerp(cyHang, cyFloat, fl);
-  const dropBottom = cy + ry;
-  return {
-    ax: s.nx,
-    a: lerp(aHang, tip, fl),
+  const yb = lerp(yHang, yFloat, fl);
+  const shape: Shape = {
+    // Hanging, the top stays where it clings while the body trails (a shear);
+    // floating, the whole pebble moves as one.
+    ax: s.nx + lean * fl,
+    a: lerp(aHang, rx, fl),
     f: fHang * (1 - fl),
     cx: s.nx + lean,
     w: rx,
-    yb: dropBottom,
+    yb,
     rbx: rx,
     rby: ry,
-    dy: -(1 - rise) * (dropBottom + 3),
-    rt: fl > 0.001 ? tip * fl : undefined,
-    bulge: lerp(-0.45 * smooth(g), 0.9, fl),
+    dy: -(1 - rise) * (yb + 3),
   };
+  // The top rounds off as the bead lets go of the edge: a full half-circle once it floats.
+  if (fl > 0.001) shape.rt = rx * fl;
+  return shape;
 }
 
 /**
@@ -345,10 +339,7 @@ export function dropShape(s: DropState, t: DropTokens, nt?: NotchTokens, it?: Is
     // Opening pins it to the edge, even from hidden (an alert).
     dy: c.dy * (1 - clamp(oy, 0, 1)) + 0, // + 0: never -0
   };
-  // The drop's own touches fade as it becomes the panel.
   if (c.rt !== undefined) shape.rt = c.rt;
-  const bulge = (c.bulge ?? 0) * (1 - clamp(Math.max(ox, oy), 0, 1));
-  if (bulge) shape.bulge = bulge;
   return shape;
 }
 
@@ -435,39 +426,19 @@ export function shapePath(s: Shape, offsetX = 0): string {
   const jry = cyc + rby * Math.sin(tr);
 
   // Each side leaves the neck halfway between straight down and its course, so
-  // the ear, the neck and the side flow into each other without a corner —
-  // or straight down (a waist: `bulge` < 0), or outwards (bowed sides that
-  // close into a point: `bulge` > 0). It always arrives tangent to the bulb.
-  const bulge = clamp(s.bulge ?? 0, -1, 1);
-  const side = (x0: number, y0: number, x1: number, y1: number, out: -1 | 1) => {
+  // the ear, the neck and the side flow into each other without a corner, and
+  // arrives tangent to the corner below.
+  const side = (x0: number, y0: number, x1: number, y1: number) => {
     const len = Math.hypot(x1 - x0, y1 - y0) || 1;
     const ux = (x1 - x0) / len;
     const uy = (y1 - y0) / len;
     const hx = ux * 0.5;
     const hy = 0.5 + uy * 0.5;
     const hl = Math.hypot(hx, hy) || 1;
-    let dx = hx / hl;
-    let dy = hy / hl;
-    let c1 = Math.min(len * 0.35, f * 1.5 + 2);
-    let c2 = len * 0.3;
-    if (bulge > 0) {
-      // Leaves the point at about 55° from vertical — outside the straight
-      // tangent to the bulb (≈ 40°) — and bows round to it: a taper, not a cone.
-      dx = lerp(dx, out * 0.82, bulge);
-      dy = lerp(dy, 0.57, bulge);
-      c1 = lerp(c1, len * 0.5, bulge);
-      c2 = lerp(c2, len * 0.3, bulge);
-    } else if (bulge < 0) {
-      // Straight down for a while: the neck keeps thin before the bulb.
-      dx = lerp(dx, 0, -bulge);
-      dy = lerp(dy, 1, -bulge);
-      c1 = lerp(c1, len * 0.42, -bulge);
-    }
-    const dl = Math.hypot(dx, dy) || 1;
-    return { ux, uy, dx: dx / dl, dy: dy / dl, c1, c2 };
+    return { ux, uy, dx: hx / hl, dy: hy / hl, c1: Math.min(len * 0.35, f * 1.5 + 2), c2: len * 0.3 };
   };
-  const sl = side(L, neckY, jlx, jly, -1);
-  const sr = side(R, neckY, jrx, jry, 1);
+  const sl = side(L, neckY, jlx, jly);
+  const sr = side(R, neckY, jrx, jry);
 
   // Corner arcs, counter-clockwise on screen (t decreasing): left join → bottom, bottom → right join.
   const spanL = wrap(tl, Math.PI / 2) - Math.PI / 2;

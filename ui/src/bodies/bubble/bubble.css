@@ -33,9 +33,11 @@
   --bg: 242 242 245;
 }
 
-/* A white drop needs a firmer edge than a black one: it sits on light windows too. */
+/* A white drop needs an edge: it sits on light windows too. */
 .stage[data-tone="light"] .drop {
   stroke: rgb(0 0 0 / 0.16);
+  stroke-width: 1.5px;
+  paint-order: stroke;
 }
 
 .stage[data-contrast] {
@@ -48,9 +50,9 @@
   outline-offset: -1px;
 }
 
-/* The drop: one black outline (layout.ts). A hairline outside it, painted
-   under the fill, keeps it findable on a black wallpaper without making it
-   look like a bubble on any other. */
+/* The drop: one outline (layout.ts), plain black — no light, no rim, like a
+   phone's island. With more contrast (Accessibility) a hairline outside it,
+   painted under the fill, keeps it findable on a black wallpaper. */
 .liquid {
   position: absolute;
   inset: 0;
@@ -61,74 +63,27 @@
 
 .drop {
   fill: rgb(var(--bg));
-  stroke: rgb(var(--fg) / 0.075);
-  stroke-width: 1.5px;
-  paint-order: stroke;
+  stroke: none;
   pointer-events: none;
 }
 
-/* The light that makes the outline read as liquid (controller: drawLiquid).
-   Same outline as the drop, filled with a soft radial light; gone as it opens. */
-.sheen,
-.spec,
+.stage[data-contrast] .drop {
+  stroke: rgb(var(--fg) / 0.22);
+  stroke-width: 1.5px;
+  paint-order: stroke;
+}
+
+/* The liquid's touches (controller: drawLiquid): never take the mouse. */
 .drip,
 .ripple,
 .film {
   pointer-events: none;
 }
 
-.drop-light-a {
-  stop-color: rgb(var(--fg) / 0.26);
-}
-
-.drop-light-b {
-  stop-color: rgb(var(--fg) / 0.05);
-}
-
-.drop-light-c {
-  stop-color: rgb(var(--fg) / 0);
-}
-
-.drop-light-d {
-  stop-color: rgb(var(--fg) / 0.16);
-}
-
-/* The light tone (a white drop) is lit the other way: a shade, not a glow. */
-.stage[data-tone="light"] .drop-light-a {
-  stop-color: rgb(255 255 255 / 0.9);
-}
-
-.stage[data-tone="light"] .drop-light-b {
-  stop-color: rgb(255 255 255 / 0.2);
-}
-
-.stage[data-tone="light"] .drop-light-d {
-  stop-color: rgb(0 0 0 / 0.14);
-}
-
-/* The highlight on the bulb (a soft radial spot, `#drop-spec`). */
-.drop-spec-a {
-  stop-color: rgb(var(--fg) / 0.62);
-}
-
-.drop-spec-b {
-  stop-color: rgb(var(--fg) / 0.3);
-}
-
-.drop-spec-c {
-  stop-color: rgb(var(--fg) / 0);
-}
-
-.stage[data-tone="light"] .drop-spec-a,
-.stage[data-tone="light"] .drop-spec-b {
-  stop-color: rgb(255 255 255 / 0.95);
-}
-
 /* The droplet that falls off when the drop goes back into the edge. */
 .drip {
   fill: rgb(var(--bg));
-  stroke: rgb(var(--fg) / 0.1);
-  stroke-width: 1px;
+  stroke: none;
   opacity: 0;
 }
 
@@ -148,7 +103,7 @@
 
 @keyframes ripple {
   from {
-    opacity: 0.55;
+    opacity: 0.4;
     transform: scale(0.4);
   }
 

@@ -32,9 +32,9 @@
 
 | # | Decisión | Elegido | Por qué |
 |---|---|---|---|
-| K-1 | La gota con separación > 0 | La gota icónica: punta arriba, bulbo abajo (💧), flotando bajo el borde; sale del borde unida a él (goo) y se desprende al llegar | Es la silueta que todo el mundo reconoce como gota; la separación la pidió Jose |
-| K-2 | La gota con separación 0 | Colgante: menisco cóncavo en el borde, cuello fino, bulbo redondo | Una gota que cuelga del techo |
-| K-3 | Líquido | Degradado radial y destello sobre la forma (sin filtros en reposo); el filtro goo solo mientras sale/entra/se desprende (`e` en movimiento) | Jose eligió el efecto; el coste se limita a las transiciones |
+| K-1 | ~~La gota con separación > 0~~ (sustituida por K-13) | La gota icónica: punta arriba, bulbo abajo (💧), flotando bajo el borde; sale del borde unida a él (goo) y se desprende al llegar | Es la silueta que todo el mundo reconoce como gota; la separación la pidió Jose |
+| K-2 | ~~La gota con separación 0~~ (sustituida por K-13) | Colgante: menisco cóncavo en el borde, cuello fino, bulbo redondo | Una gota que cuelga del techo |
+| K-3 | ~~Líquido~~ (el brillo, fuera por K-13; el filtro sigue) | Degradado radial y destello sobre la forma (sin filtros en reposo); el filtro goo solo mientras sale/entra/se desprende (`e` en movimiento) | Jose eligió el efecto; el coste se limita a las transiciones |
 | K-4 | Hoy | Cielo pintado dentro del panel (la gota sigue negra o blanca); por horas, 10 días, fichas; sin calidad del aire | Elegido |
 | K-5 | Letras | LRCLIB, de serie, con interruptor en Funciones; qué sale: título, artista, álbum y duración; en Privacidad y en el aviso (versión +1) | Elegido; honestidad con lo que sale del PC |
 | K-6 | Isla partida | Solo en modo Isla; burbuja de 30 px a 6 px de la píldora con la segunda actividad; clic abre esa vista | Como el iPhone; el notch es una pestaña, no se parte |
@@ -44,18 +44,4 @@
 | K-10 | Letras en el notch/isla cerrados | La línea actual entre la portada y el medidor; el notch se ensancha a 336/340 px solo mientras hay línea; sin marquesina (puntos suspensivos) | Legible sin animar texto en bucle; la anchura vuelve sola cuando la canción no tiene letra |
 | K-11 | Letras planas (sin tiempos) | El mismo bloque, desplazable con la rueda (`.scrolls`), sin karaoke | No fingir sincronía donde no la hay |
 | K-12 | Isla partida: qué va en la burbuja | La segunda cosa que pasa en el orden del usuario (Ajustes › Gota), nunca el reloj ni una gemela de la primera; solo su dibujo (portada, anillo, icono); la píldora se corre 18 px a la izquierda para que el conjunto siga centrado; brota del extremo derecho con el filtro líquido y se desprende (muelle `island`); al abrir, el panel se la traga | Como el iPhone; una hora no cabe en 30 px |
-
-## Siempre / Nunca
-
-- Siempre: una silueta por `shapePath`; cada texto en los tres catálogos; movimiento reducido respetado; el filtro goo nunca activo en reposo; cada nuevo destino de red en Privacidad y en el aviso.
-- Nunca: API de Windows sin comprobar en `windows` 0.62; la vía interna de Spotify; animar `filter`/`width`/`height` en bucle salvo el goo en transición.
-
-## Progreso
-
-| Fase | Estado | Commit |
-|---|---|---|
-| 1 La gota | hecha; verificada en Linux (reposo, hover, salida con goo, gotita, apertura) y previews | 883627a |
-| 2 Hoy como Tiempo | hecha; `parse_forecast` con fixture nueva, capturas día/noche/lluvia/nieve (Playwright); en vivo pendiente de cuota de Open-Meteo | d5c2095 |
-| 3 Letras | hecha; tests de LRC/elección, vitest de la línea actual; en vivo en Linux con MPRIS simulado: *Yellow* (49 líneas sincronizadas, LRCLIB), isla cerrada con la línea, karaoke, clic = salto (`SetPosition`), pausa, pista sin letra (*Clair de lune*), vuelta a la primera desde la caché; el aviso v2 se pide de nuevo | fcb8a28 |
-| 4 Isla partida | hecha; tests de `notchActivities` (primaria + secundaria) y de `layout` (dos subtrazos, centrado, brote, tragada al abrir); capturas del brote (goo) en el navegador; en vivo en Linux: temporizador en la píldora + música en la burbuja, clic en la burbuja abre Música | 73b01a4 |
-| 5–9 | pendientes | — |
+| K-13 | La gota, revisada (30 oct, Jose: «no quiero que sea una gota literalmente… me refería al estilo»; «ese brillo… lo quiero negro totalmente») | No es un dibujo de gota: una perla negra y mate que cuelga del borde (separación 0: menisco pequeño, sin cuello, fondo redondo) o un canto rodado que flota (con separación). Lo líquido es el movimiento: muelles, se estira al salir y se aplasta al volver, se inclina tras el puntero, el filtro la une al borde al salir y al entrar, una gotita al irse, una onda al pulsar. Sin brillo ni destello en la gota, el notch y la isla, y sin el filo claro de 1,5 px: negro total (un filo solo con «Aumentar el contraste»; el tono blanco conserva su borde) | Lo pidió Jose; el estilo es del movimiento, no del dibujo |
