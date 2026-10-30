@@ -26,6 +26,7 @@ import { createTodayStore, soonest } from "./state/today";
 import { createPhoneStore } from "./state/phone";
 import { phoneView } from "./panel/views/Phone";
 import { whatsNewView } from "./panel/views/WhatsNew";
+import { inUseView } from "./panel/views/InUse";
 import { mediaView } from "./panel/views/Media";
 import { noticeKind, noticeView, type Notice } from "./panel/views/Notice";
 import { arrivedView, notificationsView } from "./panel/views/Notifications";
@@ -35,6 +36,8 @@ import { createAgentsStore } from "./state/agents";
 import { createChatStore } from "./state/chat";
 import { createIntegrationsStore } from "./state/integrations";
 import { createLyricsStore } from "./state/lyrics";
+import { createDictationStore } from "./state/dictation";
+import { createInUseStore } from "./state/inUse";
 import { createMediaStore } from "./state/media";
 import { createNoteStore } from "./state/note";
 import { createRemindersStore } from "./state/reminders";
@@ -97,6 +100,8 @@ const ALL_ON: FeaturesConfig = {
   downloads: true,
   // Off until asked for; on in the browser preview, to see it.
   phone: !IS_TAURI,
+  dictation: true,
+  inUse: true,
 };
 
 let revealOnStart: (() => void) | null = null;
@@ -228,6 +233,8 @@ async function main() {
 
     const media = createMediaStore();
     const lyrics = createLyricsStore(media);
+    const dictation = createDictationStore();
+    const inUse = createInUseStore();
     const agents = createAgentsStore(() => snap()?.platform?.terminal !== false);
     // The chat: a sound when an answer is ready and the chat is not in view,
     // when an action needs the user (the drop opens on it) or is done, and
@@ -563,11 +570,12 @@ async function main() {
         closePanel();
       }),
       system: systemView(catalog, open, saving),
+      inUse: inUseView(catalog, inUse),
       chat: chatView(catalog, chat, open, () => closePanel(), dragging, {
         config: () => snap()?.ai ?? null,
         keys: () => snap()?.aiKeys ?? {},
         models: () => snap()?.models ?? [],
-      }, () => snap()?.platform?.capture ?? null),
+      }, () => snap()?.platform?.capture ?? null, dictation),
       palette: paletteView(
         catalog,
         createMemo(() =>
@@ -620,6 +628,7 @@ async function main() {
           return r.ok;
         },
         () => closePanel(),
+        dictation,
       ),
     };
     return (
@@ -632,6 +641,7 @@ async function main() {
         pagePointer={pagePointer()}
         activity={activity()}
         secondary={secondary()}
+        dot={features().inUse && isFixedMode(mode()) ? inUse.dot() : null}
         autoCloseSecs={snap()?.general.autoCloseSecs ?? 5}
         gap={snap()?.general.dropGap ?? 3}
         grab={snap()?.general.grabDepth ?? 14}
@@ -642,7 +652,7 @@ async function main() {
         outline={outline}
         view={views[current()]}
         pager={{
-          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" ? 0 : available().length,
+          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" || current() === "inUse" ? 0 : available().length,
           index: available().indexOf(current()),
           select: (i) => setChosen(available()[i] ?? null),
           label: (i) => catalog.t(`panel.view.${available()[i] ?? "clock"}`),
@@ -651,10 +661,15 @@ async function main() {
         }}
         bindClose={(close) => (closePanel = close)}
         bindReveal={(reveal) => (revealPanel = reveal)}
-        onTap={(side) => {
+        onTap={(on) => {
+          // The camera and microphone dot says which apps use them.
+          if (on === "dot") {
+            setChosen("inUse");
+            return;
+          }
           // The island's side bubble opens what it shows; otherwise a click
           // (not something that just happened) opens the music while it plays.
-          const second = side ? secondary() : null;
+          const second = on === "side" ? secondary() : null;
           if (second) {
             // A notice is a page only while there is one; the list stands in.
             const view = second.kind === "notice" && notices().length === 0 ? "notifications" : viewOfActivity(second.kind);

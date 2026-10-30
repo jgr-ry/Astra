@@ -10,8 +10,10 @@ mod backup;
 mod chat;
 mod commands;
 mod connect;
+mod dictation;
 mod features;
 mod host;
+mod in_use;
 mod input;
 mod integrations;
 mod logging;
@@ -431,6 +433,14 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             note::note_get,
             note::note_set,
             note::note_copy,
+            dictation::dictation_status,
+            in_use::in_use_snapshot,
+            dictation::dictation_download,
+            dictation::dictation_cancel_download,
+            dictation::dictation_delete,
+            dictation::dictation_start,
+            dictation::dictation_stop,
+            dictation::dictation_discard,
             snip::snip_start,
             snip::snip_done,
             snip::snip_info,
@@ -497,6 +507,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             notifications::init(&handle, &setup_core);
             timer::init(&handle, &setup_core);
             reminders::init(&handle, &setup_core);
+            in_use::start(&handle, &setup_core);
             recent::init(&handle, &setup_core);
             today::init(&handle, &setup_core);
             phone::apply(&handle, &setup_core);

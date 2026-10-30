@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup, onMount, type JSX } from "solid-js";
+import { createEffect, createSignal, onCleanup, onMount, Show, type JSX } from "solid-js";
 import { bridge, IS_TAURI, isFixedMode, on, type AtX, type CursorEvent, type DisplayMode, type MotionPreset, type Placement } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import { Panel, type Pager, type ViewSpec } from "../../panel/Panel";
@@ -22,6 +22,9 @@ interface Props {
   activity?: Activity | null;
   /** Island mode: a second thing going on, in a bubble beside the pill. */
   secondary?: Activity | null;
+  /** Notch and island: a dot at the right end while an app uses the camera
+   *  (green) or only the microphone (yellow). */
+  dot?: "camera" | "mic" | null;
   /** Drop mode: px between the top of the screen and the drop. */
   gap?: number;
   /** Drop mode: how far below the edge a click opens the closed drop. */
@@ -44,8 +47,9 @@ interface Props {
   pager?: Pager;
   onPresence?: (p: Presence) => void;
   /** A click on the closed drop, just before it opens (to pick what it opens
-   *  on); `side`: it landed on the island's side bubble. */
-  onTap?: (side: boolean) => void;
+   *  on): on the island's side bubble, on the camera and microphone dot, or
+   *  anywhere else (null). */
+  onTap?: (on: "side" | "dot" | null) => void;
   /** Lets the views close the panel (an answered alert, a button). */
   bindClose?: (close: () => void) => void;
   /** Lets the app open the panel by itself (alerts). */
@@ -82,7 +86,7 @@ export function Bubble(props: Props): JSX.Element {
     };
     props.bindClose?.(() => ctl.close());
     const tap = (x: number) => {
-      if (!ctl.machine.expanded) props.onTap?.(ctl.hitSide(x));
+      if (!ctl.machine.expanded) props.onTap?.(ctl.hitSide(x) ? "side" : props.dot && ctl.hitEnd(x) ? "dot" : null);
       ctl.tap(x);
     };
     props.bindReveal?.((x) => ctl.reveal(x ?? ctl.cursorX()));
@@ -217,8 +221,9 @@ export function Bubble(props: Props): JSX.Element {
         <circle ref={ripple} class="ripple" r="10" />
       </svg>
 
-      <div class="compact" ref={compact} aria-hidden="true">
+      <div class="compact" ref={compact} aria-hidden="true" data-dot={props.dot ? "" : undefined}>
         <ActivityGlyphs activity={isFixedMode(props.mode ?? "bubble") ? (props.activity ?? null) : null} />
+        <Show when={isFixedMode(props.mode ?? "bubble") && props.dot}>{(kind) => <span class="in-use-dot" data-kind={kind()} />}</Show>
       </div>
       <div class="compact compact-side" ref={compactSide} aria-hidden="true">
         <ActivityGlyph activity={props.mode === "island" ? (props.secondary ?? null) : null} />

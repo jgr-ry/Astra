@@ -26,6 +26,19 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
     if previous.chat != next.chat && !next.chat {
         crate::chat::stop();
     }
+    if previous.in_use != next.in_use {
+        if next.in_use {
+            crate::in_use::start(app, core);
+        } else {
+            crate::in_use::stop(app);
+        }
+    }
+    if previous.dictation != next.dictation {
+        if !next.dictation {
+            crate::dictation::stop_all();
+        }
+        crate::dictation::status_changed(app, core);
+    }
     if previous.integrations != next.integrations {
         crate::integrations::refresh_all();
     }

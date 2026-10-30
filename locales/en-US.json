@@ -60,7 +60,8 @@
       "files": "Files",
       "fileArrived": "New file",
       "phone": "Phone",
-      "whatsNew": "What's new"
+      "whatsNew": "What's new",
+      "inUse": "Camera and microphone"
     }
   },
   "agent": {
@@ -850,6 +851,12 @@
           "to": "LRCLIB (lrclib.net)",
           "sent": "The title, artist, album and length of the song playing",
           "when": "When each song starts, if it's on (Settings › Features)"
+        },
+        "12": {
+          "what": "Dictation (voice model)",
+          "to": "Hugging Face (huggingface.co), OpenAI's page",
+          "sent": "Only the request to download the model (151 or 290 MB); never your voice",
+          "when": "Once, when you choose the model"
         }
       },
       "keepsTitle": "What stays on your PC",
@@ -913,6 +920,11 @@
           "what": "Your snips (from “Snip”, in Files)",
           "where": "Pictures\\Screenshots",
           "howLong": "They are yours: ASTRA does not delete them"
+        },
+        "12": {
+          "what": "The dictation's voice model (your voice is not kept: it is turned into text in memory)",
+          "where": "…\\models",
+          "howLong": "Until you delete it (Settings › Keyboard and clipboard) or uninstall deleting the data"
         }
       },
       "openData": "Open data folder",
@@ -1147,7 +1159,11 @@
       "downloads": "Downloads",
       "downloadsHint": "When a download finishes it shows in the drop to open, show or drag. Downloaded programs are only shown in their folder, never opened from here.",
       "phone": "Phone (LocalSend)",
-      "phoneHint": "Receive and send photos and files between your phone and this PC over your Wi-Fi, with the free LocalSend app. Opens a port on your home network."
+      "phoneHint": "Receive and send photos and files between your phone and this PC over your Wi-Fi, with the free LocalSend app. Opens a port on your home network.",
+      "dictation": "Dictation",
+      "dictationHint": "A microphone in the chat and the palette: you speak and the text appears, to check before sending. It is turned into text on your PC with OpenAI's Whisper; the model is downloaded the first time (151 or 290 MB).",
+      "inUse": "Camera and microphone in use",
+      "inUseHint": "A dot in the notch and the island while an app uses the camera (green) or the microphone (yellow), as on the iPhone; click it to see which apps. Read from what Windows records for its own indicator."
     },
     "platform": {
       "unavailable": "Not available on Linux yet (beta).",
@@ -1257,6 +1273,22 @@
       "followTransparencyOn": "Windows' transparency effects are on.",
       "followTransparencyOff": "Windows' transparency effects are off: ASTRA uses opaque backgrounds.",
       "visionNote": "The drop keeps its own colours under a contrast theme too; agent states are shown by shape as well as colour."
+    },
+    "dictation": {
+      "title": "Dictation",
+      "note": "Speak and the text appears in the chat or the palette. It is turned into text on your PC with OpenAI's Whisper: your voice never leaves it.",
+      "model": "Voice model",
+      "none": "None yet: it is downloaded the first time you click the microphone",
+      "fast": "Fast (151 MB), on your PC",
+      "better": "Better (290 MB), on your PC",
+      "useBetter": "Switch to Better",
+      "useFast": "Switch to Fast",
+      "getBetter": "Download Better (290 MB)",
+      "getFast": "Download Fast (151 MB)",
+      "delete": "Delete the model",
+      "downloading": "Downloading… {percent}%",
+      "cancel": "Cancel",
+      "off": "Dictation is off in Features."
     }
   },
   "connect": {
@@ -1719,6 +1751,9 @@
           },
           "11": {
             "where": "Pictures/Screenshots"
+          },
+          "12": {
+            "where": "…/models"
           }
         },
         "security": {
@@ -1745,7 +1780,8 @@
         },
         "does": {
           "2": "On Linux it does not read your notifications or keep what you copy: those two features are Windows-only.",
-          "3": "The clipboard, only to recognise a key you have just copied while connecting an account in Settings (it is not kept)."
+          "3": "The clipboard, only to recognise a key you have just copied while connecting an account in Settings (it is not kept).",
+          "9": "Which apps are using the camera or the microphone (PulseAudio's recordings and the programs with the camera open; only their names), for the green or yellow dot in the notch and the island."
         }
       }
     }
@@ -2140,7 +2176,9 @@
         "5": "Your Claude Code, Codex or Cursor sessions, only if you connect their hooks in Settings: what they are doing and what they ask you.",
         "6": "Your screen, only when you press “Look at the screen” in the chat, allow the AI to look or snip in Files (it is saved with your screenshots).",
         "7": "Your files, only the ones you drop or pick, or the ones you allow the AI to search for or read (in Desktop, Documents, Downloads, Pictures, Music and Videos).",
-        "8": "It records no audio, does not read what you type (only its own keyboard shortcuts) and does not use the camera, location or Bluetooth."
+        "8": "It doesn't record audio except while you dictate (with the chat's or the palette's microphone), doesn't read what you type (only its keyboard shortcuts) and doesn't use the camera, your location or Bluetooth.",
+        "9": "Which apps are using the camera or the microphone, from what Windows records for its own indicator (only their names), for the green or yellow dot in the notch and the island.",
+        "10": "Your voice, only while you dictate: it is turned into text on your PC, not kept, and never leaves it."
       },
       "keepsTitle": "What it keeps, and where",
       "keeps": {
@@ -2155,7 +2193,8 @@
         "4": "Calendars → the links you add, every 15 minutes.",
         "5": "Updates → github.com/jgr-ry/ASTRA-UPDATES, at start and every 6 hours, to see whether there is a new version (switch it off in Settings › Updates).",
         "6": "Phone (LocalSend) → only within your home network, off by default, and no file comes in without your “Accept”.",
-        "7": "Lyrics → LRCLIB (lrclib.net): the title, artist, album and length of what's playing, when each song starts (turn it off in Settings › Features)."
+        "7": "Lyrics → LRCLIB (lrclib.net): the title, artist, album and length of what's playing, when each song starts (turn it off in Settings › Features).",
+        "8": "Dictation → huggingface.co (OpenAI's page): only the first time you use it, the download of the voice model. Your voice is turned into text on your PC and never leaves it."
       },
       "neverTitle": "What ASTRA never does",
       "never": {
@@ -2173,5 +2212,40 @@
       "starting": "Getting ASTRA ready…",
       "failed": "Your acceptance could not be saved ({why}). Check your antivirus (controlled folder access) or the disk space and try again."
     }
+  },
+  "dictation": {
+    "mic": "Dictate (turned into text on your PC)",
+    "stop": "Finish dictating",
+    "transcribing": "Writing it down…",
+    "downloading": "Downloading the voice model… {percent}%",
+    "chooser": {
+      "title": "Dictation on your PC",
+      "text": "The first time, OpenAI's voice model (Whisper) is downloaded from huggingface.co. Your voice is turned into text here and never leaves the PC.",
+      "better": "Better · 290 MB",
+      "betterHint": "Recommended: understands Spanish and Catalan much better",
+      "fast": "Fast · 151 MB",
+      "fastHint": "Lighter, makes more mistakes",
+      "later": "Not now"
+    },
+    "error": {
+      "nothing": "I didn't hear you. Try again, a little closer to the microphone.",
+      "noMic": "I can't find a microphone.",
+      "denied": "Windows doesn't let apps use the microphone: Settings › Privacy & security › Microphone.",
+      "noModel": "The voice model is missing: click the microphone to download it.",
+      "model": "The voice model couldn't be loaded. Delete it and download it again (Settings › Keyboard and clipboard).",
+      "system": "It couldn't be written down. Try again.",
+      "busy": "Already dictating or downloading the model.",
+      "disabled": "Dictation is off (Settings › Features).",
+      "network": "The model couldn't be downloaded: no connection, or it was cut. Try again.",
+      "disk": "The model couldn't be saved: is the disk full?",
+      "corrupt": "What was downloaded doesn't match the original model and wasn't used. Try again.",
+      "cancelled": "Download cancelled."
+    }
+  },
+  "inUse": {
+    "title": "Camera and microphone",
+    "camera": "Camera",
+    "microphone": "Microphone",
+    "nobody": "No app is using them now."
   }
 }

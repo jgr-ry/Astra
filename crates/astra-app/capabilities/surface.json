@@ -2,7 +2,9 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "surface",
   "description": "The drop: what it shows and the actions it offers. It cannot store keys, restore backups or change Claude Code's settings.",
-  "windows": ["surface"],
+  "windows": [
+    "surface"
+  ],
   "permissions": [
     "allow-surface-boot",
     "allow-surface-set-shape",
@@ -80,6 +82,13 @@
     "allow-phone-send",
     "allow-whats-new",
     "allow-whats-new-seen",
-    "allow-sounds-quiet"
+    "allow-sounds-quiet",
+    "allow-dictation-status",
+    "allow-dictation-download",
+    "allow-dictation-cancel-download",
+    "allow-dictation-start",
+    "allow-dictation-stop",
+    "allow-dictation-discard",
+    "allow-in-use-snapshot"
   ]
 }

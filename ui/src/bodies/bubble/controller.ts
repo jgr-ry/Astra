@@ -177,6 +177,14 @@ export class BubbleController {
     return !!side && side.r > 6 && Math.abs(x - side.cx) <= side.r + 4;
   }
 
+  /** A click at `x` lands on the right end of the closed notch or island,
+   *  where the camera and microphone dot sits. */
+  hitEnd(x: number): boolean {
+    if (!this.fixed()) return false;
+    const right = this.shape.cx + this.shape.w;
+    return x <= right + 4 && x >= right - 30;
+  }
+
   setReducedMotion(on: boolean): void {
     this.reduced = on;
     this.markReduced();

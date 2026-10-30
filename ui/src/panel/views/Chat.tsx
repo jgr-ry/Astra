@@ -25,6 +25,8 @@ import type { Catalog } from "../../shared/i18n";
 import { MAX_FILES, type ChatMessage, type ChatStore } from "../../state/chat";
 import type { ViewSpec } from "../Panel";
 import { Markdown } from "./Markdown";
+import { MicButton } from "../../shared/MicButton";
+import type { DictationStore } from "../../state/dictation";
 import "./chat.css";
 
 const WIDTH = 540;
@@ -60,6 +62,7 @@ export function chatView(
   ai: AiChoice,
   /** Whether (and how) the chat can look at the screen here. */
   capture: Accessor<PlatformInfo["capture"]>,
+  dictation: DictationStore,
 ): ViewSpec {
   const [height, setHeight] = createSignal(MIN_HEIGHT);
   return {
@@ -78,7 +81,8 @@ export function chatView(
         chat.typing() ||
         chat.picking() ||
         chat.attachments().length > 0 ||
-        chat.draft().trim().length > 0
+        chat.draft().trim().length > 0 ||
+        dictation.owner() === "chat"
       );
     },
     // The Open dialog is up: a click in it is not a click away from the drop.
@@ -95,6 +99,7 @@ export function chatView(
         dragging={dragging}
         ai={ai}
         capture={capture}
+        dictation={dictation}
       />
     ),
   };
@@ -154,6 +159,7 @@ function ChatPanel(props: {
   dragging: Accessor<boolean>;
   ai: AiChoice;
   capture: Accessor<PlatformInfo["capture"]>;
+  dictation: DictationStore;
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(k, a);
   const [choosing, setChoosing] = createSignal(false);
@@ -171,6 +177,8 @@ function ChatPanel(props: {
   let scroller: HTMLDivElement | undefined;
   let head: HTMLDivElement | undefined;
   let inner: HTMLDivElement | undefined;
+  /** Under the field: the dictation's first-time choice and its notes. */
+  let micSlot: HTMLDivElement | undefined;
   // The draft lives in the store: the view can be swapped out (a permission
   // request takes the panel) and back without losing what was typed.
   const draft = props.chat.draft;
@@ -406,6 +414,22 @@ function ChatPanel(props: {
                   <Icon d={ACTION_ICON.screenshot} />
                 </button>
               </Show>
+              <MicButton
+                store={props.dictation}
+                owner="chat"
+                catalog={props.catalog}
+                slot={() => micSlot}
+                onText={(text) => {
+                  // After what is already there; never sent by itself.
+                  const before = draft().trimEnd();
+                  setDraft(before ? `${before} ${text}` : text);
+                  takeKeyboard();
+                  requestAnimationFrame(() => {
+                    grow(input);
+                    input.setSelectionRange(input.value.length, input.value.length);
+                  });
+                }}
+              />
             </Show>
             <Show
               when={props.chat.busy()}
@@ -424,6 +448,7 @@ function ChatPanel(props: {
               </button>
             </Show>
           </div>
+          <div class="chat-mic" ref={micSlot} />
 
           <Show when={choosing()}>
             <div class="chat-ais" role="listbox" aria-label={t("chat.ais")}>

@@ -1,0 +1,388 @@
+//! Which apps are using the camera or the microphone right now (ADR 0022),
+//! for the dot in the notch and the island (green: camera; yellow: mic).
+//!
+//! - **Windows** has no API for it; it keeps the record its own privacy
+//!   indicator reads, per user: `HKCU\Software\Microsoft\Windows\CurrentVersion\
+//!   CapabilityAccessManager\ConsentStore\{webcam,microphone}` — one key per
+//!   Store app (its package family name) and, under `NonPackaged`, one per
+//!   desktop program (its path, `\` written `#`). `LastUsedTimeStop` is 0
+//!   while the app is using the device. `RegNotifyChangeKeyValue` says when
+//!   any of it changes: no polling.
+//! - **Linux**: PulseAudio's recording streams (`pactl`) and the processes
+//!   with a `/dev/video*` open, looked at every few seconds.
+//!
+//! Only names are read; nothing is recorded, nothing leaves the PC.
+
+use std::sync::atomic::AtomicBool;
+
+use serde::Serialize;
+
+/// One app using a device.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UsedBy {
+    /// What to call it: the program's own description, else its file name.
+    pub name: String,
+    /// A desktop program's file (Windows), for its icon.
+    pub exe: Option<String>,
+    /// A Store app's package family name (Windows): the app layer names it
+    /// from the Start menu.
+    pub package: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InUse {
+    pub camera: Vec<UsedBy>,
+    pub microphone: Vec<UsedBy>,
+}
+
+/// What uses the camera and the microphone now.
+pub fn read() -> InUse {
+    imp::read()
+}
+
+/// Calls `changed` whenever that may have changed, until `stop` is set
+/// (blocks: run it on a thread of its own).
+pub fn watch(stop: &AtomicBool, changed: &mut dyn FnMut()) {
+    imp::watch(stop, changed)
+}
+
+/// A desktop program's key name back to its path (`C:#Program Files#x.exe`).
+pub fn path_of_key(key: &str) -> String {
+    key.replace('#', "\\")
+}
+
+/// A Store app's package family name, readable when nothing better is known:
+/// `Microsoft.WindowsCamera_8wekyb3d8bbwe` → `WindowsCamera`.
+pub fn package_short_name(family: &str) -> String {
+    let name = family.split('_').next().unwrap_or(family);
+    name.rsplit('.').next().unwrap_or(name).to_string()
+}
+
+/// `pactl list source-outputs` (C locale): who is recording, by app name.
+/// pavucontrol's level meters (one stream per source) are not recording.
+pub fn parse_source_outputs(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for block in text.split("Source Output #").skip(1) {
+        let prop = |key: &str| {
+            block.lines().find_map(|l| {
+                let l = l.trim();
+                let v = l.strip_prefix(key)?.trim_start().strip_prefix('=')?.trim();
+                Some(v.trim_matches('"').to_string())
+            })
+        };
+        let id = prop("application.id").unwrap_or_default();
+        let media = prop("media.name").unwrap_or_default();
+        if id == "org.PulseAudio.pavucontrol" || media.eq_ignore_ascii_case("Peak detect") {
+            continue;
+        }
+        let name = prop("application.name")
+            .or_else(|| prop("application.process.binary"))
+            .unwrap_or_default();
+        if !name.is_empty() && !out.contains(&name) {
+            out.push(name);
+        }
+    }
+    out
+}
+
+#[cfg(windows)]
+mod imp {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    use windows::core::{w, PCWSTR, PWSTR};
+    use windows::Win32::Foundation::{CloseHandle, ERROR_SUCCESS, WAIT_OBJECT_0};
+    use windows::Win32::System::Registry::{
+        RegCloseKey, RegEnumKeyExW, RegGetValueW, RegNotifyChangeKeyValue, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER, KEY_NOTIFY,
+        KEY_READ, REG_NOTIFY_CHANGE_LAST_SET, REG_NOTIFY_CHANGE_NAME, RRF_RT_REG_QWORD,
+    };
+    use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
+
+    use super::{package_short_name, path_of_key, InUse, UsedBy};
+
+    const STORE: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore");
+
+    struct Key(HKEY);
+    impl Drop for Key {
+        fn drop(&mut self) {
+            // SAFETY: a key this module opened, closed once.
+            unsafe {
+                let _ = RegCloseKey(self.0);
+            }
+        }
+    }
+
+    fn open(parent: HKEY, path: PCWSTR, access: windows::Win32::System::Registry::REG_SAM_FLAGS) -> Option<Key> {
+        let mut key = HKEY::default();
+        // SAFETY: `key` is written by the call and owned (closed) by `Key`.
+        let r = unsafe { RegOpenKeyExW(parent, path, Some(0), access, &mut key) };
+        (r == ERROR_SUCCESS).then_some(Key(key))
+    }
+
+    fn subkeys(key: &Key) -> Vec<String> {
+        let mut out = Vec::new();
+        for i in 0..4096u32 {
+            let mut buf = [0u16; 512];
+            let mut len = buf.len() as u32;
+            // SAFETY: `buf` holds `len` UTF-16 units; the call writes at most that.
+            let r = unsafe { RegEnumKeyExW(key.0, i, Some(PWSTR(buf.as_mut_ptr())), &mut len, None, None, None, None) };
+            if r != ERROR_SUCCESS {
+                break;
+            }
+            out.push(String::from_utf16_lossy(&buf[..len as usize]));
+        }
+        out
+    }
+
+    /// The app behind `sub` is using the device now.
+    fn in_use(key: &Key, sub: &str) -> bool {
+        let wide: Vec<u16> = sub.encode_utf16().chain(Some(0)).collect();
+        let read = |value: PCWSTR| {
+            let mut v: u64 = 0;
+            let mut size = 8u32;
+            // SAFETY: a REG_QWORD read into 8 bytes.
+            let r = unsafe {
+                RegGetValueW(
+                    key.0,
+                    PCWSTR(wide.as_ptr()),
+                    value,
+                    RRF_RT_REG_QWORD,
+                    None,
+                    Some(&mut v as *mut u64 as *mut core::ffi::c_void),
+                    Some(&mut size),
+                )
+            };
+            (r == ERROR_SUCCESS).then_some(v)
+        };
+        matches!((read(w!("LastUsedTimeStart")), read(w!("LastUsedTimeStop"))), (Some(start), Some(0)) if start > 0)
+    }
+
+    fn device(store: &Key, name: PCWSTR) -> Vec<UsedBy> {
+        let Some(key) = open(store.0, name, KEY_READ) else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for sub in subkeys(&key) {
+            if sub == "NonPackaged" {
+                let Some(np) = open(key.0, w!("NonPackaged"), KEY_READ) else {
+                    continue;
+                };
+                for program in subkeys(&np) {
+                    if in_use(&np, &program) {
+                        let exe = path_of_key(&program);
+                        let name = crate::audio::program_name(&exe);
+                        out.push(UsedBy {
+                            name,
+                            exe: Some(exe),
+                            package: None,
+                        });
+                    }
+                }
+            } else if in_use(&key, &sub) {
+                out.push(UsedBy {
+                    name: package_short_name(&sub),
+                    exe: None,
+                    package: Some(sub),
+                });
+            }
+        }
+        out
+    }
+
+    pub fn read() -> InUse {
+        let Some(store) = open(HKEY_CURRENT_USER, STORE, KEY_READ) else {
+            return InUse::default();
+        };
+        InUse {
+            camera: device(&store, w!("webcam")),
+            microphone: device(&store, w!("microphone")),
+        }
+    }
+
+    pub fn watch(stop: &AtomicBool, changed: &mut dyn FnMut()) {
+        let Some(store) = open(HKEY_CURRENT_USER, STORE, KEY_READ | KEY_NOTIFY) else {
+            return;
+        };
+        // SAFETY: an auto-reset event owned by this function, closed at the end.
+        let Ok(event) = (unsafe { CreateEventW(None, false, false, None) }) else {
+            return;
+        };
+        while !stop.load(Ordering::SeqCst) {
+            // Armed again before each wait: one notification per call.
+            // SAFETY: `store` and `event` live for the whole loop.
+            let armed = unsafe {
+                RegNotifyChangeKeyValue(
+                    store.0,
+                    true,
+                    REG_NOTIFY_CHANGE_NAME | REG_NOTIFY_CHANGE_LAST_SET,
+                    Some(event),
+                    true,
+                )
+            };
+            if armed != ERROR_SUCCESS {
+                break;
+            }
+            // Woken by a change, or every second to see whether to stop.
+            loop {
+                if stop.load(Ordering::SeqCst) {
+                    break;
+                }
+                // SAFETY: waiting on the event created above.
+                if unsafe { WaitForSingleObject(event, 1000) } == WAIT_OBJECT_0 {
+                    changed();
+                    break;
+                }
+            }
+        }
+        // The key first: closing it ends the request that would signal the event.
+        drop(store);
+        // SAFETY: the event created above, closed once.
+        unsafe {
+            let _ = CloseHandle(event);
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+mod imp {
+    use std::process::Command;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::time::Duration;
+
+    use super::{parse_source_outputs, InUse, UsedBy};
+
+    fn microphone() -> Vec<UsedBy> {
+        let Ok(out) = Command::new("pactl")
+            .env("LC_ALL", "C")
+            .args(["list", "source-outputs"])
+            .output()
+        else {
+            return Vec::new();
+        };
+        parse_source_outputs(&String::from_utf8_lossy(&out.stdout))
+            .into_iter()
+            .map(|name| UsedBy {
+                name,
+                exe: None,
+                package: None,
+            })
+            .collect()
+    }
+
+    /// Processes with a video device open (`/proc/*/fd`), by their command
+    /// name; without a camera at all, nothing to look through.
+    fn camera() -> Vec<UsedBy> {
+        let me = std::process::id().to_string();
+        let mut out: Vec<UsedBy> = Vec::new();
+        let any_camera = std::fs::read_dir("/dev")
+            .map(|d| d.flatten().any(|e| e.file_name().to_string_lossy().starts_with("video")))
+            .unwrap_or(false);
+        if !any_camera {
+            return out;
+        }
+        let Ok(procs) = std::fs::read_dir("/proc") else {
+            return out;
+        };
+        for p in procs.flatten() {
+            let pid = p.file_name().to_string_lossy().to_string();
+            if !pid.bytes().all(|b| b.is_ascii_digit()) || pid == me {
+                continue;
+            }
+            let Ok(fds) = std::fs::read_dir(p.path().join("fd")) else {
+                continue;
+            };
+            let video = fds
+                .flatten()
+                .filter_map(|fd| std::fs::read_link(fd.path()).ok())
+                .any(|t| t.to_string_lossy().starts_with("/dev/video"));
+            if video {
+                let name = std::fs::read_to_string(p.path().join("comm"))
+                    .unwrap_or_default()
+                    .trim()
+                    .to_string();
+                if !name.is_empty() && !out.iter().any(|u| u.name == name) {
+                    out.push(UsedBy {
+                        name,
+                        exe: None,
+                        package: None,
+                    });
+                }
+            }
+        }
+        out
+    }
+
+    pub fn read() -> InUse {
+        InUse {
+            camera: camera(),
+            microphone: microphone(),
+        }
+    }
+
+    pub fn watch(stop: &AtomicBool, changed: &mut dyn FnMut()) {
+        while !stop.load(Ordering::SeqCst) {
+            for _ in 0..3 {
+                if stop.load(Ordering::SeqCst) {
+                    return;
+                }
+                std::thread::sleep(Duration::from_secs(1));
+            }
+            changed();
+        }
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+mod imp {
+    use std::sync::atomic::AtomicBool;
+
+    use super::InUse;
+
+    pub fn read() -> InUse {
+        InUse::default()
+    }
+
+    pub fn watch(_stop: &AtomicBool, _changed: &mut dyn FnMut()) {}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn windows_keys_are_read_back_to_names() {
+        assert_eq!(
+            path_of_key("C:#Program Files#Discord#app-1.0.9#Discord.exe"),
+            "C:\\Program Files\\Discord\\app-1.0.9\\Discord.exe"
+        );
+        assert_eq!(package_short_name("Microsoft.WindowsCamera_8wekyb3d8bbwe"), "WindowsCamera");
+        assert_eq!(package_short_name("Zoom"), "Zoom");
+    }
+
+    #[test]
+    fn recording_streams_name_their_apps_but_not_level_meters() {
+        let text = r#"Source Output #12
+	Driver: protocol-native.c
+	Source: 3
+	Properties:
+		media.name = "RecordStream"
+		application.name = "Firefox"
+		application.process.binary = "firefox"
+Source Output #13
+	Source: 2
+	Properties:
+		media.name = "Peak detect"
+		application.name = "Volume Control"
+		application.id = "org.PulseAudio.pavucontrol"
+Source Output #14
+	Properties:
+		application.process.binary = "obs"
+Source Output #15
+	Properties:
+		application.name = "Firefox"
+"#;
+        assert_eq!(parse_source_outputs(text), ["Firefox", "obs"]);
+        assert!(parse_source_outputs("").is_empty());
+    }
+}

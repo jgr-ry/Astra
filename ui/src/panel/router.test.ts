@@ -27,6 +27,13 @@ describe("view router", () => {
     expect(chooseView(availableViews(none), "palette")).toBe("palette");
     expect(chooseView(availableViews({ ...none, approval: true }), "palette")).toBe("approval");
   });
+  it("shows who uses the camera and the microphone when the dot is clicked, never over a permission request", () => {
+    const v = availableViews({ ...none, media: true });
+    expect(v).not.toContain("inUse");
+    expect(chooseView(v, "inUse")).toBe("inUse");
+    expect(chooseView(availableViews({ ...none, approval: true }), "inUse")).toBe("approval");
+    expect(chooseView(availableViews({ ...none, question: true }), "inUse")).toBe("question");
+  });
   it("keeps the user's pick only while it exists", () => {
     const both = availableViews({ ...none, media: true });
     expect(chooseView(both, null)).toBe("media");

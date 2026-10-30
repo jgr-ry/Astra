@@ -55,8 +55,13 @@
 }
 
 .wn-list {
+  /* A long version's news scroll; the title and the buttons stay. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin: 0;
-  padding: 0 0 0 18px;
+  padding: 0 4px 0 18px;
   display: flex;
   flex-direction: column;
   gap: 3px;

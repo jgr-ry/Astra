@@ -70,6 +70,27 @@ pub fn run(out: &PathBuf) {
         let _ = writeln!(r, "({} ms)", t.elapsed().as_millis());
     }
 
+    // Round L: which apps Windows says use the camera and the microphone now
+    // (its privacy indicator's own record): the green and yellow dot (ADR 0022).
+    section(&mut r, "camera and microphone");
+    let t = Instant::now();
+    let now = astra_platform::inuse::read();
+    let _ = writeln!(r, "({} ms)", t.elapsed().as_millis());
+    for (what, list) in [("camera", &now.camera), ("microphone", &now.microphone)] {
+        if list.is_empty() {
+            let _ = writeln!(r, "{what}: none");
+        }
+        for u in list {
+            let _ = writeln!(
+                r,
+                "{what}: {} | exe={} | package={}",
+                u.name,
+                u.exe.as_deref().unwrap_or("-"),
+                u.package.as_deref().unwrap_or("-")
+            );
+        }
+    }
+
     section(&mut r, "audio");
     let t = Instant::now();
     match astra_platform::audio::mixer() {

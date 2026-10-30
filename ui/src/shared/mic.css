@@ -1,0 +1,181 @@
+/* The microphone by a text field: the size of the chat's tools; listening, a
+   red ring that breathes with the voice; writing, a turning arc; downloading,
+   the share done drawn around it. */
+
+.mic-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.mic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgb(var(--fg) / calc(0.55 * var(--ct, 1)));
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
+}
+
+.mic:hover {
+  color: rgb(var(--fg) / 0.9);
+  background: rgb(var(--fg) / calc(0.08 * var(--cl, 1)));
+}
+
+.mic svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+  position: relative;
+}
+
+/* Listening: red, with a ring as loud as the voice. */
+.mic[data-state="listening"] {
+  color: #fff;
+  background: #ff453a;
+}
+
+.mic[data-state="listening"]::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid #ff453a;
+  opacity: 0.55;
+  transform: scale(calc(1 + var(--level) * 0.35));
+  transition: transform 80ms linear;
+}
+
+/* Writing: an arc that turns. */
+.mic[data-state="writing"]::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: rgb(var(--fg) / 0.85);
+  animation: mic-turn 800ms linear infinite;
+}
+
+/* Downloading: the share done, around the button. */
+.mic[data-state="download"] {
+  background: conic-gradient(rgb(var(--fg) / 0.5) var(--done), rgb(var(--fg) / calc(0.1 * var(--cl, 1))) 0);
+  color: rgb(var(--fg) / 0.9);
+  cursor: default;
+}
+
+.mic[data-state="download"] svg {
+  width: 13px;
+  height: 13px;
+}
+
+@keyframes mic-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The first time: which model (in the view's flow, under the field). */
+.mic-choose {
+  margin: 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgb(var(--fg) / calc(0.05 * var(--cl, 1)));
+  box-shadow: inset 0 0 0 1px rgb(var(--fg) / calc(0.1 * var(--cl, 1)));
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  animation: mic-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.mic-choose b {
+  font-size: 13px;
+  color: rgb(var(--fg));
+}
+
+.mic-choose p {
+  margin: 0 0 4px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: rgb(var(--fg) / calc(0.6 * var(--ct, 1)));
+}
+
+.mic-model {
+  display: grid;
+  gap: 1px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(var(--fg) / calc(0.07 * var(--cl, 1)));
+  color: rgb(var(--fg));
+  text-align: left;
+  cursor: pointer;
+}
+
+.mic-model:hover {
+  background: rgb(var(--fg) / calc(0.13 * var(--cl, 1)));
+}
+
+.mic-model span {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.mic-model small {
+  font-size: 11px;
+  color: rgb(var(--fg) / calc(0.55 * var(--ct, 1)));
+}
+
+.mic-later {
+  justify-self: end;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: rgb(var(--fg) / calc(0.55 * var(--ct, 1)));
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+/* Why nothing was written. */
+.mic-note {
+  margin: 0 4px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: rgb(var(--fg) / calc(0.7 * var(--ct, 1)));
+  animation: mic-in 200ms ease-out;
+}
+
+@keyframes mic-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+:root[data-reduced] .mic[data-state="writing"]::before,
+:root[data-reduced] .mic-choose,
+:root[data-reduced] .mic-note {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic[data-state="writing"]::before,
+  .mic-choose,
+  .mic-note {
+    animation: none;
+  }
+}
+
+/* The views' slots for them take no room while empty (they sit in a flex
+   column with a gap). */
+.pal-mic:empty,
+.chat-mic:empty {
+  display: none;
+}

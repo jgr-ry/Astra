@@ -60,7 +60,8 @@
       "files": "Fitxers",
       "fileArrived": "Fitxer nou",
       "phone": "Mòbil",
-      "whatsNew": "Novetats"
+      "whatsNew": "Novetats",
+      "inUse": "Càmera i micròfon"
     }
   },
   "agent": {
@@ -850,6 +851,12 @@
           "to": "LRCLIB (lrclib.net)",
           "sent": "El títol, l'artista, l'àlbum i la durada de la cançó que sona",
           "when": "En començar cada cançó, si està encesa (Configuració › Funcions)"
+        },
+        "12": {
+          "what": "Dictat (model de veu)",
+          "to": "Hugging Face (huggingface.co), la pàgina d'OpenAI",
+          "sent": "Només la petició de baixada del model (151 o 290 MB); mai la teva veu",
+          "when": "Un cop, en triar el model"
         }
       },
       "keepsTitle": "Què es queda al teu PC",
@@ -913,6 +920,11 @@
           "what": "Els teus retalls (de «Retalla», a Fitxers)",
           "where": "Imatges\\Captures de pantalla",
           "howLong": "Són teus: l'ASTRA no els esborra"
+        },
+        "12": {
+          "what": "El model de veu del dictat (la teva veu no es desa: es passa a text en memòria)",
+          "where": "…\\models",
+          "howLong": "Fins que l'esborres (Configuració › Teclat i porta-retalls) o desinstal·les esborrant les dades"
         }
       },
       "openData": "Obre la carpeta de dades",
@@ -1147,7 +1159,11 @@
       "downloads": "Baixades",
       "downloadsHint": "Quan acaba una baixada apareix a la gota per obrir-la, mostrar-la o arrossegar-la. Els programes baixats només es mostren a la seva carpeta, mai s'obren des d'aquí.",
       "phone": "Mòbil (LocalSend)",
-      "phoneHint": "Rep i envia fotos i fitxers entre el mòbil i el PC per la teva wifi, amb l'app gratuïta LocalSend. Obre un port a la teva xarxa de casa."
+      "phoneHint": "Rep i envia fotos i fitxers entre el mòbil i el PC per la teva wifi, amb l'app gratuïta LocalSend. Obre un port a la teva xarxa de casa.",
+      "dictation": "Dictat",
+      "dictationHint": "Un micro al xat i a la paleta: parles i apareix el text, per revisar-lo abans d'enviar-lo. Es passa a text al teu PC amb Whisper, d'OpenAI; la primera vegada es baixa el model (151 o 290 MB).",
+      "inUse": "Càmera i micro en ús",
+      "inUseHint": "Un punt al notch i a l'illa mentre una app fa servir la càmera (verd) o el micròfon (groc), com a l'iPhone; en prémer-lo, quines apps. Es llegeix del que Windows anota per al seu propi indicador."
     },
     "platform": {
       "unavailable": "Encara no està disponible al Linux (beta).",
@@ -1257,6 +1273,22 @@
       "followTransparencyOn": "Els efectes de transparència del Windows estan activats.",
       "followTransparencyOff": "Els efectes de transparència del Windows estan desactivats: l'ASTRA fa servir fons opacs.",
       "visionNote": "La gota conserva els seus colors també amb un tema de contrast; l'estat dels agents es mostra amb forma a més de color."
+    },
+    "dictation": {
+      "title": "Dictat",
+      "note": "Parla i el text apareix al xat o a la paleta. Es passa a text al teu PC amb Whisper, d'OpenAI: la teva veu no en surt mai.",
+      "model": "Model de veu",
+      "none": "Cap encara: es baixa la primera vegada que premis el micro",
+      "fast": "Ràpid (151 MB), al teu PC",
+      "better": "Millor (290 MB), al teu PC",
+      "useBetter": "Canviar al Millor",
+      "useFast": "Canviar al Ràpid",
+      "getBetter": "Baixar el Millor (290 MB)",
+      "getFast": "Baixar el Ràpid (151 MB)",
+      "delete": "Esborrar el model",
+      "downloading": "Baixant… {percent} %",
+      "cancel": "Cancel·lar",
+      "off": "El dictat està apagat a Funcions."
     }
   },
   "connect": {
@@ -1719,6 +1751,9 @@
           },
           "11": {
             "where": "Imatges/Screenshots"
+          },
+          "12": {
+            "where": "…/models"
           }
         },
         "security": {
@@ -1745,7 +1780,8 @@
         },
         "does": {
           "2": "Al Linux no llegeix les notificacions ni desa el que copies: aquestes dues funcions són del Windows.",
-          "3": "El porta-retalls, només per reconèixer una clau que acabes de copiar en connectar un compte a la Configuració (no es desa)."
+          "3": "El porta-retalls, només per reconèixer una clau que acabes de copiar en connectar un compte a la Configuració (no es desa).",
+          "9": "Quines apps fan servir la càmera o el micròfon (les gravacions de PulseAudio i els programes amb la càmera oberta; només els seus noms), per al punt verd o groc del notch i l'illa."
         }
       }
     }
@@ -2140,7 +2176,9 @@
         "5": "Les sessions del Claude Code, el Codex o el Cursor, només si en connectes els ganxos a la Configuració: què fan i el que et pregunten.",
         "6": "La teva pantalla, només quan prems «Mira la pantalla» al xat, permets que la IA la miri o fas un retall a Fitxers (es desa amb les teves captures).",
         "7": "Els teus fitxers, només els que hi deixes anar o tries, o els que permets que la IA cerqui o llegeixi (a Escriptori, Documents, Baixades, Imatges, Música i Vídeos).",
-        "8": "No grava àudio, no llegeix el que escrius (només les seves dreceres de teclat) i no fa servir la càmera, la ubicació ni el Bluetooth."
+        "8": "No grava àudio llevat de mentre dictes (amb el micro del xat o de la paleta), no llegeix el que escrius (només les seves dreceres de teclat) i no fa servir la càmera, la ubicació ni el Bluetooth.",
+        "9": "Quines apps fan servir la càmera o el micròfon, del que Windows anota per al seu propi indicador (només els seus noms), per al punt verd o groc del notch i l'illa.",
+        "10": "La teva veu, només mentre dictes: es passa a text al teu PC, no es desa i no en surt mai."
       },
       "keepsTitle": "Què desa i on",
       "keeps": {
@@ -2155,7 +2193,8 @@
         "4": "Calendaris → els enllaços que afegeixis, cada 15 minuts.",
         "5": "Actualitzacions → github.com/jgr-ry/ASTRA-UPDATES, en arrencar i cada 6 hores, per veure si hi ha versió nova (ho apagues a Configuració › Actualitzacions).",
         "6": "Mòbil (LocalSend) → només dins de la teva xarxa de casa, apagat de sèrie, i no entra cap fitxer sense el teu «Accepta».",
-        "7": "Lletra de la cançó → LRCLIB (lrclib.net): el títol, l'artista, l'àlbum i la durada del que sona, en començar cada cançó (ho apagues a Configuració › Funcions)."
+        "7": "Lletra de la cançó → LRCLIB (lrclib.net): el títol, l'artista, l'àlbum i la durada del que sona, en començar cada cançó (ho apagues a Configuració › Funcions).",
+        "8": "Dictat → huggingface.co (la pàgina d'OpenAI): només la primera vegada que el fas servir, la baixada del model de veu. La teva veu es passa a text al teu PC i no en surt mai."
       },
       "neverTitle": "El que l'ASTRA no fa mai",
       "never": {
@@ -2173,5 +2212,40 @@
       "starting": "Preparant l'ASTRA…",
       "failed": "No s'ha pogut desar la teva acceptació ({why}). Comprova l'antivirus (accés controlat a carpetes) o l'espai al disc i torna-ho a provar."
     }
+  },
+  "dictation": {
+    "mic": "Dictar (es passa a text al teu PC)",
+    "stop": "Acabar de dictar",
+    "transcribing": "Passant-ho a text…",
+    "downloading": "Baixant el model de veu… {percent} %",
+    "chooser": {
+      "title": "Dictat al teu PC",
+      "text": "La primera vegada es baixa el model de veu d'OpenAI (Whisper) des de huggingface.co. La teva veu es passa a text aquí i no surt mai del PC.",
+      "better": "Millor · 290 MB",
+      "betterHint": "Recomanat: entén molt millor el català i el castellà",
+      "fast": "Ràpid · 151 MB",
+      "fastHint": "Més lleuger, s'equivoca més",
+      "later": "Ara no"
+    },
+    "error": {
+      "nothing": "No t'he sentit. Torna-ho a provar, una mica més a prop del micro.",
+      "noMic": "No trobo cap micròfon.",
+      "denied": "Windows no deixa les apps fer servir el micròfon: Configuració › Privadesa i seguretat › Micròfon.",
+      "noModel": "Falta el model de veu: prem el micro per baixar-lo.",
+      "model": "No s'ha pogut carregar el model de veu. Esborra'l i torna'l a baixar (Configuració › Teclat i porta-retalls).",
+      "system": "No s'ha pogut passar a text. Torna-ho a provar.",
+      "busy": "Ja s'està dictant o baixant el model.",
+      "disabled": "El dictat està apagat (Configuració › Funcions).",
+      "network": "No s'ha pogut baixar el model: sense connexió o s'ha tallat. Torna-ho a provar.",
+      "disk": "No s'ha pogut desar el model: el disc és ple?",
+      "corrupt": "El que s'ha baixat no coincideix amb el model original i no s'ha fet servir. Torna-ho a provar.",
+      "cancelled": "Baixada cancel·lada."
+    }
+  },
+  "inUse": {
+    "title": "Càmera i micròfon",
+    "camera": "Càmera",
+    "microphone": "Micròfon",
+    "nobody": "Cap app no els fa servir ara."
   }
 }

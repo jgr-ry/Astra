@@ -15,7 +15,7 @@ const flat = (t: T, p = "", out: Set<string> = new Set()) => {
   }
   return out;
 };
-const VIEWS: ViewId[] = ["approval", "notice", "notifications", "arrived", "agent", "media", "integrations", "clock", "timer", "note", "sound", "files", "fileArrived", "phone", "whatsNew", "system", "chat", "palette"];
+const VIEWS: ViewId[] = ["approval", "notice", "notifications", "arrived", "agent", "media", "integrations", "clock", "timer", "note", "sound", "files", "fileArrived", "phone", "whatsNew", "system", "chat", "palette", "inUse"];
 
 // Keys built at run time (`settings.${page}.title`…) can't be found by reading
 // the code, so every family is listed here and checked in both languages.
@@ -53,6 +53,10 @@ describe.each([
       expect(has(`phone.failedHint.${r}`), r).toBe(true);
     }
     for (const e of ["busy", "gone", "off", "other"]) expect(has(`phone.sendError.${e}`), e).toBe(true);
+    // Why a dictation wrote nothing, or the model did not come (crates/astra-app/src/dictation.rs).
+    for (const e of ["nothing", "noMic", "denied", "noModel", "model", "system", "busy", "disabled", "network", "disk", "corrupt", "cancelled"]) {
+      expect(has(`dictation.error.${e}`), e).toBe(true);
+    }
     // This version's news (shown after updating to it).
     const version = (pkg as { version: string }).version.replace(/[^0-9A-Za-z]/g, "_");
     expect(has(`whatsNew.v${version}.1`), version).toBe(true);

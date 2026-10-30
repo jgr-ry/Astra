@@ -49,6 +49,10 @@
     "allow-setup-open",
     "allow-open-settings",
     "allow-about-info",
-    "allow-open-url"
+    "allow-open-url",
+    "allow-dictation-status",
+    "allow-dictation-download",
+    "allow-dictation-cancel-download",
+    "allow-dictation-delete"
   ]
 }

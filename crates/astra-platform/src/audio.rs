@@ -59,6 +59,13 @@ pub fn set_mic_muted(muted: bool) -> Result<bool, String> {
     imp::set_mic_muted(muted)
 }
 
+/// What to call a program from its file: its own description ("Discord"),
+/// else its file name.
+#[cfg(windows)]
+pub(crate) fn program_name(exe: &str) -> String {
+    imp::description(exe).unwrap_or_else(|| name_from_path(exe))
+}
+
 /// The name of a program from its file: its file name without the extension.
 pub fn name_from_path(path: &str) -> String {
     let file = path.rsplit(['\\', '/']).next().unwrap_or(path);
@@ -152,7 +159,7 @@ mod imp {
     static NAMES: std::sync::Mutex<Vec<(String, Option<String>)>> = std::sync::Mutex::new(Vec::new());
 
     /// The program's own description ("Spotify", "Google Chrome"), once per program.
-    fn description(exe: &str) -> Option<String> {
+    pub(super) fn description(exe: &str) -> Option<String> {
         if let Some((_, d)) = NAMES.lock().ok()?.iter().find(|(e, _)| e == exe) {
             return d.clone();
         }

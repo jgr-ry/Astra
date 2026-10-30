@@ -43,7 +43,14 @@ pub fn run() {
     // First: banners.json is the only record of what Windows had before.
     crate::notifications::restore_banners_from(&paths.state);
     let keys = astra_platform::secrets::delete_all();
-    for dir in [&paths.config, &paths.state, &paths.logs, &paths.backups] {
+    // The dictation model goes too (it can be hundreds of MB).
+    for dir in [
+        &paths.config,
+        &paths.state,
+        &paths.logs,
+        &paths.backups,
+        &paths.root.join("models"),
+    ] {
         let _ = std::fs::remove_dir_all(dir);
     }
     let bin = paths.root.join("bin");

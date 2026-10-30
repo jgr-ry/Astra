@@ -1035,6 +1035,12 @@ pub struct FeaturesConfig {
     pub downloads: bool,
     /// Files to and from the phone (LocalSend on the home network). Off until asked for.
     pub phone: bool,
+    /// The microphone in the chat and the palette: speech to text on the PC
+    /// (the model is downloaded when first used).
+    pub dictation: bool,
+    /// A dot in the notch and the island while an app uses the camera
+    /// (green) or the microphone (yellow), as Windows records it.
+    pub in_use: bool,
 }
 
 impl Default for FeaturesConfig {
@@ -1053,6 +1059,8 @@ impl Default for FeaturesConfig {
             screenshots: true,
             downloads: true,
             phone: false,
+            dictation: true,
+            in_use: true,
         }
     }
 }

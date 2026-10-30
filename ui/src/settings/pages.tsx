@@ -17,7 +17,9 @@ import {
   systemBridge,
   todayBridge,
   phoneBridge,
+  dictationBridge,
   on,
+  type DictationStatus,
   type PhonePayload,
   type BackupFile,
   type BackupSummary,
@@ -1751,7 +1753,70 @@ export function ShortcutsPage(props: P): JSX.Element {
         </Row>
       </Group>
       <ClipboardGroup store={props.store} />
+      <DictationGroup store={props.store} />
     </Page>
+  );
+}
+
+/** Settings › Keyboard and clipboard › Dictation: which voice model is on the
+ *  PC; download, switch or delete it (crates/astra-app/src/dictation.rs). */
+function DictationGroup(props: P): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  const [status, setStatus] = createSignal<DictationStatus | null>(null);
+  const [error, setError] = createSignal<string | null>(null);
+  void dictationBridge.status().then((v) => v && setStatus(v));
+  const unlisten = on<DictationStatus>("astra://dictation", setStatus);
+  onCleanup(() => void unlisten.then((f) => f()));
+  const percent = () => {
+    const d = status()?.download;
+    return d && d.total > 0 ? Math.floor((d.done / d.total) * 100) : 0;
+  };
+  const get = async (model: "tiny" | "base") => {
+    setError(null);
+    const r = await dictationBridge.download(model);
+    if (!r.ok && r.error !== "cancelled") setError(props.store.catalog().t(`dictation.error.${r.error}`));
+  };
+  const model = () => status()?.model ?? null;
+  return (
+    <Group title={t("dictation.title")} note={t("dictation.note")}>
+      <Row
+        label={t("dictation.model")}
+        description={
+          error() ??
+          (!s().features.dictation
+            ? t("dictation.off")
+            : status()?.download
+              ? t("dictation.downloading", { percent: percent() })
+              : model() === "better"
+                ? t("dictation.better")
+                : model() === "fast"
+                  ? t("dictation.fast")
+                  : t("dictation.none"))
+        }
+      >
+        <Show
+          when={!status()?.download}
+          fallback={<Button onClick={() => void dictationBridge.cancelDownload()}>{t("dictation.cancel")}</Button>}
+        >
+          <Show when={model() !== "better"}>
+            <Button kind={model() ? "plain" : "primary"} disabled={!s().features.dictation} onClick={() => void get("base")}>
+              {model() ? t("dictation.useBetter") : t("dictation.getBetter")}
+            </Button>
+          </Show>
+          <Show when={model() !== "fast"}>
+            <Button disabled={!s().features.dictation} onClick={() => void get("tiny")}>
+              {model() ? t("dictation.useFast") : t("dictation.getFast")}
+            </Button>
+          </Show>
+          <Show when={model()}>
+            <Button kind="danger" onClick={() => void dictationBridge.delete()}>
+              {t("dictation.delete")}
+            </Button>
+          </Show>
+        </Show>
+      </Row>
+    </Group>
   );
 }
 

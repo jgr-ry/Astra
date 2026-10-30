@@ -18,6 +18,8 @@ const ALL: FeaturesConfig = {
   screenshots: true,
   downloads: true,
   phone: false,
+  dictation: true,
+  inUse: true,
 };
 const c = new Catalog("en-US");
 const ids = (over: Partial<Parameters<typeof buildActions>[1]> = {}) =>

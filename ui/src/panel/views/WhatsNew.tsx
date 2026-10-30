@@ -21,6 +21,9 @@ export function newsOf(catalog: Catalog, version: string): string[] {
   return out;
 }
 
+/** The tallest the news get (the drop's window is 480 px); the list scrolls inside. */
+const MAX_HEIGHT = 440;
+
 export function whatsNewView(catalog: Catalog, version: Accessor<string | null>, done: () => void): ViewSpec {
   return {
     id: "whatsNew",
@@ -28,7 +31,8 @@ export function whatsNewView(catalog: Catalog, version: Accessor<string | null>,
       // Each line wraps at about 66 characters at this width.
       const lines = newsOf(catalog, version() ?? "").reduce((sum, l) => sum + Math.ceil(l.length / 66), 0);
       const items = newsOf(catalog, version() ?? "").length;
-      return { width: 520, height: 100 + Math.max(1, lines) * 18 + items * 3 };
+      // Up to what the window has room for; a longer list scrolls.
+      return { width: 520, height: Math.min(MAX_HEIGHT, 100 + Math.max(1, lines) * 18 + items * 3) };
     },
     // Read at leisure (no timer closes it), but not in the way: a click
     // elsewhere closes it like any page, and counts as seen (main.tsx).
@@ -45,7 +49,7 @@ function WhatsNew(props: { catalog: Catalog; version: Accessor<string | null>; d
         <span class="wn-badge">{props.version()}</span>
         <span class="wn-title">{t("title")}</span>
       </div>
-      <ul class="wn-list">
+      <ul class="wn-list scrolls" tabIndex={0}>
         <For each={newsOf(props.catalog, props.version() ?? "")}>{(line, i) => <li style={{ "--i": i() }}>{line}</li>}</For>
       </ul>
       <div class="wn-actions">

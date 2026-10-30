@@ -60,7 +60,8 @@
       "files": "Archivos",
       "fileArrived": "Archivo nuevo",
       "phone": "Móvil",
-      "whatsNew": "Novedades"
+      "whatsNew": "Novedades",
+      "inUse": "Cámara y micrófono"
     }
   },
   "agent": {
@@ -850,6 +851,12 @@
           "to": "LRCLIB (lrclib.net)",
           "sent": "El título, el artista, el álbum y la duración de la canción que suena",
           "when": "Al empezar cada canción, si está encendida (Ajustes › Funciones)"
+        },
+        "12": {
+          "what": "Dictado (modelo de voz)",
+          "to": "Hugging Face (huggingface.co), la página de OpenAI",
+          "sent": "Solo la petición de descarga del modelo (151 o 290 MB); nunca tu voz",
+          "when": "Una vez, al elegir el modelo"
         }
       },
       "keepsTitle": "Qué se queda en tu PC",
@@ -913,6 +920,11 @@
           "what": "Tus recortes (de «Recortar», en Archivos)",
           "where": "Imágenes\\Capturas de pantalla",
           "howLong": "Son tuyos: ASTRA no los borra"
+        },
+        "12": {
+          "what": "El modelo de voz del dictado (tu voz no se guarda: se pasa a texto en memoria)",
+          "where": "…\\models",
+          "howLong": "Hasta que lo borras (Ajustes › Teclado y portapapeles) o desinstalas borrando los datos"
         }
       },
       "openData": "Abrir carpeta de datos",
@@ -1147,7 +1159,11 @@
       "downloads": "Descargas",
       "downloadsHint": "Cuando termina una descarga aparece en la gota para abrirla, mostrarla o arrastrarla. Los programas descargados solo se muestran en su carpeta, nunca se abren desde aquí.",
       "phone": "Móvil (LocalSend)",
-      "phoneHint": "Recibe y envía fotos y archivos entre el móvil y el PC por tu wifi, con la app gratuita LocalSend. Abre un puerto en tu red de casa."
+      "phoneHint": "Recibe y envía fotos y archivos entre el móvil y el PC por tu wifi, con la app gratuita LocalSend. Abre un puerto en tu red de casa.",
+      "dictation": "Dictado",
+      "dictationHint": "Un micro en el chat y en la paleta: hablas y aparece el texto, para revisarlo antes de enviarlo. Se pasa a texto en tu PC con Whisper, de OpenAI; la primera vez se descarga el modelo (151 o 290 MB).",
+      "inUse": "Cámara y micro en uso",
+      "inUseHint": "Un punto en el notch y la isla mientras una app usa la cámara (verde) o el micrófono (amarillo), como en el iPhone; al pulsarlo, qué apps. Se lee de lo que Windows apunta para su propio indicador."
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
@@ -1257,6 +1273,22 @@
       "followTransparencyOn": "Los efectos de transparencia de Windows están activados.",
       "followTransparencyOff": "Los efectos de transparencia de Windows están desactivados: ASTRA usa fondos opacos.",
       "visionNote": "La gota conserva sus colores también con un tema de contraste; el estado de los agentes se muestra con forma además de color."
+    },
+    "dictation": {
+      "title": "Dictado",
+      "note": "Habla y el texto aparece en el chat o en la paleta. Se pasa a texto en tu PC con Whisper, de OpenAI: tu voz nunca sale de él.",
+      "model": "Modelo de voz",
+      "none": "Ninguno todavía: se descarga la primera vez que pulses el micro",
+      "fast": "Rápido (151 MB), en tu PC",
+      "better": "Mejor (290 MB), en tu PC",
+      "useBetter": "Cambiar al Mejor",
+      "useFast": "Cambiar al Rápido",
+      "getBetter": "Descargar el Mejor (290 MB)",
+      "getFast": "Descargar el Rápido (151 MB)",
+      "delete": "Borrar el modelo",
+      "downloading": "Descargando… {percent} %",
+      "cancel": "Cancelar",
+      "off": "El dictado está apagado en Funciones."
     }
   },
   "connect": {
@@ -1719,6 +1751,9 @@
           },
           "11": {
             "where": "Imágenes/Screenshots"
+          },
+          "12": {
+            "where": "…/models"
           }
         },
         "security": {
@@ -1745,7 +1780,8 @@
         },
         "does": {
           "2": "En Linux no lee tus notificaciones ni guarda lo que copias: esas dos funciones son de Windows.",
-          "3": "El portapapeles, solo para reconocer una clave que acabas de copiar al conectar una cuenta en Ajustes (no se guarda)."
+          "3": "El portapapeles, solo para reconocer una clave que acabas de copiar al conectar una cuenta en Ajustes (no se guarda).",
+          "9": "Qué apps usan la cámara o el micrófono (las grabaciones de PulseAudio y los programas con la cámara abierta; solo sus nombres), para el punto verde o amarillo del notch y la isla."
         }
       }
     }
@@ -2140,7 +2176,9 @@
         "5": "Las sesiones de Claude Code, Codex o Cursor, solo si conectas sus hooks en Ajustes: qué hacen y lo que te preguntan.",
         "6": "Tu pantalla, solo cuando pulsas «Mirar la pantalla» en el chat, permites que la IA la mire o haces un recorte en Archivos (se guarda con tus capturas).",
         "7": "Tus archivos, solo los que sueltas o eliges, o los que permites que la IA busque o lea (en Escritorio, Documentos, Descargas, Imágenes, Música y Vídeos).",
-        "8": "No graba audio, no lee lo que escribes (solo sus atajos de teclado) y no usa la cámara, la ubicación ni el Bluetooth."
+        "8": "No graba audio salvo mientras dictas (con el micro del chat o la paleta), no lee lo que escribes (solo sus atajos de teclado) y no usa la cámara, la ubicación ni el Bluetooth.",
+        "9": "Qué apps usan la cámara o el micrófono, de lo que Windows apunta para su propio indicador (solo sus nombres), para el punto verde o amarillo del notch y la isla.",
+        "10": "Tu voz, solo mientras dictas: se pasa a texto en tu PC, no se guarda y nunca sale de él."
       },
       "keepsTitle": "Qué guarda y dónde",
       "keeps": {
@@ -2155,7 +2193,8 @@
         "4": "Calendarios → los enlaces que añadas, cada 15 minutos.",
         "5": "Actualizaciones → github.com/jgr-ry/ASTRA-UPDATES, al arrancar y cada 6 horas, para ver si hay versión nueva (lo apagas en Ajustes › Actualizaciones).",
         "6": "Móvil (LocalSend) → solo dentro de tu red de casa, apagado de serie, y no entra ningún archivo sin tu «Aceptar».",
-        "7": "Letra de la canción → LRCLIB (lrclib.net): el título, el artista, el álbum y la duración de lo que suena, al empezar cada canción (lo apagas en Ajustes › Funciones)."
+        "7": "Letra de la canción → LRCLIB (lrclib.net): el título, el artista, el álbum y la duración de lo que suena, al empezar cada canción (lo apagas en Ajustes › Funciones).",
+        "8": "Dictado → huggingface.co (la página de OpenAI): solo la primera vez que lo usas, la descarga del modelo de voz. Tu voz se pasa a texto en tu PC y nunca sale de él."
       },
       "neverTitle": "Lo que ASTRA no hace nunca",
       "never": {
@@ -2173,5 +2212,40 @@
       "starting": "Preparando ASTRA…",
       "failed": "No se ha podido guardar tu aceptación ({why}). Comprueba el antivirus (acceso controlado a carpetas) o el espacio en disco y vuelve a intentarlo."
     }
+  },
+  "dictation": {
+    "mic": "Dictar (se pasa a texto en tu PC)",
+    "stop": "Terminar de dictar",
+    "transcribing": "Pasando a texto…",
+    "downloading": "Descargando el modelo de voz… {percent} %",
+    "chooser": {
+      "title": "Dictado en tu PC",
+      "text": "La primera vez se descarga el modelo de voz de OpenAI (Whisper) desde huggingface.co. Tu voz se pasa a texto aquí y nunca sale del PC.",
+      "better": "Mejor · 290 MB",
+      "betterHint": "Recomendado: entiende mejor el español y el catalán",
+      "fast": "Rápido · 151 MB",
+      "fastHint": "Más ligero, se equivoca más",
+      "later": "Ahora no"
+    },
+    "error": {
+      "nothing": "No te he oído. Prueba otra vez, un poco más cerca del micro.",
+      "noMic": "No encuentro ningún micrófono.",
+      "denied": "Windows no deja a las apps usar el micrófono: Configuración › Privacidad y seguridad › Micrófono.",
+      "noModel": "Falta el modelo de voz: pulsa el micro para descargarlo.",
+      "model": "El modelo de voz no se pudo cargar. Bórralo y descárgalo otra vez (Ajustes › Teclado y portapapeles).",
+      "system": "No se pudo pasar a texto. Prueba otra vez.",
+      "busy": "Ya se está dictando o descargando el modelo.",
+      "disabled": "El dictado está apagado (Ajustes › Funciones).",
+      "network": "No se pudo descargar el modelo: sin conexión o se cortó. Prueba otra vez.",
+      "disk": "No se pudo guardar el modelo: ¿disco lleno?",
+      "corrupt": "Lo descargado no coincide con el modelo original y no se ha usado. Prueba otra vez.",
+      "cancelled": "Descarga cancelada."
+    }
+  },
+  "inUse": {
+    "title": "Cámara y micrófono",
+    "camera": "Cámara",
+    "microphone": "Micrófono",
+    "nobody": "Ninguna app los está usando ahora."
   }
 }

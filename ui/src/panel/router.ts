@@ -23,7 +23,9 @@ export type ViewId =
   | "whatsNew"
   | "system"
   | "chat"
-  | "palette";
+  | "palette"
+  /** Which apps use the camera and the microphone (a click on the dot). */
+  | "inUse";
 
 export interface Availability {
   /** A coding agent is waiting for a yes or a no. */
@@ -105,12 +107,13 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
 /**
  * The user's pick while it is still available; otherwise the first. The
  * command palette is not a page: it shows whenever asked for, except over a
- * permission request. Nor is a notification that just arrived (`arrived`,
- * shown alone while it is still there; then the list).
+ * permission request; nor is the list of apps using the camera and the
+ * microphone (a click on the dot). Nor is a notification that just arrived
+ * (`arrived`, shown alone while it is still there; then the list).
  */
 export function chooseView(available: ViewId[], chosen: ViewId | null, arrived = false, fileArrived = false): ViewId {
   if (available[0] === "approval" || available[0] === "question") return available[0];
-  if (chosen === "palette") return chosen;
+  if (chosen === "palette" || chosen === "inUse") return chosen;
   if (chosen === "arrived") return arrived ? "arrived" : available.includes("notifications") ? "notifications" : available[0];
   // The file that just arrived, while there is one to show; the list after
   // (never an empty "arrived" page).

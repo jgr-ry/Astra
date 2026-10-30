@@ -402,6 +402,10 @@ export interface FeaturesConfig {
   downloads: boolean;
   /** Files to and from the phone (LocalSend). */
   phone: boolean;
+  /** The microphone in the chat and the palette (speech to text on the PC). */
+  dictation: boolean;
+  /** The dot in the notch and the island while an app uses the camera or the microphone. */
+  inUse: boolean;
 }
 export type FeatureId = keyof FeaturesConfig;
 
@@ -1046,6 +1050,54 @@ export const snipBridge = {
   info: () => call<{ language: string }>("snip_info"),
 };
 
+// ── Dictation (crates/astra-app/src/dictation.rs) ──────────────────────────────
+
+/** The two speech models: Whisper tiny (151 MB) and base (290 MB). */
+export type DictationModel = "fast" | "better";
+export interface DictationStatus {
+  /** The microphone can be offered (the feature is on and the system can record). */
+  available: boolean;
+  /** The model on the PC, ready. */
+  model: DictationModel | null;
+  download: { model: DictationModel; done: number; total: number } | null;
+  phase: "idle" | "listening" | "transcribing";
+}
+export interface DictationResult {
+  id: number;
+  text: string;
+  /** "nothing", "noMic", "denied", "noModel", "model", "system", "discarded". */
+  error: string | null;
+}
+
+export const dictationBridge = {
+  status: () => call<DictationStatus>("dictation_status"),
+  /** Downloads a model (its id: "tiny" or "base"); progress comes as `astra://dictation`. */
+  download: (model: "tiny" | "base") => attempt<void>("dictation_download", { model }),
+  cancelDownload: () => call<void>("dictation_cancel_download"),
+  delete: () => call<void>("dictation_delete"),
+  /** Starts listening; the words come as `astra://dictation-result` with this id. */
+  start: () => attempt<number>("dictation_start"),
+  /** Finish now: what was said so far is written. */
+  stop: () => call<void>("dictation_stop"),
+  discard: () => call<void>("dictation_discard"),
+};
+
+// ── Camera and microphone in use (crates/astra-app/src/in_use.rs) ──────────────
+
+export interface UsedBy {
+  name: string;
+  exe: string | null;
+  package: string | null;
+}
+export interface InUse {
+  camera: UsedBy[];
+  microphone: UsedBy[];
+}
+
+export const inUseBridge = {
+  snapshot: () => call<InUse>("in_use_snapshot"),
+};
+
 export const noteBridge = {
   get: () => call<Note>("note_get"),
   set: (text: string) => attempt<Note>("note_set", { text }),
@@ -1327,7 +1379,11 @@ export type EventName =
   | "astra://reminders"
   | "astra://files"
   | "astra://today"
-  | "astra://phone";
+  | "astra://phone"
+  | "astra://dictation"
+  | "astra://dictation-level"
+  | "astra://dictation-result"
+  | "astra://in-use";
 
 export async function on<T>(name: EventName, handler: (payload: T) => void): Promise<() => void> {
   if (!IS_TAURI) return () => {};

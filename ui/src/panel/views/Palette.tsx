@@ -9,6 +9,8 @@ import type { Catalog } from "../../shared/i18n";
 import type { PaletteAction } from "../actions";
 import { looksLikeReminder, rank } from "../palette";
 import type { ViewSpec } from "../Panel";
+import { MicButton } from "../../shared/MicButton";
+import type { DictationStore } from "../../state/dictation";
 import "./palette.css";
 
 const WIDTH = 560;
@@ -28,15 +30,20 @@ export function paletteView(
   ask: (text: string) => void,
   remind: (text: string) => Promise<boolean>,
   close: () => void,
+  dictation: DictationStore,
 ): ViewSpec {
   const [rows, setRows] = createSignal(4);
+  // The dictation's first-time choice or note, under the field.
+  const [extra, setExtra] = createSignal(0);
   return {
     id: "palette",
     stay: true,
     get size() {
-      return { width: WIDTH, height: 78 + Math.max(1, rows()) * ROW + 12 };
+      return { width: WIDTH, height: 78 + Math.max(1, rows()) * ROW + 12 + extra() };
     },
-    render: () => <Palette catalog={catalog} actions={actions} ask={ask} remind={remind} close={close} onRows={setRows} />,
+    render: () => (
+      <Palette catalog={catalog} actions={actions} ask={ask} remind={remind} close={close} onRows={setRows} onExtra={setExtra} dictation={dictation} />
+    ),
   };
 }
 
@@ -47,9 +54,18 @@ function Palette(props: {
   remind: (text: string) => Promise<boolean>;
   close: () => void;
   onRows: (n: number) => void;
+  onExtra: (px: number) => void;
+  dictation: DictationStore;
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string>) => props.catalog.t(k, a);
   let input!: HTMLInputElement;
+  let micSlot: HTMLDivElement | undefined;
+  // What the microphone shows under the field takes room of its own.
+  const micRoom = new ResizeObserver(() => props.onExtra(micSlot?.offsetHeight ?? 0));
+  onCleanup(() => {
+    micRoom.disconnect();
+    props.onExtra(0);
+  });
   const [query, setQuery] = createSignal("");
   const [clips, setClips] = createSignal<ClipItem[]>([]);
   const [selected, setSelected] = createSignal(0);
@@ -144,7 +160,27 @@ function Palette(props: {
           onKeyDown={onKey}
           onPointerDown={() => kb.claim()}
         />
+        <MicButton
+          store={props.dictation}
+          owner="palette"
+          catalog={props.catalog}
+          slot={() => micSlot}
+          onText={(text) => {
+            // What was said is what was typed: the results follow it; Enter runs the first.
+            setQuery(text);
+            setSelected(0);
+            kb.claim();
+            requestAnimationFrame(() => input?.focus());
+          }}
+        />
       </div>
+      <div
+        class="pal-mic"
+        ref={(el) => {
+          micSlot = el;
+          micRoom.observe(el);
+        }}
+      />
       <div class="pal-results" role="listbox" id="pal-results">
         <For each={results()}>
           {(r, i) => (
