@@ -2265,9 +2265,9 @@
     },
     "v0_3_0_beta_5": {
       "1": "La gota, negra del tot: sense brillantors ni vora clara, mat com una perla. El que és líquid és com es mou: s'estira en sortir de la vora, s'aixafa en tornar, s'inclina darrere el ratolí, deixa anar una goteta en marxar i fa una ona quan la prems.",
-      "2": "Avui, com l'app Temps però sense soroll: el cel del tauler canvia amb el temps i l'hora, amb les hores següents i avui més els 3 dies següents. El rellotge de 12 h ja no es parteix en dues línies.",
+      "2": "Avui, com l'app Temps: el cel del tauler canvia amb el temps i l'hora, amb les hores següents, els 10 dies amb les barres de temperatura i fitxes d'UV, vent, humitat, sensació tèrmica, sortida del sol i pluja. El rellotge de 12 h ja no es parteix en dues línies.",
       "3": "Lletres sincronitzades, com a Spotify: a Música la línia que sona s'il·lumina i un clic en una altra hi salta; amb la gota tancada, l'illa o el notch mostren la línia d'ara. Vénen de LRCLIB i només en surten el títol, l'artista, l'àlbum i la durada (s'apaguen a Configuració › Funcions; per això l'avís de privadesa torna a sortir).",
-      "4": "Fins a 3 coses alhora a dalt (ho tries a Configuració › A dalt): a l'illa, bombolles als costats; al notch, trams dins la pestanya. Un clic a cadascuna obre la seva pàgina.",
+      "4": "L'illa es parteix en dues quan passen dues coses alhora, com el temporitzador i la música: la segona va en una bombolla al costat i un clic hi obre la seva pàgina.",
       "5": "Nota ràpida, una pàgina nova que es desa sola (amb una drecera que tries a Configuració › Teclat i porta-retalls), i recordatoris amb paraules: «trucar a l'Anna a les 17:00», «d'aquí a 20 min treure la pizza», «demà a les 9 dentista». Es posen al temporitzador, a la paleta o demanant-los al xat; si l'ASTRA era tancat a la seva hora, avisen en obrir-lo.",
       "6": "Retallar: a Fitxers (o a la paleta) arrossegues sobre la pantalla la zona que vulguis; Retorn l'agafa sencera i Esc ho deixa estar. La captura arriba a Fitxers amb el seu text, a punt per arrossegar-la o preguntar-ne.",
       "7": "Moviment: les pàgines entren pel costat cap on vas, els números roden (rellotge, temperatura, temporitzador), la caràtula llisca en canviar de cançó i la lletra ja no fa salts. I arranjaments de la revisió: recordatoris amb «avui», «i 30 minuts» o canvi d'hora, lletres més robustes, i la nota s'obre amb la seva drecera encara que la pàgina estigui amagada.",
@@ -2275,12 +2275,7 @@
       "9": "Càmera i micro, com a l'iPhone: un punt verd al notch o a l'illa mentre una app fa servir la càmera i un de groc si només fa servir el micròfon. En prémer-lo et diu quines apps són.",
       "10": "Accions amb el que selecciones: selecciona text en qualsevol app i prem la drecera de la paleta per resumir-lo, traduir-lo, corregir-lo i millorar-lo, explicar-lo o preguntar-ne. No surt res fins que tries, i «Substituir» enganxa la resposta damunt del que has seleccionat.",
       "11": "Mentre no hi eres: en tornar després de 10 minuts fora, la gota et diu el que ha arribat (notificacions, agents, baixades, recordatoris…), només si ha arribat alguna cosa. I cada matí, Bon dia amb el temps, els teus esdeveniments i recordatoris d'avui i el que ha arribat a la nit.",
-      "12": "Unir-se a reunions: les videotrucades de Meet, Teams, Zoom i Webex del teu calendari tenen botó «Unir-se» des d'un quart d'hora abans, a Avui, al seu avís i a Bon dia.",
-        "13": "Més coses en curs a dalt: la trucada en què ets (Discord, Teams, Zoom…) amb el temps que portes, la propera reunió amb el compte enrere, el cronòmetre nou, el que s'està baixant, el que envies o reps del mòbil i la bateria baixa d'un comandament o uns auriculars.",
-        "14": "Avisos al moment, com a l'iPhone: el volum i el micro silenciat, un dispositiu Bluetooth que es connecta, una captura que vola a Fitxers i «Copiat». Si vols, l'avís de volum d'ASTRA substitueix el de Windows.",
-        "15": "Notificacions amb el logotip de cada app (del menú Inici si Windows no el dona), i amagar els avisos de Windows ara val per a totes les apps des del principi; en pots deixar algunes amb el seu avís de Windows.",
-        "16": "La lletra de les cançons té el seu propi botó a Música per encendre-la o apagar-la.",
-        "17": "Configuració reordenada: pàgines noves A dalt, Tauler, Sons i Dictat, i des de Funcions s'arriba a la configuració de cada funció."
+      "12": "Unir-se a reunions: les videotrucades de Meet, Teams, Zoom i Webex del teu calendari tenen botó «Unir-se» des d'un quart d'hora abans, a Avui, al seu avís i a Bon dia."
     },
     "v0_3_0_beta_4": {
       "1": "Illa: una tercera forma, com la Dynamic Island de l'iPhone. Una píndola negra flotant sota la vora que s'infla en passar-hi el ratolí i s'obre en un panell amb totes les cantonades arrodonides. Tries gota, notch o illa amb previsualitzacions animades (Configuració › A dalt i la configuració inicial).",
@@ -2298,6 +2293,17 @@
       "5": "Xat: respostes llargues sense tallar (el doble d'espai), el text no t'arrossega cap avall mentre llegeixes, i una acció aturada no es queda girant.",
       "6": "Agents: els ganxos del Codex i el Cursor funcionen amb noms d'usuari amb &, ( ) o %.",
       "7": "Desinstal·lar torna els avisos del Windows amb l'ASTRA ja tancada; el progrés d'una actualització continua en canviar de pàgina a la Configuració; i una vintena d'arranjaments més."
+    },
+    "v0_4_0": {
+      "1": "Avui, com l'app Temps però sense soroll: el cel del tauler canvia amb el temps i l'hora, amb les hores següents i avui més els 3 dies següents. El rellotge de 12 h ja no es parteix en dues línies.",
+      "2": "Fins a 3 coses alhora a dalt (ho tries a Configuració › A dalt): a l'illa, bombolles als costats; al notch, trams dins la pestanya. Un clic a cadascuna obre la seva pàgina.",
+      "3": "Més coses en curs a dalt: la trucada en què ets (Discord, Teams, Zoom…) amb el temps que portes, la propera reunió amb el compte enrere, el cronòmetre nou, el que s'està baixant, el que envies o reps del mòbil i la bateria baixa d'un comandament o uns auriculars.",
+      "4": "Avisos al moment, com a l'iPhone: el volum i el micro silenciat, un dispositiu Bluetooth que es connecta, una captura que vola a Fitxers i «Copiat». Si vols, l'avís de volum d'ASTRA substitueix el de Windows.",
+      "5": "Notificacions amb el logotip de cada app (del menú Inici si Windows no el dona), i amagar els avisos de Windows ara val per a totes les apps des del principi; en pots deixar algunes amb el seu avís de Windows.",
+      "6": "La lletra de les cançons té el seu propi botó a Música per encendre-la o apagar-la.",
+      "7": "Configuració reordenada: pàgines noves A dalt, Tauler, Sons i Dictat, i des de Funcions s'arriba a la configuració de cada funció.",
+      "8": "La gota es mou més fina: ja no parpelleja en sortir de la vora, no s'infla i es desinfla en seguir el ratolí de pressa i, aixafada, queda rodona.",
+      "9": "Arranjaments: l'avís inicial es pot acceptar amb el tema fosc, la configuració inicial ja no tapa els seus botons, la nota avisa si no s'ha pogut desar, «S'ha acabat el temps» es treu sol i molts detalls més de la gota, la Configuració i el sistema."
     }
   },
   "setup": {

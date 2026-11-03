@@ -2265,9 +2265,9 @@
     },
     "v0_3_0_beta_5": {
       "1": "La gota, negra del todo: sin brillos ni filo claro, mate como una perla. Lo líquido está en cómo se mueve: se estira al salir del borde, se aplasta al volver, se inclina tras el ratón, suelta una gotita al irse y hace una onda al pulsarla.",
-      "2": "Hoy, como la app Tiempo pero sin ruido: el cielo del panel cambia con el tiempo y la hora, con las próximas horas y hoy más los 3 días siguientes. El reloj de 12 h ya no se parte en dos líneas.",
+      "2": "Hoy, como la app Tiempo: el cielo del panel cambia con el tiempo y la hora, con las próximas horas, los 10 días con sus barras de temperatura y fichas de UV, viento, humedad, sensación térmica, amanecer y lluvia. El reloj de 12 h ya no se parte en dos líneas.",
       "3": "Letras sincronizadas, como en Spotify: en Música la línea que suena se ilumina y un clic en otra salta a ella; con la gota cerrada, la isla o el notch enseñan la línea de ahora. Vienen de LRCLIB y solo salen el título, el artista, el álbum y la duración (se apagan en Ajustes › Funciones; por eso el aviso de privacidad sale otra vez).",
-      "4": "Hasta 3 cosas a la vez arriba (lo eliges en Ajustes › Arriba): en la isla, burbujas a los lados; en el notch, tramos dentro de la pestaña. Un clic en cada una abre su página.",
+      "4": "La isla se parte en dos cuando pasan dos cosas a la vez, como el temporizador y la música: la segunda va en una burbuja a su lado y un clic en ella abre su página.",
       "5": "Nota rápida, una página nueva que se guarda sola (con un atajo que eliges en Ajustes › Teclado y portapapeles), y recordatorios con palabras: «llamar a Ana a las 17:00», «en 20 min sacar la pizza», «mañana a las 9 dentista». Se ponen en el temporizador, en la paleta o pidiéndoselos al chat; si ASTRA estaba cerrado a su hora, avisan al abrirlo.",
       "6": "Recortar: en Archivos (o en la paleta) arrastras sobre la pantalla la zona que quieras; Intro la toma entera y Esc lo deja. La captura cae en Archivos con su texto, lista para arrastrarla o preguntar por ella.",
       "7": "Movimiento: las páginas entran por el lado hacia el que vas, los números ruedan (reloj, temperatura, temporizador), la carátula se desliza al cambiar de canción y la letra no da saltos. Y arreglos de la revisión: recordatorios con «hoy», «y 30 minutos» o cambio de hora, letras más robustas, y la nota se abre con su atajo aunque su página esté oculta.",
@@ -2275,12 +2275,7 @@
       "9": "Cámara y micro, como en el iPhone: un punto verde en el notch o la isla mientras una app usa la cámara y uno amarillo si solo usa el micrófono. Al pulsarlo te dice qué apps son.",
       "10": "Acciones con lo que seleccionas: selecciona texto en cualquier app y pulsa el atajo de la paleta para resumirlo, traducirlo, corregirlo y mejorarlo, explicarlo o preguntar sobre él. Nada sale hasta que eliges, y «Reemplazar» pega la respuesta encima de lo seleccionado.",
       "11": "Mientras no estabas: al volver tras 10 minutos fuera, la gota te dice lo que llegó (notificaciones, agentes, descargas, recordatorios…), solo si llegó algo. Y cada mañana, Buenos días con el tiempo, tus eventos y recordatorios de hoy y lo de la noche.",
-      "12": "Unirse a reuniones: las videollamadas de Meet, Teams, Zoom y Webex de tu calendario tienen botón «Unirse» desde un cuarto de hora antes, en Hoy, en su aviso y en Buenos días.",
-        "13": "Más cosas en curso arriba: la llamada en la que estás (Discord, Teams, Zoom…) con el tiempo que llevas, la próxima reunión con su cuenta atrás, el cronómetro nuevo, lo que se está descargando, lo que envías o recibes del móvil y la batería baja de un mando o unos auriculares.",
-        "14": "Avisos al momento, como en el iPhone: el volumen y el micro silenciado, un dispositivo Bluetooth que se conecta, una captura que vuela a Archivos y «Copiado». Si quieres, el aviso de volumen de ASTRA sustituye al de Windows.",
-        "15": "Notificaciones con el logo de cada app (del menú Inicio si Windows no lo da), y ocultar los avisos de Windows ahora vale para todas las apps desde el principio; puedes dejar algunas con su aviso de Windows.",
-        "16": "Letra de las canciones con su propio botón en Música para encenderla o apagarla.",
-        "17": "Ajustes reordenados: páginas nuevas Arriba, Panel, Sonidos y Dictado, y desde Funciones se llega a los ajustes de cada función."
+      "12": "Unirse a reuniones: las videollamadas de Meet, Teams, Zoom y Webex de tu calendario tienen botón «Unirse» desde un cuarto de hora antes, en Hoy, en su aviso y en Buenos días."
     },
     "v0_3_0_beta_4": {
       "1": "Isla: una tercera forma, como la Dynamic Island del iPhone. Una píldora negra flotando bajo el borde que se hincha al pasar el ratón y se abre en un panel con todas las esquinas redondas. Eliges gota, notch o isla con previews animadas (Ajustes › Arriba y la configuración inicial).",
@@ -2298,6 +2293,17 @@
       "5": "Chat: respuestas largas sin cortar (el doble de espacio), el texto no te arrastra abajo mientras lees, y una acción detenida no se queda girando.",
       "6": "Agentes: los ganchos de Codex y Cursor funcionan con nombres de usuario con &, ( ) o %.",
       "7": "Desinstalar devuelve los avisos de Windows con ASTRA ya cerrada; el progreso de una actualización sigue al cambiar de página en Ajustes; y una veintena de arreglos más."
+    },
+    "v0_4_0": {
+      "1": "Hoy, como la app Tiempo pero sin ruido: el cielo del panel cambia con el tiempo y la hora, con las próximas horas y hoy más los 3 días siguientes. El reloj de 12 h ya no se parte en dos líneas.",
+      "2": "Hasta 3 cosas a la vez arriba (lo eliges en Ajustes › Arriba): en la isla, burbujas a los lados; en el notch, tramos dentro de la pestaña. Un clic en cada una abre su página.",
+      "3": "Más cosas en curso arriba: la llamada en la que estás (Discord, Teams, Zoom…) con el tiempo que llevas, la próxima reunión con su cuenta atrás, el cronómetro nuevo, lo que se está descargando, lo que envías o recibes del móvil y la batería baja de un mando o unos auriculares.",
+      "4": "Avisos al momento, como en el iPhone: el volumen y el micro silenciado, un dispositivo Bluetooth que se conecta, una captura que vuela a Archivos y «Copiado». Si quieres, el aviso de volumen de ASTRA sustituye al de Windows.",
+      "5": "Notificaciones con el logo de cada app (del menú Inicio si Windows no lo da), y ocultar los avisos de Windows ahora vale para todas las apps desde el principio; puedes dejar algunas con su aviso de Windows.",
+      "6": "Letra de las canciones con su propio botón en Música para encenderla o apagarla.",
+      "7": "Ajustes reordenados: páginas nuevas Arriba, Panel, Sonidos y Dictado, y desde Funciones se llega a los ajustes de cada función.",
+      "8": "La gota se mueve más fina: ya no parpadea al salir del borde, no se hincha y deshincha al seguir el ratón deprisa y, aplastada, queda redonda.",
+      "9": "Arreglos: el aviso inicial se puede aceptar con el tema oscuro, la configuración inicial ya no tapa sus botones, la nota avisa si no se pudo guardar, «Se acabó el tiempo» se quita solo y muchos detalles más de la gota, Ajustes y el sistema."
     }
   },
   "setup": {

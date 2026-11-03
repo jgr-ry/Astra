@@ -2265,9 +2265,9 @@
     },
     "v0_3_0_beta_5": {
       "1": "The drop, all black: no shine and no light edge, matte like a pearl. The liquid is in how it moves: it stretches as it leaves the edge, squashes as it comes back, leans after the pointer, lets a droplet fall as it goes and ripples when you press it.",
-      "2": "Today, like the Weather app without the clutter: the panel's sky changes with the weather and the time of day, with the next hours and today plus the next 3 days. The 12-hour clock no longer breaks onto two lines.",
+      "2": "Today, like the Weather app: the panel's sky changes with the weather and the time of day, with the next hours, 10 days with their temperature bars and tiles for UV, wind, humidity, feels-like, sunrise and rain. The 12-hour clock no longer breaks onto two lines.",
       "3": "Synced lyrics, as in Spotify: in Music the line being sung lights up and a click on another jumps to it; with the drop closed, the island or the notch shows the current line. They come from LRCLIB and only the title, artist, album and length leave your PC (turn them off in Settings › Features; that is why the privacy notice shows again).",
-      "4": "Up to 3 things at once at the top (choose in Settings › At the top): on the island, bubbles at the sides; on the notch, segments inside the tab. A click on each opens its page.",
+      "4": "The island splits in two when two things happen at once, like the timer and music: the second goes in a bubble beside it, and a click on it opens its page.",
       "5": "Quick note, a new page that saves itself (with a shortcut you choose in Settings › Keyboard and clipboard), and reminders in words: \"call Ana at 5pm\", \"in 20 min take the pizza out\", \"tomorrow at 9 dentist\". Set them in the timer, in the palette or by asking the chat; if ASTRA was closed when one was due, it tells you when it opens.",
       "6": "Snip: in Files (or the palette), drag over the screen to pick an area; Enter takes the whole screen and Esc lets it go. The capture lands in Files with its text, ready to drag or to ask about.",
       "7": "Motion: pages come in from the side you are heading to, numbers roll (clock, temperature, timer), the cover slides when the song changes and the lyrics no longer jump. Plus fixes from the review: reminders with \"today\", \"and 30 minutes\" or a change of clocks, sturdier lyrics, and the note opens with its shortcut even when its page is hidden.",
@@ -2275,12 +2275,7 @@
       "9": "Camera and microphone, as on an iPhone: a green dot in the notch or the island while an app uses the camera, and a yellow one if it only uses the microphone. Click it to see which apps.",
       "10": "Actions on what you select: select text in any app and press the palette's shortcut to summarise, translate, correct and improve or explain it, or ask about it. Nothing leaves until you choose, and “Replace” pastes the answer over the selection.",
       "11": "While you were away: back after 10 minutes, the drop tells you what arrived (notifications, agents, downloads, reminders…), only if something did. And every morning, Good morning with the weather, today's events and reminders, and what came overnight.",
-      "12": "Join meetings: the Meet, Teams, Zoom and Webex calls in your calendar get a “Join” button from a quarter of an hour before, in Today, in their notice and in Good morning.",
-        "13": "More going on at the top: the call you are in (Discord, Teams, Zoom…) with how long it has lasted, the next meeting with its countdown, the new stopwatch, what is downloading, what you send to or get from your phone, and a controller or headphones running low.",
-        "14": "Quick alerts, like on the iPhone: volume and a muted mic, a Bluetooth device connecting, a screenshot flying to Files, and «Copied». If you like, ASTRA's volume alert replaces Windows' one.",
-        "15": "Notifications with each app's logo (from the Start menu when Windows gives none), and hiding Windows' banners now covers every app from the start; you can keep Windows' banner for some.",
-        "16": "Song lyrics have their own button in Music to switch them on or off.",
-        "17": "Settings reorganised: new pages At the top, Panel, Sounds and Dictation, and Features now leads to each feature's settings."
+      "12": "Join meetings: the Meet, Teams, Zoom and Webex calls in your calendar get a “Join” button from a quarter of an hour before, in Today, in their notice and in Good morning."
     },
     "v0_3_0_beta_4": {
       "1": "Island: a third shape, like the iPhone's Dynamic Island. A black pill floating below the edge that swells under the pointer and opens into a panel with every corner rounded. Pick drop, notch or island from animated previews (Settings › At the top and the setup).",
@@ -2298,6 +2293,17 @@
       "5": "Chat: long answers no longer cut short (twice the room), the text does not drag you down while you read, and a stopped action does not spin for ever.",
       "6": "Agents: Codex and Cursor hooks work with user names containing &, ( ) or %.",
       "7": "Uninstalling restores Windows' banners with ASTRA already closed; an update's progress survives changing pages in Settings; and some twenty more fixes."
+    },
+    "v0_4_0": {
+      "1": "Today, like the Weather app without the clutter: the panel's sky changes with the weather and the time of day, with the next hours and today plus the next 3 days. The 12-hour clock no longer breaks onto two lines.",
+      "2": "Up to 3 things at once at the top (choose in Settings › At the top): on the island, bubbles at the sides; on the notch, segments inside the tab. A click on each opens its page.",
+      "3": "More going on at the top: the call you are in (Discord, Teams, Zoom…) with how long it has lasted, the next meeting with its countdown, the new stopwatch, what is downloading, what you send to or get from your phone, and a controller or headphones running low.",
+      "4": "Quick alerts, like on the iPhone: volume and a muted mic, a Bluetooth device connecting, a screenshot flying to Files, and «Copied». If you like, ASTRA's volume alert replaces Windows' one.",
+      "5": "Notifications with each app's logo (from the Start menu when Windows gives none), and hiding Windows' banners now covers every app from the start; you can keep Windows' banner for some.",
+      "6": "Song lyrics have their own button in Music to switch them on or off.",
+      "7": "Settings reorganised: new pages At the top, Panel, Sounds and Dictation, and Features now leads to each feature's settings.",
+      "8": "The drop moves more smoothly: it no longer flickers as it leaves the edge, no longer swells and shrinks when following a fast pointer, and stays round when squashed.",
+      "9": "Fixes: the first-run notice can be accepted in the dark theme, the setup no longer covers its buttons, the note tells you if it could not be saved, «Time's up» goes away by itself, and many more details in the drop, Settings and the system."
     }
   },
   "setup": {
