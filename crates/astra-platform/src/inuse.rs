@@ -6,8 +6,11 @@
 //!   CapabilityAccessManager\ConsentStore\{webcam,microphone}` — one key per
 //!   Store app (its package family name) and, under `NonPackaged`, one per
 //!   desktop program (its path, `\` written `#`). `LastUsedTimeStop` is 0
-//!   while the app is using the device. `RegNotifyChangeKeyValue` says when
-//!   any of it changes: no polling.
+//!   (or not written yet, the first time an app uses it) while the app is
+//!   using the device. A desktop program whose file is gone (an old Discord
+//!   `app-1.0.x` folder after an update) is not using anything, whatever its
+//!   entry was left saying. `RegNotifyChangeKeyValue` on the whole tree says
+//!   when any of it changes: no polling.
 //! - **Linux**: PulseAudio's recording streams (`pactl`) and the processes
 //!   with a `/dev/video*` open, looked at every few seconds.
 //!
@@ -62,6 +65,65 @@ pub fn known() -> Option<(usize, usize)> {
     imp::known()
 }
 
+/// One desktop program in Windows' record for a device, in use or not: for
+/// the probe (what Windows wrote during a call).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Recorded {
+    /// The program's path (the probe writes only its file name).
+    pub exe: String,
+    /// `LastUsedTimeStart` / `LastUsedTimeStop` as written (FILETIME);
+    /// `None` when the value is not there.
+    pub start: Option<u64>,
+    pub stop: Option<u64>,
+    /// The program's file is still there.
+    pub exists: bool,
+}
+
+/// Every desktop program (`NonPackaged`) Windows recorded for the camera
+/// and for the microphone, in use or not (Windows; empty elsewhere).
+pub fn recorded() -> (Vec<Recorded>, Vec<Recorded>) {
+    imp::recorded()
+}
+
+/// Whether an entry with these `LastUsedTimeStart` / `LastUsedTimeStop`
+/// says "in use now": `Some` with when it started (Unix ms, `None` inside
+/// when that is not a real time). A start and no stop (0, or not written
+/// yet) is in use; no start is not.
+pub fn using(start: Option<u64>, stop: Option<u64>) -> Option<Option<u64>> {
+    match (start, stop) {
+        (Some(start), None | Some(0)) if start > 0 => Some(filetime_to_unix_ms(start)),
+        _ => None,
+    }
+}
+
+/// A program's path for the probe's file: the drive, how many folders, a
+/// version folder (`app-1.0.9213`, Discord's) and the file name — never a
+/// folder that could hold the user's name.
+pub fn probe_path(path: &str) -> String {
+    let parts: Vec<&str> = path.split(['\\', '/']).filter(|p| !p.is_empty()).collect();
+    let Some((file, rest)) = parts.split_last() else {
+        return String::new();
+    };
+    let drive = rest.first().filter(|d| d.len() == 2 && d.ends_with(':')).copied();
+    let folders = rest.len() - usize::from(drive.is_some());
+    let version = rest.last().filter(|f| {
+        f.strip_prefix("app-")
+            .is_some_and(|v| !v.is_empty() && v.chars().all(|c| c.is_ascii_digit() || c == '.'))
+    });
+    let mut out = String::new();
+    if let Some(d) = drive {
+        out.push_str(d);
+        out.push('\\');
+    }
+    out.push_str(&format!("…({folders})\\"));
+    if let Some(v) = version {
+        out.push_str(v);
+        out.push('\\');
+    }
+    out.push_str(file);
+    out
+}
+
 /// A desktop program's key name back to its path (`C:#Program Files#x.exe`).
 pub fn path_of_key(key: &str) -> String {
     key.replace('#', "\\")
@@ -98,8 +160,12 @@ pub fn parse_source_outputs(text: &str) -> Vec<String> {
         if id == "org.PulseAudio.pavucontrol" || media.eq_ignore_ascii_case("Peak detect") {
             continue;
         }
+        // Discord's voice engine names itself "WEBRTC VoiceEngine": its
+        // program ("Discord") says more.
         let name = prop("application.name")
+            .filter(|n| !n.eq_ignore_ascii_case("WEBRTC VoiceEngine"))
             .or_else(|| prop("application.process.binary"))
+            .or_else(|| prop("application.name"))
             .unwrap_or_default();
         if !name.is_empty() && !out.contains(&name) {
             out.push(name);
@@ -120,7 +186,7 @@ mod imp {
     };
     use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
 
-    use super::{filetime_to_unix_ms, package_short_name, path_of_key, InUse, UsedBy};
+    use super::{package_short_name, path_of_key, using, InUse, Recorded, UsedBy};
 
     const STORE: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore");
 
@@ -159,6 +225,12 @@ mod imp {
     /// The app behind `sub` is using the device now: `Some` with when it
     /// started (Unix ms, `None` inside when unreadable).
     fn in_use(key: &Key, sub: &str) -> Option<Option<u64>> {
+        let (start, stop) = times(key, sub);
+        using(start, stop)
+    }
+
+    /// `LastUsedTimeStart` and `LastUsedTimeStop` of `sub`, as written.
+    fn times(key: &Key, sub: &str) -> (Option<u64>, Option<u64>) {
         let wide: Vec<u16> = sub.encode_utf16().chain(Some(0)).collect();
         let read = |value: PCWSTR| {
             let mut v: u64 = 0;
@@ -177,10 +249,7 @@ mod imp {
             };
             (r == ERROR_SUCCESS).then_some(v)
         };
-        match (read(w!("LastUsedTimeStart")), read(w!("LastUsedTimeStop"))) {
-            (Some(start), Some(0)) if start > 0 => Some(filetime_to_unix_ms(start)),
-            _ => None,
-        }
+        (read(w!("LastUsedTimeStart")), read(w!("LastUsedTimeStop")))
     }
 
     fn device(store: &Key, name: PCWSTR) -> Vec<UsedBy> {
@@ -196,6 +265,12 @@ mod imp {
                 for program in subkeys(&np) {
                     if let Some(since_ms) = in_use(&np, &program) {
                         let exe = path_of_key(&program);
+                        // Left "in use" by a program that has since gone
+                        // (updated to another folder, uninstalled, crashed
+                        // mid-call before an update): not a call.
+                        if !std::path::Path::new(&exe).exists() {
+                            continue;
+                        }
                         let name = crate::audio::program_name(&exe);
                         out.push(UsedBy {
                             name,
@@ -217,6 +292,32 @@ mod imp {
             }
         }
         out
+    }
+
+    pub fn recorded() -> (Vec<Recorded>, Vec<Recorded>) {
+        let Some(store) = open(HKEY_CURRENT_USER, STORE, KEY_READ) else {
+            return (Vec::new(), Vec::new());
+        };
+        let list = |name: PCWSTR| -> Vec<Recorded> {
+            let Some(np) = open(store.0, name, KEY_READ).and_then(|k| open(k.0, w!("NonPackaged"), KEY_READ)) else {
+                return Vec::new();
+            };
+            subkeys(&np)
+                .into_iter()
+                .map(|program| {
+                    let (start, stop) = times(&np, &program);
+                    let exe = path_of_key(&program);
+                    let exists = std::path::Path::new(&exe).exists();
+                    Recorded {
+                        exe,
+                        start,
+                        stop,
+                        exists,
+                    }
+                })
+                .collect()
+        };
+        (list(w!("webcam")), list(w!("microphone")))
     }
 
     pub fn known() -> Option<(usize, usize)> {
@@ -379,6 +480,10 @@ mod imp {
         None
     }
 
+    pub fn recorded() -> (Vec<super::Recorded>, Vec<super::Recorded>) {
+        (Vec::new(), Vec::new())
+    }
+
     pub fn watch(stop: &AtomicBool, changed: &mut dyn FnMut()) {
         changed();
         while !stop.load(Ordering::SeqCst) {
@@ -405,6 +510,10 @@ mod imp {
 
     pub fn known() -> Option<(usize, usize)> {
         None
+    }
+
+    pub fn recorded() -> (Vec<super::Recorded>, Vec<super::Recorded>) {
+        (Vec::new(), Vec::new())
     }
 
     pub fn watch(_stop: &AtomicBool, _changed: &mut dyn FnMut()) {}
@@ -436,6 +545,35 @@ mod tests {
     }
 
     #[test]
+    fn an_entry_with_a_start_and_no_stop_is_in_use() {
+        let ms = 1_793_786_400_000u64;
+        let ft = (ms + 11_644_473_600_000) * 10_000;
+        assert_eq!(using(Some(ft), Some(0)), Some(Some(ms)));
+        // The first use ever: Windows has not written a stop yet.
+        assert_eq!(using(Some(ft), None), Some(Some(ms)));
+        // Stopped, never started, or a start that is no time at all.
+        assert_eq!(using(Some(ft), Some(ft + 1)), None);
+        assert_eq!(using(None, Some(0)), None);
+        assert_eq!(using(None, None), None);
+        assert_eq!(using(Some(0), Some(0)), None);
+        assert_eq!(using(Some(1), Some(0)), Some(None));
+    }
+
+    #[test]
+    fn the_probe_writes_a_path_without_the_user_name() {
+        assert_eq!(
+            probe_path("C:\\Users\\Jose\\AppData\\Local\\Discord\\app-1.0.9213\\Discord.exe"),
+            "C:\\…(6)\\app-1.0.9213\\Discord.exe"
+        );
+        assert_eq!(probe_path("C:\\Program Files\\Zoom\\bin\\Zoom.exe"), "C:\\…(3)\\Zoom.exe");
+        assert!(!probe_path("C:\\Users\\Jose\\x.exe").contains("Jose"));
+        assert_eq!(probe_path("Discord.exe"), "…(0)\\Discord.exe");
+        assert_eq!(probe_path(""), "");
+        // A folder named like a version but not one stays hidden.
+        assert_eq!(probe_path("D:\\app-Jose\\a.exe"), "D:\\…(1)\\a.exe");
+    }
+
+    #[test]
     fn recording_streams_name_their_apps_but_not_level_meters() {
         let text = r#"Source Output #12
 	Driver: protocol-native.c
@@ -456,8 +594,19 @@ Source Output #14
 Source Output #15
 	Properties:
 		application.name = "Firefox"
+Source Output #16
+	Properties:
+		media.name = "recStream"
+		application.name = "WEBRTC VoiceEngine"
+		application.process.binary = "Discord"
+Source Output #17
+	Properties:
+		application.name = "WEBRTC VoiceEngine"
 "#;
-        assert_eq!(parse_source_outputs(text), ["Firefox", "obs"]);
+        assert_eq!(
+            parse_source_outputs(text),
+            ["Firefox", "obs", "Discord", "WEBRTC VoiceEngine"]
+        );
         assert!(parse_source_outputs("").is_empty());
     }
 }

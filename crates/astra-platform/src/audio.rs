@@ -66,6 +66,14 @@ pub(crate) fn program_name(exe: &str) -> String {
     imp::description(exe).unwrap_or_else(|| name_from_path(exe))
 }
 
+/// The programs with an audio session on the default microphone (Windows):
+/// each one's file and whether it is recording now. For the probe: it tells
+/// a call that holds the microphone from what Windows' privacy record says.
+#[cfg(windows)]
+pub fn recording() -> Result<Vec<(String, bool)>, String> {
+    imp::recording()
+}
+
 /// The file of the program with this process id (Windows).
 #[cfg(windows)]
 pub(crate) use imp::exe_of;
@@ -217,10 +225,12 @@ mod imp {
         volume: ISimpleAudioVolume,
     }
 
-    /// The live sessions of the default output device.
-    unsafe fn sessions() -> Result<Vec<Session>, String> {
+    /// The live sessions of the default output device (or, `capture`, of the
+    /// default microphone).
+    unsafe fn sessions_of(capture: bool) -> Result<Vec<Session>, String> {
         unsafe {
-            let device = enumerator()?.GetDefaultAudioEndpoint(eRender, eConsole).map_err(no_audio)?;
+            let flow = if capture { eCapture } else { eRender };
+            let device = enumerator()?.GetDefaultAudioEndpoint(flow, eConsole).map_err(no_audio)?;
             let manager: IAudioSessionManager2 = device.Activate(CLSCTX_ALL, None).map_err(no_audio)?;
             let list = manager.GetSessionEnumerator().map_err(no_audio)?;
             let mut out = Vec::new();
@@ -258,6 +268,22 @@ mod imp {
             }
             Ok(out)
         }
+    }
+
+    unsafe fn sessions() -> Result<Vec<Session>, String> {
+        unsafe { sessions_of(false) }
+    }
+
+    /// The programs with a session on the default microphone: their file and
+    /// whether it is recording now (for the probe).
+    pub fn recording() -> Result<Vec<(String, bool)>, String> {
+        com(|| unsafe {
+            Ok(sessions_of(true)?
+                .into_iter()
+                .filter(|s| !s.system)
+                .map(|s| (s.exe.unwrap_or_else(|| format!("pid {}", s.pid)), s.active))
+                .collect())
+        })
     }
 
     pub fn available() -> bool {

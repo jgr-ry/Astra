@@ -29,6 +29,7 @@ pub mod probe;
 pub mod secrets;
 pub mod selection;
 pub mod system;
+pub mod volume_keys;
 
 /// A raw window handle passed between threads (`HWND` as an integer; unused on Linux).
 pub type RawWindow = isize;

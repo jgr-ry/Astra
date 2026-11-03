@@ -39,12 +39,15 @@ const PAGES: &[&str] = &[
     "accessibility",
     "motion",
     "drop",
+    "panel",
     "notifications",
+    "sounds",
     "today",
     "media",
     "claude",
     "integrations",
     "phone",
+    "dictation",
     "ai",
     "automations",
     "plugins",
@@ -620,7 +623,10 @@ pub fn settings_set(
             if previous.phone_name != next.phone_name {
                 crate::phone::apply(&app, &core);
             }
-            if previous.quick != next.quick || previous.display_mode != next.display_mode {
+            if previous.quick != next.quick
+                || previous.display_mode != next.display_mode
+                || previous.do_not_disturb != next.do_not_disturb
+            {
                 crate::quick::apply(&app, &core);
             }
             if previous.notch_items != next.notch_items {

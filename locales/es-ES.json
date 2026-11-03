@@ -241,8 +241,8 @@
       "keywords": "animaciones movimiento muelles reducir"
     },
     "drop": {
-      "title": "Gota",
-      "subtitle": "El cuerpo de ASTRA: una gota negra en el borde superior, o un notch fijo arriba en el centro.",
+      "title": "Arriba",
+      "subtitle": "La forma de ASTRA en el borde de arriba (gota, notch o isla) y lo que enseña ahí sin abrirse: cuántas cosas a la vez, cuáles y los avisos al momento.",
       "mode": "Forma",
       "bubble": "Gota",
       "notch": "Notch",
@@ -267,7 +267,7 @@
         "other": "{count} segundos"
       },
       "notchHow1Cursor": "El notch aparece arriba en el centro de la pantalla donde esté el ratón. Mientras suena música o trabaja un agente, se asoma un poco para decírtelo.",
-      "keywords": "gota notch forma pantalla cerrar sola páginas orden ocultar hora separación hueco clic zona isla avisos al momento volumen micrófono bluetooth capturas copiado",
+      "keywords": "arriba gota notch isla forma pantalla separación hueco clic zona cerrado cosas a la vez cuántas cuáles mostrar orden hora tiempo batería avisos al momento volumen micrófono bluetooth capturas copiado cámara micro en uso punto",
       "pagesTitle": "Páginas del panel",
       "pagesNote": "Qué páginas salen al abrir la gota o el notch, y en qué orden. Los permisos y las preguntas de los agentes, y las notas de tus automatizaciones, salen siempre primero.",
       "page": {
@@ -284,7 +284,7 @@
         "files": "Archivos (capturas, descargas, del móvil)"
       },
       "pageOff": "Apagada en Funciones",
-      "notchTitle": "Notch o isla cerrados",
+      "notchTitle": "Con el panel cerrado",
       "notchNote": "Lo que el notch o la isla enseñan en pequeño mientras están cerrados: lo primero de la lista que tenga algo que mostrar. Un agente esperando tu respuesta sale siempre.",
       "notchOnly": "Se ve en los modos Notch e Isla.",
       "notchItem": {
@@ -352,14 +352,23 @@
       "quickScreenshotHint": "La miniatura de la captura vuela a Archivos, en vez de abrirse el panel.",
       "quickCopied": "Copiado",
       "quickCopiedHint": "Un «Copiado» breve al copiar texto. Nunca muestra lo copiado.",
-      "quickCopiedOff": "Necesita el historial del portapapeles (Funciones)."
+      "quickCopiedOff": "Necesita el historial del portapapeles (Funciones).",
+      "quickReplaceOsd": "Usar el aviso de volumen de ASTRA en lugar del de Windows",
+      "quickReplaceOsdHint": "Windows no deja apagar su aviso de volumen. Con esto, ASTRA atiende antes que Windows las teclas de subir, bajar y silenciar el volumen (así el suyo no sale) y cambia el volumen de 2 en 2, como Windows. Solo esas tres teclas: las de música y todas las demás siguen igual. Con No molestar o en modo gota vuelve el aviso de Windows. Si tu teclado cambia el volumen con su propio programa, puede que siga saliendo.",
+      "quickReplaceOsdOff": "Necesita el aviso de volumen y micro encendido."
+    },
+    "panel": {
+      "title": "Panel",
+      "subtitle": "Lo que ves al abrir la gota, el notch o la isla: qué se abre al pulsar, cuándo se cierra y sus páginas.",
+      "keywords": "panel abrir pulsar clic cerrar sola segundos páginas orden ocultar música agentes reloj chat",
+      "openTitle": "Abrir y cerrar"
     },
     "notifications": {
       "title": "Avisos y silencio",
       "agentFinished": "Abrir cuando un agente termina",
       "agentFinishedHint": "Un agente (Claude Code, Codex o Cursor) terminó o se detuvo con un error.",
       "approvalNote": "Las peticiones de permiso y las preguntas abren siempre el panel, salvo con No molestar.",
-      "subtitle": "Cuándo te avisa ASTRA, cuándo se calla y cómo suena.",
+      "subtitle": "Cuándo te avisa ASTRA y cuándo se calla, y las notificaciones de Windows en la gota.",
       "soundsTitle": "Sonidos",
       "sounds": "Sonidos",
       "soundsHint": "Un tono suave cuando algo te necesita, termina o falla.",
@@ -401,7 +410,7 @@
       "keepTitle": "Con su aviso de Windows",
       "keepNote": "Enciende una app para que siga sacando su propio banner de Windows (por ejemplo, para responder desde él). También sale en ASTRA.",
       "keepApp": "{app} sigue con su aviso de Windows",
-      "keywords": "avisos notificaciones sonidos volumen silencio no molestar concentración pantalla completa juego modo banners windows",
+      "keywords": "avisos notificaciones silencio no molestar concentración pantalla completa juego modo banners windows apps",
       "fullscreenTitle": "Pantalla completa",
       "agentsTitle": "Agentes",
       "windowsOff": "Apagadas en Funciones: enciéndelas para verlas en la gota.",
@@ -429,7 +438,14 @@
       "arrivalHint": "Solo esa: la gota se abre con la nueva y la lista queda a un toque. Con No molestar no se abre.",
       "arrivalOne": "Solo esa",
       "arrivalList": "La lista",
-      "arrivalClosed": "No abrir"
+      "arrivalClosed": "No abrir",
+      "quickLinkHint": "El volumen, el Bluetooth, las capturas o lo que copias, un instante arriba: están en Arriba.",
+      "quickLinkOpen": "Abrir Arriba"
+    },
+    "sounds": {
+      "title": "Sonidos",
+      "subtitle": "Los sonidos de ASTRA: si suenan, a qué volumen y cuáles.",
+      "keywords": "sonidos sonido volumen probar escuchar silenciar avisos agentes chat temporizador recordatorio"
     },
     "today": {
       "title": "Hoy",
@@ -515,7 +531,7 @@
       "how3": "Los permisos y las preguntas esperan tu respuesta en la gota; si no respondes a tiempo, el agente pregunta en su terminal.",
       "unreadable": "No se puede leer tu configuración de {name}. ASTRA no la tocará hasta que se pueda leer.",
       "writeFailed": "No se pudo escribir la configuración de {name}. No se ha cambiado nada.",
-      "keywords": "agentes claude code codex cursor hooks terminal permisos diff preguntas",
+      "keywords": "agentes claude code codex cursor hooks terminal permisos diff preguntas avisar termina terminado",
       "tool": {
         "claude": "Claude Code",
         "codex": "Codex",
@@ -528,7 +544,8 @@
       },
       "codexTrust": "Ahora abre Codex y escribe /hooks para confiar en los de ASTRA.",
       "codexWaiting": "Esperando tu respuesta en ASTRA",
-      "how4": "Cada archivo que el agente edita aparece con sus líneas añadidas y quitadas; tócalo para ver el cambio."
+      "how4": "Cada archivo que el agente edita aparece con sus líneas añadidas y quitadas; tócalo para ver el cambio.",
+      "alertsTitle": "Avisos"
     },
     "ai": {
       "title": "Inteligencia artificial",
@@ -793,7 +810,7 @@
       "note": "Si otra app ya usa un atajo, Windows no deja registrarlo: elige otro.",
       "taken": "{combo} lo está usando otra app: elige otro.",
       "fallback": "{combo} lo está usando otra app, así que ASTRA usa {active}.",
-      "keywords": "atajos teclado combinación tecla paleta portapapeles copiar pegar historial nota dictado voz micro micrófono whisper",
+      "keywords": "atajos teclado combinación tecla paleta portapapeles copiar pegar historial nota",
       "keysTitle": "Atajos"
     },
     "clipboard": {
@@ -1244,7 +1261,9 @@
       "away": "Mientras no estabas",
       "awayHint": "Al volver tras 10 minutos o más sin tocar el teclado ni el ratón, la gota te enseña lo que llegó mientras tanto: notificaciones, agentes, descargas, recordatorios… Solo si llegó algo; con No molestar espera en la gota sin abrirse.",
       "morning": "Buenos días",
-      "morningHint": "La primera vez que vuelves cada mañana (desde las 5:00) o enciendes el PC: el tiempo, tus eventos y recordatorios de hoy y lo que llegó por la noche. Una vez al día."
+      "morningHint": "La primera vez que vuelves cada mañana (desde las 5:00) o enciendes el PC: el tiempo, tus eventos y recordatorios de hoy y lo que llegó por la noche. Una vez al día.",
+      "open": "Ajustes",
+      "openLabel": "Ajustes de {name}"
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
@@ -1293,7 +1312,9 @@
     },
     "section": {
       "look": "La gota",
+      "alerts": "Avisos",
       "tools": "Herramientas",
+      "style": "Aspecto",
       "pc": "Tu PC"
     },
     "connect": {
@@ -1369,7 +1390,9 @@
       "delete": "Borrar el modelo",
       "downloading": "Descargando… {percent} %",
       "cancel": "Cancelar",
-      "off": "El dictado está apagado en Funciones."
+      "off": "El dictado está apagado en Funciones.",
+      "subtitle": "Hablas y aparece el texto, en el chat y en la paleta. Todo en tu PC.",
+      "keywords": "dictado voz hablar micro micrófono whisper modelo descargar"
     }
   },
   "connect": {
@@ -1946,6 +1969,9 @@
           "1": "Para borrarlo todo: borra la carpeta ~/.local/share/astra y las entradas «ASTRA» del llavero del sistema.",
           "2": "Desinstalar el paquete no borra tus datos, por si vuelves a instalar ASTRA."
         }
+      },
+      "notifications": {
+        "subtitle": "Cuándo te avisa ASTRA y cuándo se calla."
       }
     },
     "setup": {
@@ -2210,13 +2236,13 @@
     "ok": "Entendido",
     "v0_2_0": {
       "1": "Notificaciones rehechas: salta solo la nueva, la lista entera está en la gota y al pulsar una se abre su app.",
-      "2": "Un clic en el notch abre la música si está sonando (puedes cambiarlo en Ajustes › Gota).",
+      "2": "Un clic en el notch abre la música si está sonando (puedes cambiarlo en Ajustes › Panel).",
       "3": "Temporizador, con la cuenta atrás en el notch.",
       "4": "Sonido: el volumen de cada app y silenciar el micrófono.",
       "5": "Archivos: tus capturas y descargas recientes; copia el texto de una captura o arrástralas a cualquier app.",
       "6": "Hoy: el tiempo de tu ciudad y tus próximos eventos (Ajustes › Hoy).",
       "7": "Móvil ↔ PC con LocalSend, por tu wifi (enciéndelo en Funciones).",
-      "8": "El notch en las pantallas que elijas (Ajustes › Gota)."
+      "8": "El notch en las pantallas que elijas (Ajustes › Arriba)."
     },
     "v0_3_0_beta_1": {
       "1": "Primera beta de ASTRA, de JoseGR.",
@@ -2239,9 +2265,9 @@
     },
     "v0_3_0_beta_5": {
       "1": "La gota, negra del todo: sin brillos ni filo claro, mate como una perla. Lo líquido está en cómo se mueve: se estira al salir del borde, se aplasta al volver, se inclina tras el ratón, suelta una gotita al irse y hace una onda al pulsarla.",
-      "2": "Hoy, como la app Tiempo: el cielo del panel cambia con el tiempo y la hora, con las próximas horas, los 10 días con sus barras de temperatura y fichas de UV, viento, humedad, sensación térmica, amanecer y lluvia. El reloj de 12 h ya no se parte en dos líneas.",
+      "2": "Hoy, como la app Tiempo pero sin ruido: el cielo del panel cambia con el tiempo y la hora, con las próximas horas y hoy más los 3 días siguientes. El reloj de 12 h ya no se parte en dos líneas.",
       "3": "Letras sincronizadas, como en Spotify: en Música la línea que suena se ilumina y un clic en otra salta a ella; con la gota cerrada, la isla o el notch enseñan la línea de ahora. Vienen de LRCLIB y solo salen el título, el artista, el álbum y la duración (se apagan en Ajustes › Funciones; por eso el aviso de privacidad sale otra vez).",
-      "4": "La isla se parte en dos cuando pasan dos cosas a la vez, como el temporizador y la música: la segunda va en una burbuja a su lado y un clic en ella abre su página.",
+      "4": "Hasta 3 cosas a la vez arriba (lo eliges en Ajustes › Arriba): en la isla, burbujas a los lados; en el notch, tramos dentro de la pestaña. Un clic en cada una abre su página.",
       "5": "Nota rápida, una página nueva que se guarda sola (con un atajo que eliges en Ajustes › Teclado y portapapeles), y recordatorios con palabras: «llamar a Ana a las 17:00», «en 20 min sacar la pizza», «mañana a las 9 dentista». Se ponen en el temporizador, en la paleta o pidiéndoselos al chat; si ASTRA estaba cerrado a su hora, avisan al abrirlo.",
       "6": "Recortar: en Archivos (o en la paleta) arrastras sobre la pantalla la zona que quieras; Intro la toma entera y Esc lo deja. La captura cae en Archivos con su texto, lista para arrastrarla o preguntar por ella.",
       "7": "Movimiento: las páginas entran por el lado hacia el que vas, los números ruedan (reloj, temperatura, temporizador), la carátula se desliza al cambiar de canción y la letra no da saltos. Y arreglos de la revisión: recordatorios con «hoy», «y 30 minutos» o cambio de hora, letras más robustas, y la nota se abre con su atajo aunque su página esté oculta.",
@@ -2249,13 +2275,18 @@
       "9": "Cámara y micro, como en el iPhone: un punto verde en el notch o la isla mientras una app usa la cámara y uno amarillo si solo usa el micrófono. Al pulsarlo te dice qué apps son.",
       "10": "Acciones con lo que seleccionas: selecciona texto en cualquier app y pulsa el atajo de la paleta para resumirlo, traducirlo, corregirlo y mejorarlo, explicarlo o preguntar sobre él. Nada sale hasta que eliges, y «Reemplazar» pega la respuesta encima de lo seleccionado.",
       "11": "Mientras no estabas: al volver tras 10 minutos fuera, la gota te dice lo que llegó (notificaciones, agentes, descargas, recordatorios…), solo si llegó algo. Y cada mañana, Buenos días con el tiempo, tus eventos y recordatorios de hoy y lo de la noche.",
-      "12": "Unirse a reuniones: las videollamadas de Meet, Teams, Zoom y Webex de tu calendario tienen botón «Unirse» desde un cuarto de hora antes, en Hoy, en su aviso y en Buenos días."
+      "12": "Unirse a reuniones: las videollamadas de Meet, Teams, Zoom y Webex de tu calendario tienen botón «Unirse» desde un cuarto de hora antes, en Hoy, en su aviso y en Buenos días.",
+        "13": "Más cosas en curso arriba: la llamada en la que estás (Discord, Teams, Zoom…) con el tiempo que llevas, la próxima reunión con su cuenta atrás, el cronómetro nuevo, lo que se está descargando, lo que envías o recibes del móvil y la batería baja de un mando o unos auriculares.",
+        "14": "Avisos al momento, como en el iPhone: el volumen y el micro silenciado, un dispositivo Bluetooth que se conecta, una captura que vuela a Archivos y «Copiado». Si quieres, el aviso de volumen de ASTRA sustituye al de Windows.",
+        "15": "Notificaciones con el logo de cada app (del menú Inicio si Windows no lo da), y ocultar los avisos de Windows ahora vale para todas las apps desde el principio; puedes dejar algunas con su aviso de Windows.",
+        "16": "Letra de las canciones con su propio botón en Música para encenderla o apagarla.",
+        "17": "Ajustes reordenados: páginas nuevas Arriba, Panel, Sonidos y Dictado, y desde Funciones se llega a los ajustes de cada función."
     },
     "v0_3_0_beta_4": {
-      "1": "Isla: una tercera forma, como la Dynamic Island del iPhone. Una píldora negra flotando bajo el borde que se hincha al pasar el ratón y se abre en un panel con todas las esquinas redondas. Eliges gota, notch o isla con previews animadas (Ajustes › Gota y la configuración inicial).",
+      "1": "Isla: una tercera forma, como la Dynamic Island del iPhone. Una píldora negra flotando bajo el borde que se hincha al pasar el ratón y se abre en un panel con todas las esquinas redondas. Eliges gota, notch o isla con previews animadas (Ajustes › Arriba y la configuración inicial).",
       "2": "Accesibilidad, página nueva en Ajustes: tamaño del texto (100 a 150 %, o el de Windows), aumentar el contraste y reducir la transparencia, cada uno siguiendo a Windows si quieres; el movimiento se ha mudado aquí. El estado de los agentes se ve por su forma, no solo por su color, y todo control del panel enseña su foco con el teclado.",
       "3": "Apariencia: la gota (y la isla) también en blanco, o según el tema; y el color de acento de Windows en la gota y en Ajustes (o el azul de ASTRA).",
-      "4": "El notch y la isla pueden enseñar el tiempo de tu ciudad y, en portátiles, la batería mientras se usa o se carga (Ajustes › Gota, apagados de serie).",
+      "4": "El notch y la isla pueden enseñar el tiempo de tu ciudad y, en portátiles, la batería mientras se usa o se carga (Ajustes › Arriba, apagados de serie).",
       "5": "ASTRA en català: tercer idioma, completo, con cambio en vivo.",
       "6": "Movimiento: las listas llegan en cascada, el contenido del panel se asienta al abrirse, las filas ceden al pulsarlas, los pasos de la configuración inicial se deslizan y las páginas de Ajustes entran grupo a grupo. Con «Mínimas» o movimiento reducido, nada de esto distrae."
     },
@@ -2339,7 +2370,8 @@
         "9": "Qué apps usan la cámara o el micrófono, de lo que Windows apunta para su propio indicador (solo sus nombres), para el punto verde o amarillo del notch y la isla.",
         "10": "Tu voz, solo mientras dictas: se pasa a texto en tu PC, no se guarda y nunca sale de él.",
         "11": "El texto que tienes seleccionado en la app de delante, solo al pulsar el atajo de la paleta y nunca en un campo de contraseña, para ofrecerte qué hacer con él; se queda en memoria un cuarto de hora como mucho.",
-        "12": "Cuánto rato llevas sin tocar el teclado ni el ratón (solo ese tiempo, nunca qué teclas ni dónde), para «Mientras no estabas» y «Buenos días»."
+        "12": "Cuánto rato llevas sin tocar el teclado ni el ratón (solo ese tiempo, nunca qué teclas ni dónde), para «Mientras no estabas» y «Buenos días».",
+        "13": "Solo si eliges el aviso de volumen de ASTRA en lugar del de Windows: las teclas de subir, bajar y silenciar el volumen, para cambiarlo él. Ninguna otra tecla: las demás pasan sin que ASTRA las mire."
       },
       "keepsTitle": "Qué guarda y dónde",
       "keeps": {
@@ -2394,7 +2426,7 @@
       "noMic": "No encuentro ningún micrófono.",
       "denied": "Windows no deja a las apps usar el micrófono: Configuración › Privacidad y seguridad › Micrófono.",
       "noModel": "Falta el modelo de voz: pulsa el micro para descargarlo.",
-      "model": "El modelo de voz no se pudo cargar. Bórralo y descárgalo otra vez (Ajustes › Teclado y portapapeles).",
+      "model": "El modelo de voz no se pudo cargar. Bórralo y descárgalo otra vez (Ajustes › Dictado).",
       "system": "No se pudo pasar a texto. Prueba otra vez.",
       "busy": "Ya se está dictando o descargando el modelo.",
       "disabled": "El dictado está apagado (Ajustes › Funciones).",

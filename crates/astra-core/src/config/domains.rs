@@ -311,6 +311,11 @@ pub struct QuickAlerts {
     pub screenshot: bool,
     /// "Copied" (only with the clipboard history on; never what was copied).
     pub copied: bool,
+    /// Windows: ASTRA's volume alert *instead of* Windows' own pop-up — the
+    /// three volume keys are taken before Windows sees them and ASTRA sets
+    /// the volume itself (platform `volume_keys`). Off unless chosen; only
+    /// with `sound` on (`takes_volume_keys`).
+    pub replace_windows_osd: bool,
 }
 
 impl Default for QuickAlerts {
@@ -320,6 +325,7 @@ impl Default for QuickAlerts {
             bluetooth: true,
             screenshot: true,
             copied: true,
+            replace_windows_osd: false,
         }
     }
 }
@@ -328,6 +334,13 @@ impl QuickAlerts {
     /// Something needs listening to the sound devices.
     pub fn wants_audio(self) -> bool {
         self.sound || self.bluetooth
+    }
+
+    /// The volume keys are ASTRA's (no Windows pop-up): chosen, and the
+    /// volume alert that replaces the pop-up is on. The display mode (notch
+    /// or island only) is the app's to add.
+    pub fn takes_volume_keys(self) -> bool {
+        self.sound && self.replace_windows_osd
     }
 }
 
@@ -688,6 +701,7 @@ mod lenient {
             q.bluetooth = get("bluetooth", q.bluetooth);
             q.screenshot = get("screenshot", q.screenshot);
             q.copied = get("copied", q.copied);
+            q.replace_windows_osd = get("replaceWindowsOsd", q.replace_windows_osd);
         }
         Ok(q)
     }
@@ -1031,7 +1045,7 @@ mod tests {
         let v = serde_json::to_value(some.sanitized()).unwrap();
         assert_eq!(
             v["quick"],
-            serde_json::json!({ "sound": false, "bluetooth": true, "screenshot": true, "copied": true })
+            serde_json::json!({ "sound": false, "bluetooth": true, "screenshot": true, "copied": true, "replaceWindowsOsd": false })
         );
         let quiet = QuickAlerts {
             sound: false,
@@ -1039,6 +1053,24 @@ mod tests {
             ..QuickAlerts::default()
         };
         assert!(!quiet.wants_audio());
+    }
+
+    #[test]
+    fn windows_volume_popup_is_kept_unless_chosen() {
+        let g = GeneralConfig::default();
+        assert!(!g.quick.replace_windows_osd && !g.quick.takes_volume_keys());
+        // Settings saved before the switch: Windows keeps its pop-up.
+        let old: GeneralConfig = serde_json::from_str(r#"{"quick":{"sound":true}}"#).unwrap();
+        assert!(!old.sanitized().quick.takes_volume_keys());
+        let chosen: GeneralConfig = serde_json::from_str(r#"{"quick":{"replaceWindowsOsd":true}}"#).unwrap();
+        let q = chosen.sanitized().quick;
+        assert!(q.replace_windows_osd && q.takes_volume_keys());
+        // Without ASTRA's volume alert the keys stay Windows': no alert at all otherwise.
+        assert!(!QuickAlerts { sound: false, ..q }.takes_volume_keys());
+        // Not a switch: off.
+        let bad: GeneralConfig = serde_json::from_str(r#"{"quick":{"replaceWindowsOsd":"yes"}}"#).unwrap();
+        assert!(!bad.quick.replace_windows_osd);
+        assert_eq!(serde_json::to_value(q).unwrap()["replaceWindowsOsd"], true);
     }
 
     #[test]

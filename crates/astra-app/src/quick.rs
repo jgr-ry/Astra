@@ -10,12 +10,17 @@
 //! devices are listened to only while the volume or Bluetooth alert is on in
 //! notch or island mode, with the system's own notifications (no polling).
 //! What was copied is never sent: only that something was.
+//!
+//! On Windows the volume alert can also replace Windows' own volume pop-up
+//! (off unless chosen): then the three volume keys are taken before Windows
+//! sees them and the volume is set here (`astra_platform::volume_keys`).
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use astra_core::config::QuickAlerts;
 use astra_platform::audio_watch::{self, SoundChange, SoundWatch};
+use astra_platform::volume_keys::{self, VolumeKeys};
 use parking_lot::Mutex;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -66,6 +71,8 @@ impl From<SoundChange> for Hud {
 }
 
 static WATCH: Mutex<Option<SoundWatch>> = Mutex::new(None);
+/// The volume keys while ASTRA's alert replaces Windows' pop-up (Windows only).
+static KEYS: Mutex<Option<VolumeKeys>> = Mutex::new(None);
 static APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
 /// Whether something asks for quiet, looked at most once a second (a volume
 /// slider dragged sends dozens of changes).
@@ -115,9 +122,28 @@ pub fn copied() {
     }
 }
 
+/// Whether the volume keys are ASTRA's now (Windows' pop-up replaced by the
+/// volume alert): chosen, the volume alert on, notch or island mode, and not
+/// Do not disturb — where the alert would not show, Windows keeps its keys
+/// and its pop-up, so a volume change is never without any sign.
+fn wants_volume_keys(g: &astra_core::config::GeneralConfig) -> bool {
+    cfg!(windows) && g.display_mode.is_fixed() && !g.do_not_disturb && g.quick.takes_volume_keys()
+}
+
+/// Takes or hands back the volume keys, as the settings now ask.
+fn apply_keys(core: &AppCore) {
+    let wanted = wants_volume_keys(&core.general.lock());
+    let mut keys = KEYS.lock();
+    if wanted != keys.is_some() {
+        // Dropping it hands the keys back to Windows.
+        *keys = if wanted { volume_keys::take() } else { None };
+    }
+}
+
 /// Starts or stops listening to the sound devices, as the settings now ask.
 pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
     let _ = APP.set(app.clone());
+    apply_keys(core);
     let wanted = {
         let g = core.general.lock();
         g.display_mode.is_fixed() && g.quick.wants_audio()
@@ -137,8 +163,10 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
     }
 }
 
-/// ASTRA is quitting: the listener goes (its thread, the `pactl` child).
+/// ASTRA is quitting: the listener goes (its thread, the `pactl` child), and
+/// the volume keys go back to Windows.
 pub fn stop() {
+    KEYS.lock().take();
     WATCH.lock().take();
 }
 
@@ -154,6 +182,7 @@ mod tests {
             bluetooth: false,
             screenshot: false,
             copied: false,
+            replace_windows_osd: false,
         };
         let huds = [
             Hud::Volume {
@@ -175,6 +204,37 @@ mod tests {
         let only_sound = QuickAlerts { sound: true, ..off };
         assert!(huds[0].wanted(only_sound) && huds[1].wanted(only_sound));
         assert!(!huds[2].wanted(only_sound));
+    }
+
+    #[test]
+    fn the_volume_keys_are_taken_only_where_the_alert_shows() {
+        use astra_core::config::{DisplayMode, GeneralConfig};
+        let mut g = GeneralConfig {
+            display_mode: DisplayMode::Island,
+            ..GeneralConfig::default()
+        };
+        // Off unless chosen.
+        assert!(!wants_volume_keys(&g));
+        g.quick.replace_windows_osd = true;
+        // Only Windows has a pop-up to replace.
+        assert_eq!(wants_volume_keys(&g), cfg!(windows));
+        g.display_mode = DisplayMode::Notch;
+        assert_eq!(wants_volume_keys(&g), cfg!(windows));
+        // No closed pill to show the alert in, the alert off, or Do not
+        // disturb: Windows keeps its keys and its pop-up.
+        let drop = GeneralConfig {
+            display_mode: DisplayMode::Bubble,
+            ..g.clone()
+        };
+        assert!(!wants_volume_keys(&drop));
+        let mut no_alert = g.clone();
+        no_alert.quick.sound = false;
+        assert!(!wants_volume_keys(&no_alert));
+        let quiet = GeneralConfig {
+            do_not_disturb: true,
+            ..g
+        };
+        assert!(!wants_volume_keys(&quiet));
     }
 
     #[test]

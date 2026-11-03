@@ -26,6 +26,9 @@ import {
   BackupsPage,
   TodayPage,
   PhonePage,
+  PanelPage,
+  SoundsPage,
+  DictationPage,
 } from "./pages";
 
 interface Category {
@@ -39,7 +42,10 @@ const STYLE: Record<PageId, { color: string; icon: string }> = {
   general: { color: "#8e8e93", icon: "M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM11 3h2l.5 2.6 1.9.8 2.2-1.5 1.4 1.4-1.5 2.2.8 1.9L21 11v2l-2.6.5-.8 1.9 1.5 2.2-1.4 1.4-2.2-1.5-1.9.8L13 21h-2l-.5-2.6-1.9-.8-2.2 1.5-1.4-1.4 1.5-2.2-.8-1.9L3 13v-2l2.6-.5.8-1.9-1.5-2.2 1.4-1.4 2.2 1.5 1.9-.8Z" },
   features: { color: "#3634a3", icon: "M8 4.5h8a3.5 3.5 0 0 1 0 7H8a3.5 3.5 0 0 1 0-7ZM16 8h.01M8 12.5h8a3.5 3.5 0 0 1 0 7H8a3.5 3.5 0 0 1 0-7ZM8 16h.01" },
   appearance: { color: "#bf5af2", icon: "M12 3a9 9 0 1 0 0 18V3Z M12 3a9 9 0 0 1 0 18" },
-  drop: { color: "#3a3a3c", icon: "M12 3.5c3.2 4.2 5.5 7.4 5.5 10.2a5.5 5.5 0 0 1-11 0c0-2.8 2.3-6 5.5-10.2Z" },
+  drop: { color: "#3a3a3c", icon: "M4 5.5h16v13H4ZM8.5 5.5h7v1.8a1.7 1.7 0 0 1-1.7 1.7h-3.6a1.7 1.7 0 0 1-1.7-1.7Z" },
+  panel: { color: "#48484a", icon: "M5 5.5h14v13H5ZM5 9.5h14M8.5 13h7M8.5 15.5h4" },
+  sounds: { color: "#ff375f", icon: "M5 9.5h3l4-3.5v12l-4-3.5H5ZM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" },
+  dictation: { color: "#ff6482", icon: "M12 3.5a2.5 2.5 0 0 1 2.5 2.5v5.5a2.5 2.5 0 0 1-5 0V6A2.5 2.5 0 0 1 12 3.5ZM6.5 11a5.5 5.5 0 0 0 11 0M12 16.5v4M9 20.5h6" },
   notifications: { color: "#ff453a", icon: "M12 4a5 5 0 0 0-5 5v3.5L5.5 15h13L17 12.5V9a5 5 0 0 0-5-5Zm-2 13a2 2 0 0 0 4 0" },
   today: { color: "#0a84ff", icon: "M5 6.5h14v13H5ZM5 10.5h14M9 4v4M15 4v4M8.5 14h2M13.5 14h2M8.5 17h2" },
   claude: { color: "#ff9f0a", icon: "M5 7l4 5-4 5M11 17h8" },
@@ -195,8 +201,17 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
             <Match when={current() === "drop"}>
               <DropPage store={props.store} />
             </Match>
+            <Match when={current() === "panel"}>
+              <PanelPage store={props.store} />
+            </Match>
             <Match when={current() === "notifications"}>
               <NotificationsPage store={props.store} />
+            </Match>
+            <Match when={current() === "sounds"}>
+              <SoundsPage store={props.store} />
+            </Match>
+            <Match when={current() === "dictation"}>
+              <DictationPage store={props.store} />
             </Match>
             <Match when={current() === "today"}>
               <TodayPage store={props.store} />

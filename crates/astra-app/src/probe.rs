@@ -98,11 +98,62 @@ pub fn run(out: &PathBuf) {
         for u in list {
             let _ = writeln!(
                 r,
-                "{what}: {} | exe={} | package={}",
+                "{what}: {} | exe={} | package={} | since={}",
                 u.name,
-                u.exe.as_deref().unwrap_or("-"),
-                u.package.as_deref().unwrap_or("-")
+                u.exe
+                    .as_deref()
+                    .map(astra_platform::inuse::probe_path)
+                    .as_deref()
+                    .unwrap_or("-"),
+                u.package.as_deref().unwrap_or("-"),
+                u.since_ms.map_or("-".to_string(), ago)
             );
+        }
+    }
+    // Everything Windows recorded for desktop programs, in use or not: what
+    // it writes during a call (start, stop: 0 while in use), and whether the
+    // program's file is still there. Paths: only the file name and a version
+    // folder.
+    if cfg!(windows) {
+        let (camera, microphone) = astra_platform::inuse::recorded();
+        for (what, list) in [("camera", camera), ("microphone", microphone)] {
+            let _ = writeln!(r, "{what} record (desktop programs): {}", list.len());
+            for e in list {
+                let stop = match e.stop {
+                    None => "missing".to_string(),
+                    Some(0) => "0 (in use)".to_string(),
+                    Some(ft) => astra_platform::inuse::filetime_to_unix_ms(ft).map_or(format!("{ft}"), ago),
+                };
+                let _ = writeln!(
+                    r,
+                    "  {} | start={} | stop={} | file {}",
+                    astra_platform::inuse::probe_path(&e.exe),
+                    e.start
+                        .map_or("missing".to_string(), |ft| astra_platform::inuse::filetime_to_unix_ms(ft)
+                            .map_or(format!("{ft}"), ago)),
+                    stop,
+                    if e.exists { "there" } else { "gone" }
+                );
+            }
+        }
+        // Who holds the default microphone through Core Audio, whatever the
+        // record says (a call muted in the app may still be recording).
+        #[cfg(windows)]
+        match astra_platform::audio::recording() {
+            Ok(list) => {
+                let _ = writeln!(r, "microphone sessions: {}", list.len());
+                for (exe, active) in list {
+                    let _ = writeln!(
+                        r,
+                        "  {} | {}",
+                        astra_platform::inuse::probe_path(&exe),
+                        if active { "recording" } else { "idle" }
+                    );
+                }
+            }
+            Err(e) => {
+                let _ = writeln!(r, "microphone sessions: unreadable ({e})");
+            }
         }
     }
 
@@ -385,4 +436,15 @@ fn phone_tls(step: &mut dyn FnMut(&str)) -> Result<String, String> {
 
 fn section(r: &mut String, name: &str) {
     let _ = writeln!(r, "\n== {name} ==");
+}
+
+/// A Unix time (ms) as how long ago, for the probe: `"95 s ago"`.
+fn ago(ms: u64) -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64);
+    match now.checked_sub(ms) {
+        Some(d) => format!("{} s ago", d / 1000),
+        None => format!("in {} s", (ms - now) / 1000),
+    }
 }

@@ -93,7 +93,7 @@ const ACTION_KINDS: ActionKind[] = [
 ];
 import type { NotchItemId } from "../panel/notch";
 import type { PageId } from "../panel/router";
-import { FEATURES, PHONE_ERRORS, TODAY_ERRORS } from "./meta";
+import { FEATURES, PHONE_ERRORS, TODAY_ERRORS, type PageId as SettingsPageId } from "./meta";
 import type { SettingsStore } from "./store";
 import logoUrl from "../assets/astra-logo.svg";
 import { Button, Group, keepingFocus, Page, Row, Segmented, Select, Slider, Toggle } from "./controls";
@@ -144,6 +144,19 @@ export function FeatureOff(props: P & { feature: FeatureId }): JSX.Element {
   );
 }
 
+/** Where a feature's own settings live (Features links there). */
+const FEATURE_HOME: Partial<Record<FeatureId, SettingsPageId>> = {
+  agents: "claude",
+  chat: "ai",
+  dictation: "dictation",
+  integrations: "integrations",
+  inUse: "drop",
+  notifications: "notifications",
+  phone: "phone",
+  clipboard: "shortcuts",
+  palette: "shortcuts",
+  automations: "automations",
+};
 
 export function FeaturesPage(props: P): JSX.Element {
   const t = tr(props);
@@ -175,6 +188,16 @@ export function FeaturesPage(props: P): JSX.Element {
                     : t(`features.${id}Hint`);
             return (
               <Row label={t(`features.${id}`)} description={description()} disabled={off()}>
+                <Show when={FEATURE_HOME[id]}>
+                  {(home) => (
+                    <>
+                      <Button label={t("features.openLabel", { name: t(`features.${id}`) })} onClick={() => goToPage(home())}>
+                        {t("features.open")}
+                      </Button>
+                      <span class="row-gap" />
+                    </>
+                  )}
+                </Show>
                 <Toggle label={t(`features.${id}`)} checked={s().features[id] && !off()} disabled={off()} onChange={(v) => set(id, v)} />
               </Row>
             );
@@ -495,27 +518,6 @@ export function DropPage(props: P): JSX.Element {
             </For>
           </Show>
         </Show>
-        <Row label={t("drop.tapOpens")} description={t("drop.tapOpensHint")}>
-          <Segmented<TapOpens>
-            label={t("drop.tapOpens")}
-            value={s().general.tapOpens ?? "media"}
-            options={[
-              { value: "media", label: t("drop.tapMedia") },
-              { value: "first", label: t("drop.tapFirst") },
-            ]}
-            onChange={(v) => void props.store.update("general", { tapOpens: v })}
-          />
-        </Row>
-        <Row label={t("drop.autoClose")} description={t("drop.autoCloseHint")}>
-          <Select
-            label={t("drop.autoClose")}
-            value={String(s().general.autoCloseSecs)}
-            options={[...new Set([...AUTO_CLOSE, s().general.autoCloseSecs])]
-              .sort((a, b) => a - b)
-              .map((n) => ({ value: String(n), label: t("drop.seconds", { count: n }) }))}
-            onChange={(v) => void props.store.update("general", { autoCloseSecs: Number(v) })}
-          />
-        </Row>
         <Show when={mode() === "bubble"}>
           <Row label={t("drop.grab")} description={t("drop.grabHint")}>
             <Select
@@ -541,19 +543,6 @@ export function DropPage(props: P): JSX.Element {
             />
           </Row>
         </Show>
-      </Group>
-      <Group title={t("drop.pagesTitle")} note={t("drop.pagesNote")}>
-        <OrderedList<PageId>
-          items={s().general.pages}
-          t={t}
-          label={(id) => t(`drop.page.${id}`)}
-          description={(id) => {
-            const f = PAGE_FEATURE[id];
-            if (id === "sound" && !can(s(), "sound")) return t("drop.pageUnavailable");
-            return f && !s().features[f] ? t("drop.pageOff") : undefined;
-          }}
-          onChange={(pages) => void props.store.update("general", { pages })}
-        />
       </Group>
       <Group title={t("drop.notchTitle")} note={isFixedMode(mode()) ? t("drop.notchNote") : `${t("drop.notchNote")} ${t("drop.notchOnly")}`}>
         <Row label={t("drop.notchMax")} description={t(mode() === "island" ? "drop.notchMaxHint" : mode() === "notch" ? "drop.notchMaxNotch" : "drop.notchMaxBoth")}>
@@ -592,9 +581,29 @@ export function DropPage(props: P): JSX.Element {
           return (
             <>
               {row("sound", "drop.quickSound", "drop.quickSoundHint")}
+              {/* Windows only: Linux has no volume pop-up of its own to replace. */}
+              <Show when={s().platform?.os !== "linux"}>
+                <Row label={t("drop.quickReplaceOsd")} description={quick().sound ? t("drop.quickReplaceOsdHint") : t("drop.quickReplaceOsdOff")}>
+                  <Toggle
+                    label={t("drop.quickReplaceOsd")}
+                    checked={quick().replaceWindowsOsd && quick().sound}
+                    disabled={!quick().sound}
+                    onChange={(v) => set({ replaceWindowsOsd: v })}
+                  />
+                </Row>
+              </Show>
               {row("bluetooth", "drop.quickBluetooth", "drop.quickBluetoothHint")}
               {row("screenshot", "drop.quickScreenshot", "drop.quickScreenshotHint")}
               {row("copied", "drop.quickCopied", "drop.quickCopiedHint", () => !s().features.clipboard)}
+              {/* The camera and microphone dot is a feature of its own (Features
+                  lists it too); it shows here, with the rest of the top. */}
+              <Row label={t("features.inUse")} description={t("features.inUseHint")}>
+                <Toggle
+                  label={t("features.inUse")}
+                  checked={s().features.inUse}
+                  onChange={(v) => void props.store.update("features", { inUse: v })}
+                />
+              </Row>
             </>
           );
         })()}
@@ -627,6 +636,52 @@ export function DropPage(props: P): JSX.Element {
   );
 }
 
+/** The drop opened: what a click opens, when it closes, and its pages. */
+export function PanelPage(props: P): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  return (
+    <Page title={t("panel.title")} subtitle={t("panel.subtitle")}>
+      <Group title={t("panel.openTitle")}>
+        <Row label={t("drop.tapOpens")} description={t("drop.tapOpensHint")}>
+          <Segmented<TapOpens>
+            label={t("drop.tapOpens")}
+            value={s().general.tapOpens ?? "media"}
+            options={[
+              { value: "media", label: t("drop.tapMedia") },
+              { value: "first", label: t("drop.tapFirst") },
+            ]}
+            onChange={(v) => void props.store.update("general", { tapOpens: v })}
+          />
+        </Row>
+        <Row label={t("drop.autoClose")} description={t("drop.autoCloseHint")}>
+          <Select
+            label={t("drop.autoClose")}
+            value={String(s().general.autoCloseSecs)}
+            options={[...new Set([...AUTO_CLOSE, s().general.autoCloseSecs])]
+              .sort((a, b) => a - b)
+              .map((n) => ({ value: String(n), label: t("drop.seconds", { count: n }) }))}
+            onChange={(v) => void props.store.update("general", { autoCloseSecs: Number(v) })}
+          />
+        </Row>
+      </Group>
+      <Group title={t("drop.pagesTitle")} note={t("drop.pagesNote")}>
+        <OrderedList<PageId>
+          items={s().general.pages}
+          t={t}
+          label={(id) => t(`drop.page.${id}`)}
+          description={(id) => {
+            const f = PAGE_FEATURE[id];
+            if (id === "sound" && !can(s(), "sound")) return t("drop.pageUnavailable");
+            return f && !s().features[f] ? t("drop.pageOff") : undefined;
+          }}
+          onChange={(pages) => void props.store.update("general", { pages })}
+        />
+      </Group>
+    </Page>
+  );
+}
+
 /** One player for the Settings window: each one keeps an audio context open. */
 let player: Sounds | null = null;
 const settingsSounds = () => (player ??= new Sounds());
@@ -636,7 +691,6 @@ const EMPTY_NOTIFICATIONS: NotificationsPayload = { access: "unspecified", items
 export function NotificationsPage(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
-  const sounds = settingsSounds();
   const [win, setWin] = createSignal<NotificationsPayload>(EMPTY_NOTIFICATIONS);
   const [quiet, setQuiet] = createSignal<string | null>(null);
   const load = async () => {
@@ -658,11 +712,6 @@ export function NotificationsPage(props: P): JSX.Element {
     const a = await notificationsBridge.requestAccess();
     if (a) setWin((w) => ({ ...w, access: a }));
     void load();
-  };
-  const test = (cue: Cue = "notification") => {
-    sounds.enabled = true;
-    sounds.volume = s().general.soundVolume;
-    sounds.play(cue);
   };
   // Apps seen this session plus any muted earlier (named by id if not seen).
   const apps = () => {
@@ -737,67 +786,6 @@ export function NotificationsPage(props: P): JSX.Element {
             onChange={(v) => void props.store.update("general", { gameMode: v })}
           />
         </Row>
-      </Group>
-
-      <Group title={t("notifications.agentsTitle")} note={t("notifications.approvalNote")}>
-        <Row label={t("notifications.agentFinished")} description={t("notifications.agentFinishedHint")}>
-          <Toggle
-            label={t("notifications.agentFinished")}
-            checked={s().general.announceAgentFinished}
-            onChange={(v) => void props.store.update("general", { announceAgentFinished: v })}
-          />
-        </Row>
-      </Group>
-
-      <Group title={t("notifications.soundsTitle")}>
-        <Row label={t("notifications.sounds")} description={t("notifications.soundsHint")}>
-          <Toggle label={t("notifications.sounds")} checked={s().general.sounds} onChange={(v) => void props.store.update("general", { sounds: v })} />
-        </Row>
-        <Row label={t("notifications.volume")} disabled={!s().general.sounds}>
-          <Slider
-            label={t("notifications.volume")}
-            value={s().general.soundVolume}
-            min={0}
-            max={100}
-            step={5}
-            disabled={!s().general.sounds}
-            format={(v) => props.store.catalog().percent(v)}
-            onCommit={(v) => void props.store.update("general", { soundVolume: v })}
-          />
-          <span class="row-gap" />
-          <Button disabled={!s().general.sounds || s().general.soundVolume === 0} onClick={() => test()}>
-            {t("notifications.test")}
-          </Button>
-        </Row>
-      </Group>
-
-      <Group title={t("notifications.whatTitle")} note={t("notifications.whatNote")}>
-        <For each={SOUND_EVENTS.filter((e) => e.id !== "notification" || can(s(), "notifications"))}>
-          {(e) => {
-            const muted = () => (s().general.mutedSounds ?? []).includes(e.id);
-            const setOn = (on: boolean) => {
-              const rest = (s().general.mutedSounds ?? []).filter((m) => m !== e.id);
-              void props.store.update("general", { mutedSounds: on ? rest : [...rest, e.id] });
-            };
-            return (
-              <Row label={t(`notifications.what.${e.id}`)} disabled={!s().general.sounds}>
-                <button
-                  class="sound-play"
-                  aria-label={t("notifications.listen", { what: t(`notifications.what.${e.id}`) })}
-                  title={t("notifications.listen", { what: t(`notifications.what.${e.id}`) })}
-                  disabled={!s().general.sounds || s().general.soundVolume === 0}
-                  onClick={() => test(e.cue)}
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M8 5.5v13l10.5-6.5z" />
-                  </svg>
-                </button>
-                <span class="row-gap" />
-                <Toggle label={t(`notifications.what.${e.id}`)} checked={!muted()} disabled={!s().general.sounds} onChange={setOn} />
-              </Row>
-            );
-          }}
-        </For>
       </Group>
 
       <Show when={can(s(), "notifications")}>
@@ -875,6 +863,80 @@ export function NotificationsPage(props: P): JSX.Element {
         </Group>
       </Show>
       </Show>
+
+      <Group>
+        {/* The short alerts at the top (volume, Bluetooth…) live with the rest of the top. */}
+        <Row label={t("drop.quickTitle")} description={t("notifications.quickLinkHint")}>
+          <Button onClick={() => goToPage("drop")}>{t("notifications.quickLinkOpen")}</Button>
+        </Row>
+      </Group>
+    </Page>
+  );
+}
+
+
+/** ASTRA's own sounds: on or off, how loud, and which ones. */
+export function SoundsPage(props: P): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  const sounds = settingsSounds();
+  const test = (cue: Cue = "notification") => {
+    sounds.enabled = true;
+    sounds.volume = s().general.soundVolume;
+    sounds.play(cue);
+  };
+  return (
+    <Page title={t("sounds.title")} subtitle={t("sounds.subtitle")}>
+      <Group title={t("notifications.soundsTitle")}>
+        <Row label={t("notifications.sounds")} description={t("notifications.soundsHint")}>
+          <Toggle label={t("notifications.sounds")} checked={s().general.sounds} onChange={(v) => void props.store.update("general", { sounds: v })} />
+        </Row>
+        <Row label={t("notifications.volume")} disabled={!s().general.sounds}>
+          <Slider
+            label={t("notifications.volume")}
+            value={s().general.soundVolume}
+            min={0}
+            max={100}
+            step={5}
+            disabled={!s().general.sounds}
+            format={(v) => props.store.catalog().percent(v)}
+            onCommit={(v) => void props.store.update("general", { soundVolume: v })}
+          />
+          <span class="row-gap" />
+          <Button disabled={!s().general.sounds || s().general.soundVolume === 0} onClick={() => test()}>
+            {t("notifications.test")}
+          </Button>
+        </Row>
+      </Group>
+
+      <Group title={t("notifications.whatTitle")} note={t("notifications.whatNote")}>
+        <For each={SOUND_EVENTS.filter((e) => e.id !== "notification" || can(s(), "notifications"))}>
+          {(e) => {
+            const muted = () => (s().general.mutedSounds ?? []).includes(e.id);
+            const setOn = (on: boolean) => {
+              const rest = (s().general.mutedSounds ?? []).filter((m) => m !== e.id);
+              void props.store.update("general", { mutedSounds: on ? rest : [...rest, e.id] });
+            };
+            return (
+              <Row label={t(`notifications.what.${e.id}`)} disabled={!s().general.sounds}>
+                <button
+                  class="sound-play"
+                  aria-label={t("notifications.listen", { what: t(`notifications.what.${e.id}`) })}
+                  title={t("notifications.listen", { what: t(`notifications.what.${e.id}`) })}
+                  disabled={!s().general.sounds || s().general.soundVolume === 0}
+                  onClick={() => test(e.cue)}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M8 5.5v13l10.5-6.5z" />
+                  </svg>
+                </button>
+                <span class="row-gap" />
+                <Toggle label={t(`notifications.what.${e.id}`)} checked={!muted()} disabled={!s().general.sounds} onChange={setOn} />
+              </Row>
+            );
+          }}
+        </For>
+      </Group>
     </Page>
   );
 }
@@ -996,10 +1058,20 @@ function HooksSection(props: P & { tool: AgentTool }): JSX.Element {
 /** Coding agents: Claude Code, Codex and Cursor, each with its own hooks. */
 export function ClaudeCodePage(props: P): JSX.Element {
   const t = tr(props);
+  const s = () => props.store.snap()!;
   return (
     <Page title={t("claude.title")} subtitle={t("claude.subtitle")}>
       <FeatureOff store={props.store} feature="agents" />
       <For each={AGENT_TOOLS}>{(tool) => <HooksSection store={props.store} tool={tool} />}</For>
+      <Group title={t("claude.alertsTitle")} note={t("notifications.approvalNote")}>
+        <Row label={t("notifications.agentFinished")} description={t("notifications.agentFinishedHint")}>
+          <Toggle
+            label={t("notifications.agentFinished")}
+            checked={s().general.announceAgentFinished}
+            onChange={(v) => void props.store.update("general", { announceAgentFinished: v })}
+          />
+        </Row>
+      </Group>
       <Group title={t("claude.howTitle")}>
         <div class="howto">
           <p>{t("claude.how1")}</p>
@@ -1846,13 +1918,22 @@ export function ShortcutsPage(props: P): JSX.Element {
         </Row>
       </Group>
       <ClipboardGroup store={props.store} />
+    </Page>
+  );
+}
+
+/** Settings › Dictation: which voice model is on the PC; download, switch or
+ *  delete it (crates/astra-app/src/dictation.rs). On and off is in Features. */
+export function DictationPage(props: P): JSX.Element {
+  const t = tr(props);
+  return (
+    <Page title={t("dictation.title")} subtitle={t("dictation.subtitle")}>
+      <FeatureOff store={props.store} feature="dictation" />
       <DictationGroup store={props.store} />
     </Page>
   );
 }
 
-/** Settings › Keyboard and clipboard › Dictation: which voice model is on the
- *  PC; download, switch or delete it (crates/astra-app/src/dictation.rs). */
 function DictationGroup(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
@@ -1872,7 +1953,7 @@ function DictationGroup(props: P): JSX.Element {
   };
   const model = () => status()?.model ?? null;
   return (
-    <Group title={t("dictation.title")} note={t("dictation.note")}>
+    <Group note={t("dictation.note")}>
       <Row
         label={t("dictation.model")}
         description={

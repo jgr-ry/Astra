@@ -32,5 +32,5 @@
 | Fase | Estado | Commit |
 |---|---|---|
 | 1 | hecha: Hoy corto, logo del menú Inicio, avisos de Windows ocultos para todas las apps registradas (y lista de las que lo conservan), sonda (UI Automation de un aviso, captura de pantalla), hasta 3 cosas arriba, llamada, reunión y cronómetro | 8b1ac46 |
-| 2 | hecha: descargas en curso, móvil con progreso, batería Bluetooth baja; avisos al momento (volumen y micro, Bluetooth, captura, copiado) | (este commit) |
-| 3 | necesita el PC enlazado | — |
+| 2 | hecha: descargas en curso, móvil con progreso, batería Bluetooth baja; avisos al momento (volumen y micro, Bluetooth, captura, copiado) | 4c4e7ca |
+| 3 | después de la revisión de Jose: varias cosas también en el notch y logo en la píldora (bc2ab11); aviso de volumen de ASTRA en lugar del de Windows (opción), llamada más robusta y sonda de la llamada, Ajustes reordenados, novedades y ADR 0023 (este commit). **Falta el PC**: sonda con un WhatsApp (responder y botones) y durante una llamada de Discord, avisos de Windows ocultos sin reiniciar sesión, compartiendo pantalla | (este commit) |

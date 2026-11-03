@@ -23,15 +23,21 @@ describe("Settings search", () => {
 
   // Words people search for that live on a page whose title does not say them.
   it.each([
-    [es, "shortcuts", "dictado"],
-    [es, "shortcuts", "micro"],
+    [es, "dictation", "dictado"],
+    [es, "drop", "cosas a la vez"],
+    [es, "drop", "notch"],
+    [es, "panel", "cerrar sola"],
+    [es, "sounds", "volumen"],
+    [es, "dictation", "micro"],
     [es, "drop", "isla"],
     [es, "about", "licencia"],
     [es, "about", "versión"],
-    [en, "shortcuts", "dictation"],
+    [en, "dictation", "microphone"],
+    [en, "drop", "things at once"],
     [en, "drop", "island"],
     [en, "about", "licence"],
-    [ca, "shortcuts", "dictat"],
+    [ca, "dictation", "micro"],
+    [ca, "drop", "coses alhora"],
     [ca, "drop", "illa"],
     [ca, "about", "llicència"],
   ])("finds %#: %s by %s", (cat, id, query) => {

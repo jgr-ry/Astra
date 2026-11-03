@@ -314,9 +314,12 @@ export interface QuickAlerts {
   screenshot: boolean;
   /** "Copied" (with the clipboard history on; never what). */
   copied: boolean;
+  /** Windows: ASTRA's volume alert instead of Windows' pop-up (the three
+   *  volume keys are taken; crates/astra-platform volume_keys.rs). Off unless chosen. */
+  replaceWindowsOsd: boolean;
 }
 
-export const DEFAULT_QUICK: QuickAlerts = { sound: true, bluetooth: true, screenshot: true, copied: true };
+export const DEFAULT_QUICK: QuickAlerts = { sound: true, bluetooth: true, screenshot: true, copied: true, replaceWindowsOsd: false };
 
 /** One quick alert as Rust sends it (`astra://hud`, crates/astra-app quick.rs). */
 export type HudEvent =
