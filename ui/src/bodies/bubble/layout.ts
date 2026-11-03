@@ -169,6 +169,20 @@ export interface Shape {
    * second thing going on (on the right), 1 the third (on the left).
    */
   sides?: SideBlob[];
+  /**
+   * The closed notch's segments (Notch mode, several things at once): the
+   * stretches of the one black tab that belong to the second thing (slot 0,
+   * on the right) and the third (slot 1, on the left), absolute x. Not drawn
+   * (the tab is one outline); a click in one opens that thing (`sideAt`).
+   */
+  segs?: Segment[];
+}
+
+/** A stretch of the closed notch given to one more thing going on. */
+export interface Segment {
+  x0: number;
+  x1: number;
+  slot: SideSlot;
 }
 
 /** How wide the closed notch or island rests: empty, with an activity's
@@ -188,7 +202,7 @@ export interface SideBlob {
   slot: SideSlot;
 }
 
-/** 0: the bubble on the right (the second thing going on); 1: the one on the left (the third). */
+/** 0: the bubble or notch segment on the right (the second thing going on); 1: the one on the left (the third). */
 export type SideSlot = 0 | 1;
 
 /** The resting notch (Notch mode): its size, and how far the pointer has woken it. */
@@ -197,6 +211,14 @@ export interface NotchState {
   height: number;
   /** 0 at rest, 1 under the pointer (springs past it). */
   hover: number;
+  /**
+   * More things going on (Settings › Drop › at once): px the tab grows by
+   * on the right (the second thing) and on the left (the third). A notch is
+   * glued to the edge, so they are not bubbles but stretches of the same
+   * black tab beside the first thing — the whole stays centred on `px`.
+   */
+  right?: number;
+  left?: number;
 }
 
 export interface NotchTokens {
@@ -205,6 +227,33 @@ export interface NotchTokens {
   /** Extra half-width and height under the pointer. */
   hoverGrow: number;
   hoverDrop: number;
+  /** How wide a segment is (the second and third things): a glyph alone, or a glyph and a short value. */
+  sideGlyph: number;
+  sideValue: number;
+}
+
+/** What a notch segment carries: the drawing alone, or the drawing and a short value ("03:12"). */
+export type NotchSide = "glyph" | "value";
+
+export function notchSideWidth(t: NotchTokens, side: NotchSide): number {
+  return side === "value" ? t.sideValue : t.sideGlyph;
+}
+
+/**
+ * The notch's stretches for a tab centred on `px`, `hw` half-wide in all,
+ * that gives `right` px on its right and `left` px on its left to more
+ * things: where the first thing sits (between them) and each segment (absent
+ * below a sliver).
+ */
+export function notchSegments(px: number, hw: number, right: number, left: number): { primary: { x0: number; x1: number }; segs: Segment[] } {
+  const r = Math.max(0, right);
+  const l = Math.max(0, left);
+  const x0 = px - hw;
+  const x1 = px + hw;
+  const segs: Segment[] = [];
+  if (r > 0.5) segs.push({ x0: x1 - r, x1, slot: 0 });
+  if (l > 0.5) segs.push({ x0, x1: x0 + l, slot: 1 });
+  return { primary: { x0: x0 + l, x1: x1 - r }, segs };
 }
 
 /** The resting island (Island mode): a pill, its size and how far the pointer has woken it. */
@@ -307,10 +356,14 @@ function closedNotch(s: DropState, n: NotchState, t: NotchTokens): Shape {
   const e = Math.max(0, s.e);
   const over = clamp(e - 1, -0.3, 0.3);
   const hover = Math.max(-0.2, n.hover);
-  const hw = (n.width / 2 + hover * t.hoverGrow) * (1 - over * 0.12);
+  const squeeze = 1 - over * 0.12;
+  // More things at once: the tab grows by each segment, centred on `px`.
+  const right = Math.max(0, n.right ?? 0) * squeeze;
+  const left = Math.max(0, n.left ?? 0) * squeeze;
+  const hw = (n.width / 2 + hover * t.hoverGrow) * squeeze + (right + left) / 2;
   const h = (n.height + hover * t.hoverDrop) * (1 + Math.max(0, over) * 0.5);
   const r = clamp(t.radius + hover * 1.5, 0, Math.min(hw, h - 1));
-  return {
+  const shape: Shape = {
     ax: s.px,
     a: hw,
     f: t.ear,
@@ -321,6 +374,9 @@ function closedNotch(s: DropState, n: NotchState, t: NotchTokens): Shape {
     rby: r,
     dy: -(1 - smooth(e)) * (h + 3),
   };
+  const { segs } = notchSegments(s.px, hw, right, left);
+  if (segs.length) shape.segs = segs;
+  return shape;
 }
 
 /**
@@ -411,6 +467,9 @@ export function dropShape(s: DropState, t: DropTokens, nt?: NotchTokens, it?: Is
   };
   if (c.rt !== undefined) shape.rt = c.rt;
   if (c.rty !== undefined) shape.rty = c.rty;
+  // The notch's segments only while what they show is still there (it fades
+  // out by a third of the way open).
+  if (c.segs && Math.max(ox, oy) < 1 / 3) shape.segs = c.segs;
   return shape;
 }
 
@@ -568,8 +627,12 @@ export function shapeBounds(s: Shape): { x0: number; y0: number; x1: number; y1:
   };
 }
 
-/** Which side bubble (if any) a click at `x` lands on: big enough to aim at, with a few px of slack. */
+/** Which side bubble (the island) or segment (the notch), if any, a click at
+ *  `x` lands on: big enough to aim at; a bubble with a few px of slack, a
+ *  segment exactly (it touches the first thing's stretch). */
 export function sideAt(s: Shape, x: number): SideSlot | null {
   const hit = (s.sides ?? []).find((b) => b.r > 6 && Math.abs(x - b.cx) <= b.r + 4);
-  return hit ? hit.slot : null;
+  if (hit) return hit.slot;
+  const seg = (s.segs ?? []).find((g) => g.x1 - g.x0 > 12 && x >= g.x0 && x <= g.x1);
+  return seg ? seg.slot : null;
 }

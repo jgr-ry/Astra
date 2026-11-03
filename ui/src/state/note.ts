@@ -12,6 +12,9 @@ export interface NoteStore {
   text: Accessor<string>;
   /** When it was last written (Unix ms); 0 for an empty note. */
   updatedAt: Accessor<number>;
+  /** The last write failed: the text is kept and tried again on the next
+   *  change or when the page leaves. */
+  failed: Accessor<boolean>;
   /** The note as typed; written after a pause. */
   edit(text: string): void;
   /** Writes now (the page is leaving); done once it is saved. */
@@ -24,6 +27,7 @@ export interface NoteStore {
 export function createNoteStore(): NoteStore {
   const [text, setText] = createSignal("");
   const [updatedAt, setUpdatedAt] = createSignal(0);
+  const [failed, setFailed] = createSignal(false);
   let timer = 0;
   let dirty = false;
   void noteBridge.get().then((n) => {
@@ -43,11 +47,15 @@ export function createNoteStore(): NoteStore {
       return;
     }
     const r = await noteBridge.set(t);
+    setFailed(!r.ok);
     if (r.ok) setUpdatedAt(r.value.updatedAtMs);
+    // Not written (a full disk, a guarded folder): still to save, not lost.
+    else dirty = true;
   };
   return {
     text,
     updatedAt,
+    failed,
     edit(t) {
       setText(t.length > MAX_CHARS ? t.slice(0, MAX_CHARS) : t);
       dirty = true;
@@ -57,6 +65,8 @@ export function createNoteStore(): NoteStore {
     flush: write,
     async copy() {
       await write();
+      // Rust copies the note as saved: not written, it would be an older one.
+      if (failed()) return false;
       if (!IS_TAURI) return navigator.clipboard?.writeText(text()).then(() => true, () => false) ?? false;
       return (await noteBridge.copy()) ?? false;
     },

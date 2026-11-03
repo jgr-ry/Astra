@@ -1,4 +1,4 @@
-// Notch mode: what is going on, in a few pixels inside the closed notch — the
+// Notch and island modes: what is going on, in a few pixels inside the closed shape — the
 // cover and a level meter while music plays (and, between them, the line being
 // sung when the words are known), a spinner while Claude Code works, an orange
 // dot when it needs you, or the time. What shows, and in which order, is the
@@ -13,8 +13,9 @@ export type Activity =
   | { kind: "media"; artwork: string | null; playing: boolean; accent: string; lyric?: string | null }
   | { kind: "agent"; state: "working" | "attention" | "done" | "error" }
   /** A note is waiting: one of the user's reminders, an event about to
-   *  begin, or (no `of`) an automation's note or unread notifications. */
-  | { kind: "notice"; of?: "reminder" | "event" }
+   *  begin, or (no `of`) an automation's note or unread notifications —
+   *  with the logo of the newest one's app when it is known (`logo`). */
+  | { kind: "notice"; of?: "reminder" | "event"; logo?: string }
   /** The time (when the user put the clock in the notch). */
   | { kind: "clock"; time: string }
   /** The timer counting down: what is left, and a ring that empties as it goes. */
@@ -106,6 +107,9 @@ function Glyph(props: { a: Activity }): JSX.Element {
         <svg class="act-glyph" viewBox="0 0 24 24" aria-hidden="true">
           <path class="act-stroke" d="M5 7l4 5-4 5M11 17h8" />
         </svg>
+      </Match>
+      <Match when={a().kind === "notice" && (a() as Extract<Activity, { kind: "notice" }>).logo}>
+        {(logo) => <img class="act-cover act-logo" src={logo()} alt="" draggable={false} />}
       </Match>
       <Match when={a().kind === "notice" && (a() as Extract<Activity, { kind: "notice" }>)}>
         {(n) => (
@@ -233,6 +237,33 @@ function kindOf(a: Activity | null): string | null {
   if (!a) return null;
   if (a.kind === "download") return a.done ? "download-done" : "download";
   return a.kind === "agent" ? `agent-${a.state}` : a.kind;
+}
+
+/** A notch segment (the second or third thing at once): the drawing and,
+ *  when it is short enough to fit (panel/notch.ts `notchSideOf`), its value. */
+export function ActivitySegment(props: { activity: Activity | null; value: boolean }): JSX.Element {
+  return (
+    <Show keyed when={kindOf(props.activity)}>
+      {(_kind) => (
+        <Show when={props.activity}>
+          {(a) => (
+            <>
+              <span class="act-slot">
+                <Glyph a={a()} />
+              </span>
+              <Show when={props.value && valueOf(a())}>
+                {(v) => (
+                  <span class="act-time act-seg-value" data-low={v().low ? "" : undefined}>
+                    <Rolling text={v().text} />
+                  </span>
+                )}
+              </Show>
+            </>
+          )}
+        </Show>
+      )}
+    </Show>
+  );
 }
 
 /** The drawing alone, for the island's side bubble (a second activity). */

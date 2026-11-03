@@ -6,6 +6,8 @@ import { createSignal, onCleanup, type Accessor } from "solid-js";
 import { IS_TAURI, on, timerBridge, type TimerEvent, type TimerView } from "../shared/bridge";
 
 const IDLE: TimerView = { state: "idle", left: 0, total: 0, endsAt: null };
+/** "Time's up" stays on the page this long after a countdown ends. */
+export const UP_FOR = 120_000;
 
 export interface TimerStore {
   view: Accessor<TimerView>;
@@ -39,6 +41,14 @@ export function createTimerStore(onEnded: (e: TimerEvent) => void): TimerStore {
   const [ended, setEnded] = createSignal<{ total: number; at: number } | null>(null);
   const [now, setNow] = createSignal(Date.now());
   let ticker = 0;
+  let upTimer = 0;
+  // "Time's up" goes by itself after a while, also with the page open (it
+  // reads the clock only when drawn, and nothing ticks once the timer is idle).
+  const markEnded = (e: { total: number; at: number } | null) => {
+    window.clearTimeout(upTimer);
+    setEnded(e);
+    if (e) upTimer = window.setTimeout(() => setEnded(null), UP_FOR);
+  };
   const follow = (v: TimerView | null) => {
     if (!v) return;
     setView(v);
@@ -50,13 +60,14 @@ export function createTimerStore(onEnded: (e: TimerEvent) => void): TimerStore {
   const unlisten = on<TimerEvent>("astra://timer", (e) => {
     follow(e.view);
     if (e.ended) {
-      setEnded({ total: e.ended.total, at: Date.now() });
+      markEnded({ total: e.ended.total, at: Date.now() });
       onEnded(e);
-    } else if (e.view.state !== "idle") setEnded(null);
+    } else if (e.view.state !== "idle") markEnded(null);
   });
   void timerBridge.get().then(follow);
   onCleanup(() => {
     window.clearInterval(ticker);
+    window.clearTimeout(upTimer);
     void unlisten.then((f) => f());
   });
 
@@ -70,7 +81,7 @@ export function createTimerStore(onEnded: (e: TimerEvent) => void): TimerStore {
   return {
     view,
     ended,
-    dismissEnded: () => setEnded(null),
+    dismissEnded: () => markEnded(null),
     left,
     done: () => {
       const v = view();

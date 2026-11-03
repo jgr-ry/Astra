@@ -189,6 +189,44 @@
   padding: 0;
 }
 
+/* The notch's segments (the second and third things at once): the drawing
+   and a short value, side by side, parted from the first thing by a hairline
+   that fades towards the ends of the tab. */
+.stage[data-mode="notch"] .compact-side {
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.stage[data-mode="notch"] .compact-side::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  width: 1px;
+  background: rgb(var(--fg) / 0.14);
+}
+
+.stage[data-mode="notch"] .compact-side[data-slot="0"]::before {
+  left: 0;
+}
+
+.stage[data-mode="notch"] .compact-side[data-slot="1"]::before {
+  right: 0;
+}
+
+.act-seg-value {
+  font-size: 11.5px;
+}
+
+/* A notification's app logo instead of the generic glyph: the app's own
+   colours, so no tint; small rounded corners like the list's. */
+.act-cover.act-logo {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
 /* An app uses the camera (green) or only the microphone (yellow): a dot at
    the right end, as on a phone; what was on that side moves in for it. A click
    there says which apps (panel/views/InUse.tsx). */

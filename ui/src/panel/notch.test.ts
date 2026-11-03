@@ -9,6 +9,8 @@ import {
   MEETING_SOON_MS,
   notchActivities,
   notchActivity,
+  notchSideOf,
+  noticeLogoOf,
   phoneProgressOf,
   pillWidthOf,
   type NotchItemSetting,
@@ -276,5 +278,33 @@ describe("in progress (M-5)", () => {
     expect(phoneProgressOf({ state: "sending", bytes: 9, total: 9, waiting: false })).toEqual({ sending: true, done: 1 });
     // No size known (empty files): zero, never NaN.
     expect(phoneProgressOf({ state: "receiving", bytes: 0, total: 0 })).toEqual({ sending: false, done: 0 });
+  });
+});
+
+describe("notch segments and the notice's logo", () => {
+  it("a segment carries a short value only where one fits", () => {
+    expect(notchSideOf({ kind: "stopwatch", elapsed: "03:12" })).toBe("value");
+    expect(notchSideOf({ kind: "timer", left: "12:04", done: 0.3, paused: false })).toBe("value");
+    expect(notchSideOf({ kind: "call", name: "Teams", elapsed: "12:34", video: false })).toBe("value");
+    expect(notchSideOf({ kind: "media", artwork: null, playing: true, accent: "#fff" })).toBe("glyph");
+    expect(notchSideOf({ kind: "meeting", title: "Diseño", text: "quedan 20 min", live: true })).toBe("glyph");
+    expect(notchSideOf({ kind: "notice" })).toBe("glyph");
+  });
+
+  it("the notice wears the app's logo for unread notifications, never for a note of ASTRA's", () => {
+    const icon = (id: string) => (id === "WhatsApp" ? "data:image/png;base64,AA" : null);
+    expect(noticeLogoOf(0, 2, { appId: "WhatsApp" }, icon)).toBe("data:image/png;base64,AA");
+    // No logo known: the generic glyph.
+    expect(noticeLogoOf(0, 1, { appId: "Teams" }, icon)).toBeNull();
+    // A note of ASTRA's own is what the notice is: no app logo.
+    expect(noticeLogoOf(1, 2, { appId: "WhatsApp" }, icon)).toBeNull();
+    // Nothing unread, or nothing in the list.
+    expect(noticeLogoOf(0, 0, { appId: "WhatsApp" }, icon)).toBeNull();
+    expect(noticeLogoOf(0, 1, undefined, icon)).toBeNull();
+
+    expect(notchActivity({ ...idle, notices: true, noticeLogo: "data:x" })).toEqual({ kind: "notice", logo: "data:x" });
+    expect(notchActivity({ ...idle, notices: true, noticeLogo: null })).toEqual({ kind: "notice" });
+    // A reminder's or an event's own drawing wins.
+    expect(notchActivity({ ...idle, notices: true, noticeOf: "reminder", noticeLogo: "data:x" })).toEqual({ kind: "notice", of: "reminder" });
   });
 });

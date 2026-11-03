@@ -9,7 +9,7 @@ import { keyboard } from "../../shared/keyboard";
 import { Rolling } from "../../shared/Rolling";
 import { whenText, type RemindersStore } from "../../state/reminders";
 import type { ReminderError } from "../../shared/bridge";
-import { clock, type TimerStore } from "../../state/timer";
+import { clock, UP_FOR, type TimerStore } from "../../state/timer";
 import { openingFace, type StopwatchStore, type TimerFace } from "../../state/stopwatch";
 import { countUp } from "../notch";
 import type { ViewSpec } from "../Panel";
@@ -203,9 +203,6 @@ function RemindersBlock(props: {
     </div>
   );
 }
-
-/** "Time's up" stays on the page this long after a countdown ends. */
-const UP_FOR = 120_000;
 
 function TimerPanel(props: {
   catalog: Catalog;

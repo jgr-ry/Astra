@@ -2,8 +2,8 @@ import { createEffect, createSignal, onCleanup, onMount, Show, type JSX } from "
 import { bridge, IS_TAURI, isFixedMode, on, type AtX, type CursorEvent, type DisplayMode, type MotionPreset, type Placement } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import { Panel, type Pager, type ViewSpec } from "../../panel/Panel";
-import { ActivityGlyph, ActivityGlyphs, type Activity } from "./Activity";
-import { pillWidthOf } from "../../panel/notch";
+import { ActivityGlyph, ActivityGlyphs, ActivitySegment, type Activity } from "./Activity";
+import { notchSideOf, pillWidthOf } from "../../panel/notch";
 import { BubbleController } from "./controller";
 import { QuickAlert } from "./QuickAlert";
 import { hudWidth, type ShownHud } from "../../state/hud";
@@ -23,8 +23,9 @@ interface Props {
   pagePointer?: boolean;
   /** Notch mode: what is going on, shown small in the closed notch. */
   activity?: Activity | null;
-  /** Island mode: the next things going on (up to two), each in a bubble
-   *  beside the pill: the first on the right, the second on the left. */
+  /** Notch and island modes: the next things going on (up to two), the
+   *  first on the right, the second on the left — each in a bubble beside
+   *  the island's pill, or a segment of the notch's black tab. */
   others?: Activity[];
   /** Notch and island: a dot at the right end while an app uses the camera
    *  (green) or only the microphone (yellow). */
@@ -166,11 +167,12 @@ export function Bubble(props: Props): JSX.Element {
   });
   createEffect(() => {
     const a = props.activity;
-    const others = props.mode === "island" ? (props.others?.length ?? 0) : 0;
-    const hud = isFixedMode(props.mode ?? "bubble") ? (props.hud?.hud ?? null) : null;
+    const fixed = isFixedMode(props.mode ?? "bubble");
+    const sides = fixed ? (props.others ?? []).slice(0, 2).map(notchSideOf) : [];
+    const hud = fixed ? (props.hud?.hud ?? null) : null;
     if (!ctl) return;
-    if (hud) ctl.setActivity(true, hudWidth(hud), others);
-    else ctl.setActivity(!!a, pillWidthOf(a ?? null), others);
+    if (hud) ctl.setActivity(true, hudWidth(hud), sides);
+    else ctl.setActivity(!!a, pillWidthOf(a ?? null), sides);
     ctl.setSwell(!!hud);
   });
   createEffect(() => {
@@ -249,12 +251,16 @@ export function Bubble(props: Props): JSX.Element {
         </Show>
         <Show when={isFixedMode(props.mode ?? "bubble") && props.dot}>{(kind) => <span class="in-use-dot" data-kind={kind()} />}</Show>
       </div>
-      <div class="compact compact-side" ref={(el) => (compactSides[0] = el)} aria-hidden="true">
-        <ActivityGlyph activity={props.mode === "island" ? (props.others?.[0] ?? null) : null} />
-      </div>
-      <div class="compact compact-side" ref={(el) => (compactSides[1] = el)} aria-hidden="true">
-        <ActivityGlyph activity={props.mode === "island" ? (props.others?.[1] ?? null) : null} />
-      </div>
+      {([0, 1] as const).map((slot) => (
+        <div class="compact compact-side" ref={(el) => (compactSides[slot] = el)} aria-hidden="true" data-slot={slot}>
+          <Show
+            when={props.mode === "notch"}
+            fallback={<ActivityGlyph activity={props.mode === "island" ? (props.others?.[slot] ?? null) : null} />}
+          >
+            <ActivitySegment activity={props.others?.[slot] ?? null} value={!!props.others?.[slot] && notchSideOf(props.others[slot]!) === "value"} />
+          </Show>
+        </div>
+      ))}
 
       <div class="content" ref={content}>
         <Panel view={props.view} pager={props.pager} />

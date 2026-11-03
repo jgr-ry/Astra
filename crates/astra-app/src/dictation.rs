@@ -309,9 +309,20 @@ pub fn dictation_start(app: AppHandle, core: State<'_, Arc<AppCore>>) -> Result<
     let id = SEQ.fetch_add(1, Ordering::SeqCst) + 1;
     publish(&app, &core);
     let lang = language(&core);
-    let spawned = std::thread::Builder::new()
-        .name("astra-dictation".into())
-        .spawn(move || listen_and_write(app, core, model, id, lang));
+    let spawned = std::thread::Builder::new().name("astra-dictation".into()).spawn(move || {
+        let (a, c) = (app.clone(), core.clone());
+        if !guarded(move || listen_and_write(a, c, model, id, lang)) {
+            publish(&app, &core);
+            let _ = app.emit(
+                "astra://dictation-result",
+                DictationResult {
+                    id,
+                    text: String::new(),
+                    error: Some("system".into()),
+                },
+            );
+        }
+    });
     if spawned.is_err() {
         LIVE.lock().phase = Phase::Idle;
         return Err("system".into());
@@ -337,6 +348,18 @@ pub fn dictation_discard() {
 pub fn stop_all() {
     dictation_discard();
     CANCEL_DOWNLOAD.store(true, Ordering::SeqCst);
+}
+
+/// Runs a dictation; a panic inside it (the model, the microphone) ends it
+/// instead of leaving it `Listening` or `Transcribing`, "busy" until a
+/// restart. False when it panicked (the phase is then back to idle).
+fn guarded(run: impl FnOnce()) -> bool {
+    if std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)).is_ok() {
+        return true;
+    }
+    tracing::error!(target: "dictation", "dictation panicked");
+    LIVE.lock().phase = Phase::Idle;
+    false
 }
 
 fn listen_and_write(app: AppHandle, core: Arc<AppCore>, model: Model, id: u64, lang: String) {
@@ -421,5 +444,21 @@ fn listen_and_write(app: AppHandle, core: Arc<AppCore>, model: Model, id: u64, l
             tracing::warn!(target: "dictation", error = %e, "cannot transcribe");
             finish(String::new(), Some("system".into()))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_panic_while_writing_leaves_dictation_free() {
+        let ok = guarded(|| {
+            LIVE.lock().phase = Phase::Transcribing;
+            panic!("candle");
+        });
+        assert!(!ok);
+        assert_eq!(LIVE.lock().phase, Phase::Idle);
+        assert!(guarded(|| {}));
     }
 }

@@ -30,6 +30,31 @@ pub struct MediaPayload {
 struct Media {
     watcher: MediaWatcher,
     latest: Arc<Mutex<MediaPayload>>,
+    gate: Arc<Gate>,
+}
+
+/// Lets the watcher's callbacks through until it is closed. Closing waits for
+/// one already going: after `close` none emits anything (one that had begun
+/// before the feature went off sent its update after the empty one, and the
+/// panel showed the song again).
+struct Gate(Mutex<bool>);
+
+impl Gate {
+    fn new() -> Self {
+        Self(Mutex::new(true))
+    }
+
+    /// Runs `f` unless closed; holds the gate while it runs.
+    fn run(&self, f: impl FnOnce()) {
+        let open = self.0.lock();
+        if *open {
+            f();
+        }
+    }
+
+    fn close(&self) {
+        *self.0.lock() = false;
+    }
 }
 
 /// Running while the Media feature is on; dropping it stops the watcher thread.
@@ -50,38 +75,57 @@ pub fn start(app: &AppHandle, core: Arc<AppCore>) {
     }
     let handle = app.clone();
     let latest: Arc<Mutex<MediaPayload>> = Arc::default();
+    let gate = Arc::new(Gate::new());
     let on_change = {
         let latest = latest.clone();
+        let gate = gate.clone();
         Box::new(move |info: Option<MediaInfo>, artwork: Option<Artwork>| {
-            let fresh = artwork.as_ref().map(data_url);
-            {
-                let mut l = latest.lock();
-                if fresh.is_some() {
-                    l.artwork.clone_from(&fresh);
-                } else if info.as_ref().is_none_or(|i| i.artwork_id == 0) {
-                    l.artwork = None;
-                }
-                l.info.clone_from(&info);
-            }
-            core.bus.publish(
-                topics::MEDIA_CHANGED,
-                Source::Platform,
-                serde_json::to_value(&info).unwrap_or_default(),
-            );
-            crate::lyrics::track_changed(&handle, &core, info.as_ref());
-            let _ = handle.emit_to(surface::LABEL, "astra://media", MediaPayload { info, artwork: fresh });
+            gate.run(|| changed(&handle, &core, &latest, info, artwork));
         })
     };
     *MEDIA.lock() = Some(Media {
         watcher: watch_media(on_change),
         latest,
+        gate,
     });
     tracing::info!(target: "media", "media on");
 }
 
+/// One change from the watcher: kept for snapshots, published, sent to the panel.
+fn changed(
+    handle: &AppHandle,
+    core: &Arc<AppCore>,
+    latest: &Mutex<MediaPayload>,
+    info: Option<MediaInfo>,
+    artwork: Option<Artwork>,
+) {
+    let fresh = artwork.as_ref().map(data_url);
+    {
+        let mut l = latest.lock();
+        if fresh.is_some() {
+            l.artwork.clone_from(&fresh);
+        } else if info.as_ref().is_none_or(|i| i.artwork_id == 0) {
+            l.artwork = None;
+        }
+        l.info.clone_from(&info);
+    }
+    core.bus.publish(
+        topics::MEDIA_CHANGED,
+        Source::Platform,
+        serde_json::to_value(&info).unwrap_or_default(),
+    );
+    crate::lyrics::track_changed(handle, core, info.as_ref());
+    let _ = handle.emit_to(surface::LABEL, "astra://media", MediaPayload { info, artwork: fresh });
+}
+
 /// Feature switched off: the watcher stops and the panel forgets the session.
 pub fn stop(app: &AppHandle) {
-    if MEDIA.lock().take().is_some() {
+    let taken = MEDIA.lock().take();
+    if let Some(media) = taken {
+        // First: a change being sent now finishes before the empty one, and
+        // none comes after it.
+        media.gate.close();
+        drop(media);
         tracing::info!(target: "media", "media off");
         crate::lyrics::clear(app);
         let _ = app.emit_to(surface::LABEL, "astra://media", MediaPayload::default());
@@ -96,5 +140,38 @@ pub fn snapshot() -> MediaPayload {
 pub fn command(c: MediaCommand) {
     if let Some(m) = MEDIA.lock().as_ref() {
         m.watcher.command(c);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::time::Duration;
+
+    #[test]
+    fn nothing_gets_through_a_closed_gate_and_closing_waits_for_one_going() {
+        let gate = Arc::new(Gate::new());
+        let ran = Arc::new(AtomicUsize::new(0));
+        let (started_tx, started_rx) = std::sync::mpsc::channel();
+        let going = {
+            let (gate, ran) = (gate.clone(), ran.clone());
+            std::thread::spawn(move || {
+                gate.run(|| {
+                    started_tx.send(()).unwrap();
+                    std::thread::sleep(Duration::from_millis(100));
+                    ran.fetch_add(1, Ordering::SeqCst);
+                });
+            })
+        };
+        started_rx.recv().unwrap();
+        // Closed while the callback is going: it has finished by the time close returns.
+        gate.close();
+        assert_eq!(ran.load(Ordering::SeqCst), 1);
+        gate.run(|| {
+            ran.fetch_add(1, Ordering::SeqCst);
+        });
+        assert_eq!(ran.load(Ordering::SeqCst), 1);
+        going.join().unwrap();
     }
 }

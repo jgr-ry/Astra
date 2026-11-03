@@ -49,6 +49,11 @@
   text-overflow: ellipsis;
 }
 
+/* The note could not be written (it is tried again). */
+.qn-when[data-failed] {
+  color: #ff8a80;
+}
+
 .qn-btn {
   appearance: none;
   border: none;
@@ -62,4 +67,8 @@
 
 .qn-btn:hover {
   background: rgb(var(--fg) / calc(0.17 * var(--cl)));
+}
+
+.stage[data-tone="light"] .qn-when[data-failed] {
+  color: #c62828;
 }

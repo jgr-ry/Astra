@@ -3,11 +3,13 @@
 //
 // An agent waiting for an answer (a permission, a question) always shows. Then
 // the user's items in the user's order (Settings › Drop): the first one that
-// has something to show wins — and, on the island, the next ones (up to the
-// user's "at once") get the side bubbles.
+// has something to show wins — and the next ones (up to the user's "at once")
+// go beside it: in bubbles on the island, in segments of the same black tab
+// on the notch (glued to the edge, it grows rather than splits). The drop
+// shows nothing closed: it is hidden at rest.
 
 import type { Activity } from "../bodies/bubble/Activity";
-import type { PillWidth } from "../bodies/bubble/layout";
+import type { NotchSide, PillWidth } from "../bodies/bubble/layout";
 import type { AgentState, DayEvent, InUse } from "../shared/bridge";
 
 export type NotchItemId =
@@ -30,7 +32,7 @@ export interface NotchItemSetting {
   visible: boolean;
 }
 
-/** How many things the island shows at once (Settings › Drop): 1–3, 2 by default. */
+/** How many things the notch or island shows at once (Settings › Drop): 1–3, 2 by default. */
 export const NOTCH_MAX = { min: 1, max: 3, default: 2 } as const;
 
 /** The default order (the same as Rust's `NotchItem::ALL`). The items that
@@ -63,6 +65,9 @@ export interface NotchState {
   /** What the first note waiting is, when it is one of the user's reminders
    *  or an event about to begin (its glyph and colour in the notch). */
   noticeOf?: "reminder" | "event" | null;
+  /** The logo of the app whose notification is waiting (`data:` URL), when
+   *  that is what the notice is and Windows (or the Start menu) gave one. */
+  noticeLogo?: string | null;
   /** What is playing (null when nothing plays or the feature is off), and the
    *  line of the song being sung when its words are known. */
   media: { artwork: string | null; accent: string; lyric?: string | null } | null;
@@ -116,6 +121,34 @@ export function pillWidthOf(a: Activity | null): PillWidth {
   if (a.kind === "media" && a.lyric) return "lyric";
   if (a.kind === "call" || a.kind === "meeting" || a.kind === "download" || a.kind === "phone" || a.kind === "device") return "label";
   return "activity";
+}
+
+/** What a notch segment (the second or third thing) carries beside its
+ *  drawing: a short value that fits ("03:12", "45 %", "21°"), or nothing —
+ *  the music (its cover says it), an agent, a note, and what would need a
+ *  sentence (a meeting's "quedan 20 min"). */
+export function notchSideOf(a: Activity): NotchSide {
+  switch (a.kind) {
+    case "timer":
+    case "stopwatch":
+    case "call":
+    case "weather":
+    case "battery":
+    case "phone":
+    case "device":
+    case "download":
+      return "value";
+    default:
+      return "glyph";
+  }
+}
+
+/** The app logo for the notice: only when the notice is unread notifications
+ *  (no note of ASTRA's own is waiting) — the newest one's app, if its logo is
+ *  known. Null: the generic glyph. */
+export function noticeLogoOf(notes: number, unread: number, newest: { appId: string } | null | undefined, icon: (appId: string) => string | null): string | null {
+  if (notes > 0 || unread <= 0 || !newest) return null;
+  return icon(newest.appId) ?? null;
 }
 
 /** Elapsed time counting up: "mm:ss", or "h:mm:ss" past an hour (whole seconds gone by). */
@@ -180,11 +213,12 @@ export function notchActivity(s: NotchState, items: NotchItemSetting[] = DEFAULT
 }
 
 /**
- * What the island shows: the first thing going on in the pill and, up to
- * `max` at once (Settings › Drop, 1–3), the next ones in bubbles beside it
- * (the split island). An agent waiting for an answer is always first. The
- * clock is never in a bubble: a time does not fit one, and the pill says it
- * when nothing else is on. Never two of a kind.
+ * What the notch or island shows: the first thing going on in the middle
+ * and, up to `max` at once (Settings › Drop, 1–3), the next ones beside it —
+ * the island's bubbles, the notch's segments (second on the right, third on
+ * the left). An agent waiting for an answer is always first. The clock is
+ * never beside: a time does not fit a bubble, and the middle says it when
+ * nothing else is on. Never two of a kind.
  */
 export function notchActivities(
   s: NotchState,
@@ -225,7 +259,8 @@ function activityOf(id: NotchItemId, s: NotchState): Activity | null {
   switch (id) {
     case "notices":
       if (!s.notices) return null;
-      return s.noticeOf ? { kind: "notice", of: s.noticeOf } : { kind: "notice" };
+      if (s.noticeOf) return { kind: "notice", of: s.noticeOf };
+      return s.noticeLogo ? { kind: "notice", logo: s.noticeLogo } : { kind: "notice" };
     case "agents":
       if (s.agents.some((a) => a === "working" || a === "thinking")) return { kind: "agent", state: "working" };
       if (s.agents.some((a) => a === "error" || a === "rateLimited")) return { kind: "agent", state: "error" };

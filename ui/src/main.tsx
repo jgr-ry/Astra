@@ -8,7 +8,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { Activity } from "./bodies/bubble/Activity";
 import { Bubble } from "./bodies/bubble/Bubble";
 import type { Presence } from "./bodies/bubble/presence";
-import { callOf, countUp, DEFAULT_NOTCH, meetingOf, NOTCH_MAX, notchActivities, phoneProgressOf } from "./panel/notch";
+import { callOf, countUp, DEFAULT_NOTCH, meetingOf, NOTCH_MAX, notchActivities, noticeLogoOf, phoneProgressOf } from "./panel/notch";
 import { availableViews, chooseView, tapChoice, viewOfActivity, type ViewId } from "./panel/router";
 import { agentView, approvalView } from "./panel/views/Agent";
 import { chatView } from "./panel/views/Chat";
@@ -571,7 +571,7 @@ async function main() {
       const id = window.setInterval(() => setSecond(Date.now()), fast ? 1000 : 30_000);
       onCleanup(() => window.clearInterval(id));
     });
-    // How many things the island shows at once (Settings › Drop); `?max=3` in a plain browser.
+    // How many things the notch or island shows at once (Settings › Drop); `?max=3` in a plain browser.
     const notchMax = () => snap()?.general.notchMax ?? (Number(query.get("max")) || NOTCH_MAX.default);
     const activities = createMemo<{ primary: Activity | null; others: Activity[] }>(() => {
       const f = features();
@@ -587,6 +587,8 @@ async function main() {
             const k = first ? noticeKind(first.id) : "note";
             return k === "note" ? null : k;
           })(),
+          // Unread notifications: the newest one's app logo, not a generic glyph.
+          noticeLogo: f.notifications ? noticeLogoOf(notices().length, notifications.unread(), notifications.items()[0], (id) => notifications.icon(id)) : null,
           media: f.media && m?.playing ? { artwork: media.artwork(), accent: media.accent(), lyric: f.lyrics ? lyrics.current() : null } : null,
           time: time(),
           timer:
@@ -635,8 +637,9 @@ async function main() {
       );
     });
     const activity = () => activities().primary;
-    // The island splits for the next things going on; the notch is one tab.
-    const others = () => (mode() === "island" ? activities().others : []);
+    // The next things going on: bubbles beside the island's pill, segments of
+    // the notch's tab. The drop shows nothing closed (it is hidden at rest).
+    const others = () => (isFixedMode(mode()) ? activities().others : []);
     // What the Files page does with the chat and the panel.
     const fileHooks: FileHooks = {
       canAsk: () => features().chat,
@@ -687,6 +690,7 @@ async function main() {
         () => features().chat && setChosen("chat"),
         today,
         () => snap()?.general.today?.place?.name ?? null,
+        () => features().chat,
       ),
       timer: timerView(catalog, timer, reminders, open, { draft: reminderDraft, clearDraft: () => setReminderDraft(null) }, stopwatch),
       note: noteView(catalog, note, open, noteFocus, () => setNoteFocus(false)),
@@ -824,7 +828,7 @@ async function main() {
             setChosen("inUse");
             return;
           }
-          // An island's side bubble opens what it shows, and so does the pill
+          // An island's side bubble or a notch segment opens what it shows, and so does the pill
           // while it shows a call, a meeting, the stopwatch, a download, the
           // phone at work or a device low on battery; otherwise a
           // click (not something that just happened) opens the music while it plays.

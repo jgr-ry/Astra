@@ -1,6 +1,7 @@
 // The machine at a glance: CPU (with its last minute), memory, battery, disk.
 // Sampled once a second (every 3 s while saving battery), only while this view
-// is on screen.
+// is on screen. The CPU line outlives the page (it is built again each time it
+// opens): back within a minute, it goes on from where it was.
 
 import { createEffect, createSignal, For, onCleanup, Show, untrack, type Accessor, type JSX } from "solid-js";
 import { IS_TAURI, systemBridge, type SystemSample } from "../../shared/bridge";
@@ -9,12 +10,29 @@ import type { ViewSpec } from "../Panel";
 import "./system.css";
 
 const HISTORY = 40;
+/** Away from the page longer than this, the CPU line starts again (an old one
+ *  would join across the gap as if it were the last seconds). */
+export const KEEP_HISTORY_MS = 60_000;
+
+/** The CPU line to start the page with: the one it had, if it is recent. */
+export function keptHistory(h: number[], lastAt: number, now: number): number[] {
+  return now - lastAt <= KEEP_HISTORY_MS ? h : [];
+}
+
+interface CpuLine {
+  values: Accessor<number[]>;
+  set: (f: (h: number[]) => number[]) => void;
+  /** When the last value came (ms). */
+  at: number;
+}
 
 export function systemView(catalog: Catalog, open: Accessor<boolean>, saving: Accessor<boolean>): ViewSpec {
+  const [values, set] = createSignal<number[]>([]);
+  const line: CpuLine = { values, set, at: 0 };
   return {
     id: "system",
     size: { width: 440, height: 150 },
-    render: () => <SystemPanel catalog={catalog} open={open} saving={saving} />,
+    render: () => <SystemPanel catalog={catalog} open={open} saving={saving} line={line} />,
   };
 }
 
@@ -23,17 +41,22 @@ function demo(prev: SystemSample | null): SystemSample {
   return { cpu, memoryUsed: 11.2 * 1024 ** 3, memoryTotal: 32 * 1024 ** 3, battery: 76, charging: true, diskFree: 312 * 1024 ** 3, diskTotal: 931 * 1024 ** 3 };
 }
 
-function SystemPanel(props: { catalog: Catalog; open: Accessor<boolean>; saving: Accessor<boolean> }): JSX.Element {
+function SystemPanel(props: { catalog: Catalog; open: Accessor<boolean>; saving: Accessor<boolean>; line: CpuLine }): JSX.Element {
   const c = props.catalog;
   const t = (k: string, a?: Record<string, string>) => c.t(`system.${k}`, a);
   const [sample, setSample] = createSignal<SystemSample | null>(null);
-  const [cpu, setCpu] = createSignal<number[]>([]);
+  const line = props.line;
+  const cpu = line.values;
+  line.set((h) => keptHistory(h, line.at, Date.now()));
 
   const take = async () => {
     const s = IS_TAURI ? await systemBridge.sample() : demo(sample());
     if (!s) return;
     setSample(s);
-    if (s.cpu !== null) setCpu((h) => [...h, s.cpu!].slice(-HISTORY));
+    if (s.cpu !== null) {
+      line.at = Date.now();
+      line.set((h) => [...h, s.cpu!].slice(-HISTORY));
+    }
   };
 
   createEffect(() => {

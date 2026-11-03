@@ -4,6 +4,7 @@
 //! closed and, when their time comes, say their words in the drop with a
 //! sound, like a note from an automation. All on the PC; nothing leaves.
 
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -26,21 +27,30 @@ fn now_ms() -> i64 {
         .map_or(0, |d| d.as_millis() as i64)
 }
 
-fn save(core: &AppCore, list: &[Reminder]) {
-    let path = core.paths.state.join(FILE);
+fn save(path: &Path, list: &[Reminder]) {
     if list.is_empty() {
         let _ = std::fs::remove_file(path);
     } else if let Ok(bytes) = serde_json::to_vec(list) {
-        let _ = astra_core::backup::write_atomic(&path, &bytes);
+        let _ = astra_core::backup::write_atomic(path, &bytes);
     }
+}
+
+/// Writes the list and tells (`tell`) while holding it: two changes at once
+/// are written (and told) in the order they were made, so the newest is the
+/// one left on disk and on the page. A copy comes back.
+fn persist(path: &Path, tell: impl FnOnce(&[Reminder])) -> Vec<Reminder> {
+    let list = LIST.lock();
+    save(path, &list);
+    tell(&list);
+    list.clone()
 }
 
 /// Saves the list as it is, wakes the waiting loop and tells the page.
 fn publish(app: &AppHandle, core: &AppCore) -> Vec<Reminder> {
-    let list = LIST.lock().clone();
-    save(core, &list);
+    let list = persist(&core.paths.state.join(FILE), |list| {
+        let _ = app.emit_to(surface::LABEL, "astra://reminders", list);
+    });
     WAKE.notify_one();
-    let _ = app.emit_to(surface::LABEL, "astra://reminders", &list);
     list
 }
 
@@ -160,4 +170,43 @@ pub fn reminder_add(app: AppHandle, core: State<'_, Arc<AppCore>>, phrase: Strin
 pub fn reminder_remove(app: AppHandle, core: State<'_, Arc<AppCore>>, id: u64) -> Vec<Reminder> {
     LIST.lock().retain(|r| r.id != id);
     publish(&app, &core)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Many changes at once, each saving as it goes: what is on disk at the
+    /// end is the list as it ended up (it was the list of whichever change
+    /// wrote last, an older one at times).
+    #[test]
+    fn the_newest_list_is_the_one_on_disk() {
+        let dir = std::env::temp_dir().join(format!("astra-reminders-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(FILE);
+        let threads: Vec<_> = (0..8u64)
+            .map(|t| {
+                let path = path.clone();
+                std::thread::spawn(move || {
+                    for i in 0..25u64 {
+                        let id = t * 1000 + i + 1;
+                        LIST.lock().push(Reminder {
+                            id,
+                            text: format!("r{id}"),
+                            at: id as i64,
+                        });
+                        persist(&path, |_| {});
+                    }
+                })
+            })
+            .collect();
+        for t in threads {
+            t.join().unwrap();
+        }
+        let on_disk: Vec<Reminder> = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        let ids = |l: &[Reminder]| l.iter().map(|r| r.id).collect::<Vec<_>>();
+        assert_eq!(ids(&on_disk), ids(&LIST.lock()));
+        assert_eq!(on_disk.len(), 200);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

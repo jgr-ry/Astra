@@ -1,6 +1,25 @@
 import { describe, expect, it } from "vitest";
 import physics from "../../shared/tokens/physics.json";
-import { dropShape, emergence, FALL, filmRetreat, followX, GOO_BLUR, GOO_UNTIL, islandCenter, panelCenterX, pillWidth, RISE, shapeBounds, shapePath, sideAt, type DropState, type Shape } from "./layout";
+import {
+  dropShape,
+  emergence,
+  FALL,
+  filmRetreat,
+  followX,
+  GOO_BLUR,
+  GOO_UNTIL,
+  islandCenter,
+  notchSegments,
+  notchSideWidth,
+  panelCenterX,
+  pillWidth,
+  RISE,
+  shapeBounds,
+  shapePath,
+  sideAt,
+  type DropState,
+  type Shape,
+} from "./layout";
 
 const panel = { width: 420, height: 150 };
 const T = physics.drop;
@@ -201,6 +220,62 @@ describe("notch", () => {
         expect(d).not.toMatch(/NaN|Infinity/);
       }
     }
+  });
+
+  // Several things at once: the tab grows a segment per thing, never splits.
+  const split = (right: number, left: number, o: Partial<DropState> & { hover?: number } = {}) =>
+    dropShape(at({ px: 960, notch: { width: N.width, height: N.height, hover: o.hover ?? 0, right, left }, ...o }), T, N);
+
+  it("grows a segment on the right for a second thing, staying one tab centred on px", () => {
+    const one = notch();
+    const two = split(N.sideValue, 0);
+    expect(two.cx).toBe(960);
+    expect(two.w).toBe(one.w + N.sideValue / 2);
+    expect(two.sides).toBeUndefined();
+    expect(two.segs).toEqual([{ x0: 960 + two.w - N.sideValue, x1: 960 + two.w, slot: 0 }]);
+    // Still one outline glued to the edge (ears, no rounded top).
+    expect(two.f).toBe(N.ear);
+    expect(two.rt).toBeUndefined();
+    expect(shapePath(two).match(/M/g)).toHaveLength(1);
+  });
+  it("grows a third on the left; a click in each segment picks it, the middle picks none", () => {
+    const three = split(N.sideValue, N.sideGlyph);
+    expect(three.w).toBe(N.width / 2 + (N.sideValue + N.sideGlyph) / 2);
+    const right = 960 + three.w;
+    const left = 960 - three.w;
+    expect(sideAt(three, right - 5)).toBe(0);
+    expect(sideAt(three, left + 5)).toBe(1);
+    expect(sideAt(three, left + N.sideGlyph + 10)).toBeNull();
+    expect(sideAt(three, 960)).toBeNull();
+    // The click area covers the whole tab.
+    const b = shapeBounds(three)!;
+    expect(b.x0).toBeLessThanOrEqual(left);
+    expect(b.x1).toBeGreaterThanOrEqual(right);
+  });
+  it("a segment just starting is too thin to aim at, and opening forgets them", () => {
+    const sliver = split(8, 0);
+    expect(sideAt(sliver, 960 + sliver.w - 2)).toBeNull();
+    expect(split(N.sideValue, N.sideGlyph, { ox: 0.5, oy: 0.4 }).segs).toBeUndefined();
+    // Open, it is the same panel as ever.
+    expect(split(N.sideValue, N.sideGlyph, { ox: 1, oy: 1 })).toEqual(notch({ ox: 1, oy: 1 }));
+  });
+  it("swells under the pointer and bounces with its segments, finite all the way", () => {
+    const rest = split(N.sideGlyph, N.sideGlyph);
+    expect(split(N.sideGlyph, N.sideGlyph, { hover: 1 }).w).toBe(rest.w + N.hoverGrow);
+    for (const e of [0, 0.5, 1, 1.2]) {
+      for (const k of [0, 0.3, 1, 1.12]) expect(shapePath(split(N.sideValue * k, N.sideGlyph * k, { e }))).not.toMatch(/NaN|Infinity/);
+    }
+  });
+  it("notchSegments: the first thing keeps the stretch between the segments", () => {
+    expect(notchSegments(500, 100, 40, 30)).toEqual({
+      primary: { x0: 430, x1: 560 },
+      segs: [
+        { x0: 560, x1: 600, slot: 0 },
+        { x0: 400, x1: 430, slot: 1 },
+      ],
+    });
+    expect(notchSegments(500, 100, 0, 0)).toEqual({ primary: { x0: 400, x1: 600 }, segs: [] });
+    expect(notchSideWidth(N, "value")).toBeGreaterThan(notchSideWidth(N, "glyph"));
   });
 });
 

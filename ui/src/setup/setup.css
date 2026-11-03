@@ -392,3 +392,9 @@
     padding: 10px 20px 14px;
   }
 }
+
+/* The title takes the keyboard when the step changes under it (for the
+   reader and the next Tab); it is not something to press. */
+.setup-step h1:focus {
+  outline: none;
+}

@@ -72,10 +72,18 @@ export function Setup(props: P): JSX.Element {
   const step = (): Step => steps()[index()] ?? steps()[0];
   // Which way the next step comes in from (forward: from the right).
   const [dir, setDir] = createSignal<"forward" | "back">("forward");
+  let main!: HTMLElement;
   const go = (to: number) => {
     const next = Math.max(0, Math.min(steps().length - 1, to));
     setDir(next < index() ? "back" : "forward");
     setIndex(next);
+    // The button pressed may be gone (the footer differs on the last step, and
+    // the step itself is new): the keyboard goes on from the new step's title
+    // instead of from the top of the page.
+    queueMicrotask(() => {
+      const at = document.activeElement;
+      if (!at || at === document.body || !at.isConnected) main?.querySelector<HTMLElement>(".setup-step h1")?.focus();
+    });
   };
   const gated = () => state()?.consentNeeded === true;
   const [accepted, setAccepted] = createSignal(false);
@@ -116,7 +124,7 @@ export function Setup(props: P): JSX.Element {
           </Show>
         </header>
 
-        <main class="setup-main" data-step={step()}>
+        <main ref={main} class="setup-main" data-step={step()}>
           {/* Keyed by the step: a new element each time, so it slides in. */}
           <Show when={step()} keyed>
             {(now) => (
@@ -224,7 +232,7 @@ function ConsentStep(props: P & { accepted: boolean; onAccepted: (v: boolean) =>
 function Title(props: { title: string; subtitle: string }): JSX.Element {
   return (
     <div class="setup-title">
-      <h1>{props.title}</h1>
+      <h1 tabindex="-1">{props.title}</h1>
       <p>{props.subtitle}</p>
     </div>
   );
@@ -500,7 +508,7 @@ function DoneStep(props: P): JSX.Element {
           <path d="M5 12.5 10 17 19 7.5" />
         </svg>
       </span>
-      <h1>{t("done.title")}</h1>
+      <h1 tabindex="-1">{t("done.title")}</h1>
       <p class="setup-done-sub">{t("done.subtitle")}</p>
       <ul class="setup-how">
         <For each={how()}>{(line) => <li>{line}</li>}</For>

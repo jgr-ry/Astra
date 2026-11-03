@@ -20,11 +20,19 @@ const SHOWN = 3;
 const DAYS = 4;
 /** The page with the weather: the heading (with the city's name, 16 px), the
  *  hours and the four days fit in it whole, as tall as the drop's 480 px
- *  window allows; events above them scroll. */
+ *  window allows; the events come after the days and scroll. */
 const FULL = { width: 440, height: 440 };
 const NAME_LINE = 16;
 
-export function clockView(catalog: Catalog, open: Accessor<boolean>, ask: () => void, today: Accessor<TodayPayload>, place: () => string | null): ViewSpec {
+/** `canAsk`: the chat is on (with it off, ✦ «Preguntar» is not offered). */
+export function clockView(
+  catalog: Catalog,
+  open: Accessor<boolean>,
+  ask: () => void,
+  today: Accessor<TodayPayload>,
+  place: () => string | null,
+  canAsk: () => boolean,
+): ViewSpec {
   return {
     id: "clock",
     get size() {
@@ -33,7 +41,7 @@ export function clockView(catalog: Catalog, open: Accessor<boolean>, ask: () => 
       const events = Math.min(SHOWN, upcoming(t, Date.now()).length);
       return { width: 420, height: 112 + (events > 0 ? 6 + events * 40 : 0) };
     },
-    render: () => <Today catalog={catalog} open={open} ask={ask} today={today} place={place} />,
+    render: () => <Today catalog={catalog} open={open} ask={ask} canAsk={canAsk} today={today} place={place} />,
   };
 }
 
@@ -87,7 +95,7 @@ function mix(a: string, b: string, t: number): string {
   return `rgb(${c(r1, r2)} ${c(g1, g2)} ${c(b1, b2)})`;
 }
 
-function Today(props: { catalog: Catalog; open: Accessor<boolean>; ask: () => void; today: Accessor<TodayPayload>; place: () => string | null }): JSX.Element {
+function Today(props: { catalog: Catalog; open: Accessor<boolean>; ask: () => void; canAsk: () => boolean; today: Accessor<TodayPayload>; place: () => string | null }): JSX.Element {
   const [now, setNow] = createSignal(new Date());
   // Ticks only while the panel is open: a hidden clock costs nothing.
   createEffect(() => {
@@ -118,11 +126,13 @@ function Today(props: { catalog: Catalog; open: Accessor<boolean>; ask: () => vo
   };
   const actions = (
     <div class="clock-actions">
-      <button class="icon-button" aria-label={c.t("panel.ask")} title={c.t("panel.ask")} onClick={() => props.ask()}>
-        <svg viewBox="0 0 24 24">
-          <path d="M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7Z" />
-        </svg>
-      </button>
+      <Show when={props.canAsk()}>
+        <button class="icon-button" aria-label={c.t("panel.ask")} title={c.t("panel.ask")} onClick={() => props.ask()}>
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7Z" />
+          </svg>
+        </button>
+      </Show>
       <button class="icon-button" aria-label={c.t("panel.settings")} title={c.t("panel.settings")} onClick={() => void settingsBridge.open("today")}>
         <svg viewBox="0 0 24 24">
           <path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm-1-5.1h2l.45 2.4 1.75.75 2-1.4 1.45 1.45-1.4 2 .75 1.75 2.4.45v2l-2.4.45-.75 1.75 1.4 2-1.45 1.45-2-1.4-1.75.75-.45 2.4h-2l-.45-2.4-1.75-.75-2 1.4-1.45-1.45 1.4-2-.75-1.75-2.4-.45v-2l2.4-.45.75-1.75-1.4-2L6.75 4.7l2 1.4 1.75-.75Z" />
@@ -274,8 +284,6 @@ function WeatherPage(props: {
           </div>
         </header>
 
-        {props.events}
-
         <Show when={hours().length > 0}>
           <section class="wx-card">
             <h3 class="wx-card-title">{t("hourly")}</h3>
@@ -322,6 +330,9 @@ function WeatherPage(props: {
             </div>
           </section>
         </Show>
+
+        {/* After the days: today and the next three always show whole, the events scroll. */}
+        {props.events}
       </div>
     </div>
   );

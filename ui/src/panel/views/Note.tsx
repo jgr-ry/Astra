@@ -94,7 +94,11 @@ function QuickNote(props: {
         }}
       />
       <div class="qn-foot">
-        <span class="qn-when">{when()}</span>
+        <Show when={props.note.failed()} fallback={<span class="qn-when">{when()}</span>}>
+          <span class="qn-when" data-failed="" role="alert">
+            {t("failed")}
+          </span>
+        </Show>
         <Show when={props.note.text()}>
           <button class="qn-btn" onClick={copy}>
             {copied() ? t("copied") : t("copy")}

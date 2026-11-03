@@ -37,6 +37,11 @@ export interface NotificationsStore {
   dispose(): void;
 }
 
+/** A logo for the fake notifications of a plain browser: a rounded tile with a drawing. */
+function fakeLogo(bg: string, inner: string): string {
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${bg}"/>${inner}</svg>`)}`;
+}
+
 export function createNotificationsStore(_catalog: Catalog, onArrival: () => void): NotificationsStore {
   const [access, setAccess] = createSignal<NotificationAccess>("unspecified");
   const [items, setItems] = createSignal<WinNotification[]>([]);
@@ -73,7 +78,11 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
         { id: 2, appId: "Teams", app: "Microsoft Teams", title: "Equipo de diseño", body: "Nuevo mensaje en #lanzamiento", createdAtMs: now - 1_200_000 },
         { id: 1, appId: "Outlook", app: "Outlook", title: "Factura de octubre", body: "Tu factura ya está disponible.", createdAtMs: now - 7_200_000 },
       ],
-      icons: {},
+      // Stand-in logos (plain drawings), so the notch shows an app's logo here too.
+      icons: {
+        WhatsApp: fakeLogo("#25d366", '<path d="M16 7.5a8.5 8.5 0 0 0-7.3 12.8L7.5 24.5l4.3-1.1A8.5 8.5 0 1 0 16 7.5Z" fill="#fff"/>'),
+        Outlook: fakeLogo("#0a64c8", '<rect x="8" y="10" width="16" height="12" rx="2" fill="#fff"/><path d="m8.5 11 7.5 6 7.5-6" stroke="#0a64c8" stroke-width="1.6" fill="none"/>'),
+      },
       fresh: [4],
       apps: { Outlook: "Outlook", Teams: "Microsoft Teams", WhatsApp: "WhatsApp" },
       openable: ["Outlook", "WhatsApp"],

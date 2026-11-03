@@ -556,7 +556,7 @@ export function DropPage(props: P): JSX.Element {
         />
       </Group>
       <Group title={t("drop.notchTitle")} note={isFixedMode(mode()) ? t("drop.notchNote") : `${t("drop.notchNote")} ${t("drop.notchOnly")}`}>
-        <Row label={t("drop.notchMax")} description={t(mode() === "island" ? "drop.notchMaxHint" : "drop.notchMaxIsland")}>
+        <Row label={t("drop.notchMax")} description={t(mode() === "island" ? "drop.notchMaxHint" : mode() === "notch" ? "drop.notchMaxNotch" : "drop.notchMaxBoth")}>
           <Segmented<"1" | "2" | "3">
             label={t("drop.notchMax")}
             value={String(Math.min(3, Math.max(1, s().general.notchMax ?? 2))) as "1" | "2" | "3"}

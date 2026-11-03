@@ -337,6 +337,8 @@
       "notchMax": "Coses alhora",
       "notchMaxHint": "La primera de la llista va a la píndola; les altres, en bombolles al costat.",
       "notchMaxIsland": "En el mode Illa, les altres van en bombolles al costat de la píndola; el notch només ensenya la primera.",
+      "notchMaxNotch": "La primera de la llista va al centre del notch; les altres, als seus costats, dins del mateix notch.",
+      "notchMaxBoth": "Al notch, les altres van als costats de la primera, dins del notch; a l'illa, en bombolles al costat de la píndola.",
       "notchItemDownloadOff": "Activa «Baixades» a Funcions per veure-la.",
       "notchItemPhoneOff": "Activa «Mòbil (LocalSend)» a Funcions per veure'l.",
       "quickTitle": "Avisos al moment",
@@ -2022,7 +2024,8 @@
     "saved": "Desada · {when}",
     "copy": "Copia",
     "copied": "Copiada",
-    "clear": "Esborra"
+    "clear": "Esborra",
+    "failed": "No s'ha pogut desar; es tornarà a provar."
   },
   "snip": {
     "hint": "Arrossega per triar la zona",

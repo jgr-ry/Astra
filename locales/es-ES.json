@@ -337,6 +337,8 @@
       "notchMax": "Cosas a la vez",
       "notchMaxHint": "La primera de la lista va en la píldora; las demás, en burbujas a su lado.",
       "notchMaxIsland": "En el modo Isla, las demás van en burbujas al lado de la píldora; el notch enseña solo la primera.",
+      "notchMaxNotch": "La primera de la lista va en el centro del notch; las demás, a sus lados, dentro del mismo notch.",
+      "notchMaxBoth": "En el notch, las demás van a los lados de la primera, dentro del notch; en la isla, en burbujas junto a la píldora.",
       "notchItemDownloadOff": "Enciende «Descargas» en Funciones para verla.",
       "notchItemPhoneOff": "Enciende «Móvil (LocalSend)» en Funciones para verlo.",
       "quickTitle": "Avisos al momento",
@@ -2022,7 +2024,8 @@
     "saved": "Guardada · {when}",
     "copy": "Copiar",
     "copied": "Copiada",
-    "clear": "Borrar"
+    "clear": "Borrar",
+    "failed": "No se pudo guardar; se reintentará."
   },
   "snip": {
     "hint": "Arrastra para elegir la zona",

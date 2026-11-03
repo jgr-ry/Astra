@@ -337,6 +337,8 @@
       "notchMax": "Things at once",
       "notchMaxHint": "The first on the list goes in the pill; the others in bubbles beside it.",
       "notchMaxIsland": "In Island mode the others go in bubbles beside the pill; the notch shows only the first.",
+      "notchMaxNotch": "The first on the list goes in the middle of the notch; the others beside it, inside the same notch.",
+      "notchMaxBoth": "In the notch the others go beside the first, inside the notch; on the island, in bubbles next to the pill.",
       "notchItemDownloadOff": "Turn on “Downloads” in Features to see it.",
       "notchItemPhoneOff": "Turn on “Phone (LocalSend)” in Features to see it.",
       "quickTitle": "Quick alerts",
@@ -2022,7 +2024,8 @@
     "saved": "Saved · {when}",
     "copy": "Copy",
     "copied": "Copied",
-    "clear": "Clear"
+    "clear": "Clear",
+    "failed": "Couldn't save; will try again."
   },
   "snip": {
     "hint": "Drag to choose the area",

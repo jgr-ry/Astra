@@ -68,7 +68,9 @@
     "radius": 12,
     "ear": 6,
     "hoverGrow": 9,
-    "hoverDrop": 3
+    "hoverDrop": 3,
+    "sideGlyph": 40,
+    "sideValue": 86
   },
   "island": {
     "width": 160,
