@@ -18,6 +18,16 @@
     },
     "clock": {
       "label": "Ara"
+    },
+    "meeting": {
+      "in": {
+        "one": "d'aquí a {count} min",
+        "other": "d'aquí a {count} min"
+      },
+      "left": {
+        "one": "queda {count} min",
+        "other": "queden {count} min"
+      }
     }
   },
   "notice": {
@@ -268,7 +278,10 @@
         "battery": "Bateria (mentre es fa servir o es carrega; portàtils)",
         "clock": "Hora",
         "timer": "Temporitzador (el que queda)",
-        "event": "Pròxim esdeveniment (quan falta poc)"
+        "event": "Pròxim esdeveniment (quan falta poc)",
+        "call": "Trucada (app amb el micro o la càmera, i quant fa)",
+        "meeting": "Reunió (des de 15 min abans i el que queda)",
+        "stopwatch": "Cronòmetre (mentre compta)"
       },
       "moveUp": "Puja",
       "moveDown": "Baixa",
@@ -298,7 +311,12 @@
       "bubbleText": "Surt de la vora de dalt quan hi acostes el ratolí, el segueix i s'obre on fas clic.",
       "notchText": "Una pestanya fixa a dalt al centre que ensenya en petit la música, els teus agents o l'hora.",
       "notchItemBatteryDesktop": "Aquest PC no té bateria: no es mostrarà.",
-      "notchItemWeatherOff": "Tria una ciutat a Avui perquè hi hagi temps per mostrar."
+      "notchItemWeatherOff": "Tria una ciutat a Avui perquè hi hagi temps per mostrar.",
+      "notchItemCallOff": "Activa «Càmera i micro en ús» a Funcions per veure-la.",
+      "notchItemMeetingOff": "Afegeix un calendari a Avui perquè hi hagi esdeveniments per mostrar.",
+      "notchMax": "Coses alhora",
+      "notchMaxHint": "La primera de la llista va a la píndola; les altres, en bombolles al costat.",
+      "notchMaxIsland": "En el mode Illa, les altres van en bombolles al costat de la píndola; el notch només ensenya la primera."
     },
     "notifications": {
       "title": "Avisos i silenci",
@@ -338,12 +356,15 @@
       "allow": "Permet…",
       "openWindows": "Obre la Configuració del Windows",
       "hideBanners": "Amaga els bàners del Windows",
-      "hideBannersHint": "Les apps que l'ASTRA et mostra deixen de treure el bàner a la cantonada, per no veure-les dos cops.",
+      "hideBannersHint": "Les apps deixen de treure el bàner del Windows a la cantonada (l'ASTRA te les mostra), per no veure-les dos cops. Des que l'encens, també abans de la primera notificació.",
       "bannersNote": "Continuen al centre de notificacions del Windows. En apagar aquesta opció, apagar les notificacions o sortir de l'ASTRA, cada app torna a com la tenies.",
       "appsTitle": "Apps",
       "appsNone": "Apareixeran aquí quan arribi la seva primera notificació.",
       "appsNote": "Apaga una app perquè no aparegui a l'ASTRA (continua avisant al Windows).",
       "showApp": "Mostra {app} a l'ASTRA",
+      "keepTitle": "Amb el seu avís del Windows",
+      "keepNote": "Encén una app perquè continuï traient el seu bàner del Windows (per exemple, per respondre des d'allà). També surt a l'ASTRA.",
+      "keepApp": "{app} continua amb el seu avís del Windows",
       "keywords": "avisos notificacions sons volum silenci no molestis concentració pantalla completa joc mode bàners windows",
       "fullscreenTitle": "Pantalla completa",
       "agentsTitle": "Agents",
@@ -1025,7 +1046,7 @@
     },
     "about": {
       "title": "Quant a",
-      "keywords": "quant a versió llicència codi obert components autor github beta",
+      "keywords": "quant a versió llicència codi obert components autor github beta temps open-meteo",
       "version": "Versió {version}",
       "beta": "Beta",
       "tagline": "La teva capa a la vora de la pantalla: música, agents de codi, IA, avisos i fitxers, a un clic.",
@@ -1048,6 +1069,8 @@
       "licenseHint": "Instal·lar-la i fer-la servir per a ús personal; sense copiar, modificar, vendre ni redistribuir sense permís de JoseGR.",
       "openSource": "Components de codi obert",
       "openSourceHint": "L'ASTRA està feta amb {count} components de codi obert; cadascun conserva la seva llicència.",
+      "weatherData": "Dades del temps: Open-Meteo.com (CC BY 4.0)",
+      "weatherDataHint": "El temps de la pàgina Avui ve d'Open-Meteo, amb llicència CC BY 4.0.",
       "show": "Mostra",
       "hide": "Amaga"
     },
@@ -1932,7 +1955,12 @@
     "up": "S'ha acabat el temps",
     "upHint": "El temporitzador de {time} ha acabat.",
     "again": "Un altre cop",
-    "other": "Un altre temps"
+    "other": "Un altre temps",
+    "stopwatch": "Cronòmetre",
+    "faces": "Temporitzador o cronòmetre",
+    "reset": "Posar a zero",
+    "counting": "Comptant",
+    "stopwatchHint": "Compta cap amunt, encara que tanquis la gota."
   },
   "reminders": {
     "title": "Recordatoris",
@@ -2044,7 +2072,6 @@
     "allDay": "Tot el dia",
     "events": "Pròxims esdeveniments",
     "untitled": "(Sense títol)",
-    "credit": "Dades del temps d'Open-Meteo.com",
     "sky": {
       "clear": "Serè",
       "partly": "Parcialment ennuvolat",
@@ -2060,43 +2087,7 @@
     "high": "Màx.",
     "low": "Mín.",
     "hourly": "Per hores",
-    "tenDays": "Previsió de {count} dies",
-    "uv": "Índex UV",
-    "wind": "Vent",
-    "sunrise": "Sortida del sol",
-    "sunset": "Posta de sol",
-    "feelsLike": "Sensació",
-    "humidity": "Humitat",
-    "precipitation": "Precipitació",
-    "feelsSame": "Com la real",
-    "feelsColder": "El vent la baixa",
-    "feelsWarmer": "La humitat la puja",
-    "humid": "Humit",
-    "dry": "Sec",
-    "comfortable": "Agradable",
-    "rainChance": "Avui, {percent} de probabilitat",
-    "lastHour": "En l'última hora",
-    "uvLevel": {
-      "low": "Baix",
-      "moderate": "Moderat",
-      "high": "Alt",
-      "veryHigh": "Molt alt",
-      "extreme": "Extrem"
-    },
-    "windUnit": {
-      "kmh": "km/h",
-      "mph": "mph"
-    },
-    "compass": {
-      "N": "N",
-      "NE": "NE",
-      "E": "E",
-      "SE": "SE",
-      "S": "S",
-      "SW": "SO",
-      "W": "O",
-      "NW": "NO"
-    },
+    "forecast": "Previsió",
     "join": "Unir-se",
     "joinWith": "Unir-se amb {service}"
   },

@@ -24,6 +24,7 @@ pub mod ocr;
 pub mod open;
 pub mod os;
 pub mod power;
+pub mod probe;
 pub mod secrets;
 pub mod selection;
 pub mod system;

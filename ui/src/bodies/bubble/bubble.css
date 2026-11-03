@@ -362,6 +362,33 @@
   color: #ff6b61;
 }
 
+/* A call: a green phone (or camera), as a phone shows one in its island. */
+.act-glyph.act-call {
+  fill: #30d158;
+}
+
+/* A meeting: the event's red calendar before it, green while it is on. */
+.act-glyph.act-meeting .act-stroke {
+  stroke: #ff453a;
+}
+
+.act-glyph.act-meeting[data-live] .act-stroke {
+  stroke: #30d158;
+}
+
+/* The stopwatch: orange while it counts. */
+.act-glyph.act-stopwatch .act-stroke {
+  stroke: #ff9f0a;
+}
+
+/* A call's app and a meeting's title sit to the left, by their glyph. */
+.act-lyric[data-kind="call"],
+.act-lyric[data-kind="meeting"] {
+  text-align: left;
+  margin: 0 8px;
+  color: rgb(var(--fg) / 0.8);
+}
+
 /* The timer: a ring of what is left (warm while it runs, dim when paused). */
 .act-ring circle {
   fill: none;

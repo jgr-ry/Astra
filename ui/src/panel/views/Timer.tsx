@@ -1,5 +1,6 @@
 // The timer page (ADR 0015): a ring counting down, quick lengths and a length
-// of your own. Under it, the reminders (ADR 0021): a line to type one with its
+// of your own — or, on its other face, the stopwatch (M-5): start, pause,
+// reset. Under it, the reminders (ADR 0021): a line to type one with its
 // time inside ("llamar a Ana a las 17:00") and the ones waiting.
 
 import { createEffect, createSignal, For, Match, on, onCleanup, Show, Switch, type Accessor, type JSX } from "solid-js";
@@ -9,6 +10,8 @@ import { Rolling } from "../../shared/Rolling";
 import { whenText, type RemindersStore } from "../../state/reminders";
 import type { ReminderError } from "../../shared/bridge";
 import { clock, type TimerStore } from "../../state/timer";
+import { openingFace, type StopwatchStore, type TimerFace } from "../../state/stopwatch";
+import { countUp } from "../notch";
 import type { ViewSpec } from "../Panel";
 import "./timer.css";
 
@@ -38,9 +41,17 @@ export interface ReminderDraft {
   clearDraft: () => void;
 }
 
-export function timerView(catalog: Catalog, timer: TimerStore, reminders: RemindersStore, open: Accessor<boolean>, draft: ReminderDraft): ViewSpec {
+export function timerView(
+  catalog: Catalog,
+  timer: TimerStore,
+  reminders: RemindersStore,
+  open: Accessor<boolean>,
+  draft: ReminderDraft,
+  stopwatch: StopwatchStore,
+): ViewSpec {
   // The length of your own, kept while ASTRA runs (the page is built again each time it opens).
   const [mine, setMine] = createSignal(20);
+  const [face, setFace] = createSignal<TimerFace>("timer");
   const [typing, setTyping] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
   return {
@@ -54,7 +65,10 @@ export function timerView(catalog: Catalog, timer: TimerStore, reminders: Remind
     },
     render: () => (
       <>
-        <TimerPanel catalog={catalog} timer={timer} mine={mine} setMine={setMine} />
+        <FaceSwitch catalog={catalog} face={face} setFace={setFace} timer={timer} stopwatch={stopwatch} open={open} />
+        <Show when={face() === "stopwatch"} fallback={<TimerPanel catalog={catalog} timer={timer} mine={mine} setMine={setMine} />}>
+          <StopwatchPanel catalog={catalog} stopwatch={stopwatch} open={open} />
+        </Show>
         <RemindersBlock catalog={catalog} reminders={reminders} open={open} draft={draft} typing={setTyping} error={error} setError={setError} />
       </>
     ),
@@ -284,6 +298,84 @@ function TimerPanel(props: {
             </div>
           </Match>
         </Switch>
+      </div>
+    </div>
+  );
+}
+
+/** "Temporizador | Cronómetro" at the top right; opening, the face that is
+ *  going (openingFace). */
+function FaceSwitch(props: {
+  catalog: Catalog;
+  face: Accessor<TimerFace>;
+  setFace: (f: TimerFace) => void;
+  timer: TimerStore;
+  stopwatch: StopwatchStore;
+  open: Accessor<boolean>;
+}): JSX.Element {
+  const t = (k: string) => props.catalog.t(`timer.${k}`);
+  createEffect(on(props.open, (o) => o && props.setFace(openingFace(props.face(), props.timer.view(), props.stopwatch.view()))));
+  props.setFace(openingFace(props.face(), props.timer.view(), props.stopwatch.view()));
+  return (
+    <div class="tm-faces" role="tablist" aria-label={t("faces")}>
+      <For each={["timer", "stopwatch"] as TimerFace[]}>
+        {(f) => (
+          <button class="tm-face" role="tab" aria-selected={props.face() === f} data-on={props.face() === f ? "" : undefined} onClick={() => props.setFace(f)}>
+            {t(f === "timer" ? "countdown" : "stopwatch")}
+          </button>
+        )}
+      </For>
+    </div>
+  );
+}
+
+/** The stopwatch: a ring that sweeps each minute, the time counted, and
+ *  start / pause / reset. Ticks only while the page is open and it runs. */
+function StopwatchPanel(props: { catalog: Catalog; stopwatch: StopwatchStore; open: Accessor<boolean> }): JSX.Element {
+  const t = (k: string) => props.catalog.t(`timer.${k}`);
+  const v = () => props.stopwatch.view();
+  const [now, setNow] = createSignal(Date.now());
+  createEffect(() => {
+    if (!props.open() || v().state !== "running") return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 250);
+    onCleanup(() => window.clearInterval(id));
+  });
+  const elapsed = () => props.stopwatch.elapsed(now());
+  const sweep = () => (Math.floor(elapsed() / 1000) % 60) / 60;
+  return (
+    <div class="tm" data-state={v().state} data-face="stopwatch">
+      <div class="tm-ring" role="timer" aria-label={countUp(elapsed())}>
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="tm-track" cx="50" cy="50" r="46" />
+          <circle class="tm-done" cx="50" cy="50" r="46" stroke-dasharray={String(RING)} stroke-dashoffset={String(RING * (1 - sweep()))} />
+        </svg>
+        <span class="tm-time">
+          <Rolling text={countUp(elapsed())} />
+        </span>
+      </div>
+      <div class="tm-side">
+        <span class="tm-title">{t("stopwatch")}</span>
+        <span class="tm-sub">{v().state === "paused" ? t("paused") : v().state === "running" ? t("counting") : t("stopwatchHint")}</span>
+        <div class="tm-row">
+          <Show
+            when={v().state === "running"}
+            fallback={
+              <button class="tm-go" onClick={() => props.stopwatch.start()}>
+                {v().state === "paused" ? t("resume") : t("start")}
+              </button>
+            }
+          >
+            <button class="tm-go" onClick={() => props.stopwatch.pause()}>
+              {t("pause")}
+            </button>
+          </Show>
+          <Show when={v().state !== "idle"}>
+            <button class="tm-chip" onClick={() => props.stopwatch.reset()}>
+              {t("reset")}
+            </button>
+          </Show>
+        </div>
       </div>
     </div>
   );

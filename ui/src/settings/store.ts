@@ -151,6 +151,7 @@ export function demoSnapshot(): SettingsSnapshot {
       followWindowsQuiet: true,
       pages: DEFAULT_PAGES,
       notchItems: DEFAULT_NOTCH,
+      notchMax: 2,
       dropGap: 3,
       grabDepth: 14,
       checkUpdates: true,
@@ -175,7 +176,7 @@ export function demoSnapshot(): SettingsSnapshot {
       away: true,
       morning: true,
     },
-    notifications: { hideWindowsBanners: false, muted: [], arrival: "one" },
+    notifications: { hideWindowsBanners: false, muted: [], keepWindowsBanner: [], arrival: "one" },
     regionLocale: navigator.language,
     device: {
       kind: new URLSearchParams(location.search).has("desktop") ? "desktop" : "portable",

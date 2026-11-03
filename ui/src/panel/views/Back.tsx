@@ -30,6 +30,8 @@ export interface BackHooks {
   place: () => string | null;
   /** Today's events can be joined from here (Unirse a reuniones, phase 5). */
   join?: (e: DayEvent) => (() => void) | null;
+  /** A notification app's logo (`data:` URL), as the notifications list shows it. */
+  appIcon?: (appId: string) => string | null;
 }
 
 interface Line {
@@ -40,6 +42,8 @@ interface Line {
   view?: ViewId;
   /** A button of its own at the end of the line. */
   action?: { label: string; run: () => void };
+  /** Apps' logos, shown in place of the glyph when there are any. */
+  logos?: string[];
 }
 
 const ICON = {
@@ -73,12 +77,13 @@ export function cardReady(card: BackCard | null, t: TodayPayload, reminders: Rem
 }
 
 /** What arrived, as lines. */
-function summaryLines(c: Catalog, s: AwaySummary): Line[] {
+function summaryLines(c: Catalog, s: AwaySummary, appIcon?: (appId: string) => string | null): Line[] {
   const t = (k: string, a?: Record<string, string | number>) => c.t(`back.${k}`, a);
   const out: Line[] = [];
   if (s.notifications.count > 0) {
     const apps = s.notifications.apps.join(", ");
-    out.push({ icon: ICON.bell, text: `${t("notifications", { count: s.notifications.count })}${apps ? ` · ${apps}` : ""}`, view: "notifications" });
+    const logos = (s.notifications.appIds ?? []).map((id) => appIcon?.(id) ?? null).filter((l): l is string => !!l);
+    out.push({ icon: ICON.bell, text: `${t("notifications", { count: s.notifications.count })}${apps ? ` · ${apps}` : ""}`, view: "notifications", logos });
   }
   for (const a of s.agents.slice(0, 2)) {
     out.push({ icon: ICON.agent, text: t(`agent.${a.state}`, { name: agentName(c, a.agent), project: a.project || "—" }), view: "agent" });
@@ -123,7 +128,7 @@ function partsOf(c: Catalog, card: BackCard | null, today: TodayPayload, reminde
       };
     }),
     reminders: day.reminders.map((r) => ({ icon: ICON.bell, time: time(r.at), text: r.text, view: "timer" })),
-    meanwhile: card.summary ? summaryLines(c, card.summary) : [],
+    meanwhile: card.summary ? summaryLines(c, card.summary, hooks.appIcon) : [],
   };
 }
 
@@ -171,9 +176,18 @@ function Back(props: { catalog: Catalog; card: Accessor<BackCard | null>; parts:
         {(l, i) => (
           <div class="back-line" style={{ "--i": i(), "--time-min": timeColumn(lines) }}>
             <button class="back-go" disabled={!l.view} onClick={() => l.view && props.hooks.go(l.view)}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d={l.icon} />
-              </svg>
+              <Show
+                when={l.logos?.length}
+                fallback={
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d={l.icon} />
+                  </svg>
+                }
+              >
+                <span class="back-logos" aria-hidden="true">
+                  <For each={l.logos}>{(src) => <img src={src} alt="" draggable={false} />}</For>
+                </span>
+              </Show>
               <Show when={l.time}>
                 <span class="back-time">{l.time}</span>
               </Show>

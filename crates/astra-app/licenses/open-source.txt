@@ -9,6 +9,8 @@ own licence, reproduced here as those licences require.
 
 499 componentes / components.
 
+Datos del tiempo / Weather data: Open-Meteo.com (CC BY 4.0), https://open-meteo.com/
+
 
 ########################################################################
 # MIT (448)

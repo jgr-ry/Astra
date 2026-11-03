@@ -326,6 +326,9 @@ export interface GeneralConfig {
   pages: PageSetting[];
   /** What the closed notch may show, most important first. */
   notchItems: NotchItemSetting[];
+  /** How many things the island shows at once (1–3): the first in the pill,
+   *  the others in bubbles beside it. */
+  notchMax: number;
   /** Space between the top of the screen and the drop, in px (drop mode). */
   dropGap: number;
   /** How far below the top edge a click opens the closed drop, in px (drop mode). */
@@ -422,6 +425,8 @@ export type Arrival = "one" | "list" | "closed";
 export interface NotificationsConfig {
   hideWindowsBanners: boolean;
   muted: string[];
+  /** Apps that keep Windows' own banner with `hideWindowsBanners` on. */
+  keepWindowsBanner?: string[];
   arrival: Arrival;
 }
 
@@ -1013,6 +1018,23 @@ export const timerBridge = {
   add: (minutes: number) => call<TimerView>("timer_add", { minutes }),
 };
 
+/** The stopwatch beside the timer (crates/astra-core/src/timer.rs `Stopwatch`). */
+export interface StopwatchView {
+  state: "idle" | "running" | "paused";
+  /** Counted until now (ms). */
+  elapsed: number;
+  /** While running: when it would have started had it never paused (Unix ms). */
+  startedAt: number | null;
+}
+
+export const stopwatchBridge = {
+  get: () => call<StopwatchView>("stopwatch_get"),
+  /** From zero, or on from where it was paused. */
+  start: () => call<StopwatchView>("stopwatch_start"),
+  pause: () => call<StopwatchView>("stopwatch_pause"),
+  reset: () => call<StopwatchView>("stopwatch_reset"),
+};
+
 // ── Reminders (crates/astra-app/src/reminders.rs) ──────────────────────────────
 
 export interface Reminder {
@@ -1097,6 +1119,11 @@ export interface UsedBy {
   name: string;
   exe: string | null;
   package: string | null;
+  /** When it started using the device (Unix ms), from Windows' record; null
+   *  where nothing says (Linux): the drop counts from when it first saw it. */
+  sinceMs?: number | null;
+  /** ASTRA itself (its dictation): in the dot, never a call. */
+  own?: boolean;
 }
 export interface InUse {
   camera: UsedBy[];
@@ -1159,25 +1186,17 @@ export interface Weather {
   high: number;
   low: number;
   tomorrow: { code: number; high: number; low: number } | null;
-  feelsLike?: number | null;
-  /** %. */
-  humidity?: number | null;
-  /** Speed in km/h (mph with Fahrenheit); direction it blows from, degrees from north. */
-  wind?: { speed: number; direction: number } | null;
-  uv?: number | null;
-  /** mm this hour. */
-  precipitation?: number | null;
-  /** Unix ms, today at the place. */
+  /** Unix ms, today at the place (the sky goes golden around them). */
   sunrise?: number | null;
   sunset?: number | null;
   /** The next 24 hours from the current one. */
   hourly?: WeatherHour[];
-  /** Today and the days after (up to 10). */
+  /** Today and the next three days. */
   days?: WeatherDay[];
   utcOffsetSeconds?: number;
   /** IANA zone of the place ("Europe/Madrid"), for its hours. */
   timezone?: string | null;
-  /** °F and mph (Settings › Today). */
+  /** °F (Settings › Today). */
   fahrenheit?: boolean;
 }
 
@@ -1429,6 +1448,7 @@ export type EventName =
   | "astra://automations-ran"
   | "astra://notifications"
   | "astra://timer"
+  | "astra://stopwatch"
   | "astra://reminders"
   | "astra://files"
   | "astra://today"

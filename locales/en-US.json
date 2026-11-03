@@ -18,6 +18,16 @@
     },
     "clock": {
       "label": "Now"
+    },
+    "meeting": {
+      "in": {
+        "one": "in {count} min",
+        "other": "in {count} min"
+      },
+      "left": {
+        "one": "{count} min left",
+        "other": "{count} min left"
+      }
     }
   },
   "notice": {
@@ -268,7 +278,10 @@
         "battery": "Battery (while in use or charging; laptops)",
         "clock": "Time",
         "timer": "Timer (time left)",
-        "event": "Next event (when it starts soon)"
+        "event": "Next event (when it starts soon)",
+        "call": "Call (an app using the mic or camera, and for how long)",
+        "meeting": "Meeting (from 15 min before, then time left)",
+        "stopwatch": "Stopwatch (while it runs)"
       },
       "moveUp": "Move up",
       "moveDown": "Move down",
@@ -298,7 +311,12 @@
       "bubbleText": "Comes out of the top edge when the pointer gets close, follows it and opens where you click.",
       "notchText": "A tab fixed at the top centre that shows your music, your agents or the time in small.",
       "notchItemBatteryDesktop": "This PC has no battery: it will not show.",
-      "notchItemWeatherOff": "Pick a city in Today so there is weather to show."
+      "notchItemWeatherOff": "Pick a city in Today so there is weather to show.",
+      "notchItemCallOff": "Turn on “Camera and mic in use” in Features to see it.",
+      "notchItemMeetingOff": "Add a calendar in Today so there are events to show.",
+      "notchMax": "Things at once",
+      "notchMaxHint": "The first on the list goes in the pill; the others in bubbles beside it.",
+      "notchMaxIsland": "In Island mode the others go in bubbles beside the pill; the notch shows only the first."
     },
     "notifications": {
       "title": "Alerts and quiet",
@@ -338,12 +356,15 @@
       "allow": "Allow…",
       "openWindows": "Open Windows Settings",
       "hideBanners": "Hide Windows banners",
-      "hideBannersHint": "Apps ASTRA shows you stop popping up their banner in the corner, so you don't see them twice.",
+      "hideBannersHint": "Apps stop popping up their Windows banner in the corner (ASTRA shows them to you), so you don't see them twice. From the moment you turn it on, even before their first notification.",
       "bannersNote": "They stay in Windows' notification centre. When you turn this off, turn notifications off or quit ASTRA, each app goes back to how you had it.",
       "appsTitle": "Apps",
       "appsNone": "They'll appear here when their first notification arrives.",
       "appsNote": "Turn an app off to keep it out of ASTRA (it still notifies in Windows).",
       "showApp": "Show {app} in ASTRA",
+      "keepTitle": "Keeping their Windows banner",
+      "keepNote": "Turn an app on so it keeps popping up its own Windows banner (to reply from it, for instance). It still shows in ASTRA too.",
+      "keepApp": "{app} keeps its Windows banner",
       "keywords": "alerts notifications sounds volume quiet do not disturb focus full screen game mode banners windows",
       "fullscreenTitle": "Full screen",
       "agentsTitle": "Agents",
@@ -1025,7 +1046,7 @@
     },
     "about": {
       "title": "About",
-      "keywords": "about version licence license open source components author github beta",
+      "keywords": "about version licence license open source components author github beta weather open-meteo",
       "version": "Version {version}",
       "beta": "Beta",
       "tagline": "Your layer at the edge of the screen: music, coding agents, AI, notifications and files, one click away.",
@@ -1048,6 +1069,8 @@
       "licenseHint": "Install and use it personally; no copying, modifying, selling or handing it out without JoseGR's permission.",
       "openSource": "Open-source components",
       "openSourceHint": "ASTRA is built with {count} open-source components; each keeps its own licence.",
+      "weatherData": "Weather data: Open-Meteo.com (CC BY 4.0)",
+      "weatherDataHint": "The Today page's weather comes from Open-Meteo, licensed under CC BY 4.0.",
       "show": "Show",
       "hide": "Hide"
     },
@@ -1932,7 +1955,12 @@
     "up": "Time's up",
     "upHint": "The {time} timer is done.",
     "again": "Again",
-    "other": "Another length"
+    "other": "Another length",
+    "stopwatch": "Stopwatch",
+    "faces": "Timer or stopwatch",
+    "reset": "Reset",
+    "counting": "Counting",
+    "stopwatchHint": "Counts up, even with the drop closed."
   },
   "reminders": {
     "title": "Reminders",
@@ -2044,7 +2072,6 @@
     "allDay": "All day",
     "events": "Next events",
     "untitled": "(No title)",
-    "credit": "Weather data by Open-Meteo.com",
     "sky": {
       "clear": "Clear",
       "partly": "Partly cloudy",
@@ -2060,43 +2087,7 @@
     "high": "H",
     "low": "L",
     "hourly": "Hourly",
-    "tenDays": "{count}-day forecast",
-    "uv": "UV index",
-    "wind": "Wind",
-    "sunrise": "Sunrise",
-    "sunset": "Sunset",
-    "feelsLike": "Feels like",
-    "humidity": "Humidity",
-    "precipitation": "Precipitation",
-    "feelsSame": "Similar to the actual",
-    "feelsColder": "Wind makes it feel colder",
-    "feelsWarmer": "Humidity makes it feel warmer",
-    "humid": "Humid",
-    "dry": "Dry",
-    "comfortable": "Comfortable",
-    "rainChance": "{percent} chance today",
-    "lastHour": "In the last hour",
-    "uvLevel": {
-      "low": "Low",
-      "moderate": "Moderate",
-      "high": "High",
-      "veryHigh": "Very high",
-      "extreme": "Extreme"
-    },
-    "windUnit": {
-      "kmh": "km/h",
-      "mph": "mph"
-    },
-    "compass": {
-      "N": "N",
-      "NE": "NE",
-      "E": "E",
-      "SE": "SE",
-      "S": "S",
-      "SW": "SW",
-      "W": "W",
-      "NW": "NW"
-    },
+    "forecast": "Forecast",
     "join": "Join",
     "joinWith": "Join with {service}"
   },

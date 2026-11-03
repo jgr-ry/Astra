@@ -8,7 +8,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { Activity } from "./bodies/bubble/Activity";
 import { Bubble } from "./bodies/bubble/Bubble";
 import type { Presence } from "./bodies/bubble/presence";
-import { DEFAULT_NOTCH, notchActivities } from "./panel/notch";
+import { callOf, countUp, DEFAULT_NOTCH, meetingOf, NOTCH_MAX, notchActivities } from "./panel/notch";
 import { availableViews, chooseView, tapChoice, viewOfActivity, type ViewId } from "./panel/router";
 import { agentView, approvalView } from "./panel/views/Agent";
 import { chatView } from "./panel/views/Chat";
@@ -48,6 +48,7 @@ import { createNoteStore } from "./state/note";
 import { createRemindersStore } from "./state/reminders";
 import { createNotificationsStore } from "./state/notifications";
 import { clock as timerClock, createTimerStore } from "./state/timer";
+import { createStopwatchStore } from "./state/stopwatch";
 import physics from "./shared/tokens/physics.json";
 import {
   bridge,
@@ -289,6 +290,8 @@ async function main() {
     // Reminders (listed under the timer; one typed in the palette lands there
     // half-written when it could not be read) and the quick note (opened to
     // type by its shortcut or from the palette).
+    // The stopwatch beside it (M-5).
+    const stopwatch = createStopwatchStore();
     const reminders = createRemindersStore();
     const [reminderDraft, setReminderDraft] = createSignal<ReminderDraftText | null>(null);
     const note = createNoteStore();
@@ -524,9 +527,31 @@ async function main() {
       tick();
       onCleanup(() => window.clearTimeout(timer));
     });
-    const activities = createMemo<{ primary: Activity | null; secondary: Activity | null }>(() => {
+    // A call going on (an app using the microphone or the camera, ASTRA's own
+    // dictation aside): only with the camera and microphone feature on.
+    const call = createMemo(() => (features().inUse ? callOf(inUse.now(), inUse.firstSeen, Date.now()) : null));
+    // What counts up in the closed notch or island (a call, the stopwatch)
+    // ticks once a second, a meeting going on every half minute — only while
+    // the closed shape shows it: nothing at rest, nothing while open.
+    const [second, setSecond] = createSignal(Date.now());
+    createEffect(() => {
+      if (!isFixedMode(mode()) || open()) return;
+      minute();
+      const shown = (id: string) => notchItems().some((i) => i.id === id && i.visible);
+      const fast = (shown("call") && call() !== null) || (shown("stopwatch") && stopwatch.view().state === "running");
+      const n = Date.now();
+      const live = shown("meeting") && today().events.some((e) => !e.allDay && e.start <= n && n < e.end);
+      if (!fast && !live) return;
+      setSecond(Date.now());
+      const id = window.setInterval(() => setSecond(Date.now()), fast ? 1000 : 30_000);
+      onCleanup(() => window.clearInterval(id));
+    });
+    // How many things the island shows at once (Settings › Drop); `?max=3` in a plain browser.
+    const notchMax = () => snap()?.general.notchMax ?? (Number(query.get("max")) || NOTCH_MAX.default);
+    const activities = createMemo<{ primary: Activity | null; others: Activity[] }>(() => {
       const f = features();
       const m = media.info();
+      const at = Math.max(second(), Date.now());
       return notchActivities(
         {
           attention: f.agents && (agents.approval() !== null || agents.question() !== null),
@@ -543,6 +568,15 @@ async function main() {
             timer.view().state === "running" || timer.view().state === "paused"
               ? { left: timerClock(timer.left()), done: timer.done(), paused: timer.view().state === "paused" }
               : null,
+          call: (() => {
+            const c = call();
+            return c ? { name: c.name, elapsed: countUp(at - c.since), video: c.video } : null;
+          })(),
+          meeting: (() => {
+            const mt = meetingOf(today().events, Math.max(minute(), at));
+            return mt ? { title: mt.event.title, text: catalog.t(mt.live ? "bubble.meeting.left" : "bubble.meeting.in", { count: mt.minutes }), live: mt.live } : null;
+          })(),
+          stopwatch: stopwatch.view().state === "running" ? { elapsed: countUp(stopwatch.elapsed(at)) } : null,
           event: (() => {
             const n = Math.max(minute(), Date.now());
             const e = soonest(today().events, n, 15 * 60_000);
@@ -560,11 +594,12 @@ async function main() {
           })(),
         },
         notchItems(),
+        notchMax(),
       );
     });
     const activity = () => activities().primary;
-    // The island splits for a second thing going on; the notch is one tab.
-    const secondary = () => (mode() === "island" ? activities().secondary : null);
+    // The island splits for the next things going on; the notch is one tab.
+    const others = () => (mode() === "island" ? activities().others : []);
     // What the Files page does with the chat and the panel.
     const fileHooks: FileHooks = {
       canAsk: () => features().chat,
@@ -616,7 +651,7 @@ async function main() {
         today,
         () => snap()?.general.today?.place?.name ?? null,
       ),
-      timer: timerView(catalog, timer, reminders, open, { draft: reminderDraft, clearDraft: () => setReminderDraft(null) }),
+      timer: timerView(catalog, timer, reminders, open, { draft: reminderDraft, clearDraft: () => setReminderDraft(null) }, stopwatch),
       note: noteView(catalog, note, open, noteFocus, () => setNoteFocus(false)),
       sound: soundView(catalog, open, () => current() === "sound"),
       files: filesView(catalog, files, fileHooks),
@@ -639,6 +674,7 @@ async function main() {
         },
         place: () => snap()?.general.today?.place?.name ?? null,
         join: (e) => (joinable(e, Date.now()) ? () => join(e) : null),
+        appIcon: (id) => notifications.icon(id),
       }),
       inUse: inUseView(catalog, inUse),
       chat: chatView(catalog, chat, open, () => closePanel(), dragging, {
@@ -723,7 +759,7 @@ async function main() {
         mode={mode()}
         pagePointer={pagePointer()}
         activity={activity()}
-        secondary={secondary()}
+        others={others()}
         dot={features().inUse && isFixedMode(mode()) ? inUse.dot() : null}
         autoCloseSecs={snap()?.general.autoCloseSecs ?? 5}
         gap={snap()?.general.dropGap ?? 3}
@@ -744,18 +780,20 @@ async function main() {
         }}
         bindClose={(close) => (closePanel = close)}
         bindReveal={(reveal) => (revealPanel = reveal)}
-        onTap={(on) => {
+        onTap={(on, slot) => {
           // The camera and microphone dot says which apps use them.
           if (on === "dot") {
             setChosen("inUse");
             return;
           }
-          // The island's side bubble opens what it shows; otherwise a click
-          // (not something that just happened) opens the music while it plays.
-          const second = on === "side" ? secondary() : null;
-          if (second) {
+          // An island's side bubble opens what it shows, and so does the pill
+          // while it shows a call, a meeting or the stopwatch; otherwise a
+          // click (not something that just happened) opens the music while it plays.
+          const first = activity();
+          const tapped = on === "side" ? (others()[slot ?? 0] ?? null) : isFixedMode(mode()) && first && (first.kind === "call" || first.kind === "meeting" || first.kind === "stopwatch") ? first : null;
+          if (tapped) {
             // A notice is a page only while there is one; the list stands in.
-            const view = second.kind === "notice" && notices().length === 0 ? "notifications" : viewOfActivity(second.kind);
+            const view = tapped.kind === "notice" && notices().length === 0 ? "notifications" : viewOfActivity(tapped.kind);
             setChosen(view);
             return;
           }

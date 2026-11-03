@@ -3,17 +3,21 @@
 //
 // An agent waiting for an answer (a permission, a question) always shows. Then
 // the user's items in the user's order (Settings › Drop): the first one that
-// has something to show wins — and, on the island, the next one gets the side
-// bubble.
+// has something to show wins — and, on the island, the next ones (up to the
+// user's "at once") get the side bubbles.
 
 import type { Activity } from "../bodies/bubble/Activity";
-import type { AgentState } from "../shared/bridge";
+import type { PillWidth } from "../bodies/bubble/layout";
+import type { AgentState, DayEvent, InUse } from "../shared/bridge";
 
-export type NotchItemId = "notices" | "agents" | "timer" | "event" | "media" | "weather" | "battery" | "clock";
+export type NotchItemId = "notices" | "agents" | "call" | "timer" | "stopwatch" | "meeting" | "event" | "media" | "weather" | "battery" | "clock";
 export interface NotchItemSetting {
   id: NotchItemId;
   visible: boolean;
 }
+
+/** How many things the island shows at once (Settings › Drop): 1–3, 2 by default. */
+export const NOTCH_MAX = { min: 1, max: 3, default: 2 } as const;
 
 /** The default order (the same as Rust's `NotchItem::ALL`). The items that
  *  always have something to show — the weather, the battery, the clock — are
@@ -21,7 +25,10 @@ export interface NotchItemSetting {
 export const DEFAULT_NOTCH: NotchItemSetting[] = [
   { id: "notices", visible: true },
   { id: "agents", visible: true },
+  { id: "call", visible: true },
   { id: "timer", visible: true },
+  { id: "stopwatch", visible: true },
+  { id: "meeting", visible: true },
   { id: "event", visible: true },
   { id: "media", visible: true },
   { id: "weather", visible: false },
@@ -54,6 +61,73 @@ export interface NotchState {
    *  charging, and whether it is being used (unplugged). Null on a desktop PC
    *  or when the level is unknown. */
   battery?: { percent: number; text: string; charging: boolean; onBattery: boolean } | null;
+  /** A call (an app using the microphone or the camera): its name, how long
+   *  as the user reads it ("12:34"), and whether the camera is on. */
+  call?: { name: string; elapsed: string; video: boolean } | null;
+  /** The next event from 15 minutes before it, or the one going on: its
+   *  title and "en 5 min" / "quedan 20 min" (meetingOf + the catalog). */
+  meeting?: { title: string; text: string; live: boolean } | null;
+  /** The stopwatch while it runs: how long as the user reads it. */
+  stopwatch?: { elapsed: string } | null;
+}
+
+/** How wide the closed notch or island rests for `a`: a label between the
+ *  glyph and the value (a call's app, a meeting's title) and the line being
+ *  sung widen it. */
+export function pillWidthOf(a: Activity | null): PillWidth {
+  if (!a) return "rest";
+  if (a.kind === "media" && a.lyric) return "lyric";
+  if (a.kind === "call" || a.kind === "meeting") return "label";
+  return "activity";
+}
+
+/** Elapsed time counting up: "mm:ss", or "h:mm:ss" past an hour (whole seconds gone by). */
+export function countUp(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${two(m)}:${two(s % 60)}` : `${two(m)}:${two(s % 60)}`;
+}
+
+/** The call going on: an app (not ASTRA's own dictation) using the camera or
+ *  the microphone — the one that has been at it longest; `video` when it
+ *  uses the camera. When it started: Windows' record, else when the drop
+ *  first saw it (`firstSeen`). */
+export function callOf(now: InUse, firstSeen: (name: string) => number | undefined, at: number): { name: string; since: number; video: boolean } | null {
+  const calls = new Map<string, { name: string; since: number; video: boolean }>();
+  const look = (list: InUse["camera"], video: boolean) => {
+    for (const u of list) {
+      if (u.own) continue;
+      const since = Math.min(u.sinceMs ?? firstSeen(u.name) ?? at, at);
+      const known = calls.get(u.name);
+      calls.set(u.name, known ? { name: u.name, since: Math.min(known.since, since), video: known.video || video } : { name: u.name, since, video });
+    }
+  };
+  look(now.camera, true);
+  look(now.microphone, false);
+  let best: { name: string; since: number; video: boolean } | null = null;
+  for (const c of calls.values()) if (!best || c.since < best.since) best = c;
+  return best;
+}
+
+/** How long before an event the pill starts counting down to it. */
+export const MEETING_SOON_MS = 15 * 60_000;
+/** An event going on gives way to the next one this close to it. */
+export const MEETING_NEXT_MS = 5 * 60_000;
+
+/** The meeting the pill shows at `now`: the event going on (and how long is
+ *  left), or the next one from 15 minutes before it (how long until it); the
+ *  next one wins in its last 5 minutes. All-day events never. Minutes are
+ *  rounded up: "en 1 min" until it starts. */
+export function meetingOf(events: DayEvent[], now: number): { event: DayEvent; live: boolean; minutes: number } | null {
+  const timed = events.filter((e) => !e.allDay);
+  const next = timed.filter((e) => e.start > now && e.start - now <= MEETING_SOON_MS).sort((a, b) => a.start - b.start)[0];
+  const live = timed.filter((e) => e.start <= now && now < e.end).sort((a, b) => a.end - b.end)[0];
+  const mins = (ms: number) => Math.max(1, Math.ceil(ms / 60_000));
+  if (next && (!live || next.start - now <= MEETING_NEXT_MS)) return { event: next, live: false, minutes: mins(next.start - now) };
+  if (live) return { event: live, live: true, minutes: mins(live.end - now) };
+  return null;
 }
 
 /** The battery earns its place while it is being used or filled: plugged in
@@ -65,31 +139,47 @@ export function batteryShows(b: { percent: number; charging: boolean; onBattery:
 
 /** What the notch shows: the first thing going on (panel/notch.ts's rules). */
 export function notchActivity(s: NotchState, items: NotchItemSetting[] = DEFAULT_NOTCH): Activity | null {
-  return notchActivities(s, items).primary;
+  return notchActivities(s, items, 1).primary;
 }
 
 /**
- * What the island shows: the first thing going on in the pill and, when a
- * second is going on, that one in a bubble beside it (the split island). An
- * agent waiting for an answer is always first. The clock is never the second:
- * a time does not fit a bubble, and the pill says it when nothing else is on.
+ * What the island shows: the first thing going on in the pill and, up to
+ * `max` at once (Settings › Drop, 1–3), the next ones in bubbles beside it
+ * (the split island). An agent waiting for an answer is always first. The
+ * clock is never in a bubble: a time does not fit one, and the pill says it
+ * when nothing else is on. Never two of a kind.
  */
-export function notchActivities(s: NotchState, items: NotchItemSetting[] = DEFAULT_NOTCH): { primary: Activity | null; secondary: Activity | null } {
+export function notchActivities(
+  s: NotchState,
+  items: NotchItemSetting[] = DEFAULT_NOTCH,
+  max: number = NOTCH_MAX.default,
+): { primary: Activity | null; others: Activity[] } {
   const all = activities(s, items);
   const primary = all[0] ?? null;
-  const secondary = all.slice(1).find((a) => a.kind !== "clock" && a.kind !== primary?.kind) ?? null;
-  return { primary, secondary };
+  const n = Number.isFinite(max) ? Math.min(NOTCH_MAX.max, Math.max(NOTCH_MAX.min, Math.round(max))) : NOTCH_MAX.default;
+  const others: Activity[] = [];
+  for (const a of all.slice(1)) {
+    if (others.length >= n - 1) break;
+    if (a.kind === "clock" || a.kind === primary?.kind || others.some((o) => o.kind === a.kind)) continue;
+    others.push(a);
+  }
+  return { primary, others };
 }
 
-/** Everything going on, in the user's order, one per item. */
+/** Everything going on, in the user's order, one per item. The meeting and
+ *  the event soon are the same thing told two ways: the first of them in the
+ *  user's order stands for both. */
 function activities(s: NotchState, items: NotchItemSetting[]): Activity[] {
   const out: Activity[] = [];
   if (s.attention || s.agents.some((a) => a === "question" || a === "approval")) out.push({ kind: "agent", state: "attention" });
   for (const item of items) {
     if (!item.visible) continue;
     const a = activityOf(item.id, s);
+    if (!a) continue;
     // The agent waiting for an answer already stands for the agents.
-    if (a && !(a.kind === "agent" && out[0]?.kind === "agent")) out.push(a);
+    if (a.kind === "agent" && out[0]?.kind === "agent") continue;
+    if ((a.kind === "event" || a.kind === "meeting") && out.some((o) => o.kind === "event" || o.kind === "meeting")) continue;
+    out.push(a);
   }
   return out;
 }
@@ -117,6 +207,12 @@ function activityOf(id: NotchItemId, s: NotchState): Activity | null {
       const b = s.battery!;
       return { kind: "battery", percent: b.percent, text: b.text, charging: b.charging, low: !b.charging && b.percent <= 20 };
     }
+    case "call":
+      return s.call ? { kind: "call", name: s.call.name, elapsed: s.call.elapsed, video: s.call.video } : null;
+    case "meeting":
+      return s.meeting ? { kind: "meeting", title: s.meeting.title, text: s.meeting.text, live: s.meeting.live } : null;
+    case "stopwatch":
+      return s.stopwatch ? { kind: "stopwatch", elapsed: s.stopwatch.elapsed } : null;
     case "clock":
       return { kind: "clock", time: s.time };
   }

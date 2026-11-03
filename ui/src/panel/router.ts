@@ -139,8 +139,16 @@ export function tapChoice(chosen: ViewId | null, playing: boolean, tapOpens: "me
 }
 
 /** The page that goes with what the island's side bubble shows (a click on it opens that). */
-export function viewOfActivity(kind: "media" | "agent" | "notice" | "clock" | "timer" | "event" | "weather" | "battery"): ViewId {
+export function viewOfActivity(
+  kind: "media" | "agent" | "notice" | "clock" | "timer" | "event" | "weather" | "battery" | "call" | "meeting" | "stopwatch",
+): ViewId {
   switch (kind) {
+    case "call":
+      return "inUse";
+    case "stopwatch":
+      return "timer";
+    case "meeting":
+      return "clock";
     case "media":
       return "media";
     case "agent":

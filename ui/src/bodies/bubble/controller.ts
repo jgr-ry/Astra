@@ -32,11 +32,15 @@ import {
   GOO_UNTIL,
   lerp,
   panelCenterX,
+  pillWidth,
   RISE,
+  sideAt,
   shapeBounds,
   shapePath,
   smooth,
+  type PillWidth,
   type Shape,
+  type SideSlot,
   type Size,
 } from "./layout";
 import { PresenceMachine, type Presence, type PresenceInput } from "./presence";
@@ -62,8 +66,9 @@ export interface BubbleElements {
   content: HTMLElement;
   /** Notch mode: what is going on, shown small inside the closed notch. */
   compact: HTMLElement | null;
-  /** Island mode: the second thing going on, inside the side bubble. */
-  compactSide: HTMLElement | null;
+  /** Island mode: the second and third things going on, inside the side
+   *  bubbles (right, then left). */
+  compactSides: HTMLElement[];
   debug: HTMLElement | null;
 }
 
@@ -90,10 +95,11 @@ export class BubbleController {
   private preset: MotionPreset = "full";
   private mode: DisplayMode = "bubble";
   private activity = false;
-  /** The activity carries a line of text (a lyric): the notch widens further for it. */
-  private wide = false;
-  /** Island mode: a second activity buds off into the side bubble. */
-  private split = false;
+  /** How wide the pill rests for it: a label (a call's app) or a line of
+   *  text (a lyric) widens it further. */
+  private width: PillWidth = "rest";
+  /** Island mode: how many more activities bud off into side bubbles (0–2). */
+  private split = 0;
   private gap = 0;
   /** Closed, the drop takes a click this close to the edge (Settings › Drop). */
   private grab = 14;
@@ -115,8 +121,9 @@ export class BubbleController {
   /** Notch and island modes: woken by the pointer (0–1), and the resting width. */
   private hv = new Spring(0, springs.drip);
   private nw = new Spring(N.width, springs.morph);
-  /** Island mode: how far the side bubble is out (0–1, bounces past). */
+  /** Island mode: how far the side bubbles are out, right and left (0–1, bounce past). */
   private sb = new Spring(0, springs.island);
+  private sl = new Spring(0, springs.island);
 
   private shape: Shape;
   /** The falling droplet while it lives: where it is, how fast, how long. */
@@ -185,22 +192,22 @@ export class BubbleController {
   }
 
   /** Notch mode: something is going on (music, an agent) — the notch widens
-   *  for it, and further when it carries a line of text (the song's words).
-   *  Island mode: a second thing going on buds off into a bubble beside it. */
-  setActivity(on: boolean, wide = false, split = false): void {
-    wide = on && wide;
-    split = on && split;
-    if (on === this.activity && wide === this.wide && split === this.split) return;
+   *  for it, and further when it carries a label or a line of text (a call's
+   *  app, the song's words). Island mode: the next things going on (up to
+   *  two) bud off into bubbles beside it, right then left. */
+  setActivity(on: boolean, width: PillWidth = "activity", split = 0): void {
+    const w: PillWidth = on ? (width === "rest" ? "activity" : width) : "rest";
+    const n = on ? clamp(Math.round(split), 0, 2) : 0;
+    if (on === this.activity && w === this.width && n === this.split) return;
     this.activity = on;
-    this.wide = wide;
-    this.split = split;
+    this.width = w;
+    this.split = n;
     this.retarget();
   }
 
-  /** A click at `x` lands on the side bubble (the island's second activity). */
-  hitSide(x: number): boolean {
-    const side = this.shape.side;
-    return !!side && side.r > 6 && Math.abs(x - side.cx) <= side.r + 4;
+  /** Which side bubble (the island's second or third activity) a click at `x` lands on. */
+  hitSide(x: number): SideSlot | null {
+    return sideAt(this.shape, x);
   }
 
   /** A click at `x` lands on the right end of the closed notch or island,
@@ -444,7 +451,8 @@ export class BubbleController {
         panel: { width: this.pw.value, height: this.ph.value },
         float: this.floating(),
         notch: this.mode === "notch" ? { width: this.nw.value, height: N.height, hover: this.hv.value } : undefined,
-        island: this.mode === "island" ? { width: this.nw.value, height: I.height, hover: this.hv.value, side: this.sb.value } : undefined,
+        island:
+          this.mode === "island" ? { width: this.nw.value, height: I.height, hover: this.hv.value, side: this.sb.value, sideLeft: this.sl.value } : undefined,
       },
       T,
       N,
@@ -514,9 +522,9 @@ export class BubbleController {
       const wake = island ? springs.island : springs.drip;
       this.hv.to(s === "hover" ? 1 : 0, this.token(wake));
       const widths = island ? I : N;
-      const rest = this.wide ? widths.lyricWidth : this.activity ? widths.activityWidth : widths.width;
-      this.nw.to(rest, this.token(wake));
-      this.sb.to(island && this.split && !open ? 1 : 0, this.token(springs.island));
+      this.nw.to(pillWidth(widths, this.width), this.token(wake));
+      this.sb.to(island && this.split >= 1 && !open ? 1 : 0, this.token(springs.island));
+      this.sl.to(island && this.split >= 2 && !open ? 1 : 0, this.token(springs.island));
     } else if (open) {
       e = 1;
       r = T.hoverRadius;
@@ -553,7 +561,7 @@ export class BubbleController {
     this.bx.configure(this.token(springs.swing));
     let busy = false;
     for (const s of [this.nx, this.bx, this.px, this.pw, this.ph, this.nw]) busy = s.advance(dt, 0.05) || busy;
-    for (const s of [this.e, this.r, this.ox, this.oy, this.hv, this.sb]) busy = s.advance(dt, 0.002) || busy;
+    for (const s of [this.e, this.r, this.ox, this.oy, this.hv, this.sb, this.sl]) busy = s.advance(dt, 0.002) || busy;
     busy = this.advanceDrip(dt) || busy;
     this.draw();
     return busy;
@@ -597,18 +605,18 @@ export class BubbleController {
         compact.style.height = `${Math.max(0, h)}px`;
       }
     }
-    // The side bubble's content: shown once the bubble has pinched off.
-    const side = this.els.compactSide;
-    if (side) {
-      const b = s.side;
-      const out = b ? shown * clamp((this.sb.value - 0.6) / 0.3, 0, 1) : 0;
-      side.style.opacity = `${out}`;
+    // The side bubbles' content: shown once each bubble has pinched off.
+    this.els.compactSides.forEach((el, slot) => {
+      const b = s.sides?.find((x) => x.slot === slot);
+      const spring = slot === 0 ? this.sb : this.sl;
+      const out = b ? shown * clamp((spring.value - 0.6) / 0.3, 0, 1) : 0;
+      el.style.opacity = `${out}`;
       if (b && out > 0) {
-        side.style.transform = `translate3d(${b.cx - b.r}px, ${s.dy + b.cy - b.r}px, 0)`;
-        side.style.width = `${b.r * 2}px`;
-        side.style.height = `${b.r * 2}px`;
+        el.style.transform = `translate3d(${b.cx - b.r}px, ${s.dy + b.cy - b.r}px, 0)`;
+        el.style.width = `${b.r * 2}px`;
+        el.style.height = `${b.r * 2}px`;
       }
-    }
+    });
 
     this.pushShape(s);
   }
@@ -626,7 +634,8 @@ export class BubbleController {
     const bubble = this.mode === "bubble";
     if (liquid && film) {
       const e = this.e.value;
-      const budding = this.mode === "island" && this.sb.value > 0.02 && this.sb.value < 0.92;
+      const buds = (v: number) => v > 0.02 && v < 0.92;
+      const budding = this.mode === "island" && (buds(this.sb.value) || buds(this.sl.value));
       // By emergence alone, never by its speed: on with the drop already out,
       // the film would join a floating drop (the gap) back to the edge for as
       // long as it moved, and let go of it in one frame when it slowed down.

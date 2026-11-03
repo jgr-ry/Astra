@@ -1,8 +1,8 @@
 //! The weather on the Today page (ADR 0015), from Open-Meteo: free for
-//! non-commercial use, no key, and its data must be credited ("Weather data by
-//! Open-Meteo.com", CC BY 4.0) next to it. Only the coordinates of the city the
-//! user picked are sent — never the PC's location. Pure: URLs and parsing,
-//! tested here; the app does the requests.
+//! non-commercial use, no key, and its data must be credited (CC BY 4.0): the
+//! credit is in Settings › About and the open-source list (M-7). Only the
+//! coordinates of the city the user picked are sent — never the PC's location.
+//! Pure: URLs and parsing, tested here; the app does the requests.
 
 use serde::{Deserialize, Serialize};
 
@@ -18,9 +18,9 @@ pub struct Place {
     pub longitude: f64,
 }
 
-/// What the page shows: now, the next hours, the next days and the details,
-/// as the phone's weather app lays them out. Temperatures in the unit asked
-/// for; wind in km/h (mph with Fahrenheit); times in Unix ms.
+/// What the page shows: now, the next hours and today with the next three
+/// days (M-7), as the phone's weather app lays them out. Temperatures in the
+/// unit asked for; times in Unix ms.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Weather {
@@ -32,20 +32,7 @@ pub struct Weather {
     pub low: f64,
     /// Tomorrow's code, high and low.
     pub tomorrow: Option<Day>,
-    #[serde(default)]
-    pub feels_like: Option<f64>,
-    /// Relative humidity, %.
-    #[serde(default)]
-    pub humidity: Option<u8>,
-    #[serde(default)]
-    pub wind: Option<Wind>,
-    /// UV index now.
-    #[serde(default)]
-    pub uv: Option<f64>,
-    /// Precipitation this hour, mm.
-    #[serde(default)]
-    pub precipitation: Option<f64>,
-    /// Today's sunrise and sunset, Unix ms.
+    /// Today's sunrise and sunset, Unix ms (the sky goes golden around them).
     #[serde(default)]
     pub sunrise: Option<i64>,
     #[serde(default)]
@@ -53,7 +40,7 @@ pub struct Weather {
     /// The next 24 hours from the current one.
     #[serde(default)]
     pub hourly: Vec<Hour>,
-    /// Today and the days after (up to 10).
+    /// Today and the next three days.
     #[serde(default)]
     pub days: Vec<DayForecast>,
     /// The place's UTC offset, seconds (its clock, not the PC's).
@@ -62,7 +49,7 @@ pub struct Weather {
     /// The place's IANA time zone ("Europe/Madrid"), for showing its hours.
     #[serde(default)]
     pub timezone: Option<String>,
-    /// Temperatures in °F and wind in mph (Settings › Today): the page says so.
+    /// Temperatures in °F (Settings › Today): the page says so.
     #[serde(default)]
     pub fahrenheit: bool,
 }
@@ -73,15 +60,6 @@ pub struct Day {
     pub code: u8,
     pub high: f64,
     pub low: f64,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Wind {
-    /// km/h (mph with Fahrenheit).
-    pub speed: f64,
-    /// Where it blows from, degrees clockwise from north.
-    pub direction: u16,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -122,24 +100,25 @@ pub(crate) fn encode(s: &str) -> String {
     out
 }
 
-/// The forecast for a place: now (with the details), hour by hour for two
-/// days (the page shows the next 24) and day by day for ten.
+/// How many days the page shows: today and the next three (M-7).
+pub const DAYS: usize = 4;
+
+/// The forecast for a place: now, hour by hour (the page shows the next 24)
+/// and day by day for today and the next three. Only what the page shows is
+/// asked for.
 pub fn forecast_url(p: &Place, fahrenheit: bool) -> String {
     format!(
         concat!(
             "https://api.open-meteo.com/v1/forecast?latitude={:.4}&longitude={:.4}",
-            "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,uv_index,precipitation",
+            "&current=temperature_2m,weather_code,is_day",
             "&hourly=temperature_2m,weather_code,is_day,precipitation_probability",
             "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max",
-            "&timezone=auto&forecast_days=10&timeformat=unixtime{}"
+            "&timezone=auto&forecast_days={}&timeformat=unixtime{}"
         ),
         p.latitude,
         p.longitude,
-        if fahrenheit {
-            "&temperature_unit=fahrenheit&wind_speed_unit=mph"
-        } else {
-            ""
-        }
+        DAYS,
+        if fahrenheit { "&temperature_unit=fahrenheit" } else { "" }
     )
 }
 
@@ -178,12 +157,6 @@ struct Current {
     weather_code: u8,
     #[serde(default)]
     is_day: u8,
-    apparent_temperature: Option<f64>,
-    relative_humidity_2m: Option<f64>,
-    wind_speed_10m: Option<f64>,
-    wind_direction_10m: Option<f64>,
-    uv_index: Option<f64>,
-    precipitation: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -253,7 +226,7 @@ pub fn parse_forecast(json: &str) -> Result<Weather, String> {
     };
     let today = day(0).ok_or("weather")?;
     let pct = |v: Option<f64>| v.map(|p| p.round().clamp(0.0, 100.0) as u8);
-    let days: Vec<DayForecast> = (0..f.daily.weather_code.len().min(10))
+    let days: Vec<DayForecast> = (0..f.daily.weather_code.len().min(DAYS))
         .filter_map(|i| {
             let d = day(i)?;
             Some(DayForecast {
@@ -310,17 +283,6 @@ pub fn parse_forecast(json: &str) -> Result<Weather, String> {
         high: today.high,
         low: today.low,
         tomorrow: day(1),
-        feels_like: f.current.apparent_temperature,
-        humidity: pct(f.current.relative_humidity_2m),
-        wind: match (f.current.wind_speed_10m, f.current.wind_direction_10m) {
-            (Some(speed), Some(dir)) => Some(Wind {
-                speed,
-                direction: (dir.round().rem_euclid(360.0)) as u16,
-            }),
-            _ => None,
-        },
-        uv: f.current.uv_index,
-        precipitation: f.current.precipitation,
         sunrise: days.first().and_then(|d| d.sunrise),
         sunset: days.first().and_then(|d| d.sunset),
         hourly,
@@ -397,12 +359,12 @@ mod tests {
         assert!(u.starts_with("https://api.open-meteo.com/v1/forecast?latitude=37.3828&longitude=-5.9732&"));
         assert!(!u.contains("fahrenheit"));
         assert!(
-            u.contains("forecast_days=10")
-                && u.contains("timeformat=unixtime")
-                && u.contains("&hourly=")
-                && u.contains("sunrise")
+            u.contains("forecast_days=4") && u.contains("timeformat=unixtime") && u.contains("&hourly=") && u.contains("sunrise")
         );
-        assert!(forecast_url(&p, true).ends_with("&temperature_unit=fahrenheit&wind_speed_unit=mph"));
+        // Only what the page shows: no details it no longer draws (M-7).
+        assert!(u.contains("&current=temperature_2m,weather_code,is_day&"));
+        assert!(!u.contains("uv_index") && !u.contains("wind") && !u.contains("humidity") && !u.contains("apparent"));
+        assert!(forecast_url(&p, true).ends_with("&temperature_unit=fahrenheit"));
         assert_eq!(
             search_url(" São Paulo&x=1 ", "es-ES"),
             "https://geocoding-api.open-meteo.com/v1/search?name=S%C3%A3o%20Paulo%26x%3D1&count=6&language=es&format=json"
@@ -444,16 +406,7 @@ mod tests {
                      "sunrise":[1793338200,1793424660,1793511120],"sunset":[1793376600,1793462940,1793549280],
                      "precipitation_probability_max":[10,85,null]}}"#;
         let w = parse_forecast(json).unwrap();
-        assert_eq!(w.feels_like, Some(17.1));
-        assert_eq!(w.humidity, Some(64));
-        assert_eq!(
-            w.wind,
-            Some(Wind {
-                speed: 12.3,
-                direction: 248
-            })
-        );
-        assert_eq!(w.uv, Some(2.35));
+        assert_eq!(w.temperature, 18.4);
         assert_eq!(w.utc_offset_seconds, 7200);
         assert_eq!(w.timezone.as_deref(), Some("Europe/Madrid"));
         // Hours from the current one on (the one before is dropped), with their rain.
@@ -473,7 +426,20 @@ mod tests {
             "daily":{"time":["2026-10-08","2026-10-09"],"weather_code":[2,61],"temperature_2m_max":[27.1,22.0],"temperature_2m_min":[15.2,14.8]}}"#).unwrap();
         assert_eq!(old.days.len(), 2);
         assert_eq!(old.days[1].date, "2026-10-09");
-        assert!(old.hourly.is_empty() && old.wind.is_none() && old.sunrise.is_none());
+        assert!(old.hourly.is_empty() && old.sunrise.is_none());
+    }
+
+    #[test]
+    fn no_more_than_today_and_three_days_are_kept() {
+        let w = parse_forecast(
+            r#"{"current":{"time":"2026-10-08T16:00","temperature_2m":24.3,"weather_code":2,"is_day":1},
+            "daily":{"time":["2026-10-08","2026-10-09","2026-10-10","2026-10-11","2026-10-12","2026-10-13"],
+                     "weather_code":[2,61,0,1,3,80],"temperature_2m_max":[27.0,22.0,23.0,24.0,25.0,26.0],
+                     "temperature_2m_min":[15.0,14.0,13.0,12.0,11.0,10.0]}}"#,
+        )
+        .unwrap();
+        assert_eq!(w.days.len(), DAYS);
+        assert_eq!(w.days[3].date, "2026-10-11");
     }
 
     #[test]

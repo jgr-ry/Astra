@@ -18,6 +18,16 @@
     },
     "clock": {
       "label": "Ahora"
+    },
+    "meeting": {
+      "in": {
+        "one": "en {count} min",
+        "other": "en {count} min"
+      },
+      "left": {
+        "one": "queda {count} min",
+        "other": "quedan {count} min"
+      }
     }
   },
   "notice": {
@@ -268,7 +278,10 @@
         "battery": "Batería (mientras se usa o se carga; portátiles)",
         "clock": "Hora",
         "timer": "Temporizador (lo que queda)",
-        "event": "Próximo evento (cuando falta poco)"
+        "event": "Próximo evento (cuando falta poco)",
+        "call": "Llamada (app con el micro o la cámara, y cuánto lleva)",
+        "meeting": "Reunión (desde 15 min antes y lo que queda)",
+        "stopwatch": "Cronómetro (mientras cuenta)"
       },
       "moveUp": "Subir",
       "moveDown": "Bajar",
@@ -298,7 +311,12 @@
       "bubbleText": "Sale del borde de arriba cuando acercas el ratón, lo sigue y se abre donde haces clic.",
       "notchText": "Una pestaña fija arriba en el centro que enseña en pequeño la música, tus agentes o la hora.",
       "notchItemBatteryDesktop": "Este PC no tiene batería: no se mostrará.",
-      "notchItemWeatherOff": "Elige una ciudad en Hoy para que haya tiempo que mostrar."
+      "notchItemWeatherOff": "Elige una ciudad en Hoy para que haya tiempo que mostrar.",
+      "notchItemCallOff": "Enciende «Cámara y micro en uso» en Funciones para verla.",
+      "notchItemMeetingOff": "Añade un calendario en Hoy para que haya eventos que mostrar.",
+      "notchMax": "Cosas a la vez",
+      "notchMaxHint": "La primera de la lista va en la píldora; las demás, en burbujas a su lado.",
+      "notchMaxIsland": "En el modo Isla, las demás van en burbujas al lado de la píldora; el notch enseña solo la primera."
     },
     "notifications": {
       "title": "Avisos y silencio",
@@ -338,12 +356,15 @@
       "allow": "Permitir…",
       "openWindows": "Abrir Configuración de Windows",
       "hideBanners": "Ocultar los banners de Windows",
-      "hideBannersHint": "Las apps que ASTRA te muestra dejan de sacar su banner en la esquina, para no verlas dos veces.",
+      "hideBannersHint": "Las apps dejan de sacar su banner de Windows en la esquina (ASTRA te las muestra), para no verlas dos veces. Desde que lo enciendes, también antes de su primera notificación.",
       "bannersNote": "Siguen en el centro de notificaciones de Windows. Al apagar esta opción, apagar las notificaciones o salir de ASTRA, cada app vuelve a como la tenías.",
       "appsTitle": "Apps",
       "appsNone": "Aparecerán aquí cuando llegue su primera notificación.",
       "appsNote": "Apaga una app para que no aparezca en ASTRA (sigue avisando en Windows).",
       "showApp": "Mostrar {app} en ASTRA",
+      "keepTitle": "Con su aviso de Windows",
+      "keepNote": "Enciende una app para que siga sacando su propio banner de Windows (por ejemplo, para responder desde él). También sale en ASTRA.",
+      "keepApp": "{app} sigue con su aviso de Windows",
       "keywords": "avisos notificaciones sonidos volumen silencio no molestar concentración pantalla completa juego modo banners windows",
       "fullscreenTitle": "Pantalla completa",
       "agentsTitle": "Agentes",
@@ -1025,7 +1046,7 @@
     },
     "about": {
       "title": "Acerca de",
-      "keywords": "acerca versión licencia código abierto componentes autor github beta",
+      "keywords": "acerca versión licencia código abierto componentes autor github beta tiempo open-meteo",
       "version": "Versión {version}",
       "beta": "Beta",
       "tagline": "Tu capa en el borde de la pantalla: música, agentes de código, IA, avisos y archivos, a un clic.",
@@ -1048,6 +1069,8 @@
       "licenseHint": "Instalar y usar para uso personal; sin copiar, modificar, vender ni redistribuir sin permiso de JoseGR.",
       "openSource": "Componentes de código abierto",
       "openSourceHint": "ASTRA está hecha con {count} componentes de código abierto; cada uno conserva su licencia.",
+      "weatherData": "Datos del tiempo: Open-Meteo.com (CC BY 4.0)",
+      "weatherDataHint": "El tiempo de la página Hoy viene de Open-Meteo, con licencia CC BY 4.0.",
       "show": "Ver",
       "hide": "Ocultar"
     },
@@ -1932,7 +1955,12 @@
     "up": "Se acabó el tiempo",
     "upHint": "El temporizador de {time} ha terminado.",
     "again": "Otra vez",
-    "other": "Otro tiempo"
+    "other": "Otro tiempo",
+    "stopwatch": "Cronómetro",
+    "faces": "Temporizador o cronómetro",
+    "reset": "Poner a cero",
+    "counting": "Contando",
+    "stopwatchHint": "Cuenta hacia arriba, aunque cierres la gota."
   },
   "reminders": {
     "title": "Recordatorios",
@@ -2044,7 +2072,6 @@
     "allDay": "Todo el día",
     "events": "Próximos eventos",
     "untitled": "(Sin título)",
-    "credit": "Datos del tiempo de Open-Meteo.com",
     "sky": {
       "clear": "Despejado",
       "partly": "Parcialmente nuboso",
@@ -2060,43 +2087,7 @@
     "high": "Máx.",
     "low": "Mín.",
     "hourly": "Por horas",
-    "tenDays": "Previsión de {count} días",
-    "uv": "Índice UV",
-    "wind": "Viento",
-    "sunrise": "Amanecer",
-    "sunset": "Anochecer",
-    "feelsLike": "Sensación",
-    "humidity": "Humedad",
-    "precipitation": "Precipitación",
-    "feelsSame": "Como la real",
-    "feelsColder": "El viento la baja",
-    "feelsWarmer": "La humedad la sube",
-    "humid": "Húmedo",
-    "dry": "Seco",
-    "comfortable": "Agradable",
-    "rainChance": "Hoy, {percent} de probabilidad",
-    "lastHour": "En la última hora",
-    "uvLevel": {
-      "low": "Bajo",
-      "moderate": "Moderado",
-      "high": "Alto",
-      "veryHigh": "Muy alto",
-      "extreme": "Extremo"
-    },
-    "windUnit": {
-      "kmh": "km/h",
-      "mph": "mph"
-    },
-    "compass": {
-      "N": "N",
-      "NE": "NE",
-      "E": "E",
-      "SE": "SE",
-      "S": "S",
-      "SW": "SO",
-      "W": "O",
-      "NW": "NO"
-    },
+    "forecast": "Previsión",
     "join": "Unirse",
     "joinWith": "Unirse con {service}"
   },

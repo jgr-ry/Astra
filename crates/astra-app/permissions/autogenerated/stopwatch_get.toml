@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stopwatch-get"
+description = "Enables the stopwatch_get command without any pre-configured scope."
+commands.allow = ["stopwatch_get"]
+
+[[permission]]
+identifier = "deny-stopwatch-get"
+description = "Denies the stopwatch_get command without any pre-configured scope."
+commands.deny = ["stopwatch_get"]

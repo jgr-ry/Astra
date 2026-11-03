@@ -66,6 +66,10 @@ pub(crate) fn program_name(exe: &str) -> String {
     imp::description(exe).unwrap_or_else(|| name_from_path(exe))
 }
 
+/// The file of the program with this process id (Windows).
+#[cfg(windows)]
+pub(crate) use imp::exe_of;
+
 /// The name of a program from its file: its file name without the extension.
 pub fn name_from_path(path: &str) -> String {
     let file = path.rsplit(['\\', '/']).next().unwrap_or(path);
@@ -141,7 +145,7 @@ mod imp {
     }
 
     /// The program's file.
-    fn exe_of(pid: u32) -> Option<String> {
+    pub(crate) fn exe_of(pid: u32) -> Option<String> {
         if pid == 0 {
             return None;
         }

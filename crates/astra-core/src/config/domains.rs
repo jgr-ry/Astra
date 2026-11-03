@@ -167,13 +167,22 @@ pub enum NotchItem {
     Weather,
     /// The battery while it is being used or charged (laptops).
     Battery,
+    /// A call: an app using the microphone or the camera, and for how long.
+    Call,
+    /// The next event from 15 minutes before it, then the time left in it.
+    Meeting,
+    /// The stopwatch while it runs.
+    Stopwatch,
 }
 
 impl NotchItem {
-    pub const ALL: [NotchItem; 8] = [
+    pub const ALL: [NotchItem; 11] = [
         NotchItem::Notices,
         NotchItem::Agents,
+        NotchItem::Call,
         NotchItem::Timer,
+        NotchItem::Stopwatch,
+        NotchItem::Meeting,
         NotchItem::Event,
         NotchItem::Media,
         NotchItem::Weather,
@@ -252,6 +261,9 @@ pub struct GeneralConfig {
     /// What the closed notch may show, most important first.
     #[serde(deserialize_with = "lenient::shown")]
     pub notch_items: Vec<Shown<NotchItem>>,
+    /// How many things the island shows at once (M-4): the first in the pill,
+    /// the others in bubbles beside it.
+    pub notch_max: u8,
     /// Space between the top of the screen and the drop, in px (drop mode only).
     pub drop_gap: u8,
     /// How far below the top edge a click still opens the closed drop, in px
@@ -298,6 +310,8 @@ impl GeneralConfig {
     pub const GRAB_DEPTHS: [u8; 3] = [6, 14, 22];
     pub const GRAB_RANGE: std::ops::RangeInclusive<u8> = 4..=24;
     pub const MAX_NOTCH_MONITORS: usize = 8;
+    /// How many things the island may show at once.
+    pub const NOTCH_MAX_RANGE: std::ops::RangeInclusive<u8> = 1..=3;
 
     /// Out-of-range values (a hand-edited file) brought back in range, and the
     /// page lists completed (every page and notch item exactly once).
@@ -308,6 +322,9 @@ impl GeneralConfig {
             .clamp(*Self::AUTO_CLOSE_RANGE.start(), *Self::AUTO_CLOSE_RANGE.end());
         self.drop_gap = self.drop_gap.min(Self::MAX_DROP_GAP);
         self.grab_depth = self.grab_depth.clamp(*Self::GRAB_RANGE.start(), *Self::GRAB_RANGE.end());
+        self.notch_max = self
+            .notch_max
+            .clamp(*Self::NOTCH_MAX_RANGE.start(), *Self::NOTCH_MAX_RANGE.end());
         self.muted_sounds.retain(|m| SOUND_EVENTS.contains(&m.as_str()));
         self.muted_sounds.sort();
         self.muted_sounds.dedup();
@@ -353,6 +370,7 @@ impl Default for GeneralConfig {
                     visible: id.shown_by_default(),
                 })
                 .collect(),
+            notch_max: 2,
             drop_gap: 3,
             grab_depth: 14,
             check_updates: true,
@@ -886,6 +904,7 @@ mod tests {
         assert!(!clock.visible);
         assert_eq!(g.drop_gap, 3);
         assert_eq!(g.grab_depth, 14);
+        assert_eq!(g.notch_max, 2);
 
         // The user's order and choices stay; duplicates, unknown entries (a
         // newer version's) and an out-of-range gap are cleaned; missing
@@ -948,20 +967,42 @@ mod tests {
         // Each newcomer right after its default neighbour: the timer after the
         // agents, the weather and the battery after the media (first here), off.
         assert_eq!(
-            &items[..5],
+            &items[..9],
             &[
                 NotchItem::Media,
                 NotchItem::Weather,
                 NotchItem::Battery,
                 NotchItem::Agents,
-                NotchItem::Timer
+                NotchItem::Call,
+                NotchItem::Timer,
+                NotchItem::Stopwatch,
+                NotchItem::Meeting,
+                NotchItem::Event,
             ]
         );
+        // The call, the meeting and the stopwatch come on (they show only
+        // while something is going on).
+        assert!(g
+            .notch_items
+            .iter()
+            .filter(|n| matches!(n.id, NotchItem::Call | NotchItem::Meeting | NotchItem::Stopwatch))
+            .all(|n| n.visible));
         assert!(g
             .notch_items
             .iter()
             .filter(|n| matches!(n.id, NotchItem::Weather | NotchItem::Battery))
             .all(|n| !n.visible));
+    }
+
+    #[test]
+    fn the_island_shows_one_to_three_things_at_once() {
+        let at = |json: &str| serde_json::from_str::<GeneralConfig>(json).unwrap().sanitized().notch_max;
+        assert_eq!(at("{}"), 2);
+        assert_eq!(at(r#"{"notchMax":3}"#), 3);
+        assert_eq!(at(r#"{"notchMax":0}"#), 1);
+        assert_eq!(at(r#"{"notchMax":9}"#), 3);
+        let v = serde_json::to_value(GeneralConfig::default()).unwrap();
+        assert_eq!(v["notchMax"], 2);
     }
 
     #[test]
@@ -1002,6 +1043,29 @@ mod tests {
         assert_eq!(n.clone().sanitized().muted, vec!["Spotify"]);
         n.muted = (0..600).map(|i| format!("app {i}")).collect();
         assert_eq!(n.sanitized().muted.len(), NotificationsConfig::MAX_MUTED);
+
+        // Apps keeping Windows' banner: the same rules.
+        let mut n = NotificationsConfig {
+            keep_windows_banner: vec!["WhatsApp".into(), String::new(), "WhatsApp".into(), "x".repeat(600)],
+            ..NotificationsConfig::default()
+        };
+        assert_eq!(n.clone().sanitized().keep_windows_banner, vec!["WhatsApp"]);
+        n.keep_windows_banner = (0..600).map(|i| format!("app {i}")).collect();
+        assert_eq!(n.sanitized().keep_windows_banner.len(), NotificationsConfig::MAX_MUTED);
+    }
+
+    #[test]
+    fn notifications_config_reads_files_without_the_banner_list() {
+        // A notifications.json written before the list existed.
+        let n: NotificationsConfig = serde_json::from_str(r#"{"hideWindowsBanners":true,"muted":["A"]}"#).unwrap();
+        assert!(n.hide_windows_banners);
+        assert!(n.keep_windows_banner.is_empty());
+        let back = serde_json::to_value(NotificationsConfig {
+            keep_windows_banner: vec!["WhatsApp".into()],
+            ..n
+        })
+        .unwrap();
+        assert_eq!(back["keepWindowsBanner"], serde_json::json!(["WhatsApp"]));
     }
 }
 
@@ -1103,6 +1167,9 @@ pub struct NotificationsConfig {
     pub hide_windows_banners: bool,
     /// Apps never shown in ASTRA (app ids).
     pub muted: Vec<String>,
+    /// Apps that keep Windows' own banner even with `hide_windows_banners`
+    /// on (app ids): those the user answers or acts on in Windows' banner.
+    pub keep_windows_banner: Vec<String>,
     /// What the drop does when one arrives.
     pub arrival: Arrival,
 }
@@ -1110,12 +1177,14 @@ pub struct NotificationsConfig {
 impl NotificationsConfig {
     pub const MAX_MUTED: usize = 500;
 
-    /// Muted apps once each, at most `MAX_MUTED` (a hand-edited file).
+    /// Muted apps and apps keeping their banner once each, at most
+    /// `MAX_MUTED` of each (a hand-edited file).
     pub fn sanitized(mut self) -> Self {
-        let mut seen = std::collections::HashSet::new();
-        self.muted
-            .retain(|m| !m.is_empty() && m.len() <= 512 && seen.insert(m.clone()));
-        self.muted.truncate(Self::MAX_MUTED);
+        for list in [&mut self.muted, &mut self.keep_windows_banner] {
+            let mut seen = std::collections::HashSet::new();
+            list.retain(|m| !m.is_empty() && m.len() <= 512 && seen.insert(m.clone()));
+            list.truncate(Self::MAX_MUTED);
+        }
         self
     }
 }

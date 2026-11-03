@@ -242,6 +242,8 @@ def main():
     total = sum(len(v) for v in groups.values())
     w(f"{total} componentes / components.")
     w("")
+    w("Datos del tiempo / Weather data: Open-Meteo.com (CC BY 4.0), https://open-meteo.com/")
+    w("")
 
     order = sorted(groups, key=lambda l: (PREFERENCE.index(l) if l in PREFERENCE else 99, l))
     for lic in order:

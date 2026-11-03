@@ -10,6 +10,56 @@
   --tm-accent: #7cc4ff;
 }
 
+/* "Temporizador | Cronómetro": a small segmented switch at the top right. */
+.tm-faces {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgb(var(--fg) / calc(0.07 * var(--cl)));
+}
+
+.tm-face {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font: 600 11px/1 var(--astra-font);
+  background: transparent;
+  color: rgb(var(--fg) / calc(0.6 * var(--ct)));
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.tm-face[data-on] {
+  background: rgb(var(--fg) / calc(0.16 * var(--cl)));
+  color: rgb(var(--fg) / 0.95);
+}
+
+:root[data-reduced] .tm-face {
+  transition: none;
+}
+
+/* Under the switch: the side column starts a little lower. */
+.tm .tm-side {
+  padding-top: 26px;
+}
+
+/* The stopwatch's ring sweeps each minute and starts again: no tween back. */
+.tm[data-face="stopwatch"] .tm-done {
+  stroke: #ff9f0a;
+  transition: none;
+}
+
+.tm[data-face="stopwatch"][data-state="paused"] .tm-done {
+  stroke: rgb(var(--fg) / 0.35);
+}
+
 .tm-ring {
   position: relative;
   flex: none;

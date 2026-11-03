@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stopwatch-reset"
+description = "Enables the stopwatch_reset command without any pre-configured scope."
+commands.allow = ["stopwatch_reset"]
+
+[[permission]]
+identifier = "deny-stopwatch-reset"
+description = "Denies the stopwatch_reset command without any pre-configured scope."
+commands.deny = ["stopwatch_reset"]

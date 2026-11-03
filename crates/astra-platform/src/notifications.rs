@@ -106,7 +106,25 @@ pub fn settings_key(app_id: &str) -> Option<String> {
     ok.then(|| format!(r"Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\{app_id}"))
 }
 
-pub use imp::{access, banner, current, request_access, set_banner};
+/// Entries under `…\Notifications\Settings` that are Windows itself, not an
+/// app: security and maintenance, AutoPlay, Wi-Fi, calls, the notification
+/// centre's own hints, Defender, the Settings app and the shell. Their banners
+/// are never switched off ahead of time (a security alert stays an alert).
+pub fn is_system_entry(app_id: &str) -> bool {
+    const SYSTEM: [&str; 7] = [
+        "windows.systemtoast.",
+        "windows.actioncenter.",
+        "windows.defender",
+        "windows.immersivecontrolpanel",
+        "microsoft.windows.shellexperiencehost",
+        "microsoftwindows.client.",
+        "microsoft.windows.securityhealth",
+    ];
+    let id = app_id.to_ascii_lowercase();
+    SYSTEM.iter().any(|p| id.starts_with(p))
+}
+
+pub use imp::{access, banner, current, registered_apps, request_access, set_banner};
 
 #[cfg(windows)]
 mod imp {
@@ -115,7 +133,7 @@ mod imp {
     use std::time::Duration;
 
     use astra_core::media::ticks_to_unix_ms;
-    use windows::core::{Interface, HSTRING};
+    use windows::core::{Interface, HSTRING, PWSTR};
     use windows_future::IAsyncOperation;
 
     use crate::winrt::join_within;
@@ -124,8 +142,8 @@ mod imp {
     use windows::Win32::Foundation::ERROR_SUCCESS;
     use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
     use windows::Win32::System::Registry::{
-        RegCloseKey, RegCreateKeyExW, RegDeleteKeyValueW, RegGetValueW, RegSetValueExW, HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE,
-        KEY_SET_VALUE, REG_DWORD, REG_OPTION_NON_VOLATILE, RRF_RT_REG_DWORD,
+        RegCloseKey, RegCreateKeyExW, RegDeleteKeyValueW, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW, RegSetValueExW, HKEY,
+        HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_READ, KEY_SET_VALUE, REG_DWORD, REG_OPTION_NON_VOLATILE, RRF_RT_REG_DWORD,
     };
     use windows::UI::Notifications::Management::{UserNotificationListener, UserNotificationListenerAccessStatus};
     use windows::UI::Notifications::{KnownNotificationBindings, NotificationKinds, UserNotification};
@@ -258,6 +276,28 @@ mod imp {
         })
     }
 
+    /// The icon of the Start menu entry with this app id
+    /// (`shell:AppsFolder\<id>`, as the apps list draws them), for the apps
+    /// Windows gives no logo for (most desktop apps: Discord, WhatsApp
+    /// desktop…). None when the app is not in the Start menu.
+    fn start_menu_icon(app_id: &str) -> Option<AppIcon> {
+        // Only an id Windows could have written (no "..", no leading "\").
+        settings_key(app_id)?;
+        let app = crate::desktop::App {
+            name: String::new(),
+            id: app_id.to_string(),
+        };
+        let bytes = crate::desktop::app_icon(&app, 48)?;
+        if bytes.is_empty() || bytes.len() as u64 > MAX_ICON {
+            return None;
+        }
+        Some(AppIcon {
+            app_id: app_id.to_string(),
+            mime: "image/png".into(),
+            bytes,
+        })
+    }
+
     /// The notifications in Windows' list right now (one read, for the probe).
     pub fn current() -> Result<Vec<WinNotification>, String> {
         com();
@@ -311,10 +351,13 @@ mod imp {
                         for n in &raw {
                             let app = n.AppInfo().and_then(|i| i.AppUserModelId()).map(|h| h.to_string());
                             if let Ok(app) = app {
-                                let tries = icon_tries.entry(app).or_insert(0);
+                                let tries = icon_tries.entry(app.clone()).or_insert(0);
                                 if *tries < ICON_TRIES {
                                     *tries += 1;
-                                    if let Some(i) = icon(n) {
+                                    // Windows' logo for the app, else its Start
+                                    // menu icon; asked once per app (or up to
+                                    // ICON_TRIES while neither comes).
+                                    if let Some(i) = icon(n).or_else(|| start_menu_icon(&app)) {
                                         *tries = ICON_TRIES;
                                         icons.push(i);
                                     }
@@ -405,6 +448,37 @@ mod imp {
             }
         }
     }
+
+    /// Every app id Windows keeps notification settings for (the subkeys of
+    /// HKCU `…\Notifications\Settings`): the apps that have ever sent one or
+    /// registered to. At most 2000.
+    pub fn registered_apps() -> Vec<String> {
+        let path = HSTRING::from(r"Software\Microsoft\Windows\CurrentVersion\Notifications\Settings");
+        let mut key = HKEY::default();
+        // SAFETY: `key` is written by the call and closed below.
+        if unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, &path, Some(0), KEY_READ, &mut key) } != ERROR_SUCCESS {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        for i in 0..2000u32 {
+            let mut buf = [0u16; 520];
+            let mut len = buf.len() as u32;
+            // SAFETY: `buf` holds `len` UTF-16 units; the call writes at most that.
+            let r = unsafe { RegEnumKeyExW(key, i, Some(PWSTR(buf.as_mut_ptr())), &mut len, None, None, None, None) };
+            if r != ERROR_SUCCESS {
+                break;
+            }
+            let id = String::from_utf16_lossy(&buf[..len as usize]);
+            if settings_key(&id).is_some() {
+                out.push(id);
+            }
+        }
+        // SAFETY: the key opened above, closed once.
+        unsafe {
+            let _ = RegCloseKey(key);
+        }
+        out
+    }
 }
 
 #[cfg(not(windows))]
@@ -425,6 +499,9 @@ mod imp {
     pub fn set_banner(_app_id: &str, _value: Option<u32>) -> bool {
         false
     }
+    pub fn registered_apps() -> Vec<String> {
+        Vec::new()
+    }
     pub fn current() -> Result<Vec<super::WinNotification>, String> {
         Err("unsupported".into())
     }
@@ -433,7 +510,30 @@ mod imp {
 
 #[cfg(test)]
 mod tests {
-    use super::settings_key;
+    use super::{is_system_entry, settings_key};
+
+    #[test]
+    fn windows_own_entries_are_not_apps() {
+        for system in [
+            "Windows.SystemToast.SecurityAndMaintenance",
+            "Windows.SystemToast.AutoPlay",
+            "Windows.ActionCenter.SmartOptOut",
+            "Windows.Defender.SecurityCenter",
+            "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel",
+            "MicrosoftWindows.Client.CBS_cw5n1h2txyewy!Global.SystemTray",
+        ] {
+            assert!(is_system_entry(system), "{system}");
+        }
+        for app in [
+            "5319275A.WhatsAppDesktop_cw5n1h2txyewy!App",
+            "com.squirrel.Discord.Discord",
+            "Microsoft.Outlook_8wekyb3d8bbwe!App",
+            "Chrome",
+            "Microsoft.SkyDrive.Desktop",
+        ] {
+            assert!(!is_system_entry(app), "{app}");
+        }
+    }
 
     #[test]
     fn only_plausible_app_ids_reach_the_registry() {

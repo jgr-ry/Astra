@@ -4,9 +4,14 @@
 //! permission); this keeps the list for the panel, opens the drop when one
 //! arrives (unless something asks for quiet: ASTRA's or Windows' Do not
 //! disturb, a full-screen app), and — only if the user turned it on — switches
-//! Windows' own banners off for the apps ASTRA shows, remembering each app's
-//! previous setting and putting it back when the option or the feature goes
-//! off, or when ASTRA quits.
+//! Windows' own banners off, remembering each app's previous setting and
+//! putting it back when the option or the feature goes off, or when ASTRA
+//! quits. Banners go off for every app Windows has notification settings for
+//! as soon as the option is on (so an app's first notification does not pop
+//! up in Windows too), and for any other app when its first one arrives;
+//! never for Windows' own entries (security, AutoPlay…), for apps muted in
+//! ASTRA (they show nowhere else) or for those the user keeps on Windows'
+//! banner (Settings › Alerts and quiet).
 //!
 //! ASTRA's list is not Windows' list: some apps take their own notification
 //! away seconds after showing it (Discord removes each one from the
@@ -272,6 +277,26 @@ static BANNERS: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
 /// ASTRA is quitting and has put the banners back: nothing is hidden again.
 static QUITTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// The apps of `apps` whose banner may go off: not muted in ASTRA (a muted
+/// app shows nowhere else) and not one the user keeps on Windows' banner.
+fn to_silence<'a>(config: &NotificationsConfig, apps: &'a [String]) -> Vec<&'a String> {
+    let spared = |app: &String| {
+        app.is_empty()
+            || config.muted.iter().any(|m| m == app)
+            || config.keep_windows_banner.iter().any(|k| k.eq_ignore_ascii_case(app))
+    };
+    apps.iter().filter(|a| !spared(a)).collect()
+}
+
+/// Every app Windows keeps notification settings for, but Windows' own
+/// entries: their banners go off ahead of their first notification.
+fn registered_apps() -> Vec<String> {
+    win::registered_apps()
+        .into_iter()
+        .filter(|a| !win::is_system_entry(a))
+        .collect()
+}
+
 /// Hides Windows' banner for these apps (keeping what each had before).
 fn silence(core: &AppCore, apps: &[String]) {
     let _one_at_a_time = BANNERS.lock();
@@ -280,14 +305,15 @@ fn silence(core: &AppCore, apps: &[String]) {
     }
     // Asked again under the lock: the feature or the option may have been
     // switched off (and the banners put back) since this reading was taken.
-    let wanted = core.features.lock().notifications && core.notifications.lock().hide_windows_banners;
+    let config = core.notifications.lock().clone();
+    let wanted = core.features.lock().notifications && config.hide_windows_banners;
     if !wanted || STATE.lock().is_none() {
         return;
     }
     let mut saved = load_banners(core);
     let mut changed = false;
-    for app in apps {
-        if saved.contains_key(app) || app.is_empty() {
+    for app in to_silence(&config, apps) {
+        if saved.contains_key(app) {
             continue;
         }
         let before = win::banner(app);
@@ -476,6 +502,24 @@ fn start(app: &AppHandle, core: &Arc<AppCore>) {
         watcher: Some(watcher),
         ..Watching::default()
     });
+    drop(guard);
+    silence_registered(core);
+}
+
+/// With "hide Windows banners" on, every app Windows knows goes quiet there
+/// now, not after its first notification (off the caller's thread: it is a
+/// registry walk). `silence` asks again whether it is wanted.
+fn silence_registered(core: &Arc<AppCore>) {
+    if !core.notifications.lock().hide_windows_banners {
+        return;
+    }
+    let core = core.clone();
+    let spawned = std::thread::Builder::new()
+        .name("astra-banners".into())
+        .spawn(move || silence(&core, &registered_apps()));
+    if let Err(err) = spawned {
+        tracing::warn!(target: "notification", %err, "cannot hide the banners of registered apps");
+    }
 }
 
 fn stop(app: &AppHandle) {
@@ -523,23 +567,45 @@ pub fn config_changed(app: &AppHandle, core: &Arc<AppCore>, previous: &Notificat
         unsilence(core, None);
     }
     if !previous.hide_windows_banners && next.hide_windows_banners {
-        // Apps already showing in ASTRA go quiet in Windows from now on.
+        // Apps already showing in ASTRA go quiet in Windows from now on, and
+        // so does every app Windows has notification settings for.
         let apps: Vec<String> = STATE
             .lock()
             .as_ref()
             .map(|s| s.items.iter().map(|n| n.app_id.clone()).collect())
             .unwrap_or_default();
         silence(core, &apps);
+        silence_registered(core);
+    }
+    let (kept, unkept) = added_and_removed(&previous.keep_windows_banner, &next.keep_windows_banner);
+    // An app the user keeps on Windows' banner gets it back now; one taken off
+    // that list goes quiet again (if the option is on: `silence` asks).
+    if !kept.is_empty() {
+        unsilence(core, Some(&kept));
+    }
+    if !unkept.is_empty() {
+        silence(core, &unkept);
     }
     if previous.muted != next.muted {
         // An app muted in ASTRA gets its Windows banners back (it shows nowhere
-        // otherwise), and the list is filtered again at once.
-        let newly: Vec<String> = next.muted.iter().filter(|m| !previous.muted.contains(m)).cloned().collect();
+        // otherwise), and the list is filtered again at once; one shown again
+        // goes quiet in Windows again.
+        let (newly, unmuted) = added_and_removed(&previous.muted, &next.muted);
         if !newly.is_empty() {
             unsilence(core, Some(&newly));
         }
+        if !unmuted.is_empty() {
+            silence(core, &unmuted);
+        }
         on_list(app, core, None, Vec::new());
     }
+}
+
+/// What `next` has that `previous` did not, and the other way round.
+fn added_and_removed(previous: &[String], next: &[String]) -> (Vec<String>, Vec<String>) {
+    let added = next.iter().filter(|a| !previous.contains(a)).cloned().collect();
+    let removed = previous.iter().filter(|a| !next.contains(a)).cloned().collect();
+    (added, removed)
 }
 
 /// The installer could not start after `restore_banners`: ASTRA goes on, so
@@ -659,6 +725,32 @@ mod tests {
             body: String::new(),
             created_at_ms,
         }
+    }
+
+    #[test]
+    fn banners_are_spared_for_muted_and_kept_apps() {
+        let config = NotificationsConfig {
+            hide_windows_banners: true,
+            muted: vec!["Spotify".into()],
+            keep_windows_banner: vec!["5319275A.WhatsAppDesktop_cw5n1h2txyewy!App".into()],
+            ..NotificationsConfig::default()
+        };
+        let apps: Vec<String> = [
+            "Spotify",
+            "5319275a.whatsappdesktop_cw5n1h2txyewy!app",
+            "com.squirrel.Discord.Discord",
+            "",
+        ]
+        .map(String::from)
+        .to_vec();
+        assert_eq!(to_silence(&config, &apps), [&apps[2]]);
+    }
+
+    #[test]
+    fn list_changes_say_what_came_and_what_went() {
+        let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        assert_eq!(added_and_removed(&s(&["A", "B"]), &s(&["B", "C"])), (s(&["C"]), s(&["A"])));
+        assert_eq!(added_and_removed(&[], &[]), (vec![], vec![]));
     }
 
     fn ids(l: &Ledger) -> Vec<u32> {

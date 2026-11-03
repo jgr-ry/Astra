@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { batteryShows, DEFAULT_NOTCH, notchActivities, notchActivity, type NotchItemSetting, type NotchState } from "./notch";
+import type { DayEvent, InUse } from "../shared/bridge";
+import {
+  batteryShows,
+  callOf,
+  countUp,
+  DEFAULT_NOTCH,
+  meetingOf,
+  MEETING_SOON_MS,
+  notchActivities,
+  notchActivity,
+  pillWidthOf,
+  type NotchItemSetting,
+  type NotchState,
+} from "./notch";
 
 const idle: NotchState = { attention: false, agents: [], notices: false, media: null, time: "17:42" };
 const playing = { artwork: null, accent: "#fff" };
@@ -60,12 +73,12 @@ describe("closed notch", () => {
     // Music first (the default order puts the timer before it, but a timer is a second thing too).
     const both = notchActivities({ ...idle, media: playing, timer });
     expect(both.primary?.kind).toBe("timer");
-    expect(both.secondary?.kind).toBe("media");
+    expect(both.others[0]?.kind).toBe("media");
     // One thing: no bubble.
-    expect(notchActivities({ ...idle, media: playing }).secondary).toBeNull();
+    expect(notchActivities({ ...idle, media: playing }).others).toEqual([]);
     // The clock (on) never rides in the bubble.
     const withClock = DEFAULT_NOTCH.map((i) => (i.id === "clock" ? { ...i, visible: true } : i));
-    expect(notchActivities({ ...idle, media: playing }, withClock)).toEqual({ primary: expect.objectContaining({ kind: "media" }), secondary: null });
+    expect(notchActivities({ ...idle, media: playing }, withClock)).toEqual({ primary: expect.objectContaining({ kind: "media" }), others: [] });
     // Clock first in the user's order, the weather beside it.
     const mine: NotchItemSetting[] = [
       { id: "clock", visible: true },
@@ -73,12 +86,135 @@ describe("closed notch", () => {
     ];
     const w = notchActivities({ ...idle, weather: { code: 0, day: true, temp: "21°" } }, mine);
     expect(w.primary?.kind).toBe("clock");
-    expect(w.secondary?.kind).toBe("weather");
+    expect(w.others.map((a) => a.kind)).toEqual(["weather"]);
     // An agent waiting for an answer is first; a working agent is not a second agent beside it.
     const a = notchActivities({ ...idle, attention: true, agents: ["working"], media: playing });
     expect(a.primary).toEqual({ kind: "agent", state: "attention" });
-    expect(a.secondary?.kind).toBe("media");
+    expect(a.others.map((x) => x.kind)).toEqual(["media"]);
     // The old single answer is the first of the two.
     expect(notchActivity({ ...idle, media: playing, timer })).toEqual(both.primary);
+  });
+
+  it("shows up to N things at once (Settings, 1–3): the first in the pill, the rest in bubbles", () => {
+    const timer = { left: "12:04", done: 0.3, paused: false };
+    const busy: NotchState = { ...idle, media: playing, timer, agents: ["working"], notices: true };
+    // Notices, agents, timer, music: four things going on.
+    expect(notchActivities(busy, DEFAULT_NOTCH, 1)).toEqual({ primary: { kind: "notice" }, others: [] });
+    expect(notchActivities(busy, DEFAULT_NOTCH, 2).others.map((a) => a.kind)).toEqual(["agent"]);
+    expect(notchActivities(busy, DEFAULT_NOTCH, 3).others.map((a) => a.kind)).toEqual(["agent", "timer"]);
+    // The default is two; out of range is brought back in.
+    expect(notchActivities(busy).others).toHaveLength(1);
+    expect(notchActivities(busy, DEFAULT_NOTCH, 9).others).toHaveLength(2);
+    expect(notchActivities(busy, DEFAULT_NOTCH, 0).others).toHaveLength(0);
+    expect(notchActivities(busy, DEFAULT_NOTCH, Number.NaN).others).toHaveLength(1);
+    // Fewer things than room: only those.
+    expect(notchActivities({ ...idle, media: playing, timer }, DEFAULT_NOTCH, 3).others.map((a) => a.kind)).toEqual(["media"]);
+    // The clock never takes a bubble, even with room for it.
+    const withClock = DEFAULT_NOTCH.map((i) => ({ ...i, visible: true }));
+    expect(notchActivities({ ...idle, timer }, withClock, 3).others).toEqual([]);
+  });
+
+  it("a call, a meeting and the stopwatch are on by default, in Rust's order", () => {
+    expect(DEFAULT_NOTCH.map((i) => i.id)).toEqual(["notices", "agents", "call", "timer", "stopwatch", "meeting", "event", "media", "weather", "battery", "clock"]);
+    for (const id of ["call", "meeting", "stopwatch"]) expect(DEFAULT_NOTCH.find((i) => i.id === id)?.visible).toBe(true);
+    const call = { name: "Discord", elapsed: "12:34", video: false };
+    const meeting = { title: "Daily", text: "en 5 min", live: false };
+    const stopwatch = { elapsed: "03:12" };
+    expect(notchActivity({ ...idle, call })).toEqual({ kind: "call", name: "Discord", elapsed: "12:34", video: false });
+    expect(notchActivity({ ...idle, meeting })).toEqual({ kind: "meeting", title: "Daily", text: "en 5 min", live: false });
+    expect(notchActivity({ ...idle, stopwatch })).toEqual({ kind: "stopwatch", elapsed: "03:12" });
+    // A call comes before the music and the stopwatch; three at once on the island.
+    const all = notchActivities({ ...idle, call, stopwatch, media: playing }, DEFAULT_NOTCH, 3);
+    expect([all.primary?.kind, ...all.others.map((a) => a.kind)]).toEqual(["call", "stopwatch", "media"]);
+    // Hidden, they never show.
+    const off = DEFAULT_NOTCH.map((i) => (i.id === "call" ? { ...i, visible: false } : i));
+    expect(notchActivity({ ...idle, call }, off)).toBeNull();
+  });
+
+  it("the meeting and the event soon are one thing: the first of them in the user's order", () => {
+    const meeting = { title: "Daily", text: "en 5 min", live: false };
+    const event = { soon: "5 min" };
+    const both = notchActivities({ ...idle, meeting, event }, DEFAULT_NOTCH, 3);
+    expect(both.primary?.kind).toBe("meeting");
+    expect(both.others).toEqual([]);
+    const eventFirst: NotchItemSetting[] = [
+      { id: "event", visible: true },
+      { id: "meeting", visible: true },
+    ];
+    expect(notchActivities({ ...idle, meeting, event }, eventFirst, 3)).toEqual({ primary: { kind: "event", soon: "5 min" }, others: [] });
+    // With the event soon hidden, the meeting alone.
+    const noEvent = DEFAULT_NOTCH.map((i) => (i.id === "event" ? { ...i, visible: false } : i));
+    expect(notchActivity({ ...idle, event }, noEvent)).toBeNull();
+  });
+});
+
+describe("what goes on", () => {
+  it("the pill rests wider for a label (a call, a meeting) or a sung line", () => {
+    expect(pillWidthOf(null)).toBe("rest");
+    expect(pillWidthOf({ kind: "timer", left: "1:00", done: 0, paused: false })).toBe("activity");
+    expect(pillWidthOf({ kind: "media", artwork: null, playing: true, accent: "#fff" })).toBe("activity");
+    expect(pillWidthOf({ kind: "media", artwork: null, playing: true, accent: "#fff", lyric: "la la" })).toBe("lyric");
+    expect(pillWidthOf({ kind: "call", name: "Discord", elapsed: "00:10", video: false })).toBe("label");
+    expect(pillWidthOf({ kind: "meeting", title: "Daily", text: "en 5 min", live: false })).toBe("label");
+    expect(pillWidthOf({ kind: "stopwatch", elapsed: "00:10" })).toBe("activity");
+  });
+
+  it("counts up in minutes and seconds, hours past an hour", () => {
+    expect(countUp(0)).toBe("00:00");
+    expect(countUp(999)).toBe("00:00");
+    expect(countUp(75_000)).toBe("01:15");
+    expect(countUp(3_600_000 + 61_000)).toBe("1:01:01");
+    expect(countUp(-5_000)).toBe("00:00");
+  });
+
+  const app = (name: string, o: Partial<InUse["camera"][number]> = {}) => ({ name, exe: null, package: null, ...o });
+  it("a call is an app using the microphone or the camera, never ASTRA's own dictation", () => {
+    const at = 1_000_000;
+    const none = () => undefined;
+    expect(callOf({ camera: [], microphone: [] }, none, at)).toBeNull();
+    // Only ASTRA dictating: no call.
+    expect(callOf({ camera: [], microphone: [app("ASTRA", { own: true, sinceMs: 1 })] }, none, at)).toBeNull();
+    // Windows says when it started.
+    expect(callOf({ camera: [], microphone: [app("Discord", { sinceMs: at - 60_000 })] }, none, at)).toEqual({ name: "Discord", since: at - 60_000, video: false });
+    // With the camera too: a video call, one entry.
+    expect(callOf({ camera: [app("Teams", { sinceMs: at - 5_000 })], microphone: [app("Teams", { sinceMs: at - 9_000 })] }, none, at)).toEqual({
+      name: "Teams",
+      since: at - 9_000,
+      video: true,
+    });
+    // Two apps: the one at it longest.
+    const two: InUse = { camera: [], microphone: [app("Chrome", { sinceMs: at - 1_000 }), app("Zoom", { sinceMs: at - 90_000 })] };
+    expect(callOf(two, none, at)?.name).toBe("Zoom");
+    // Linux (no start): from when the drop first saw it, else now.
+    const seen = (n: string) => (n === "firefox" ? at - 30_000 : undefined);
+    expect(callOf({ camera: [], microphone: [app("firefox")] }, seen, at)?.since).toBe(at - 30_000);
+    expect(callOf({ camera: [], microphone: [app("obs")] }, seen, at)?.since).toBe(at);
+    // A start in the future (a clock set back) is now.
+    expect(callOf({ camera: [], microphone: [app("Discord", { sinceMs: at + 10_000 })] }, none, at)?.since).toBe(at);
+  });
+
+  const ev = (uid: string, start: number, end: number, allDay = false): DayEvent => ({ uid, title: uid, location: null, start, end, allDay, calendar: "Trabajo" });
+  it("the meeting: from 15 minutes before it, then the time left in it", () => {
+    const MIN = 60_000;
+    const t = 100 * MIN;
+    const daily = ev("Daily", t + 10 * MIN, t + 25 * MIN);
+    // Too far ahead: nothing.
+    expect(meetingOf([daily], t - 10 * MIN)).toBeNull();
+    // 15 minutes before: counting down, rounded up.
+    expect(meetingOf([daily], daily.start - MEETING_SOON_MS)).toEqual({ event: daily, live: false, minutes: 15 });
+    expect(meetingOf([daily], daily.start - 30_000)).toEqual({ event: daily, live: false, minutes: 1 });
+    // Going on: the time left.
+    expect(meetingOf([daily], daily.start)).toEqual({ event: daily, live: true, minutes: 15 });
+    expect(meetingOf([daily], daily.end - 1)).toEqual({ event: daily, live: true, minutes: 1 });
+    expect(meetingOf([daily], daily.end)).toBeNull();
+    // All-day events never.
+    expect(meetingOf([ev("Holiday", t, t + 1440 * MIN, true)], t + MIN)).toBeNull();
+    // One going on and the next soon: the one going on, until the next is 5 minutes away.
+    const next = ev("Review", daily.end + 2 * MIN, daily.end + 60 * MIN);
+    expect(meetingOf([daily, next], next.start - 10 * MIN)?.event.uid).toBe("Daily");
+    expect(meetingOf([daily, next], next.start - 5 * MIN)).toEqual({ event: next, live: false, minutes: 5 });
+    // Two going on: the one ending first.
+    const long = ev("Workshop", t, t + 120 * MIN);
+    expect(meetingOf([long, daily], daily.start + MIN)?.event.uid).toBe("Daily");
   });
 });

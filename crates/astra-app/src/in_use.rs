@@ -8,10 +8,11 @@
 //! while the feature is on (Settings › Features).
 
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-use astra_platform::inuse::{self, InUse};
+use astra_platform::inuse::{self, InUse, UsedBy};
 use parking_lot::Mutex;
 use tauri::{AppHandle, Emitter};
 
@@ -37,8 +38,20 @@ fn store_names() -> HashMap<String, String> {
         .collect()
 }
 
-fn named(mut now: InUse, names: &mut Option<HashMap<String, String>>) -> InUse {
+/// Whether `u` is ASTRA itself (its dictation): by its program file on
+/// Windows, by its name where only names are known (Linux's recordings).
+fn is_own(u: &UsedBy, me: Option<&Path>) -> bool {
+    let Some(me) = me else { return false };
+    if let Some(exe) = &u.exe {
+        return exe.eq_ignore_ascii_case(&me.to_string_lossy());
+    }
+    let stem = me.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+    u.package.is_none() && (u.name.eq_ignore_ascii_case(&stem) || u.name.eq_ignore_ascii_case("astra"))
+}
+
+fn named(mut now: InUse, names: &mut Option<HashMap<String, String>>, me: Option<&Path>) -> InUse {
     for u in now.camera.iter_mut().chain(now.microphone.iter_mut()) {
+        u.own = is_own(u, me);
         if let Some(family) = &u.package {
             let names = names.get_or_insert_with(store_names);
             if let Some(n) = names.get(family) {
@@ -65,8 +78,9 @@ pub fn start(app: &AppHandle, core: &Arc<AppCore>) {
     let app = app.clone();
     let spawned = std::thread::Builder::new().name("astra-in-use".into()).spawn(move || {
         let mut names: Option<HashMap<String, String>> = None;
+        let me: Option<PathBuf> = std::env::current_exe().ok();
         let mut look = || {
-            let now = named(inuse::read(), &mut names);
+            let now = named(inuse::read(), &mut names, me.as_deref());
             let mut last = NOW.lock();
             // Looked at under the lock `stop` clears it with: nothing old is
             // published after the dot went.
@@ -103,4 +117,32 @@ pub fn stop(app: &AppHandle) {
 #[tauri::command]
 pub fn in_use_snapshot() -> InUse {
     NOW.lock().clone()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn used(name: &str, exe: Option<&str>, package: Option<&str>) -> UsedBy {
+        UsedBy {
+            name: name.into(),
+            exe: exe.map(Into::into),
+            package: package.map(Into::into),
+            since_ms: None,
+            own: false,
+        }
+    }
+
+    #[test]
+    fn astra_knows_its_own_dictation() {
+        let me = Path::new("/opt/astra/astra");
+        assert!(is_own(&used("astra", None, None), Some(me)));
+        assert!(is_own(&used("ASTRA", None, None), Some(me)));
+        assert!(is_own(&used("whatever", Some("/opt/astra/astra"), None), Some(me)));
+        assert!(!is_own(&used("Discord", None, None), Some(me)));
+        assert!(!is_own(&used("Discord", Some("/usr/bin/discord"), None), Some(me)));
+        // A Store app called "astra" is not this one.
+        assert!(!is_own(&used("astra", None, Some("Some.Astra_123")), Some(me)));
+        assert!(!is_own(&used("astra", None, None), None));
+    }
 }

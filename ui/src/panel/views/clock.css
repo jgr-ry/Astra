@@ -191,29 +191,6 @@
   text-overflow: ellipsis;
 }
 
-.today-foot {
-  display: flex;
-  justify-content: flex-end;
-  /* Clear of the page dots below. */
-  padding: 6px 18px 16px;
-}
-
-.today-credit {
-  appearance: none;
-  border: none;
-  background: transparent;
-  padding: 0;
-  font: 500 10.5px/1.2 var(--astra-font);
-  color: rgb(var(--fg) / calc(0.4 * var(--ct)));
-  text-decoration: underline;
-  text-decoration-color: rgb(var(--fg) / calc(0.2 * var(--cl)));
-  text-underline-offset: 2px;
-}
-
-.today-credit:hover {
-  color: rgb(var(--fg) / calc(0.7 * var(--ct)));
-}
-
 /* ── The weather page: the sky as a backdrop ─────────────────────────────── */
 
 .today-wx {
@@ -516,7 +493,7 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .today-scroll::-webkit-scrollbar {
@@ -528,7 +505,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 2px 4px 6px;
+  padding: 0 4px 2px;
   text-shadow: 0 1px 8px rgb(0 0 0 / 0.18);
 }
 
@@ -551,11 +528,11 @@
 
 .wx-big {
   font-family: var(--astra-font-display);
-  font-size: 64px;
+  font-size: 58px;
   font-weight: 300;
   line-height: 1;
   letter-spacing: -2px;
-  margin: 2px 0 2px -2px;
+  margin: 0 0 0 -2px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -599,13 +576,12 @@
   text-transform: uppercase;
 }
 
-/* Cards and tiles: frosted on the sky (a flat tint; a blur would cost every frame). */
-.wx-card,
-.wx-tile {
+/* Cards: frosted on the sky (a flat tint; a blur would cost every frame). */
+.wx-card {
   background: var(--card);
   box-shadow: inset 0 0 0 1px var(--card-line);
   border-radius: 16px;
-  padding: 10px 12px 12px;
+  padding: 8px 12px 10px;
   animation: wx-in 420ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
 }
 
@@ -616,13 +592,11 @@
   }
 }
 
-:root[data-reduced] .wx-card,
-:root[data-reduced] .wx-tile {
+:root[data-reduced] .wx-card {
   animation: none;
 }
 
-.wx-card-title,
-.wx-tile-title {
+.wx-card-title {
   margin: 0 0 6px;
   font-size: 11px;
   font-weight: 600;
@@ -685,7 +659,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Ten days: name, sky, low, the range on the week's scale, high. */
+/* The days: name, sky, low, the range on the week's scale, high. */
 .wx-days {
   display: flex;
   flex-direction: column;
@@ -696,7 +670,7 @@
   grid-template-columns: 52px 44px 36px 1fr 36px;
   align-items: center;
   gap: 8px;
-  height: 30px;
+  height: 28px;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -766,70 +740,7 @@
   box-shadow: 0 0 0 2px var(--sky-b);
 }
 
-/* Tiles, two by two. */
-.wx-tiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.wx-tile {
-  display: flex;
-  flex-direction: column;
-  min-height: 86px;
-  animation-delay: calc(min(var(--i, 0), 6) * 40ms);
-}
-
-.wx-tile-value {
-  font-family: var(--astra-font-display);
-  font-size: 26px;
-  font-weight: 500;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-
-.wx-tile-value small {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--soft);
-}
-
-.wx-tile-sub {
-  margin-top: auto;
-  padding-top: 4px;
-  font-size: 11.5px;
-  color: var(--soft);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.wx-arrow {
-  width: 14px;
-  height: 14px;
-  fill: #fff;
-}
-
-.wx-uv-scale {
-  position: relative;
-  margin-top: 6px;
-  height: 4px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #30d158, #ffd60a, #ff9f0a, #ff453a, #bf5af2);
-}
-
-.wx-uv-dot {
-  position: absolute;
-  top: -2px;
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.3);
-}
-
-/* Events and the credit, on the sky. */
+/* Events, on the sky. */
 .today-wx .ev-list {
   padding: 0;
 }
@@ -844,14 +755,6 @@
 }
 
 .today-wx .ev-place {
-  color: var(--softer);
-}
-
-.today-wx .today-foot {
-  padding: 0;
-}
-
-.today-wx .today-credit {
   color: var(--softer);
 }
 

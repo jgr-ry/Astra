@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import physics from "../../shared/tokens/physics.json";
-import { dropShape, emergence, FALL, filmRetreat, followX, GOO_BLUR, GOO_UNTIL, panelCenterX, RISE, shapeBounds, shapePath, type DropState } from "./layout";
+import { dropShape, emergence, FALL, filmRetreat, followX, GOO_BLUR, GOO_UNTIL, islandCenter, panelCenterX, pillWidth, RISE, shapeBounds, shapePath, sideAt, type DropState, type Shape } from "./layout";
 
 const panel = { width: 420, height: 150 };
 const T = physics.drop;
@@ -206,9 +206,9 @@ describe("notch", () => {
 
 describe("island", () => {
   const I = physics.island;
-  const island = (o: Partial<DropState> & { hover?: number; side?: number } = {}) => {
-    const { hover = 0, side, ...rest } = o;
-    return dropShape(at({ px: 960, island: { width: I.width, height: I.height, hover, side }, ...rest }), T, physics.notch, I);
+  const island = (o: Partial<DropState> & { hover?: number; side?: number; sideLeft?: number } = {}) => {
+    const { hover = 0, side, sideLeft, ...rest } = o;
+    return dropShape(at({ px: 960, island: { width: I.width, height: I.height, hover, side, sideLeft }, ...rest }), T, physics.notch, I);
   };
   it("rests as a pill floating below the edge, every corner a half-circle", () => {
     const s = island();
@@ -240,11 +240,14 @@ describe("island", () => {
     // The path never draws the edge seam (a floating outline starts with a rounded top).
     expect(shapePath(open)).toMatch(/^M[\d.]+ [\d.]+A/);
   });
+  const right = (s: Shape) => s.sides?.find((b) => b.slot === 0);
+  const left = (s: Shape) => s.sides?.find((b) => b.slot === 1);
   it("splits: a second thing buds off the right end into a bubble beside the pill", () => {
-    expect(island().side).toBeUndefined();
-    expect(island({ side: 0 }).side).toBeUndefined();
+    expect(island().sides).toBeUndefined();
+    expect(island({ side: 0 }).sides).toBeUndefined();
     const out = island({ side: 1 });
-    const b = out.side!;
+    const b = right(out)!;
+    expect(out.sides).toHaveLength(1);
     expect(b.r).toBe(I.sideRadius);
     // The pill moves left by half of what the bubble adds: the pair stays centred.
     const shift = (I.sideGap + 2 * I.sideRadius) / 2;
@@ -257,28 +260,85 @@ describe("island", () => {
     const d = shapePath(out);
     expect(d.match(/Z/g)?.length).toBe(2);
     expect(d.match(/M/g)?.length).toBe(2);
-    // The click zone reaches the bubble.
+    // The click zone reaches the bubble, and a click there is on it.
     const bounds = shapeBounds(out)!;
     expect(bounds.x1).toBeCloseTo(b.cx + b.r, 5);
     expect(bounds.y1).toBe(I.gap + I.height);
+    expect(sideAt(out, b.cx)).toBe(0);
+    expect(sideAt(out, out.cx)).toBeNull();
     // On the way out it is still one with the pill (its centre inside the pill's end).
     const budding = island({ side: 0.25 });
-    expect(budding.side!.r).toBeLessThan(I.sideRadius);
-    expect(budding.side!.cx).toBeLessThan(budding.cx + I.width / 2 + I.sideGap);
+    expect(right(budding)!.r).toBeLessThan(I.sideRadius);
+    expect(right(budding)!.cx).toBeLessThan(budding.cx + I.width / 2 + I.sideGap);
+    // Too small to aim at while it buds.
+    expect(sideAt(island({ side: 0.1 }), right(island({ side: 0.1 }))!.cx)).toBeNull();
     // A bounce past 1 carries it a little further out, no bigger.
     const bounced = island({ side: 1.15 });
-    expect(bounced.side!.r).toBe(I.sideRadius);
-    expect(bounced.side!.cx).toBeGreaterThan(b.cx);
+    expect(right(bounced)!.r).toBe(I.sideRadius);
+    expect(right(bounced)!.cx).toBeGreaterThan(b.cx);
     // Opening swallows it.
-    expect(island({ side: 1, ox: 0.5, oy: 0.4 }).side).toBeUndefined();
+    expect(island({ side: 1, ox: 0.5, oy: 0.4 }).sides).toBeUndefined();
     expect(shapePath(island({ side: 1, ox: 0.2, oy: 0.1 })).match(/Z/g)?.length).toBe(2);
+  });
+  it("splits three ways: a third thing buds off the left end, and the pill stays centred", () => {
+    const three = island({ side: 1, sideLeft: 1 });
+    expect(three.sides).toHaveLength(2);
+    const r = right(three)!;
+    const l = left(three)!;
+    // One bubble on each side: the pill does not move.
+    expect(three.cx).toBeCloseTo(960, 5);
+    expect(r.cx).toBeCloseTo(960 + I.width / 2 + I.sideGap + I.sideRadius, 5);
+    expect(l.cx).toBeCloseTo(960 - I.width / 2 - I.sideGap - I.sideRadius, 5);
+    expect(l.r).toBe(I.sideRadius);
+    expect(l.cy).toBe(r.cy);
+    // The whole is centred and the click zone takes both bubbles in.
+    const b = shapeBounds(three)!;
+    expect(b.x0).toBeCloseTo(l.cx - l.r, 5);
+    expect(b.x1).toBeCloseTo(r.cx + r.r, 5);
+    expect((b.x0 + b.x1) / 2).toBeCloseTo(960, 5);
+    expect(sideAt(three, l.cx - 3)).toBe(1);
+    expect(sideAt(three, r.cx + 3)).toBe(0);
+    // Three closed subpaths: the pill and two circles.
+    expect(shapePath(three).match(/Z/g)?.length).toBe(3);
+    // Budding on the left: from inside the pill's left end, outwards.
+    const budding = island({ side: 1, sideLeft: 0.25 });
+    const lb = left(budding)!;
+    expect(lb.cx).toBeGreaterThan(budding.cx - I.width / 2 - I.sideGap - I.sideRadius);
+    expect(lb.r).toBeLessThan(I.sideRadius);
+    // Halfway, the pill has moved back part of the way to the centre.
+    expect(budding.cx).toBeLessThan(960);
+    expect(budding.cx).toBeGreaterThan(island({ side: 1 }).cx);
+    // Opening swallows both.
+    expect(island({ side: 1, sideLeft: 1, ox: 0.5, oy: 0.4 }).sides).toBeUndefined();
+  });
+  it("keeps the pill centred between its bubbles (islandCenter)", () => {
+    const half = (I.sideGap + 2 * I.sideRadius) / 2;
+    expect(islandCenter(500, 0, 0, I)).toBe(500);
+    expect(islandCenter(500, 1, 0, I)).toBeCloseTo(500 - half, 5);
+    expect(islandCenter(500, 0, 1, I)).toBeCloseTo(500 + half, 5);
+    expect(islandCenter(500, 1, 1, I)).toBeCloseTo(500, 5);
+    // A bounce past 1 does not push the pill further.
+    expect(islandCenter(500, 1.2, 0, I)).toBeCloseTo(500 - half, 5);
+  });
+  it("rests wider for a label or a line of text", () => {
+    expect(pillWidth(I, "rest")).toBe(I.width);
+    expect(pillWidth(I, "activity")).toBe(I.activityWidth);
+    expect(pillWidth(I, "label")).toBe(I.labelWidth);
+    expect(pillWidth(I, "lyric")).toBe(I.lyricWidth);
+    for (const t of [I, physics.notch]) {
+      expect(t.width).toBeLessThan(t.activityWidth);
+      expect(t.activityWidth).toBeLessThan(t.labelWidth);
+      expect(t.labelWidth).toBeLessThan(t.lyricWidth);
+    }
+    // Three at once with a label in the pill still fits a small laptop's top edge.
+    expect(I.labelWidth + 2 * (I.sideGap + 2 * I.sideRadius)).toBeLessThan(400);
   });
   it("draws finite outlines all the way", () => {
     for (const o of [0, 0.3, 0.7, 1, 1.05]) {
       for (const hover of [-0.2, 0, 1, 1.2]) {
         for (const e of [0, 0.5, 1, 1.2]) {
           for (const side of [undefined, 0.3, 1, 1.2]) {
-            expect(shapePath(island({ ox: o, oy: o * 0.8, hover, e, side }))).not.toMatch(/NaN|Infinity/);
+            expect(shapePath(island({ ox: o, oy: o * 0.8, hover, e, side, sideLeft: side }))).not.toMatch(/NaN|Infinity/);
           }
         }
       }

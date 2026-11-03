@@ -153,6 +153,24 @@
   stroke-linejoin: round;
 }
 
+/* The apps a notification line is about: their logos, overlapping a little. */
+.back-logos {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.back-logos img {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.back-logos img + img {
+  margin-left: -4px;
+}
+
 .back-time {
   flex: none;
   min-width: var(--time-min, 38px);

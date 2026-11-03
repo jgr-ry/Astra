@@ -28,6 +28,13 @@ pub struct UsedBy {
     /// A Store app's package family name (Windows): the app layer names it
     /// from the Start menu.
     pub package: Option<String>,
+    /// When it started using the device (Unix ms), from Windows' record
+    /// (`LastUsedTimeStart`); `None` where nothing says (Linux): the drop
+    /// counts from when it first saw it.
+    pub since_ms: Option<u64>,
+    /// ASTRA itself (its own dictation): the dot shows it, a call never is it.
+    /// Set by the app layer.
+    pub own: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -58,6 +65,13 @@ pub fn known() -> Option<(usize, usize)> {
 /// A desktop program's key name back to its path (`C:#Program Files#x.exe`).
 pub fn path_of_key(key: &str) -> String {
     key.replace('#', "\\")
+}
+
+/// Windows' FILETIME (100 ns steps since 1601) as Unix ms; `None` for 0 or
+/// a time before 1970 (no real start).
+pub fn filetime_to_unix_ms(ft: u64) -> Option<u64> {
+    const UNIX_EPOCH_AS_FILETIME_MS: u64 = 11_644_473_600_000;
+    (ft / 10_000).checked_sub(UNIX_EPOCH_AS_FILETIME_MS).filter(|&ms| ms > 0)
 }
 
 /// A Store app's package family name, readable when nothing better is known:
@@ -106,7 +120,7 @@ mod imp {
     };
     use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
 
-    use super::{package_short_name, path_of_key, InUse, UsedBy};
+    use super::{filetime_to_unix_ms, package_short_name, path_of_key, InUse, UsedBy};
 
     const STORE: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore");
 
@@ -142,8 +156,9 @@ mod imp {
         out
     }
 
-    /// The app behind `sub` is using the device now.
-    fn in_use(key: &Key, sub: &str) -> bool {
+    /// The app behind `sub` is using the device now: `Some` with when it
+    /// started (Unix ms, `None` inside when unreadable).
+    fn in_use(key: &Key, sub: &str) -> Option<Option<u64>> {
         let wide: Vec<u16> = sub.encode_utf16().chain(Some(0)).collect();
         let read = |value: PCWSTR| {
             let mut v: u64 = 0;
@@ -162,7 +177,10 @@ mod imp {
             };
             (r == ERROR_SUCCESS).then_some(v)
         };
-        matches!((read(w!("LastUsedTimeStart")), read(w!("LastUsedTimeStop"))), (Some(start), Some(0)) if start > 0)
+        match (read(w!("LastUsedTimeStart")), read(w!("LastUsedTimeStop"))) {
+            (Some(start), Some(0)) if start > 0 => Some(filetime_to_unix_ms(start)),
+            _ => None,
+        }
     }
 
     fn device(store: &Key, name: PCWSTR) -> Vec<UsedBy> {
@@ -176,21 +194,25 @@ mod imp {
                     continue;
                 };
                 for program in subkeys(&np) {
-                    if in_use(&np, &program) {
+                    if let Some(since_ms) = in_use(&np, &program) {
                         let exe = path_of_key(&program);
                         let name = crate::audio::program_name(&exe);
                         out.push(UsedBy {
                             name,
                             exe: Some(exe),
                             package: None,
+                            since_ms,
+                            own: false,
                         });
                     }
                 }
-            } else if in_use(&key, &sub) {
+            } else if let Some(since_ms) = in_use(&key, &sub) {
                 out.push(UsedBy {
                     name: package_short_name(&sub),
                     exe: None,
                     package: Some(sub),
+                    since_ms,
+                    own: false,
                 });
             }
         }
@@ -295,6 +317,8 @@ mod imp {
                 name,
                 exe: None,
                 package: None,
+                since_ms: None,
+                own: false,
             })
             .collect()
     }
@@ -335,6 +359,8 @@ mod imp {
                         name,
                         exe: None,
                         package: None,
+                        since_ms: None,
+                        own: false,
                     });
                 }
             }
@@ -396,6 +422,17 @@ mod tests {
         );
         assert_eq!(package_short_name("Microsoft.WindowsCamera_8wekyb3d8bbwe"), "WindowsCamera");
         assert_eq!(package_short_name("Zoom"), "Zoom");
+    }
+
+    #[test]
+    fn filetimes_become_unix_ms() {
+        // 2026-11-03 10:00:00 UTC = 1_793_786_400_000 ms.
+        let ms = 1_793_786_400_000u64;
+        let ft = (ms + 11_644_473_600_000) * 10_000 + 1234;
+        assert_eq!(filetime_to_unix_ms(ft), Some(ms));
+        assert_eq!(filetime_to_unix_ms(0), None);
+        assert_eq!(filetime_to_unix_ms(11_644_473_600_000 * 10_000), None);
+        assert_eq!(filetime_to_unix_ms(1), None);
     }
 
     #[test]

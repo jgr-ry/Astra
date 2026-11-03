@@ -39,7 +39,7 @@ describe("while you were away", () => {
       100,
       200,
     );
-    expect(s.notifications).toEqual({ count: 4, apps: ["WhatsApp", "Discord", "Teams"] });
+    expect(s.notifications).toEqual({ count: 4, apps: ["WhatsApp", "Discord", "Teams"], appIds: ["WhatsApp", "Discord", "Teams"] });
     expect(s.files).toEqual({ screenshot: 1, download: 1, phone: 0 });
     expect(s.agents.map((a) => a.id)).toEqual(["s1"]);
     expect(s.notices.map((n) => n.id)).toEqual(["reminder-1"]);

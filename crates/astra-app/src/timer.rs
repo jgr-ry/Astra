@@ -5,7 +5,7 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use astra_core::timer::{Ended, Timer, View};
+use astra_core::timer::{Ended, Stopwatch, StopwatchView, Timer, View};
 use parking_lot::Mutex;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
@@ -14,8 +14,11 @@ use tokio::sync::Notify;
 use crate::{surface, AppCore};
 
 const FILE: &str = "timer.json";
+/// The stopwatch beside it (M-5), kept the same way.
+const WATCH_FILE: &str = "stopwatch.json";
 
 static STATE: Mutex<Timer> = Mutex::new(Timer::Idle);
+static WATCH: Mutex<Stopwatch> = Mutex::new(Stopwatch::Idle);
 static WAKE: Notify = Notify::const_new();
 
 #[derive(Debug, Clone, Serialize)]
@@ -96,6 +99,13 @@ fn fire(app: &AppHandle, core: &Arc<AppCore>) {
 /// is just over (no sound for something long past); one that cannot be read
 /// (a pomodoro round from an earlier build) is dropped.
 pub fn init(app: &AppHandle, core: &Arc<AppCore>) {
+    // The stopwatch as it was left: one that was running counted on.
+    if let Ok(bytes) = std::fs::read(core.paths.state.join(WATCH_FILE)) {
+        match serde_json::from_slice::<Stopwatch>(&bytes) {
+            Ok(w) => *WATCH.lock() = w,
+            Err(_) => save_watch(core, &Stopwatch::Idle),
+        }
+    }
     let path = core.paths.state.join(FILE);
     if let Ok(bytes) = std::fs::read(&path) {
         let t = serde_json::from_slice::<Timer>(&bytes).map_or(Timer::Idle, |t| t.tick(now_ms()).0);
@@ -152,4 +162,50 @@ pub fn timer_stop(app: AppHandle, core: State<'_, Arc<AppCore>>) -> View {
 #[tauri::command]
 pub fn timer_add(app: AppHandle, core: State<'_, Arc<AppCore>>, minutes: u32) -> View {
     change(&app, &core, |t| t.add(u64::from(minutes.min(60)) * 60_000, now_ms()))
+}
+
+// ── The stopwatch ───────────────────────────────────────────────────────────
+
+fn save_watch(core: &AppCore, w: &Stopwatch) {
+    let path = core.paths.state.join(WATCH_FILE);
+    if *w == Stopwatch::Idle {
+        let _ = std::fs::remove_file(path);
+    } else if let Ok(bytes) = serde_json::to_vec(w) {
+        let _ = astra_core::backup::write_atomic(&path, &bytes);
+    }
+}
+
+/// Changes the stopwatch under its lock, saves it and tells the page (and the pill).
+fn change_watch(app: &AppHandle, core: &Arc<AppCore>, f: impl FnOnce(&Stopwatch) -> Stopwatch) -> StopwatchView {
+    let w = {
+        let mut state = WATCH.lock();
+        *state = f(&state);
+        *state
+    };
+    save_watch(core, &w);
+    let v = w.view(now_ms());
+    let _ = app.emit_to(surface::LABEL, "astra://stopwatch", v);
+    v
+}
+
+#[tauri::command]
+pub fn stopwatch_get() -> StopwatchView {
+    WATCH.lock().view(now_ms())
+}
+
+/// Starts from zero, or resumes where it was paused.
+#[tauri::command]
+pub fn stopwatch_start(app: AppHandle, core: State<'_, Arc<AppCore>>) -> StopwatchView {
+    change_watch(&app, &core, |w| w.start(now_ms()))
+}
+
+#[tauri::command]
+pub fn stopwatch_pause(app: AppHandle, core: State<'_, Arc<AppCore>>) -> StopwatchView {
+    change_watch(&app, &core, |w| w.pause(now_ms()))
+}
+
+/// Back to zero (and stopped).
+#[tauri::command]
+pub fn stopwatch_reset(app: AppHandle, core: State<'_, Arc<AppCore>>) -> StopwatchView {
+    change_watch(&app, &core, |_| Stopwatch::Idle)
 }

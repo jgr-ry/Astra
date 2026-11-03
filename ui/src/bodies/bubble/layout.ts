@@ -164,11 +164,32 @@ export interface Shape {
    */
   rty?: number;
   /**
-   * A second blob beside the main outline (the split island): a circle, its
-   * centre's x absolute and its centre's y measured from `dy`, as `yb` is.
+   * Blobs beside the main outline (the split island): circles, each centre's
+   * x absolute and its y measured from `dy`, as `yb` is. `slot` 0 is the
+   * second thing going on (on the right), 1 the third (on the left).
    */
-  side?: { cx: number; cy: number; r: number };
+  sides?: SideBlob[];
 }
+
+/** How wide the closed notch or island rests: empty, with an activity's
+ *  glyph and value, with a label between them (a call's app, a meeting's
+ *  title), or with the line being sung. */
+export type PillWidth = "rest" | "activity" | "label" | "lyric";
+
+export function pillWidth(t: { width: number; activityWidth: number; labelWidth: number; lyricWidth: number }, w: PillWidth): number {
+  return w === "lyric" ? t.lyricWidth : w === "label" ? t.labelWidth : w === "activity" ? t.activityWidth : t.width;
+}
+
+/** One bubble beside the island's pill. */
+export interface SideBlob {
+  cx: number;
+  cy: number;
+  r: number;
+  slot: SideSlot;
+}
+
+/** 0: the bubble on the right (the second thing going on); 1: the one on the left (the third). */
+export type SideSlot = 0 | 1;
 
 /** The resting notch (Notch mode): its size, and how far the pointer has woken it. */
 export interface NotchState {
@@ -198,6 +219,11 @@ export interface IslandState {
    * with the pill, then pinches off (the liquid filter does the joining).
    */
   side?: number;
+  /**
+   * A third thing going on (Settings › Drop › at once: 3): a bubble the same
+   * way off the pill's left end, so the three stay centred on the pill.
+   */
+  sideLeft?: number;
 }
 
 export interface IslandTokens {
@@ -311,10 +337,10 @@ function closedIsland(s: DropState, i: IslandState, t: IslandTokens): Shape {
   const hw = (i.width / 2 + hover * t.hoverGrow) * (1 - over * 0.08);
   const h = (i.height + hover * t.hoverDrop) * (1 + Math.max(0, over) * 0.35);
   const r = Math.min(hw, h / 2);
-  // Split, the pill makes room: it moves left by half of what the bubble
-  // adds, so the two together stay centred on `px`.
-  const out = clamp(i.side ?? 0, 0, 1);
-  const cx = s.px - ((t.sideGap + 2 * t.sideRadius) / 2) * smooth(out);
+  // Split, the pill makes room: it moves away from each bubble by half of
+  // what that bubble adds, so the whole stays centred on `px` (a bubble on
+  // each side: the pill stays where it is).
+  const cx = islandCenter(s.px, i.side ?? 0, i.sideLeft ?? 0, t);
   const shape: Shape = {
     ax: cx,
     a: hw,
@@ -328,24 +354,35 @@ function closedIsland(s: DropState, i: IslandState, t: IslandTokens): Shape {
     dy: t.gap - (1 - smooth(e)) * (h + t.gap + 3),
     rt: r,
   };
-  const side = sideBubble(cx + hw, h / 2, i.side ?? 0, t);
-  if (side) shape.side = side;
+  const sides = [sideBubble(cx + hw, h / 2, i.side ?? 0, t, 0), sideBubble(cx - hw, h / 2, i.sideLeft ?? 0, t, 1)].filter((b): b is SideBlob => !!b);
+  if (sides.length) shape.sides = sides;
   return shape;
 }
 
 /**
- * The side bubble at `out` (0–1, may overshoot): it swells inside the pill's
- * right end and moves out to float `sideGap` beyond it — joined to the pill
- * on the way (the liquid filter merges them while they touch), on its own
- * once there. Nothing below a sliver.
+ * The pill's centre with its bubbles out by `right` and `left` (0–1): moved
+ * away from each by half of what it adds, so the whole stays centred on `px`.
  */
-function sideBubble(pillRight: number, cy: number, out: number, t: IslandTokens): Shape["side"] | undefined {
+export function islandCenter(px: number, right: number, left: number, t: IslandTokens): number {
+  const half = (t.sideGap + 2 * t.sideRadius) / 2;
+  return px - half * (smooth(clamp(right, 0, 1)) - smooth(clamp(left, 0, 1)));
+}
+
+/**
+ * A side bubble at `out` (0–1, may overshoot): it swells inside the pill's
+ * end (`end`: its right end for slot 0, its left end for slot 1) and moves
+ * out to float `sideGap` beyond it — joined to the pill on the way (the
+ * liquid filter merges them while they touch), on its own once there.
+ * Nothing below a sliver.
+ */
+function sideBubble(end: number, cy: number, out: number, t: IslandTokens, slot: SideSlot): SideBlob | undefined {
   if (out <= 0.01) return undefined;
+  const dir = slot === 0 ? 1 : -1;
   const o = clamp(out, 0, 1.25);
   const r = t.sideRadius * clamp(o * 1.5, 0, 1);
   // Starts well inside the pill, so it grows out of it rather than beside it.
-  const cx = pillRight + lerp(-r * 0.8, t.sideGap + r, smooth(Math.min(1, o))) + Math.max(0, o - 1) * t.sideRadius;
-  return { cx, cy, r };
+  const cx = end + dir * (lerp(-r * 0.8, t.sideGap + r, smooth(Math.min(1, o))) + Math.max(0, o - 1) * t.sideRadius);
+  return { cx, cy, r, slot };
 }
 
 /**
@@ -404,9 +441,9 @@ function islandShape(s: DropState, i: IslandState, it: IslandTokens, t: DropToke
     dy: lerp(c.dy, it.gap, clamp(oy, 0, 1)),
     rt: r,
   };
-  // The side bubble is swallowed by the growing panel.
+  // The side bubbles are swallowed by the growing panel.
   const open = clamp(Math.max(ox, oy) * 3, 0, 1);
-  if (c.side && open < 1) shape.side = { ...c.side, r: c.side.r * (1 - open) };
+  if (c.sides && open < 1) shape.sides = c.sides.map((b) => ({ ...b, r: b.r * (1 - open) }));
   return shape;
 }
 
@@ -488,11 +525,11 @@ export function shapePath(s: Shape, offsetX = 0): string {
     arc(spanR, jrx, jry),
     `C${x(jrx - sr.ux * sr.c2)} ${n(jry - sr.uy * sr.c2)} ${x(R + sr.dx * sr.c1)} ${n(neckY + sr.dy * sr.c1)} ${x(R)} ${n(neckY)}`,
   ];
-  // The side bubble (the split island): a second subpath, a circle.
-  const bubble =
-    s.side && s.side.r > 0.3
-      ? `M${x(s.side.cx + s.side.r)} ${n(top + s.side.cy)}A${n(s.side.r)} ${n(s.side.r)} 0 1 0 ${x(s.side.cx - s.side.r)} ${n(top + s.side.cy)}A${n(s.side.r)} ${n(s.side.r)} 0 1 0 ${x(s.side.cx + s.side.r)} ${n(top + s.side.cy)}Z`
-      : "";
+  // The side bubbles (the split island): one more subpath each, a circle.
+  const bubble = (s.sides ?? [])
+    .filter((b) => b.r > 0.3)
+    .map((b) => `M${x(b.cx + b.r)} ${n(top + b.cy)}A${n(b.r)} ${n(b.r)} 0 1 0 ${x(b.cx - b.r)} ${n(top + b.cy)}A${n(b.r)} ${n(b.r)} 0 1 0 ${x(b.cx + b.r)} ${n(top + b.cy)}Z`)
+    .join("");
   // Floating (the gap): rounded top corners, then the same sides and bottom.
   if (rt > 0) {
     return [
@@ -522,11 +559,17 @@ export function shapeBounds(s: Shape): { x0: number; y0: number; x1: number; y1:
   if (bottom <= 1) return null;
   // No ears when the top is rounded (floating below the edge), as `shapePath` draws it.
   const f = (s.rt ?? 0) > 0 ? 0 : Math.max(0, s.f);
-  const side = s.side && s.side.r > 0.3 ? s.side : null;
+  const sides = (s.sides ?? []).filter((b) => b.r > 0.3);
   return {
-    x0: Math.min(s.ax - s.a - f, s.cx - s.w),
+    x0: Math.min(s.ax - s.a - f, s.cx - s.w, ...sides.map((b) => b.cx - b.r)),
     y0: 0,
-    x1: Math.max(s.ax + s.a + f, s.cx + s.w, side ? side.cx + side.r : -Infinity),
-    y1: Math.max(bottom, side ? s.dy + side.cy + side.r : -Infinity),
+    x1: Math.max(s.ax + s.a + f, s.cx + s.w, ...sides.map((b) => b.cx + b.r)),
+    y1: Math.max(bottom, ...sides.map((b) => s.dy + b.cy + b.r)),
   };
+}
+
+/** Which side bubble (if any) a click at `x` lands on: big enough to aim at, with a few px of slack. */
+export function sideAt(s: Shape, x: number): SideSlot | null {
+  const hit = (s.sides ?? []).find((b) => b.r > 6 && Math.abs(x - b.cx) <= b.r + 4);
+  return hit ? hit.slot : null;
 }

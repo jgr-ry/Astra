@@ -7,6 +7,10 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::time::Instant;
 
+/// How long the probe waits for a notification banner and the notification
+/// centre to be on screen (send yourself a message; press Win+N).
+const TOAST_WAIT_S: u64 = 25;
+
 /// The file asked for with `--probe`, if any.
 pub fn requested() -> Option<PathBuf> {
     let mut args = std::env::args().skip(1);
@@ -153,6 +157,23 @@ pub fn run(out: &PathBuf) {
     section(&mut r, "notifications");
     let apps = astra_platform::desktop::apps().unwrap_or_default();
     let _ = writeln!(r, "start menu apps: {}", apps.len());
+    // Round M (M-2): the apps Windows keeps notification settings for (whose
+    // banners "hide Windows banners" switches off ahead of time), and each
+    // one's banner switch as the registry has it now.
+    let registered = astra_platform::notifications::registered_apps();
+    let banners_off = registered
+        .iter()
+        .filter(|a| astra_platform::notifications::banner(a) == Some(0))
+        .count();
+    let system = registered
+        .iter()
+        .filter(|a| astra_platform::notifications::is_system_entry(a))
+        .count();
+    let _ = writeln!(
+        r,
+        "registered apps: {} ({system} of Windows itself) | ShowBanner=0: {banners_off}",
+        registered.len()
+    );
     match astra_platform::notifications::current() {
         Ok(list) => {
             let mut seen = std::collections::BTreeSet::new();
@@ -160,12 +181,65 @@ pub fn run(out: &PathBuf) {
             for n in list {
                 if seen.insert(n.app_id.clone()) {
                     let launchable = apps.iter().any(|a| a.id.eq_ignore_ascii_case(&n.app_id));
-                    let _ = writeln!(r, "  {} | {} | in start menu={launchable}", n.app, n.app_id);
+                    let has_key = registered.iter().any(|a| a.eq_ignore_ascii_case(&n.app_id));
+                    let banner =
+                        astra_platform::notifications::banner(&n.app_id).map_or_else(|| "unset".to_string(), |v| v.to_string());
+                    let icon = astra_platform::desktop::App {
+                        name: String::new(),
+                        id: n.app_id.clone(),
+                    };
+                    let start_icon = launchable && astra_platform::desktop::app_icon(&icon, 48).is_some();
+                    let _ = writeln!(
+                        r,
+                        "  {} | {} | in start menu={launchable} | start menu icon={start_icon} | settings key={has_key} | ShowBanner={banner}",
+                        n.app, n.app_id
+                    );
                 }
             }
         }
         Err(e) => {
             let _ = writeln!(r, "error: {e}");
+        }
+    }
+
+    // Round M (M-1): a notification banner and the notification centre as UI
+    // Automation sees them (masked names, read-only), on a thread of its own
+    // with a deadline: a shell that does not answer cannot hold the probe.
+    section(&mut r, "toast ui automation");
+    let _ = std::fs::write(out, &r);
+    let wait = std::time::Duration::from_secs(TOAST_WAIT_S);
+    let (tx, rx) = std::sync::mpsc::channel::<String>();
+    let _ = std::thread::Builder::new().name("astra-probe-uia".into()).spawn(move || {
+        let _ = tx.send(astra_platform::probe::toast_ui(wait));
+    });
+    match rx.recv_timeout(wait + std::time::Duration::from_secs(15)) {
+        Ok(s) => r.push_str(&s),
+        Err(_) => {
+            let _ = writeln!(r, "STUCK: UI Automation did not answer in {} s", TOAST_WAIT_S + 15);
+        }
+    }
+
+    // Round M (M-5): whether Windows records screen capture as it does the
+    // camera and the microphone.
+    section(&mut r, "screen capture record");
+    match astra_platform::probe::capture_consent() {
+        Some(keys) => {
+            let _ = writeln!(
+                r,
+                "consent store keys ({}): {}",
+                keys.len(),
+                keys.iter().map(|k| k.name.as_str()).collect::<Vec<_>>().join(", ")
+            );
+            let capture: Vec<_> = keys.iter().filter_map(|k| k.capture.map(|c| (&k.name, c))).collect();
+            if capture.is_empty() {
+                let _ = writeln!(r, "no graphicsCapture key");
+            }
+            for (name, (apps, in_use)) in capture {
+                let _ = writeln!(r, "{name}: {apps} apps | LastUsedTimeStop=0 for one: {in_use}");
+            }
+        }
+        None => {
+            let _ = writeln!(r, "unreadable");
         }
     }
 

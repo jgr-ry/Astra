@@ -1,12 +1,12 @@
 // The Today page (ADR 0015; it was the clock): the time and date, the weather
 // of the user's city laid out as the phone's weather app lays it out — the
-// sky as a backdrop, the temperature large, the next hours in a strip, ten
-// days with their range bars, and the details in tiles (Open-Meteo, credited
-// as its terms ask) — and the next events of their calendars. With nothing set
-// up, the time alone and a way to Settings.
+// sky as a backdrop, the temperature large, the next hours in a strip, today
+// and the next three days with their range bars (M-7: nothing more; the
+// Open-Meteo credit lives in Settings › About) — and the next events of their
+// calendars. With nothing set up, the time alone and a way to Settings.
 
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, type Accessor, type JSX } from "solid-js";
-import { chatBridge, settingsBridge, type DayEvent, type TodayPayload, type Weather, type WeatherDay, type WeatherHour } from "../../shared/bridge";
+import { settingsBridge, type DayEvent, type TodayPayload, type Weather, type WeatherDay, type WeatherHour } from "../../shared/bridge";
 import { Rolling } from "../../shared/Rolling";
 import type { Catalog } from "../../shared/i18n";
 import type { ViewSpec } from "../Panel";
@@ -16,15 +16,20 @@ import "./clock.css";
 
 /** How many events the page lists. */
 const SHOWN = 3;
-/** The page with the weather: a fixed, scrolling card. */
-const FULL = { width: 440, height: 404 };
+/** Today and the next three days (M-7: no more than that). */
+const DAYS = 4;
+/** The page with the weather: the heading (with the city's name, 16 px), the
+ *  hours and the four days fit in it whole, as tall as the drop's 480 px
+ *  window allows; events above them scroll. */
+const FULL = { width: 440, height: 440 };
+const NAME_LINE = 16;
 
 export function clockView(catalog: Catalog, open: Accessor<boolean>, ask: () => void, today: Accessor<TodayPayload>, place: () => string | null): ViewSpec {
   return {
     id: "clock",
     get size() {
       const t = today();
-      if (t.weather) return FULL;
+      if (t.weather) return place() ? FULL : { ...FULL, height: FULL.height - NAME_LINE };
       const events = Math.min(SHOWN, upcoming(t, Date.now()).length);
       return { width: 420, height: 112 + (events > 0 ? 6 + events * 40 : 0) };
     },
@@ -80,21 +85,6 @@ function mix(a: string, b: string, t: number): string {
   const u = Math.max(0, Math.min(1, t));
   const c = (x: number, y: number) => Math.round(x + (y - x) * u);
   return `rgb(${c(r1, r2)} ${c(g1, g2)} ${c(b1, b2)})`;
-}
-
-/** The UV index in words: low, moderate, high, very high, extreme. */
-export function uvLevel(uv: number): "low" | "moderate" | "high" | "veryHigh" | "extreme" {
-  if (uv < 3) return "low";
-  if (uv < 6) return "moderate";
-  if (uv < 8) return "high";
-  if (uv < 11) return "veryHigh";
-  return "extreme";
-}
-
-/** Where the wind blows from, as a compass point. */
-export function compass(deg: number): "N" | "NE" | "E" | "SE" | "S" | "SW" | "W" | "NW" {
-  const points = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
-  return points[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 }
 
 function Today(props: { catalog: Catalog; open: Accessor<boolean>; ask: () => void; today: Accessor<TodayPayload>; place: () => string | null }): JSX.Element {
@@ -215,7 +205,7 @@ function WeatherPage(props: {
   const zone = (): Intl.DateTimeFormatOptions => (x().timezone ? { timeZone: x().timezone! } : {});
   const hourLabel = (h: WeatherHour, i: number) => (i === 0 ? t("now") : c.date(h.time, { hour: "numeric", ...zone() }));
   const hours = createMemo(() => (x().hourly ?? []).filter((h) => h.time + 3_600_000 > nowMs()).slice(0, 24));
-  const days = createMemo(() => (x().days ?? []).slice(0, 10));
+  const days = createMemo(() => (x().days ?? []).slice(0, DAYS));
   const range = createMemo(() => {
     const ds = days();
     if (ds.length === 0) return { min: 0, max: 1 };
@@ -239,23 +229,6 @@ function WeatherPage(props: {
     const { min, max } = range();
     return `${((x().temperature - min) / (max - min)) * 100}%`;
   };
-  const feels = () => {
-    const f = x().feelsLike;
-    if (f === null || f === undefined) return null;
-    const d = f - x().temperature;
-    return { value: f, note: Math.abs(d) < 1.5 ? t("feelsSame") : d < 0 ? t("feelsColder") : t("feelsWarmer") };
-  };
-  const sunNext = () => {
-    const rise = x().sunrise;
-    const set = x().sunset;
-    if (typeof rise !== "number" || typeof set !== "number") return null;
-    const n = nowMs();
-    // Before sunrise or after sunset, the sunrise comes next (tomorrow's: close enough to today's).
-    const first = n < rise || n >= set ? { key: "sunrise", at: rise, other: "sunset", otherAt: set } : { key: "sunset", at: set, other: "sunrise", otherAt: rise };
-    return first;
-  };
-  const time = (ms: number) => c.date(ms, { hour: "numeric", minute: "2-digit", ...zone() });
-  const windUnit = () => (fahrenheit() ? t("windUnit.mph") : t("windUnit.kmh"));
   return (
     <div class="today today-wx" data-sky={sky()} data-kind={kind()}>
       <div class="sky" aria-hidden="true">
@@ -325,7 +298,7 @@ function WeatherPage(props: {
 
         <Show when={days().length > 1}>
           <section class="wx-card">
-            <h3 class="wx-card-title">{t("tenDays", { count: days().length })}</h3>
+            <h3 class="wx-card-title">{t("forecast")}</h3>
             <div class="wx-days">
               <For each={days()}>
                 {(d, i) => (
@@ -349,77 +322,6 @@ function WeatherPage(props: {
             </div>
           </section>
         </Show>
-
-        <div class="wx-tiles">
-          <Show when={typeof x().uv === "number"}>
-            <section class="wx-tile" data-tile="uv">
-              <h3 class="wx-tile-title">{t("uv")}</h3>
-              <span class="wx-tile-value">{Math.round(x().uv!)}</span>
-              <span class="wx-tile-sub">{t(`uvLevel.${uvLevel(x().uv!)}`)}</span>
-              <span class="wx-uv-scale">
-                <span class="wx-uv-dot" style={{ left: `${Math.min(100, (x().uv! / 11) * 100)}%` }} />
-              </span>
-            </section>
-          </Show>
-          <Show when={x().wind}>
-            {(wind) => (
-              <section class="wx-tile" data-tile="wind">
-                <h3 class="wx-tile-title">{t("wind")}</h3>
-                <span class="wx-tile-value">
-                  {Math.round(wind().speed)} <small>{windUnit()}</small>
-                </span>
-                <span class="wx-tile-sub">
-                  <svg class="wx-arrow" viewBox="0 0 24 24" aria-hidden="true" style={{ transform: `rotate(${wind().direction + 180}deg)` }}>
-                    <path d="M12 3l5 10h-3.5v8h-3v-8H7Z" />
-                  </svg>
-                  {t(`compass.${compass(wind().direction)}`)}
-                </span>
-              </section>
-            )}
-          </Show>
-          <Show when={sunNext()}>
-            {(sun) => (
-              <section class="wx-tile" data-tile="sun">
-                <h3 class="wx-tile-title">{t(sun().key)}</h3>
-                <span class="wx-tile-value">{time(sun().at)}</span>
-                <span class="wx-tile-sub">
-                  {t(sun().other)}: {time(sun().otherAt)}
-                </span>
-              </section>
-            )}
-          </Show>
-          <Show when={feels()}>
-            {(f) => (
-              <section class="wx-tile" data-tile="feels">
-                <h3 class="wx-tile-title">{t("feelsLike")}</h3>
-                <span class="wx-tile-value">{deg(f().value)}</span>
-                <span class="wx-tile-sub">{f().note}</span>
-              </section>
-            )}
-          </Show>
-          <Show when={typeof x().humidity === "number"}>
-            <section class="wx-tile" data-tile="humidity">
-              <h3 class="wx-tile-title">{t("humidity")}</h3>
-              <span class="wx-tile-value">{c.percent(x().humidity!)}</span>
-              <span class="wx-tile-sub">{t(x().humidity! >= 70 ? "humid" : x().humidity! <= 30 ? "dry" : "comfortable")}</span>
-            </section>
-          </Show>
-          <Show when={typeof x().precipitation === "number"}>
-            <section class="wx-tile" data-tile="rain">
-              <h3 class="wx-tile-title">{t("precipitation")}</h3>
-              <span class="wx-tile-value">
-                {c.number(x().precipitation!, { maximumFractionDigits: 1 })} <small>mm</small>
-              </span>
-              <span class="wx-tile-sub">{days()[0]?.rain !== null && days()[0]?.rain !== undefined ? t("rainChance", { percent: c.percent(days()[0].rain!) }) : t("lastHour")}</span>
-            </section>
-          </Show>
-        </div>
-
-        <div class="today-foot">
-          <button class="today-credit" onClick={() => void chatBridge.openLink("https://open-meteo.com/")}>
-            {t("credit")}
-          </button>
-        </div>
       </div>
     </div>
   );

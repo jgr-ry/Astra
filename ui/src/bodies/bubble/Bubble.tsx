@@ -3,6 +3,7 @@ import { bridge, IS_TAURI, isFixedMode, on, type AtX, type CursorEvent, type Dis
 import type { Catalog } from "../../shared/i18n";
 import { Panel, type Pager, type ViewSpec } from "../../panel/Panel";
 import { ActivityGlyph, ActivityGlyphs, type Activity } from "./Activity";
+import { pillWidthOf } from "../../panel/notch";
 import { BubbleController } from "./controller";
 import type { Presence } from "./presence";
 import { onAccent } from "../../shared/look";
@@ -20,8 +21,9 @@ interface Props {
   pagePointer?: boolean;
   /** Notch mode: what is going on, shown small in the closed notch. */
   activity?: Activity | null;
-  /** Island mode: a second thing going on, in a bubble beside the pill. */
-  secondary?: Activity | null;
+  /** Island mode: the next things going on (up to two), each in a bubble
+   *  beside the pill: the first on the right, the second on the left. */
+  others?: Activity[];
   /** Notch and island: a dot at the right end while an app uses the camera
    *  (green) or only the microphone (yellow). */
   dot?: "camera" | "mic" | null;
@@ -47,9 +49,9 @@ interface Props {
   pager?: Pager;
   onPresence?: (p: Presence) => void;
   /** A click on the closed drop, just before it opens (to pick what it opens
-   *  on): on the island's side bubble, on the camera and microphone dot, or
-   *  anywhere else (null). */
-  onTap?: (on: "side" | "dot" | null) => void;
+   *  on): on one of the island's side bubbles (`slot` 0 right, 1 left), on
+   *  the camera and microphone dot, or anywhere else (null). */
+  onTap?: (on: "side" | "dot" | null, slot?: number) => void;
   /** Lets the views close the panel (an answered alert, a button). */
   bindClose?: (close: () => void) => void;
   /** Lets the app open the panel by itself (alerts). */
@@ -65,7 +67,7 @@ export function Bubble(props: Props): JSX.Element {
   let ripple!: SVGCircleElement;
   let content!: HTMLDivElement;
   let compact!: HTMLDivElement;
-  let compactSide!: HTMLDivElement;
+  const compactSides: HTMLDivElement[] = [];
   let debug: HTMLDivElement | undefined;
   let ctl!: BubbleController;
   const [expanded, setExpanded] = createSignal(false);
@@ -76,7 +78,7 @@ export function Bubble(props: Props): JSX.Element {
 
   onMount(() => {
     ctl = new BubbleController(
-      { stage, drop, liquid, film, drip, ripple, content, compact, compactSide, debug: debug ?? null },
+      { stage, drop, liquid, film, drip, ripple, content, compact, compactSides, debug: debug ?? null },
       props.placement,
       props.reducedMotion,
     );
@@ -86,7 +88,11 @@ export function Bubble(props: Props): JSX.Element {
     };
     props.bindClose?.(() => ctl.close());
     const tap = (x: number) => {
-      if (!ctl.machine.expanded) props.onTap?.(ctl.hitSide(x) ? "side" : props.dot && ctl.hitEnd(x) ? "dot" : null);
+      if (!ctl.machine.expanded) {
+        const slot = ctl.hitSide(x);
+        if (slot !== null) props.onTap?.("side", slot);
+        else props.onTap?.(props.dot && ctl.hitEnd(x) ? "dot" : null);
+      }
       ctl.tap(x);
     };
     props.bindReveal?.((x) => ctl.reveal(x ?? ctl.cursorX()));
@@ -156,7 +162,8 @@ export function Bubble(props: Props): JSX.Element {
   });
   createEffect(() => {
     const a = props.activity;
-    if (ctl) ctl.setActivity(!!a, a?.kind === "media" && !!a.lyric, !!props.secondary);
+    const others = props.mode === "island" ? (props.others?.length ?? 0) : 0;
+    if (ctl) ctl.setActivity(!!a, pillWidthOf(a ?? null), others);
   });
   createEffect(() => {
     const secs = props.autoCloseSecs ?? 5;
@@ -228,8 +235,11 @@ export function Bubble(props: Props): JSX.Element {
         <ActivityGlyphs activity={isFixedMode(props.mode ?? "bubble") ? (props.activity ?? null) : null} />
         <Show when={isFixedMode(props.mode ?? "bubble") && props.dot}>{(kind) => <span class="in-use-dot" data-kind={kind()} />}</Show>
       </div>
-      <div class="compact compact-side" ref={compactSide} aria-hidden="true">
-        <ActivityGlyph activity={props.mode === "island" ? (props.secondary ?? null) : null} />
+      <div class="compact compact-side" ref={(el) => (compactSides[0] = el)} aria-hidden="true">
+        <ActivityGlyph activity={props.mode === "island" ? (props.others?.[0] ?? null) : null} />
+      </div>
+      <div class="compact compact-side" ref={(el) => (compactSides[1] = el)} aria-hidden="true">
+        <ActivityGlyph activity={props.mode === "island" ? (props.others?.[1] ?? null) : null} />
       </div>
 
       <div class="content" ref={content}>

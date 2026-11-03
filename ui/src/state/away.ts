@@ -20,7 +20,9 @@ export interface AwaySources {
 }
 
 export interface AwaySummary {
-  notifications: { count: number; apps: string[] };
+  /** How many, and the first three apps' names with their ids (`appIds[i]`
+   *  is `apps[i]`'s, for its logo). */
+  notifications: { count: number; apps: string[]; appIds: string[] };
   agents: { id: string; agent: string; project: string; state: AgentState }[];
   notices: { id: string; title: string; text: string }[];
   files: { screenshot: number; download: number; phone: number };
@@ -35,12 +37,17 @@ export function summarize(src: AwaySources, since: number, until: number): AwayS
   const within = (t: number) => t >= since && t <= until;
   const notes = src.notifications().filter((n) => within(n.createdAtMs));
   const apps: string[] = [];
-  for (const n of notes) if (!apps.includes(n.app)) apps.push(n.app);
+  const appIds: string[] = [];
+  for (const n of notes) {
+    if (apps.includes(n.app)) continue;
+    apps.push(n.app);
+    appIds.push(n.appId);
+  }
   const files = { screenshot: 0, download: 0, phone: 0 };
   for (const f of src.files()) if (within(f.at)) files[f.source]++;
   const reply = src.chatReplyAt();
   return {
-    notifications: { count: notes.length, apps: apps.slice(0, 3) },
+    notifications: { count: notes.length, apps: apps.slice(0, 3), appIds: appIds.slice(0, 3) },
     agents: src
       .sessions()
       .filter((s) => within(s.updatedAtMs) && AGENT_NEWS.includes(s.state))
@@ -101,7 +108,7 @@ export function createAwayStore(opts: {
         until: now,
         morning: q.has("morning"),
         summary: {
-          notifications: { count: 3, apps: ["WhatsApp", "Discord"] },
+          notifications: { count: 3, apps: ["WhatsApp", "Discord"], appIds: ["WhatsApp", "Discord"] },
           agents: [{ id: "s1", agent: "claude", project: "astra", state: "finished" }],
           notices: [{ id: "reminder-1", title: "Recordatorio", text: "Llamar a Ana" }],
           files: { screenshot: 1, download: 2, phone: 0 },

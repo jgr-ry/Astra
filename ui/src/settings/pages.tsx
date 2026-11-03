@@ -554,6 +554,14 @@ export function DropPage(props: P): JSX.Element {
         />
       </Group>
       <Group title={t("drop.notchTitle")} note={isFixedMode(mode()) ? t("drop.notchNote") : `${t("drop.notchNote")} ${t("drop.notchOnly")}`}>
+        <Row label={t("drop.notchMax")} description={t(mode() === "island" ? "drop.notchMaxHint" : "drop.notchMaxIsland")}>
+          <Segmented<"1" | "2" | "3">
+            label={t("drop.notchMax")}
+            value={String(Math.min(3, Math.max(1, s().general.notchMax ?? 2))) as "1" | "2" | "3"}
+            options={(["1", "2", "3"] as const).map((n) => ({ value: n, label: n }))}
+            onChange={(v) => void props.store.update("general", { notchMax: Number(v) })}
+          />
+        </Row>
         <OrderedList<NotchItemId>
           items={s().general.notchItems}
           t={t}
@@ -561,6 +569,8 @@ export function DropPage(props: P): JSX.Element {
           description={(id) => {
             if (id === "battery" && s().device.kind !== "portable") return t("drop.notchItemBatteryDesktop");
             if (id === "weather" && !s().general.today?.place) return t("drop.notchItemWeatherOff");
+            if (id === "call" && !s().features.inUse) return t("drop.notchItemCallOff");
+            if ((id === "meeting" || id === "event") && !(s().general.today?.calendars.length ?? 0)) return t("drop.notchItemMeetingOff");
             return undefined;
           }}
           onChange={(notchItems) => void props.store.update("general", { notchItems })}
@@ -641,6 +651,19 @@ export function NotificationsPage(props: P): JSX.Element {
   const setShown = (id: string, shown: boolean) => {
     const rest = s().notifications.muted.filter((m) => m !== id);
     void props.store.update("notifications", { muted: shown ? rest : [...rest, id] });
+  };
+  // Apps that keep Windows' own banner (to answer or act on it there): those
+  // seen this session plus any kept earlier, but the muted ones (a muted app
+  // keeps its banner anyway).
+  const kept = () => s().notifications.keepWindowsBanner ?? [];
+  const keepable = () => {
+    const known = win().apps;
+    const ids = [...new Set([...Object.keys(known), ...kept()])].filter((id) => !muted(id));
+    return ids.map((id) => ({ id, name: known[id] ?? id })).sort((a, b) => a.name.localeCompare(b.name, props.store.catalog().tag));
+  };
+  const setKept = (id: string, keep: boolean) => {
+    const rest = kept().filter((k) => k !== id);
+    void props.store.update("notifications", { keepWindowsBanner: keep ? [...rest, id] : rest });
   };
   const access = (): NotificationAccess => win().access;
   const linux = () => s().platform?.os === "linux";
@@ -807,6 +830,17 @@ export function NotificationsPage(props: P): JSX.Element {
             />
           </Row>
         </Group>
+        <Show when={s().notifications.hideWindowsBanners}>
+          <Group title={t("notifications.keepTitle")} note={keepable().length === 0 ? t("notifications.appsNone") : t("notifications.keepNote")}>
+            <For each={keepable()}>
+              {(a) => (
+                <Row label={a.name}>
+                  <Toggle label={t("notifications.keepApp", { app: a.name })} checked={kept().includes(a.id)} onChange={(v) => setKept(a.id, v)} />
+                </Row>
+              )}
+            </For>
+          </Group>
+        </Show>
         <Group title={t("notifications.appsTitle")} note={apps().length === 0 ? t("notifications.appsNone") : t("notifications.appsNote")}>
           <For each={apps()}>
             {(a) => (
@@ -2142,6 +2176,8 @@ export function DeveloperPage(props: P): JSX.Element {
 
 const GITHUB = "https://github.com/jgr-ry";
 const UPDATES_REPO = "https://github.com/jgr-ry/ASTRA-UPDATES";
+/** The weather's source: its data is CC BY 4.0 and credited here (M-7). */
+const OPEN_METEO = "https://open-meteo.com/";
 
 /** Who made ASTRA, this build, its licence and what it is built with. */
 export function AboutPage(props: P): JSX.Element {
@@ -2212,6 +2248,9 @@ export function AboutPage(props: P): JSX.Element {
         <Show when={show() === "openSource"}>
           <pre class="notices" tabindex="0">{openSource() ?? ""}</pre>
         </Show>
+        <Row label={t("about.weatherData")} description={t("about.weatherDataHint")}>
+          <Button onClick={() => void aboutBridge.openUrl(OPEN_METEO)}>{t("about.open")}</Button>
+        </Row>
       </Group>
     </Page>
   );

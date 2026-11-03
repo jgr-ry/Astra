@@ -129,11 +129,131 @@ impl Timer {
     }
 }
 
+/// The stopwatch beside the timer (M-5): counts up from zero, pauses and
+/// resets. Kept as the moment it (re)started plus what it had counted before,
+/// so it goes on with the drop closed and across a restart; the page and the
+/// pill tick it on their own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", rename_all_fields = "camelCase", tag = "state")]
+pub enum Stopwatch {
+    #[default]
+    Idle,
+    Running {
+        /// When it last started or resumed (Unix ms).
+        since: u64,
+        /// What it had counted before that (ms).
+        before: u64,
+    },
+    Paused {
+        elapsed: u64,
+    },
+}
+
+/// What the page and the pill show of the stopwatch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StopwatchView {
+    /// "idle", "running" or "paused".
+    pub state: &'static str,
+    /// Counted until now (ms).
+    pub elapsed: u64,
+    /// While running: when it would have started had it never paused (Unix
+    /// ms), so the page counts `now - startedAt` by itself.
+    pub started_at: Option<u64>,
+}
+
+impl Stopwatch {
+    /// The longest it counts (99 hours): then it stays there.
+    pub const MAX_MS: u64 = 99 * 3_600_000;
+
+    /// Counted until `now` (ms). A clock set back never makes it count down.
+    pub fn elapsed(&self, now: u64) -> u64 {
+        match *self {
+            Stopwatch::Idle => 0,
+            Stopwatch::Running { since, before } => before.saturating_add(now.saturating_sub(since)).min(Self::MAX_MS),
+            Stopwatch::Paused { elapsed } => elapsed.min(Self::MAX_MS),
+        }
+    }
+
+    /// Starts from zero, or resumes a paused one; a running one goes on.
+    pub fn start(&self, now: u64) -> Stopwatch {
+        match *self {
+            Stopwatch::Idle => Stopwatch::Running { since: now, before: 0 },
+            Stopwatch::Paused { elapsed } => Stopwatch::Running {
+                since: now,
+                before: elapsed.min(Self::MAX_MS),
+            },
+            running => running,
+        }
+    }
+
+    pub fn pause(&self, now: u64) -> Stopwatch {
+        match *self {
+            Stopwatch::Running { .. } => Stopwatch::Paused {
+                elapsed: self.elapsed(now),
+            },
+            other => other,
+        }
+    }
+
+    pub fn view(&self, now: u64) -> StopwatchView {
+        let elapsed = self.elapsed(now);
+        match *self {
+            Stopwatch::Idle => StopwatchView {
+                state: "idle",
+                elapsed: 0,
+                started_at: None,
+            },
+            Stopwatch::Running { .. } => StopwatchView {
+                state: "running",
+                elapsed,
+                started_at: Some(now.saturating_sub(elapsed)),
+            },
+            Stopwatch::Paused { .. } => StopwatchView {
+                state: "paused",
+                elapsed,
+                started_at: None,
+            },
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     const MIN: u64 = 60_000;
+
+    #[test]
+    fn the_stopwatch_counts_pauses_resumes_and_resets() {
+        let w = Stopwatch::Idle.start(1_000);
+        assert_eq!(w.elapsed(1_000 + 2 * MIN), 2 * MIN);
+        assert_eq!(w.view(1_000 + 2 * MIN).started_at, Some(1_000));
+        // Started again while running: nothing changes.
+        assert_eq!(w.start(5 * MIN), w);
+        let paused = w.pause(1_000 + 3 * MIN);
+        assert_eq!(paused, Stopwatch::Paused { elapsed: 3 * MIN });
+        assert_eq!(paused.view(99 * MIN).elapsed, 3 * MIN);
+        assert_eq!(paused.view(99 * MIN).started_at, None);
+        // Resumed later: it goes on from where it was.
+        let resumed = paused.start(100 * MIN);
+        assert_eq!(resumed.elapsed(101 * MIN), 4 * MIN);
+        assert_eq!(resumed.view(101 * MIN).started_at, Some(97 * MIN));
+        assert_eq!(Stopwatch::default().view(5).state, "idle");
+        assert_eq!(Stopwatch::Idle.pause(5), Stopwatch::Idle);
+    }
+
+    #[test]
+    fn the_stopwatch_never_counts_down_or_past_its_limit() {
+        let w = Stopwatch::Idle.start(10 * MIN);
+        // The clock set back: zero, not a wrap-around.
+        assert_eq!(w.elapsed(MIN), 0);
+        assert_eq!(w.elapsed(u64::MAX), Stopwatch::MAX_MS);
+        let json = serde_json::to_string(&w).unwrap();
+        assert!(json.contains("\"state\":\"running\""));
+        assert!(json.contains("\"since\""));
+        assert_eq!(serde_json::from_str::<Stopwatch>(&json).unwrap(), w);
+    }
 
     #[test]
     fn a_countdown_runs_pauses_and_ends() {

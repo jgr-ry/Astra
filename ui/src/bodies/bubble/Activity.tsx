@@ -24,7 +24,46 @@ export type Activity =
   /** The weather now: a small drawing and the temperature as shown. */
   | { kind: "weather"; code: number; day: boolean; temp: string }
   /** The battery while it is used or charged: the level, filling or low. */
-  | { kind: "battery"; percent: number; text: string; charging: boolean; low: boolean };
+  | { kind: "battery"; percent: number; text: string; charging: boolean; low: boolean }
+  /** A call: an app using the microphone (or the camera: `video`), and for
+   *  how long ("12:34"). */
+  | { kind: "call"; name: string; elapsed: string; video: boolean }
+  /** The next event from 15 minutes before it ("en 5 min"), then what is
+   *  left of it (`live`, "quedan 20 min"). */
+  | { kind: "meeting"; title: string; text: string; live: boolean }
+  /** The stopwatch counting up ("03:12"). */
+  | { kind: "stopwatch"; elapsed: string };
+
+/** The words between the glyph and the value, when the activity has some. */
+function labelOf(a: Activity): { text: string; accent?: string } | null {
+  if (a.kind === "media" && a.lyric) return { text: a.lyric, accent: a.accent };
+  if (a.kind === "call") return { text: a.name };
+  if (a.kind === "meeting") return { text: a.title };
+  return null;
+}
+
+/** The value at the right end of the pill, when it is a text that rolls. */
+function valueOf(a: Activity): { text: string; low?: boolean } | null {
+  switch (a.kind) {
+    case "clock":
+      return { text: a.time };
+    case "timer":
+      return { text: a.left };
+    case "event":
+      return { text: a.soon };
+    case "weather":
+      return { text: a.temp };
+    case "battery":
+      return { text: a.text, low: a.low };
+    case "call":
+    case "stopwatch":
+      return { text: a.elapsed };
+    case "meeting":
+      return { text: a.text };
+    default:
+      return null;
+  }
+}
 
 /** The small drawing of one activity: the cover, a glyph, the timer's ring… (the first slot). */
 function Glyph(props: { a: Activity }): JSX.Element {
@@ -78,6 +117,31 @@ function Glyph(props: { a: Activity }): JSX.Element {
       <Match when={a().kind === "event"}>
         <svg class="act-glyph" viewBox="0 0 24 24" aria-hidden="true">
           <path class="act-stroke" d="M5 6.5h14v13H5ZM5 10.5h14M9 4v4M15 4v4" />
+        </svg>
+      </Match>
+      <Match when={a().kind === "call" && (a() as Extract<Activity, { kind: "call" }>)}>
+        {(c) => (
+          <svg class="act-glyph act-call" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d={
+                c().video
+                  ? "M4 6.5h10a2 2 0 0 1 2 2v1.6l3.4-2.3a1 1 0 0 1 1.6.8v6.8a1 1 0 0 1-1.6.8L16 13.9v1.6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z"
+                  : "M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1Z"
+              }
+            />
+          </svg>
+        )}
+      </Match>
+      <Match when={a().kind === "meeting" && (a() as Extract<Activity, { kind: "meeting" }>)}>
+        {(m) => (
+          <svg class="act-glyph act-meeting" viewBox="0 0 24 24" aria-hidden="true" data-live={m().live ? "" : undefined}>
+            <path class="act-stroke" d="M5 6.5h14v13H5ZM5 10.5h14M9 4v4M15 4v4" />
+          </svg>
+        )}
+      </Match>
+      <Match when={a().kind === "stopwatch"}>
+        <svg class="act-glyph act-stopwatch" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="act-stroke" d="M12 6a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM12 9.5V13l2.2 1.5M10 3h4M18 6.5l1.3-1.3" />
         </svg>
       </Match>
       <Match when={a().kind === "clock"}>
@@ -143,11 +207,11 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
               <span class="act-slot">
                 <Glyph a={a()} />
               </span>
-              <Show when={a().kind === "media" && (a() as Extract<Activity, { kind: "media" }>).lyric}>
-                {(line) => (
-                  <Show keyed when={line()}>
+              <Show when={labelOf(a())}>
+                {(label) => (
+                  <Show keyed when={label().text}>
                     {(text) => (
-                      <span class="act-lyric" style={{ "--accent": (a() as Extract<Activity, { kind: "media" }>).accent }}>
+                      <span class="act-lyric" data-kind={a().kind} style={label().accent ? { "--accent": label().accent } : undefined}>
                         {text}
                       </span>
                     )}
@@ -180,38 +244,10 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
                   <Match when={a().kind === "notice" && (a() as Extract<Activity, { kind: "notice" }>)}>
                     {(n) => <span class="act-status" data-state="done" data-of={n().of} />}
                   </Match>
-                  <Match when={a().kind === "clock" && (a() as Extract<Activity, { kind: "clock" }>)}>
-                    {(c) => (
-                      <span class="act-time">
-                        <Rolling text={c().time} />
-                      </span>
-                    )}
-                  </Match>
-                  <Match when={a().kind === "timer" && (a() as Extract<Activity, { kind: "timer" }>)}>
-                    {(tm) => (
-                      <span class="act-time">
-                        <Rolling text={tm().left} />
-                      </span>
-                    )}
-                  </Match>
-                  <Match when={a().kind === "event" && (a() as Extract<Activity, { kind: "event" }>)}>
-                    {(ev) => (
-                      <span class="act-time">
-                        <Rolling text={ev().soon} />
-                      </span>
-                    )}
-                  </Match>
-                  <Match when={a().kind === "weather" && (a() as Extract<Activity, { kind: "weather" }>)}>
-                    {(w) => (
-                      <span class="act-time">
-                        <Rolling text={w().temp} />
-                      </span>
-                    )}
-                  </Match>
-                  <Match when={a().kind === "battery" && (a() as Extract<Activity, { kind: "battery" }>)}>
-                    {(b) => (
-                      <span class="act-time" data-low={b().low ? "" : undefined}>
-                        <Rolling text={b().text} />
+                  <Match when={valueOf(a())}>
+                    {(v) => (
+                      <span class="act-time" data-low={v().low ? "" : undefined}>
+                        <Rolling text={v().text} />
                       </span>
                     )}
                   </Match>
