@@ -180,8 +180,12 @@ $rows
 
 # --- Publish -------------------------------------------------------------------
 Native { git -C $site add -A }
+# A fresh PC has no git identity, and git refuses to commit without one.
+if (-not (git -C $site config user.email) -or -not (git -C $site config user.name)) {
+  Fail "git no sabe quién eres en este PC. Ejecuta: git config --global user.name ""TuNombre"" y git config --global user.email ""tu@correo"", y vuelve a publicar."
+}
 Native { git -C $site commit -m "ASTRA $version" }
-if ($LASTEXITCODE -ne 0) { Fail "git commit falló." }
+if ($LASTEXITCODE -ne 0) { Fail "git commit falló (mira .astra-dev\publish.log)." }
 Native { git -C $site push }
 if ($LASTEXITCODE -ne 0) { Fail "git push a $Repo falló (¿sesión de GitHub en este PC?)." }
 
