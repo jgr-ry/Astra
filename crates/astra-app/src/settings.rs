@@ -500,6 +500,8 @@ fn from_surface(core: &AppCore, domain: &str, value: &Value) -> Result<Value, St
     let (mut current, field) = match domain {
         "general" => (serde_json::to_value(&*core.general.lock()), "doNotDisturb"),
         "ai" => (serde_json::to_value(&*core.ai.lock()), "active"),
+        // The lyrics button in Music.
+        "features" => (serde_json::to_value(&*core.features.lock()), "lyrics"),
         _ => return Err("forbidden".into()),
     };
     let current = current.as_mut().map_err(|_| "invalid".to_string())?;
@@ -576,7 +578,7 @@ pub fn settings_set(
     domain: String,
     value: Value,
 ) -> Result<SettingsSnapshot, String> {
-    // Settings and the first-run setup write whole domains; the drop only its two switches.
+    // Settings and the first-run setup write whole domains; the drop only its own switches (do not disturb, the AI to ask, the lyrics).
     let value = if window.label() == LABEL || window.label() == crate::setup::LABEL {
         value
     } else {

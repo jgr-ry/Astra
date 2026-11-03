@@ -30,7 +30,9 @@
     "next": "Següent",
     "previous": "Anterior",
     "seek": "Posició a la cançó",
-    "lyrics": "Lletra"
+    "lyrics": "Lletra",
+    "lyricsShow": "Mostra la lletra",
+    "lyricsHide": "Amaga la lletra"
   },
   "panel": {
     "pages": "Vistes",

@@ -315,6 +315,7 @@
 }
 
 .np-controls {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -334,6 +335,30 @@
 
 .np-controls .icon-button:disabled {
   opacity: 0.3;
+}
+
+/* The lyrics switch: at the row's end, out of the play controls' centre. */
+.np-controls .np-lyrics-toggle {
+  position: absolute;
+  right: 0;
+  width: 32px;
+  height: 32px;
+}
+
+.np-controls .np-lyrics-toggle svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.55;
+}
+
+.np-controls .np-lyrics-toggle[data-on] svg {
+  opacity: 1;
+  stroke: var(--accent, currentColor);
 }
 
 .np-play {

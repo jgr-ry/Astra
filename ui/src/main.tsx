@@ -601,7 +601,13 @@ async function main() {
         () => closePanel(),
       ),
       agent: agentView(catalog, agents, open),
-      media: mediaView(catalog, media, lyrics, open),
+      media: mediaView(catalog, media, lyrics, open, {
+        on: () => snap()?.features.lyrics ?? true,
+        set: (on) => {
+          const s = snap();
+          if (s) void settingsBridge.set("features", { ...s.features, lyrics: on });
+        },
+      }),
       integrations: integrationsView(catalog, integrations),
       clock: clockView(
         catalog,

@@ -28,13 +28,19 @@ const COVER_LEAVE_MS = 420;
 /** Arrow keys on the bar move this far. */
 const KEY_STEP_MS = 5000;
 
-export function mediaView(catalog: Catalog, media: MediaStore, lyrics: LyricsStore, open: Accessor<boolean>): ViewSpec {
+/** The lyrics on or off from Music itself (the same switch as Settings › Features). */
+export interface LyricsSwitch {
+  on: Accessor<boolean>;
+  set: (on: boolean) => void;
+}
+
+export function mediaView(catalog: Catalog, media: MediaStore, lyrics: LyricsStore, open: Accessor<boolean>, lyricsSwitch?: LyricsSwitch): ViewSpec {
   return {
     id: "media",
     get size() {
       return lyrics.block() ? { width: MEDIA_SIZE.width, height: MEDIA_SIZE.height + LYRICS_H } : MEDIA_SIZE;
     },
-    render: () => <NowPlaying catalog={catalog} media={media} lyrics={lyrics} open={open} />,
+    render: () => <NowPlaying catalog={catalog} media={media} lyrics={lyrics} open={open} lyricsSwitch={lyricsSwitch} />,
   };
 }
 
@@ -68,7 +74,7 @@ function cover(key: number, src: string | null, fresh: boolean, dir: 1 | -1 = 1)
   };
 }
 
-function NowPlaying(props: { catalog: Catalog; media: MediaStore; lyrics: LyricsStore; open: Accessor<boolean> }): JSX.Element {
+function NowPlaying(props: { catalog: Catalog; media: MediaStore; lyrics: LyricsStore; open: Accessor<boolean>; lyricsSwitch?: LyricsSwitch }): JSX.Element {
   const t = (k: string) => props.catalog.t(k);
   const info = () => props.media.info();
   const [now, setNow] = createSignal(Date.now());
@@ -289,6 +295,22 @@ function NowPlaying(props: { catalog: Catalog; media: MediaStore; lyrics: Lyrics
             <path d="M16 5.5h2v13h-2zM4 6.2v11.6a.8.8 0 0 0 1.24.67l8.56-5.8a.8.8 0 0 0 0-1.34l-8.56-5.8A.8.8 0 0 0 4 6.2Z" />
           </svg>
         </button>
+        <Show when={props.lyricsSwitch}>
+          {(sw) => (
+            <button
+              class="icon-button np-lyrics-toggle"
+              aria-label={sw().on() ? t("media.lyricsHide") : t("media.lyricsShow")}
+              title={sw().on() ? t("media.lyricsHide") : t("media.lyricsShow")}
+              aria-pressed={sw().on()}
+              data-on={sw().on() ? "" : undefined}
+              onClick={() => sw().set(!sw().on())}
+            >
+              <svg viewBox="0 0 24 24">
+                <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-4 3.5v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5ZM7.5 9.5h9M7.5 12.5h6" />
+              </svg>
+            </button>
+          )}
+        </Show>
       </div>
     </div>
   );

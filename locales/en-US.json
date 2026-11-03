@@ -30,7 +30,9 @@
     "next": "Next",
     "previous": "Previous",
     "seek": "Position in the track",
-    "lyrics": "Lyrics"
+    "lyrics": "Lyrics",
+    "lyricsShow": "Show lyrics",
+    "lyricsHide": "Hide lyrics"
   },
   "panel": {
     "pages": "Views",
