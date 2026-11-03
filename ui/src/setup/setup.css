@@ -300,7 +300,7 @@
 
 .setup-later {
   margin: 4px 0 0;
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: 12.5px;
 }
 
@@ -358,7 +358,7 @@
 }
 
 .setup-count {
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: 12.5px;
 }
 

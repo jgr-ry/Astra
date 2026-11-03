@@ -4,7 +4,8 @@
 // A list that scrolls keeps the wheel until it reaches its end; a gesture that
 // *starts* at that end (a new turn of the wheel, a new swipe) then pages, so
 // an inertial scroll that runs into the end does not skip a page on its own.
-// A sideways swipe always pages.
+// A sideways swipe pages too, unless it is over a strip that scrolls sideways
+// (Today's hours), which keeps it the same way until its end.
 
 /** Wheel events further apart than this start a new gesture. */
 export const GESTURE_GAP_MS = 220;
@@ -27,16 +28,26 @@ export interface WheelGesture {
   lastAt: number;
 }
 
+/** A strip that scrolls sideways. */
+export interface RowState {
+  scrollLeft: number;
+  scrollWidth: number;
+  clientWidth: number;
+}
+
 /**
  * Updates `g` for a wheel event and says whether it may page. `list` is the
- * scrolling list under the pointer, if any.
+ * scrolling list under the pointer, if any; `row`, the strip that scrolls
+ * sideways under it.
  */
-export function wheelMayPage(g: WheelGesture, now: number, dx: number, dy: number, list: ListState | null): boolean {
+export function wheelMayPage(g: WheelGesture, now: number, dx: number, dy: number, list: ListState | null, row: RowState | null = null): boolean {
   const sideways = Math.abs(dx) > Math.abs(dy);
   const delta = sideways ? dx : dy;
-  const ended = !list || atEnd(list, delta);
+  // What this gesture would scroll: the strip for a sideways one, the list otherwise.
+  const target: ListState | null = sideways ? (row ? { scrollTop: row.scrollLeft, scrollHeight: row.scrollWidth, clientHeight: row.clientWidth } : null) : list;
+  const ended = !target || atEnd(target, delta);
   if (now - g.lastAt > GESTURE_GAP_MS) g.startedAtEnd = ended;
   g.lastAt = now;
-  if (sideways || !list) return true;
+  if (!target) return true;
   return ended && g.startedAtEnd;
 }

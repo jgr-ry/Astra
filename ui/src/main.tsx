@@ -18,7 +18,7 @@ import { paletteView } from "./panel/views/Palette";
 import { systemView } from "./panel/views/System";
 import { clockView } from "./panel/views/Clock";
 import { noteView } from "./panel/views/Note";
-import { timerView } from "./panel/views/Timer";
+import { timerView, type ReminderDraftText } from "./panel/views/Timer";
 import { soundView } from "./panel/views/Sound";
 import { fileArrivedView, filesView, type FileHooks } from "./panel/views/Files";
 import { createFilesStore } from "./state/files";
@@ -290,7 +290,7 @@ async function main() {
     // half-written when it could not be read) and the quick note (opened to
     // type by its shortcut or from the palette).
     const reminders = createRemindersStore();
-    const [reminderDraft, setReminderDraft] = createSignal<string | null>(null);
+    const [reminderDraft, setReminderDraft] = createSignal<ReminderDraftText | null>(null);
     const note = createNoteStore();
     const [noteFocus, setNoteFocus] = createSignal(false);
     const openNote = () => {
@@ -672,7 +672,7 @@ async function main() {
             snip: canSnip() ? () => void snip() : undefined,
             reminder: () => {
               setChosen("timer");
-              setReminderDraft("");
+              setReminderDraft({ text: "", error: null });
             },
           }),
         ),
@@ -688,7 +688,8 @@ async function main() {
         async (text) => {
           const r = await reminders.add(text);
           setChosen("timer");
-          if (!r.ok) setReminderDraft(text);
+          // With why it could not be set (no time in it, a time gone by…).
+          if (!r.ok) setReminderDraft({ text, error: r.error });
           return r.ok;
         },
         () => closePanel(),
@@ -703,6 +704,8 @@ async function main() {
             selection.clear();
           },
         },
+        // The chat off: nothing in the palette offers to ask an AI.
+        () => features().chat,
       ),
     };
     return (

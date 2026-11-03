@@ -8,9 +8,9 @@ import { clipboardBridge, type ClipItem, type SelectionInfo } from "../../shared
 import { keyboard } from "../../shared/keyboard";
 import type { Catalog } from "../../shared/i18n";
 import type { PaletteAction } from "../actions";
-import { looksLikeReminder, rank } from "../palette";
+import { MAX_ROWS, paletteRows, type PaletteRow } from "../palette";
 import type { ViewSpec } from "../Panel";
-import { ASK_ICON, selectionActions, type SelectionAction } from "../selectionActions";
+import { ASK_ICON, selectionActions } from "../selectionActions";
 import { MicButton } from "../../shared/MicButton";
 import type { DictationStore } from "../../state/dictation";
 import type { SelectionStore } from "../../state/selection";
@@ -18,7 +18,6 @@ import "./palette.css";
 
 const WIDTH = 560;
 const ROW = 40;
-const MAX_ROWS = 7;
 /** The tallest the palette gets (the drop's window is 480 px): the list scrolls inside. */
 const MAX_HEIGHT = 440;
 /** The selected text's card above the results, with its gap. */
@@ -33,16 +32,7 @@ export interface PaletteSelection {
   ask: (instruction: string, selection: SelectionInfo) => void;
 }
 
-type Result =
-  | { kind: "action"; action: PaletteAction }
-  /** Something to do with the selected text. */
-  | { kind: "sel"; act: SelectionAction }
-  /** What was typed, as a question about the selected text. */
-  | { kind: "selAsk"; text: string }
-  | { kind: "clip"; clip: ClipItem }
-  /** What was typed, as a reminder (it reads like one). */
-  | { kind: "remind"; text: string }
-  | { kind: "ask"; text: string };
+type Result = PaletteRow;
 
 export function paletteView(
   catalog: Catalog,
@@ -52,6 +42,8 @@ export function paletteView(
   close: () => void,
   dictation: DictationStore,
   selection: PaletteSelection,
+  /** An AI can answer (the chat is on): questions and the selection's actions are offered. */
+  canAsk: () => boolean = () => true,
 ): ViewSpec {
   const [rows, setRows] = createSignal(4);
   // The dictation's first-time choice or note, under the field.
@@ -77,6 +69,7 @@ export function paletteView(
         onSel={setSelShown}
         dictation={dictation}
         selection={selection}
+        canAsk={canAsk}
       />
     ),
   };
@@ -93,6 +86,7 @@ function Palette(props: {
   onSel: (shown: boolean) => void;
   dictation: DictationStore;
   selection: PaletteSelection;
+  canAsk: () => boolean;
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(k, a);
   const selActs = createMemo(() => selectionActions(props.catalog));
@@ -122,7 +116,9 @@ function Palette(props: {
       { defer: true },
     ),
   );
-  createEffect(() => props.onSel(sel() !== null));
+  // Without an AI the selection has nothing to go to: no card, no actions.
+  const shownSel = () => (props.canAsk() ? sel() : null);
+  createEffect(() => props.onSel(shownSel() !== null));
   onCleanup(() => props.onSel(false));
 
   const kb = keyboard.owner("palette");
@@ -147,43 +143,35 @@ function Palette(props: {
   });
 
   const results = createMemo<Result[]>(() => {
-    const q = query();
-    // With a selection, what acts on it comes first: the actions that match
-    // what is typed, then what is typed as a question about it.
-    const onSel: Result[] = sel()
-      ? [
-          ...rank(q, selActs(), (a) => `${a.label} ${a.keywords}`).map((act) => ({ kind: "sel" as const, act })),
-          ...(q.trim() ? [{ kind: "selAsk" as const, text: q.trim() }] : []),
-        ]
-      : [];
-    const acts = rank(q, props.actions(), (a) => `${a.label} ${a.keywords ?? ""}`).slice(0, sel() ? (q ? 3 : 2) : q ? 5 : 6);
-    // Copied text only shows when searched for: a password copied a minute
-    // ago never appears just by opening the palette.
-    const cl = q ? rank(q, clips(), (c) => c.text).slice(0, 3) : [];
-    const out: Result[] = [
-      ...onSel,
-      ...acts.map((action) => ({ kind: "action" as const, action })),
-      ...cl.map((clip) => ({ kind: "clip" as const, clip })),
-    ];
-    if (looksLikeReminder(q)) out.push({ kind: "remind", text: q.trim() });
-    if (q.trim()) out.push({ kind: "ask", text: q.trim() });
-    props.onRows(Math.min(MAX_ROWS, out.length));
-    const rows = out.slice(0, MAX_ROWS);
+    const { rows, total } = paletteRows({
+      query: query(),
+      actions: props.actions(),
+      clips: clips(),
+      selection: shownSel() ? selActs() : null,
+      canAsk: props.canAsk(),
+    });
+    props.onRows(Math.min(MAX_ROWS, total));
     // The list can shrink under the highlight (music stopped, an agent
     // finished): it stays on a row that exists, so Enter runs what is shown.
     if (untrack(selected) >= rows.length) setSelected(Math.max(0, rows.length - 1));
     return rows;
   });
 
+  let reminding = false;
   const run = (r: Result | undefined) => {
     if (!r) return;
-    const s = sel();
+    const s = shownSel();
     if (r.kind === "action") r.action.run();
     else if (r.kind === "sel") s && props.selection.ask(r.act.instruction, s);
     else if (r.kind === "selAsk") s && props.selection.ask(r.text, s);
     else if (r.kind === "clip") {
       void clipboardBridge.copy(r.clip.id).then(() => props.close());
-    } else if (r.kind === "remind") void props.remind(r.text);
+    } else if (r.kind === "remind") {
+      // Set once: a second Enter while Rust reads the phrase would set it twice.
+      if (reminding) return;
+      reminding = true;
+      void props.remind(r.text).finally(() => (reminding = false));
+    }
     else props.ask(r.text);
   };
 
@@ -224,8 +212,8 @@ function Palette(props: {
           aria-controls="pal-results"
           aria-autocomplete="list"
           aria-activedescendant={results().length ? `pal-opt-${selected()}` : undefined}
-          aria-label={t("palette.placeholder")}
-          placeholder={t("palette.placeholder")}
+          aria-label={props.canAsk() ? t("palette.placeholder") : t("palette.placeholderNoAi")}
+          placeholder={props.canAsk() ? t("palette.placeholder") : t("palette.placeholderNoAi")}
           value={query()}
           onInput={(e) => {
             setQuery(e.currentTarget.value);
@@ -255,7 +243,7 @@ function Palette(props: {
           micRoom.observe(el);
         }}
       />
-      <Show when={sel()}>
+      <Show when={shownSel()}>
         {(s) => (
           <div class="pal-sel">
             <span class="pal-sel-mark" aria-hidden="true">

@@ -2,7 +2,7 @@
 // Sampled once a second (every 3 s while saving battery), only while this view
 // is on screen.
 
-import { createEffect, createSignal, For, onCleanup, Show, type Accessor, type JSX } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, Show, untrack, type Accessor, type JSX } from "solid-js";
 import { IS_TAURI, systemBridge, type SystemSample } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import type { ViewSpec } from "../Panel";
@@ -38,7 +38,9 @@ function SystemPanel(props: { catalog: Catalog; open: Accessor<boolean>; saving:
 
   createEffect(() => {
     if (!props.open()) return;
-    void take();
+    // Untracked: the preview's sample reads `sample()`, and setting what the
+    // effect read would run it again at once, without end.
+    void untrack(take);
     const timer = window.setInterval(() => void take(), props.saving() ? 3000 : 1000);
     onCleanup(() => window.clearInterval(timer));
   });

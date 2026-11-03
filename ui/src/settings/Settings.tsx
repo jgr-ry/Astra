@@ -6,6 +6,7 @@ import { AutomationsPage } from "./automations";
 import { UpdatesPage } from "./updates";
 import { MOVED, PAGES, SECTION_OF, type PageId } from "./meta";
 import { onGoToPage } from "./nav";
+import { pageMatches } from "./search";
 import type { SettingsStore } from "./store";
 import {
   AboutPage,
@@ -69,14 +70,6 @@ function Icon(props: { c: Category }): JSX.Element {
   );
 }
 
-/** Lower case, no accents: "Música" and "musica" match. */
-export function fold(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
-}
-
 const KNOWN = new Set([...CATEGORIES.map((c) => c.id), ABOUT.id]);
 
 /** An old or unknown page name (a link from an older ASTRA, a typo): its new home, or General. */
@@ -101,12 +94,13 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
 
   // Each page's title plus words people search for, in the current language.
   const visible = createMemo(() => {
-    const q = fold(query().trim());
+    const q = query().trim();
     // Battery saving is for laptops: a desktop PC has no Battery page.
     const snap = props.store.snap();
     const here = CATEGORIES.filter((c) => c.id !== "system" || !snap || snap.device.kind === "portable");
     if (!q) return here;
-    return here.filter((c) => fold(`${t(`${c.id}.title`)} ${t(`${c.id}.keywords`)}`).includes(q));
+    // About is searched too ("licencia", "versión"); it also stays at the bottom.
+    return [...here, ABOUT].filter((c) => pageMatches(`${t(`${c.id}.title`)} ${t(`${c.id}.keywords`)}`, q));
   });
 
   const item = (c: Category) => (

@@ -7,6 +7,7 @@ import type { Catalog } from "../../shared/i18n";
 import { keyboard } from "../../shared/keyboard";
 import { Rolling } from "../../shared/Rolling";
 import { whenText, type RemindersStore } from "../../state/reminders";
+import type { ReminderError } from "../../shared/bridge";
 import { clock, type TimerStore } from "../../state/timer";
 import type { ViewSpec } from "../Panel";
 import "./timer.css";
@@ -24,9 +25,16 @@ const ERROR_H = 20;
 /** Room under the list for the page dots. */
 const DOTS_H = 14;
 
+/** What the palette hands over: the words typed there and, when they could
+ *  not be set as a reminder, why (shown under the field). */
+export interface ReminderDraftText {
+  text: string;
+  error: ReminderError | null;
+}
+
 export interface ReminderDraft {
   /** Text to put in the field when the page shows (from the palette), then cleared. */
-  draft: Accessor<string | null>;
+  draft: Accessor<ReminderDraftText | null>;
   clearDraft: () => void;
 }
 
@@ -84,7 +92,8 @@ function RemindersBlock(props: {
     const d = props.draft.draft();
     if (d === null) return;
     props.draft.clearDraft();
-    setText(d);
+    setText(d.text);
+    props.setError(d.error);
     take();
     requestAnimationFrame(() => {
       input?.focus();

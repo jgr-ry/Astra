@@ -5,7 +5,7 @@
 import { createEffect, createSignal, on, onCleanup, Show, type Accessor, type JSX } from "solid-js";
 import type { Catalog } from "../../shared/i18n";
 import { keyboard } from "../../shared/keyboard";
-import type { NoteStore } from "../../state/note";
+import { MAX_CHARS, type NoteStore } from "../../state/note";
 import type { ViewSpec } from "../Panel";
 import "./note.css";
 
@@ -76,11 +76,13 @@ function QuickNote(props: {
     <div class="qn">
       <textarea
         ref={area}
-        class="qn-area"
+        class="qn-area scrolls"
         value={props.note.text()}
         placeholder={t("placeholder")}
         aria-label={t("title")}
         spellcheck={false}
+        // The store keeps this much: past it, what was typed showed but was never kept.
+        maxLength={MAX_CHARS}
         onInput={(e) => props.note.edit(e.currentTarget.value)}
         onFocus={take}
         onBlur={give}

@@ -1,6 +1,10 @@
 // Matching for the command palette: every word typed must appear (ignoring
 // case and accents); words that start a word in the target rank higher.
 
+import type { ClipItem } from "../shared/bridge";
+import type { PaletteAction } from "./actions";
+import type { SelectionAction } from "./selectionActions";
+
 export function fold(s: string): string {
   return s
     .normalize("NFD")
@@ -46,4 +50,70 @@ export function looksLikeReminder(query: string): boolean {
   const day = /\s(manana|tomorrow|dema|pasado manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday|dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge)\s/;
   const word = /^\s(recuerdame|recordarme|recordatorio|avisame|remind me|reminder|recorda'm|recordam|avisa'm)\b/;
   return delay.test(q) || clock.test(q) || day.test(q) || word.test(q);
+}
+
+/**
+ * The rows that fit, in their order: the ones that must stay (what was typed,
+ * as a question or a reminder: the way out when nothing else is wanted) are
+ * kept first, then the others fill what is left. Cutting the list's tail
+ * instead dropped "Ask the AI" whenever enough actions and copied texts
+ * matched.
+ */
+export function fitRows<T>(rows: T[], keep: (row: T) => boolean, max: number): T[] {
+  const kept = rows.filter(keep).slice(0, max);
+  let room = max - kept.length;
+  const chosen = new Set<T>(kept);
+  for (const r of rows) {
+    if (room <= 0) break;
+    if (!chosen.has(r)) {
+      chosen.add(r);
+      room--;
+    }
+  }
+  return rows.filter((r) => chosen.has(r));
+}
+
+/** One row of the palette's list. */
+export type PaletteRow =
+  | { kind: "action"; action: PaletteAction }
+  /** Something to do with the selected text. */
+  | { kind: "sel"; act: SelectionAction }
+  /** What was typed, as a question about the selected text. */
+  | { kind: "selAsk"; text: string }
+  | { kind: "clip"; clip: ClipItem }
+  /** What was typed, as a reminder (it reads like one). */
+  | { kind: "remind"; text: string }
+  | { kind: "ask"; text: string };
+
+/** Rows the palette lists at most (the list scrolls past what fits). */
+export const MAX_ROWS = 7;
+
+/**
+ * The palette's rows for what was typed. With a selection, what acts on it
+ * comes first. Without an AI to answer (the chat switched off) nothing is
+ * offered that would only go to it: no question, nothing about the selection.
+ */
+export function paletteRows(o: {
+  query: string;
+  actions: PaletteAction[];
+  clips: ClipItem[];
+  /** The selected text's actions, when there is a selection. */
+  selection: SelectionAction[] | null;
+  canAsk: boolean;
+}): { rows: PaletteRow[]; total: number } {
+  const q = o.query;
+  const sel = o.canAsk ? o.selection : null;
+  const onSel: PaletteRow[] = sel
+    ? [...rank(q, sel, (a) => `${a.label} ${a.keywords}`).map((act) => ({ kind: "sel" as const, act })), ...(q.trim() ? [{ kind: "selAsk" as const, text: q.trim() }] : [])]
+    : [];
+  const acts = rank(q, o.actions, (a) => `${a.label} ${a.keywords ?? ""}`).slice(0, sel ? (q ? 3 : 2) : q ? 5 : 6);
+  // Copied text only shows when searched for: a password copied a minute
+  // ago never appears just by opening the palette.
+  const cl = q ? rank(q, o.clips, (c) => c.text).slice(0, 3) : [];
+  const out: PaletteRow[] = [...onSel, ...acts.map((action) => ({ kind: "action" as const, action })), ...cl.map((clip) => ({ kind: "clip" as const, clip }))];
+  if (looksLikeReminder(q)) out.push({ kind: "remind", text: q.trim() });
+  if (q.trim() && o.canAsk) out.push({ kind: "ask", text: q.trim() });
+  // What was typed (a question, about the selection or not, or a reminder)
+  // always has its row; matches give way to it.
+  return { rows: fitRows(out, (r) => r.kind === "ask" || r.kind === "selAsk" || r.kind === "remind", MAX_ROWS), total: out.length };
 }

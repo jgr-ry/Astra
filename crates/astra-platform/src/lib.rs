@@ -88,6 +88,52 @@ pub(crate) fn reap(mut child: std::process::Child) {
     });
 }
 
+/// Runs `cmd` to the end and returns what it wrote, or `None` when it cannot
+/// start or has not finished within `limit` (then it is killed): a sound
+/// server that takes the connection and never answers (`pactl`) holds no
+/// thread up for ever. At most `max` bytes of its output are kept.
+#[cfg(unix)]
+pub(crate) fn output_within(
+    cmd: &mut std::process::Command,
+    limit: std::time::Duration,
+    max: u64,
+) -> Option<(std::process::ExitStatus, Vec<u8>)> {
+    use std::io::Read;
+    use std::process::Stdio;
+    let mut child = cmd
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let out = child.stdout.take()?;
+    let (tx, rx) = std::sync::mpsc::channel();
+    let reader = std::thread::Builder::new().name("astra-output".into()).spawn(move || {
+        let mut bytes = Vec::new();
+        let _ = out.take(max).read_to_end(&mut bytes);
+        let _ = tx.send(bytes);
+    });
+    let bytes = reader.ok().and_then(|_| rx.recv_timeout(limit).ok());
+    let Some(bytes) = bytes else {
+        let _ = child.kill();
+        reap(child);
+        return None;
+    };
+    // Its output is closed: it has finished, or is about to.
+    let until = std::time::Instant::now() + limit;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return Some((status, bytes)),
+            Ok(None) if std::time::Instant::now() < until => std::thread::sleep(std::time::Duration::from_millis(5)),
+            _ => {
+                let _ = child.kill();
+                reap(child);
+                return None;
+            }
+        }
+    }
+}
+
 /// Windows: keeps the process's multithreaded COM apartment alive, so a
 /// thread that never set up COM (a Tauri command off the main thread) can
 /// still ask WinRT (`ToastNotificationManager`, the notification listener).
@@ -113,4 +159,24 @@ pub fn global_pointer() -> bool {
 #[cfg(not(any(windows, target_os = "linux")))]
 pub fn global_pointer() -> bool {
     false
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::process::Command;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_program_that_never_answers_is_given_up_on() {
+        let started = Instant::now();
+        let r = super::output_within(Command::new("sleep").arg("30"), Duration::from_millis(300), 1024);
+        assert!(r.is_none());
+        assert!(started.elapsed() < Duration::from_secs(5), "{:?}", started.elapsed());
+        // One that answers in time gives its output and how it ended.
+        let (status, out) =
+            super::output_within(Command::new("sh").args(["-c", "printf hola"]), Duration::from_secs(5), 1024).unwrap();
+        assert!(status.success());
+        assert_eq!(out, b"hola");
+        assert!(super::output_within(&mut Command::new("/nonexistent/astra-test"), Duration::from_secs(1), 16).is_none());
+    }
 }

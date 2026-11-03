@@ -83,7 +83,8 @@ export function Panel(props: { view: ViewSpec; pager?: Pager }): JSX.Element {
 
   // A wheel or two-finger swipe pages through the views, one step per gesture.
   // A list that scrolls (the chat, notifications) keeps the wheel until its
-  // end; a new gesture there pages (panel/wheel.ts).
+  // end, and a strip that scrolls sideways (Today's hours) a sideways swipe;
+  // a new gesture there pages (panel/wheel.ts).
   let wheel = 0;
   let wheelLockedUntil = 0;
   const gesture: WheelGesture = { startedAtEnd: true, lastAt: -1e9 };
@@ -92,7 +93,8 @@ export function Panel(props: { view: ViewSpec; pager?: Pager }): JSX.Element {
     if (!p || p.count < 2) return;
     const now = performance.now();
     const list = (e.target as Element | null)?.closest?.(".scrolls") ?? null;
-    if (!wheelMayPage(gesture, now, e.deltaX, e.deltaY, list)) {
+    const row = (e.target as Element | null)?.closest?.(".scrolls-x") ?? null;
+    if (!wheelMayPage(gesture, now, e.deltaX, e.deltaY, list, row)) {
       wheel = 0;
       return;
     }
@@ -113,6 +115,10 @@ export function Panel(props: { view: ViewSpec; pager?: Pager }): JSX.Element {
             class="view"
             data-phase={layer.phase()}
             data-dir={layer.dir() ?? undefined}
+            // A leaving view takes no more input: a second Enter or click in
+            // its last 200 ms would run its action again (two reminders, the
+            // same question twice) behind the view that replaced it.
+            inert={layer.phase() === "leave"}
             style={{ width: `${layer.spec.size.width}px`, height: `${layer.spec.size.height}px` }}
           >
             {layer.spec.render()}

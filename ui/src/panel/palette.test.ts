@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { looksLikeReminder, rank, score } from "./palette";
+import { fitRows, looksLikeReminder, paletteRows, rank, score } from "./palette";
 
 describe("palette matching", () => {
   it("needs every word, ignoring case and accents", () => {
@@ -37,5 +37,44 @@ describe("a reminder typed in the palette", () => {
     for (const q of ["qué tiempo hace", "abrir ajustes", "música", "ne", "how do I cook rice", "temporizador"]) {
       expect(looksLikeReminder(q), q).toBe(false);
     }
+  });
+});
+
+describe("the rows that fit", () => {
+  const keep = (r: string) => r.startsWith("ask") || r.startsWith("remind");
+  it("keeps what was typed as a question when actions and copies fill the list", () => {
+    const rows = ["a1", "a2", "a3", "a4", "a5", "c1", "c2", "c3", "ask"];
+    expect(fitRows(rows, keep, 7)).toEqual(["a1", "a2", "a3", "a4", "a5", "c1", "ask"]);
+  });
+  it("keeps a reminder and a question, in their order", () => {
+    const rows = ["a1", "a2", "a3", "a4", "a5", "c1", "c2", "c3", "remind", "ask"];
+    expect(fitRows(rows, keep, 7)).toEqual(["a1", "a2", "a3", "a4", "a5", "remind", "ask"]);
+  });
+  it("leaves a short list as it is", () => {
+    expect(fitRows(["a1", "ask"], keep, 7)).toEqual(["a1", "ask"]);
+  });
+});
+
+describe("the palette's rows", () => {
+  const action = (label: string) => ({ id: label, label, icon: "", run: () => {} });
+  const sel = [{ id: "summarize" as const, label: "Resumir", keywords: "", instruction: "", icon: "" }];
+  it("offers to ask the AI only while the chat can answer", () => {
+    const on = paletteRows({ query: "hola", actions: [], clips: [], selection: null, canAsk: true });
+    expect(on.rows.map((r) => r.kind)).toEqual(["ask"]);
+    const off = paletteRows({ query: "hola", actions: [], clips: [], selection: null, canAsk: false });
+    expect(off.rows).toEqual([]);
+  });
+  it("leaves the selection's actions out without an AI", () => {
+    const off = paletteRows({ query: "", actions: [action("Pausar")], clips: [], selection: sel, canAsk: false });
+    expect(off.rows.map((r) => r.kind)).toEqual(["action"]);
+    const on = paletteRows({ query: "", actions: [action("Pausar")], clips: [], selection: sel, canAsk: true });
+    expect(on.rows.map((r) => r.kind)).toEqual(["sel", "action"]);
+  });
+  it("keeps the question when actions and copied texts match", () => {
+    const actions = ["e1", "e2", "e3", "e4", "e5", "e6"].map(action);
+    const clips = [1, 2, 3].map((id) => ({ id, text: `e clip ${id}`, copiedAtMs: 0 }));
+    const r = paletteRows({ query: "e", actions, clips, selection: null, canAsk: true });
+    expect(r.rows).toHaveLength(7);
+    expect(r.rows[r.rows.length - 1]).toEqual({ kind: "ask", text: "e" });
   });
 });

@@ -83,7 +83,7 @@ function Integrations(props: {
 
   function Tiles(): JSX.Element {
     return (
-    <div class="ints">
+    <div class="ints scrolls">
       <button
         class="int-refresh icon-button"
         data-spin={spinning() ? "" : undefined}

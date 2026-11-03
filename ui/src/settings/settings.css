@@ -16,6 +16,8 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  /* Red text ("Remove", "Quit", errors) at 4.5:1 on a dark button (#ff453a: 3.4). */
+  --bad: #ff7a72;
   --text: rgba(255, 255, 255, 0.94);
   --text-2: rgba(255, 255, 255, 0.55);
   --text-3: rgba(255, 255, 255, 0.36);
@@ -34,8 +36,14 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
+  /* The status colours as text on a light page: the dark theme's ones read
+     at 2–3:1 there ("Remove", "Saved"); these are Apple's accessible ones. */
+  --ok: #248a3d;
+  --warn: #b25000;
+  --bad: #d70015;
   --text: rgba(0, 0, 0, 0.88);
-  --text-2: rgba(0, 0, 0, 0.52);
+  /* 0.52 read at 4.2:1 on the content layer: below AA for 12 px text. */
+  --text-2: rgba(0, 0, 0, 0.6);
   --text-3: rgba(0, 0, 0, 0.36);
   --content: rgba(246, 246, 248, 0.82);
   --group: rgba(255, 255, 255, 0.85);
@@ -177,7 +185,7 @@ select {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 .cats {
@@ -198,7 +206,7 @@ select {
 
 .cats-empty {
   padding: 10px;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 .cat {
@@ -278,8 +286,15 @@ select {
     padding-bottom: 12px;
   }
 
+  /* Stacked, the words' basis (180 px, for a row side by side) would be a height. */
+  .row:has(> .row-control > .segmented) > .row-text {
+    flex: none;
+  }
+
   .row:has(> .row-control > .segmented) .row-control {
     justify-content: flex-start;
+    flex-wrap: nowrap;
+    margin-left: 0;
   }
 
   .row:has(> .row-control > .segmented) .segmented {
@@ -288,7 +303,8 @@ select {
   }
 
   .row:has(> .row-control > .segmented) .segmented button {
-    flex: 1;
+    /* Shared out, but a longer word ("Automático") keeps the room it needs. */
+    flex: 1 1 auto;
     min-width: 0;
     padding-inline: 6px;
     line-height: 1.2;
@@ -385,7 +401,11 @@ select {
 .row {
   display: flex;
   align-items: center;
-  gap: 16px;
+  /* A control wider than the room its words leave (two or three buttons, a
+     model's name and its button) goes under them instead of squeezing the
+     words to a letter per line (Keyboard › Dictation at 760 px). */
+  flex-wrap: wrap;
+  gap: 8px 16px;
   min-height: 46px;
   padding: 9px 14px;
   box-sizing: border-box;
@@ -412,7 +432,7 @@ select {
 }
 
 .row-text {
-  flex: 1;
+  flex: 1 1 180px;
   min-width: 0;
 }
 
@@ -428,9 +448,15 @@ select {
 }
 
 .row-control {
-  flex: none;
+  flex: 0 1 auto;
+  max-width: 100%;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
+  gap: 8px 6px;
+  /* Wrapped under the words, it stays on the right. */
+  margin-left: auto;
 }
 
 .row-actions {
@@ -815,7 +841,7 @@ select {
 
 .facts-head > span,
 .facts-head > span:first-child {
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: 11.5px;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -834,7 +860,7 @@ select {
 
   .facts-row > span:not(:first-child)::before {
     content: attr(data-label) ": ";
-    color: var(--text-3);
+    color: var(--text-2);
   }
 }
 
@@ -871,7 +897,8 @@ select {
 }
 
 .row-gap {
-  width: 14px;
+  /* With the control's own 6 px each side: 14 px between its parts. */
+  width: 2px;
 }
 
 /* ── Automations ─────────────────────────────────────────────────────────── */
@@ -904,7 +931,7 @@ select {
 .rule-last {
   margin-top: 3px;
   font-size: 11.5px;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 .page-actions {
@@ -1010,7 +1037,7 @@ select {
 
 .day[data-on] {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
 }
 
 .day:active {
@@ -1115,7 +1142,7 @@ select {
   display: block;
   margin-top: 4px;
   font: 11.5px/1.4 var(--mono);
-  color: var(--text-3);
+  color: var(--text-2);
   overflow-wrap: anywhere;
 }
 
@@ -1185,7 +1212,7 @@ select {
 /* ── Updates ──────────────────────────────────────────────────────────── */
 
 .row-message[data-kind="ok"] {
-  color: var(--good, #34c759);
+  color: var(--ok);
 }
 
 .update-notes p {

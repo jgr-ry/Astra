@@ -238,7 +238,7 @@
         "other": "{count} segons"
       },
       "notchHow1Cursor": "El notch apareix a dalt al centre de la pantalla on sigui el ratolí. Mentre sona música o treballa un agent, treu el cap una mica per dir-t'ho.",
-      "keywords": "gota notch forma pantalla tancar sola pàgines ordre amagar hora separació forat clic zona",
+      "keywords": "gota notch forma pantalla tancar sola pàgines ordre amagar hora separació forat clic zona illa",
       "pagesTitle": "Pàgines del panell",
       "pagesNote": "Quines pàgines surten en obrir la gota o el notch, i en quin ordre. Els permisos i les preguntes dels agents, i les notes de les teves automatitzacions, surten sempre primer.",
       "page": {
@@ -734,7 +734,7 @@
       "note": "Si una altra app ja fa servir una drecera, el Windows no deixa registrar-la: tria'n una altra.",
       "taken": "{combo} el fa servir una altra app: tria'n un altre.",
       "fallback": "{combo} el fa servir una altra app, així que l'ASTRA fa servir {active}.",
-      "keywords": "dreceres teclat combinació tecla paleta porta-retalls copiar enganxar historial nota",
+      "keywords": "dreceres teclat combinació tecla paleta porta-retalls copiar enganxar historial nota dictat veu micro micròfon whisper",
       "keysTitle": "Dreceres"
     },
     "clipboard": {
@@ -1023,6 +1023,7 @@
     },
     "about": {
       "title": "Quant a",
+      "keywords": "quant a versió llicència codi obert components autor github beta",
       "version": "Versió {version}",
       "beta": "Beta",
       "tagline": "La teva capa a la vora de la pantalla: música, agents de codi, IA, avisos i fitxers, a un clic.",
@@ -1273,10 +1274,10 @@
       "textSizeHint": "Al panell de la gota, a la Configuració i a la configuració inicial.",
       "size": {
         "system": "Com el Windows",
-        "normal": "100 %",
-        "large": "115 %",
-        "larger": "130 %",
-        "largest": "150 %"
+        "normal": "100 %",
+        "large": "115 %",
+        "larger": "130 %",
+        "largest": "150 %"
       },
       "systemSize": "Windows: {percent}.",
       "systemSizeCapped": "Windows: {percent}. L'ASTRA fa servir el 150 %, el seu màxim.",
@@ -1624,6 +1625,7 @@
   },
   "palette": {
     "placeholder": "Cerca una acció o pregunta a la IA…",
+    "placeholderNoAi": "Cerca una acció…",
     "ask": "Pregunta a la IA: «{text}»",
     "remind": "Recordatori: «{text}»",
     "copy": "Copia",
@@ -1783,7 +1785,18 @@
         "autostart": "Inicia amb la sessió"
       },
       "appearance": {
-        "themeHint": "Clar, fosc o el del sistema."
+        "themeHint": "Clar, fosc o el del sistema.",
+        "accentWindows": "El del sistema"
+      },
+      "accessibility": {
+        "size": {
+          "system": "Automàtic"
+        },
+        "systemSize": "Mida normal ({percent}): al Linux, l'ASTRA no llegeix la del sistema.",
+        "systemSizeCapped": "Mida normal ({percent}): al Linux, l'ASTRA no llegeix la del sistema."
+      },
+      "phone": {
+        "how3Hint": "Si tens un tallafoc actiu (ufw, firewalld), obre el port 53317 (TCP i UDP) per a la teva xarxa local."
       },
       "motion": {
         "followSystem": "Segueix el sistema",

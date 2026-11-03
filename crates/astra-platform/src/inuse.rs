@@ -279,14 +279,17 @@ mod imp {
     use super::{parse_source_outputs, InUse, UsedBy};
 
     fn microphone() -> Vec<UsedBy> {
-        let Ok(out) = Command::new("pactl")
-            .env("LC_ALL", "C")
-            .args(["list", "source-outputs"])
-            .output()
-        else {
+        // A sound server that never answers would hold this thread for ever:
+        // switching the dot off could not stop it, and on again would start
+        // another one stuck the same way.
+        let Some((_, out)) = crate::output_within(
+            Command::new("pactl").env("LC_ALL", "C").args(["list", "source-outputs"]),
+            Duration::from_secs(2),
+            1 << 20,
+        ) else {
             return Vec::new();
         };
-        parse_source_outputs(&String::from_utf8_lossy(&out.stdout))
+        parse_source_outputs(&String::from_utf8_lossy(&out))
             .into_iter()
             .map(|name| UsedBy {
                 name,

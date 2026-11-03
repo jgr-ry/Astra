@@ -394,7 +394,7 @@ function ChatPanel(props: {
             <textarea
               ref={input}
               rows={1}
-              class="chat-input"
+              class="chat-input scrolls"
               placeholder={placeholder()}
               value={draft()}
               onPointerDown={takeKeyboard}

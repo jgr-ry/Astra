@@ -23,7 +23,22 @@ import physics from "../../shared/tokens/physics.json";
 import { bridge, type DisplayMode, type MotionPreset, type Placement } from "../../shared/bridge";
 import { frames } from "../../shared/motion/frames";
 import { Spring, springs, type SpringToken } from "../../shared/motion/spring";
-import { clamp, dropShape, emergence, followX, lerp, panelCenterX, RISE, shapeBounds, shapePath, smooth, type Shape, type Size } from "./layout";
+import {
+  clamp,
+  dropShape,
+  emergence,
+  filmRetreat,
+  followX,
+  GOO_UNTIL,
+  lerp,
+  panelCenterX,
+  RISE,
+  shapeBounds,
+  shapePath,
+  smooth,
+  type Shape,
+  type Size,
+} from "./layout";
 import { PresenceMachine, type Presence, type PresenceInput } from "./presence";
 
 /** Top corner radius of the drop or panel floating below the edge (Settings › Drop › gap). */
@@ -55,6 +70,17 @@ export interface BubbleElements {
 /** Gravity for the falling droplet, px/s². */
 const DRIP_G = 1400;
 const DRIP_LIFE_MS = 520;
+/** The film's resting top (Bubble.tsx: 10.4 px tall, its bottom just inside the edge). */
+const FILM_Y = -11;
+/**
+ * Hovering, the pointer still counts as on the drop this much further out
+ * (px, on top of the hit margin). The drop trails a moving pointer by a few
+ * tens of px (its neck, then its bulb, each on its spring: ~35 px at 300 px/s);
+ * without this hold a sweep along the edge flips hover ⇄ peek and the drop
+ * swells and shrinks with every change of speed. It only ever follows the
+ * pointer, so the hold costs nothing: leaving downwards still ends the hover.
+ */
+const HOVER_HOLD = 40;
 
 export class BubbleController {
   readonly machine = new PresenceMachine();
@@ -260,9 +286,9 @@ export class BubbleController {
   }
 
   /** Whether a window point is on the drop (or its open panel). */
-  contains(x: number, y: number): boolean {
+  contains(x: number, y: number, extra = 0): boolean {
     const b = shapeBounds(this.shape);
-    const m = T.hitMargin;
+    const m = T.hitMargin + extra;
     return b !== null && x >= b.x0 - m && x <= b.x1 + m && y >= b.y0 - m && y <= b.y1 + m;
   }
 
@@ -365,7 +391,10 @@ export class BubbleController {
     // the whole panel counts.
     const open = this.machine.expanded;
     const atEdge = this.fixed() || open || this.cursor.y <= this.grab;
-    const inside = !this.cursor.far && atEdge && this.contains(this.cursor.x, this.cursor.y);
+    // The following drop trails a moving pointer: once hovered, it lets go a
+    // little further out (HOVER_HOLD), so speed alone does not flip the state.
+    const hold = !this.fixed() && !open && this.machine.state === "hover" ? HOVER_HOLD : 0;
+    const inside = !this.cursor.far && atEdge && this.contains(this.cursor.x, this.cursor.y, hold);
     // The notch and the island are always out: only the pointer on them wakes them (no peek).
     if (this.fixed()) return { proximity: inside ? 0 : Infinity, inside };
     const proximity = this.cursor.far || this.cursor.y < -2 ? Infinity : Math.max(0, this.cursor.y) / T.zoneDepth;
@@ -426,7 +455,10 @@ export class BubbleController {
     // Off the edge: a drop (its point on top) or a panel (rounded top corners) of its own.
     if (lift >= 1) {
       const open = clamp(Math.max(this.ox.value, this.oy.value), 0, 1);
-      shape.rt = Math.min(shape.a, lerp(shape.rt ?? 0, FLOAT_RADIUS, smooth(open * 1.5)));
+      const k = smooth(open * 1.5);
+      const rt = shape.rt ?? 0;
+      shape.rt = Math.min(shape.a, lerp(rt, FLOAT_RADIUS, k));
+      shape.rty = Math.min(shape.rt, lerp(shape.rty ?? rt, FLOAT_RADIUS, k));
     }
     return shape;
   }
@@ -595,17 +627,23 @@ export class BubbleController {
     if (liquid && film) {
       const e = this.e.value;
       const budding = this.mode === "island" && this.sb.value > 0.02 && this.sb.value < 0.92;
-      const want = !this.lively() && open < 0.05 && ((bubble && e > 0.02 && (e < RISE + 0.12 || Math.abs(this.e.velocity) > 0.6)) || budding);
+      // By emergence alone, never by its speed: on with the drop already out,
+      // the film would join a floating drop (the gap) back to the edge for as
+      // long as it moved, and let go of it in one frame when it slowed down.
+      const want = !this.lively() && open < 0.05 && ((bubble && e > 0.02 && e < GOO_UNTIL) || budding);
       if (want !== this.goo) {
         this.goo = want;
         liquid.classList.toggle("goo", want);
       }
       if (want) {
         // The film the drop merges with, just inside the edge over it: never
-        // seen itself, only its blur reaching the drop's top. The island has
-        // no film: it merges with its own bubble.
+        // seen itself, only its blur reaching the drop's top. It draws back up
+        // as the drop comes out (filmRetreat), so the neck pinches off
+        // gradually and is gone before the filter switches off. The island
+        // has no film: it merges with its own bubble.
         const half = bubble ? Math.max(12, s.w * 1.1) : 0;
         film.setAttribute("x", String(s.ax - half));
+        film.setAttribute("y", String(FILM_Y - filmRetreat(e)));
         film.setAttribute("width", String(half * 2));
       }
     }

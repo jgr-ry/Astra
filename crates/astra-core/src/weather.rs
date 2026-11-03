@@ -262,7 +262,8 @@ pub fn parse_forecast(json: &str) -> Result<Weather, String> {
                     .time
                     .get(i)
                     .and_then(|t| match t {
-                        serde_json::Value::String(s) if s.len() >= 10 => Some(s[..10].to_string()),
+                        // By bytes, but never through a character (a reply is not trusted to be ASCII).
+                        serde_json::Value::String(s) if s.get(..10).is_some() => s.get(..10).map(str::to_string),
                         other => time_ms(other, off).map(|ms| local_date(ms, off)),
                     })
                     .unwrap_or_default(),
@@ -473,5 +474,18 @@ mod tests {
         assert_eq!(old.days.len(), 2);
         assert_eq!(old.days[1].date, "2026-10-09");
         assert!(old.hourly.is_empty() && old.wind.is_none() && old.sunrise.is_none());
+    }
+
+    #[test]
+    fn a_day_with_a_character_across_its_tenth_byte_does_not_panic() {
+        // "2026-10-0é…": byte 10 falls inside "é"; slicing there used to panic
+        // and end the Today service (weather, calendars, event reminders).
+        let w = parse_forecast(
+            r#"{"current":{"time":"2026-10-08T16:00","temperature_2m":24.3,"weather_code":2,"is_day":1},
+            "daily":{"time":["2026-10-0é8","2026-10-09"],"weather_code":[2,61],"temperature_2m_max":[27.1,22.0],"temperature_2m_min":[15.2,14.8]}}"#,
+        )
+        .unwrap();
+        assert_eq!(w.days[1].date, "2026-10-09");
+        assert_eq!(w.days[0].date, "");
     }
 }

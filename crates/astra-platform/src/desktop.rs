@@ -498,16 +498,17 @@ mod imp {
 
     fn run(program: &str, args: &[&str]) -> Result<String, String> {
         // pactl translates its output ("Mute: yes" → "sí"): the C locale.
-        let out = Command::new(program)
-            .env("LC_ALL", "C")
-            .args(args)
-            .stdin(Stdio::null())
-            .output()
-            .map_err(|_| "noAudio".to_string())?;
-        if !out.status.success() {
+        // A sound server that does not answer gives an error, never a wait for ever.
+        let (status, out) = crate::output_within(
+            Command::new(program).env("LC_ALL", "C").args(args),
+            std::time::Duration::from_secs(3),
+            1 << 20,
+        )
+        .ok_or_else(|| "noAudio".to_string())?;
+        if !status.success() {
             return Err("noAudio".into());
         }
-        Ok(String::from_utf8_lossy(&out.stdout).to_string())
+        Ok(String::from_utf8_lossy(&out).to_string())
     }
 
     pub fn volume_available() -> bool {

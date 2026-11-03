@@ -94,11 +94,12 @@ import type { PageId } from "../panel/router";
 import { FEATURES, PHONE_ERRORS, TODAY_ERRORS } from "./meta";
 import type { SettingsStore } from "./store";
 import logoUrl from "../assets/astra-logo.svg";
-import { Button, Group, Page, Row, Segmented, Select, Slider, Toggle } from "./controls";
+import { Button, Group, keepingFocus, Page, Row, Segmented, Select, Slider, Toggle } from "./controls";
 import { ConnectRow, FoundOnThisPc, importFound, useFound, type FoundItem } from "./connect";
 import { linesOf } from "../shared/lines";
 import { ShapeChooser } from "../shared/ShapeChooser";
 import { goToPage } from "./nav";
+import { withCurrent } from "./options";
 
 type P = { store: SettingsStore };
 
@@ -289,6 +290,7 @@ export function AccessibilityPage(props: P): JSX.Element {
   const a = () => s().accessibility;
   const look = () => s().systemLook ?? { textScale: 1, highContrast: false, transparency: true, accent: null, lightTheme: false };
   const percent = (scale: number) => props.store.catalog().percent(Math.round(scale * 100));
+  const linux = () => s().platform?.os === "linux";
   const sizeHint = () => {
     if (a().textSize !== "system") return t("accessibility.textSizeHint");
     const sys = look().textScale;
@@ -310,26 +312,32 @@ export function AccessibilityPage(props: P): JSX.Element {
         <Row label={t("accessibility.contrast")} description={t("accessibility.contrastHint")}>
           <Toggle label={t("accessibility.contrast")} checked={a().increaseContrast} onChange={(v) => void props.store.update("accessibility", { increaseContrast: v })} />
         </Row>
-        <Row label={t("accessibility.followContrast")} description={look().highContrast ? t("accessibility.followContrastOn") : t("accessibility.followContrastOff")}>
-          <Toggle
-            label={t("accessibility.followContrast")}
-            checked={a().followSystemContrast}
-            onChange={(v) => void props.store.update("accessibility", { followSystemContrast: v })}
-          />
-        </Row>
+        {/* Windows' contrast theme and transparency effects: Linux reports
+            neither (astra-platform look.rs), so a switch there would do nothing. */}
+        <Show when={!linux()}>
+          <Row label={t("accessibility.followContrast")} description={look().highContrast ? t("accessibility.followContrastOn") : t("accessibility.followContrastOff")}>
+            <Toggle
+              label={t("accessibility.followContrast")}
+              checked={a().followSystemContrast}
+              onChange={(v) => void props.store.update("accessibility", { followSystemContrast: v })}
+            />
+          </Row>
+        </Show>
         <Row label={t("accessibility.transparency")} description={t("accessibility.transparencyHint")}>
           <Toggle label={t("accessibility.transparency")} checked={a().reduceTransparency} onChange={(v) => void props.store.update("accessibility", { reduceTransparency: v })} />
         </Row>
-        <Row
-          label={t("accessibility.followTransparency")}
-          description={look().transparency ? t("accessibility.followTransparencyOn") : t("accessibility.followTransparencyOff")}
-        >
-          <Toggle
+        <Show when={!linux()}>
+          <Row
             label={t("accessibility.followTransparency")}
-            checked={a().followSystemTransparency}
-            onChange={(v) => void props.store.update("accessibility", { followSystemTransparency: v })}
-          />
-        </Row>
+            description={look().transparency ? t("accessibility.followTransparencyOn") : t("accessibility.followTransparencyOff")}
+          >
+            <Toggle
+              label={t("accessibility.followTransparency")}
+              checked={a().followSystemTransparency}
+              onChange={(v) => void props.store.update("accessibility", { followSystemTransparency: v })}
+            />
+          </Row>
+        </Show>
       </Group>
       <Group title={t("motion.title")} note={t(`motion.note.${s().motion.preset}`)}>
         <Row label={t("motion.preset")}>
@@ -385,27 +393,35 @@ function OrderedList<T extends string>(props: {
   t: (k: string, a?: Args) => string;
   onChange: (items: { id: T; visible: boolean }[]) => void;
 }): JSX.Element {
-  const move = (from: number, to: number) => {
-    const list = [...props.items];
-    const [item] = list.splice(from, 1);
-    list.splice(to, 0, item);
-    props.onChange(list);
-  };
+  const move = (from: number, to: number) =>
+    keepingFocus(() => {
+      const list = [...props.items];
+      const [item] = list.splice(from, 1);
+      list.splice(to, 0, item);
+      props.onChange(list);
+    });
   const toggle = (i: number, visible: boolean) => props.onChange(props.items.map((it, n) => (n === i ? { ...it, visible } : it)));
+  // Keyed by id, not by the item: a new snapshot (Rust's reply) brings new
+  // objects, and rows rebuilt from them would drop the focus again.
+  const ids = () => props.items.map((it) => it.id);
   return (
-    <For each={props.items}>
-      {(item, i) => (
-        <Row label={props.label(item.id)} description={props.description?.(item.id)}>
-          <Button disabled={i() === 0} onClick={() => move(i(), i() - 1)}>
-            <span aria-label={props.t("drop.moveUp")}>↑</span>
-          </Button>
-          <Button disabled={i() === props.items.length - 1} onClick={() => move(i(), i() + 1)}>
-            <span aria-label={props.t("drop.moveDown")}>↓</span>
-          </Button>
-          <span class="row-gap" />
-          <Toggle label={props.t("drop.show", { name: props.label(item.id) })} checked={item.visible} onChange={(v) => toggle(i(), v)} />
-        </Row>
-      )}
+    <For each={ids()}>
+      {(id, i) => {
+        const visible = () => props.items[i()]?.visible ?? false;
+        return (
+          <Row label={props.label(id)} description={props.description?.(id)}>
+            {/* The name on the button itself: on a <span> inside it, it was never read. */}
+            <Button label={props.t("drop.moveUp")} disabled={i() === 0} onClick={() => move(i(), i() - 1)}>
+              <span aria-hidden="true">↑</span>
+            </Button>
+            <Button label={props.t("drop.moveDown")} disabled={i() === props.items.length - 1} onClick={() => move(i(), i() + 1)}>
+              <span aria-hidden="true">↓</span>
+            </Button>
+            <span class="row-gap" />
+            <Toggle label={props.t("drop.show", { name: props.label(id) })} checked={visible()} onChange={(v) => toggle(i(), v)} />
+          </Row>
+        );
+      }}
     </For>
   );
 }
@@ -627,6 +643,7 @@ export function NotificationsPage(props: P): JSX.Element {
     void props.store.update("notifications", { muted: shown ? rest : [...rest, id] });
   };
   const access = (): NotificationAccess => win().access;
+  const linux = () => s().platform?.os === "linux";
 
   return (
     <Page title={t("notifications.title")} subtitle={t("notifications.subtitle")}>
@@ -634,16 +651,19 @@ export function NotificationsPage(props: P): JSX.Element {
         <Row label={t("general.dnd")} description={t("general.dndHint")}>
           <Toggle label={t("general.dnd")} checked={s().general.doNotDisturb} onChange={(v) => void props.store.update("general", { doNotDisturb: v })} />
         </Row>
-        <Row
-          label={t("notifications.followWindows")}
-          description={quiet() ? t(`notifications.quietNow.${quiet()}`) : t("notifications.followWindowsHint")}
-        >
-          <Toggle
+        {/* Linux tells ASTRA nothing about its quiet modes (astra-platform power::quiet): no switch that does nothing. */}
+        <Show when={!linux()}>
+          <Row
             label={t("notifications.followWindows")}
-            checked={s().general.followWindowsQuiet}
-            onChange={(v) => void props.store.update("general", { followWindowsQuiet: v })}
-          />
-        </Row>
+            description={quiet() ? t(`notifications.quietNow.${quiet()}`) : t("notifications.followWindowsHint")}
+          >
+            <Toggle
+              label={t("notifications.followWindows")}
+              checked={s().general.followWindowsQuiet}
+              onChange={(v) => void props.store.update("general", { followWindowsQuiet: v })}
+            />
+          </Row>
+        </Show>
       </Group>
 
       <Group title={t("notifications.fullscreenTitle")}>
@@ -993,11 +1013,11 @@ function AiProviderGroup(
     >
       <Row label={t("ai.use", { name: AI_NAMES[props.id] })} description={state().text}>
         <span class="row-gap" />
-        <Button disabled={props.index === 0} onClick={() => props.move(props.index, props.index - 1)}>
-          <span aria-label={t("ai.moveUp")}>↑</span>
+        <Button label={t("ai.moveUp")} disabled={props.index === 0} onClick={() => props.move(props.index, props.index - 1)}>
+          <span aria-hidden="true">↑</span>
         </Button>
-        <Button disabled={props.index === props.count - 1} onClick={() => props.move(props.index, props.index + 1)}>
-          <span aria-label={t("ai.moveDown")}>↓</span>
+        <Button label={t("ai.moveDown")} disabled={props.index === props.count - 1} onClick={() => props.move(props.index, props.index + 1)}>
+          <span aria-hidden="true">↓</span>
         </Button>
         <span class="row-gap" />
         <Toggle
@@ -1098,12 +1118,13 @@ export function AiPage(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
   const ids = () => s().ai.providers.map((p) => p.id);
-  const move = (from: number, to: number) => {
-    const list = [...s().ai.providers];
-    const [item] = list.splice(from, 1);
-    list.splice(to, 0, item);
-    void props.store.update("ai", { providers: list });
-  };
+  const move = (from: number, to: number) =>
+    keepingFocus(() => {
+      const list = [...s().ai.providers];
+      const [item] = list.splice(from, 1);
+      list.splice(to, 0, item);
+      void props.store.update("ai", { providers: list });
+    });
   const usable = () => s().ai.providers.filter((p) => p.enabled);
   const enable = (id: AiProviderId) =>
     props.store.update("ai", { providers: s().ai.providers.map((p) => (p.id === id ? { ...p, enabled: true } : p)) });
@@ -1551,7 +1572,7 @@ export function TodayPage(props: P): JSX.Element {
           <Select
             label={t("today.remind")}
             value={String(today().remindMinutes)}
-            options={REMIND_OPTIONS.map((m) => ({ value: String(m), label: m === 0 ? t("today.remindNone") : t("today.remindBefore", { count: m }) }))}
+            options={withCurrent(REMIND_OPTIONS, today().remindMinutes).map((m) => ({ value: String(m), label: m === 0 ? t("today.remindNone") : t("today.remindBefore", { count: m }) }))}
             onChange={(v) => save({ remindMinutes: Number(v) })}
           />
         </Row>
@@ -1629,6 +1650,7 @@ export function PhonePage(props: P): JSX.Element {
             maxLength={40}
             spellcheck={false}
             placeholder={t("phone.namePlaceholder")}
+            aria-label={t("phone.name")}
             value={name()}
             onInput={(e) => setName(e.currentTarget.value)}
             onBlur={saveName}
@@ -1648,6 +1670,7 @@ export function PhonePage(props: P): JSX.Element {
             inputmode="numeric"
             autocomplete="off"
             maxLength={12}
+            aria-label={t("phone.pin")}
             placeholder={status()?.pin ? t("phone.pinReplace") : t("phone.pinPlaceholder")}
             value={pin()}
             onInput={(e) => setPin(e.currentTarget.value.replace(/\D/g, ""))}
@@ -1719,7 +1742,11 @@ export function ShortcutsPage(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
   const key = (combo: string) => keyLabel(combo, t);
-  const options = (keys: string[]) => [{ value: "off", label: t("shortcuts.off") }, ...keys.map((k) => ({ value: k, label: key(k) }))];
+  // A shortcut set in shortcuts.json that is not on the list is shown as it is, not as "Off".
+  const options = (keys: string[], current: string | null | undefined) => [
+    { value: "off", label: t("shortcuts.off") },
+    ...withCurrent(keys, current).map((k) => ({ value: k, label: key(k) })),
+  ];
   // Another app may have the shortcut: say so, and which one ASTRA uses instead.
   const hotkeyNote = (which: "palette" | "media" | "note") => {
     const st = s().shortcutStatus?.[which];
@@ -1740,7 +1767,7 @@ export function ShortcutsPage(props: P): JSX.Element {
           <Select
             label={t("shortcuts.palette")}
             value={s().shortcuts.palette ?? "off"}
-            options={options(PALETTE_KEYS)}
+            options={options(PALETTE_KEYS, s().shortcuts.palette)}
             onChange={(v) => void props.store.update("shortcuts", { palette: v === "off" ? null : v })}
           />
         </Row>
@@ -1748,7 +1775,7 @@ export function ShortcutsPage(props: P): JSX.Element {
           <Select
             label={t("shortcuts.media")}
             value={s().shortcuts.media ?? "off"}
-            options={options(MEDIA_KEYS)}
+            options={options(MEDIA_KEYS, s().shortcuts.media)}
             onChange={(v) => void props.store.update("shortcuts", { media: v === "off" ? null : v })}
           />
         </Row>
@@ -1756,7 +1783,7 @@ export function ShortcutsPage(props: P): JSX.Element {
           <Select
             label={t("shortcuts.quickNote")}
             value={s().shortcuts.note ?? "off"}
-            options={options(NOTE_KEYS)}
+            options={options(NOTE_KEYS, s().shortcuts.note)}
             onChange={(v) => void props.store.update("shortcuts", { note: v === "off" ? null : v })}
           />
         </Row>

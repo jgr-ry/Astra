@@ -8,7 +8,7 @@
 //   Open, See all and ×.
 // Dismissing here dismisses in Windows' notification centre too.
 
-import { createMemo, createSignal, For, onCleanup, Show, type Accessor, type JSX } from "solid-js";
+import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, type Accessor, type JSX } from "solid-js";
 import type { WinNotification } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import type { NotificationsStore } from "../../state/notifications";
@@ -196,6 +196,9 @@ function Arrived(props: { catalog: Catalog; store: NotificationsStore; seeAll: (
   const c = props.catalog;
   const t = (k: string, a?: Record<string, string | number>) => c.t(`notifications.${k}`, a);
   const [failed, setFailed] = createSignal(false);
+  // "Cannot open" is about the one it was tried on: another arriving in its
+  // place starts without it (it named the new one's app).
+  createEffect(on(() => props.store.latest()?.id, () => setFailed(false), { defer: true }));
   const now = useNow();
   const others = () => props.store.items().length - 1;
   return (

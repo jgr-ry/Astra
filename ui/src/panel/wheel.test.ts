@@ -31,4 +31,16 @@ describe("paging with the wheel over a list", () => {
     expect(wheelMayPage(g, 0, 50, 5, list(70))).toBe(true);
     expect(wheelMayPage(g, 1000, 0, 40, null)).toBe(true);
   });
+
+  it("a sideways swipe over a strip that scrolls sideways scrolls it first", () => {
+    const row = (scrollLeft: number) => ({ scrollLeft, scrollWidth: 900, clientWidth: 400 });
+    const g: WheelGesture = { startedAtEnd: false, lastAt: -1e9 };
+    // Through the hours: the strip keeps it.
+    expect(wheelMayPage(g, 0, 50, 0, list(0), row(0))).toBe(false);
+    expect(wheelMayPage(g, 50, 50, 0, list(0), row(500))).toBe(false);
+    // A new swipe at its end pages.
+    expect(wheelMayPage(g, 50 + GESTURE_GAP_MS + 1, 50, 0, list(0), row(500))).toBe(true);
+    // The wheel up and down over it is the page's, not the strip's.
+    expect(wheelMayPage(g, 5000, 0, -40, null, row(200))).toBe(true);
+  });
 });

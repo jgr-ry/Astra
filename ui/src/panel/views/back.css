@@ -155,7 +155,7 @@
 
 .back-time {
   flex: none;
-  min-width: 38px;
+  min-width: var(--time-min, 38px);
   font-variant-numeric: tabular-nums;
   color: rgb(var(--fg) / calc(0.6 * var(--ct)));
 }

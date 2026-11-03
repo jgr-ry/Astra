@@ -108,7 +108,15 @@ pub fn capture_then(app: &AppHandle, open: fn(&AppHandle)) {
 }
 
 fn remember(app: &AppHandle, read: Option<Selected>) {
-    let info = read.map(|s| {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    let info = read.and_then(|s| {
+        let mut held = kept();
+        // Switched off while it was being read (up to 1.5 s): `forget_all`
+        // may already have run, and the text would stay a quarter of an hour.
+        // Looked at under the lock `forget_all` takes after the switch.
+        if !wanted(&core) {
+            return None;
+        }
         let id = SEQ.fetch_add(1, Ordering::Relaxed) + 1;
         let info = SelectionInfo {
             id,
@@ -118,7 +126,6 @@ fn remember(app: &AppHandle, read: Option<Selected>) {
             replace: s.window.is_some(),
         };
         tracing::info!(target: "ui", chars = info.chars, cut = info.cut, "selection read");
-        let mut held = kept();
         held.push_back(Held {
             id,
             text: s.text,
@@ -128,7 +135,7 @@ fn remember(app: &AppHandle, read: Option<Selected>) {
         while held.len() > KEPT {
             held.pop_front();
         }
-        info
+        Some(info)
     });
     if info.is_none() {
         tracing::debug!(target: "ui", "no selection");

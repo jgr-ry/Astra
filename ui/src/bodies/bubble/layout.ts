@@ -73,6 +73,29 @@ export function emergence(depth: number, zone: number): number {
   return lerp(FALL.peak, FALL.bottom, smooth((depth - p) / (zone - p)));
 }
 
+/**
+ * The liquid filter (Bubble.tsx `#goo`) is on only below this emergence: while
+ * the drop is still coming out of the edge or going back in. Below the bead's
+ * rest at the edge (`FALL.top`), so a drop resting there never sits on the
+ * switch and flickers.
+ */
+export const GOO_UNTIL = RISE + 0.08;
+/** Blur of the liquid filter (`stdDeviation` in Bubble.tsx), px. */
+export const GOO_BLUR = 3;
+
+/**
+ * How far (px) the film inside the edge has drawn back up for emergence `e`:
+ * 0 while the drop comes out (it is one with the edge, joined by a neck), then
+ * smoothly up and away as it finishes, so the neck thins and pinches off over
+ * a few frames — and by `GOO_UNTIL`, where the filter switches off, the film is
+ * more than three blurs above the edge and no longer reaches the drop: the
+ * switch changes nothing on screen.
+ */
+export function filmRetreat(e: number): number {
+  const from = RISE - 0.15;
+  return 3.5 * GOO_BLUR * smooth((e - from) / (GOO_UNTIL - from));
+}
+
 export interface DropTokens {
   /** Half-width of the neck (Rust's mirrors on other screens; the bead itself has none). */
   neck: number;
@@ -134,6 +157,12 @@ export interface Shape {
    * with this radius instead — a drop of its own, not one clinging to the edge.
    */
   rt?: number;
+  /**
+   * The rounded top corners' vertical radius (`rt` when absent, never more):
+   * a floating drop squashed by its motion is flatter on top as well as
+   * below — an ellipse, not a dome with a flattened bottom.
+   */
+  rty?: number;
   /**
    * A second blob beside the main outline (the split island): a circle, its
    * centre's x absolute and its centre's y measured from `dy`, as `yb` is.
@@ -234,8 +263,12 @@ function closedDrop(s: DropState, t: DropTokens): Shape {
     rby: ry,
     dy: -(1 - rise) * (yb + 3),
   };
-  // The top rounds off as the bead lets go of the edge: a full half-circle once it floats.
-  if (fl > 0.001) shape.rt = rx * fl;
+  // The top rounds off as the bead lets go of the edge: a full half-circle once
+  // it floats (half an ellipse while squashed, so it squashes top and bottom alike).
+  if (fl > 0.001) {
+    shape.rt = rx * fl;
+    shape.rty = Math.min(rx, ry) * fl;
+  }
   return shape;
 }
 
@@ -340,6 +373,7 @@ export function dropShape(s: DropState, t: DropTokens, nt?: NotchTokens, it?: Is
     dy: c.dy * (1 - clamp(oy, 0, 1)) + 0, // + 0: never -0
   };
   if (c.rt !== undefined) shape.rt = c.rt;
+  if (c.rty !== undefined) shape.rty = c.rty;
   return shape;
 }
 
@@ -405,11 +439,12 @@ export function shapePath(s: Shape, offsetX = 0): string {
   const top = s.dy;
   const a = Math.max(0, s.a);
   const rt = clamp(s.rt ?? 0, 0, a);
+  const rty = clamp(s.rty ?? rt, 0, rt);
   const f = rt > 0 ? 0 : Math.max(0, s.f);
   const w = Math.max(0, s.w);
   const rbx = clamp(s.rbx, 0, w);
-  const neckY = top + f + rt;
-  const bottom = top + Math.max(s.yb, f + rt + 0.5);
+  const neckY = top + f + rty;
+  const bottom = top + Math.max(s.yb, f + rty + 0.5);
   const rby = clamp(s.rby, 0, bottom - neckY);
   const cyc = bottom - rby; // corner centres' y
   const lc = s.cx - w + rbx; // left corner centre x
@@ -462,9 +497,9 @@ export function shapePath(s: Shape, offsetX = 0): string {
   if (rt > 0) {
     return [
       `M${x(L + rt)} ${n(top)}`,
-      `A${n(rt)} ${n(rt)} 0 0 0 ${x(L)} ${n(neckY)}`,
+      `A${n(rt)} ${n(rty)} 0 0 0 ${x(L)} ${n(neckY)}`,
       ...sides,
-      `A${n(rt)} ${n(rt)} 0 0 0 ${x(R - rt)} ${n(top)}Z`,
+      `A${n(rt)} ${n(rty)} 0 0 0 ${x(R - rt)} ${n(top)}Z`,
       bubble,
     ].join("");
   }

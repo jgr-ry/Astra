@@ -170,9 +170,26 @@ export function Slider(props: {
   );
 }
 
-export function Button(props: { onClick: () => void; children: JSX.Element; kind?: "primary" | "plain" | "danger"; disabled?: boolean }): JSX.Element {
+/** Runs a change that moves the focused control in the page (a row moved up
+ *  or down): moving an element blurs it, and a keyboard user was left at the
+ *  top of the window. It gets the focus back, or, now disabled at the top or
+ *  the bottom, the next enabled button beside it. */
+export function keepingFocus(change: () => void): void {
+  const el = document.activeElement as HTMLElement | null;
+  change();
+  if (!el || el === document.body) return;
+  requestAnimationFrame(() => {
+    if (!el.isConnected || document.activeElement === el) return;
+    if (!(el as HTMLButtonElement).disabled) return el.focus();
+    const near = [...(el.parentElement?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find((b) => b !== el && !b.disabled);
+    near?.focus();
+  });
+}
+
+/** `label` names a button whose face is a symbol (↑, ↓): a screen reader says it instead. */
+export function Button(props: { onClick: () => void; children: JSX.Element; kind?: "primary" | "plain" | "danger"; disabled?: boolean; label?: string }): JSX.Element {
   return (
-    <button class="button" data-kind={props.kind ?? "plain"} disabled={props.disabled} onClick={() => props.onClick()}>
+    <button class="button" data-kind={props.kind ?? "plain"} disabled={props.disabled} aria-label={props.label} title={props.label} onClick={() => props.onClick()}>
       {props.children}
     </button>
   );

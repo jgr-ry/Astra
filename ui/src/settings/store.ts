@@ -184,7 +184,7 @@ export function demoSnapshot(): SettingsSnapshot {
     },
     // `?wayland` shows Settings as Linux on Wayland sees it.
     platform: new URLSearchParams(location.search).has("wayland")
-      ? { os: "linux", drop: false, notifications: false, hotkeys: false, clipboard: false, fullscreen: false, terminal: false, capture: null }
+      ? { os: "linux", drop: false, notifications: false, hotkeys: false, clipboard: false, fullscreen: false, terminal: false, capture: null, mica: false }
       : { os: "windows", drop: true, notifications: true, hotkeys: true, clipboard: true, fullscreen: true, terminal: true, capture: "exclude", mirrors: true },
     screens: [
       { key: "DELL", name: "DELL U2720Q", primary: true, width: 2560, height: 1440 },
@@ -203,6 +203,7 @@ export function demoSnapshot(): SettingsSnapshot {
     languages: [
       { tag: "en-US", name: "English" },
       { tag: "es-ES", name: "Español" },
+      { tag: "ca-ES", name: "Català" },
     ],
     systemReducedMotion: false,
     systemLook: { textScale: 1, highContrast: false, transparency: true, accent: "#0078d4", lightTheme: false },

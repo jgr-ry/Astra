@@ -20,6 +20,20 @@ export interface FilesStore {
   drag(f: RecentFile): void;
 }
 
+/**
+ * The thumbnails to keep: the new ones over those already had (Rust sends only
+ * the newest pictures'), for the files still listed. Without the pruning every
+ * picture ever shown stayed in memory for as long as ASTRA ran.
+ */
+export function keepThumbs(had: Record<string, string>, incoming: Record<string, string>, items: { path: string }[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const { path } of items) {
+    const t = incoming[path] ?? had[path];
+    if (t !== undefined) out[path] = t;
+  }
+  return out;
+}
+
 export function createFilesStore(onArrival: (f: RecentFile) => void): FilesStore {
   const [items, setItems] = createSignal<RecentFile[]>([]);
   const [thumbs, setThumbs] = createSignal<Record<string, string>>({});
@@ -29,7 +43,7 @@ export function createFilesStore(onArrival: (f: RecentFile) => void): FilesStore
   const apply = (p: FilesPayload | null) => {
     if (!p) return;
     setItems(p.items);
-    setThumbs((t) => ({ ...t, ...p.thumbs }));
+    setThumbs((t) => keepThumbs(t, p.thumbs, p.items));
     setOcr(p.ocr);
     setDrag(p.drag);
     if (p.arrived) {

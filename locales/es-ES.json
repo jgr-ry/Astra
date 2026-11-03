@@ -238,7 +238,7 @@
         "other": "{count} segundos"
       },
       "notchHow1Cursor": "El notch aparece arriba en el centro de la pantalla donde esté el ratón. Mientras suena música o trabaja un agente, se asoma un poco para decírtelo.",
-      "keywords": "gota notch forma pantalla cerrar sola páginas orden ocultar hora separación hueco clic zona",
+      "keywords": "gota notch forma pantalla cerrar sola páginas orden ocultar hora separación hueco clic zona isla",
       "pagesTitle": "Páginas del panel",
       "pagesNote": "Qué páginas salen al abrir la gota o el notch, y en qué orden. Los permisos y las preguntas de los agentes, y las notas de tus automatizaciones, salen siempre primero.",
       "page": {
@@ -734,7 +734,7 @@
       "note": "Si otra app ya usa un atajo, Windows no deja registrarlo: elige otro.",
       "taken": "{combo} lo está usando otra app: elige otro.",
       "fallback": "{combo} lo está usando otra app, así que ASTRA usa {active}.",
-      "keywords": "atajos teclado combinación tecla paleta portapapeles copiar pegar historial nota",
+      "keywords": "atajos teclado combinación tecla paleta portapapeles copiar pegar historial nota dictado voz micro micrófono whisper",
       "keysTitle": "Atajos"
     },
     "clipboard": {
@@ -1023,6 +1023,7 @@
     },
     "about": {
       "title": "Acerca de",
+      "keywords": "acerca versión licencia código abierto componentes autor github beta",
       "version": "Versión {version}",
       "beta": "Beta",
       "tagline": "Tu capa en el borde de la pantalla: música, agentes de código, IA, avisos y archivos, a un clic.",
@@ -1273,10 +1274,10 @@
       "textSizeHint": "En el panel de la gota, en Ajustes y en la configuración inicial.",
       "size": {
         "system": "Como Windows",
-        "normal": "100 %",
-        "large": "115 %",
-        "larger": "130 %",
-        "largest": "150 %"
+        "normal": "100 %",
+        "large": "115 %",
+        "larger": "130 %",
+        "largest": "150 %"
       },
       "systemSize": "Windows: {percent}.",
       "systemSizeCapped": "Windows: {percent}. ASTRA usa 150 %, su máximo.",
@@ -1624,6 +1625,7 @@
   },
   "palette": {
     "placeholder": "Busca una acción o pregunta a la IA…",
+    "placeholderNoAi": "Busca una acción…",
     "ask": "Preguntar a la IA: «{text}»",
     "remind": "Recordatorio: «{text}»",
     "copy": "Copiar",
@@ -1783,7 +1785,18 @@
         "autostart": "Iniciar con la sesión"
       },
       "appearance": {
-        "themeHint": "Claro, oscuro o el del sistema."
+        "themeHint": "Claro, oscuro o el del sistema.",
+        "accentWindows": "El del sistema"
+      },
+      "accessibility": {
+        "size": {
+          "system": "Automático"
+        },
+        "systemSize": "Tamaño normal ({percent}): en Linux, ASTRA no lee el del sistema.",
+        "systemSizeCapped": "Tamaño normal ({percent}): en Linux, ASTRA no lee el del sistema."
+      },
+      "phone": {
+        "how3Hint": "Si tienes un cortafuegos activo (ufw, firewalld), abre el puerto 53317 (TCP y UDP) para tu red local."
       },
       "motion": {
         "followSystem": "Seguir al sistema",

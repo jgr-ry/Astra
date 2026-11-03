@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import physics from "../../shared/tokens/physics.json";
-import { dropShape, emergence, followX, panelCenterX, RISE, shapeBounds, shapePath, type DropState } from "./layout";
+import { dropShape, emergence, FALL, filmRetreat, followX, GOO_BLUR, GOO_UNTIL, panelCenterX, RISE, shapeBounds, shapePath, type DropState } from "./layout";
 
 const panel = { width: 420, height: 150 };
 const T = physics.drop;
@@ -22,6 +22,28 @@ describe("emergence", () => {
     expect(edge).toBeGreaterThan(RISE);
     // Never a jump: neighbouring depths give neighbouring sizes.
     for (let d = 0; d < 64; d++) expect(Math.abs(emergence(d + 1, 64) - emergence(d, 64))).toBeLessThan(0.05);
+  });
+});
+
+describe("liquid filter", () => {
+  it("switches off below the bead's rest at the edge, so a resting drop never sits on the switch", () => {
+    expect(GOO_UNTIL).toBeGreaterThan(RISE);
+    expect(GOO_UNTIL).toBeLessThan(FALL.top - 0.02);
+  });
+  it("the film draws back smoothly and is out of the blur's reach where the filter switches off", () => {
+    // Joined to the edge while the drop comes out…
+    expect(filmRetreat(0)).toBe(0);
+    expect(filmRetreat(RISE * 0.5)).toBe(0);
+    // …gone (more than three blurs up) by the switch: switching changes nothing.
+    expect(filmRetreat(GOO_UNTIL)).toBeGreaterThanOrEqual(3 * GOO_BLUR);
+    // Never a jump on the way: the neck thins over several frames.
+    let last = filmRetreat(0);
+    for (let e = 0; e <= 1.2; e += 0.005) {
+      const v = filmRetreat(e);
+      expect(v).toBeGreaterThanOrEqual(last);
+      expect(v - last).toBeLessThan(0.5);
+      last = v;
+    }
   });
 });
 
@@ -112,6 +134,18 @@ describe("dropShape", () => {
     const leaning = dropShape(at({ bx: 520 }), T);
     expect(leaning.cx).toBeGreaterThan(leaning.ax);
     expect(leaning.cx - leaning.ax).toBeLessThanOrEqual(T.maxLean * 16);
+  });
+  it("floating and squashed, it is flatter on top as well as below (an ellipse, not a dome)", () => {
+    const s = dropShape(at({ float: 1, ev: -3 }), T);
+    expect(s.rt!).toBeGreaterThan(s.rby);
+    expect(s.rty).toBeCloseTo(s.rby, 5);
+    // Top and bottom halves alike: the outline is as tall above its widest line as below it.
+    expect(s.yb - s.rty!).toBeCloseTo(s.rty! + (s.yb - 2 * s.rby), 5);
+    const d = shapePath(s);
+    expect(d).toMatch(new RegExp(`^M[^A]+A${s.rt!.toFixed(2).replace(/\.?0+$/, "")} ${s.rty!.toFixed(2).replace(/\.?0+$/, "")} `));
+    // Stretched (coming out) it keeps a round top over a longer bottom.
+    const out = dropShape(at({ float: 1, ev: 3 }), T);
+    expect(out.rty).toBeCloseTo(out.rt!, 5);
   });
   it("floating below the edge (the gap), it has no ears and a rounded top", () => {
     for (const o of [0, 0.5, 1]) {

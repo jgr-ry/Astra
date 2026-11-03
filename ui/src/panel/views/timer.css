@@ -310,3 +310,9 @@
   font-size: 12px;
   color: rgb(var(--fg) / calc(0.5 * var(--ct)));
 }
+
+/* The four quick lengths fit on one line beside the ring (with the usual
+   padding "25 min" wrapped alone onto a second line). */
+.tm-presets .tm-chip {
+  padding-inline: 8px;
+}

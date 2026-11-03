@@ -349,15 +349,19 @@ mod imp {
     fn pactl(args: &[&str]) -> Result<String, String> {
         // pactl translates its output ("Sink Input #", "Mute: yes" → "sí" in
         // Spanish): read it in the C locale, which is what the parser expects.
-        let out = Command::new("pactl")
-            .env("LC_ALL", "C")
-            .args(args)
-            .output()
-            .map_err(|_| "noAudio".to_string())?;
-        if !out.status.success() {
+        // Never waited on for ever: `available()` is asked on the window's
+        // thread at start, where a sound server that does not answer would
+        // keep ASTRA from opening.
+        let (status, out) = crate::output_within(
+            Command::new("pactl").env("LC_ALL", "C").args(args),
+            std::time::Duration::from_secs(3),
+            4 << 20,
+        )
+        .ok_or_else(|| "noAudio".to_string())?;
+        if !status.success() {
             return Err("noAudio".into());
         }
-        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+        Ok(String::from_utf8_lossy(&out).into_owned())
     }
 
     pub fn available() -> bool {

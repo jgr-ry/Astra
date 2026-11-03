@@ -218,14 +218,16 @@ async fn download(app: AppHandle, core: Arc<AppCore>, model: Model) -> Result<()
         .await?;
     }
     // Every file matched: the folder becomes the model, the other one goes.
+    // The loaded model is let go first: on Windows a mapped file cannot be
+    // removed, and its folder would stay behind (or block the rename).
+    MODELS.fetch_add(1, Ordering::SeqCst);
+    *LOADED.lock() = None;
     let target = dir.join(model.folder());
     let _ = std::fs::remove_dir_all(&target);
     std::fs::rename(&part, &target).map_err(|_| "disk".to_string())?;
     for other in Model::ALL.into_iter().filter(|m| *m != model) {
         let _ = std::fs::remove_dir_all(dir.join(other.folder()));
     }
-    MODELS.fetch_add(1, Ordering::SeqCst);
-    *LOADED.lock() = None;
     tracing::info!(target: "dictation", model = model.id(), "model ready");
     Ok(())
 }

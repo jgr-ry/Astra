@@ -10,6 +10,7 @@ import type { AwayStore, AwaySummary, BackCard } from "../../state/away";
 import type { ViewSpec } from "../Panel";
 import type { ViewId } from "../router";
 import { agentName } from "./Agent";
+import { timeColumn } from "./backLayout";
 import "./back.css";
 
 const WIDTH = 420;
@@ -159,6 +160,8 @@ function Back(props: { catalog: Catalog; card: Accessor<BackCard | null>; parts:
     return t("since", { time: c.date(card.since, { hour: "numeric", minute: "2-digit" }), long });
   };
   const deg = (n: number) => `${Math.round(n)}°`;
+  // The texts of a part start at one column: a longer time ("Todo el día",
+  // "10:42 PM") widens it for every line of that part.
   const section = (title: string | null, lines: Line[]) => (
     <Show when={lines.length > 0}>
       <Show when={title}>
@@ -166,7 +169,7 @@ function Back(props: { catalog: Catalog; card: Accessor<BackCard | null>; parts:
       </Show>
       <For each={lines}>
         {(l, i) => (
-          <div class="back-line" style={{ "--i": i() }}>
+          <div class="back-line" style={{ "--i": i(), "--time-min": timeColumn(lines) }}>
             <button class="back-go" disabled={!l.view} onClick={() => l.view && props.hooks.go(l.view)}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d={l.icon} />

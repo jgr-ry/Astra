@@ -200,10 +200,13 @@ export function Bubble(props: Props): JSX.Element {
     <div class="stage" ref={stage} data-outline={props.outline ? "" : undefined} data-presence="hidden">
       <svg class="liquid">
         <defs>
-          {/* Blur + alpha contrast: two shapes close together merge like liquid. */}
+          {/* Blur + alpha contrast: two shapes close together merge like liquid.
+              The cut (alpha ≈ 0.43) keeps a drop-sized round outline where it
+              is without the filter, so switching it on or off does not make
+              the drop jump by a pixel. The blur is layout.ts GOO_BLUR. */}
           <filter id="goo" x="-20%" y="-50%" width="140%" height="200%" color-interpolation-filters="sRGB">
             <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur" />
-            <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" />
+            <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8.6" />
           </filter>
         </defs>
         <g ref={liquid} class="liquid-g">

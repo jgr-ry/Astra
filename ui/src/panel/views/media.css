@@ -420,6 +420,9 @@
   color: rgb(var(--fg) / 0.96);
   font-weight: 600;
   transform: scale(1.06);
+  /* Narrower by the scale: a long line ends in "…" inside the box instead of
+     being cut mid-letter by its edge. */
+  width: calc(100% / 1.06);
 }
 
 .np-line[data-d="-2"],

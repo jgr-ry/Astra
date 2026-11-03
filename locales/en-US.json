@@ -238,7 +238,7 @@
         "other": "{count} seconds"
       },
       "notchHow1Cursor": "The notch appears at the top centre of whichever screen the pointer is on. While music plays or an agent works, it peeks out a little to tell you.",
-      "keywords": "drop notch shape screen close pages order hide time gap click zone",
+      "keywords": "drop notch shape screen close pages order hide time gap click zone island",
       "pagesTitle": "Panel pages",
       "pagesNote": "Which pages show when the drop or the notch opens, and in which order. Agents' permission requests and questions, and notes from your automations, always come first.",
       "page": {
@@ -734,7 +734,7 @@
       "note": "If another app already uses a shortcut, Windows will not register it: pick another.",
       "taken": "Another app is using {combo}: pick another one.",
       "fallback": "Another app is using {combo}, so ASTRA uses {active}.",
-      "keywords": "shortcuts keyboard hotkey key palette clipboard copy paste history note",
+      "keywords": "shortcuts keyboard hotkey key palette clipboard copy paste history note dictation voice mic microphone whisper",
       "keysTitle": "Shortcuts"
     },
     "clipboard": {
@@ -1023,6 +1023,7 @@
     },
     "about": {
       "title": "About",
+      "keywords": "about version licence license open source components author github beta",
       "version": "Version {version}",
       "beta": "Beta",
       "tagline": "Your layer at the edge of the screen: music, coding agents, AI, notifications and files, one click away.",
@@ -1273,10 +1274,10 @@
       "textSizeHint": "In the drop's panel, in Settings and in the setup.",
       "size": {
         "system": "Like Windows",
-        "normal": "100 %",
-        "large": "115 %",
-        "larger": "130 %",
-        "largest": "150 %"
+        "normal": "100 %",
+        "large": "115 %",
+        "larger": "130 %",
+        "largest": "150 %"
       },
       "systemSize": "Windows: {percent}.",
       "systemSizeCapped": "Windows: {percent}. ASTRA uses 150 %, its largest.",
@@ -1624,6 +1625,7 @@
   },
   "palette": {
     "placeholder": "Search for an action or ask the AI…",
+    "placeholderNoAi": "Search for an action…",
     "ask": "Ask the AI: “{text}”",
     "remind": "Reminder: “{text}”",
     "copy": "Copy",
@@ -1783,7 +1785,18 @@
         "autostart": "Start with the session"
       },
       "appearance": {
-        "themeHint": "Light, dark or the system's."
+        "themeHint": "Light, dark or the system's.",
+        "accentWindows": "The system's"
+      },
+      "accessibility": {
+        "size": {
+          "system": "Automatic"
+        },
+        "systemSize": "Normal size ({percent}): on Linux, ASTRA does not read the system's.",
+        "systemSizeCapped": "Normal size ({percent}): on Linux, ASTRA does not read the system's."
+      },
+      "phone": {
+        "how3Hint": "If a firewall is on (ufw, firewalld), open port 53317 (TCP and UDP) for your local network."
       },
       "motion": {
         "followSystem": "Follow the system",
