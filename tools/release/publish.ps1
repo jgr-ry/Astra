@@ -66,6 +66,14 @@ if (Test-Path (Join-Path $site '.git')) {
   Native { git clone $Remote $site }
   if ($LASTEXITCODE -ne 0) { Fail "git clone de $Repo falló." }
 }
+# A run that failed before its commit (no git identity, no network) leaves
+# its files here uncommitted: they are only this script's output, so they go
+# and the published state is what counts.
+$dirty = git -C $site status --porcelain 2>$null
+if ($dirty) {
+  Native { git -C $site reset --hard }
+  Native { git -C $site clean -fd }
+}
 $dest = Join-Path (Join-Path $site 'releases') $version
 if (Test-Path $dest) { Fail "$version ya está publicada. Sube la versión en package.json y Cargo.toml." }
 
