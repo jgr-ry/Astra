@@ -1,0 +1,117 @@
+// Quick alerts (M-6): a second or two in the closed notch or island — the
+// volume, the microphone, a Bluetooth device, a screenshot gone to Files,
+// "Copied" — then back to whatever was showing. Rust decides what may show
+// (crates/astra-app quick.rs: each alert's switch, Do not disturb, full
+// screen); the drop leaves them out while its panel is open.
+
+import { createSignal, onCleanup, type Accessor } from "solid-js";
+import { on, type HudEvent } from "../shared/bridge";
+import type { PillWidth } from "../bodies/bubble/layout";
+
+export type Hud =
+  | { kind: "volume"; volume: number; muted: boolean }
+  | { kind: "mic"; muted: boolean }
+  | { kind: "bluetooth"; name: string; connected: boolean }
+  /** The new screenshot's thumbnail (null when there is none yet). */
+  | { kind: "screenshot"; thumb: string | null }
+  | { kind: "copied" };
+
+/** One alert on show: `seq` changes only for a new one (it slides in); the
+ *  same kind again (the volume still moving) updates it in place. */
+export interface ShownHud {
+  hud: Hud;
+  seq: number;
+  /** When it goes (ms). */
+  until: number;
+}
+
+/** How long each one stays (ms): a little longer for what has words to read. */
+export const HUD_MS: Record<Hud["kind"], number> = {
+  volume: 1600,
+  mic: 1800,
+  bluetooth: 2400,
+  screenshot: 2000,
+  copied: 1300,
+};
+
+/** What shows once `incoming` arrives at `at`, with `current` on show. */
+export function nextHud(current: ShownHud | null, incoming: Hud, at: number): ShownHud {
+  const live = current && current.until > at ? current : null;
+  const same = live !== null && live.hud.kind === incoming.kind && (incoming.kind !== "bluetooth" || (live.hud.kind === "bluetooth" && live.hud.name === incoming.name));
+  // The volume keeps changing: the same alert, its time starting again.
+  return { hud: incoming, seq: same ? live.seq : (current?.seq ?? 0) + 1, until: at + HUD_MS[incoming.kind] };
+}
+
+/** How wide the pill grows for it. */
+export function hudWidth(h: Hud): PillWidth {
+  return h.kind === "copied" || h.kind === "screenshot" ? "activity" : "label";
+}
+
+/** From what Rust sends: the screenshot's path becomes its thumbnail. */
+export function hudOf(e: HudEvent, thumb: (path: string) => string | null): Hud {
+  return e.kind === "screenshot" ? { kind: "screenshot", thumb: thumb(e.path) } : e;
+}
+
+/** A sample of each, for the browser preview (`?hud=volume|mic|bt|shot|copied`). */
+export function sampleHud(name: string | null, thumb: string | null = null): Hud | null {
+  switch (name) {
+    case "volume":
+      return { kind: "volume", volume: 64, muted: false };
+    case "mute":
+      return { kind: "volume", volume: 64, muted: true };
+    case "mic":
+      return { kind: "mic", muted: true };
+    case "bt":
+      return { kind: "bluetooth", name: "AirPods Pro", connected: true };
+    case "shot":
+      return { kind: "screenshot", thumb };
+    case "copied":
+      return { kind: "copied" };
+    default:
+      return null;
+  }
+}
+
+export interface HudStore {
+  current: Accessor<ShownHud | null>;
+  show(h: Hud): void;
+  /** Gone at once (the panel opened). */
+  clear(): void;
+  /** Kept on show for ever (the browser preview). */
+  pin(h: Hud): void;
+}
+
+/** `allowed`: whether one may show now (not with the panel open, only in
+ *  notch and island modes). */
+export function createHudStore(allowed: () => boolean, thumb: (path: string) => string | null): HudStore {
+  const [current, setCurrent] = createSignal<ShownHud | null>(null);
+  let timer = 0;
+  let pinned = false;
+  const clear = () => {
+    if (pinned) return;
+    window.clearTimeout(timer);
+    setCurrent(null);
+  };
+  const show = (h: Hud) => {
+    if (pinned || !allowed()) return;
+    const at = Date.now();
+    const next = nextHud(current(), h, at);
+    setCurrent(next);
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => setCurrent(null), next.until - at);
+  };
+  const unlisten = on<HudEvent>("astra://hud", (e) => show(hudOf(e, thumb)));
+  onCleanup(() => {
+    window.clearTimeout(timer);
+    void unlisten.then((f) => f());
+  });
+  return {
+    current,
+    show,
+    clear,
+    pin(h) {
+      pinned = true;
+      setCurrent({ hud: h, seq: 1, until: Number.POSITIVE_INFINITY });
+    },
+  };
+}

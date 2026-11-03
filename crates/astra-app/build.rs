@@ -62,6 +62,7 @@ const COMMANDS: &[&str] = &[
     "stopwatch_start",
     "stopwatch_pause",
     "stopwatch_reset",
+    "devices_low_battery",
     "reminders_get",
     "reminder_add",
     "reminder_remove",

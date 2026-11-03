@@ -44,6 +44,16 @@ pub fn dragging_out() -> bool {
     DRAGGING_OUT.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+/// Browser downloads going on (partial files in Downloads), and whether the
+/// task that follows them runs.
+static GROWING: Mutex<Vec<recent::Growing>> = Mutex::new(Vec::new());
+static FOLLOWING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Downloads followed at once (a site that starts dozens shows the first ones).
+const MAX_GROWING: usize = 8;
+/// How often the followed downloads are looked at (and the drop told, when
+/// something changed): at most twice a second.
+const FOLLOW_EVERY: Duration = Duration::from_millis(500);
+
 /// Files waiting to settle.
 static SETTLING: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 /// When the drop last opened for an arrival.
@@ -134,11 +144,20 @@ fn save(core: &AppCore) {
 /// Sends the list to the drop; with `alert`, then opens it (only once the
 /// page knows what arrived, so it opens on that and not on another page).
 fn emit(app: &AppHandle, arrived: Option<RecentFile>, alert: bool) {
+    emit_with(app, arrived, alert, None);
+}
+
+/// `emit`, then a quick alert (M-6: a screenshot's thumbnail flying to
+/// Files) once the drop has the list and its thumbnails.
+fn emit_with(app: &AppHandle, arrived: Option<RecentFile>, alert: bool, hud: Option<crate::quick::Hud>) {
     let app2 = app.clone();
     // Thumbnails come from the shell: off the event's thread.
     tauri::async_runtime::spawn_blocking(move || {
         let p = payload(arrived);
         let _ = app2.emit_to(surface::LABEL, "astra://files", p);
+        if let Some(h) = hud {
+            let _ = app2.emit_to(surface::LABEL, "astra://hud", h);
+        }
         if alert {
             if let Some(s) = surface::surface() {
                 s.alert(false);
@@ -202,7 +221,12 @@ fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
         let taken = settle(&core, &path, source).await;
         SETTLING.lock().retain(|p| p != &path);
         if let Some(f) = taken {
-            let alert = !core.general.lock().do_not_disturb && {
+            // A screenshot with its quick alert on (notch or island): its
+            // thumbnail flies to Files instead of the panel opening on it.
+            let hud = matches!(f.source, Source::Screenshot)
+                .then(|| crate::quick::Hud::Screenshot { path: f.path.clone() })
+                .filter(|h| crate::quick::would_show(&core, h));
+            let alert = hud.is_none() && !core.general.lock().do_not_disturb && {
                 let mut last = LAST_ALERT.lock();
                 let due = last.is_none_or(|t| t.elapsed() >= ALERT_EVERY);
                 if due {
@@ -210,9 +234,113 @@ fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
                 }
                 due
             };
-            emit(&app, Some(f), alert);
+            emit_with(&app, Some(f), alert, hud);
         }
     });
+}
+
+/// A partial file in Downloads was created, renamed to or written: followed
+/// (the drop shows it in progress) until it goes or stalls.
+fn growing(app: &AppHandle, core: &Arc<AppCore>, path: &Path) {
+    let Some(name) = path.file_name().and_then(|n| recent::partial_download(&n.to_string_lossy())) else {
+        return;
+    };
+    let key = path.display().to_string();
+    {
+        let mut list = GROWING.lock();
+        // Paused long ago: forgotten (a new write brings it back).
+        let now = now_ms();
+        list.retain(|g| now.saturating_sub(g.grew_at) < 10 * recent::STALLED_MS);
+        if let Some(g) = list.iter_mut().find(|g| g.path == key) {
+            // Written again after it stalled: it counts as growing from now.
+            if g.stalled(now) {
+                g.grew_at = now;
+            }
+        } else {
+            if list.len() >= MAX_GROWING {
+                return;
+            }
+            let bytes = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+            list.push(recent::Growing::new(key, name, bytes, now));
+        }
+    }
+    if !FOLLOWING.swap(true, std::sync::atomic::Ordering::AcqRel) {
+        let (app, core) = (app.clone(), core.clone());
+        tauri::async_runtime::spawn(async move { follow(app, core).await });
+    }
+}
+
+/// The name a finished download took: the partial file's name without its
+/// partial extension, there now and not empty (Firefox leaves an empty
+/// placeholder of that name while it downloads).
+fn finished_as(g: &recent::Growing) -> bool {
+    if g.name.is_empty() {
+        return false;
+    }
+    Path::new(&g.path)
+        .parent()
+        .map(|dir| dir.join(&g.name))
+        .and_then(|p| std::fs::metadata(p).ok())
+        .is_some_and(|m| m.is_file() && m.len() > 0)
+}
+
+/// Follows the downloads going on, twice a second at most, telling the drop
+/// when what it shows changed; ends when none is left (nothing at rest).
+async fn follow(app: AppHandle, core: Arc<AppCore>) {
+    let mut shown: Option<recent::Downloading> = None;
+    loop {
+        tokio::time::sleep(FOLLOW_EVERY).await;
+        let on = core.features.lock().downloads;
+        let now = now_ms();
+        let mut finished: Option<recent::Downloading> = None;
+        let next = if on {
+            let mut list = GROWING.lock();
+            let mut i = 0;
+            while i < list.len() {
+                match std::fs::metadata(&list[i].path) {
+                    Ok(m) => {
+                        list[i].sample(m.len(), now);
+                        i += 1;
+                    }
+                    Err(_) => {
+                        // Gone: renamed to its name (done) or cancelled.
+                        let g = list.remove(i);
+                        if !g.stalled(now) && finished_as(&g) {
+                            finished = Some(recent::Downloading {
+                                name: g.name.clone(),
+                                bytes: g.bytes,
+                                speed: 0,
+                                count: 1,
+                                done: true,
+                            });
+                        }
+                    }
+                }
+            }
+            recent::downloading(&list, now)
+        } else {
+            GROWING.lock().clear();
+            None
+        };
+        // One that just finished shows its check while no other goes on.
+        let next = next.or(finished);
+        if next != shown {
+            let _ = app.emit_to(surface::LABEL, "astra://downloading", &next);
+            shown = next;
+        }
+        let idle = GROWING.lock().iter().all(|g| g.stalled(now));
+        if !on || (idle && shown.as_ref().is_none_or(|d| d.done)) {
+            FOLLOWING.store(false, std::sync::atomic::Ordering::Release);
+            // A download that started between the check and now restarts it.
+            if on
+                && GROWING.lock().iter().any(|g| !g.stalled(now_ms()))
+                && !FOLLOWING.swap(true, std::sync::atomic::Ordering::AcqRel)
+            {
+                continue;
+            }
+            return;
+        }
+    }
 }
 
 /// Older than this on both counts (made and changed), a file that appears is
@@ -292,6 +420,12 @@ fn watch(app: &AppHandle, core: &Arc<AppCore>, source: Source, dir: PathBuf) {
             }
         };
         tracing::debug!(target: "core", ?source, kind = ?ev.kind, paths = ?ev.paths, "folder event");
+        // A browser writing a download: followed while it grows (M-5).
+        if source == Source::Download && !matches!(ev.kind, EventKind::Remove(_) | EventKind::Access(_)) {
+            for p in ev.paths.iter().filter(|p| p.parent() == Some(top.as_path())) {
+                growing(&a, &c, p);
+            }
+        }
         // Created, or renamed to its name (browsers rename .crdownload when done).
         let fresh = matches!(
             ev.kind,
@@ -371,6 +505,9 @@ fn start(app: &AppHandle, core: &Arc<AppCore>, source: Source) {
 
 fn stop(source: Source) {
     WATCHERS.lock().retain(|(s, _)| *s != source);
+    if source == Source::Download {
+        GROWING.lock().clear();
+    }
 }
 
 /// At start, and when Features change.

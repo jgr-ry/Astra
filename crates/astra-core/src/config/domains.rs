@@ -173,10 +173,16 @@ pub enum NotchItem {
     Meeting,
     /// The stopwatch while it runs.
     Stopwatch,
+    /// A browser download going on (a partial file growing in Downloads).
+    Download,
+    /// The phone sending or receiving (LocalSend), with its progress.
+    Phone,
+    /// A Bluetooth device under 20 % battery (only those that report it).
+    DeviceBattery,
 }
 
 impl NotchItem {
-    pub const ALL: [NotchItem; 11] = [
+    pub const ALL: [NotchItem; 14] = [
         NotchItem::Notices,
         NotchItem::Agents,
         NotchItem::Call,
@@ -184,7 +190,10 @@ impl NotchItem {
         NotchItem::Stopwatch,
         NotchItem::Meeting,
         NotchItem::Event,
+        NotchItem::Phone,
+        NotchItem::Download,
         NotchItem::Media,
+        NotchItem::DeviceBattery,
         NotchItem::Weather,
         NotchItem::Battery,
         NotchItem::Clock,
@@ -282,6 +291,44 @@ pub struct GeneralConfig {
     pub phone_name: String,
     /// The monitors the notch is on (`NotchScreen::Chosen`), by `monitor_key`.
     pub notch_monitors: Vec<String>,
+    /// Quick alerts in the closed notch or island (M-6), each on its own switch.
+    #[serde(deserialize_with = "lenient::quick")]
+    pub quick: QuickAlerts,
+}
+
+/// Quick alerts (M-6, Settings › Drop › "Avisos al momento"): a moment of a
+/// second or two in the closed notch or island — the volume or the
+/// microphone changed, a Bluetooth audio device came or went, a screenshot
+/// went to Files, text was copied. Each one has its own switch; all on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct QuickAlerts {
+    /// The output volume or mute, and the microphone muted or unmuted.
+    pub sound: bool,
+    /// A Bluetooth audio device connected or disconnected.
+    pub bluetooth: bool,
+    /// A new screenshot: its thumbnail flies to Files (instead of the panel opening).
+    pub screenshot: bool,
+    /// "Copied" (only with the clipboard history on; never what was copied).
+    pub copied: bool,
+}
+
+impl Default for QuickAlerts {
+    fn default() -> Self {
+        Self {
+            sound: true,
+            bluetooth: true,
+            screenshot: true,
+            copied: true,
+        }
+    }
+}
+
+impl QuickAlerts {
+    /// Something needs listening to the sound devices.
+    pub fn wants_audio(self) -> bool {
+        self.sound || self.bluetooth
+    }
 }
 
 /// What can make a sound (Settings › Alerts and quiet), each muted on its own.
@@ -382,6 +429,7 @@ impl Default for GeneralConfig {
             },
             phone_name: String::new(),
             notch_monitors: Vec::new(),
+            quick: QuickAlerts::default(),
         }
     }
 }
@@ -628,6 +676,20 @@ mod lenient {
             Value::Array(items) => items.into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect(),
             _ => Vec::new(),
         })
+    }
+
+    /// The quick alerts: what is not an object (a hand-edited file) is all on;
+    /// a field that is not a switch keeps its default.
+    pub fn quick<'de, D: Deserializer<'de>>(d: D) -> Result<super::QuickAlerts, D::Error> {
+        let mut q = super::QuickAlerts::default();
+        if let Value::Object(map) = Value::deserialize(d)? {
+            let get = |k: &str, def: bool| map.get(k).and_then(Value::as_bool).unwrap_or(def);
+            q.sound = get("sound", q.sound);
+            q.bluetooth = get("bluetooth", q.bluetooth);
+            q.screenshot = get("screenshot", q.screenshot);
+            q.copied = get("copied", q.copied);
+        }
+        Ok(q)
     }
 
     /// A shown/hidden list: entries this version does not know are skipped.
@@ -949,6 +1011,37 @@ mod tests {
     }
 
     #[test]
+    fn quick_alerts_are_all_on_and_survive_a_bad_file() {
+        let g = GeneralConfig::default();
+        assert_eq!(g.quick, QuickAlerts::default());
+        assert!(g.quick.sound && g.quick.bluetooth && g.quick.screenshot && g.quick.copied);
+        // Settings saved before the quick alerts: all on.
+        let old: GeneralConfig = serde_json::from_str(r#"{"displayMode":"island"}"#).unwrap();
+        assert_eq!(old.sanitized().quick, QuickAlerts::default());
+        // One switched off, one not a switch (kept on), an unknown one ignored.
+        let some: GeneralConfig = serde_json::from_str(r#"{"quick":{"sound":false,"copied":"no","later":true}}"#).unwrap();
+        let q = some.clone().sanitized().quick;
+        assert!(!q.sound && q.copied && q.bluetooth && q.screenshot);
+        assert!(q.wants_audio());
+        // Not an object at all: all on, and the rest of the file still read.
+        let bad: GeneralConfig = serde_json::from_str(r#"{"quick":7,"notchMax":3}"#).unwrap();
+        assert_eq!(bad.quick, QuickAlerts::default());
+        assert_eq!(bad.notch_max, 3);
+        // Written the way the UI reads it.
+        let v = serde_json::to_value(some.sanitized()).unwrap();
+        assert_eq!(
+            v["quick"],
+            serde_json::json!({ "sound": false, "bluetooth": true, "screenshot": true, "copied": true })
+        );
+        let quiet = QuickAlerts {
+            sound: false,
+            bluetooth: false,
+            ..QuickAlerts::default()
+        };
+        assert!(!quiet.wants_audio());
+    }
+
+    #[test]
     fn a_new_page_or_notch_item_comes_next_to_its_neighbour() {
         // Settings saved before the timer existed, in the user's own order.
         let g: GeneralConfig = serde_json::from_str(
@@ -967,9 +1060,10 @@ mod tests {
         // Each newcomer right after its default neighbour: the timer after the
         // agents, the weather and the battery after the media (first here), off.
         assert_eq!(
-            &items[..9],
+            &items[..12],
             &[
                 NotchItem::Media,
+                NotchItem::DeviceBattery,
                 NotchItem::Weather,
                 NotchItem::Battery,
                 NotchItem::Agents,
@@ -978,15 +1072,28 @@ mod tests {
                 NotchItem::Stopwatch,
                 NotchItem::Meeting,
                 NotchItem::Event,
+                NotchItem::Phone,
+                NotchItem::Download,
             ]
         );
-        // The call, the meeting and the stopwatch come on (they show only
-        // while something is going on).
+        // The call, the meeting, the stopwatch, a download, the phone and a
+        // device low on battery come on (they show only while something is
+        // going on).
         assert!(g
             .notch_items
             .iter()
-            .filter(|n| matches!(n.id, NotchItem::Call | NotchItem::Meeting | NotchItem::Stopwatch))
+            .filter(|n| matches!(
+                n.id,
+                NotchItem::Call
+                    | NotchItem::Meeting
+                    | NotchItem::Stopwatch
+                    | NotchItem::Download
+                    | NotchItem::Phone
+                    | NotchItem::DeviceBattery
+            ))
             .all(|n| n.visible));
+        let v = serde_json::to_value(&g).unwrap();
+        assert_eq!(v["notchItems"][1]["id"], "deviceBattery");
         assert!(g
             .notch_items
             .iter()

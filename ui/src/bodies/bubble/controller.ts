@@ -100,6 +100,8 @@ export class BubbleController {
   private width: PillWidth = "rest";
   /** Island mode: how many more activities bud off into side bubbles (0–2). */
   private split = 0;
+  /** A quick alert holds the closed notch or island a little swollen (M-6). */
+  private swell = false;
   private gap = 0;
   /** Closed, the drop takes a click this close to the edge (Settings › Drop). */
   private grab = 14;
@@ -202,6 +204,14 @@ export class BubbleController {
     this.activity = on;
     this.width = w;
     this.split = n;
+    this.retarget();
+  }
+
+  /** A quick alert (M-6): the closed notch or island swells a little while
+   *  it shows, then settles back. */
+  setSwell(on: boolean): void {
+    if (on === this.swell) return;
+    this.swell = on;
     this.retarget();
   }
 
@@ -520,7 +530,7 @@ export class BubbleController {
       e = 1;
       // The island answers with a bouncier spring, as a phone's does.
       const wake = island ? springs.island : springs.drip;
-      this.hv.to(s === "hover" ? 1 : 0, this.token(wake));
+      this.hv.to(s === "hover" ? 1 : this.swell && !open ? 0.6 : 0, this.token(wake));
       const widths = island ? I : N;
       this.nw.to(pillWidth(widths, this.width), this.token(wake));
       this.sb.to(island && this.split >= 1 && !open ? 1 : 0, this.token(springs.island));

@@ -9,6 +9,7 @@ import {
   MEETING_SOON_MS,
   notchActivities,
   notchActivity,
+  phoneProgressOf,
   pillWidthOf,
   type NotchItemSetting,
   type NotchState,
@@ -115,7 +116,22 @@ describe("closed notch", () => {
   });
 
   it("a call, a meeting and the stopwatch are on by default, in Rust's order", () => {
-    expect(DEFAULT_NOTCH.map((i) => i.id)).toEqual(["notices", "agents", "call", "timer", "stopwatch", "meeting", "event", "media", "weather", "battery", "clock"]);
+    expect(DEFAULT_NOTCH.map((i) => i.id)).toEqual([
+      "notices",
+      "agents",
+      "call",
+      "timer",
+      "stopwatch",
+      "meeting",
+      "event",
+      "phone",
+      "download",
+      "media",
+      "deviceBattery",
+      "weather",
+      "battery",
+      "clock",
+    ]);
     for (const id of ["call", "meeting", "stopwatch"]) expect(DEFAULT_NOTCH.find((i) => i.id === id)?.visible).toBe(true);
     const call = { name: "Discord", elapsed: "12:34", video: false };
     const meeting = { title: "Daily", text: "en 5 min", live: false };
@@ -216,5 +232,49 @@ describe("what goes on", () => {
     // Two going on: the one ending first.
     const long = ev("Workshop", t, t + 120 * MIN);
     expect(meetingOf([long, daily], daily.start + MIN)?.event.uid).toBe("Daily");
+  });
+});
+
+describe("in progress (M-5)", () => {
+  const download = { name: "ubuntu.iso", size: "340 MB", done: false };
+  const phone = { label: "Recibiendo del móvil", done: 0.45, text: "45 %", sending: false };
+  const deviceBattery = { name: "Mando", percent: 15, text: "15 %" };
+
+  it("a download, the phone and a device low on battery are on by default and show only while going on", () => {
+    for (const id of ["download", "phone", "deviceBattery"]) expect(DEFAULT_NOTCH.find((i) => i.id === id)?.visible).toBe(true);
+    expect(notchActivity(idle)).toBeNull();
+    expect(notchActivity({ ...idle, download })).toEqual({ kind: "download", name: "ubuntu.iso", size: "340 MB", done: false });
+    expect(notchActivity({ ...idle, phone })).toEqual({ kind: "phone", label: "Recibiendo del móvil", done: 0.45, text: "45 %", sending: false });
+    expect(notchActivity({ ...idle, deviceBattery })).toEqual({ kind: "device", name: "Mando", percent: 15, text: "15 %" });
+    // A finished download keeps its place for its check.
+    expect(notchActivity({ ...idle, download: { ...download, done: true } })).toMatchObject({ kind: "download", done: true });
+  });
+
+  it("they come after the meeting and before the music; the device's battery after the music", () => {
+    const all = notchActivities({ ...idle, download, phone, deviceBattery, media: playing }, DEFAULT_NOTCH, 3);
+    expect([all.primary?.kind, ...all.others.map((a) => a.kind)]).toEqual(["phone", "download", "media"]);
+    const two = notchActivities({ ...idle, deviceBattery, media: playing }, DEFAULT_NOTCH, 2);
+    expect([two.primary?.kind, ...two.others.map((a) => a.kind)]).toEqual(["media", "device"]);
+    // Hidden, never.
+    const off = DEFAULT_NOTCH.map((i) => (["download", "phone", "deviceBattery"].includes(i.id) ? { ...i, visible: false } : i));
+    expect(notchActivity({ ...idle, download, phone, deviceBattery }, off)).toBeNull();
+  });
+
+  it("each has a label: the pill rests wider", () => {
+    expect(pillWidthOf({ kind: "download", ...download })).toBe("label");
+    expect(pillWidthOf({ kind: "phone", ...phone })).toBe("label");
+    expect(pillWidthOf({ kind: "device", ...deviceBattery })).toBe("label");
+  });
+
+  it("the phone's progress: only once the phone is moving bytes", () => {
+    expect(phoneProgressOf(null)).toBeNull();
+    expect(phoneProgressOf({ state: "offer" })).toBeNull();
+    expect(phoneProgressOf({ state: "received" })).toBeNull();
+    // Waiting for the phone to accept: not yet.
+    expect(phoneProgressOf({ state: "sending", bytes: 0, total: 9, waiting: true })).toBeNull();
+    expect(phoneProgressOf({ state: "receiving", bytes: 45, total: 100 })).toEqual({ sending: false, done: 0.45 });
+    expect(phoneProgressOf({ state: "sending", bytes: 9, total: 9, waiting: false })).toEqual({ sending: true, done: 1 });
+    // No size known (empty files): zero, never NaN.
+    expect(phoneProgressOf({ state: "receiving", bytes: 0, total: 0 })).toEqual({ sending: false, done: 0 });
   });
 });

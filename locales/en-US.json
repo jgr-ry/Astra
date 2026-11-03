@@ -28,6 +28,23 @@
         "one": "{count} min left",
         "other": "{count} min left"
       }
+    },
+    "download": {
+      "unnamed": "Downloading"
+    },
+    "phone": {
+      "receiving": "Receiving from phone",
+      "sending": "Sending to phone"
+    },
+    "quick": {
+      "muted": "Muted",
+      "volume": "Volume",
+      "micMuted": "Mic muted",
+      "micOn": "Mic on",
+      "connected": "Connected",
+      "disconnected": "Disconnected",
+      "shot": "In Files",
+      "copied": "Copied"
     }
   },
   "notice": {
@@ -250,7 +267,7 @@
         "other": "{count} seconds"
       },
       "notchHow1Cursor": "The notch appears at the top centre of whichever screen the pointer is on. While music plays or an agent works, it peeks out a little to tell you.",
-      "keywords": "drop notch shape screen close pages order hide time gap click zone island",
+      "keywords": "drop notch shape screen close pages order hide time gap click zone island quick alerts volume microphone bluetooth screenshots copied",
       "pagesTitle": "Panel pages",
       "pagesNote": "Which pages show when the drop or the notch opens, and in which order. Agents' permission requests and questions, and notes from your automations, always come first.",
       "page": {
@@ -281,7 +298,10 @@
         "event": "Next event (when it starts soon)",
         "call": "Call (an app using the mic or camera, and for how long)",
         "meeting": "Meeting (from 15 min before, then time left)",
-        "stopwatch": "Stopwatch (while it runs)"
+        "stopwatch": "Stopwatch (while it runs)",
+        "download": "Download in progress (file and how much so far)",
+        "phone": "Phone sending or receiving (with its progress)",
+        "deviceBattery": "Low battery on a Bluetooth device (under 20%; only those that report it)"
       },
       "moveUp": "Move up",
       "moveDown": "Move down",
@@ -316,7 +336,21 @@
       "notchItemMeetingOff": "Add a calendar in Today so there are events to show.",
       "notchMax": "Things at once",
       "notchMaxHint": "The first on the list goes in the pill; the others in bubbles beside it.",
-      "notchMaxIsland": "In Island mode the others go in bubbles beside the pill; the notch shows only the first."
+      "notchMaxIsland": "In Island mode the others go in bubbles beside the pill; the notch shows only the first.",
+      "notchItemDownloadOff": "Turn on “Downloads” in Features to see it.",
+      "notchItemPhoneOff": "Turn on “Phone (LocalSend)” in Features to see it.",
+      "quickTitle": "Quick alerts",
+      "quickNote": "A moment at the top, in the notch or the island, then back to what was there. Never with the panel open, in full screen or with Do not disturb.",
+      "quickOnlyFixed": "Only in the notch and island modes.",
+      "quickSound": "Volume and microphone",
+      "quickSoundHint": "A small bar when the volume changes or is muted, and an alert when the microphone is muted or unmuted.",
+      "quickBluetooth": "Bluetooth",
+      "quickBluetoothHint": "Bluetooth headphones or speakers connecting or disconnecting.",
+      "quickScreenshot": "Screenshots",
+      "quickScreenshotHint": "The screenshot's thumbnail flies to Files instead of the panel opening.",
+      "quickCopied": "Copied",
+      "quickCopiedHint": "A brief “Copied” when you copy text. What you copied is never shown.",
+      "quickCopiedOff": "Needs the clipboard history (Features)."
     },
     "notifications": {
       "title": "Alerts and quiet",

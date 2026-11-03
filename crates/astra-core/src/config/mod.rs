@@ -14,8 +14,8 @@ mod store;
 pub use domains::{
     AccentSource, AccessibilityConfig, AiConfig, AiProviderSetting, AppearanceConfig, Arrival, BatterySaver, CalendarEntry,
     DeveloperConfig, DisplayMode, DropTone, FeaturesConfig, GeneralConfig, IntegrationsConfig, LanguagePref, MotionConfig,
-    MotionPreset, NotchItem, NotchScreen, NotificationsConfig, PanelPage, ShortcutsConfig, Shown, TapOpens, TextSize, Theme,
-    TodayConfig,
+    MotionPreset, NotchItem, NotchScreen, NotificationsConfig, PanelPage, QuickAlerts, ShortcutsConfig, Shown, TapOpens,
+    TextSize, Theme, TodayConfig,
 };
 pub use store::{check, load, peek, save, ConfigDomain, LoadOutcome, Loaded, MigrationError};
 

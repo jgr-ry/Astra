@@ -8,7 +8,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { Activity } from "./bodies/bubble/Activity";
 import { Bubble } from "./bodies/bubble/Bubble";
 import type { Presence } from "./bodies/bubble/presence";
-import { callOf, countUp, DEFAULT_NOTCH, meetingOf, NOTCH_MAX, notchActivities } from "./panel/notch";
+import { callOf, countUp, DEFAULT_NOTCH, meetingOf, NOTCH_MAX, notchActivities, phoneProgressOf } from "./panel/notch";
 import { availableViews, chooseView, tapChoice, viewOfActivity, type ViewId } from "./panel/router";
 import { agentView, approvalView } from "./panel/views/Agent";
 import { chatView } from "./panel/views/Chat";
@@ -49,6 +49,9 @@ import { createRemindersStore } from "./state/reminders";
 import { createNotificationsStore } from "./state/notifications";
 import { clock as timerClock, createTimerStore } from "./state/timer";
 import { createStopwatchStore } from "./state/stopwatch";
+import { createHudStore, sampleHud } from "./state/hud";
+import { createDownloadingStore } from "./state/downloading";
+import { createDeviceBatteryStore } from "./state/deviceBattery";
 import physics from "./shared/tokens/physics.json";
 import {
   bridge,
@@ -114,6 +117,13 @@ const ALL_ON: FeaturesConfig = {
 };
 
 let revealOnStart: (() => void) | null = null;
+
+/** A stand-in screenshot for the browser preview of its quick alert. */
+const PREVIEW_SHOT =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100"><defs><linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="#5e5ce6"/><stop offset="1" stop-color="#ff375f"/></linearGradient></defs><rect width="160" height="100" fill="url(#g)"/><rect x="14" y="14" width="80" height="54" rx="6" fill="#fff" opacity=".85"/><rect x="104" y="14" width="42" height="72" rx="6" fill="#fff" opacity=".5"/></svg>',
+  );
 
 async function main() {
   // Listen for the window's placement *before* asking for the boot info: the
@@ -292,6 +302,9 @@ async function main() {
     // type by its shortcut or from the palette).
     // The stopwatch beside it (M-5).
     const stopwatch = createStopwatchStore();
+    // A browser download going on, and Bluetooth devices low on battery (M-5).
+    const downloading = createDownloadingStore();
+    const deviceBattery = createDeviceBatteryStore();
     const reminders = createRemindersStore();
     const [reminderDraft, setReminderDraft] = createSignal<ReminderDraftText | null>(null);
     const note = createNoteStore();
@@ -350,6 +363,18 @@ async function main() {
       suggest("fileArrived");
       void cue("fileArrived", "drop");
     });
+    // Quick alerts (M-6): a moment in the closed notch or island (Rust picks
+    // what may show); never over the open panel, gone as it opens.
+    const hud = createHudStore(
+      () => isFixedMode(mode()) && !open(),
+      (path) => files.thumb(path),
+    );
+    createEffect(() => {
+      if (open()) hud.clear();
+    });
+    // Browser preview: `?island&hud=volume` (or mute, mic, bt, shot, copied) keeps one on show.
+    const previewHud = sampleHud(query.get("hud"), PREVIEW_SHOT);
+    if (previewHud) hud.pin(previewHud);
     // The phone (LocalSend): an offer or a message opens the drop on it (Rust opens it).
     const phone = createPhoneStore(() => {
       suggest("phone");
@@ -577,6 +602,18 @@ async function main() {
             return mt ? { title: mt.event.title, text: catalog.t(mt.live ? "bubble.meeting.left" : "bubble.meeting.in", { count: mt.minutes }), live: mt.live } : null;
           })(),
           stopwatch: stopwatch.view().state === "running" ? { elapsed: countUp(stopwatch.elapsed(at)) } : null,
+          download: (() => {
+            const d = f.downloads ? downloading.now() : null;
+            return d ? { name: d.name || catalog.t("bubble.download.unnamed"), size: catalog.bytes(d.bytes), done: d.done } : null;
+          })(),
+          phone: (() => {
+            const p = f.phone ? phoneProgressOf(phone.activity()) : null;
+            return p ? { label: catalog.t(p.sending ? "bubble.phone.sending" : "bubble.phone.receiving"), done: p.done, text: catalog.percent(Math.floor(p.done * 100)), sending: p.sending } : null;
+          })(),
+          deviceBattery: (() => {
+            const d = deviceBattery.low()[0];
+            return d ? { name: d.name, percent: d.percent, text: catalog.percent(d.percent) } : null;
+          })(),
           event: (() => {
             const n = Math.max(minute(), Date.now());
             const e = soonest(today().events, n, 15 * 60_000);
@@ -760,6 +797,7 @@ async function main() {
         pagePointer={pagePointer()}
         activity={activity()}
         others={others()}
+        hud={hud.current()}
         dot={features().inUse && isFixedMode(mode()) ? inUse.dot() : null}
         autoCloseSecs={snap()?.general.autoCloseSecs ?? 5}
         gap={snap()?.general.dropGap ?? 3}
@@ -787,10 +825,11 @@ async function main() {
             return;
           }
           // An island's side bubble opens what it shows, and so does the pill
-          // while it shows a call, a meeting or the stopwatch; otherwise a
+          // while it shows a call, a meeting, the stopwatch, a download, the
+          // phone at work or a device low on battery; otherwise a
           // click (not something that just happened) opens the music while it plays.
           const first = activity();
-          const tapped = on === "side" ? (others()[slot ?? 0] ?? null) : isFixedMode(mode()) && first && (first.kind === "call" || first.kind === "meeting" || first.kind === "stopwatch") ? first : null;
+          const tapped = on === "side" ? (others()[slot ?? 0] ?? null) : isFixedMode(mode()) && first && ["call", "meeting", "stopwatch", "download", "phone", "device"].includes(first.kind) ? first : null;
           if (tapped) {
             // A notice is a page only while there is one; the list stands in.
             const view = tapped.kind === "notice" && notices().length === 0 ? "notifications" : viewOfActivity(tapped.kind);

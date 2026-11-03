@@ -620,6 +620,12 @@ pub fn settings_set(
             if previous.phone_name != next.phone_name {
                 crate::phone::apply(&app, &core);
             }
+            if previous.quick != next.quick || previous.display_mode != next.display_mode {
+                crate::quick::apply(&app, &core);
+            }
+            if previous.notch_items != next.notch_items {
+                crate::device_battery::apply(&app, &core);
+            }
         }
         "appearance" => {
             let next: AppearanceConfig = parse(value)?;

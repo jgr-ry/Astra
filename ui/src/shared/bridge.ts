@@ -304,6 +304,28 @@ export type NotchScreen = "primary" | "cursor" | "chosen";
 /** What a click on the closed drop or notch opens. */
 export type TapOpens = "media" | "first";
 
+/** Quick alerts (M-6): a moment in the closed notch or island, each switched off on its own. */
+export interface QuickAlerts {
+  /** The volume or its mute, and the microphone muted or unmuted. */
+  sound: boolean;
+  /** A Bluetooth audio device connected or disconnected. */
+  bluetooth: boolean;
+  /** A new screenshot flies to Files (instead of the panel opening on it). */
+  screenshot: boolean;
+  /** "Copied" (with the clipboard history on; never what). */
+  copied: boolean;
+}
+
+export const DEFAULT_QUICK: QuickAlerts = { sound: true, bluetooth: true, screenshot: true, copied: true };
+
+/** One quick alert as Rust sends it (`astra://hud`, crates/astra-app quick.rs). */
+export type HudEvent =
+  | { kind: "volume"; volume: number; muted: boolean }
+  | { kind: "mic"; muted: boolean }
+  | { kind: "bluetooth"; name: string; connected: boolean }
+  | { kind: "screenshot"; path: string }
+  | { kind: "copied" };
+
 export interface GeneralConfig {
   language: { mode: "auto" } | { mode: "manual"; tag: string };
   displayMode: DisplayMode;
@@ -329,6 +351,8 @@ export interface GeneralConfig {
   /** How many things the island shows at once (1–3): the first in the pill,
    *  the others in bubbles beside it. */
   notchMax: number;
+  /** Quick alerts in the closed notch or island (M-6), each on its own switch. */
+  quick?: QuickAlerts;
   /** Space between the top of the screen and the drop, in px (drop mode). */
   dropGap: number;
   /** How far below the top edge a click opens the closed drop, in px (drop mode). */
@@ -1035,6 +1059,31 @@ export const stopwatchBridge = {
   reset: () => call<StopwatchView>("stopwatch_reset"),
 };
 
+/** A browser download going on (crates/astra-core/src/recent.rs `Downloading`,
+ *  `astra://downloading`; null when none is). */
+export interface Downloading {
+  /** The name it will have ("" until the browser names it). */
+  name: string;
+  /** Bytes so far (no total is known). */
+  bytes: number;
+  /** Bytes a second (0 at first). */
+  speed: number;
+  count: number;
+  /** It just finished: a short check, then nothing. */
+  done: boolean;
+}
+
+/** A Bluetooth device under 20 % (crates/astra-core/src/device_battery.rs). */
+export interface LowDevice {
+  name: string;
+  percent: number;
+}
+
+export const deviceBatteryBridge = {
+  /** Lowest first (`astra://low-battery` when it changes). */
+  low: () => call<LowDevice[]>("devices_low_battery"),
+};
+
 // ── Reminders (crates/astra-app/src/reminders.rs) ──────────────────────────────
 
 export interface Reminder {
@@ -1449,6 +1498,8 @@ export type EventName =
   | "astra://notifications"
   | "astra://timer"
   | "astra://stopwatch"
+  | "astra://downloading"
+  | "astra://low-battery"
   | "astra://reminders"
   | "astra://files"
   | "astra://today"
@@ -1457,6 +1508,7 @@ export type EventName =
   | "astra://dictation-level"
   | "astra://dictation-result"
   | "astra://in-use"
+  | "astra://hud"
   | "astra://selection"
   | "astra://back";
 

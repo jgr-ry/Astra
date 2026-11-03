@@ -152,6 +152,7 @@ dependencies = [
  "sha2",
  "tracing",
  "windows",
+ "windows-core",
  "windows-future",
  "x11rb",
 ]

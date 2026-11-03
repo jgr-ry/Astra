@@ -381,7 +381,86 @@
   stroke: #ff9f0a;
 }
 
-/* A call's app and a meeting's title sit to the left, by their glyph. */
+/* A download going on: a blue arrow over a track with a light running along
+   it (no total is known); a green check that draws itself when it is done. */
+.act-glyph.act-download .act-stroke {
+  stroke: #0a84ff;
+}
+
+.act-download-track {
+  fill: rgb(var(--fg) / 0.2);
+}
+
+.act-download-shine {
+  fill: #0a84ff;
+  animation: act-shine 0.9s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+
+@keyframes act-shine {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(9px);
+  }
+}
+
+.act-glyph.act-done circle {
+  fill: #30d158;
+}
+
+.act-glyph.act-done .act-stroke {
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-dasharray: 12;
+  stroke-dashoffset: 12;
+  animation: act-check 420ms 120ms cubic-bezier(0.3, 0.9, 0.3, 1) forwards;
+}
+
+@keyframes act-check {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.stage[data-reduced] .act-download-shine {
+  animation: none;
+  transform: translateX(4.5px);
+}
+
+.stage[data-reduced] .act-glyph.act-done .act-stroke {
+  animation: none;
+  stroke-dashoffset: 0;
+}
+
+.stage[data-presence="expanded"] .act-download-shine,
+.stage[data-presence="interactive"] .act-download-shine {
+  animation-play-state: paused;
+}
+
+/* The phone: a ring of how much is done around a small phone. */
+.act-phone circle {
+  stroke-width: 2.4;
+}
+
+.act-ring.act-phone .act-ring-done {
+  stroke: #0a84ff;
+  transition: stroke-dashoffset 400ms ease;
+}
+
+.act-phone-body {
+  fill: rgb(var(--fg) / 0.86);
+}
+
+.stage[data-reduced] .act-ring.act-phone .act-ring-done {
+  transition: none;
+}
+
+/* A label (a call's app, a meeting's title, a download's name, which way the
+   phone sends, a device low on battery) sits to the left, by its glyph. */
+.act-lyric[data-kind="download"],
+.act-lyric[data-kind="phone"],
+.act-lyric[data-kind="device"],
 .act-lyric[data-kind="call"],
 .act-lyric[data-kind="meeting"] {
   text-align: left;

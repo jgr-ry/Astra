@@ -6,6 +6,7 @@
 
 pub mod agents;
 pub mod audio;
+pub mod audio_watch;
 pub mod autostart;
 pub mod bluetooth;
 pub mod capture;

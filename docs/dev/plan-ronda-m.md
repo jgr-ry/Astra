@@ -31,6 +31,6 @@
 
 | Fase | Estado | Commit |
 |---|---|---|
-| 1 | hecha: Hoy corto, logo del menú Inicio, avisos de Windows ocultos para todas las apps registradas (y lista de las que lo conservan), sonda (UI Automation de un aviso, captura de pantalla), hasta 3 cosas arriba, llamada, reunión y cronómetro | (este commit) |
-| 2 | — | — |
+| 1 | hecha: Hoy corto, logo del menú Inicio, avisos de Windows ocultos para todas las apps registradas (y lista de las que lo conservan), sonda (UI Automation de un aviso, captura de pantalla), hasta 3 cosas arriba, llamada, reunión y cronómetro | 8b1ac46 |
+| 2 | hecha: descargas en curso, móvil con progreso, batería Bluetooth baja; avisos al momento (volumen y micro, Bluetooth, captura, copiado) | (este commit) |
 | 3 | necesita el PC enlazado | — |

@@ -44,7 +44,8 @@ export function createPhoneStore(onAsk: () => void): PhoneStore {
   void phoneBridge.status().then((p) => p && setPayload(p));
   onCleanup(() => void unlisten.then((f) => f()));
 
-  const demo = !IS_TAURI ? new URLSearchParams(location.search).get("phone") : null;
+  // `?phonesend`: sending, 45 % there (the closed drop's ring).
+  const demo = !IS_TAURI ? (new URLSearchParams(location.search).has("phonesend") ? "sendingHalf" : new URLSearchParams(location.search).get("phone")) : null;
   if (demo) {
     const base: PhonePayload = { ...OFF, on: true, name: "PC-de-Jose", folder: "C:\\Users\\jose\\Downloads\\ASTRA" };
     const activity: Record<string, PhoneActivity> = {
@@ -65,6 +66,7 @@ export function createPhoneStore(onAsk: () => void): PhoneStore {
       receiving: { state: "receiving", id: "r", from: "iPhone de Jose", count: 3, done: 1, bytes: 2_900_000, total: 4_680_000 },
       received: { state: "received", from: "iPhone de Jose", count: 3, missed: 0, path: null },
       sending: { state: "sending", id: "s", to: "iPhone de Jose", count: 2, done: 0, bytes: 0, total: 9_000_000, waiting: true },
+      sendingHalf: { state: "sending", id: "s", to: "iPhone de Jose", count: 2, done: 0, bytes: 4_050_000, total: 9_000_000, waiting: false },
       sent: { state: "sent", to: "iPhone de Jose", count: 2 },
       failed: { state: "failed", reason: "rejected", to: "iPhone de Jose" },
     };

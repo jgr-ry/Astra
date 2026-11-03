@@ -28,6 +28,23 @@
         "one": "queda {count} min",
         "other": "quedan {count} min"
       }
+    },
+    "download": {
+      "unnamed": "Descargando"
+    },
+    "phone": {
+      "receiving": "Recibiendo del móvil",
+      "sending": "Enviando al móvil"
+    },
+    "quick": {
+      "muted": "Silenciado",
+      "volume": "Volumen",
+      "micMuted": "Micro silenciado",
+      "micOn": "Micro activado",
+      "connected": "Conectado",
+      "disconnected": "Desconectado",
+      "shot": "En Archivos",
+      "copied": "Copiado"
     }
   },
   "notice": {
@@ -250,7 +267,7 @@
         "other": "{count} segundos"
       },
       "notchHow1Cursor": "El notch aparece arriba en el centro de la pantalla donde esté el ratón. Mientras suena música o trabaja un agente, se asoma un poco para decírtelo.",
-      "keywords": "gota notch forma pantalla cerrar sola páginas orden ocultar hora separación hueco clic zona isla",
+      "keywords": "gota notch forma pantalla cerrar sola páginas orden ocultar hora separación hueco clic zona isla avisos al momento volumen micrófono bluetooth capturas copiado",
       "pagesTitle": "Páginas del panel",
       "pagesNote": "Qué páginas salen al abrir la gota o el notch, y en qué orden. Los permisos y las preguntas de los agentes, y las notas de tus automatizaciones, salen siempre primero.",
       "page": {
@@ -281,7 +298,10 @@
         "event": "Próximo evento (cuando falta poco)",
         "call": "Llamada (app con el micro o la cámara, y cuánto lleva)",
         "meeting": "Reunión (desde 15 min antes y lo que queda)",
-        "stopwatch": "Cronómetro (mientras cuenta)"
+        "stopwatch": "Cronómetro (mientras cuenta)",
+        "download": "Descarga en curso (archivo y cuánto lleva)",
+        "phone": "Móvil enviando o recibiendo (con su progreso)",
+        "deviceBattery": "Batería baja de un dispositivo Bluetooth (menos del 20 %; solo los que la dan)"
       },
       "moveUp": "Subir",
       "moveDown": "Bajar",
@@ -316,7 +336,21 @@
       "notchItemMeetingOff": "Añade un calendario en Hoy para que haya eventos que mostrar.",
       "notchMax": "Cosas a la vez",
       "notchMaxHint": "La primera de la lista va en la píldora; las demás, en burbujas a su lado.",
-      "notchMaxIsland": "En el modo Isla, las demás van en burbujas al lado de la píldora; el notch enseña solo la primera."
+      "notchMaxIsland": "En el modo Isla, las demás van en burbujas al lado de la píldora; el notch enseña solo la primera.",
+      "notchItemDownloadOff": "Enciende «Descargas» en Funciones para verla.",
+      "notchItemPhoneOff": "Enciende «Móvil (LocalSend)» en Funciones para verlo.",
+      "quickTitle": "Avisos al momento",
+      "quickNote": "Un instante arriba, en el notch o la isla, y vuelve a lo que había. No salen con el panel abierto, en pantalla completa ni con No molestar.",
+      "quickOnlyFixed": "Solo en los modos notch e isla.",
+      "quickSound": "Volumen y micrófono",
+      "quickSoundHint": "Una barrita al cambiar el volumen o silenciarlo, y un aviso al silenciar o activar el micrófono.",
+      "quickBluetooth": "Bluetooth",
+      "quickBluetoothHint": "Auriculares o altavoces Bluetooth que se conectan o se desconectan.",
+      "quickScreenshot": "Capturas",
+      "quickScreenshotHint": "La miniatura de la captura vuela a Archivos, en vez de abrirse el panel.",
+      "quickCopied": "Copiado",
+      "quickCopiedHint": "Un «Copiado» breve al copiar texto. Nunca muestra lo copiado.",
+      "quickCopiedOff": "Necesita el historial del portapapeles (Funciones)."
     },
     "notifications": {
       "title": "Avisos y silencio",

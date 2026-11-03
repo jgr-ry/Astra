@@ -28,6 +28,23 @@
         "one": "queda {count} min",
         "other": "queden {count} min"
       }
+    },
+    "download": {
+      "unnamed": "Baixant"
+    },
+    "phone": {
+      "receiving": "Rebent del mòbil",
+      "sending": "Enviant al mòbil"
+    },
+    "quick": {
+      "muted": "Silenciat",
+      "volume": "Volum",
+      "micMuted": "Micro silenciat",
+      "micOn": "Micro activat",
+      "connected": "Connectat",
+      "disconnected": "Desconnectat",
+      "shot": "A Fitxers",
+      "copied": "Copiat"
     }
   },
   "notice": {
@@ -250,7 +267,7 @@
         "other": "{count} segons"
       },
       "notchHow1Cursor": "El notch apareix a dalt al centre de la pantalla on sigui el ratolí. Mentre sona música o treballa un agent, treu el cap una mica per dir-t'ho.",
-      "keywords": "gota notch forma pantalla tancar sola pàgines ordre amagar hora separació forat clic zona illa",
+      "keywords": "gota notch forma pantalla tancar sola pàgines ordre amagar hora separació forat clic zona illa avisos al moment volum micròfon bluetooth captures copiat",
       "pagesTitle": "Pàgines del panell",
       "pagesNote": "Quines pàgines surten en obrir la gota o el notch, i en quin ordre. Els permisos i les preguntes dels agents, i les notes de les teves automatitzacions, surten sempre primer.",
       "page": {
@@ -281,7 +298,10 @@
         "event": "Pròxim esdeveniment (quan falta poc)",
         "call": "Trucada (app amb el micro o la càmera, i quant fa)",
         "meeting": "Reunió (des de 15 min abans i el que queda)",
-        "stopwatch": "Cronòmetre (mentre compta)"
+        "stopwatch": "Cronòmetre (mentre compta)",
+        "download": "Baixada en curs (fitxer i quant porta)",
+        "phone": "Mòbil enviant o rebent (amb el seu progrés)",
+        "deviceBattery": "Bateria baixa d'un dispositiu Bluetooth (menys del 20 %; només els que la donen)"
       },
       "moveUp": "Puja",
       "moveDown": "Baixa",
@@ -316,7 +336,21 @@
       "notchItemMeetingOff": "Afegeix un calendari a Avui perquè hi hagi esdeveniments per mostrar.",
       "notchMax": "Coses alhora",
       "notchMaxHint": "La primera de la llista va a la píndola; les altres, en bombolles al costat.",
-      "notchMaxIsland": "En el mode Illa, les altres van en bombolles al costat de la píndola; el notch només ensenya la primera."
+      "notchMaxIsland": "En el mode Illa, les altres van en bombolles al costat de la píndola; el notch només ensenya la primera.",
+      "notchItemDownloadOff": "Activa «Baixades» a Funcions per veure-la.",
+      "notchItemPhoneOff": "Activa «Mòbil (LocalSend)» a Funcions per veure'l.",
+      "quickTitle": "Avisos al moment",
+      "quickNote": "Un instant a dalt, al notch o a l'illa, i torna al que hi havia. No surten amb el tauler obert, a pantalla completa ni amb No molestis.",
+      "quickOnlyFixed": "Només als modes notch i illa.",
+      "quickSound": "Volum i micròfon",
+      "quickSoundHint": "Una barreta en canviar el volum o silenciar-lo, i un avís en silenciar o activar el micròfon.",
+      "quickBluetooth": "Bluetooth",
+      "quickBluetoothHint": "Auriculars o altaveus Bluetooth que es connecten o es desconnecten.",
+      "quickScreenshot": "Captures",
+      "quickScreenshotHint": "La miniatura de la captura vola a Fitxers, en lloc d'obrir-se el tauler.",
+      "quickCopied": "Copiat",
+      "quickCopiedHint": "Un «Copiat» breu en copiar text. Mai no mostra el que s'ha copiat.",
+      "quickCopiedOff": "Necessita l'historial del porta-retalls (Funcions)."
     },
     "notifications": {
       "title": "Avisos i silenci",

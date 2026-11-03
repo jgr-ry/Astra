@@ -126,6 +126,9 @@ fn on_clipboard(text: String) {
         copied_at_ms: now,
     });
     h.truncate(MAX_ITEMS);
+    drop(h);
+    // A brief "Copied" in the notch (never what was copied).
+    crate::quick::copied();
 }
 
 /// (Re)applies shortcuts and the clipboard switch from the current settings.

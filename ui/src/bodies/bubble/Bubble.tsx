@@ -5,6 +5,8 @@ import { Panel, type Pager, type ViewSpec } from "../../panel/Panel";
 import { ActivityGlyph, ActivityGlyphs, type Activity } from "./Activity";
 import { pillWidthOf } from "../../panel/notch";
 import { BubbleController } from "./controller";
+import { QuickAlert } from "./QuickAlert";
+import { hudWidth, type ShownHud } from "../../state/hud";
 import type { Presence } from "./presence";
 import { onAccent } from "../../shared/look";
 import "./bubble.css";
@@ -27,6 +29,8 @@ interface Props {
   /** Notch and island: a dot at the right end while an app uses the camera
    *  (green) or only the microphone (yellow). */
   dot?: "camera" | "mic" | null;
+  /** Notch and island: a quick alert (M-6) takes the pill for a moment. */
+  hud?: ShownHud | null;
   /** Drop mode: px between the top of the screen and the drop. */
   gap?: number;
   /** Drop mode: how far below the edge a click opens the closed drop. */
@@ -163,7 +167,11 @@ export function Bubble(props: Props): JSX.Element {
   createEffect(() => {
     const a = props.activity;
     const others = props.mode === "island" ? (props.others?.length ?? 0) : 0;
-    if (ctl) ctl.setActivity(!!a, pillWidthOf(a ?? null), others);
+    const hud = isFixedMode(props.mode ?? "bubble") ? (props.hud?.hud ?? null) : null;
+    if (!ctl) return;
+    if (hud) ctl.setActivity(true, hudWidth(hud), others);
+    else ctl.setActivity(!!a, pillWidthOf(a ?? null), others);
+    ctl.setSwell(!!hud);
   });
   createEffect(() => {
     const secs = props.autoCloseSecs ?? 5;
@@ -232,7 +240,13 @@ export function Bubble(props: Props): JSX.Element {
       </svg>
 
       <div class="compact" ref={compact} aria-hidden="true" data-dot={props.dot ? "" : undefined}>
-        <ActivityGlyphs activity={isFixedMode(props.mode ?? "bubble") ? (props.activity ?? null) : null} />
+        <Show
+          keyed
+          when={isFixedMode(props.mode ?? "bubble") ? props.hud?.seq : undefined}
+          fallback={<ActivityGlyphs activity={isFixedMode(props.mode ?? "bubble") ? (props.activity ?? null) : null} />}
+        >
+          {(_seq) => <Show when={props.hud?.hud}>{(h) => <QuickAlert hud={h()} catalog={props.catalog} />}</Show>}
+        </Show>
         <Show when={isFixedMode(props.mode ?? "bubble") && props.dot}>{(kind) => <span class="in-use-dot" data-kind={kind()} />}</Show>
       </div>
       <div class="compact compact-side" ref={(el) => (compactSides[0] = el)} aria-hidden="true">

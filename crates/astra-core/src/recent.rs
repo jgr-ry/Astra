@@ -69,6 +69,124 @@ pub fn finished_download(name: &str) -> bool {
         && !lower.starts_with("unconfirmed ")
 }
 
+/// What a browser writes while it downloads (Chrome and Edge's
+/// `.crdownload`, Firefox's `.part`, Opera's `.opdownload`): the name the
+/// file will have, without the partial extension (Firefox's random part
+/// too). `Some("")` when the browser has not named it yet ("Unconfirmed
+/// 123.crdownload"); None for anything else.
+pub fn partial_download(name: &str) -> Option<String> {
+    let lower = name.to_ascii_lowercase();
+    if name.starts_with('.') || name.starts_with("~$") {
+        return None;
+    }
+    let ext = ext(name);
+    if !matches!(ext.as_str(), "crdownload" | "part" | "opdownload") {
+        return None;
+    }
+    if lower.starts_with("unconfirmed ") {
+        return Some(String::new());
+    }
+    let stem = &name[..name.len() - ext.len() - 1];
+    // Firefox: "<name>.<random>.part" ("big.iso.Ab12xY.part").
+    let stem = match stem.rsplit_once('.') {
+        Some((before, random))
+            if ext == "part"
+                && before.contains('.')
+                && (4..=8).contains(&random.len())
+                && random.chars().all(|c| c.is_ascii_alphanumeric())
+                && random.chars().any(|c| c.is_ascii_uppercase() || c.is_ascii_digit()) =>
+        {
+            before
+        }
+        _ => stem,
+    };
+    Some(stem.trim().to_string())
+}
+
+/// A file a browser is downloading, as the closed drop shows it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Downloading {
+    /// The name it will have ("" until the browser names it).
+    pub name: String,
+    /// Bytes so far (no total is known).
+    pub bytes: u64,
+    /// Bytes a second, smoothed (0 at first).
+    pub speed: u64,
+    /// How many downloads are going on.
+    pub count: usize,
+    /// It just finished (the final file is there): a short check, then nothing.
+    pub done: bool,
+}
+
+/// A partial file being watched: how it grows.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Growing {
+    pub path: String,
+    pub name: String,
+    pub bytes: u64,
+    /// Bytes a second, smoothed.
+    pub speed: f64,
+    /// When it last grew, and when it was last looked at (ms).
+    pub grew_at: u64,
+    pub sampled_at: u64,
+}
+
+/// A partial file that has not grown for this long is a paused or abandoned
+/// download: no longer shown (a new write brings it back).
+pub const STALLED_MS: u64 = 60_000;
+
+impl Growing {
+    pub fn new(path: String, name: String, bytes: u64, now: u64) -> Self {
+        Growing {
+            path,
+            name,
+            bytes,
+            speed: 0.0,
+            grew_at: now,
+            sampled_at: now,
+        }
+    }
+
+    /// Its size at `now`: the speed follows (smoothed over a few seconds).
+    pub fn sample(&mut self, bytes: u64, now: u64) {
+        let dt = now.saturating_sub(self.sampled_at);
+        if dt == 0 {
+            return;
+        }
+        let grown = bytes.saturating_sub(self.bytes);
+        let instant = grown as f64 * 1000.0 / dt as f64;
+        self.speed = if self.speed == 0.0 {
+            instant
+        } else {
+            self.speed * 0.7 + instant * 0.3
+        };
+        if bytes != self.bytes {
+            self.grew_at = now;
+        }
+        self.bytes = bytes;
+        self.sampled_at = now;
+    }
+
+    pub fn stalled(&self, now: u64) -> bool {
+        now.saturating_sub(self.grew_at) >= STALLED_MS
+    }
+}
+
+/// What the closed drop shows for the downloads going on: the one that grew
+/// last (a stalled one never), with how many there are.
+pub fn downloading(items: &[Growing], now: u64) -> Option<Downloading> {
+    let live: Vec<&Growing> = items.iter().filter(|g| !g.stalled(now)).collect();
+    let last = live.iter().max_by_key(|g| g.grew_at)?;
+    Some(Downloading {
+        name: last.name.clone(),
+        bytes: last.bytes,
+        speed: last.speed.round() as u64,
+        count: live.len(),
+        done: false,
+    })
+}
+
 pub fn is_image(name: &str) -> bool {
     IMAGES.contains(&ext(name).as_str())
 }
@@ -162,6 +280,42 @@ mod tests {
         assert!(screenshot("Captura de pantalla 2026-10-08 153012.png"));
         assert!(!screenshot("notas.txt"));
         assert!(is_image("A.JPG"));
+    }
+
+    #[test]
+    fn partial_downloads_are_named_as_they_will_be() {
+        assert_eq!(partial_download("video.mp4.crdownload").as_deref(), Some("video.mp4"));
+        assert_eq!(partial_download("Unconfirmed 123456.crdownload").as_deref(), Some(""));
+        assert_eq!(partial_download("big.iso.part").as_deref(), Some("big.iso"));
+        assert_eq!(partial_download("big.iso.Ab12xY.part").as_deref(), Some("big.iso"));
+        assert_eq!(partial_download("archive.tar.gz.part").as_deref(), Some("archive.tar.gz"));
+        assert_eq!(partial_download("Setup 2.0.opdownload").as_deref(), Some("Setup 2.0"));
+        for not in ["factura.pdf", "x.tmp", ".hidden.part", "~$a.part", "part", ""] {
+            assert_eq!(partial_download(not), None, "{not}");
+        }
+    }
+
+    #[test]
+    fn a_growing_download_has_a_speed_and_stalls() {
+        let mut g = Growing::new("a.crdownload".into(), "a".into(), 0, 0);
+        g.sample(1_000_000, 500);
+        assert_eq!(g.speed.round() as u64, 2_000_000);
+        g.sample(1_500_000, 1000);
+        // Smoothed: between the first speed and the new one.
+        assert!(g.speed < 2_000_000.0 && g.speed > 1_000_000.0, "{}", g.speed);
+        assert_eq!(g.grew_at, 1000);
+        g.sample(1_500_000, 1000 + STALLED_MS);
+        assert!(g.stalled(1000 + STALLED_MS));
+        assert_eq!(downloading(&[g.clone()], 1000 + STALLED_MS), None);
+
+        // Two going on: the one that grew last, with the count.
+        let mut a = Growing::new("a".into(), "a.zip".into(), 10, 0);
+        let mut b = Growing::new("b".into(), "b.iso".into(), 10, 0);
+        a.sample(20, 500);
+        b.sample(30, 800);
+        let d = downloading(&[a, b], 900).unwrap();
+        assert_eq!((d.name.as_str(), d.bytes, d.count, d.done), ("b.iso", 30, 2, false));
+        assert_eq!(downloading(&[], 0), None);
     }
 
     #[test]

@@ -11,6 +11,7 @@ mod backup;
 mod chat;
 mod commands;
 mod connect;
+mod device_battery;
 mod dictation;
 mod features;
 mod host;
@@ -26,6 +27,7 @@ mod paths;
 mod phone;
 mod power;
 mod probe;
+mod quick;
 mod recent;
 #[cfg(test)]
 mod release_checks;
@@ -439,6 +441,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             timer::stopwatch_start,
             timer::stopwatch_pause,
             timer::stopwatch_reset,
+            device_battery::devices_low_battery,
             reminders::reminders_get,
             reminders::reminder_add,
             reminders::reminder_remove,
@@ -522,8 +525,10 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             timer::init(&handle, &setup_core);
             reminders::init(&handle, &setup_core);
             in_use::start(&handle, &setup_core);
+            quick::apply(&handle, &setup_core);
             away::start(&handle, &setup_core);
             recent::init(&handle, &setup_core);
+            device_battery::apply(&handle, &setup_core);
             today::init(&handle, &setup_core);
             phone::apply(&handle, &setup_core);
             whatsnew::init(&setup_core, already_set_up);
@@ -567,7 +572,10 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
                     notifications::restore_banners(app, &core);
                 }
             }
-            tauri::RunEvent::Exit => logging::flush(),
+            tauri::RunEvent::Exit => {
+                quick::stop();
+                logging::flush();
+            }
             _ => {}
         }),
         Err(e) => {

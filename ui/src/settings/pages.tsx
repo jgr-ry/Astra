@@ -4,6 +4,8 @@
 import { createResource, createSignal, For, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
 import {
   isFixedMode,
+  DEFAULT_QUICK,
+  type QuickAlerts,
   aboutBridge,
   backupBridge,
   bridge,
@@ -570,11 +572,32 @@ export function DropPage(props: P): JSX.Element {
             if (id === "battery" && s().device.kind !== "portable") return t("drop.notchItemBatteryDesktop");
             if (id === "weather" && !s().general.today?.place) return t("drop.notchItemWeatherOff");
             if (id === "call" && !s().features.inUse) return t("drop.notchItemCallOff");
+            if (id === "download" && !s().features.downloads) return t("drop.notchItemDownloadOff");
+            if (id === "phone" && !s().features.phone) return t("drop.notchItemPhoneOff");
             if ((id === "meeting" || id === "event") && !(s().general.today?.calendars.length ?? 0)) return t("drop.notchItemMeetingOff");
             return undefined;
           }}
           onChange={(notchItems) => void props.store.update("general", { notchItems })}
         />
+      </Group>
+      <Group title={t("drop.quickTitle")} note={isFixedMode(mode()) ? t("drop.quickNote") : `${t("drop.quickNote")} ${t("drop.quickOnlyFixed")}`}>
+        {(() => {
+          const quick = (): QuickAlerts => ({ ...DEFAULT_QUICK, ...s().general.quick });
+          const set = (patch: Partial<QuickAlerts>) => void props.store.update("general", { quick: { ...quick(), ...patch } });
+          const row = (id: keyof QuickAlerts, label: string, hint: string, off: () => boolean = () => false) => (
+            <Row label={t(label)} description={off() ? t("drop.quickCopiedOff") : t(hint)}>
+              <Toggle label={t(label)} checked={quick()[id] && !off()} disabled={off()} onChange={(v) => set({ [id]: v })} />
+            </Row>
+          );
+          return (
+            <>
+              {row("sound", "drop.quickSound", "drop.quickSoundHint")}
+              {row("bluetooth", "drop.quickBluetooth", "drop.quickBluetoothHint")}
+              {row("screenshot", "drop.quickScreenshot", "drop.quickScreenshotHint")}
+              {row("copied", "drop.quickCopied", "drop.quickCopiedHint", () => !s().features.clipboard)}
+            </>
+          );
+        })()}
       </Group>
       <Group title={t("drop.howTitle")}>
         <Show

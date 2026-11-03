@@ -32,13 +32,24 @@ export type Activity =
    *  left of it (`live`, "quedan 20 min"). */
   | { kind: "meeting"; title: string; text: string; live: boolean }
   /** The stopwatch counting up ("03:12"). */
-  | { kind: "stopwatch"; elapsed: string };
+  | { kind: "stopwatch"; elapsed: string }
+  /** A browser download going on: its name, how much so far ("340 MB")
+   *  under a shimmer (no total is known); `done`: a short check. */
+  | { kind: "download"; name: string; size: string; done: boolean }
+  /** The phone sending or receiving: which way, a ring of how much is done
+   *  (0–1) and "45 %". */
+  | { kind: "phone"; label: string; done: number; text: string; sending: boolean }
+  /** A Bluetooth device low on battery: its name and "15 %". */
+  | { kind: "device"; name: string; percent: number; text: string };
 
 /** The words between the glyph and the value, when the activity has some. */
 function labelOf(a: Activity): { text: string; accent?: string } | null {
   if (a.kind === "media" && a.lyric) return { text: a.lyric, accent: a.accent };
   if (a.kind === "call") return { text: a.name };
   if (a.kind === "meeting") return { text: a.title };
+  if (a.kind === "download") return { text: a.name };
+  if (a.kind === "phone") return { text: a.label };
+  if (a.kind === "device") return { text: a.name };
   return null;
 }
 
@@ -60,6 +71,12 @@ function valueOf(a: Activity): { text: string; low?: boolean } | null {
       return { text: a.elapsed };
     case "meeting":
       return { text: a.text };
+    case "download":
+      return { text: a.size };
+    case "phone":
+      return { text: a.text };
+    case "device":
+      return { text: a.text, low: true };
     default:
       return null;
   }
@@ -144,6 +161,43 @@ function Glyph(props: { a: Activity }): JSX.Element {
           <path class="act-stroke" d="M12 6a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM12 9.5V13l2.2 1.5M10 3h4M18 6.5l1.3-1.3" />
         </svg>
       </Match>
+      <Match when={a().kind === "download" && (a() as Extract<Activity, { kind: "download" }>)}>
+        {(d) => (
+          <Show
+            when={!d().done}
+            fallback={
+              <svg class="act-glyph act-done" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path class="act-stroke" d="M7.8 12.4l2.8 2.8 5.6-6" />
+              </svg>
+            }
+          >
+            <svg class="act-glyph act-download" viewBox="0 0 24 24" aria-hidden="true">
+              <path class="act-stroke" d="M12 3.5v10M8 9.8l4 4 4-4" />
+              <rect class="act-download-track" x="4" y="18" width="16" height="2.6" rx="1.3" />
+              <rect class="act-download-shine" x="4" y="18" width="7" height="2.6" rx="1.3" />
+            </svg>
+          </Show>
+        )}
+      </Match>
+      <Match when={a().kind === "phone" && (a() as Extract<Activity, { kind: "phone" }>)}>
+        {(ph) => (
+          <svg class="act-glyph act-ring act-phone" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" class="act-ring-track" />
+            <circle cx="12" cy="12" r="9.5" class="act-ring-done" stroke-dasharray="59.7" stroke-dashoffset={String(59.7 * (1 - Math.min(1, Math.max(0, ph().done))))} />
+            <path class="act-phone-body" d="M9.6 6.8h4.8a1 1 0 0 1 1 1v8.4a1 1 0 0 1-1 1H9.6a1 1 0 0 1-1-1V7.8a1 1 0 0 1 1-1Z" />
+          </svg>
+        )}
+      </Match>
+      <Match when={a().kind === "device" && (a() as Extract<Activity, { kind: "device" }>)}>
+        {(dv) => (
+          <svg class="act-glyph act-battery act-device" viewBox="0 0 24 24" aria-hidden="true" data-low="">
+            <rect class="act-battery-case" x="2.5" y="7" width="17" height="10" rx="2.5" />
+            <path class="act-battery-cap" d="M20.5 10.5v3" />
+            <rect class="act-battery-level" x="4.5" y="9" width={String(Math.max(1.2, 13 * Math.min(1, Math.max(0, dv().percent / 100))))} height="6" rx="1" />
+          </svg>
+        )}
+      </Match>
       <Match when={a().kind === "clock"}>
         <svg class="act-glyph" viewBox="0 0 24 24" aria-hidden="true">
           <path class="act-stroke" d="M12 7v5l3 2M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z" />
@@ -177,6 +231,7 @@ function Glyph(props: { a: Activity }): JSX.Element {
  *  second of a timer, another cover) updates in place. */
 function kindOf(a: Activity | null): string | null {
   if (!a) return null;
+  if (a.kind === "download") return a.done ? "download-done" : "download";
   return a.kind === "agent" ? `agent-${a.state}` : a.kind;
 }
 

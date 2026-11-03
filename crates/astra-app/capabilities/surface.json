@@ -63,6 +63,7 @@
     "allow-stopwatch-start",
     "allow-stopwatch-pause",
     "allow-stopwatch-reset",
+    "allow-devices-low-battery",
     "allow-reminders-get",
     "allow-reminder-add",
     "allow-reminder-remove",

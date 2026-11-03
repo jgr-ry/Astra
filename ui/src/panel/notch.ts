@@ -10,7 +10,21 @@ import type { Activity } from "../bodies/bubble/Activity";
 import type { PillWidth } from "../bodies/bubble/layout";
 import type { AgentState, DayEvent, InUse } from "../shared/bridge";
 
-export type NotchItemId = "notices" | "agents" | "call" | "timer" | "stopwatch" | "meeting" | "event" | "media" | "weather" | "battery" | "clock";
+export type NotchItemId =
+  | "notices"
+  | "agents"
+  | "call"
+  | "timer"
+  | "stopwatch"
+  | "meeting"
+  | "event"
+  | "phone"
+  | "download"
+  | "media"
+  | "deviceBattery"
+  | "weather"
+  | "battery"
+  | "clock";
 export interface NotchItemSetting {
   id: NotchItemId;
   visible: boolean;
@@ -30,7 +44,10 @@ export const DEFAULT_NOTCH: NotchItemSetting[] = [
   { id: "stopwatch", visible: true },
   { id: "meeting", visible: true },
   { id: "event", visible: true },
+  { id: "phone", visible: true },
+  { id: "download", visible: true },
   { id: "media", visible: true },
+  { id: "deviceBattery", visible: true },
   { id: "weather", visible: false },
   { id: "battery", visible: false },
   { id: "clock", visible: false },
@@ -69,6 +86,26 @@ export interface NotchState {
   meeting?: { title: string; text: string; live: boolean } | null;
   /** The stopwatch while it runs: how long as the user reads it. */
   stopwatch?: { elapsed: string } | null;
+  /** A browser download going on: its name (or "Descargando" until the
+   *  browser names it), how much so far as the user reads it ("340 MB"), and
+   *  whether it just finished (a short check). */
+  download?: { name: string; size: string; done: boolean } | null;
+  /** The phone sending or receiving: "Recibiendo del móvil", how much is
+   *  done (0–1) and as the user reads it ("45 %"). */
+  phone?: { label: string; done: number; text: string; sending: boolean } | null;
+  /** The Bluetooth device lowest on battery, under 20 %: its name and level. */
+  deviceBattery?: { name: string; percent: number; text: string } | null;
+}
+
+/** A phone transfer going on (LocalSend), once the phone has accepted: which
+ *  way and how much is done (0–1, by bytes). Null otherwise. */
+export function phoneProgressOf(
+  a: { state: string; bytes?: number; total?: number; waiting?: boolean } | null,
+): { sending: boolean; done: number } | null {
+  if (!a || (a.state !== "receiving" && a.state !== "sending") || a.waiting) return null;
+  const total = a.total ?? 0;
+  const done = total > 0 ? Math.min(1, Math.max(0, (a.bytes ?? 0) / total)) : 0;
+  return { sending: a.state === "sending", done };
 }
 
 /** How wide the closed notch or island rests for `a`: a label between the
@@ -77,7 +114,7 @@ export interface NotchState {
 export function pillWidthOf(a: Activity | null): PillWidth {
   if (!a) return "rest";
   if (a.kind === "media" && a.lyric) return "lyric";
-  if (a.kind === "call" || a.kind === "meeting") return "label";
+  if (a.kind === "call" || a.kind === "meeting" || a.kind === "download" || a.kind === "phone" || a.kind === "device") return "label";
   return "activity";
 }
 
@@ -213,6 +250,12 @@ function activityOf(id: NotchItemId, s: NotchState): Activity | null {
       return s.meeting ? { kind: "meeting", title: s.meeting.title, text: s.meeting.text, live: s.meeting.live } : null;
     case "stopwatch":
       return s.stopwatch ? { kind: "stopwatch", elapsed: s.stopwatch.elapsed } : null;
+    case "download":
+      return s.download ? { kind: "download", name: s.download.name, size: s.download.size, done: s.download.done } : null;
+    case "phone":
+      return s.phone ? { kind: "phone", label: s.phone.label, done: s.phone.done, text: s.phone.text, sending: s.phone.sending } : null;
+    case "deviceBattery":
+      return s.deviceBattery ? { kind: "device", name: s.deviceBattery.name, percent: s.deviceBattery.percent, text: s.deviceBattery.text } : null;
     case "clock":
       return { kind: "clock", time: s.time };
   }

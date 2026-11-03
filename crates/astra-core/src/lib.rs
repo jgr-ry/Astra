@@ -19,6 +19,7 @@ pub mod calendar;
 pub mod chat;
 pub mod config;
 pub mod connect;
+pub mod device_battery;
 pub mod diff;
 pub mod files;
 pub mod geometry;

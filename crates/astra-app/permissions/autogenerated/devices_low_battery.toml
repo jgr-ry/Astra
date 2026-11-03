@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-devices-low-battery"
+description = "Enables the devices_low_battery command without any pre-configured scope."
+commands.allow = ["devices_low_battery"]
+
+[[permission]]
+identifier = "deny-devices-low-battery"
+description = "Denies the devices_low_battery command without any pre-configured scope."
+commands.deny = ["devices_low_battery"]
