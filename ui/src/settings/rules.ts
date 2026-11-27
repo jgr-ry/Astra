@@ -180,6 +180,14 @@ export function templates(t: T): Rule[] {
   ];
 }
 
+/** Whether one of `rules` already does what `tpl` does (the same trigger,
+ *  conditions and actions, whatever its name): a template added once is not
+ *  offered again. */
+export function alreadyHas(rules: Rule[], tpl: Rule): boolean {
+  const key = (r: Rule) => JSON.stringify([r.when, r.if, r.then]);
+  return rules.some((r) => key(r) === key(tpl));
+}
+
 /** Whether a rule is ready to save, and which part is not. */
 export function problem(r: Rule): "name" | "when" | "if" | "then" | null {
   const time = /^([01]\d|2[0-3]):[0-5]\d$/;

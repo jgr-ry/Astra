@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import es from "../../../locales/es-ES.json";
 import type { Rule } from "../shared/bridge";
 import { Catalog } from "../shared/i18n";
-import { daysText, newId, problem, ruleText, templates, weekdayNames } from "./rules";
+import { alreadyHas, daysText, newId, problem, ruleText, templates, weekdayNames } from "./rules";
 
 // Looks keys up in the Spanish catalogue, like the app does.
 const t = (key: string, args?: Record<string, string>) => {
@@ -67,5 +67,17 @@ describe("automations in words", () => {
 
   it("makes ids Rust accepts", () => {
     expect(newId(1_700_000_000_000, 0.5)).toMatch(/^r-[0-9a-z]+$/);
+  });
+});
+
+describe("templates already added", () => {
+  it("are not offered again, whatever the rule was renamed to", () => {
+    const [night, morning] = templates(t);
+    const mine: Rule[] = [{ ...night, id: "r-1", name: "Mi noche" }];
+    expect(alreadyHas(mine, night)).toBe(true);
+    expect(alreadyHas(mine, morning)).toBe(false);
+    // Changed (another hour): it is the user's own rule now.
+    const changed: Rule[] = [{ ...night, id: "r-2", when: { kind: "at", time: "22:30", days: [] } }];
+    expect(alreadyHas(changed, night)).toBe(false);
   });
 });

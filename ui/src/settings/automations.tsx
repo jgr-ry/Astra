@@ -10,6 +10,7 @@ import { FeatureOff } from "./pages";
 import {
   ACTIONS,
   actionText,
+  alreadyHas,
   CONDITIONS,
   conditionText,
   defaultAction,
@@ -38,6 +39,8 @@ export function AutomationsPage(props: P): JSX.Element {
   const [lastRuns, setLastRuns] = createSignal<Record<string, number>>({});
   const [editing, setEditing] = createSignal<Rule | null>(null);
   const [error, setError] = createSignal<string | null>(null);
+  // The templates to offer: for this PC, and not added already.
+  const offered = () => templates(t).filter((r) => (portable() || !usesBattery(r)) && !alreadyHas(rules(), r));
 
   const load = async () => {
     const p = await automationsBridge.get();
@@ -110,8 +113,10 @@ export function AutomationsPage(props: P): JSX.Element {
               {t("automations.new")}
             </Button>
           </div>
+          {/* Templates not added yet (one added is not offered again). */}
+          <Show when={offered().length > 0}>
           <Group title={t("automations.startFrom")}>
-            <For each={templates(t).filter((r) => portable() || !usesBattery(r))}>
+            <For each={offered()}>
               {(tpl) => (
                 <div class="row rule-row">
                   <div class="row-text">
@@ -123,6 +128,7 @@ export function AutomationsPage(props: P): JSX.Element {
               )}
             </For>
           </Group>
+          </Show>
           <p class="page-note">{t("automations.note")}</p>
         </Page>
       }
