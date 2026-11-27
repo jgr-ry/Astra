@@ -7,15 +7,18 @@
 import { createSignal, Index, on, createEffect, Show, type JSX } from "solid-js";
 import "./rolling.css";
 
-export function Rolling(props: { text: string; class?: string }): JSX.Element {
+/** `still`: the text only (it changes too often to roll each time). */
+export function Rolling(props: { text: string; class?: string; still?: boolean }): JSX.Element {
   const chars = () => [...props.text];
   return (
-    <span class={props.class ? `roll ${props.class}` : "roll"}>
-      <span class="roll-sr">{props.text}</span>
-      <span class="roll-chars" aria-hidden="true">
-        <Index each={chars()}>{(c) => <RollChar char={c} />}</Index>
+    <Show when={!props.still} fallback={<span class={props.class ? `roll ${props.class}` : "roll"}>{props.text}</span>}>
+      <span class={props.class ? `roll ${props.class}` : "roll"}>
+        <span class="roll-sr">{props.text}</span>
+        <span class="roll-chars" aria-hidden="true">
+          <Index each={chars()}>{(c) => <RollChar char={c} />}</Index>
+        </span>
       </span>
-    </span>
+    </Show>
   );
 }
 

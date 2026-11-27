@@ -57,12 +57,15 @@ function labelOf(a: Activity): { text: string; accent?: string } | null {
 }
 
 /** The value at the right end of the pill, when it is a text that rolls. */
-function valueOf(a: Activity): { text: string; low?: boolean } | null {
+function valueOf(a: Activity): { text: string; low?: boolean; ticks?: boolean } | null {
+  // `ticks`: it changes every second or faster (a counter, a download's
+  // size): plain text, not rolling digits — the closed pill can show one for
+  // hours, and a roll each second kept it animating half the time.
   switch (a.kind) {
     case "clock":
       return { text: a.time };
     case "timer":
-      return { text: a.left };
+      return { text: a.left, ticks: true };
     case "event":
       return { text: a.soon };
     case "weather":
@@ -71,13 +74,13 @@ function valueOf(a: Activity): { text: string; low?: boolean } | null {
       return { text: a.text, low: a.low };
     case "call":
     case "stopwatch":
-      return { text: a.elapsed };
+      return { text: a.elapsed, ticks: true };
     case "meeting":
       return { text: a.text };
     case "download":
-      return { text: a.size };
+      return { text: a.size, ticks: true };
     case "phone":
-      return { text: a.text };
+      return { text: a.text, ticks: true };
     case "device":
       return { text: a.text, low: true };
     default:
@@ -256,7 +259,7 @@ export function ActivitySegment(props: { activity: Activity | null; value: boole
               <Show when={props.value && valueOf(a())}>
                 {(v) => (
                   <span class="act-time act-seg-value" data-low={v().low ? "" : undefined}>
-                    <Rolling text={v().text} />
+                    <Rolling text={v().text} still={v().ticks} />
                   </span>
                 )}
               </Show>
@@ -335,7 +338,7 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
                   <Match when={valueOf(a())}>
                     {(v) => (
                       <span class="act-time" data-low={v().low ? "" : undefined}>
-                        <Rolling text={v().text} />
+                        <Rolling text={v().text} still={v().ticks} />
                       </span>
                     )}
                   </Match>
