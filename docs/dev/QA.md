@@ -278,6 +278,13 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 248 | Archivos (descargas en curso) | Baja | `growing` corría fuera del `catch_unwind` que protege al vigilante de la carpeta: un pánico lo habría dejado sordo hasta reiniciar. | Protegido como `seen` | revisión |
 | 249 | Avisos al momento (Bluetooth) | Baja | Un nombre con dos paréntesis («Auriculares (estéreo) (AirPods)») salía cortado por el primero. | El paréntesis que cierra al final, buscado desde el final | `names_and_enumerators` |
 | 250 | Archivos (Linux) | Baja | Sin `user-dirs.dirs` (escritorios mínimos) GLib no da Descargas ni Imágenes y no se vigilaba nada, sin aviso. | `~/Downloads` y `~/Pictures` si existen | en vivo (Xvfb) |
+| 251 | Chat | Media | Las tablas de las respuestas (las IAs las usan a menudo) salían como texto con `|` y `---`. | Bloque `table` en `markdown.ts` (alineación, formato dentro, `|` en código o escapado, 12 columnas / 200 filas) y su vista; ancha, se desplaza de lado | `markdown.test.ts` |
+| 252 | Agentes | Media | La tarjeta de permiso solo enseñaba el comando, sin el «para qué» que Claude Code manda (`description`). | `Approval.purpose` (una línea, 160 caracteres, nunca en lugar del comando) | `an_approval_says_what_the_agent_wants_it_for`; en vivo con el relé |
+| 253 | Notch/isla | Baja | Con un agente trabajando, la píldora cerrada solo tenía un icono y el giro. | `agentLabelOf`: proyecto y paso actual («astra · npm test») | `notch.test.ts`; en vivo |
+| 254 | Rendimiento | Media | El giro de «trabajando» repintaba a 60 fps mientras un agente trabaja (horas): 150 % de un núcleo en WebKit sin GPU. | 12 pasos por vuelta: 56 % en la misma prueba | en vivo (`top`) |
+| 255 | Hoy | Baja | Con sol, el botón ✦ quedaba sobre el sol y casi no se veía. | Fondo oscuro suave en los botones sobre el cielo | capturas de 4 cielos |
+| 256 | Ajustes | Baja | «Automático (—)» o «Automático (de-DE)» cuando el sistema no da un idioma que ASTRA tenga. | El nombre del idioma al que se resuelve | en vivo |
+| 257 | Paleta | Media | Con la interfaz en inglés, «ajustes» o «traducir» no encontraban nada. | Palabras clave de acciones y de la selección en los tres idiomas (`inEveryLanguage`) | `actions.test.ts`; en vivo |
 
 Mejoras de la misma revisión (ronda I): la página del aviso dice por qué no se guardó la aceptación; una vista `stay` se cierra como mucho a los 3 min sin el puntero (`even a panel that asks to stay closes…`); la consulta a la ventana bajo el puntero se repite a los 4 px (no a 1) o 150 ms.
 
@@ -322,6 +329,9 @@ Mejoras de la misma revisión (ronda H): el chat no arrastra abajo mientras lees
 | Vista previa del navegador: isla y notch con llamada, cronómetro, móvil, descarga, batería baja y cada aviso al momento | ✅ Sin solapes ni errores en consola |
 | `tools/dev/settings-audit.cjs` (22 páginas × 3 tamaños × 6 variantes) | ✅ Sin problemas |
 | Analizadores puros (recordatorios, calendarios, letras, nombres de archivo, tiempo) con 380 000 entradas aleatorias | ✅ Ningún pánico |
+| Chat con una IA local simulada (Ollama): respuesta con formato, tabla, error 500 | ✅ Tabla de verdad; el error lo dice y ofrece Repetir |
+| Claude Code simulado por el relé real: pasos, diff, permiso con «para qué» → Permitir; pregunta con opciones → «pnpm» | ✅ `behavior: allow`; `answers` con la opción |
+| Paleta: «ajustes» con la interfaz en inglés; recordatorio «a las 8 menos cuarto» | ✅ Abrir Ajustes; recordatorio ofrecido |
 
 ### Ronda de ADR 0022 en Linux (Xvfb + openbox + xcompmgr, X11; HOME de pruebas; PulseAudio con una fuente de prueba; IA local simulada)
 
