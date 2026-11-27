@@ -766,6 +766,10 @@ async function main() {
           // An answer still coming: the question waits in the chat's field.
           if (chat.busy()) chat.setDraft(text);
           else void chat.send(text, false);
+          // Asked from the keyboard: the keyboard stays with the chat (Escape
+          // stops the answer, a follow-up can be typed at once), as with the
+          // palette's "New conversation".
+          chat.requestFocus();
         },
         // Typed as a reminder: set it and show the list; one that could not
         // be read goes to the field under the timer, to be finished there.
@@ -786,6 +790,7 @@ async function main() {
             setChosen("chat");
             void chat.askSelection(s.id, instruction, s.preview, s.replace);
             selection.clear();
+            chat.requestFocus();
           },
         },
         // The chat off: nothing in the palette offers to ask an AI.
