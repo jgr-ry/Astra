@@ -185,7 +185,7 @@ function Back(props: { catalog: Catalog; card: Accessor<BackCard | null>; parts:
                 }
               >
                 <span class="back-logos" aria-hidden="true">
-                  <For each={l.logos}>{(src) => <img src={src} alt="" draggable={false} />}</For>
+                  <For each={l.logos}>{(src) => <img src={src} alt="" draggable={false} onError={(e) => (e.currentTarget.style.display = "none")} />}</For>
                 </span>
               </Show>
               <Show when={l.time}>

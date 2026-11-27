@@ -114,7 +114,7 @@ function Glyph(props: { a: Activity }): JSX.Element {
         </svg>
       </Match>
       <Match when={a().kind === "notice" && (a() as Extract<Activity, { kind: "notice" }>).logo}>
-        {(logo) => <img class="act-cover act-logo" src={logo()} alt="" draggable={false} />}
+        {(logo) => <img class="act-cover act-logo" src={logo()} alt="" draggable={false} onError={(e) => (e.currentTarget.style.visibility = "hidden")} />}
       </Match>
       <Match when={a().kind === "notice" && (a() as Extract<Activity, { kind: "notice" }>)}>
         {(n) => (

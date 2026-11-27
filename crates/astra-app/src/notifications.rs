@@ -452,6 +452,7 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotificatio
         );
         if hide {
             silence(core, &arrived);
+            take_banners(core, &items, &fresh);
         }
     }
     let announce = !fresh.is_empty() && !quiet(core);
@@ -501,12 +502,59 @@ fn start(app: &AppHandle, core: &Arc<AppCore>) {
     }
     let (a, c) = (app.clone(), core.clone());
     let watcher = win::watch_notifications(Box::new(move |reading, icons| on_reading(&a, &c, reading, icons)));
+    // Banners being taken away: the list is read often, so they go at once.
+    watcher.fast(core.notifications.lock().hide_windows_banners);
     *guard = Some(Watching {
         watcher: Some(watcher),
         ..Watching::default()
     });
     drop(guard);
     silence_registered(core);
+}
+
+/// Windows' banners of these notifications, taken away as soon as ASTRA
+/// sees them (it keeps and shows them; the ledger keeps what Windows loses
+/// this young). Windows' "Show notification banners" switch, which ASTRA
+/// also turns off, only takes effect once Windows' notification service
+/// reads it again (the next sign-in): until then this is what hides them.
+fn take_banners(core: &AppCore, items: &[WinNotification], fresh: &[u32]) {
+    let config = core.notifications.lock().clone();
+    if !config.hide_windows_banners || !core.features.lock().notifications || QUITTING.load(std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    let ids = banners_to_take(&config, items, fresh);
+    if ids.is_empty() {
+        return;
+    }
+    tracing::debug!(target: "notification", count = ids.len(), "Windows banners taken away");
+    if let Some(w) = STATE.lock().as_ref().and_then(|s| s.watcher.as_ref()) {
+        w.remove(ids);
+    }
+}
+
+/// Which of the notifications just arrived lose their Windows banner: those
+/// of apps whose banner may go off (`to_silence`: not Windows' own, not muted,
+/// not kept on Windows' banner).
+fn banners_to_take(config: &NotificationsConfig, items: &[WinNotification], fresh: &[u32]) -> Vec<u32> {
+    let apps: Vec<String> = items
+        .iter()
+        .filter(|n| fresh.contains(&n.id))
+        .map(|n| n.app_id.clone())
+        .collect();
+    let silenced: HashSet<&String> = to_silence(config, &apps).into_iter().collect();
+    items
+        .iter()
+        .filter(|n| fresh.contains(&n.id) && silenced.contains(&n.app_id))
+        .map(|n| n.id)
+        .collect()
+}
+
+/// Reads Windows' list often while its banners are being taken away.
+fn apply_pace(core: &AppCore) {
+    let fast = core.notifications.lock().hide_windows_banners;
+    if let Some(w) = STATE.lock().as_ref().and_then(|s| s.watcher.as_ref()) {
+        w.fast(fast);
+    }
 }
 
 /// With "hide Windows banners" on, every app Windows knows goes quiet there
@@ -566,6 +614,9 @@ pub fn set_enabled(app: &AppHandle, core: &Arc<AppCore>, on: bool) {
 }
 
 pub fn config_changed(app: &AppHandle, core: &Arc<AppCore>, previous: &NotificationsConfig, next: &NotificationsConfig) {
+    if previous.hide_windows_banners != next.hide_windows_banners {
+        apply_pace(core);
+    }
     if previous.hide_windows_banners && !next.hide_windows_banners {
         unsilence(core, None);
     }
@@ -750,6 +801,33 @@ mod tests {
         .map(String::from)
         .to_vec();
         assert_eq!(to_silence(&config, &apps), [&apps[2]]);
+    }
+
+    #[test]
+    fn only_new_notifications_of_silenced_apps_lose_their_banner() {
+        let n = |id: u32, app: &str| WinNotification {
+            id,
+            app_id: app.into(),
+            app: app.into(),
+            title: format!("t{id}"),
+            body: String::new(),
+            created_at_ms: i64::from(id),
+        };
+        let config = NotificationsConfig {
+            hide_windows_banners: true,
+            keep_windows_banner: vec!["WhatsApp".into()],
+            ..NotificationsConfig::default()
+        };
+        let items = vec![
+            n(1, "com.squirrel.Discord.Discord"),
+            n(2, "WhatsApp"),
+            n(3, "Microsoft.WindowsAlarms_8wekyb3d8bbwe!App"),
+            n(4, "Windows.SystemToast.SecurityAndMaintenance"),
+            n(5, "com.squirrel.Discord.Discord"),
+        ];
+        // 5 was already there: only what just arrived.
+        assert_eq!(banners_to_take(&config, &items, &[1, 2, 3, 4]), vec![1]);
+        assert_eq!(banners_to_take(&config, &items, &[]), Vec::<u32>::new());
     }
 
     #[test]

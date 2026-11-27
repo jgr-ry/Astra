@@ -38,3 +38,19 @@ export function listHeight(gs: Group[], expanded: (appId: string) => boolean): n
   }
   return Math.min(MAX_HEIGHT, Math.max(150, h));
 }
+
+/** The letter an app without a logo shows: its name's first letter or digit
+ *  ("Microsoft Teams" → "M", "7-Zip" → "7"), skipping marks and symbols. */
+export function initialOf(name: string): string {
+  const m = /[\p{L}\p{N}]/u.exec(name);
+  return m ? m[0].toLocaleUpperCase() : "?";
+}
+
+/** A steady colour for an app without a logo: the same app, the same colour,
+ *  always (chosen from its name), so apps tell apart at a glance. */
+export function tileColour(name: string): string {
+  const palette = ["#5e5ce6", "#0a84ff", "#30b0c7", "#34c759", "#ff9f0a", "#ff6b3d", "#ff375f", "#bf5af2", "#8e8e93", "#a2845e"];
+  let h = 0;
+  for (const c of name.toLowerCase()) h = (h * 31 + c.codePointAt(0)!) >>> 0;
+  return palette[h % palette.length];
+}

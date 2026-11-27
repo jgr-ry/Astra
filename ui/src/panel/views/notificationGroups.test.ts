@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WinNotification } from "../../shared/bridge";
-import { FOLDED, groups, listHeight } from "./notificationGroups";
+import { FOLDED, groups, initialOf, listHeight, tileColour } from "./notificationGroups";
 
 const n = (id: number, appId: string): WinNotification => ({ id, appId, app: appId, title: `t${id}`, body: "", createdAtMs: id });
 
@@ -22,5 +22,16 @@ describe("the notifications list", () => {
     expect(FOLDED).toBe(2);
     const huge = groups(Array.from({ length: 40 }, (_, i) => n(i, `app${i}`)));
     expect(listHeight(huge, () => true)).toBe(440);
+  });
+});
+
+describe("an app without a logo", () => {
+  it("shows its initial on a colour of its own", () => {
+    expect(initialOf("Microsoft Teams")).toBe("M");
+    expect(initialOf("7-Zip")).toBe("7");
+    expect(initialOf("¡Óscar!")).toBe("Ó");
+    expect(initialOf("  ")).toBe("?");
+    expect(tileColour("WhatsApp")).toBe(tileColour("whatsapp"));
+    expect(tileColour("WhatsApp")).toMatch(/^#[0-9a-f]{6}$/);
   });
 });

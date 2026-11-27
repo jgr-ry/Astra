@@ -116,15 +116,21 @@
   background: rgb(var(--fg) / calc(0.12 * var(--cl)));
 }
 
+/* The whole logo, never cropped (Windows' logos come in all shapes). */
 .nf-icon img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+}
+
+/* No logo: the app's initial on its own colour. */
+.nf-icon-plain {
+  background: var(--tile, rgb(var(--fg) / calc(0.12 * var(--cl))));
 }
 
 .nf-initial {
   font: 700 14px/1 var(--astra-font);
-  color: rgb(var(--fg) / calc(0.8 * var(--ct)));
+  color: #fff;
 }
 
 .nf-body {

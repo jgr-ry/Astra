@@ -13,7 +13,7 @@ import type { WinNotification } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import type { NotificationsStore } from "../../state/notifications";
 import type { ViewSpec } from "../Panel";
-import { FOLDED, groups, listHeight, type Group } from "./notificationGroups";
+import { FOLDED, groups, initialOf, listHeight, tileColour, type Group } from "./notificationGroups";
 import "./notifications.css";
 
 const WIDTH = 440;
@@ -47,10 +47,17 @@ export function arrivedView(catalog: Catalog, store: NotificationsStore, seeAll:
 }
 
 function Icon(props: { store: NotificationsStore; appId: string; app: string; size?: "small" }): JSX.Element {
+  // A logo the WebView cannot draw (damaged, a format it lacks) falls back
+  // to the initial instead of a broken picture; a new logo gets a new chance.
+  const [broken, setBroken] = createSignal<string | null>(null);
+  const src = () => {
+    const s = props.store.icon(props.appId);
+    return s && s !== broken() ? s : null;
+  };
   return (
-    <span class="nf-icon" classList={{ "nf-icon-small": props.size === "small" }} aria-hidden="true">
-      <Show when={props.store.icon(props.appId)} fallback={<span class="nf-initial">{(props.app || "?").slice(0, 1).toUpperCase()}</span>}>
-        {(src) => <img src={src()} alt="" draggable={false} />}
+    <span class="nf-icon" classList={{ "nf-icon-small": props.size === "small", "nf-icon-plain": !src() }} style={src() ? undefined : { "--tile": tileColour(props.app || props.appId) }} aria-hidden="true">
+      <Show when={src()} fallback={<span class="nf-initial">{initialOf(props.app || props.appId)}</span>}>
+        {(url) => <img src={url()} alt="" draggable={false} onError={() => setBroken(url())} />}
       </Show>
     </span>
   );

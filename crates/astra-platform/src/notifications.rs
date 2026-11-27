@@ -9,7 +9,10 @@
 //! and not at all otherwise. Banners are the per-app "Show notification
 //! banners" switch (HKCU …\Notifications\Settings\<app id>, `ShowBanner`), the
 //! same value Windows Settings writes; ASTRA keeps each app's previous value
-//! and puts it back.
+//! and puts it back. Windows' notification service only reads that value
+//! again later (the next sign-in), so while the option is on the app also
+//! takes each new banner away as soon as it is seen (`remove`), reading the
+//! list every 0.25 s (`fast`).
 
 use std::sync::mpsc::{self, Sender};
 
@@ -63,6 +66,8 @@ pub type NotificationsCallback = Box<dyn Fn(Reading, Vec<AppIcon>) + Send>;
 #[cfg_attr(not(windows), allow(dead_code))]
 enum Msg {
     Remove(Vec<u32>),
+    /// Read the list often (Windows' banners are being taken away as they come).
+    Fast(bool),
     Stop,
 }
 
@@ -75,6 +80,13 @@ impl NotificationsWatcher {
     /// Removes notifications from Windows' notification centre too.
     pub fn remove(&self, ids: Vec<u32>) {
         let _ = self.tx.send(Msg::Remove(ids));
+    }
+
+    /// Reads Windows' list every 0.25 s (`true`) instead of every 1.5 s: while
+    /// ASTRA takes Windows' banners away, the sooner it sees one the less of
+    /// it shows.
+    pub fn fast(&self, on: bool) {
+        let _ = self.tx.send(Msg::Fast(on));
     }
 }
 
@@ -111,7 +123,9 @@ pub fn settings_key(app_id: &str) -> Option<String> {
 /// centre's own hints, Defender, the Settings app and the shell. Their banners
 /// are never switched off ahead of time (a security alert stays an alert).
 pub fn is_system_entry(app_id: &str) -> bool {
-    const SYSTEM: [&str; 7] = [
+    const SYSTEM: [&str; 8] = [
+        // Alarms and timers: taking their banner away would silence them.
+        "microsoft.windowsalarms",
         "windows.systemtoast.",
         "windows.actioncenter.",
         "windows.defender",
@@ -130,7 +144,7 @@ pub use imp::{access, banner, current, registered_apps, request_access, set_bann
 mod imp {
     use std::collections::HashMap;
     use std::sync::mpsc::{Receiver, RecvTimeoutError};
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
     use astra_core::media::ticks_to_unix_ms;
     use windows::core::{Interface, HSTRING, PWSTR};
@@ -151,6 +165,10 @@ mod imp {
     use super::{settings_key, Access, AppIcon, Msg, NotificationsCallback, Reading, WinNotification};
 
     const POLL: Duration = Duration::from_millis(1500);
+    /// While Windows' banners are being taken away (`Msg::Fast`).
+    const FAST_POLL: Duration = Duration::from_millis(250);
+    /// An app's logo that did not come is asked again this long after.
+    const ICON_RETRY: Duration = Duration::from_secs(60);
     /// Checked this often while access is not allowed (the user may grant it).
     const IDLE: Duration = Duration::from_secs(10);
     const MAX_ICON: u64 = 256 * 1024;
@@ -241,15 +259,48 @@ mod imp {
         })
     }
 
+    /// The best logo for an app's notifications. A Store app (its id has a
+    /// "!") has a proper logo of its own in Windows; a desktop program usually
+    /// gets a generic placeholder there (Discord, WhatsApp desktop, Chrome's
+    /// web notifications), so its Start menu icon — the one the person knows —
+    /// goes first.
+    fn logo_of(n: &UserNotification, app: &str) -> Option<AppIcon> {
+        if app.contains('!') {
+            icon(n).or_else(|| start_menu_icon(app))
+        } else {
+            start_menu_icon(app).or_else(|| icon(n))
+        }
+    }
+
+    /// An image's type from its first bytes: the ones the page can show.
+    fn image_mime(bytes: &[u8]) -> Option<&'static str> {
+        if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
+            Some("image/png")
+        } else if bytes.starts_with(&[0xFF, 0xD8]) {
+            Some("image/jpeg")
+        } else if bytes.starts_with(b"GIF8") {
+            Some("image/gif")
+        } else if bytes.starts_with(b"BM") {
+            Some("image/bmp")
+        } else if bytes.starts_with(&[0, 0, 1, 0]) {
+            Some("image/x-icon")
+        } else if bytes.len() > 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WEBP" {
+            Some("image/webp")
+        } else {
+            None
+        }
+    }
+
     fn icon(n: &UserNotification) -> Option<AppIcon> {
         let info = n.AppInfo().ok()?;
         let app_id = info.AppUserModelId().ok()?.to_string();
         let logo = info
             .DisplayInfo()
             .ok()?
+            // 64 px: sharp at 150 % scaling where the panel shows it at ~32 px.
             .GetLogo(Size {
-                Width: 48.0,
-                Height: 48.0,
+                Width: 64.0,
+                Height: 64.0,
             })
             .ok()?;
         let stream = join_within(logo.OpenReadAsync().ok()?, WINDOWS_LIMIT).ok()?;
@@ -262,13 +313,7 @@ mod imp {
         let got = join_within(load, WINDOWS_LIMIT).ok()?;
         let mut bytes = vec![0u8; got as usize];
         reader.ReadBytes(&mut bytes).ok()?;
-        let mime = if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
-            "image/png"
-        } else if bytes.starts_with(&[0xFF, 0xD8]) {
-            "image/jpeg"
-        } else {
-            return None;
-        };
+        let mime = image_mime(&bytes)?;
         Some(AppIcon {
             app_id,
             mime: mime.into(),
@@ -287,7 +332,7 @@ mod imp {
             name: String::new(),
             id: app_id.to_string(),
         };
-        let bytes = crate::desktop::app_icon(&app, 48)?;
+        let bytes = crate::desktop::app_icon(&app, 64)?;
         if bytes.is_empty() || bytes.len() as u64 > MAX_ICON {
             return None;
         }
@@ -324,7 +369,9 @@ mod imp {
         tracing::info!(target: "notification", "reading Windows notifications");
         let mut last: Vec<WinNotification> = Vec::new();
         // App id → how many times its logo was asked for (ICON_TRIES = done).
-        let mut icon_tries: HashMap<String, u8> = HashMap::new();
+        // Per app: how many times its logo was asked for, and when last.
+        let mut icon_tries: HashMap<String, (u8, Instant)> = HashMap::new();
+        let mut fast = false;
         let mut first = true;
         let mut was_allowed = false;
         loop {
@@ -351,13 +398,15 @@ mod imp {
                         for n in &raw {
                             let app = n.AppInfo().and_then(|i| i.AppUserModelId()).map(|h| h.to_string());
                             if let Ok(app) = app {
-                                let tries = icon_tries.entry(app.clone()).or_insert(0);
-                                if *tries < ICON_TRIES {
+                                let (tries, at) = icon_tries.entry(app.clone()).or_insert((0, Instant::now()));
+                                // Asked once per app; while none comes, again a
+                                // minute later (right after signing in the shell
+                                // is busy and every try in a row failed), up to
+                                // ICON_TRIES times.
+                                if *tries < ICON_TRIES && (*tries == 0 || at.elapsed() >= ICON_RETRY) {
                                     *tries += 1;
-                                    // Windows' logo for the app, else its Start
-                                    // menu icon; asked once per app (or up to
-                                    // ICON_TRIES while neither comes).
-                                    if let Some(i) = icon(n).or_else(|| start_menu_icon(&app)) {
+                                    *at = Instant::now();
+                                    if let Some(i) = logo_of(n, &app) {
                                         *tries = ICON_TRIES;
                                         icons.push(i);
                                     }
@@ -373,7 +422,17 @@ mod imp {
                     Err(err) => tracing::debug!(target: "notification", %err, "cannot list notifications"),
                 }
             }
-            match rx.recv_timeout(if allowed { POLL } else { IDLE }) {
+            match rx.recv_timeout(if !allowed {
+                IDLE
+            } else if fast {
+                FAST_POLL
+            } else {
+                POLL
+            }) {
+                Ok(Msg::Fast(on)) => {
+                    fast = on;
+                    continue;
+                }
                 Ok(Msg::Remove(ids)) => {
                     for id in ids {
                         let _ = listener.RemoveNotification(id);
@@ -521,6 +580,7 @@ mod tests {
             "Windows.Defender.SecurityCenter",
             "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel",
             "MicrosoftWindows.Client.CBS_cw5n1h2txyewy!Global.SystemTray",
+            "Microsoft.WindowsAlarms_8wekyb3d8bbwe!App",
         ] {
             assert!(is_system_entry(system), "{system}");
         }
