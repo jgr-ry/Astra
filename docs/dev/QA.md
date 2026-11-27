@@ -286,6 +286,7 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 256 | Ajustes | Baja | «Automático (—)» o «Automático (de-DE)» cuando el sistema no da un idioma que ASTRA tenga. | El nombre del idioma al que se resuelve | en vivo |
 | 257 | Paleta | Media | Con la interfaz en inglés, «ajustes» o «traducir» no encontraban nada. | Palabras clave de acciones y de la selección en los tres idiomas (`inEveryLanguage`) | `actions.test.ts`; en vivo |
 | 258 | Paleta (nuevo) | — | Calculadora y conversor: cuentas (`+ − × ÷ ^ %`, paréntesis, raíz, coma decimal, miles en grupos de 3) y unidades de longitud, peso, volumen, datos, tiempo, velocidad y temperatura en es/en/ca. Lo calcula Rust (`astra_core::calc`), la página solo lo enseña; Intro copia desde Rust (`calc_copy`), con la coma si la usa el idioma. | — | `calc::tests` (6), `palette.test.ts`; 300 000 entradas aleatorias sin pánico; en vivo con `xclip` |
+| 259 | Rendimiento | Media | En la píldora cerrada los valores que cambian cada segundo (cronómetro, temporizador, llamada, descarga, móvil) «rodaban» cada vez: animación casi continua durante horas (74 % de un núcleo en WebKit sin GPU con el cronómetro). | `Rolling still` para esos valores en la píldora (con el panel abierto siguen rodando): 4 % | en vivo (`top`) |
 
 Mejoras de la misma revisión (ronda I): la página del aviso dice por qué no se guardó la aceptación; una vista `stay` se cierra como mucho a los 3 min sin el puntero (`even a panel that asks to stay closes…`); la consulta a la ventana bajo el puntero se repite a los 4 px (no a 1) o 150 ms.
 
@@ -332,7 +333,10 @@ Mejoras de la misma revisión (ronda H): el chat no arrastra abajo mientras lees
 | Analizadores puros (recordatorios, calendarios, letras, nombres de archivo, tiempo) con 380 000 entradas aleatorias | ✅ Ningún pánico |
 | Chat con una IA local simulada (Ollama): respuesta con formato, tabla, error 500 | ✅ Tabla de verdad; el error lo dice y ofrece Repetir |
 | Claude Code simulado por el relé real: pasos, diff, permiso con «para qué» → Permitir; pregunta con opciones → «pnpm» | ✅ `behavior: allow`; `answers` con la opción |
-| Paleta: «ajustes» con la interfaz en inglés; recordatorio «a las 8 menos cuarto» | ✅ Abrir Ajustes; recordatorio ofrecido |
+| Paleta: «ajustes» con la interfaz en inglés; recordatorio «a las 8 menos cuarto» | ✅ Abrir Ajustes; recordatorio guardado para las 19:45 (dicho a las 11:48) |
+| Calculadora: `23*1,21`, `200 + 10%`, `5 km en millas`, `30 c a f`; Intro | ✅ 27,83 · 220 · 3,10686 mi · 86 °F; `xclip` lee «3.10686» |
+| Cronómetro desde la página del temporizador, panel cerrado | ✅ La isla cuenta 00:09, 01:27… |
+| Reproductor MPRIS simulado | ✅ Isla con la letra de la canción (LRCLIB) y el ecualizador. **Pendiente medir en Windows** con `perf.cmd` y música sonando: aquí, sin GPU, el ecualizador cuesta mucho, pero en WebView2 es una animación del compositor |
 
 ### Ronda de ADR 0022 en Linux (Xvfb + openbox + xcompmgr, X11; HOME de pruebas; PulseAudio con una fuente de prueba; IA local simulada)
 
