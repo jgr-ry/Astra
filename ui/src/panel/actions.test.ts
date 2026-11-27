@@ -56,6 +56,26 @@ describe("palette actions", () => {
     expect(off).toEqual(["dnd", "settings", "quit"]);
   });
 
+  it("finds an action by its words in any of ASTRA's languages", () => {
+    // Windows in English, the person types in Spanish or Catalan.
+    const list = buildActions(c, {
+      features: ALL,
+      hasMedia: false,
+      playing: false,
+      media: () => {},
+      dnd: false,
+      setDnd: () => {},
+      newChat: () => {},
+      agentSession: null,
+      quit: () => {},
+      close: () => {},
+    });
+    const top = (q: string) => rank(q, list, (a) => `${a.label} ${a.keywords ?? ""}`)[0]?.id;
+    expect(top("settings")).toBe("settings");
+    expect(top("ajustes")).toBe("settings");
+    expect(top("configuració")).toBe("settings");
+  });
+
   it("the labels follow the state, and running one closes the palette", () => {
     let closed = 0;
     let dnd: boolean | null = null;

@@ -29,6 +29,20 @@ function flatten(tree: Tree, prefix = "", out: Record<string, string> = {}): Rec
   return out;
 }
 
+/** One key in every bundled language, the catalog's own first: words a
+ *  search should know whatever language the interface is in (a person with
+ *  Windows in English still types "ajustes"). */
+export function inEveryLanguage(key: string, first?: string): string[] {
+  const out: string[] = [];
+  for (const tag of [first, ...Object.keys(BUNDLED)]) {
+    if (!tag || !BUNDLED[tag]) continue;
+    let node: Tree | string | undefined = BUNDLED[tag];
+    for (const part of key.split(".")) node = typeof node === "object" && node ? (node as Record<string, Tree | string>)[part] : undefined;
+    if (typeof node === "string" && !out.includes(node)) out.push(node);
+  }
+  return out;
+}
+
 export function matchTag(wanted: string, supported = Object.keys(BUNDLED)): string | null {
   const w = wanted.replaceAll("_", "-").toLowerCase();
   const exact = supported.find((s) => s.toLowerCase() === w);

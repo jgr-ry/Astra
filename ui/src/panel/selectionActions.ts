@@ -2,7 +2,7 @@
 // pure, so what is asked of the AI is tested, not eyeballed. The instruction
 // is what the chat shows as the question, and what the AI gets after the text.
 
-import type { Catalog } from "../shared/i18n";
+import { inEveryLanguage, type Catalog } from "../shared/i18n";
 
 export type SelectionActionId = "summarize" | "translate" | "improve" | "explain";
 
@@ -31,7 +31,8 @@ export function selectionActions(catalog: Catalog): SelectionAction[] {
   return SELECTION_ACTIONS.map((id) => ({
     id,
     label: catalog.t(`selection.${id}.label`),
-    keywords: catalog.t(`selection.${id}.keywords`),
+    // In every language ASTRA speaks: "traducir" finds Translate on an English Windows.
+    keywords: [catalog.t(`selection.${id}.keywords`), ...inEveryLanguage(`selection.${id}.keywords`)].filter((w, i, all) => all.indexOf(w) === i).join(" "),
     instruction: catalog.t(`selection.${id}.instruction`),
     icon: ICONS[id],
   }));

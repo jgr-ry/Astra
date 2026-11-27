@@ -1,7 +1,7 @@
 // The command palette's actions: pure (no JSX), so which ones show is tested.
 
 import { clipboardBridge, settingsBridge, type FeaturesConfig } from "../shared/bridge";
-import type { Catalog } from "../shared/i18n";
+import { inEveryLanguage, type Catalog } from "../shared/i18n";
 
 export interface PaletteAction {
   id: string;
@@ -50,7 +50,8 @@ export function buildActions(
   },
 ): PaletteAction[] {
   const t = (k: string) => catalog.t(`palette.actions.${k}`);
-  const words = (k: string) => catalog.t(`palette.keywords.${k}`);
+  // The keywords in every language ASTRA speaks, the interface's first.
+  const words = (k: string) => [catalog.t(`palette.keywords.${k}`), ...inEveryLanguage(`palette.keywords.${k}`)].filter((w, i, all) => all.indexOf(w) === i).join(" ");
   const after = (f: () => void) => () => {
     f();
     ctx.close();
