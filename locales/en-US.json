@@ -354,7 +354,7 @@
       "quickCopiedHint": "A brief “Copied” when you copy text. What you copied is never shown.",
       "quickCopiedOff": "Needs the clipboard history (Features).",
       "quickReplaceOsd": "Use ASTRA’s volume alert instead of Windows’",
-      "quickReplaceOsdHint": "Windows has no way to turn off its volume pop-up. With this on, ASTRA takes the volume up, down and mute keys before Windows does (so its pop-up doesn’t appear) and changes the volume in steps of 2, like Windows. Only those three keys: media keys and every other key work as always. With Do not disturb or in drop mode, Windows’ pop-up comes back. If your keyboard changes the volume through its own software, it may still appear.",
+      "quickReplaceOsdHint": "Windows has no way to turn off its volume pop-up. With this on, ASTRA takes the volume up, down and mute keys before Windows does (so its pop-up doesn’t appear) and changes the volume in steps of 2, like Windows. Only those three keys: media keys and every other key work as always. With Do not disturb, a full-screen app in front or in drop mode, Windows’ pop-up comes back. If your keyboard changes the volume through its own software, it may still appear.",
       "quickReplaceOsdOff": "Needs the volume and microphone alert on."
     },
     "panel": {

@@ -70,7 +70,14 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
             if !wanted(&core) {
                 publish(&app, Vec::new());
                 RUNNING.store(false, Ordering::Release);
-                return;
+                // Switched on again between the look and now: that `apply`
+                // saw the reader still running and only woke it, so it
+                // carries on rather than leaving the item without readings.
+                if !wanted(&core) || RUNNING.swap(true, Ordering::AcqRel) {
+                    return;
+                }
+                wait = FIRST;
+                continue;
             }
             let read = tauri::async_runtime::spawn_blocking(|| {
                 astra_platform::bluetooth::batteries()

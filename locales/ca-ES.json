@@ -354,7 +354,7 @@
       "quickCopiedHint": "Un «Copiat» breu en copiar text. Mai no mostra el que s'ha copiat.",
       "quickCopiedOff": "Necessita l'historial del porta-retalls (Funcions).",
       "quickReplaceOsd": "Fes servir l’avís de volum de l’ASTRA en lloc del del Windows",
-      "quickReplaceOsdHint": "El Windows no deixa apagar el seu avís de volum. Amb això, l’ASTRA atén abans que el Windows les tecles d’apujar, abaixar i silenciar el volum (així el seu no surt) i canvia el volum de 2 en 2, com el Windows. Només aquestes tres tecles: les de música i totes les altres segueixen igual. Amb No molestis o en mode gota torna l’avís del Windows. Si el teu teclat canvia el volum amb el seu propi programa, pot ser que continuï sortint.",
+      "quickReplaceOsdHint": "El Windows no deixa apagar el seu avís de volum. Amb això, l’ASTRA atén abans que el Windows les tecles d’apujar, abaixar i silenciar el volum (així el seu no surt) i canvia el volum de 2 en 2, com el Windows. Només aquestes tres tecles: les de música i totes les altres segueixen igual. Amb No molestis, amb una app a pantalla completa al davant o en mode gota torna l’avís del Windows. Si el teu teclat canvia el volum amb el seu propi programa, pot ser que continuï sortint.",
       "quickReplaceOsdOff": "Necessita l’avís de volum i micro activat."
     },
     "panel": {

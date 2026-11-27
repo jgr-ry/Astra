@@ -520,6 +520,7 @@ pub fn set_do_not_disturb(app: &AppHandle, core: &AppCore, on: bool) -> Result<(
         return Ok(());
     };
     agents::set_paused(on);
+    crate::quick::refresh(app);
     apply_language(app, core, &next);
     broadcast(app, core);
     tracing::info!(target: "core", on, "do not disturb set from the chat");

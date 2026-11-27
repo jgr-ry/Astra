@@ -41,6 +41,7 @@ pub fn set_do_not_disturb(app: &AppHandle, on: bool) {
         *general = next;
     }
     agents::set_paused(on);
+    crate::quick::refresh(app);
     tracing::info!(target: "core", on, "do not disturb");
     // The menu is rebuilt on the main thread: hold no lock of ours meanwhile.
     let catalog = core.catalog.lock().clone();

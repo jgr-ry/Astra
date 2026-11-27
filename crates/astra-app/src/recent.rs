@@ -423,7 +423,10 @@ fn watch(app: &AppHandle, core: &Arc<AppCore>, source: Source, dir: PathBuf) {
         // A browser writing a download: followed while it grows (M-5).
         if source == Source::Download && !matches!(ev.kind, EventKind::Remove(_) | EventKind::Access(_)) {
             for p in ev.paths.iter().filter(|p| p.parent() == Some(top.as_path())) {
-                growing(&a, &c, p);
+                // Guarded like `seen` below: a panic must not silence the watcher.
+                if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| growing(&a, &c, p))).is_err() {
+                    tracing::warn!(target: "core", "a download in progress could not be followed");
+                }
             }
         }
         // Created, or renamed to its name (browsers rename .crdownload when done).

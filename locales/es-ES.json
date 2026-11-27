@@ -354,7 +354,7 @@
       "quickCopiedHint": "Un «Copiado» breve al copiar texto. Nunca muestra lo copiado.",
       "quickCopiedOff": "Necesita el historial del portapapeles (Funciones).",
       "quickReplaceOsd": "Usar el aviso de volumen de ASTRA en lugar del de Windows",
-      "quickReplaceOsdHint": "Windows no deja apagar su aviso de volumen. Con esto, ASTRA atiende antes que Windows las teclas de subir, bajar y silenciar el volumen (así el suyo no sale) y cambia el volumen de 2 en 2, como Windows. Solo esas tres teclas: las de música y todas las demás siguen igual. Con No molestar o en modo gota vuelve el aviso de Windows. Si tu teclado cambia el volumen con su propio programa, puede que siga saliendo.",
+      "quickReplaceOsdHint": "Windows no deja apagar su aviso de volumen. Con esto, ASTRA atiende antes que Windows las teclas de subir, bajar y silenciar el volumen (así el suyo no sale) y cambia el volumen de 2 en 2, como Windows. Solo esas tres teclas: las de música y todas las demás siguen igual. Con No molestar, con una app a pantalla completa delante o en modo gota vuelve el aviso de Windows. Si tu teclado cambia el volumen con su propio programa, puede que siga saliendo.",
       "quickReplaceOsdOff": "Necesita el aviso de volumen y micro encendido."
     },
     "panel": {

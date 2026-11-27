@@ -268,6 +268,16 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 238 | Rust (Linux) | Alta | `pactl`/`wpctl` sin plazo: un servidor de sonido mudo colgaba el punto de micro, las acciones de volumen y, al arrancar, el hilo de GTK. | `output_within` (plazo y tope de bytes; mata el proceso) | `a_program_that_never_answers_is_given_up_on` |
 | 239 | Rust (selección, dictado) | Media | El texto seleccionado se guardaba 15 min si la función se apagaba mientras se leía; en Windows, al bajar un modelo con otro cargado no se podía borrar su carpeta. | `wanted()` bajo el candado de `forget_all`; el modelo se suelta antes de borrar | revisión; clippy Windows |
 | 240 | Ajustes | Media | Filas con el texto a una letra por línea a 760/640 px; la búsqueda no encontraba «modo juego», «dictado», «isla», «licencia»; selects en blanco o con la opción equivocada; el foco se perdía al reordenar; flechas sin nombre accesible; contrastes bajo AA; interruptores de Windows en Linux. | `.row` que se parte; búsqueda por palabras en cualquier orden; `withCurrent`; `keepingFocus`; colores por tema; textos `linux.*` | `search.test.ts`; `tools/dev/settings-audit.cjs` (19 páginas × 3 tamaños × 6 variantes) |
+| 241 | Avisos al momento (volumen) | Alta | Con «Usar el aviso de volumen de ASTRA en lugar del de Windows», ASTRA se queda las teclas de volumen, pero su aviso calla con No molestar, el silencio de Windows o una app a pantalla completa: el volumen cambiaba **sin ninguna señal** (ni la de ASTRA ni la de Windows). | El gancho devuelve las teclas a Windows (sale su aviso) mientras el de ASTRA no saldría; lo mira un hilo cada segundo solo con las teclas tomadas; una tecla se suelta por donde se pulsó | `a_release_goes_where_its_press_went`; clippy Windows |
+| 242 | Avisos al momento (volumen) | Alta | No molestar puesto desde la bandeja, una automatización o el chat no volvía a aplicar las teclas de volumen (solo Ajustes lo hacía). | `quick::refresh` en `tray::set_do_not_disturb` y `settings::set_do_not_disturb` | revisión; clippy Windows |
+| 243 | Notificaciones | Media | Con «Ocultar los avisos de Windows», una notificación de Windows mismo (Seguridad, Defender, Reproducción automática) que llegaba apagaba su banner, aunque el módulo dice que nunca. | `to_silence` deja fuera `is_system_entry` | `banners_are_spared_for_muted_and_kept_apps` |
+| 244 | Recordatorios | Alta | «a las 8 menos cuarto» se guardaba a las 8:00 con «Menos cuarto» en el texto; «y diez», «y 20», «menos cinco», «i quart», «menys cinc» no se leían. | Minutos tras «y/i» y «menos/menys» (cuartos, medias y de 5 en 5; otros números se quedan en el texto) | `minutes_to_and_past_the_hour` |
+| 245 | Recordatorios | Alta | «a las 12 de la noche» era **mediodía** y «la 1 de la noche» las 13:00; «hoy a las 12 de la noche» no se leía; «once», «doce», «onze», «dotze» tampoco. | `Period::Night` (12 = medianoche, 1–4 = madrugada, el resto de la tarde-noche); la noche de un día dicho es la que le sigue; las 11 y las 12 en palabras («at once» no es una hora) | `twelve_at_night_is_midnight` |
+| 246 | Hoy | Media | Una previsión leída anoche (PC dormido, sin red, ahorro de batería: hasta 2 h sin leer) seguía llamando «Hoy» al día de ayer pasada la medianoche. | Los días empiezan en la fecha de hoy en la zona del lugar (`daysFrom`) | `forecast.test.ts` |
+| 247 | Batería Bluetooth | Baja | Apagar y encender el elemento justo cuando el lector acababa: el aviso se perdía y dejaba de leer con el elemento encendido. | El lector mira otra vez tras apagarse y sigue | revisión |
+| 248 | Archivos (descargas en curso) | Baja | `growing` corría fuera del `catch_unwind` que protege al vigilante de la carpeta: un pánico lo habría dejado sordo hasta reiniciar. | Protegido como `seen` | revisión |
+| 249 | Avisos al momento (Bluetooth) | Baja | Un nombre con dos paréntesis («Auriculares (estéreo) (AirPods)») salía cortado por el primero. | El paréntesis que cierra al final, buscado desde el final | `names_and_enumerators` |
+| 250 | Archivos (Linux) | Baja | Sin `user-dirs.dirs` (escritorios mínimos) GLib no da Descargas ni Imágenes y no se vigilaba nada, sin aviso. | `~/Downloads` y `~/Pictures` si existen | en vivo (Xvfb) |
 
 Mejoras de la misma revisión (ronda I): la página del aviso dice por qué no se guardó la aceptación; una vista `stay` se cierra como mucho a los 3 min sin el puntero (`even a panel that asks to stay closes…`); la consulta a la ventana bajo el puntero se repite a los 4 px (no a 1) o 150 ms.
 
@@ -302,6 +312,16 @@ Mejoras de la misma revisión (ronda H): el chat no arrastra abajo mientras lees
 - Notificaciones (#128): ASTRA no puede saber si un aviso que Discord borra a los 5 s se leyó en Discord; se queda hasta que el usuario lo descarta (o 3 días). Un aviso que el usuario quita en el centro de Windows en sus primeros 30 s también se queda. Un aviso que una app quita antes de la siguiente lectura (1,5 s) no se ve. Apps que dibujan sus propios avisos (sin pasar por Windows: Steam, juegos) o configuradas en Windows para no ir al centro de notificaciones no se pueden leer.
 
 ## Pruebas en vivo
+
+### Revisión del 27 nov 2026 en Linux (Xvfb + openbox + xcompmgr, X11; HOME de pruebas, isla con 3 cosas)
+
+| Prueba | Resultado |
+|---|---|
+| Descarga simulada (`ubuntu.iso.crdownload` que crece y se renombra) | ✅ Isla con «ubuntu.iso · 14,3 MB», check verde al acabar, panel «Descarga terminada» |
+| Captura nueva en `~/Pictures/Screenshots` | ✅ La miniatura vuela a Archivos («En Archivos») en lugar de abrir el panel |
+| Vista previa del navegador: isla y notch con llamada, cronómetro, móvil, descarga, batería baja y cada aviso al momento | ✅ Sin solapes ni errores en consola |
+| `tools/dev/settings-audit.cjs` (22 páginas × 3 tamaños × 6 variantes) | ✅ Sin problemas |
+| Analizadores puros (recordatorios, calendarios, letras, nombres de archivo, tiempo) con 380 000 entradas aleatorias | ✅ Ningún pánico |
 
 ### Ronda de ADR 0022 en Linux (Xvfb + openbox + xcompmgr, X11; HOME de pruebas; PulseAudio con una fuente de prueba; IA local simulada)
 

@@ -108,10 +108,24 @@ impl Tracker {
 #[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) fn device_name(endpoint: &str) -> String {
     let s = endpoint.trim();
-    if let (Some(open), true) = (s.find('('), s.ends_with(')')) {
-        let inner = s[open + 1..s.len() - 1].trim();
-        if !inner.is_empty() {
-            return inner.to_string();
+    // The bracket that closes at the end, matched from there: the endpoint's
+    // own name may carry brackets too ("Auriculares (estéreo) (AirPods)"),
+    // and so may the device's ("Altavoces (Realtek(R) Audio)").
+    if let Some(body) = s.strip_suffix(')') {
+        let mut depth = 0usize;
+        for (i, c) in body.char_indices().rev() {
+            match c {
+                ')' => depth += 1,
+                '(' if depth > 0 => depth -= 1,
+                '(' => {
+                    let inner = body[i + 1..].trim();
+                    if !inner.is_empty() {
+                        return inner.to_string();
+                    }
+                    break;
+                }
+                _ => {}
+            }
         }
     }
     s.to_string()
@@ -669,6 +683,13 @@ mod tests {
         assert_eq!(device_name("Auriculares (AirPods Pro)"), "AirPods Pro");
         assert_eq!(device_name("WH-1000XM4"), "WH-1000XM4");
         assert_eq!(device_name("()"), "()");
+        assert_eq!(device_name("Auriculares (estéreo) (AirPods)"), "AirPods");
+        assert_eq!(device_name("Altavoces (Realtek(R) Audio)"), "Realtek(R) Audio");
+        assert_eq!(
+            device_name("Headset (WH-1000XM4 Hands-Free AG Audio)"),
+            "WH-1000XM4 Hands-Free AG Audio"
+        );
+        assert_eq!(device_name("Unbalanced)"), "Unbalanced)");
         assert!(bluetooth_enumerator("BTHENUM"));
         assert!(bluetooth_enumerator("BTHLEDevice"));
         assert!(!bluetooth_enumerator("USB"));

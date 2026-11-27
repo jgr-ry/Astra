@@ -15,6 +15,7 @@
 //! (off unless chosen): then the three volume keys are taken before Windows
 //! sees them and the volume is set here (`astra_platform::volume_keys`).
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -71,8 +72,14 @@ impl From<SoundChange> for Hud {
 }
 
 static WATCH: Mutex<Option<SoundWatch>> = Mutex::new(None);
-/// The volume keys while ASTRA's alert replaces Windows' pop-up (Windows only).
-static KEYS: Mutex<Option<VolumeKeys>> = Mutex::new(None);
+/// The volume keys while ASTRA's alert replaces Windows' pop-up (Windows
+/// only), with the flag that ends the watch that hands them back to Windows
+/// whenever the alert would not show.
+static KEYS: Mutex<Option<(VolumeKeys, Arc<AtomicBool>)>> = Mutex::new(None);
+/// How often, while the keys are taken, ASTRA looks whether its alert would
+/// show (Do not disturb, Windows' quiet, a full-screen app): where it would
+/// not, the keys go to Windows and its own pop-up shows.
+const HAND_ON_EVERY: Duration = Duration::from_secs(1);
 static APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
 /// Whether something asks for quiet, looked at most once a second (a volume
 /// slider dragged sends dozens of changes).
@@ -130,14 +137,50 @@ fn wants_volume_keys(g: &astra_core::config::GeneralConfig) -> bool {
     cfg!(windows) && g.display_mode.is_fixed() && !g.do_not_disturb && g.quick.takes_volume_keys()
 }
 
-/// Takes or hands back the volume keys, as the settings now ask.
-fn apply_keys(core: &AppCore) {
+/// The volume alert, as `would_show` asks about it.
+const SOME_VOLUME: Hud = Hud::Volume { volume: 0, muted: false };
+
+/// Takes or hands back the volume keys, as the settings now ask. While they
+/// are taken, a watch hands them on to Windows whenever ASTRA's alert would
+/// not show (Do not disturb set from anywhere, Windows' quiet, a game in
+/// front): a volume change always has a sign, ASTRA's or Windows'.
+fn apply_keys(core: &Arc<AppCore>) {
     let wanted = wants_volume_keys(&core.general.lock());
     let mut keys = KEYS.lock();
-    if wanted != keys.is_some() {
-        // Dropping it hands the keys back to Windows.
-        *keys = if wanted { volume_keys::take() } else { None };
+    if wanted == keys.is_some() {
+        return;
     }
+    if let Some((_, stop)) = keys.take() {
+        // Dropping the keys hands them back to Windows.
+        stop.store(true, Ordering::Relaxed);
+    }
+    volume_keys::hand_on(false);
+    if !wanted {
+        return;
+    }
+    volume_keys::hand_on(!would_show(core, &SOME_VOLUME));
+    let Some(taken) = volume_keys::take() else { return };
+    let stop = Arc::new(AtomicBool::new(false));
+    let (flag, core) = (stop.clone(), core.clone());
+    let watching = std::thread::Builder::new().name("astra-volume-quiet".into()).spawn(move || {
+        while !flag.load(Ordering::Relaxed) {
+            volume_keys::hand_on(!would_show(&core, &SOME_VOLUME));
+            std::thread::sleep(HAND_ON_EVERY);
+        }
+    });
+    if watching.is_err() {
+        // Without the watch the keys could go silent: Windows keeps them.
+        tracing::warn!(target: "core", "volume keys: no thread to watch for quiet; Windows keeps its pop-up");
+        return;
+    }
+    *keys = Some((taken, stop));
+}
+
+/// Do not disturb changed outside Settings (the tray, an automation, the
+/// chat): the volume keys follow at once, as they do from Settings.
+pub fn refresh(app: &AppHandle) {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    apply(app, &core);
 }
 
 /// Starts or stops listening to the sound devices, as the settings now ask.
@@ -166,7 +209,9 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
 /// ASTRA is quitting: the listener goes (its thread, the `pactl` child), and
 /// the volume keys go back to Windows.
 pub fn stop() {
-    KEYS.lock().take();
+    if let Some((_, stop)) = KEYS.lock().take() {
+        stop.store(true, Ordering::Relaxed);
+    }
     WATCH.lock().take();
 }
 

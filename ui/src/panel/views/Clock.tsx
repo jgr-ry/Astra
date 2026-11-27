@@ -12,6 +12,7 @@ import type { Catalog } from "../../shared/i18n";
 import type { ViewSpec } from "../Panel";
 import { WeatherIcon, weatherKind } from "../../shared/WeatherIcon";
 import { isLink, join, joinable, SERVICE_NAMES } from "../../shared/meetings";
+import { daysFrom } from "./forecast";
 import "./clock.css";
 
 /** How many events the page lists. */
@@ -215,7 +216,7 @@ function WeatherPage(props: {
   const zone = (): Intl.DateTimeFormatOptions => (x().timezone ? { timeZone: x().timezone! } : {});
   const hourLabel = (h: WeatherHour, i: number) => (i === 0 ? t("now") : c.date(h.time, { hour: "numeric", ...zone() }));
   const hours = createMemo(() => (x().hourly ?? []).filter((h) => h.time + 3_600_000 > nowMs()).slice(0, 24));
-  const days = createMemo(() => (x().days ?? []).slice(0, DAYS));
+  const days = createMemo(() => daysFrom(x().days ?? [], nowMs(), x().timezone, DAYS));
   const range = createMemo(() => {
     const ds = days();
     if (ds.length === 0) return { min: 0, max: 1 };

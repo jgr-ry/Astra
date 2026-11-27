@@ -52,14 +52,21 @@ mod imp {
 mod imp {
     use std::path::PathBuf;
 
-    use gio::glib::{user_special_dir, UserDirectory};
+    use gio::glib::{home_dir, user_special_dir, UserDirectory};
+
+    /// The folder the desktop names (`user-dirs.dirs`), else — a minimal
+    /// desktop without xdg-user-dirs, where GLib knows none — the usual one
+    /// in the home folder when it is there (`~/Downloads`, `~/Pictures`).
+    fn special(dir: UserDirectory, usual: &str) -> Option<PathBuf> {
+        user_special_dir(dir).or_else(|| Some(home_dir().join(usual)).filter(|p| p.is_dir()))
+    }
 
     pub fn screenshots() -> Option<PathBuf> {
-        user_special_dir(UserDirectory::Pictures).map(|p| p.join("Screenshots"))
+        special(UserDirectory::Pictures, "Pictures").map(|p| p.join("Screenshots"))
     }
 
     pub fn downloads() -> Option<PathBuf> {
-        user_special_dir(UserDirectory::Downloads)
+        special(UserDirectory::Downloads, "Downloads")
     }
 }
 

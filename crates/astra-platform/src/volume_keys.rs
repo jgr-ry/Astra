@@ -36,6 +36,52 @@ pub const VK_VOLUME_UP: u32 = 0xAF;
 /// Windows' own step for the volume keys: 2 (of 100).
 pub const STEP: u8 = 2;
 
+/// While set, the hook hands the volume keys on to Windows (its own pop-up
+/// shows) even though they are taken: ASTRA's alert would not show right now
+/// (Do not disturb, Windows' quiet, a full-screen app), and a volume change
+/// must never go without any sign. The app keeps it up to date.
+static HAND_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether Windows gets the volume keys back for now (see `HAND_ON`).
+pub fn hand_on(on: bool) {
+    HAND_ON.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn handing_on() -> bool {
+    HAND_ON.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// What the hook does with one of the three keys: a press is kept (ASTRA
+/// sets the volume) unless it is handed on; a release goes the same way its
+/// press went, so Windows never sees half a key press — nor misses the
+/// release of a press it got.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    Keep,
+    HandOn,
+}
+
+/// The hook's decision for one event of `key`: `down` (a press or its
+/// repeat) or not (the release); `pass` whether the keys go to Windows now;
+/// `downs` remembers, per key, whether its last press was handed on.
+pub fn verdict(key: VolumeKey, down: bool, pass: bool, downs: &[std::sync::atomic::AtomicBool; 3]) -> Verdict {
+    use std::sync::atomic::Ordering;
+    let slot = &downs[key as usize];
+    if down {
+        slot.store(pass, Ordering::Relaxed);
+        if pass {
+            Verdict::HandOn
+        } else {
+            Verdict::Keep
+        }
+    } else if slot.load(Ordering::Relaxed) {
+        Verdict::HandOn
+    } else {
+        Verdict::Keep
+    }
+}
+
 /// The only keys the hook keeps; every other key returns `None` and goes on
 /// to Windows and the apps as if ASTRA were not there.
 pub fn key_of(vk: u32) -> Option<VolumeKey> {
@@ -86,12 +132,16 @@ mod imp {
         KBDLLHOOKSTRUCT, MSG, PM_NOREMOVE, WH_KEYBOARD_LL, WM_KEYDOWN, WM_QUIT, WM_SYSKEYDOWN,
     };
 
-    use super::{after, key_of, VolumeKey};
+    use std::sync::atomic::AtomicBool;
+
+    use super::{after, handing_on, key_of, verdict, Verdict, VolumeKey};
 
     /// Where the hook hands a key press while the keys are taken; `None`
     /// otherwise (then the hook, if still there for a moment, passes every
     /// key on).
     static SINK: Mutex<Option<SyncSender<VolumeKey>>> = Mutex::new(None);
+    /// Per key (up, down, mute): whether its last press went on to Windows.
+    static DOWNS: [AtomicBool; 3] = [AtomicBool::new(false), AtomicBool::new(false), AtomicBool::new(false)];
 
     /// Runs for every key on the PC while the keys are taken: it must be
     /// quick (Windows drops a hook that is slow) and leaves alone every key
@@ -104,9 +154,12 @@ mod imp {
             if let Some(key) = key_of(vk) {
                 // Never waits: if the sink is being changed, the key goes on.
                 let sink: Option<SyncSender<VolumeKey>> = SINK.try_lock().and_then(|s| s.clone());
-                if let Some(sink) = sink {
-                    let down = matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
-                    // Key release: kept from Windows too (no half key press for it).
+                let down = matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
+                // Handed on while ASTRA's alert would not show (and with no
+                // sink); a release goes where its press went.
+                let pass = sink.is_none() || handing_on();
+                if verdict(key, down, pass, &DOWNS) == Verdict::Keep {
+                    let Some(sink) = sink else { return LRESULT(1) };
                     if !down {
                         return LRESULT(1);
                     }
@@ -253,6 +306,26 @@ mod tests {
         for vk in (0u32..=0xFF).filter(|vk| !(0xAD..=0xAF).contains(vk)) {
             assert_eq!(key_of(vk), None, "{vk:#x}");
         }
+    }
+
+    #[test]
+    fn a_release_goes_where_its_press_went() {
+        use std::sync::atomic::AtomicBool;
+        let downs = [AtomicBool::new(false), AtomicBool::new(false), AtomicBool::new(false)];
+        // Taken: press and release stay with ASTRA.
+        assert_eq!(verdict(VolumeKey::Up, true, false, &downs), Verdict::Keep);
+        assert_eq!(verdict(VolumeKey::Up, false, false, &downs), Verdict::Keep);
+        // Do not disturb (or a game) starts while the key is held: its
+        // release is still ASTRA's, so Windows sees no release without a press.
+        assert_eq!(verdict(VolumeKey::Down, true, false, &downs), Verdict::Keep);
+        assert_eq!(verdict(VolumeKey::Down, false, true, &downs), Verdict::Keep);
+        // Handed on: Windows gets the press (its pop-up shows) and its release,
+        // even if the keys are ASTRA's again by then.
+        assert_eq!(verdict(VolumeKey::Mute, true, true, &downs), Verdict::HandOn);
+        assert_eq!(verdict(VolumeKey::Mute, false, false, &downs), Verdict::HandOn);
+        // Each key on its own.
+        assert_eq!(verdict(VolumeKey::Up, true, true, &downs), Verdict::HandOn);
+        assert_eq!(verdict(VolumeKey::Down, false, false, &downs), Verdict::Keep);
     }
 
     #[test]

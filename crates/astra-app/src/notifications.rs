@@ -277,11 +277,14 @@ static BANNERS: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
 /// ASTRA is quitting and has put the banners back: nothing is hidden again.
 static QUITTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// The apps of `apps` whose banner may go off: not muted in ASTRA (a muted
-/// app shows nowhere else) and not one the user keeps on Windows' banner.
+/// The apps of `apps` whose banner may go off: not Windows' own entries (a
+/// security alert stays an alert, also once one has arrived), not muted in
+/// ASTRA (a muted app shows nowhere else) and not one the user keeps on
+/// Windows' banner.
 fn to_silence<'a>(config: &NotificationsConfig, apps: &'a [String]) -> Vec<&'a String> {
     let spared = |app: &String| {
         app.is_empty()
+            || win::is_system_entry(app)
             || config.muted.iter().any(|m| m == app)
             || config.keep_windows_banner.iter().any(|k| k.eq_ignore_ascii_case(app))
     };
@@ -740,6 +743,9 @@ mod tests {
             "5319275a.whatsappdesktop_cw5n1h2txyewy!app",
             "com.squirrel.Discord.Discord",
             "",
+            // Windows' own: never silenced, not even once one has arrived.
+            "Windows.SystemToast.SecurityAndMaintenance",
+            "Windows.Defender.SecurityCenter",
         ]
         .map(String::from)
         .to_vec();

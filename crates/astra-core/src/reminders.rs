@@ -263,24 +263,62 @@ fn read_delay(words: &[String], at: usize) -> Option<(f64, bool, usize)> {
     last.map(|_| (secs, whole_days, k))
 }
 
-/// "de la tarde", "pm", "at night"…: whether the hour is in the afternoon or
-/// night (true), the morning (false). Eats the words it reads.
-fn period(words: &[String], i: usize) -> Option<(bool, usize)> {
+/// When in the day an hour was said to be: "de la mañana" / "am", "de la
+/// tarde" / "pm", "de la noche" / "at night".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Period {
+    Morning,
+    Afternoon,
+    Night,
+}
+
+impl Period {
+    /// Whether `hour` (1–12, as said) is after noon. At night the late hours
+    /// are the evening ("las 11 de la noche" is 23:00) but twelve is midnight
+    /// and one to four are the small hours ("las 12 de la noche" is 0:00,
+    /// "la 1 de la noche" is 1:00, as "de la madrugada").
+    fn pm(self, hour: u32) -> bool {
+        match self {
+            Period::Morning => false,
+            Period::Afternoon => true,
+            Period::Night => !(hour == 12 || hour <= 4),
+        }
+    }
+}
+
+/// "de la tarde", "pm", "at night"…: when in the day the hour is. Eats the
+/// words it reads.
+fn period(words: &[String], i: usize) -> Option<(Period, usize)> {
     let w = |k: usize| words.get(i + k).map(String::as_str).unwrap_or("");
     match (w(0), w(1), w(2)) {
-        ("pm" | "p.m." | "p.m", _, _) => Some((true, 1)),
-        ("am" | "a.m." | "a.m", _, _) => Some((false, 1)),
-        ("de", "la", "tarde" | "noche" | "tarda" | "nit")
-        | ("del", "vespre", _)
-        | ("del", "mediodía", _)
-        | ("del", "migdia", _) => Some((true, if w(0) == "del" { 2 } else { 3 })),
-        ("de", "la", "mañana" | "manana" | "madrugada" | "matinada") | ("del", "matí", _) | ("del", "mati", _) => {
-            Some((false, if w(0) == "del" { 2 } else { 3 }))
-        }
-        ("in", "the", "afternoon" | "evening") | ("at", "night", _) => Some((true, if w(0) == "at" { 2 } else { 3 })),
-        ("in", "the", "morning") => Some((false, 3)),
+        ("pm" | "p.m." | "p.m", _, _) => Some((Period::Afternoon, 1)),
+        ("am" | "a.m." | "a.m", _, _) => Some((Period::Morning, 1)),
+        ("de", "la", "noche" | "nit") => Some((Period::Night, 3)),
+        ("de", "la", "tarde" | "tarda") => Some((Period::Afternoon, 3)),
+        ("del", "vespre" | "mediodía" | "migdia", _) => Some((Period::Afternoon, 2)),
+        ("de", "la", "mañana" | "manana" | "madrugada" | "matinada") => Some((Period::Morning, 3)),
+        ("del", "matí" | "mati", _) => Some((Period::Morning, 2)),
+        ("in", "the", "afternoon" | "evening") => Some((Period::Afternoon, 3)),
+        ("at", "night", _) => Some((Period::Night, 2)),
+        ("in", "the", "morning") => Some((Period::Morning, 3)),
         _ => None,
     }
+}
+
+/// Minutes said with the hour, after "y" / "i" or "menos" / "menys": the
+/// quarter, the half, and five to fifty-five in fives ("y diez", "y 20",
+/// "menos cinco"). Other numbers are left alone ("a las 8 y 2 cafés").
+fn minutes_word(word: &str) -> Option<u32> {
+    let n = match word {
+        "cuarto" | "quart" | "quarter" => 15,
+        "media" | "mitja" | "half" => 30,
+        "veinticinco" | "vint-i-cinc" => 25,
+        _ => match number_word(word) {
+            Some(n) if n >= 1.0 && n.fract() == 0.0 => n as u32,
+            _ => word.parse::<u32>().ok()?,
+        },
+    };
+    (n % 5 == 0 && (5..=55).contains(&n)).then_some(n)
 }
 
 /// Reads the phrase. `now` is the local time. None when it says no time.
@@ -313,6 +351,9 @@ pub fn parse(input: &str, now: NaiveDateTime) -> Option<Parsed> {
     let mut delay: Option<TimeDelta> = None;
     let mut days_ahead: Option<i64> = None;
     let mut time: Option<(u32, u32, Option<bool>)> = None;
+    // The hour is the small hours of a night said by its day ("hoy a las 12
+    // de la noche", "el lunes a la 1 de la noche"): the night that follows it.
+    let mut night_after = false;
     let mut day_offset: Option<i64> = None;
     let mut on_weekday: Option<Weekday> = None;
 
@@ -416,6 +457,10 @@ pub fn parse(input: &str, now: NaiveDateTime) -> Option<Parsed> {
                     // "a la una", "at noon", "a les dues".
                     match word {
                         "una" | "one" => Some((1, 0, None)),
+                        // Not English "at once".
+                        "once" if w != "at" => Some((11, 0, None)),
+                        "onze" | "eleven" => Some((11, 0, None)),
+                        "doce" | "dotze" | "twelve" => Some((12, 0, None)),
                         "noon" | "mediodía" | "migdia" => Some((12, 0, Some(true))),
                         "midnight" | "medianoche" | "mitjanit" => Some((0, 0, Some(false))),
                         _ => number_word(word)
@@ -423,18 +468,21 @@ pub fn parse(input: &str, now: NaiveDateTime) -> Option<Parsed> {
                             .map(|n| (n as u32, 0, None)),
                     }
                 });
-                if let Some((h, m, pm)) = read {
+                if let Some((mut h, m, pm)) = read {
                     k += 1;
-                    // "y media", "y cuarto", "and a half"? Only "y media" / "y cuarto" / "i mitja" / "i quart".
+                    // "y media", "y cuarto", "y diez", "i quart"; "menos cuarto",
+                    // "menos diez", "menys cinc": the hour before, so many
+                    // minutes to it ("a las 8 menos cuarto" is 7:45).
                     let mut minute = m;
-                    if m == 0 && matches!(next(k), "y" | "i" | "and") {
-                        match next(k + 1) {
-                            "media" | "mitja" | "half" => {
-                                minute = 30;
+                    if m == 0 {
+                        match (next(k), minutes_word(next(k + 1))) {
+                            ("y" | "i" | "and", Some(x)) => {
+                                minute = x;
                                 k += 2;
                             }
-                            "cuarto" | "quart" | "quarter" => {
-                                minute = 15;
+                            ("menos" | "menys", Some(x)) if x != 30 && h > 0 && h <= 12 => {
+                                minute = 60 - x;
+                                h = if h == 1 { 12 } else { h - 1 };
                                 k += 2;
                             }
                             _ => {}
@@ -442,7 +490,8 @@ pub fn parse(input: &str, now: NaiveDateTime) -> Option<Parsed> {
                     }
                     let mut pm = pm;
                     if let Some((p, n)) = period(&words, i + k) {
-                        pm = Some(p);
+                        pm = Some(p.pm(h));
+                        night_after = p == Period::Night && pm == Some(false);
                         k += n;
                     }
                     time = Some((h, minute, pm));
@@ -482,7 +531,10 @@ pub fn parse(input: &str, now: NaiveDateTime) -> Option<Parsed> {
         };
         // Another day: one to six is the afternoon ("mañana a las 5", "el lunes
         // a la una"), seven to eleven the morning ("mañana a las 9").
-        let other_day = |date: NaiveDate| on(date, said.unwrap_or(if h <= 6 { h + 12 } else { h }));
+        let other_day = |date: NaiveDate| {
+            let date = if night_after { date.succ_opt()? } else { date };
+            on(date, said.unwrap_or(if h <= 6 { h + 12 } else { h }))
+        };
         let today = now.date();
         if let Some(days) = days_ahead {
             other_day(today + TimeDelta::days(days))?
@@ -497,6 +549,7 @@ pub fn parse(input: &str, now: NaiveDateTime) -> Option<Parsed> {
         } else {
             match day_offset {
                 // "hoy a las 5": only today.
+                Some(0) if night_after => other_day(today)?,
                 Some(0) => today_at(today)?,
                 Some(d) => other_day(today + TimeDelta::days(d))?,
                 // No day said: the next time the clock reads it.
@@ -670,6 +723,46 @@ mod tests {
         assert_eq!(p("a las 7 y media cena").at, at(2026, 10, 30, 19, 30));
         assert_eq!(p("a las 22h apagar").at, at(2026, 10, 30, 22, 0));
         assert_eq!(p("at noon lunch").at, at(2026, 10, 31, 12, 0));
+    }
+
+    #[test]
+    fn minutes_to_and_past_the_hour() {
+        // Said at two in the afternoon (Friday 30 October 2026).
+        assert_eq!(pt("a las 8 menos cuarto bus"), ("Bus".into(), at(2026, 10, 30, 19, 45)));
+        assert_eq!(p("a las 8 menos cuarto de la mañana bus").at, at(2026, 10, 31, 7, 45));
+        assert_eq!(p("a las 5 menos diez salir").at, at(2026, 10, 30, 16, 50));
+        // "La una menos cuarto": a quarter to one, the next 12:45 (noon; at night it says so).
+        assert_eq!(p("a la una menos cuarto comer").at, at(2026, 10, 31, 12, 45));
+        assert_eq!(p("a la una menos cuarto de la noche dormir").at, at(2026, 10, 31, 0, 45));
+        assert_eq!(pt("a las 6 y diez llamar"), ("Llamar".into(), at(2026, 10, 30, 18, 10)));
+        assert_eq!(p("a las 6 y 20 llamar").at, at(2026, 10, 30, 18, 20));
+        assert_eq!(p("a les 6 i quart sortir").at, at(2026, 10, 30, 18, 15));
+        assert_eq!(p("a les 7 menys cinc sopar").at, at(2026, 10, 30, 18, 55));
+        // Not minutes: a number that is part of the what stays there.
+        assert_eq!(pt("a las 8 y 2 cafés"), ("Y 2 cafés".into(), at(2026, 10, 30, 20, 0)));
+    }
+
+    #[test]
+    fn twelve_at_night_is_midnight() {
+        assert_eq!(pt("a las 12 de la noche apagar"), ("Apagar".into(), at(2026, 10, 31, 0, 0)));
+        assert_eq!(p("a las 11 de la noche apagar").at, at(2026, 10, 30, 23, 0));
+        assert_eq!(p("a la 1 de la noche apagar").at, at(2026, 10, 31, 1, 0));
+        assert_eq!(p("a les 12 de la nit apagar").at, at(2026, 10, 31, 0, 0));
+        assert_eq!(p("at 12 at night lights off").at, at(2026, 10, 31, 0, 0));
+        assert_eq!(p("at 10 at night lights off").at, at(2026, 10, 30, 22, 0));
+        // The afternoon's twelve is noon.
+        assert_eq!(p("a las 12 de la tarde comer").at, at(2026, 10, 31, 12, 0));
+        // A night said by its day is the night after it.
+        assert_eq!(p("hoy a las 12 de la noche apagar").at, at(2026, 10, 31, 0, 0));
+        assert_eq!(p("el lunes a las 12 de la noche apagar").at, at(2026, 11, 3, 0, 0));
+        assert_eq!(p("mañana a las 11 de la noche apagar").at, at(2026, 10, 31, 23, 0));
+        assert_eq!(p("mañana a las 3 de la madrugada vuelo").at, at(2026, 10, 31, 3, 0));
+        // Eleven and twelve in words.
+        assert_eq!(p("a las doce de la noche apagar").at, at(2026, 10, 31, 0, 0));
+        assert_eq!(p("a las once tomar café").at, at(2026, 10, 30, 23, 0));
+        assert_eq!(p("a les dotze dinar").at, at(2026, 10, 31, 12, 0));
+        // "At once" is not eleven o'clock.
+        assert_eq!(parse("call her at once", now()), None);
     }
 
     #[test]
