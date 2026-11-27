@@ -107,16 +107,21 @@ export function paletteRows(o: {
 }): { rows: PaletteRow[]; total: number } {
   const q = o.query;
   const sel = o.canAsk ? o.selection : null;
-  const onSel: PaletteRow[] = sel
-    ? [...rank(q, sel, (a) => `${a.label} ${a.keywords}`).map((act) => ({ kind: "sel" as const, act })), ...(q.trim() ? [{ kind: "selAsk" as const, text: q.trim() }] : [])]
-    : [];
+  const selActs: PaletteRow[] = sel ? rank(q, sel, (a) => `${a.label} ${a.keywords}`).map((act) => ({ kind: "sel" as const, act })) : [];
+  const selAsk: PaletteRow[] = sel && q.trim() ? [{ kind: "selAsk" as const, text: q.trim() }] : [];
   const acts = rank(q, o.actions, (a) => `${a.label} ${a.keywords ?? ""}`).slice(0, sel ? (q ? 3 : 2) : q ? 5 : 6);
   // Copied text only shows when searched for: a password copied a minute
   // ago never appears just by opening the palette.
   const cl = q ? rank(q, o.clips, (c) => c.text).slice(0, 3) : [];
   // A sum's result comes first: it is what was asked for, and Enter copies it.
   const calc: PaletteRow[] = o.calc && q.trim() ? [{ kind: "calc", text: q.trim(), answer: o.calc }] : [];
-  const out: PaletteRow[] = [...calc, ...onSel, ...acts.map((action) => ({ kind: "action" as const, action })), ...cl.map((clip) => ({ kind: "clip" as const, clip }))];
+  // With a selection: what acts on it first; then, when what was typed names
+  // one of the palette's actions ("nota", "ajustes"), that action — ahead of
+  // asking about the selection, which Enter would otherwise do with "nota".
+  const named = q.trim() !== "" && selActs.length === 0 && acts.length > 0;
+  const actRows: PaletteRow[] = acts.map((action) => ({ kind: "action" as const, action }));
+  const head: PaletteRow[] = named ? [...actRows, ...selAsk] : [...selActs, ...selAsk, ...actRows];
+  const out: PaletteRow[] = [...calc, ...head, ...cl.map((clip) => ({ kind: "clip" as const, clip }))];
   if (looksLikeReminder(q)) out.push({ kind: "remind", text: q.trim() });
   if (q.trim() && o.canAsk) out.push({ kind: "ask", text: q.trim() });
   // What was typed (a question, about the selection or not, or a reminder)

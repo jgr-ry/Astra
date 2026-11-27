@@ -70,6 +70,16 @@ describe("the palette's rows", () => {
     const on = paletteRows({ query: "", actions: [action("Pausar")], clips: [], selection: sel, canAsk: true });
     expect(on.rows.map((r) => r.kind)).toEqual(["sel", "action"]);
   });
+  it("with a selection, an action named by what was typed comes before asking about it", () => {
+    const rows = (q: string) => paletteRows({ query: q, actions: [action("Abrir la nota")], clips: [], selection: sel, canAsk: true }).rows.map((r) => r.kind);
+    // "nota" names an action: Enter opens the note, asking about the text is next.
+    expect(rows("nota")).toEqual(["action", "selAsk", "ask"]);
+    // "resum" names what acts on the selection: that first.
+    expect(rows("resum")).toEqual(["sel", "selAsk", "ask"]);
+    // A question: asked about the selection.
+    expect(rows("¿qué significa?")).toEqual(["selAsk", "ask"]);
+  });
+
   it("keeps the question when actions and copied texts match", () => {
     const actions = ["e1", "e2", "e3", "e4", "e5", "e6"].map(action);
     const clips = [1, 2, 3].map((id) => ({ id, text: `e clip ${id}`, copiedAtMs: 0 }));
