@@ -58,6 +58,28 @@ function BlockView(props: MarkdownProps & { block: Block }): JSX.Element {
     }
     case "code":
       return <Code copy={props.copy} open={props.open} labels={props.labels} text={props.text} block={b} />;
+    case "table":
+      return (
+        // Wider than the panel: it scrolls sideways on its own, the answer does not.
+        <div class="md-table scrolls-x">
+          <table>
+            <thead>
+              <tr>
+                <For each={b.head}>{(c, k) => <th style={{ "text-align": b.align[k()] ?? undefined }}>{inline(c)}</th>}</For>
+              </tr>
+            </thead>
+            <tbody>
+              <For each={b.rows}>
+                {(row) => (
+                  <tr>
+                    <For each={row}>{(c, k) => <td style={{ "text-align": b.align[k()] ?? undefined }}>{inline(c)}</td>}</For>
+                  </tr>
+                )}
+              </For>
+            </tbody>
+          </table>
+        </div>
+      );
   }
 }
 

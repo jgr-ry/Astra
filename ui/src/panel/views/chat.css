@@ -845,6 +845,41 @@
   border-bottom-color: color-mix(in srgb, var(--accent) 60%, rgb(var(--fg)));
 }
 
+.md-table {
+  margin: 0 0 8px;
+  overflow-x: auto;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgb(var(--fg) / calc(0.1 * var(--cl)));
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--fg) / 0.2) transparent;
+}
+
+.md-table table {
+  border-collapse: collapse;
+  min-width: 100%;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.md-table th,
+.md-table td {
+  padding: 5px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid rgb(var(--fg) / calc(0.07 * var(--cl)));
+}
+
+.md-table th {
+  font-weight: 600;
+  color: rgb(var(--fg) / calc(0.7 * var(--ct)));
+  background: rgb(var(--fg) / calc(0.05 * var(--cl)));
+  white-space: nowrap;
+}
+
+.md-table tr:last-child td {
+  border-bottom: none;
+}
+
 .md-code {
   margin: 0 0 8px;
   border-radius: 12px;

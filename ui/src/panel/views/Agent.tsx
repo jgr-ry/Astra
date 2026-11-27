@@ -353,6 +353,7 @@ function ApprovalCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
         <span class="ag-grow" />
         <span class="ap-tool">{toolLabel(props.catalog, a()?.tool ?? null)}</span>
       </div>
+      <Show when={a()?.purpose}>{(why) => <div class="ap-purpose">{why()}</div>}</Show>
       <div class="ap-target scrolls" tabIndex={0} aria-label={t("agent.approval.target")}>
         {a()?.target || toolLabel(props.catalog, a()?.tool ?? null) || "…"}
       </div>

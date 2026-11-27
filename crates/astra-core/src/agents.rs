@@ -281,6 +281,11 @@ pub struct Approval {
     pub target: String,
     /// The target is not complete (too long to forward): answer in the terminal.
     pub truncated: bool,
+    /// What the agent says it is for (Bash's and Task's `description`):
+    /// "Reinstalar dependencias". Shown as the agent's words, never instead
+    /// of the target.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub purpose: Option<String>,
     pub received_at_ms: i64,
 }
 
@@ -410,6 +415,22 @@ fn step_detail(input: &Value) -> String {
         }
     }
     String::new()
+}
+
+/// What the agent says a request is for: the tool input's `description`
+/// (Claude Code's Bash and Task write one), trimmed, on one line, at most
+/// 160 characters; None when it says nothing or only repeats the target.
+pub fn approval_purpose(input: &Value, target: &str) -> Option<String> {
+    let d = input.get("description").and_then(Value::as_str)?;
+    let one: String = d.split_whitespace().collect::<Vec<_>>().join(" ");
+    if one.is_empty() || one == target.trim() {
+        return None;
+    }
+    Some(if one.chars().count() > 160 {
+        format!("{}…", one.chars().take(159).collect::<String>().trim_end())
+    } else {
+        one
+    })
 }
 
 /// What the Allow button actually authorises. Approving "Write" says nothing;
@@ -732,6 +753,7 @@ impl Agents {
                     session_id,
                     agent: ev.agent.clone().unwrap_or_else(|| CLAUDE.into()),
                     project,
+                    purpose: approval_purpose(&ev.tool_input, &approval_target(&ev.tool_input)),
                     target: approval_target(&ev.tool_input),
                     truncated: ev.truncated,
                     tool,
@@ -966,6 +988,28 @@ mod tests {
         t["tool_input"] = json!({ "file_path": "C:\\dev\\astra\\ui\\src\\main.tsx" });
         a.apply(&ev(t), 0, false);
         assert_eq!(a.sessions[0].steps[0].detail, "main.tsx");
+    }
+
+    #[test]
+    fn an_approval_says_what_the_agent_wants_it_for() {
+        let mut a = Agents::default();
+        let mut r = base("PermissionRequest");
+        r["request_id"] = json!("r1");
+        r["tool_name"] = json!("Bash");
+        r["tool_input"] = json!({ "command": "rm -rf node_modules && npm ci", "description": "  Reinstalar\n dependencias " });
+        a.apply(&ev(r), 0, false);
+        let ap = a.approval.as_ref().unwrap();
+        assert_eq!(ap.target, "rm -rf node_modules && npm ci");
+        assert_eq!(ap.purpose.as_deref(), Some("Reinstalar dependencias"));
+        // Nothing said, or only the target again: no purpose; a long one is cut.
+        assert_eq!(approval_purpose(&json!({ "command": "ls" }), "ls"), None);
+        assert_eq!(approval_purpose(&json!({ "command": "ls", "description": "ls" }), "ls"), None);
+        let long = approval_purpose(&json!({ "description": "x".repeat(400) }), "").unwrap();
+        assert_eq!(long.chars().count(), 160);
+        assert!(long.ends_with('…'));
+        // The page reads it as `purpose`, and only when there is one.
+        let v = serde_json::to_value(ap).unwrap();
+        assert_eq!(v["purpose"], "Reinstalar dependencias");
     }
 
     #[test]

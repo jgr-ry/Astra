@@ -11,7 +11,8 @@ import { Rolling } from "../../shared/Rolling";
 export type Activity =
   /** Music: the cover, the level meter and, when known, the line being sung. */
   | { kind: "media"; artwork: string | null; playing: boolean; accent: string; lyric?: string | null }
-  | { kind: "agent"; state: "working" | "attention" | "done" | "error" }
+  /** `label`: which project, and what it is doing now ("astra · notch.ts"). */
+  | { kind: "agent"; state: "working" | "attention" | "done" | "error"; label?: string }
   /** A note is waiting: one of the user's reminders, an event about to
    *  begin, or (no `of`) an automation's note or unread notifications —
    *  with the logo of the newest one's app when it is known (`logo`). */
@@ -51,6 +52,7 @@ function labelOf(a: Activity): { text: string; accent?: string } | null {
   if (a.kind === "download") return { text: a.name };
   if (a.kind === "phone") return { text: a.label };
   if (a.kind === "device") return { text: a.name };
+  if (a.kind === "agent" && a.label) return { text: a.label };
   return null;
 }
 

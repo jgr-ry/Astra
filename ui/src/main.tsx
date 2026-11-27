@@ -8,7 +8,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { Activity } from "./bodies/bubble/Activity";
 import { Bubble } from "./bodies/bubble/Bubble";
 import type { Presence } from "./bodies/bubble/presence";
-import { callOf, countUp, DEFAULT_NOTCH, meetingOf, NOTCH_MAX, notchActivities, noticeLogoOf, phoneProgressOf } from "./panel/notch";
+import { agentLabelOf, callOf, countUp, DEFAULT_NOTCH, meetingOf, NOTCH_MAX, notchActivities, noticeLogoOf, phoneProgressOf } from "./panel/notch";
 import { availableViews, chooseView, tapChoice, viewOfActivity, type ViewId } from "./panel/router";
 import { agentView, approvalView } from "./panel/views/Agent";
 import { chatView } from "./panel/views/Chat";
@@ -581,6 +581,7 @@ async function main() {
         {
           attention: f.agents && (agents.approval() !== null || agents.question() !== null),
           agents: f.agents ? agents.sessions().map((s) => s.state) : [],
+          agentLabel: f.agents ? agentLabelOf(agents.sessions()) : null,
           notices: notices().length > 0 || (f.notifications && notifications.unread() > 0),
           noticeOf: (() => {
             const first = notices()[0];

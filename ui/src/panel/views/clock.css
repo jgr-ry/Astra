@@ -207,14 +207,18 @@
 
 .today-wx .clock-actions {
   z-index: 2;
+  gap: 4px;
+  /* Over a pale sun or a bright cloud they must still be seen. */
+  opacity: 0.85;
 }
 
 .today-wx .clock-actions .icon-button {
-  color: rgb(255 255 255 / 0.9);
+  color: rgb(255 255 255 / 0.95);
+  background: rgb(0 0 0 / 0.16);
 }
 
 .today-wx .clock-actions .icon-button:hover {
-  background: rgb(255 255 255 / 0.14);
+  background: rgb(0 0 0 / 0.28);
 }
 
 /* Each sky: a two-stop gradient, warm or cold, day or night. */

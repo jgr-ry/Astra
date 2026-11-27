@@ -1,4 +1,4 @@
-// The light Markdown the chat's AIs write (bold, italics, lists, code, links),
+// The light Markdown the chat's AIs write (bold, italics, lists, code, links, tables),
 // parsed into plain data the panel renders as elements: no HTML is ever built
 // from the AI's text, so nothing it writes can run in the page.
 //
@@ -21,7 +21,10 @@ export type Block =
   | { t: "quote"; c: Inline[] }
   | { t: "list"; ordered: boolean; start: number; items: { level: number; c: Inline[] }[] }
   | { t: "code"; lang: string; v: string; open: boolean }
+  | { t: "table"; align: Align[]; head: Inline[][]; rows: Inline[][][] }
   | { t: "hr" };
+
+export type Align = "left" | "center" | "right" | null;
 
 /** Links the panel may open: web pages and e-mail addresses. */
 export function safeHref(href: string): string | null {
@@ -31,6 +34,44 @@ export function safeHref(href: string): string | null {
 
 const LIST = /^(\s*)([-*+•]|(\d{1,3})[.)])\s+(.*)$/;
 const FENCE = /^\s*(```+|~~~+)\s*([\w#+.-]*)\s*$/;
+/** A table's rule under its header: `| --- | :---: | ---: |`. */
+const RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+/** The most columns and rows a table keeps (the rest stays as text). */
+const MAX_COLS = 12;
+const MAX_ROWS = 200;
+
+/** A table row's cells: split on `|` (not `\|`, not inside `code`), the
+ *  outer pipes dropped. */
+export function cells(line: string): string[] {
+  let s = line.trim();
+  if (s.startsWith("|")) s = s.slice(1);
+  if (s.endsWith("|") && !s.endsWith("\\|")) s = s.slice(0, -1);
+  const out: string[] = [];
+  let cur = "";
+  let code = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === "\\" && s[i + 1] === "|") {
+      cur += "|";
+      i++;
+    } else if (c === "`") {
+      code = !code;
+      cur += c;
+    } else if (c === "|" && !code) {
+      out.push(cur.trim());
+      cur = "";
+    } else cur += c;
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function alignOf(rule: string): Align {
+  const r = rule.trim();
+  const l = r.startsWith(":");
+  const e = r.endsWith(":");
+  return l && e ? "center" : e ? "right" : l ? "left" : null;
+}
 
 export function parseBlocks(text: string): Block[] {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
@@ -80,6 +121,22 @@ export function parseBlocks(text: string): Block[] {
       while (i + 1 < lines.length && /^\s*>/.test(lines[i + 1])) body.push(lines[++i].replace(/^\s*>\s?/, ""));
       out.push({ t: "quote", c: parseInline(body.join("\n")) });
       continue;
+    }
+    // A table: a header row with pipes and its rule right under it.
+    if (line.includes("|") && i + 1 < lines.length && RULE.test(lines[i + 1]) && lines[i + 1].includes("-")) {
+      const head = cells(line);
+      const rule = cells(lines[i + 1]);
+      if (head.length >= 1 && head.length <= MAX_COLS && (head.length > 1 || line.trim().startsWith("|"))) {
+        flush();
+        const n = head.length;
+        const fit = (row: string[]) => Array.from({ length: n }, (_, k) => parseInline(row[k] ?? ""));
+        const rows: Inline[][][] = [];
+        let j = i + 2;
+        while (j < lines.length && lines[j].trim() && lines[j].includes("|") && rows.length < MAX_ROWS) rows.push(fit(cells(lines[j++])));
+        out.push({ t: "table", align: Array.from({ length: n }, (_, k) => (rule[k] ? alignOf(rule[k]) : null)), head: fit(head), rows });
+        i = j - 1;
+        continue;
+      }
     }
     const item = LIST.exec(line);
     if (item) {

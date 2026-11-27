@@ -282,6 +282,18 @@
   user-select: text;
 }
 
+/* What the agent says the request is for: its words, above what is allowed. */
+.ap-purpose {
+  flex: none;
+  font-size: 13px;
+  line-height: 18px;
+  color: rgb(var(--fg) / calc(0.78 * var(--ct)));
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
 .ap-actions {
   display: flex;
   justify-content: flex-end;

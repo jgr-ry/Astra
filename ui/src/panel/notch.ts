@@ -60,6 +60,8 @@ export interface NotchState {
   attention: boolean;
   /** Each session's state (empty with the feature off). */
   agents: AgentState[];
+  /** The busy agent's project and what it is doing (agentLabelOf). */
+  agentLabel?: string | null;
   /** A note from an automation, or unread notifications. */
   notices: boolean;
   /** What the first note waiting is, when it is one of the user's reminders
@@ -120,6 +122,7 @@ export function pillWidthOf(a: Activity | null): PillWidth {
   if (!a) return "rest";
   if (a.kind === "media" && a.lyric) return "lyric";
   if (a.kind === "call" || a.kind === "meeting" || a.kind === "download" || a.kind === "phone" || a.kind === "device") return "label";
+  if (a.kind === "agent" && a.label) return "label";
   return "activity";
 }
 
@@ -149,6 +152,21 @@ export function notchSideOf(a: Activity): NotchSide {
 export function noticeLogoOf(notes: number, unread: number, newest: { appId: string } | null | undefined, icon: (appId: string) => string | null): string | null {
   if (notes > 0 || unread <= 0 || !newest) return null;
   return icon(newest.appId) ?? null;
+}
+
+/** What the closed notch or island says of the coding agents: the project
+ *  of the session that matters most now (working, then failed, then just
+ *  finished; the most recent first) and, while it works, what it is at —
+ *  "astra · notch.ts". Null when none is doing anything to show. */
+export function agentLabelOf(
+  sessions: { project: string; state: AgentState; updatedAtMs: number; steps: { kind: string; detail: string }[] }[],
+): string | null {
+  const rank = (st: AgentState) => (st === "working" || st === "thinking" ? 3 : st === "error" || st === "rateLimited" ? 2 : st === "finished" ? 1 : 0);
+  const best = [...sessions].filter((x) => rank(x.state) > 0).sort((a, b) => rank(b.state) - rank(a.state) || b.updatedAtMs - a.updatedAtMs)[0];
+  if (!best || !best.project.trim()) return null;
+  const last = best.steps[best.steps.length - 1];
+  const doing = rank(best.state) === 3 && last && last.kind === "tool" && last.detail.trim() ? last.detail.trim() : "";
+  return doing ? `${best.project} · ${doing}` : best.project;
 }
 
 /** Elapsed time counting up: "mm:ss", or "h:mm:ss" past an hour (whole seconds gone by). */
@@ -261,11 +279,13 @@ function activityOf(id: NotchItemId, s: NotchState): Activity | null {
       if (!s.notices) return null;
       if (s.noticeOf) return { kind: "notice", of: s.noticeOf };
       return s.noticeLogo ? { kind: "notice", logo: s.noticeLogo } : { kind: "notice" };
-    case "agents":
-      if (s.agents.some((a) => a === "working" || a === "thinking")) return { kind: "agent", state: "working" };
-      if (s.agents.some((a) => a === "error" || a === "rateLimited")) return { kind: "agent", state: "error" };
-      if (s.agents.some((a) => a === "finished")) return { kind: "agent", state: "done" };
+    case "agents": {
+      const label = s.agentLabel ? { label: s.agentLabel } : {};
+      if (s.agents.some((a) => a === "working" || a === "thinking")) return { kind: "agent", state: "working", ...label };
+      if (s.agents.some((a) => a === "error" || a === "rateLimited")) return { kind: "agent", state: "error", ...label };
+      if (s.agents.some((a) => a === "finished")) return { kind: "agent", state: "done", ...label };
       return null;
+    }
     case "media":
       return s.media ? { kind: "media", artwork: s.media.artwork, playing: true, accent: s.media.accent, lyric: s.media.lyric ?? null } : null;
     case "timer":

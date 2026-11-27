@@ -224,6 +224,8 @@ export interface AgentApproval {
   target: string;
   /** Too long to be forwarded in full: answer it in the terminal. */
   truncated: boolean;
+  /** What the agent says it is for ("Reinstalar dependencias"), when it says. */
+  purpose?: string;
   receivedAtMs: number;
 }
 

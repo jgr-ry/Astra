@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DayEvent, InUse } from "../shared/bridge";
 import {
+  agentLabelOf,
   batteryShows,
   callOf,
   countUp,
@@ -306,5 +307,30 @@ describe("notch segments and the notice's logo", () => {
     expect(notchActivity({ ...idle, notices: true, noticeLogo: null })).toEqual({ kind: "notice" });
     // A reminder's or an event's own drawing wins.
     expect(notchActivity({ ...idle, notices: true, noticeOf: "reminder", noticeLogo: "data:x" })).toEqual({ kind: "notice", of: "reminder" });
+  });
+});
+
+describe("what the closed pill says of the agents", () => {
+  const step = (detail: string, kind = "tool") => ({ kind, detail });
+  it("names the busy project and what it is at", () => {
+    const sessions = [
+      { project: "web", state: "finished" as const, updatedAtMs: 50, steps: [step("index.html")] },
+      { project: "astra", state: "working" as const, updatedAtMs: 10, steps: [step("arregla el bug", "prompt"), step("notch.ts")] },
+    ];
+    expect(agentLabelOf(sessions)).toBe("astra · notch.ts");
+    // Thinking (its last step is the prompt): the project alone.
+    expect(agentLabelOf([{ project: "astra", state: "thinking", updatedAtMs: 1, steps: [step("hola", "prompt")] }])).toBe("astra");
+    // Finished or failed: the project, without the old step.
+    expect(agentLabelOf([sessions[0]])).toBe("web");
+    // Nothing going on, or no project name: no label (the glyph alone).
+    expect(agentLabelOf([{ project: "astra", state: "idle", updatedAtMs: 1, steps: [] }])).toBeNull();
+    expect(agentLabelOf([{ project: " ", state: "working", updatedAtMs: 1, steps: [] }])).toBeNull();
+  });
+
+  it("widens the pill for it", () => {
+    const a = notchActivity({ ...idle, agents: ["working"], agentLabel: "astra · notch.ts" });
+    expect(a).toEqual({ kind: "agent", state: "working", label: "astra · notch.ts" });
+    expect(pillWidthOf(a)).toBe("label");
+    expect(pillWidthOf({ kind: "agent", state: "working" })).toBe("activity");
   });
 });

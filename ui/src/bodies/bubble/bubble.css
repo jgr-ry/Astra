@@ -500,7 +500,8 @@
 .act-lyric[data-kind="phone"],
 .act-lyric[data-kind="device"],
 .act-lyric[data-kind="call"],
-.act-lyric[data-kind="meeting"] {
+.act-lyric[data-kind="meeting"],
+.act-lyric[data-kind="agent"] {
   text-align: left;
   margin: 0 8px;
   color: rgb(var(--fg) / 0.8);
@@ -632,7 +633,10 @@
   box-sizing: border-box;
   border: 2px solid rgb(var(--fg) / calc(0.22 * var(--cl)));
   border-top-color: rgb(var(--fg) / 0.9);
-  animation: act-spin 0.8s linear infinite;
+  /* In twelve steps (like the system spinners), not 60 frames a second: an
+     agent can work for hours, and the closed pill should cost next to
+     nothing meanwhile. */
+  animation: act-spin 0.96s steps(12) infinite;
 }
 
 .act-status[data-state="attention"] {
