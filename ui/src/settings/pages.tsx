@@ -215,7 +215,11 @@ export function GeneralPage(props: P): JSX.Element {
     const l = s().general.language;
     return l.mode === "auto" ? "auto" : l.tag;
   };
-  const systemName = () => s().languages.find((l) => l.tag === (s().language.detected ?? ""))?.name ?? s().language.detected ?? "—";
+  // "Automatic (…)": the system's language when ASTRA has it, else the one
+  // automatic resolves to (a system language ASTRA lacks, or none detected:
+  // never a bare "—" or a tag like "de-DE" that ASTRA would not use).
+  const nameOf = (tag: string | null | undefined) => (tag ? s().languages.find((l) => l.tag === tag)?.name : undefined);
+  const systemName = () => nameOf(s().language.detected) ?? nameOf(s().language.tag) ?? s().language.tag;
   return (
     <Page title={t("general.title")}>
       <Group>
