@@ -78,3 +78,13 @@ describe("the palette's rows", () => {
     expect(r.rows[r.rows.length - 1]).toEqual({ kind: "ask", text: "e" });
   });
 });
+
+describe("a sum typed in the palette", () => {
+  it("comes first with its result, and stays when the list is full", () => {
+    const { rows } = paletteRows({ query: "23*1,21", actions: [], clips: [], selection: null, canAsk: true, calc: { value: 27.83 } });
+    expect(rows.map((r) => r.kind)).toEqual(["calc", "ask"]);
+    expect(rows[0]).toEqual({ kind: "calc", text: "23*1,21", answer: { value: 27.83 } });
+    // Not a sum: no row.
+    expect(paletteRows({ query: "hola", actions: [], clips: [], selection: null, canAsk: true, calc: null }).rows.map((r) => r.kind)).toEqual(["ask"]);
+  });
+});

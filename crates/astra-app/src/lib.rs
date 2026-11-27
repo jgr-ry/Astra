@@ -8,6 +8,7 @@ mod agents;
 mod automations;
 mod away;
 mod backup;
+mod calc;
 mod chat;
 mod commands;
 mod connect;
@@ -437,6 +438,8 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             timer::timer_resume,
             timer::timer_stop,
             timer::timer_add,
+            calc::calc_eval,
+            calc::calc_copy,
             timer::stopwatch_get,
             timer::stopwatch_start,
             timer::stopwatch_pause,

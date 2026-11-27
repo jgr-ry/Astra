@@ -1,7 +1,7 @@
 // Matching for the command palette: every word typed must appear (ignoring
 // case and accents); words that start a word in the target rank higher.
 
-import type { ClipItem } from "../shared/bridge";
+import type { CalcAnswer, ClipItem } from "../shared/bridge";
 import type { PaletteAction } from "./actions";
 import type { SelectionAction } from "./selectionActions";
 
@@ -83,6 +83,8 @@ export type PaletteRow =
   | { kind: "clip"; clip: ClipItem }
   /** What was typed, as a reminder (it reads like one). */
   | { kind: "remind"; text: string }
+  /** What was typed is a sum or a conversion: its result (Enter copies it). */
+  | { kind: "calc"; text: string; answer: CalcAnswer }
   | { kind: "ask"; text: string };
 
 /** Rows the palette lists at most (the list scrolls past what fits). */
@@ -100,6 +102,8 @@ export function paletteRows(o: {
   /** The selected text's actions, when there is a selection. */
   selection: SelectionAction[] | null;
   canAsk: boolean;
+  /** What the query comes to, when it is a sum (Rust reads it). */
+  calc?: CalcAnswer | null;
 }): { rows: PaletteRow[]; total: number } {
   const q = o.query;
   const sel = o.canAsk ? o.selection : null;
@@ -110,10 +114,12 @@ export function paletteRows(o: {
   // Copied text only shows when searched for: a password copied a minute
   // ago never appears just by opening the palette.
   const cl = q ? rank(q, o.clips, (c) => c.text).slice(0, 3) : [];
-  const out: PaletteRow[] = [...onSel, ...acts.map((action) => ({ kind: "action" as const, action })), ...cl.map((clip) => ({ kind: "clip" as const, clip }))];
+  // A sum's result comes first: it is what was asked for, and Enter copies it.
+  const calc: PaletteRow[] = o.calc && q.trim() ? [{ kind: "calc", text: q.trim(), answer: o.calc }] : [];
+  const out: PaletteRow[] = [...calc, ...onSel, ...acts.map((action) => ({ kind: "action" as const, action })), ...cl.map((clip) => ({ kind: "clip" as const, clip }))];
   if (looksLikeReminder(q)) out.push({ kind: "remind", text: q.trim() });
   if (q.trim() && o.canAsk) out.push({ kind: "ask", text: q.trim() });
   // What was typed (a question, about the selection or not, or a reminder)
   // always has its row; matches give way to it.
-  return { rows: fitRows(out, (r) => r.kind === "ask" || r.kind === "selAsk" || r.kind === "remind", MAX_ROWS), total: out.length };
+  return { rows: fitRows(out, (r) => r.kind === "calc" || r.kind === "ask" || r.kind === "selAsk" || r.kind === "remind", MAX_ROWS), total: out.length };
 }

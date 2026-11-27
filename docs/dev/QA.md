@@ -285,6 +285,7 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 255 | Hoy | Baja | Con sol, el botón ✦ quedaba sobre el sol y casi no se veía. | Fondo oscuro suave en los botones sobre el cielo | capturas de 4 cielos |
 | 256 | Ajustes | Baja | «Automático (—)» o «Automático (de-DE)» cuando el sistema no da un idioma que ASTRA tenga. | El nombre del idioma al que se resuelve | en vivo |
 | 257 | Paleta | Media | Con la interfaz en inglés, «ajustes» o «traducir» no encontraban nada. | Palabras clave de acciones y de la selección en los tres idiomas (`inEveryLanguage`) | `actions.test.ts`; en vivo |
+| 258 | Paleta (nuevo) | — | Calculadora y conversor: cuentas (`+ − × ÷ ^ %`, paréntesis, raíz, coma decimal, miles en grupos de 3) y unidades de longitud, peso, volumen, datos, tiempo, velocidad y temperatura en es/en/ca. Lo calcula Rust (`astra_core::calc`), la página solo lo enseña; Intro copia desde Rust (`calc_copy`), con la coma si la usa el idioma. | — | `calc::tests` (6), `palette.test.ts`; 300 000 entradas aleatorias sin pánico; en vivo con `xclip` |
 
 Mejoras de la misma revisión (ronda I): la página del aviso dice por qué no se guardó la aceptación; una vista `stay` se cierra como mucho a los 3 min sin el puntero (`even a panel that asks to stay closes…`); la consulta a la ventana bajo el puntero se repite a los 4 px (no a 1) o 150 ms.
 

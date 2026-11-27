@@ -1056,6 +1056,21 @@ export interface StopwatchView {
   startedAt: number | null;
 }
 
+/** What a sum or a unit conversion typed in the palette comes to
+ *  (crates/astra-core/src/calc.rs `Answer`). */
+export interface CalcAnswer {
+  value: number;
+  /** The unit of a conversion's result ("mi", "°F"). */
+  unit?: string;
+}
+
+export const calcBridge = {
+  /** What `text` comes to, or null when it is no sum. */
+  eval: (text: string) => call<CalcAnswer | null>("calc_eval", { text }),
+  /** Rust copies its own reading of the same sum. */
+  copy: (text: string, decimalComma: boolean) => call<boolean>("calc_copy", { text, decimalComma }),
+};
+
 export const stopwatchBridge = {
   get: () => call<StopwatchView>("stopwatch_get"),
   /** From zero, or on from where it was paused. */

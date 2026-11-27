@@ -59,6 +59,8 @@
     "allow-timer-resume",
     "allow-timer-stop",
     "allow-timer-add",
+    "allow-calc-eval",
+    "allow-calc-copy",
     "allow-stopwatch-get",
     "allow-stopwatch-start",
     "allow-stopwatch-pause",

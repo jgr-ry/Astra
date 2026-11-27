@@ -4,7 +4,7 @@
 // shows its start and offers to act on it first (ADR 0022).
 
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, type Accessor, type JSX, untrack } from "solid-js";
-import { clipboardBridge, type ClipItem, type SelectionInfo } from "../../shared/bridge";
+import { calcBridge, clipboardBridge, type CalcAnswer, type ClipItem, type SelectionInfo } from "../../shared/bridge";
 import { keyboard } from "../../shared/keyboard";
 import type { Catalog } from "../../shared/i18n";
 import type { PaletteAction } from "../actions";
@@ -142,8 +142,19 @@ function Palette(props: {
     kb.release();
   });
 
+  // A sum or a conversion typed: Rust reads it (the page only shows it).
+  const [calc, setCalc] = createSignal<{ text: string; answer: CalcAnswer } | null>(null);
+  let calcAsked = 0;
+  createEffect(() => {
+    const q = query().trim();
+    const n = ++calcAsked;
+    if (!q || !/[\d√]/.test(q)) return setCalc(null);
+    void calcBridge.eval(q).then((a) => n === calcAsked && setCalc(a ? { text: q, answer: a } : null));
+  });
   const results = createMemo<Result[]>(() => {
+    const c = calc();
     const { rows, total } = paletteRows({
+      calc: c && c.text === query().trim() ? c.answer : null,
       query: query(),
       actions: props.actions(),
       clips: clips(),
@@ -166,6 +177,8 @@ function Palette(props: {
     else if (r.kind === "selAsk") s && props.selection.ask(r.text, s);
     else if (r.kind === "clip") {
       void clipboardBridge.copy(r.clip.id).then(() => props.close());
+    } else if (r.kind === "calc") {
+      void calcBridge.copy(r.text, decimalComma()).then(() => props.close());
     } else if (r.kind === "remind") {
       // Set once: a second Enter while Rust reads the phrase would set it twice.
       if (reminding) return;
@@ -197,6 +210,14 @@ function Palette(props: {
   };
 
   const preview = (text: string) => text.replace(/\s+/g, " ").slice(0, 90);
+  // The result as the interface writes numbers (its decimal mark), and what is copied the same way.
+  const decimalComma = () => new Intl.NumberFormat(props.catalog.tag).format(1.5).includes(",");
+  const calcText = (a: CalcAnswer) => {
+    const n = Math.abs(a.value) >= 1e15 || (a.value !== 0 && Math.abs(a.value) < 1e-9)
+      ? a.value.toExponential(6)
+      : new Intl.NumberFormat(props.catalog.tag, { maximumSignificantDigits: a.unit ? 6 : 10, useGrouping: false }).format(a.value);
+    return a.unit ? `${n} ${a.unit}` : n;
+  };
 
   return (
     <div class="pal">
@@ -303,6 +324,8 @@ function Palette(props: {
                           ? "M9 4h6v2H9ZM7 5H6v15h12V5h-1M9 11h6M9 15h4"
                           : r.kind === "remind"
                             ? "M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14zM10 20.5a2 2 0 0 0 4 0"
+                            : r.kind === "calc"
+                              ? "M6 4.5h12v15H6ZM8.5 7.5h7v3h-7ZM9 13.5h.01M12 13.5h.01M15 13.5h.01M9 16.5h.01M12 16.5h.01M15 16.5h.01"
                             : "M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7Z"
                     }
                   />
@@ -319,8 +342,13 @@ function Palette(props: {
                     ? preview(r.clip.text)
                     : r.kind === "remind"
                       ? t("palette.remind", { text: r.text })
-                      : t("palette.ask", { text: r.text })}
+                      : r.kind === "calc"
+                        ? <span class="pal-calc">= {calcText(r.answer)}</span>
+                        : t("palette.ask", { text: r.text })}
               </span>
+              <Show when={r.kind === "calc"}>
+                <span class="pal-hint">{t("palette.copy")}</span>
+              </Show>
               <Show when={r.kind === "clip"}>
                 <span class="pal-hint">{t("palette.copy")}</span>
               </Show>

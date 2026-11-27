@@ -244,3 +244,11 @@
 .stage[data-tone="light"] .pal-icon[data-kind="ask"] {
   color: #5b3fd1;
 }
+
+/* A sum's result: the number large enough to read at a glance. */
+.pal-calc {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--fg));
+}

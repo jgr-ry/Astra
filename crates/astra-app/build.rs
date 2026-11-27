@@ -58,6 +58,8 @@ const COMMANDS: &[&str] = &[
     "timer_resume",
     "timer_stop",
     "timer_add",
+    "calc_eval",
+    "calc_copy",
     "stopwatch_get",
     "stopwatch_start",
     "stopwatch_pause",
