@@ -104,7 +104,8 @@
       "inUse": "Cámara y micrófono",
       "back": "Mientras no estabas",
       "incoming": "Llamada",
-      "game": "Juego"
+      "game": "Juego",
+      "shot": "Captura nueva"
     }
   },
   "agent": {
@@ -281,7 +282,7 @@
         "other": "{count} segundos"
       },
       "notchHow1Cursor": "El notch aparece arriba en el centro de la pantalla donde esté el ratón. Mientras suena música o trabaja un agente, se asoma un poco para decírtelo.",
-      "keywords": "arriba gota notch isla forma pantalla separación hueco clic zona cerrado cosas a la vez cuántas cuáles mostrar orden hora tiempo batería avisos al momento volumen micrófono bluetooth capturas copiado cámara micro en uso punto salida de audio altavoces auriculares bloq mayús mayúsculas bloq num teclado numérico no molestar luna",
+      "keywords": "arriba gota notch isla forma pantalla separación hueco clic zona cerrado cosas a la vez cuántas cuáles mostrar orden hora tiempo batería avisos al momento volumen micrófono bluetooth capturas copiado cámara micro en uso punto salida de audio altavoces auriculares bloq mayús mayúsculas bloq num teclado numérico no molestar luna grabar grabación vídeo miniatura acciones",
       "pagesTitle": "Páginas del panel",
       "pagesNote": "Qué páginas salen y en qué orden. Los permisos y las preguntas de los agentes, y las notas de tus automatizaciones, van siempre primero.",
       "page": {
@@ -317,7 +318,8 @@
         "phone": "Móvil enviando o recibiendo (con su progreso)",
         "deviceBattery": "Batería baja de un dispositivo Bluetooth (menos del 20 %; solo los que la dan)",
         "steam": "Steam: descarga o actualización (juego, progreso y velocidad)",
-        "countdown": "Cuenta atrás (la más cercana y los días que faltan)"
+        "countdown": "Cuenta atrás (la más cercana y los días que faltan)",
+        "recording": "Grabación de pantalla (punto rojo y cuánto lleva; púlsala para pararla)"
       },
       "moveUp": "Subir",
       "moveDown": "Bajar",
@@ -385,7 +387,18 @@
       "quickReplaceOsdOff": "Necesita el aviso de volumen y micro encendido.",
       "grabInfo": "Desde esta distancia del borde hacia arriba, un clic abre la gota. Más abajo, el clic llega a la ventana de debajo (pestañas, barra de título).",
       "quickReplaceOsdInfo": "Windows no deja apagar su aviso de volumen, así que ASTRA atiende antes que Windows las teclas de subir, bajar y silenciar el volumen, y lo cambia de 2 en 2, como Windows. Solo esas tres teclas: las de música y todas las demás siguen igual. Con una app a pantalla completa delante sale el de ASTRA por encima; con No molestar o en modo gota vuelve el de Windows. En un juego con pantalla completa exclusiva no puede salir ninguno. Si tu teclado cambia el volumen con su propio programa, puede que siga saliendo el de Windows.",
-      "notchItemSteamOff": "Enciende «Steam» en Funciones para verlo."
+      "notchItemSteamOff": "Enciende «Steam» en Funciones para verlo.",
+      "shotsTitle": "Capturas y grabación",
+      "shotAfter": "Al hacer una captura",
+      "shotAfterHint": {
+        "actions": "Sale su miniatura unos segundos con botones para copiar, editar, enviarla o preguntar.",
+        "files": "Solo se guarda en Archivos, como antes."
+      },
+      "shotAfterInfo": "Con Win+Mayús+S, Impr Pant o Recortes. La miniatura se queda mientras tengas el ratón encima. «Guardar» sale si la captura solo está en el portapapeles: la guarda en Imágenes › Capturas de pantalla. Para leer las capturas del portapapeles, ASTRA solo mira las imágenes que pone ahí una herramienta de capturas, nunca lo que copias de otras apps.",
+      "shotActions": "Mostrar acciones",
+      "shotFiles": "Solo guardar en Archivos",
+      "shotsOff": "Enciende «Capturas» en Funciones.",
+      "quickScreenshotActions": "Con «Mostrar acciones», la captura sale con sus botones."
     },
     "panel": {
       "title": "Panel",
@@ -1324,7 +1337,10 @@
       "morningInfo": "La primera vez que vuelves cada mañana (desde las 5:00) o enciendes el PC, con tus recordatorios de hoy. Una vez al día.",
       "steam": "Steam",
       "steamHint": "Descargas y actualizaciones, juegos listos y el tiempo jugado.",
-      "steamInfo": "Lee los archivos de Steam en tu PC (sin cuenta ni internet): lo que descarga o actualiza con su velocidad, un aviso con «Jugar» cuando un juego está listo y, al cerrar un juego, cuánto has jugado. El tiempo de juego de la semana queda en Ajustes, solo en tu PC."
+      "steamInfo": "Lee los archivos de Steam en tu PC (sin cuenta ni internet): lo que descarga o actualiza con su velocidad, un aviso con «Jugar» cuando un juego está listo y, al cerrar un juego, cuánto has jugado. El tiempo de juego de la semana queda en Ajustes, solo en tu PC.",
+      "record": "Grabar pantalla",
+      "recordHint": "Un vídeo de tu pantalla, desde la paleta o Archivos.",
+      "recordInfo": "Graba la pantalla donde está ASTRA a su resolución, a 30 fotogramas por segundo, con el sonido del PC. Mientras graba, un punto rojo arriba dice cuánto lleva; púlsalo para parar. ASTRA no sale en el vídeo. Se guarda en Vídeos › ASTRA (MP4) y nunca sale de tu PC. Se para sola a las 2 horas o si el disco se llena."
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
@@ -1833,7 +1849,9 @@
       "timerStop": "Parar el temporizador",
       "note": "Abrir la nota rápida",
       "reminder": "Nuevo recordatorio",
-      "snip": "Recortar la pantalla"
+      "snip": "Recortar la pantalla",
+      "record": "Grabar la pantalla",
+      "recordStop": "Parar la grabación"
     },
     "keywords": {
       "media": "música canción reproducir pausa siguiente anterior spotify",
@@ -1848,7 +1866,8 @@
       "timer": "temporizador cuenta atrás alarma minutos",
       "note": "nota apuntar escribir bloc texto",
       "reminder": "recordatorio recordar avisar alarma hora",
-      "snip": "recortar recorte captura pantalla zona imagen"
+      "snip": "recortar recorte captura pantalla zona imagen",
+      "record": "grabar grabación vídeo video pantalla capturar screencast"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth y dispositivos",
@@ -2280,12 +2299,14 @@
     "source": {
       "screenshot": "Captura",
       "download": "Descarga",
-      "phone": "Del móvil"
+      "phone": "Del móvil",
+      "recording": "Grabación"
     },
     "arrived": {
       "screenshot": "Captura nueva",
       "download": "Descarga terminada",
-      "phone": "Recibido del móvil"
+      "phone": "Recibido del móvil",
+      "recording": "Grabación guardada"
     },
     "error": {
       "noText": "No hay texto en la imagen",
@@ -2294,7 +2315,11 @@
       "gone": "El archivo ya no está ahí",
       "other": "No se pudo hacer"
     },
-    "sendPhone": "Enviar al móvil"
+    "sendPhone": "Enviar al móvil",
+    "record": "Grabar",
+    "recordHint": "Graba la pantalla donde está ASTRA en un vídeo (Vídeos › ASTRA)",
+    "recordStop": "Parar",
+    "recordStopHint": "Para la grabación y guarda el vídeo"
   },
   "today": {
     "reminderTitle": "Empieza en {count} min",
@@ -2661,5 +2686,54 @@
     },
     "today": "¡Hoy!",
     "past": "Ya pasó"
+  },
+  "shot": {
+    "title": "Captura de pantalla",
+    "titleSaved": "Captura guardada",
+    "recording": "Grabación de pantalla",
+    "recordingSaved": "Grabación guardada",
+    "savingVideo": "Guardando la grabación…",
+    "onClipboard": "En el portapapeles",
+    "alsoClipboard": "también en el portapapeles",
+    "withSound": "con sonido",
+    "noSound": "sin sonido",
+    "actions": "Qué hacer con la captura",
+    "dragHint": "Arrástrala a cualquier app",
+    "copied": "Copiada al portapapeles",
+    "copiedAlready": "Ya está en el portapapeles",
+    "saved": "Guardada en tus capturas",
+    "error": {
+      "copy": "No se ha podido copiar",
+      "edit": "No se ha podido abrir el editor",
+      "save": "No se ha podido guardar",
+      "gone": "La captura ya no está"
+    },
+    "action": {
+      "copy": "Copiar",
+      "edit": "Editar",
+      "send": "Al móvil",
+      "ask": "Preguntar",
+      "save": "Guardar",
+      "open": "Abrir",
+      "reveal": "Carpeta"
+    }
+  },
+  "record": {
+    "fileName": "Grabación {stamp}",
+    "failedTitle": "No se ha podido grabar la pantalla",
+    "failed": {
+      "unsupported": "Este Windows no permite grabar la pantalla (hace falta Windows 10 1903 o posterior).",
+      "capture": "Windows no ha dejado capturar la pantalla.",
+      "encoder": "No se ha podido crear el vídeo.",
+      "disk": "No queda espacio suficiente en el disco.",
+      "folder": "No encuentro tu carpeta de Vídeos.",
+      "nothing": "La grabación terminó antes de empezar.",
+      "other": "Algo ha fallado al grabar."
+    },
+    "stoppedTitle": "La grabación se ha parado sola",
+    "stopped": {
+      "maxLength": "Llegó a las 2 horas, el máximo. Está guardada en Vídeos › ASTRA.",
+      "diskFull": "El disco se estaba llenando. Lo grabado está guardado en Vídeos › ASTRA."
+    }
   }
 }

@@ -104,7 +104,8 @@
       "inUse": "Càmera i micròfon",
       "back": "Mentre no hi eres",
       "incoming": "Trucada",
-      "game": "Joc"
+      "game": "Joc",
+      "shot": "Captura nova"
     }
   },
   "agent": {
@@ -281,7 +282,7 @@
         "other": "{count} segons"
       },
       "notchHow1Cursor": "El notch apareix a dalt al centre de la pantalla on sigui el ratolí. Mentre sona música o treballa un agent, treu el cap una mica per dir-t'ho.",
-      "keywords": "a dalt gota notch illa forma pantalla separació forat clic zona tancat coses alhora quantes quines mostrar ordre hora temps bateria avisos al moment volum micròfon bluetooth captures copiat càmera micro en ús punt sortida d'àudio altaveus auriculars bloq maj majúscules bloq núm teclat numèric no molestis lluna",
+      "keywords": "a dalt gota notch illa forma pantalla separació forat clic zona tancat coses alhora quantes quines mostrar ordre hora temps bateria avisos al moment volum micròfon bluetooth captures copiat càmera micro en ús punt sortida d'àudio altaveus auriculars bloq maj majúscules bloq núm teclat numèric no molestis lluna enregistrar enregistrament vídeo miniatura accions",
       "pagesTitle": "Pàgines del panell",
       "pagesNote": "Quines pàgines surten i en quin ordre. Els permisos i les preguntes dels agents, i les notes de les automatitzacions, van sempre primer.",
       "page": {
@@ -317,7 +318,8 @@
         "phone": "Mòbil enviant o rebent (amb el seu progrés)",
         "deviceBattery": "Bateria baixa d'un dispositiu Bluetooth (menys del 20 %; només els que la donen)",
         "steam": "Steam: baixada o actualització (joc, progrés i velocitat)",
-        "countdown": "Compte enrere (el més proper i els dies que falten)"
+        "countdown": "Compte enrere (el més proper i els dies que falten)",
+        "recording": "Enregistrament de pantalla (punt vermell i quant fa; prem-lo per aturar-lo)"
       },
       "moveUp": "Puja",
       "moveDown": "Baixa",
@@ -385,7 +387,18 @@
       "quickReplaceOsdOff": "Necessita l’avís de volum i micro activat.",
       "grabInfo": "Des d'aquesta distància de la vora cap amunt, un clic obre la gota. Més avall, el clic arriba a la finestra de sota (pestanyes, barra de títol).",
       "quickReplaceOsdInfo": "El Windows no deixa apagar el seu avís de volum, així que l’ASTRA atén abans que el Windows les tecles de pujar, baixar i silenciar el volum, i el canvia de 2 en 2, com el Windows. Només aquestes tres tecles: les de música i totes les altres segueixen igual. Amb una app a pantalla completa al davant surt el de l’ASTRA per sobre; amb No molestis o en mode gota torna el del Windows. En un joc amb pantalla completa exclusiva no en pot sortir cap. Si el teu teclat canvia el volum amb el seu propi programa, pot ser que continuï sortint el del Windows.",
-      "notchItemSteamOff": "Encén «Steam» a Funcions per veure-ho."
+      "notchItemSteamOff": "Encén «Steam» a Funcions per veure-ho.",
+      "shotsTitle": "Captures i enregistrament",
+      "shotAfter": "En fer una captura",
+      "shotAfterHint": {
+        "actions": "En surt la miniatura uns segons amb botons per copiar-la, editar-la, enviar-la o preguntar.",
+        "files": "Només es desa a Fitxers, com abans."
+      },
+      "shotAfterInfo": "Amb Win+Maj+S, Impr Pant o l'Eina de retall. La miniatura es queda mentre tinguis el ratolí a sobre. «Desa» surt si la captura només és al porta-retalls: la desa a Imatges › Captures de pantalla. Per llegir les captures del porta-retalls, l'ASTRA només mira les imatges que hi posa una eina de captures, mai el que copies d'altres apps.",
+      "shotActions": "Mostra accions",
+      "shotFiles": "Només desa a Fitxers",
+      "shotsOff": "Activa «Captures» a Funcions.",
+      "quickScreenshotActions": "Amb «Mostra accions», la captura surt amb els seus botons."
     },
     "panel": {
       "title": "Panell",
@@ -1324,7 +1337,10 @@
       "morningInfo": "La primera vegada que tornes cada matí (des de les 5:00) o encens el PC, amb els recordatoris d'avui. Un cop al dia.",
       "steam": "Steam",
       "steamHint": "Baixades i actualitzacions, jocs a punt i el temps jugat.",
-      "steamInfo": "Llegeix els fitxers de Steam al teu PC (sense compte ni internet): el que baixa o actualitza amb la velocitat, un avís amb «Juga» quan un joc és a punt i, en tancar un joc, quant hi has jugat. El temps de joc de la setmana queda a Configuració, només al teu PC."
+      "steamInfo": "Llegeix els fitxers de Steam al teu PC (sense compte ni internet): el que baixa o actualitza amb la velocitat, un avís amb «Juga» quan un joc és a punt i, en tancar un joc, quant hi has jugat. El temps de joc de la setmana queda a Configuració, només al teu PC.",
+      "record": "Enregistrar la pantalla",
+      "recordHint": "Un vídeo de la teva pantalla, des de la paleta o Fitxers.",
+      "recordInfo": "Enregistra la pantalla on és l'ASTRA a la seva resolució, a 30 fotogrames per segon, amb el so del PC. Mentre enregistra, un punt vermell a dalt diu quant fa; prem-lo per aturar-lo. L'ASTRA no surt al vídeo. Es desa a Vídeos › ASTRA (MP4) i mai surt del teu PC. S'atura sol a les 2 hores o si el disc s'omple."
     },
     "platform": {
       "unavailable": "Encara no està disponible al Linux (beta).",
@@ -1833,7 +1849,9 @@
       "timerStop": "Atura el temporitzador",
       "note": "Obre la nota ràpida",
       "reminder": "Recordatori nou",
-      "snip": "Retalla la pantalla"
+      "snip": "Retalla la pantalla",
+      "record": "Enregistra la pantalla",
+      "recordStop": "Atura l'enregistrament"
     },
     "keywords": {
       "media": "música cançó reprodueix pausa següent anterior spotify",
@@ -1848,7 +1866,8 @@
       "timer": "temporitzador compte enrere alarma minuts",
       "note": "nota apuntar escriure bloc text",
       "reminder": "recordatori recordar avisar alarma hora",
-      "snip": "retallar retall captura pantalla zona imatge"
+      "snip": "retallar retall captura pantalla zona imatge",
+      "record": "enregistrar enregistrament gravar vídeo pantalla capturar screencast"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth i dispositius",
@@ -2280,12 +2299,14 @@
     "source": {
       "screenshot": "Captura",
       "download": "Baixada",
-      "phone": "Del mòbil"
+      "phone": "Del mòbil",
+      "recording": "Enregistrament"
     },
     "arrived": {
       "screenshot": "Captura nova",
       "download": "Baixada acabada",
-      "phone": "Rebut del mòbil"
+      "phone": "Rebut del mòbil",
+      "recording": "Enregistrament desat"
     },
     "error": {
       "noText": "No hi ha text a la imatge",
@@ -2294,7 +2315,11 @@
       "gone": "El fitxer ja no hi és",
       "other": "No s'ha pogut fer"
     },
-    "sendPhone": "Envia al mòbil"
+    "sendPhone": "Envia al mòbil",
+    "record": "Enregistra",
+    "recordHint": "Enregistra en un vídeo la pantalla on és l'ASTRA (Vídeos › ASTRA)",
+    "recordStop": "Atura",
+    "recordStopHint": "Atura l'enregistrament i desa el vídeo"
   },
   "today": {
     "reminderTitle": "Comença d'aquí a {count} min",
@@ -2661,5 +2686,54 @@
     },
     "today": "Avui!",
     "past": "Ja ha passat"
+  },
+  "shot": {
+    "title": "Captura de pantalla",
+    "titleSaved": "Captura desada",
+    "recording": "Enregistrament de pantalla",
+    "recordingSaved": "Enregistrament desat",
+    "savingVideo": "S'està desant l'enregistrament…",
+    "onClipboard": "Al porta-retalls",
+    "alsoClipboard": "també al porta-retalls",
+    "withSound": "amb so",
+    "noSound": "sense so",
+    "actions": "Què fer amb la captura",
+    "dragHint": "Arrossega-la a qualsevol app",
+    "copied": "Copiada al porta-retalls",
+    "copiedAlready": "Ja és al porta-retalls",
+    "saved": "Desada amb les teves captures",
+    "error": {
+      "copy": "No s'ha pogut copiar",
+      "edit": "No s'ha pogut obrir l'editor",
+      "save": "No s'ha pogut desar",
+      "gone": "La captura ja no hi és"
+    },
+    "action": {
+      "copy": "Copia",
+      "edit": "Edita",
+      "send": "Al mòbil",
+      "ask": "Pregunta",
+      "save": "Desa",
+      "open": "Obre",
+      "reveal": "Carpeta"
+    }
+  },
+  "record": {
+    "fileName": "Enregistrament {stamp}",
+    "failedTitle": "No s'ha pogut enregistrar la pantalla",
+    "failed": {
+      "unsupported": "Aquest Windows no permet enregistrar la pantalla (cal el Windows 10 1903 o posterior).",
+      "capture": "El Windows no ha deixat capturar la pantalla.",
+      "encoder": "No s'ha pogut crear el vídeo.",
+      "disk": "No queda prou espai al disc.",
+      "folder": "No trobo la teva carpeta de Vídeos.",
+      "nothing": "L'enregistrament ha acabat abans de començar.",
+      "other": "Alguna cosa ha fallat en enregistrar."
+    },
+    "stoppedTitle": "L'enregistrament s'ha aturat sol",
+    "stopped": {
+      "maxLength": "Ha arribat a les 2 hores, el màxim. És desat a Vídeos › ASTRA.",
+      "diskFull": "El disc s'estava omplint. El que s'ha enregistrat és desat a Vídeos › ASTRA."
+    }
   }
 }

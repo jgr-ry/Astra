@@ -6,6 +6,7 @@ import pkg from "../../../package.json";
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES, type ViewId } from "../panel/router";
 import { SELECTION_ACTIONS } from "../panel/selectionActions";
+import { RECORD_ERRORS } from "../state/recording";
 import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURES, PAGES, PHONE_ERRORS, TODAY_ERRORS, UPDATE_ERRORS } from "./meta";
 
 type T = { [k: string]: string | T };
@@ -16,7 +17,7 @@ const flat = (t: T, p = "", out: Set<string> = new Set()) => {
   }
   return out;
 };
-const VIEWS: ViewId[] = ["approval", "notice", "notifications", "arrived", "agent", "media", "integrations", "clock", "timer", "note", "sound", "files", "fileArrived", "phone", "whatsNew", "back", "system", "chat", "palette", "inUse", "incoming", "game"];
+const VIEWS: ViewId[] = ["approval", "notice", "notifications", "arrived", "agent", "media", "integrations", "clock", "timer", "note", "sound", "files", "fileArrived", "shot", "phone", "whatsNew", "back", "system", "chat", "palette", "inUse", "incoming", "game"];
 
 // Keys built at run time (`settings.${page}.title`…) can't be found by reading
 // the code, so every family is listed here and checked in both languages.
@@ -96,6 +97,15 @@ describe.each([
     for (const c of ["off", "noApp", "ambiguous", "notAllowed", "notFound", "program", "fileUnsupported", "too-large", "unsupported", "noMedia", "noAudio", "notInstalled", "clipboard", "capture", "invalid", "stopped", "system"])
       expect(has(`chat.actError.${c}`), c).toBe(true);
     for (const w of ["unsupported", "tooLarge"]) expect(has(`chat.drop.why.${w}`), w).toBe(true);
+    // A new capture and a screen recording (Shot.tsx, state/recording.ts).
+    for (const a of ["copy", "edit", "send", "ask", "save", "open", "reveal"]) expect(has(`shot.action.${a}`), a).toBe(true);
+    for (const e of [...RECORD_ERRORS, "other"]) expect(has(`record.failed.${e}`), e).toBe(true);
+    for (const w of ["maxLength", "diskFull"]) expect(has(`record.stopped.${w}`), w).toBe(true);
+    for (const v of ["actions", "files"]) expect(has(`settings.drop.shotAfterHint.${v}`), v).toBe(true);
+    for (const f of ["screenshot", "download", "phone", "recording"]) {
+      expect(has(`files.source.${f}`), f).toBe(true);
+      expect(has(`files.arrived.${f}`), f).toBe(true);
+    }
     for (const p of ["ask", "always", "never"]) expect(has(`settings.ai.policy.${p}`), p).toBe(true);
     for (const c of ["billing", "rateLimited", "model", "noModel", "unauthorized", "noKey", "network", "offline", "overloaded", "fileUnsupported"])
       expect(has(`chat.why.${c}`), c).toBe(true);

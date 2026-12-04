@@ -76,6 +76,14 @@ pub fn reveal(path: &Path) -> Result<(), String> {
     imp::reveal(path)
 }
 
+/// Opens a picture to draw on and crop: Windows' Snipping Tool editor
+/// (`ms-screensketch:edit`, handed the file with a shared-access token, the
+/// way it takes one from another app), else the picture's "Edit" app (Paint),
+/// else its default app. Linux: its default app.
+pub fn edit_image(path: &Path) -> Result<(), String> {
+    imp::edit_image(path)
+}
+
 /// Windows Settings pages can be opened by id (`ms-settings:`).
 pub fn settings_pages() -> bool {
     cfg!(windows)
@@ -219,6 +227,55 @@ mod imp {
 
     pub fn open_path(path: &Path) -> Result<(), String> {
         execute(path.display().to_string())
+    }
+
+    /// The Snipping Tool editor on `path` (see `edit_image`): true once it
+    /// was launched.
+    fn snipping_editor(path: &Path) -> windows::core::Result<bool> {
+        use std::time::Duration;
+        use windows::ApplicationModel::DataTransfer::SharedStorageAccessManager;
+        use windows::Foundation::Uri;
+        use windows::Storage::StorageFile;
+        use windows::System::Launcher;
+        let file = crate::winrt::join_within(
+            StorageFile::GetFileFromPathAsync(&HSTRING::from(path.as_os_str()))?,
+            Duration::from_secs(5),
+        )?;
+        let token = SharedStorageAccessManager::AddFile(&file)?;
+        let uri = Uri::CreateUri(&HSTRING::from(format!(
+            "ms-screensketch:edit?source=ASTRA&isTemporary=false&sharedAccessToken={token}"
+        )))?;
+        crate::winrt::join_within(Launcher::LaunchUriAsync(&uri)?, Duration::from_secs(10))
+    }
+
+    pub fn edit_image(path: &Path) -> Result<(), String> {
+        if !path.is_file() {
+            return Err("notFound".into());
+        }
+        let p = path.to_path_buf();
+        // WinRT on a thread of its own (the multithreaded apartment it wants).
+        let launched = std::thread::Builder::new()
+            .name("astra-edit".into())
+            .spawn(move || snipping_editor(&p))
+            .map_err(|_| "system".to_string())?
+            .join()
+            .map_err(|_| "system".to_string())?;
+        match launched {
+            Ok(true) => return Ok(()),
+            Ok(false) => tracing::info!(target: "windows", "Snipping Tool did not take the picture; its Edit app"),
+            Err(err) => tracing::info!(target: "windows", %err, "no Snipping Tool editor; the picture's Edit app"),
+        }
+        let target = HSTRING::from(path.as_os_str());
+        let edited = shell(move || {
+            // SAFETY: plain strings; ShellExecute's documented use from a COM thread.
+            let r = unsafe { ShellExecuteW(None, w!("edit"), &target, PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
+            r.0 as isize > 32
+        })?;
+        if edited {
+            Ok(())
+        } else {
+            open_path(path)
+        }
     }
 
     pub fn reveal(path: &Path) -> Result<(), String> {
@@ -457,6 +514,10 @@ mod imp {
         spawn("xdg-open", &[&path.display().to_string()])
     }
 
+    pub fn edit_image(path: &Path) -> Result<(), String> {
+        open_path(path)
+    }
+
     fn file_uri(path: &Path) -> String {
         let mut out = String::from("file://");
         for b in path.display().to_string().bytes() {
@@ -642,6 +703,9 @@ mod imp {
         Err("unavailable".into())
     }
     pub fn open_path(_path: &Path) -> Result<(), String> {
+        Err("unavailable".into())
+    }
+    pub fn edit_image(_path: &Path) -> Result<(), String> {
         Err("unavailable".into())
     }
     pub fn reveal(_path: &Path) -> Result<(), String> {

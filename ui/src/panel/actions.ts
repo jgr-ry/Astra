@@ -50,6 +50,8 @@ export function buildActions(
     reminder?: () => void;
     /** Choose a part of the screen to capture (when it can be done here). */
     snip?: () => void;
+    /** Record the screen (when it can be done here): start, or stop the one going on. */
+    record?: { recording: boolean; toggle: () => void };
   },
 ): PaletteAction[] {
   const t = (k: string) => catalog.t(`palette.actions.${k}`);
@@ -111,6 +113,16 @@ export function buildActions(
   }
   if (ctx.note) list.push({ id: "note", label: t("note"), keywords: words("note"), icon: "M6 4.5h12v15H6zM9 9h6M9 12.5h6M9 16h3", run: ctx.note });
   if (ctx.snip) list.push({ id: "snip", label: t("snip"), keywords: words("snip"), icon: "M6.5 3.5v13a1 1 0 0 0 1 1h13M3.5 6.5h13a1 1 0 0 1 1 1v13", run: ctx.snip });
+  if (ctx.record) {
+    const rec = ctx.record;
+    list.push({
+      id: "record",
+      label: rec.recording ? t("recordStop") : t("record"),
+      keywords: words("record"),
+      icon: rec.recording ? "M8 8h8v8H8Z" : "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z",
+      run: after(rec.toggle),
+    });
+  }
   if (ctx.reminder) {
     list.push({ id: "reminder", label: t("reminder"), keywords: words("reminder"), icon: "M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14zM10 20.5a2 2 0 0 0 4 0", run: ctx.reminder });
   }

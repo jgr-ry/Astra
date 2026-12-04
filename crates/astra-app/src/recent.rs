@@ -190,7 +190,7 @@ fn entry(path: &Path, source: Source) -> Option<RecentFile> {
 fn wanted(source: Source, name: &str) -> bool {
     match source {
         Source::Screenshot => recent::screenshot(name),
-        Source::Download | Source::Phone => recent::finished_download(name),
+        Source::Download | Source::Phone | Source::Recording => recent::finished_download(name),
     }
 }
 
@@ -221,6 +221,11 @@ fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
         let taken = settle(&core, &path, source).await;
         SETTLING.lock().retain(|p| p != &path);
         if let Some(f) = taken {
+            // A screenshot shown with its actions (shots.rs): the list only.
+            if crate::shots::on_file(&app, &core, &f) {
+                emit(&app, None, false);
+                return;
+            }
             // A screenshot with its quick alert on (notch or island): its
             // thumbnail flies to Files instead of the panel opening on it.
             let hud = matches!(f.source, Source::Screenshot)
@@ -398,6 +403,7 @@ async fn settle(core: &Arc<AppCore>, path: &Path, source: Source) -> Option<Rece
             Source::Screenshot => feat.screenshots,
             Source::Download => feat.downloads,
             Source::Phone => feat.phone,
+            Source::Recording => feat.record,
         }
     };
     if !on || !LIST.lock().push(f.clone()) {
@@ -469,7 +475,7 @@ fn folder(source: Source) -> Option<PathBuf> {
     match source {
         Source::Screenshot => astra_platform::folders::screenshots(),
         Source::Download => astra_platform::folders::downloads(),
-        Source::Phone => None,
+        Source::Phone | Source::Recording => None,
     }
 }
 
@@ -492,7 +498,7 @@ fn start(app: &AppHandle, core: &Arc<AppCore>, source: Source) {
                 match source {
                     Source::Screenshot => f.screenshots,
                     Source::Download => f.downloads,
-                    Source::Phone => false,
+                    Source::Phone | Source::Recording => false,
                 }
             };
             if !on || WATCHERS.lock().iter().any(|(s, _)| *s == source) {
@@ -546,6 +552,17 @@ pub fn init(app: &AppHandle, core: &Arc<AppCore>) {
 /// (the drop already shows the transfer).
 pub fn add_received(app: &AppHandle, core: &Arc<AppCore>, path: &Path) {
     let Some(f) = entry(path, Source::Phone) else { return };
+    if LIST.lock().push(f) {
+        crate::actions::know(&[path.to_path_buf()]);
+        save(core);
+        emit(app, None, false);
+    }
+}
+
+/// A screen recording just saved: on the list, no alert (its thumbnail
+/// shows with its actions, shots.rs).
+pub fn add_recording(app: &AppHandle, core: &Arc<AppCore>, path: &Path) {
+    let Some(f) = entry(path, Source::Recording) else { return };
     if LIST.lock().push(f) {
         crate::actions::know(&[path.to_path_buf()]);
         save(core);
@@ -650,6 +667,11 @@ pub async fn files_text(app: AppHandle, path: String) -> Result<String, String> 
 #[tauri::command]
 pub fn files_drag(app: AppHandle, path: String) -> Result<(), String> {
     let f = listed(&path)?;
+    drag_path(&app, PathBuf::from(f.path))
+}
+
+/// The system's own drag of a file out of the drop (the button is down).
+pub fn drag_path(app: &AppHandle, path: PathBuf) -> Result<(), String> {
     #[cfg(windows)]
     {
         use tauri::Manager;
@@ -659,7 +681,7 @@ pub fn files_drag(app: AppHandle, path: String) -> Result<(), String> {
         app.run_on_main_thread(move || {
             DRAGGING_OUT.store(true, std::sync::atomic::Ordering::Relaxed);
             // Modal: returns when the file is dropped somewhere or the drag is cancelled.
-            if let Err(err) = astra_platform::desktop::drag_file(hwnd, Path::new(&f.path)) {
+            if let Err(err) = astra_platform::desktop::drag_file(hwnd, &path) {
                 tracing::warn!(target: "core", %err, "drag out failed");
             }
             DRAGGING_OUT.store(false, std::sync::atomic::Ordering::Relaxed);
@@ -669,7 +691,7 @@ pub fn files_drag(app: AppHandle, path: String) -> Result<(), String> {
     }
     #[cfg(not(windows))]
     {
-        let _ = (app, f);
+        let _ = (app, path);
         Err("unsupported".into())
     }
 }

@@ -245,11 +245,14 @@ pub enum NotchItem {
     Steam,
     /// The days left until the nearest countdown.
     Countdown,
+    /// The screen being recorded: a red dot and how long (a tap stops it).
+    Recording,
 }
 
 impl NotchItem {
-    pub const ALL: [NotchItem; 16] = [
+    pub const ALL: [NotchItem; 17] = [
         NotchItem::Notices,
+        NotchItem::Recording,
         NotchItem::Agents,
         NotchItem::Call,
         NotchItem::Timer,
@@ -365,6 +368,23 @@ pub struct GeneralConfig {
     /// Quick alerts in the closed notch or island (M-6), each on its own switch.
     #[serde(deserialize_with = "lenient::quick")]
     pub quick: QuickAlerts,
+    /// What a new screenshot does (Settings › Top): its thumbnail with
+    /// actions, or only into Files (the quick alert or the panel, as before).
+    #[serde(deserialize_with = "lenient::shot_after")]
+    pub shot_after: ShotAfter,
+}
+
+/// What a new screenshot does (Win+Shift+S, Print Screen).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ShotAfter {
+    /// Its thumbnail for a few seconds, with Copy, Edit, Send to phone, Ask
+    /// the AI and (only on the clipboard) Save.
+    #[default]
+    Actions,
+    /// Only into Files: the quick alert's thumbnail flying there, or the
+    /// panel opening on it (as before the actions existed).
+    Files,
 }
 
 /// Quick alerts (M-6, Settings › Drop › "Avisos al momento"): a moment of a
@@ -533,6 +553,7 @@ impl Default for GeneralConfig {
             phone_name: String::new(),
             notch_monitors: Vec::new(),
             quick: QuickAlerts::default(),
+            shot_after: ShotAfter::Actions,
         }
     }
 }
@@ -779,6 +800,12 @@ mod lenient {
             Value::Array(items) => items.into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect(),
             _ => Vec::new(),
         })
+    }
+
+    /// What a screenshot does: anything unknown (a newer version's choice, a
+    /// hand-edited file) is the default.
+    pub fn shot_after<'de, D: Deserializer<'de>>(d: D) -> Result<super::ShotAfter, D::Error> {
+        Ok(serde_json::from_value(Value::deserialize(d)?).unwrap_or_default())
     }
 
     /// The quick alerts: what is not an object (a hand-edited file) is all on;
@@ -1435,6 +1462,9 @@ pub struct FeaturesConfig {
     /// The first time back each morning: the weather, today's events and
     /// reminders, and what arrived overnight.
     pub morning: bool,
+    /// "Record the screen": the monitor the drop is on, to an MP4 in Videos
+    /// (only while asked; Windows only).
+    pub record: bool,
 }
 
 impl Default for FeaturesConfig {
@@ -1459,6 +1489,7 @@ impl Default for FeaturesConfig {
             steam: true,
             away: true,
             morning: true,
+            record: true,
         }
     }
 }

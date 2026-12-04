@@ -28,6 +28,7 @@ pub mod open;
 pub mod os;
 pub mod power;
 pub mod probe;
+pub mod record;
 pub mod secrets;
 pub mod selection;
 pub mod steam;
@@ -36,6 +37,14 @@ pub mod volume_keys;
 
 /// A raw window handle passed between threads (`HWND` as an integer; unused on Linux).
 pub type RawWindow = isize;
+
+/// A picture read from the clipboard: straight RGBA, row after row.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClipImage {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+}
 
 /// Something changed in Windows that ASTRA reacts to (see `watch_system`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -23,6 +23,9 @@ import { timerView, type ReminderDraftText } from "./panel/views/Timer";
 import { soundView } from "./panel/views/Sound";
 import { fileArrivedView, filesView, type FileHooks } from "./panel/views/Files";
 import { createFilesStore } from "./state/files";
+import { createShotStore } from "./state/shots";
+import { createRecordingStore, recordError } from "./state/recording";
+import { shotView } from "./panel/views/Shot";
 import { createTodayStore, soonest } from "./state/today";
 import { createPhoneStore } from "./state/phone";
 import { phoneView } from "./panel/views/Phone";
@@ -121,6 +124,7 @@ const ALL_ON: FeaturesConfig = {
   steam: true,
   away: true,
   morning: true,
+  record: true,
 };
 
 let revealOnStart: (() => void) | null = null;
@@ -396,6 +400,39 @@ async function main() {
       suggest("fileArrived");
       void cue("fileArrived", "drop");
     });
+    // A new capture with its actions (Settings › Top › "After a screenshot"):
+    // the drop opens on its thumbnail (Rust opens it); a screen recording
+    // just saved shows the same way.
+    const shots = createShotStore(() => {
+      // Already on show (a recording being saved): it updates in place.
+      if (!(open() && current() === "shot")) suggest("shot");
+      void cue("fileArrived", "drop");
+      // Browser preview (`?shot`): the drop opens on it, as Rust would.
+      if (!IS_TAURI) window.setTimeout(() => revealPanel(), 400);
+    });
+    // Recording the screen (Windows): the red dot and the time in the closed
+    // notch or island; what went wrong is said in the drop, as a note.
+    const recording = createRecordingStore((st) => {
+      const failed = !!st.error;
+      const text = failed ? catalog.t(`record.failed.${recordError(st.error ?? "")}`) : catalog.t(`record.stopped.${st.why === "diskFull" ? "diskFull" : "maxLength"}`);
+      setNotices((l) => [{ id: `record-${Date.now()}`, title: catalog.t(failed ? "record.failedTitle" : "record.stoppedTitle"), text }, ...l].slice(0, 5));
+      // A recording that stopped by itself shows anyway (its thumbnail): the note waits in the notch.
+      if (failed) {
+        suggest("notice");
+        if (!dnd()) revealPanel();
+      }
+    });
+    const canRecord = () => features().record && recording.available() && snap()?.platform?.record !== false;
+    /** Starts recording, or stops the one going on (its thumbnail then shows). */
+    const toggleRecord = () => {
+      if (recording.busy()) {
+        recording.stop();
+        suggest("shot");
+      } else if (recording.status().state === "idle" && canRecord()) {
+        closePanel();
+        void recording.start();
+      }
+    };
     // Quick alerts (M-6): a moment in the closed notch or island (Rust picks
     // what may show); never over the open panel, gone as it opens.
     const hud = createHudStore(
@@ -559,7 +596,19 @@ async function main() {
         chosen(),
       ),
     );
-    const current = createMemo(() => chooseView(available(), chosen(), notifications.latest() !== null, files.arrived() !== null, notifications.rung() !== null, steam.told() !== null));
+    const current = createMemo(() =>
+      chooseView(
+        available(),
+        chosen(),
+        notifications.latest() !== null,
+        files.arrived() !== null,
+        notifications.rung() !== null,
+        steam.told() !== null,
+        shots.current() !== null || recording.status().state === "saving",
+      ),
+    );
+    /** The capture whose thumbnail was on show in this opening: it goes when the drop closes. */
+    let shotShown: number | null = null;
     // The news, once on show in an open panel, count as read when the panel
     // closes (however it closes): not shown again at the next start. Watched
     // as an effect, not only on presence changes: the news page may become
@@ -567,6 +616,7 @@ async function main() {
     createEffect(() => {
       if (open() && current() === "whatsNew") newsShown = true;
       if (open() && current() === "back") backShown = true;
+      if (open() && current() === "shot") shotShown = shots.current()?.id ?? null;
     });
 
     // Notch mode: what the closed notch shows — an agent waiting for an
@@ -596,7 +646,8 @@ async function main() {
       if (!isFixedMode(mode()) || open()) return;
       minute();
       const shown = (id: string) => notchItems().some((i) => i.id === id && i.visible);
-      const fast = (shown("call") && call() !== null) || (shown("stopwatch") && stopwatch.view().state === "running");
+      const fast =
+        (shown("call") && call() !== null) || (shown("stopwatch") && stopwatch.view().state === "running") || (shown("recording") && recording.busy());
       const n = Date.now();
       const live = shown("meeting") && today().events.some((e) => !e.allDay && e.start <= n && n < e.end);
       if (!fast && !live) return;
@@ -647,6 +698,11 @@ async function main() {
             return mt ? { title: mt.event.title, text: catalog.t(mt.live ? "bubble.meeting.left" : "bubble.meeting.in", { count: mt.minutes }), live: mt.live } : null;
           })(),
           stopwatch: stopwatch.view().state === "running" ? { elapsed: countUp(stopwatch.elapsed(at)) } : null,
+          recording: (() => {
+            const st = recording.status().state;
+            if (st === "idle") return null;
+            return { elapsed: countUp(recording.elapsed(at)), saving: st === "saving" };
+          })(),
           download: (() => {
             const d = f.downloads ? downloading.now() : null;
             return d ? { name: d.name || catalog.t("bubble.download.unnamed"), size: catalog.bytes(d.bytes), done: d.done } : null;
@@ -707,6 +763,9 @@ async function main() {
       },
       canSnip,
       snip: () => void snip(),
+      canRecord,
+      recording: () => recording.busy(),
+      record: toggleRecord,
     };
     const setDnd = (value: boolean) => {
       const s = snap();
@@ -720,6 +779,20 @@ async function main() {
         if (notices().length === 0) closePanel();
       }),
       notifications: notificationsView(catalog, notifications, open),
+      shot: shotView(catalog, shots, recording, {
+        canAsk: () => features().chat,
+        ask: (path) => {
+          setChosen("chat");
+          void chat.attachFound(path);
+          chat.requestFocus();
+        },
+        canSend: () => features().phone && phone.payload().on,
+        send: (path) => {
+          phone.pick([path]);
+          setChosen("phone");
+        },
+        close: () => closePanel(),
+      }),
       arrived: arrivedView(
         catalog,
         notifications,
@@ -808,6 +881,7 @@ async function main() {
             },
             note: openNote,
             snip: canSnip() ? () => void snip() : undefined,
+            record: canRecord() ? { recording: recording.busy(), toggle: toggleRecord } : undefined,
             reminder: () => {
               setChosen("timer");
               setReminderDraft({ text: "", error: null });
@@ -875,7 +949,7 @@ async function main() {
         outline={outline}
         view={views[current()]}
         pager={{
-          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" || current() === "inUse" || current() === "incoming" || current() === "game" ? 0 : available().length,
+          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" || current() === "shot" || current() === "inUse" || current() === "incoming" || current() === "game" ? 0 : available().length,
           index: available().indexOf(current()),
           select: (i) => setChosen(available()[i] ?? null),
           label: (i) => catalog.t(`panel.view.${available()[i] ?? "clock"}`),
@@ -895,7 +969,7 @@ async function main() {
           // phone at work or a device low on battery; otherwise a
           // click (not something that just happened) opens the music while it plays.
           const first = activity();
-          const tapped = on === "side" ? (others()[slot ?? 0] ?? null) : isFixedMode(mode()) && first && ["call", "meeting", "stopwatch", "download", "steam", "phone", "device"].includes(first.kind) ? first : null;
+          const tapped = on === "side" ? (others()[slot ?? 0] ?? null) : isFixedMode(mode()) && first && ["call", "meeting", "stopwatch", "download", "steam", "phone", "device", "recording"].includes(first.kind) ? first : null;
           if (tapped?.kind === "countdown") {
             setChosen("clock");
             return;
@@ -903,6 +977,13 @@ async function main() {
           // Steam bringing a game in: Steam's own downloads page.
           if (tapped?.kind === "steam") {
             void steamBridge.downloads();
+            return;
+          }
+          // The screen being recorded: a tap stops it, and the drop opens on
+          // the recording being saved (then its thumbnail).
+          if (tapped?.kind === "recording") {
+            if (recording.busy()) recording.stop();
+            setChosen("shot");
             return;
           }
           if (tapped?.kind === "call" && tapped.state === "ringing") {
@@ -935,6 +1016,9 @@ async function main() {
           if (p === "hidden") {
             notifications.clearArrived();
             files.clearArrived();
+            // A capture's thumbnail, once seen, goes with the drop.
+            if (shotShown !== null && shots.current()?.id === shotShown) shots.dismiss();
+            shotShown = null;
             // A selection not acted on is not offered again by surprise.
             selection.clear();
             // A request to type in the note is for this opening only.

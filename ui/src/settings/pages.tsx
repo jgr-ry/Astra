@@ -39,6 +39,7 @@ import {
   type MotionPreset,
   type NotchScreen,
   type Arrival,
+  type ShotAfter,
   type TapOpens,
   type Place,
   type Countdown,
@@ -123,6 +124,7 @@ const FEATURE_HOME: Partial<Record<FeatureId, SettingsPageId>> = {
   dictation: "dictation",
   integrations: "integrations",
   inUse: "drop",
+  record: "drop",
   notifications: "notifications",
   phone: "phone",
   clipboard: "shortcuts",
@@ -146,7 +148,7 @@ export function FeaturesPage(props: P): JSX.Element {
           {(id) => {
             // Clipboard history needs what this system cannot give yet; the
             // song's words need Music on.
-            const unavailable = () => id === "clipboard" && !can(s(), "clipboard");
+            const unavailable = () => (id === "clipboard" && !can(s(), "clipboard")) || (id === "record" && !can(s(), "record"));
             const needsMedia = () => id === "lyrics" && !s().features.media;
             // Acting on the selected text needs the palette (to choose) and the chat (to answer).
             const needsChat = () => id === "selection" && (!s().features.chat || !s().features.palette);
@@ -539,6 +541,37 @@ export function DropPage(props: P): JSX.Element {
           onChange={(notchItems) => void props.store.update("general", { notchItems })}
         />
       </Group>
+      <Group title={t("drop.shotsTitle")}>
+        <Row
+          label={t("drop.shotAfter")}
+          description={s().features.screenshots ? t(`drop.shotAfterHint.${s().general.shotAfter ?? "actions"}`) : t("drop.shotsOff")}
+          info={info("drop.shotAfterInfo")}
+          disabled={!s().features.screenshots}
+        >
+          <Segmented<ShotAfter>
+            label={t("drop.shotAfter")}
+            value={s().general.shotAfter ?? "actions"}
+            options={[
+              { value: "actions", label: t("drop.shotActions") },
+              { value: "files", label: t("drop.shotFiles") },
+            ]}
+            onChange={(v) => void props.store.update("general", { shotAfter: v })}
+          />
+        </Row>
+        <Row
+          label={t("features.record")}
+          description={can(s(), "record") ? t("features.recordHint") : t("platform.unavailable")}
+          info={can(s(), "record") ? info("features.recordInfo") : undefined}
+          disabled={!can(s(), "record")}
+        >
+          <Toggle
+            label={t("features.record")}
+            checked={s().features.record && can(s(), "record")}
+            disabled={!can(s(), "record")}
+            onChange={(v) => void props.store.update("features", { record: v })}
+          />
+        </Row>
+      </Group>
       <Group title={t("drop.quickTitle")} note={isFixedMode(mode()) ? t("drop.quickNote") : `${t("drop.quickNote")} ${t("drop.quickOnlyFixed")}`}>
         {(() => {
           const quick = (): QuickAlerts => ({ ...DEFAULT_QUICK, ...s().general.quick });
@@ -575,7 +608,18 @@ export function DropPage(props: P): JSX.Element {
               {row("dnd", "drop.quickDnd", "drop.quickDndHint")}
               {row("network", "drop.quickNetwork", "drop.quickNetworkHint")}
               {row("vpn", "drop.quickVpn", "drop.quickVpnHint")}
-              {row("screenshot", "drop.quickScreenshot", "drop.quickScreenshotHint")}
+              <Row
+                label={t("drop.quickScreenshot")}
+                description={s().general.shotAfter === "files" ? t("drop.quickScreenshotHint") : t("drop.quickScreenshotActions")}
+                disabled={s().general.shotAfter !== "files"}
+              >
+                <Toggle
+                  label={t("drop.quickScreenshot")}
+                  checked={quick().screenshot && s().general.shotAfter === "files"}
+                  disabled={s().general.shotAfter !== "files"}
+                  onChange={(v) => set({ screenshot: v })}
+                />
+              </Row>
               {row("copied", "drop.quickCopied", "drop.quickCopiedHint", () => !s().features.clipboard)}
               {/* The camera and microphone dot is a feature of its own (Features
                   lists it too); it shows here, with the rest of the top. */}

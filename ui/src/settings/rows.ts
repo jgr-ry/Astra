@@ -21,6 +21,8 @@ export const ROWS: Record<PageId | "about", string[]> = {
     "drop.notchTitle",
     "drop.notchMax",
     ...DEFAULT_NOTCH.map((n) => `drop.notchItem.${n.id}`),
+    "drop.shotsTitle",
+    "drop.shotAfter",
     "drop.quickTitle",
     "drop.quickSound",
     "drop.quickReplaceOsd",

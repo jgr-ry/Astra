@@ -76,6 +76,13 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
     if previous.screenshots != next.screenshots || previous.downloads != next.downloads {
         crate::recent::apply(app, core);
     }
+    // Screenshots on the clipboard are read only with their actions on.
+    if previous.screenshots != next.screenshots {
+        crate::input::apply(app, core);
+    }
+    if previous.record != next.record {
+        crate::record::apply(app, core);
+    }
     if previous.phone != next.phone {
         crate::phone::apply(app, core);
     }

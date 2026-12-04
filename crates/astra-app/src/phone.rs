@@ -1685,7 +1685,11 @@ pub fn phone_send(app: AppHandle, device: String, paths: Vec<String>) -> Result<
         .find(|p| p.info.fingerprint == device)
         .cloned()
         .ok_or("gone")?;
-    let files: Vec<RecentFile> = paths.iter().filter_map(|p| crate::recent::listed_file(p)).collect();
+    // Files' own, or a capture handed over from its thumbnail (shots.rs).
+    let files: Vec<RecentFile> = paths
+        .iter()
+        .filter_map(|p| crate::recent::listed_file(p).or_else(|| crate::shots::listed_file(p)))
+        .collect();
     if files.is_empty() || files.len() > phone::MAX_FILES {
         return Err("invalid".into());
     }

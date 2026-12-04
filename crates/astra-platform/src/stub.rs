@@ -78,6 +78,12 @@ pub fn watch_clipboard(_w: RawWindow, _on_text: fn(String)) -> bool {
     false
 }
 pub fn unwatch_clipboard(_w: RawWindow) {}
+pub fn watch_clipboard_images(_w: RawWindow, _on_image: fn(crate::ClipImage)) -> bool {
+    false
+}
+pub fn write_clipboard_image(_w: RawWindow, _width: u32, _height: u32, _rgba: &[u8]) -> bool {
+    false
+}
 pub fn write_clipboard(_w: RawWindow, _text: &str) -> bool {
     false
 }

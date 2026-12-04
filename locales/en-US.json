@@ -104,7 +104,8 @@
       "inUse": "Camera and microphone",
       "back": "While you were away",
       "incoming": "Call",
-      "game": "Game"
+      "game": "Game",
+      "shot": "New capture"
     }
   },
   "agent": {
@@ -281,7 +282,7 @@
         "other": "{count} seconds"
       },
       "notchHow1Cursor": "The notch appears at the top centre of whichever screen the pointer is on. While music plays or an agent works, it peeks out a little to tell you.",
-      "keywords": "top drop notch island shape screen gap click zone closed things at once how many which show order time weather battery quick alerts volume microphone bluetooth screenshots copied camera mic in use dot audio output speakers headphones caps lock num lock keypad do not disturb moon",
+      "keywords": "top drop notch island shape screen gap click zone closed things at once how many which show order time weather battery quick alerts volume microphone bluetooth screenshots copied camera mic in use dot audio output speakers headphones caps lock num lock keypad do not disturb moon record recording video thumbnail actions",
       "pagesTitle": "Panel pages",
       "pagesNote": "Which pages show, and in which order. Agents' permission requests and questions, and your automations' notes, always come first.",
       "page": {
@@ -317,7 +318,8 @@
         "phone": "Phone sending or receiving (with its progress)",
         "deviceBattery": "Low battery on a Bluetooth device (under 20%; only those that report it)",
         "steam": "Steam: download or update (game, progress and speed)",
-        "countdown": "Countdown (the nearest one and the days left)"
+        "countdown": "Countdown (the nearest one and the days left)",
+        "recording": "Screen recording (red dot and how long; tap it to stop)"
       },
       "moveUp": "Move up",
       "moveDown": "Move down",
@@ -385,7 +387,18 @@
       "quickReplaceOsdOff": "Needs the volume and microphone alert on.",
       "grabInfo": "From this distance below the top edge upwards, a click opens the drop. Lower down, the click reaches the window underneath (tabs, title bar).",
       "quickReplaceOsdInfo": "Windows doesn't let you turn its volume pop-up off, so ASTRA takes the volume up, down and mute keys before Windows does, and changes the volume in steps of 2, like Windows. Only those three keys: media keys and all others stay as they are. With a full-screen app in front, ASTRA's shows on top; with Do not disturb or in drop mode Windows' comes back. In a game in exclusive full screen neither can show. If your keyboard changes the volume through its own software, Windows' may still show.",
-      "notchItemSteamOff": "Turn on “Steam” in Features to see it."
+      "notchItemSteamOff": "Turn on “Steam” in Features to see it.",
+      "shotsTitle": "Screenshots and recording",
+      "shotAfter": "After a screenshot",
+      "shotAfterHint": {
+        "actions": "Its thumbnail shows for a few seconds with buttons to copy, edit, send it or ask about it.",
+        "files": "It only goes to Files, as before."
+      },
+      "shotAfterInfo": "With Win+Shift+S, Print Screen or the Snipping Tool. The thumbnail stays while the pointer is over it. \"Save\" shows when the capture is only on the clipboard: it saves it in Pictures › Screenshots. To read captures from the clipboard, ASTRA only looks at pictures put there by a screenshot tool, never at what you copy from other apps.",
+      "shotActions": "Show actions",
+      "shotFiles": "Only save to Files",
+      "shotsOff": "Turn on \"Screenshots\" in Features.",
+      "quickScreenshotActions": "With \"Show actions\", the capture shows with its buttons."
     },
     "panel": {
       "title": "Panel",
@@ -1324,7 +1337,10 @@
       "morningInfo": "The first time you come back each morning (from 5:00) or turn on the PC, with today's reminders. Once a day.",
       "steam": "Steam",
       "steamHint": "Downloads and updates, games ready to play and time played.",
-      "steamInfo": "Reads Steam’s files on your PC (no account, no internet): what it downloads or updates with its speed, a notice with “Play” when a game is ready and, when you close a game, how long you played. The week’s play time stays in Settings, only on your PC."
+      "steamInfo": "Reads Steam’s files on your PC (no account, no internet): what it downloads or updates with its speed, a notice with “Play” when a game is ready and, when you close a game, how long you played. The week’s play time stays in Settings, only on your PC.",
+      "record": "Screen recording",
+      "recordHint": "A video of your screen, from the palette or Files.",
+      "recordInfo": "Records the screen ASTRA is on at its own resolution, 30 frames per second, with the PC's sound. While it records, a red dot at the top says how long; tap it to stop. ASTRA itself isn't in the video. It's saved in Videos › ASTRA (MP4) and never leaves your PC. It stops by itself after 2 hours or if the disk fills up."
     },
     "platform": {
       "unavailable": "Not available on Linux yet (beta).",
@@ -1833,7 +1849,9 @@
       "timerStop": "Stop the timer",
       "note": "Open the quick note",
       "reminder": "New reminder",
-      "snip": "Snip the screen"
+      "snip": "Snip the screen",
+      "record": "Record the screen",
+      "recordStop": "Stop recording"
     },
     "keywords": {
       "media": "music song play pause next previous spotify",
@@ -1848,7 +1866,8 @@
       "timer": "timer countdown alarm minutes",
       "note": "note jot write notepad text",
       "reminder": "reminder remind alert alarm time",
-      "snip": "snip screenshot capture screen area region image"
+      "snip": "snip screenshot capture screen area region image",
+      "record": "record recording video screen capture screencast"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth & devices",
@@ -2280,12 +2299,14 @@
     "source": {
       "screenshot": "Screenshot",
       "download": "Download",
-      "phone": "From the phone"
+      "phone": "From the phone",
+      "recording": "Recording"
     },
     "arrived": {
       "screenshot": "New screenshot",
       "download": "Download finished",
-      "phone": "Received from the phone"
+      "phone": "Received from the phone",
+      "recording": "Recording saved"
     },
     "error": {
       "noText": "No text in the picture",
@@ -2294,7 +2315,11 @@
       "gone": "The file is no longer there",
       "other": "That did not work"
     },
-    "sendPhone": "Send to phone"
+    "sendPhone": "Send to phone",
+    "record": "Record",
+    "recordHint": "Records the screen ASTRA is on to a video (Videos › ASTRA)",
+    "recordStop": "Stop",
+    "recordStopHint": "Stops the recording and saves the video"
   },
   "today": {
     "reminderTitle": "Starts in {count} min",
@@ -2661,5 +2686,54 @@
     },
     "today": "Today!",
     "past": "Already past"
+  },
+  "shot": {
+    "title": "Screenshot",
+    "titleSaved": "Screenshot saved",
+    "recording": "Screen recording",
+    "recordingSaved": "Recording saved",
+    "savingVideo": "Saving the recording…",
+    "onClipboard": "On the clipboard",
+    "alsoClipboard": "also on the clipboard",
+    "withSound": "with sound",
+    "noSound": "no sound",
+    "actions": "What to do with the capture",
+    "dragHint": "Drag it to any app",
+    "copied": "Copied to the clipboard",
+    "copiedAlready": "Already on the clipboard",
+    "saved": "Saved with your screenshots",
+    "error": {
+      "copy": "Couldn't copy it",
+      "edit": "Couldn't open the editor",
+      "save": "Couldn't save it",
+      "gone": "The capture is gone"
+    },
+    "action": {
+      "copy": "Copy",
+      "edit": "Edit",
+      "send": "To phone",
+      "ask": "Ask AI",
+      "save": "Save",
+      "open": "Open",
+      "reveal": "Folder"
+    }
+  },
+  "record": {
+    "fileName": "Recording {stamp}",
+    "failedTitle": "Couldn't record the screen",
+    "failed": {
+      "unsupported": "This Windows can't record the screen (Windows 10 1903 or later is needed).",
+      "capture": "Windows didn't allow the screen to be captured.",
+      "encoder": "Couldn't create the video.",
+      "disk": "There isn't enough space left on the disk.",
+      "folder": "Can't find your Videos folder.",
+      "nothing": "The recording ended before it started.",
+      "other": "Something went wrong while recording."
+    },
+    "stoppedTitle": "The recording stopped by itself",
+    "stopped": {
+      "maxLength": "It reached 2 hours, the maximum. It's saved in Videos › ASTRA.",
+      "diskFull": "The disk was filling up. What was recorded is saved in Videos › ASTRA."
+    }
   }
 }

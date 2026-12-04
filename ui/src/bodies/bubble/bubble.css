@@ -455,6 +455,59 @@
   stroke: #ff9f0a;
 }
 
+/* The screen being recorded: a red dot that breathes, with a soft halo
+   going out from it (as the iPhone's screen recording). Saving: still. */
+.act-glyph.act-rec .act-rec-dot {
+  fill: #ff453a;
+  stroke: none;
+  transform-origin: 12px 12px;
+  animation: act-rec-dot 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+
+.act-glyph.act-rec .act-rec-halo {
+  fill: #ff453a;
+  stroke: none;
+  opacity: 0;
+  transform-origin: 12px 12px;
+  animation: act-rec-halo 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.act-glyph.act-rec[data-saving] .act-rec-dot,
+.act-glyph.act-rec[data-saving] .act-rec-halo {
+  animation: none;
+}
+
+.act-glyph.act-rec[data-saving] .act-rec-dot {
+  fill: rgb(var(--fg) / 0.55);
+}
+
+@keyframes act-rec-dot {
+  from {
+    transform: scale(0.82);
+    opacity: 0.75;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes act-rec-halo {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+.stage[data-reduced] .act-glyph.act-rec .act-rec-dot,
+.stage[data-reduced] .act-glyph.act-rec .act-rec-halo {
+  animation: none;
+}
+
 /* A download going on: a blue arrow over a track with a light running along
    it (no total is known); a green check that draws itself when it is done. */
 .act-glyph.act-download .act-stroke {

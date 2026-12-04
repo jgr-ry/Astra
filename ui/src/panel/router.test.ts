@@ -144,4 +144,11 @@ describe("what just arrived and what a click opens", () => {
     expect(pageDirection(undefined, "media", "clock")).toBeNull();
     expect(pageDirection(ids, undefined, "clock")).toBeNull();
   });
+  it("a new capture shows alone while there is one", () => {
+    const v = availableViews({ approval: false, agent: false, media: false, files: true });
+    expect(chooseView(v, "shot", false, false, false, false, true)).toBe("shot");
+    expect(chooseView(v, "shot", false, false, false, false, false)).toBe(v[0]);
+    // A permission request still comes first.
+    expect(chooseView(availableViews({ approval: true, agent: false, media: false }), "shot", false, false, false, false, true)).toBe("approval");
+  });
 });

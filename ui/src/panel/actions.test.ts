@@ -24,6 +24,7 @@ const ALL: FeaturesConfig = {
   away: true,
   steam: true,
   morning: true,
+  record: true,
 };
 const c = new Catalog("en-US");
 const ids = (over: Partial<Parameters<typeof buildActions>[1]> = {}) =>
