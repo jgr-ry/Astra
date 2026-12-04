@@ -24,6 +24,7 @@ mod lyrics;
 mod media;
 mod note;
 mod notifications;
+mod palette;
 mod paths;
 mod phone;
 mod power;
@@ -440,6 +441,10 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             timer::timer_add,
             calc::calc_eval,
             calc::calc_copy,
+            palette::palette_index,
+            palette::palette_app_icon,
+            palette::palette_launch,
+            palette::palette_windows_settings,
             timer::stopwatch_get,
             timer::stopwatch_start,
             timer::stopwatch_pause,

@@ -9,6 +9,9 @@ export interface PaletteAction {
   /** Extra words that find it. */
   keywords?: string;
   icon: string;
+  /** The page of ASTRA Settings it opens, if that is what it does (the
+   *  palette then does not list that page again). */
+  page?: string;
   run: () => void;
 }
 
@@ -123,6 +126,7 @@ export function buildActions(
       id: "integrations",
       label: t("integrations"),
       keywords: words("integrations"),
+      page: "integrations",
       icon: "M9.5 14.5l5-5M8 11l-2 2a3.2 3.2 0 0 0 4.5 4.5l2-2M16 13l2-2a3.2 3.2 0 0 0-4.5-4.5l-2 2",
       run: after(() => void settingsBridge.open("integrations")),
     });

@@ -558,6 +558,13 @@ pub fn listed_file(path: &str) -> Option<RecentFile> {
     listed(path).ok()
 }
 
+/// The list's files that are still there, newest first (for the palette).
+/// The disk is asked with the list unlocked. Blocks: call off the main thread.
+pub fn present() -> Vec<RecentFile> {
+    let items = LIST.lock().items.clone();
+    items.into_iter().filter(|f| Path::new(&f.path).is_file()).collect()
+}
+
 /// Only what the list holds can be acted on (never a path the page made up).
 fn listed(path: &str) -> Result<RecentFile, String> {
     LIST.lock().get(path).cloned().ok_or_else(|| "gone".to_string())

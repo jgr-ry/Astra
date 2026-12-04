@@ -29,6 +29,7 @@ pub mod integrations;
 pub mod lyrics;
 pub mod media;
 pub mod motion;
+pub mod palette;
 pub mod phone;
 pub mod recent;
 pub mod redact;

@@ -1071,6 +1071,35 @@ export const calcBridge = {
   copy: (text: string, decimalComma: boolean) => call<boolean>("calc_copy", { text, decimalComma }),
 };
 
+/** An installed app the palette can start (crates/astra-core/src/actions.rs `App`). */
+export interface PaletteApp {
+  /** Its name in the Start menu (the applications menu on Linux). */
+  name: string;
+  /** What starts it: only an id from this list is ever started. */
+  id: string;
+}
+
+/** What the palette can find without an AI, asked once per palette opened
+ *  (crates/astra-app/src/palette.rs `PaletteIndex`). */
+export interface PaletteIndex {
+  apps: PaletteApp[];
+  /** The Files page's files still there, newest first. */
+  files: RecentFile[];
+  /** Windows Settings pages that can be opened here (their words are
+   *  `palette.windowsSettings.<id>`); none off Windows. */
+  windowsSettings: string[];
+}
+
+export const paletteBridge = {
+  index: () => call<PaletteIndex>("palette_index"),
+  /** A listed app's icon (`data:` URL), when the system has one. */
+  appIcon: (id: string) => call<string | null>("palette_app_icon", { id }),
+  /** Starts a listed app. */
+  launch: (id: string) => attempt<void>("palette_launch", { id }),
+  /** Opens a page of Windows Settings from Rust's table, by its id. */
+  windowsSettings: (id: string) => attempt<void>("palette_windows_settings", { id }),
+};
+
 export const stopwatchBridge = {
   get: () => call<StopwatchView>("stopwatch_get"),
   /** From zero, or on from where it was paused. */

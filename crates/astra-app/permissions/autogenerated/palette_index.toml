@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-palette-index"
+description = "Enables the palette_index command without any pre-configured scope."
+commands.allow = ["palette_index"]
+
+[[permission]]
+identifier = "deny-palette-index"
+description = "Denies the palette_index command without any pre-configured scope."
+commands.deny = ["palette_index"]

@@ -14,6 +14,7 @@ import { agentView, approvalView } from "./panel/views/Agent";
 import { chatView } from "./panel/views/Chat";
 import { integrationsView } from "./panel/views/Integrations";
 import { buildActions } from "./panel/actions";
+import { astraPages } from "./panel/palette";
 import { paletteView } from "./panel/views/Palette";
 import { systemView } from "./panel/views/System";
 import { clockView } from "./panel/views/Clock";
@@ -795,6 +796,8 @@ async function main() {
         },
         // The chat off: nothing in the palette offers to ask an AI.
         () => features().chat,
+        // ASTRA's Settings pages it can open, as Settings lists them.
+        createMemo(() => astraPages(snap()?.device.kind)),
       ),
     };
     return (

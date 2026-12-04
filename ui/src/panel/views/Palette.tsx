@@ -1,14 +1,26 @@
 // The command palette: a global shortcut opens the drop with a field. Type to
-// find an action or something you copied; Enter runs it; anything else is a
+// find an action, an app, a recent file, a page of Windows' or ASTRA's
+// Settings or something you copied; Enter runs it; anything else is a
 // question for Claude. With text selected in the app in front, the palette
 // shows its start and offers to act on it first (ADR 0022).
 
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, type Accessor, type JSX, untrack } from "solid-js";
-import { calcBridge, clipboardBridge, type CalcAnswer, type ClipItem, type SelectionInfo } from "../../shared/bridge";
+import {
+  calcBridge,
+  clipboardBridge,
+  filesBridge,
+  paletteBridge,
+  settingsBridge,
+  type CalcAnswer,
+  type ClipItem,
+  type PaletteIndex,
+  type SelectionInfo,
+} from "../../shared/bridge";
 import { keyboard } from "../../shared/keyboard";
-import type { Catalog } from "../../shared/i18n";
+import { inEveryLanguage, type Catalog } from "../../shared/i18n";
 import type { PaletteAction } from "../actions";
-import { MAX_ROWS, paletteRows, type PaletteRow } from "../palette";
+import { MAX_ROWS, paletteRows, settingsFinds, type PaletteFinds, type PaletteRow } from "../palette";
+import { initialOf, tileColour } from "./notificationGroups";
 import type { ViewSpec } from "../Panel";
 import { ASK_ICON, selectionActions } from "../selectionActions";
 import { MicButton } from "../../shared/MicButton";
@@ -44,6 +56,8 @@ export function paletteView(
   selection: PaletteSelection,
   /** An AI can answer (the chat is on): questions and the selection's actions are offered. */
   canAsk: () => boolean = () => true,
+  /** The pages of ASTRA Settings the palette may open (Battery only on a laptop). */
+  pages: () => readonly string[] = () => [],
 ): ViewSpec {
   const [rows, setRows] = createSignal(4);
   // The dictation's first-time choice or note, under the field.
@@ -70,6 +84,7 @@ export function paletteView(
         dictation={dictation}
         selection={selection}
         canAsk={canAsk}
+        pages={pages}
       />
     ),
   };
@@ -87,6 +102,7 @@ function Palette(props: {
   dictation: DictationStore;
   selection: PaletteSelection;
   canAsk: () => boolean;
+  pages: () => readonly string[];
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(k, a);
   const selActs = createMemo(() => selectionActions(props.catalog));
@@ -131,10 +147,14 @@ function Palette(props: {
     if (document.hasFocus()) return;
     props.close();
   };
+  // What can be found on the PC (apps, recent files, Windows Settings pages):
+  // asked once per palette opened (Rust keeps the apps' list a while).
+  const [index, setIndex] = createSignal<PaletteIndex | null>(null);
   onMount(() => {
     kb.claim();
     requestAnimationFrame(() => input.focus());
     void clipboardBridge.items().then((items) => setClips(items ?? []));
+    void paletteBridge.index().then((i) => i && setIndex(i));
     window.addEventListener("blur", away);
   });
   onCleanup(() => {
@@ -151,6 +171,18 @@ function Palette(props: {
     if (!q || !/[\d√]/.test(q)) return setCalc(null);
     void calcBridge.eval(q).then((a) => n === calcAsked && setCalc(a ? { text: q, answer: a } : null));
   });
+  // Where a file came from finds it too, in every language ("captura").
+  const sourceWords = (src: "screenshot" | "download" | "phone") =>
+    [t(`files.source.${src}`), ...inEveryLanguage(`files.source.${src}`)].join(" ");
+  const finds = createMemo<PaletteFinds>(() => {
+    const i = index();
+    return {
+      apps: i?.apps ?? [],
+      files: i?.files ?? [],
+      settings: settingsFinds(props.catalog, i?.windowsSettings ?? [], props.pages()),
+      sourceWords: { screenshot: sourceWords("screenshot"), download: sourceWords("download"), phone: sourceWords("phone") },
+    };
+  });
   const results = createMemo<Result[]>(() => {
     const c = calc();
     const { rows, total } = paletteRows({
@@ -160,6 +192,7 @@ function Palette(props: {
       clips: clips(),
       selection: shownSel() ? selActs() : null,
       canAsk: props.canAsk(),
+      finds: finds(),
     });
     props.onRows(Math.min(MAX_ROWS, total));
     // The list can shrink under the highlight (music stopped, an agent
@@ -168,11 +201,50 @@ function Palette(props: {
     return rows;
   });
 
+  // The apps' icons (Windows draws them; elsewhere the initial on a colour),
+  // asked for the apps listed only, once each.
+  const [icons, setIcons] = createSignal<Record<string, string | null>>({});
+  const askedIcons = new Set<string>();
+  createEffect(() => {
+    for (const r of results()) {
+      if (r.kind !== "app" || askedIcons.has(r.app.id)) continue;
+      const id = r.app.id;
+      askedIcons.add(id);
+      void paletteBridge.appIcon(id).then((url) => setIcons((m) => ({ ...m, [id]: url ?? null })));
+    }
+  });
+
+  // An app, a file or a page that would not open: its row says so (the
+  // palette stays, so the user sees it and can pick something else).
+  const keyOf = (r: Result) =>
+    r.kind === "app" ? `app:${r.app.id}` : r.kind === "file" ? `file:${r.file.path}` : r.kind === "setting" ? `setting:${r.setting.where}:${r.setting.id}` : "";
+  const [failed, setFailed] = createSignal("");
+  const didFail = (r: Result) => failed() !== "" && failed() === keyOf(r);
+  let opening = false;
+  const open = (r: Result, done: Promise<{ ok: boolean }>) => {
+    // Once: a second Enter while Windows starts it would start it twice.
+    if (opening) return;
+    opening = true;
+    void done.then((o) => {
+      opening = false;
+      if (o.ok) props.close();
+      else setFailed(keyOf(r));
+    });
+  };
+
   let reminding = false;
   const run = (r: Result | undefined) => {
     if (!r) return;
     const s = shownSel();
     if (r.kind === "action") r.action.run();
+    else if (r.kind === "app") open(r, paletteBridge.launch(r.app.id));
+    // A program is shown in its folder (Rust decides): never run from here.
+    else if (r.kind === "file") open(r, filesBridge.open(r.file.path, false));
+    else if (r.kind === "setting" && r.setting.where === "windows") open(r, paletteBridge.windowsSettings(r.setting.id));
+    else if (r.kind === "setting") {
+      void settingsBridge.open(r.setting.id);
+      props.close();
+    }
     else if (r.kind === "sel") s && props.selection.ask(r.act.instruction, s);
     else if (r.kind === "selAsk") s && props.selection.ask(r.text, s);
     else if (r.kind === "clip") {
@@ -210,6 +282,76 @@ function Palette(props: {
   };
 
   const preview = (text: string) => text.replace(/\s+/g, " ").slice(0, 90);
+  const iconPath = (r: Result): string => {
+    switch (r.kind) {
+      case "action":
+        return r.action.icon;
+      case "sel":
+        return r.act.icon;
+      case "selAsk":
+        return ASK_ICON;
+      case "clip":
+        return "M9 4h6v2H9ZM7 5H6v15h12V5h-1M9 11h6M9 15h4";
+      case "remind":
+        return "M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14zM10 20.5a2 2 0 0 0 4 0";
+      case "calc":
+        return "M6 4.5h12v15H6ZM8.5 7.5h7v3h-7ZM9 13.5h.01M12 13.5h.01M15 13.5h.01M9 16.5h.01M12 16.5h.01M15 16.5h.01";
+      case "file":
+        // A picture, or a page with its corner folded.
+        return r.file.image
+          ? "M4.5 5.5h15v13h-15ZM4.5 15l4-4 3.5 3.5 2.5-2.5 5 5M15 9.5h.01"
+          : "M7 3.5h6.5l4 4v13H7ZM13.5 3.5v4h4M9.5 12h5M9.5 15.5h5";
+      case "setting":
+        // Windows' pages: sliders; ASTRA's: the gear its own Settings action has.
+        return r.setting.where === "windows"
+          ? "M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1M16 5v4M10 10v4M18 15v4"
+          : "M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8ZM12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6";
+      case "app":
+        return "";
+      default:
+        return "M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7Z";
+    }
+  };
+  const label = (r: Result): string => {
+    switch (r.kind) {
+      case "action":
+        return r.action.label;
+      case "sel":
+        return r.act.label;
+      case "selAsk":
+        return t("selection.ask", { text: r.text });
+      case "clip":
+        return preview(r.clip.text);
+      case "remind":
+        return t("palette.remind", { text: r.text });
+      case "app":
+        return r.app.name;
+      case "file":
+        return r.file.name;
+      case "setting":
+        return r.setting.label;
+      case "calc":
+        return "";
+      default:
+        return t("palette.ask", { text: r.text });
+    }
+  };
+  /** What a row is, or what Enter does with it, at its end. */
+  const hint = (r: Result): string | null => {
+    switch (r.kind) {
+      case "calc":
+      case "clip":
+        return t("palette.copy");
+      case "app":
+        return t("palette.kind.app");
+      case "file":
+        return r.file.program ? t("files.reveal") : t(`files.source.${r.file.source}`);
+      case "setting":
+        return t(`palette.kind.${r.setting.where}`);
+      default:
+        return null;
+    }
+  };
   // The result as the interface writes numbers (its decimal mark), and what is copied the same way.
   const decimalComma = () => new Intl.NumberFormat(props.catalog.tag).format(1.5).includes(",");
   const calcText = (a: CalcAnswer) => {
@@ -239,6 +381,7 @@ function Palette(props: {
           onInput={(e) => {
             setQuery(e.currentTarget.value);
             setSelected(0);
+            setFailed("");
           }}
           onKeyDown={onKey}
           onPointerDown={() => kb.claim()}
@@ -310,47 +453,37 @@ function Palette(props: {
               onPointerEnter={() => setSelected(i())}
               onClick={() => run(r)}
             >
-              <span class="pal-icon" data-kind={r.kind}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d={
-                      r.kind === "action"
-                        ? r.action.icon
-                        : r.kind === "sel"
-                          ? r.act.icon
-                          : r.kind === "selAsk"
-                            ? ASK_ICON
-                            : r.kind === "clip"
-                          ? "M9 4h6v2H9ZM7 5H6v15h12V5h-1M9 11h6M9 15h4"
-                          : r.kind === "remind"
-                            ? "M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14zM10 20.5a2 2 0 0 0 4 0"
-                            : r.kind === "calc"
-                              ? "M6 4.5h12v15H6ZM8.5 7.5h7v3h-7ZM9 13.5h.01M12 13.5h.01M15 13.5h.01M9 16.5h.01M12 16.5h.01M15 16.5h.01"
-                            : "M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7Z"
-                    }
-                  />
-                </svg>
-              </span>
-              <span class="pal-label">
-                {r.kind === "action"
-                  ? r.action.label
-                  : r.kind === "sel"
-                    ? r.act.label
-                    : r.kind === "selAsk"
-                      ? t("selection.ask", { text: r.text })
-                      : r.kind === "clip"
-                    ? preview(r.clip.text)
-                    : r.kind === "remind"
-                      ? t("palette.remind", { text: r.text })
-                      : r.kind === "calc"
-                        ? <span class="pal-calc">= {calcText(r.answer)}</span>
-                        : t("palette.ask", { text: r.text })}
-              </span>
-              <Show when={r.kind === "calc"}>
-                <span class="pal-hint">{t("palette.copy")}</span>
+              <Show
+                when={r.kind === "app" && r.app}
+                fallback={
+                  <span class="pal-icon" data-kind={r.kind}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d={iconPath(r)} />
+                    </svg>
+                  </span>
+                }
+              >
+                {(app) => (
+                  <span
+                    class="pal-icon"
+                    data-kind="app"
+                    data-plain={icons()[app().id] ? undefined : ""}
+                    style={icons()[app().id] ? undefined : { "--tile": tileColour(app().name) }}
+                    aria-hidden="true"
+                  >
+                    <Show when={icons()[app().id]} fallback={<span class="pal-initial">{initialOf(app().name)}</span>}>
+                      {(url) => <img src={url()} alt="" draggable={false} onError={() => setIcons((m) => ({ ...m, [app().id]: null }))} />}
+                    </Show>
+                  </span>
+                )}
               </Show>
-              <Show when={r.kind === "clip"}>
-                <span class="pal-hint">{t("palette.copy")}</span>
+              <span class="pal-label">{r.kind === "calc" ? <span class="pal-calc">= {calcText(r.answer)}</span> : label(r)}</span>
+              <Show when={hint(r)}>
+                {(h) => (
+                  <span class="pal-hint" data-failed={didFail(r) ? "" : undefined} role={didFail(r) ? "status" : undefined}>
+                    {didFail(r) ? t("palette.openFailed") : h()}
+                  </span>
+                )}
               </Show>
               <Show when={i() === selected()}>
                 <span class="pal-enter">↵</span>
