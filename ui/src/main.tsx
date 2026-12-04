@@ -299,6 +299,8 @@ async function main() {
         if (arrival === "one") suggest("arrived");
         else if (arrival === "list") suggest("notifications");
         void cue("notification", "notification");
+        // Browser preview (`?otp`): the drop opens on it, as Rust opens it.
+        if (!IS_TAURI && query.has("otp")) revealPanel(window.innerWidth / 2);
       },
       // A call ringing (Rust opens the drop on it): its page, at once — even
       // over another page open, but never over one being typed in. No sound:
@@ -718,6 +720,8 @@ async function main() {
         notifications,
         () => setChosen("notifications"),
         () => closePanel(),
+        // A copied code leaves the clipboard after 2 min (Windows only).
+        () => snap()?.platform?.os !== "linux" && (snap()?.notifications.otpClear ?? true),
       ),
       incoming: incomingView(catalog, notifications, () => closePanel()),
       game: gameView(catalog, steam, () => closePanel()),

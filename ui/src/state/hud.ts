@@ -1,7 +1,8 @@
 // Quick alerts (M-6): a second or two in the closed notch or island — the
 // volume, the microphone, a Bluetooth device, the sound moving to another
 // output, Caps Lock or Num Lock, Do not disturb on or off, a screenshot gone
-// to Files, "Copied" — then back to whatever was showing. The newest one
+// to Files, "Copied", the internet gone or back, a VPN up or down — then
+// back to whatever was showing. The newest one
 // replaces the one on show. Rust decides what may show
 // (crates/astra-app quick.rs: each alert's switch, Do not disturb, full
 // screen); the drop leaves them out while its panel is open.
@@ -20,7 +21,13 @@ export type Hud =
   | { kind: "doNotDisturb"; on: boolean }
   /** The new screenshot's thumbnail (null when there is none yet). */
   | { kind: "screenshot"; thumb: string | null }
-  | { kind: "copied" };
+  | { kind: "copied" }
+  /** The internet is gone (for a few seconds already: Rust waits). */
+  | { kind: "offline" }
+  /** The internet is back, through this Wi-Fi when it is one. */
+  | { kind: "online"; wifi: string | null }
+  /** A VPN came up or went down (its name when known). */
+  | { kind: "vpn"; on: boolean; name: string | null };
 
 /** One alert on show: `seq` changes only for a new one (it slides in); the
  *  same kind again (the volume still moving) updates it in place. */
@@ -41,6 +48,9 @@ export const HUD_MS: Record<Hud["kind"], number> = {
   doNotDisturb: 1600,
   screenshot: 2000,
   copied: 1300,
+  offline: 2400,
+  online: 2000,
+  vpn: 1800,
 };
 
 /** The same alert again (updated in place, no new entrance): the same kind,
@@ -63,7 +73,9 @@ export function nextHud(current: ShownHud | null, incoming: Hud, at: number): Sh
 
 /** How wide the pill grows for it: a device's name needs the most room. */
 export function hudWidth(h: Hud): PillWidth {
-  if (h.kind === "output") return "lyric";
+  if (h.kind === "output" || h.kind === "offline") return "lyric";
+  if (h.kind === "online") return h.wifi ? "lyric" : "label";
+  if (h.kind === "vpn") return h.name ? "lyric" : "label";
   return h.kind === "copied" || h.kind === "screenshot" ? "activity" : "label";
 }
 
@@ -73,7 +85,7 @@ export function hudOf(e: HudEvent, thumb: (path: string) => string | null): Hud 
 }
 
 /** A sample of each, for the browser preview
- *  (`?hud=volume|mute|mic|bt|output|caps|num|dnd|shot|copied`). */
+ *  (`?hud=volume|mute|mic|bt|output|caps|num|dnd|shot|copied|offline|online|vpn|vpnoff`). */
 export function sampleHud(name: string | null, thumb: string | null = null): Hud | null {
   switch (name) {
     case "volume":
@@ -96,6 +108,14 @@ export function sampleHud(name: string | null, thumb: string | null = null): Hud
       return { kind: "screenshot", thumb };
     case "copied":
       return { kind: "copied" };
+    case "offline":
+      return { kind: "offline" };
+    case "online":
+      return { kind: "online", wifi: "MOVISTAR_8C21" };
+    case "vpn":
+      return { kind: "vpn", on: true, name: "Trabajo" };
+    case "vpnoff":
+      return { kind: "vpn", on: false, name: "Trabajo" };
     default:
       return null;
   }

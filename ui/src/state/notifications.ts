@@ -1,5 +1,6 @@
 // Windows notifications shown in the drop, fed by Rust (`astra://notifications`).
-// `?notifications` in a plain browser fakes a few; `?ring` a WhatsApp call.
+// `?notifications` in a plain browser fakes a few; `?ring` a WhatsApp call;
+// `?otp` an SMS with a verification code (`?otp=alnum`: letters and digits).
 
 import { createMemo, createSignal, type Accessor } from "solid-js";
 import { IS_TAURI, notificationsBridge, on, type CallNote, type NotificationAccess, type NotificationsPayload, type WinNotification } from "../shared/bridge";
@@ -65,6 +66,11 @@ export interface NotificationsStore {
   open(id: number): Promise<boolean>;
   /** ASTRA stops showing this app. */
   mute(appId: string): Promise<boolean>;
+  /** The one-time code notification `id` carries (Rust found it), if any. */
+  code(id: number): string | null;
+  /** Copies that code (Rust puts it on the clipboard, out of every history);
+   *  false when it could not. */
+  copyCode(id: number): Promise<boolean>;
   dispose(): void;
 }
 
@@ -81,6 +87,7 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
   const [unread, setUnread] = createSignal(0);
   const [arrived, setArrived] = createSignal<Arrived | null>(null);
   const [calls, setCalls] = createSignal<Record<string, CallNote>>({});
+  const [otps, setOtps] = createSignal<Record<string, string>>({});
   const [rungId, setRungId] = createSignal<number | null>(null);
   /** Missed calls the user saw to (ids). */
   const [seenTo, setSeenTo] = createSignal<Set<number>>(new Set());
@@ -89,6 +96,7 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
     setAccess(p.access);
     setItems(p.items);
     setCalls(p.calls ?? {});
+    setOtps(p.otps ?? {});
     if (Object.keys(p.icons).length) setIcons((m) => ({ ...m, ...p.icons }));
     setOpenable(new Set((p.openable ?? []).map((a) => a.toLowerCase())));
     const ring = p.ring ?? null;
@@ -156,6 +164,34 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
     });
   }
 
+  // `?otp` in a plain browser: a code by SMS through Phone Link, just arrived.
+  const fakeOtp = !IS_TAURI ? new URLSearchParams(location.search).get("otp") : null;
+  if (fakeOtp !== null) {
+    const now = Date.now();
+    const alnum = fakeOtp === "alnum";
+    const code = alnum ? "7Y2KQ9" : "482913";
+    // A moment after start, as one arriving (the closed drop forgets what
+    // arrived while it settles).
+    window.setTimeout(() => apply({
+      access: "allowed",
+      items: [
+        {
+          id: 21,
+          appId: "Microsoft.YourPhone",
+          app: "Enlace Móvil",
+          title: alnum ? "Steam" : "BBVA",
+          body: alnum ? `Tu código de Steam Guard: ${code}` : `Tu clave de un solo uso para la operación de 49,90 EUR en AMAZON es ${code}. No la compartas.`,
+          createdAtMs: now - 4_000,
+        },
+      ],
+      icons: { "Microsoft.YourPhone": fakeLogo("#2d63d8", '<rect x="11" y="7" width="10" height="18" rx="2.2" fill="none" stroke="#fff" stroke-width="2"/><circle cx="16" cy="21.5" r="1.1" fill="#fff"/>') },
+      fresh: [21],
+      apps: { "Microsoft.YourPhone": "Enlace Móvil" },
+      openable: ["Microsoft.YourPhone"],
+      otps: { "21": code },
+    }), 600);
+  }
+
   const latest = () => {
     const a = arrived();
     return a ? (items().find((n) => n.id === a.id) ?? null) : null;
@@ -207,6 +243,12 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
       const r = await notificationsBridge.mute(appId);
       if (r.ok) setItems((l) => l.filter((n) => n.appId !== appId));
       return r.ok;
+    },
+    code: (id) => otps()[String(id)] ?? null,
+    async copyCode(id) {
+      // A plain browser has no clipboard of Rust's: the preview pretends.
+      if (!IS_TAURI) return otps()[String(id)] !== undefined;
+      return (await notificationsBridge.copyCode(id).catch(() => false)) === true;
     },
     dispose: () => void unlisten.then((f) => f()),
   };

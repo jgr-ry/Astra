@@ -227,6 +227,50 @@ pub async fn write_text(app: &AppHandle, text: String) -> Result<bool, String> {
     written
 }
 
+/// Puts a secret (a one-time code) on the clipboard, kept out of clipboard
+/// histories — ASTRA's (it skips what is marked private), Windows' Win+V and
+/// its cloud clipboard (platform `write_clipboard_private`) — and, with
+/// `clear_after`, taken off the clipboard then unless something else was
+/// copied meanwhile (Windows: its clipboard counts each change; Linux has no
+/// history of ASTRA's and nothing is cleared there). The text is never logged.
+pub async fn write_secret(app: &AppHandle, text: String, clear_after: Option<std::time::Duration>) -> Result<bool, String> {
+    #[cfg(not(windows))]
+    {
+        let _ = clear_after;
+        write_text(app, text).await
+    }
+    #[cfg(windows)]
+    {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        let handle = app.clone();
+        app.run_on_main_thread(move || {
+            let sequence = raw(&handle).and_then(|w| astra_platform::write_clipboard_private(w, &text));
+            let _ = tx.send(sequence);
+        })
+        .map_err(|e| e.to_string())?;
+        let Some(sequence) = rx.await.ok().flatten() else {
+            return Ok(false);
+        };
+        if let Some(after) = clear_after {
+            let handle = app.clone();
+            let spawned = std::thread::Builder::new().name("astra-clear-secret".into()).spawn(move || {
+                std::thread::sleep(after);
+                let h = handle.clone();
+                let _ = handle.run_on_main_thread(move || {
+                    if let Some(w) = raw(&h) {
+                        let cleared = astra_platform::clear_clipboard_if(w, sequence);
+                        tracing::debug!(target: "ui", cleared, "copied code taken off the clipboard");
+                    }
+                });
+            });
+            if let Err(e) = spawned {
+                tracing::warn!(target: "ui", "the copied code will stay on the clipboard: {e}");
+            }
+        }
+        Ok(true)
+    }
+}
+
 #[cfg(windows)]
 async fn write_with_window(app: &AppHandle, text: String) -> Result<bool, String> {
     let (tx, rx) = tokio::sync::oneshot::channel();

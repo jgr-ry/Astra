@@ -387,3 +387,173 @@
 .nf-primary:hover {
   background: rgb(var(--fg));
 }
+
+/* A one-time code that just arrived: the code big, Copy beside it. */
+.nf-code {
+  gap: 8px;
+}
+
+.nf-code-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12px;
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
+}
+
+.nf-code-meta .nf-app {
+  color: rgb(var(--fg) / 0.8);
+}
+
+.nf-code-who {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.nf-dot {
+  flex: none;
+  opacity: 0.6;
+}
+
+.nf-code-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 2px 0;
+}
+
+.nf-code-value {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 0.42em;
+  font: 650 34px/1.05 var(--astra-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: rgb(var(--fg));
+  white-space: nowrap;
+  user-select: none;
+  animation: nf-code-in 560ms cubic-bezier(0.34, 1.56, 0.64, 1) 60ms both;
+}
+
+@keyframes nf-code-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.9);
+    filter: blur(3px);
+  }
+  60% {
+    opacity: 1;
+    filter: none;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.nf-code-copy {
+  appearance: none;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 16px 0 13px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent, #0a84ff);
+  color: #fff;
+  font: 600 13px/1 var(--astra-font);
+  cursor: pointer;
+  transition:
+    background 220ms ease,
+    transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.nf-code-copy:hover {
+  filter: brightness(1.08);
+}
+
+.nf-code-copy:active {
+  transform: scale(0.94);
+}
+
+.nf-code-copy:focus-visible {
+  outline: 2px solid rgb(var(--fg) / 0.7);
+  outline-offset: 2px;
+}
+
+.nf-code-copy[data-state="copied"] {
+  background: #30d158;
+  animation: nf-code-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes nf-code-pop {
+  40% {
+    transform: scale(1.08);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.nf-code-copy svg {
+  width: 16px;
+  height: 16px;
+}
+
+.nf-code-glyph {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nf-code-check {
+  stroke-width: 2.4;
+  stroke-dasharray: 1;
+  animation: nf-code-draw 360ms cubic-bezier(0.34, 1.56, 0.64, 1) 80ms both;
+}
+
+@keyframes nf-code-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.nf-code-caption {
+  font-size: 12px;
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
+  padding-left: 2px;
+  transition: color 200ms ease;
+}
+
+.nf-code-caption[data-state="copied"] {
+  color: #30d158;
+}
+
+.nf-code-caption[data-state="failed"] {
+  color: #ff6961;
+}
+
+:root[data-reduced] .nf-code-value,
+:root[data-reduced] .nf-code-copy,
+:root[data-reduced] .nf-code-check {
+  animation: none;
+  transition: none;
+}
+
+.nf-code .nf-code-meta .nf-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}

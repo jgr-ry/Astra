@@ -329,6 +329,10 @@ pub struct QuickAlerts {
     pub dnd: bool,
     /// The sound moved to another output ("Now playing through: AirPods").
     pub output_device: bool,
+    /// The internet went (for a few seconds at least) or came back.
+    pub network: bool,
+    /// A VPN came up or went down.
+    pub vpn: bool,
 }
 
 impl Default for QuickAlerts {
@@ -342,6 +346,8 @@ impl Default for QuickAlerts {
             lock_keys: true,
             dnd: true,
             output_device: true,
+            network: true,
+            vpn: true,
         }
     }
 }
@@ -721,6 +727,8 @@ mod lenient {
             q.lock_keys = get("lockKeys", q.lock_keys);
             q.dnd = get("dnd", q.dnd);
             q.output_device = get("outputDevice", q.output_device);
+            q.network = get("network", q.network);
+            q.vpn = get("vpn", q.vpn);
         }
         Ok(q)
     }
@@ -1072,7 +1080,9 @@ mod tests {
                 "replaceWindowsOsd": false,
                 "lockKeys": true,
                 "dnd": true,
-                "outputDevice": true
+                "outputDevice": true,
+                "network": true,
+                "vpn": true
             })
         );
         let quiet = QuickAlerts {
@@ -1261,6 +1271,21 @@ mod tests {
         })
         .unwrap();
         assert_eq!(back["keepWindowsBanner"], serde_json::json!(["WhatsApp"]));
+        // Saved before the one-time codes: they come on, and so does clearing them.
+        assert!(n.otp && n.otp_clear);
+        let off: NotificationsConfig = serde_json::from_str(r#"{"otp":false}"#).unwrap();
+        assert!(!off.otp && off.otp_clear);
+        assert_eq!(serde_json::to_value(&off).unwrap()["otpClear"], true);
+    }
+
+    #[test]
+    fn network_and_vpn_alerts_come_on_for_old_files() {
+        let old: GeneralConfig = serde_json::from_str(r#"{"quick":{"sound":true,"lockKeys":false}}"#).unwrap();
+        let q = old.sanitized().quick;
+        assert!(q.network && q.vpn && !q.lock_keys);
+        let some: GeneralConfig = serde_json::from_str(r#"{"quick":{"network":false,"vpn":"no"}}"#).unwrap();
+        let q = some.sanitized().quick;
+        assert!(!q.network && q.vpn);
     }
 }
 
@@ -1358,7 +1383,7 @@ pub enum Arrival {
 }
 
 /// Windows notifications in ASTRA.
-#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct NotificationsConfig {
     /// Hide Windows' own banners for apps whose notifications ASTRA shows
@@ -1371,6 +1396,25 @@ pub struct NotificationsConfig {
     pub keep_windows_banner: Vec<String>,
     /// What the drop does when one arrives.
     pub arrival: Arrival,
+    /// A one-time code in a notification ("Tu código es 482913") shows big
+    /// with a Copy button (`astra_core::otp`). On unless switched off.
+    pub otp: bool,
+    /// A code copied from there leaves the clipboard two minutes later, if
+    /// nothing else was copied meanwhile (Windows). On unless switched off.
+    pub otp_clear: bool,
+}
+
+impl Default for NotificationsConfig {
+    fn default() -> Self {
+        Self {
+            hide_windows_banners: false,
+            muted: Vec::new(),
+            keep_windows_banner: Vec::new(),
+            arrival: Arrival::default(),
+            otp: true,
+            otp_clear: true,
+        }
+    }
 }
 
 impl NotificationsConfig {

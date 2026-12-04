@@ -1005,35 +1005,96 @@ unsafe fn read_clipboard_text(owner: HWND) -> Option<String> {
 
 /// Puts `text` on the clipboard.
 pub fn write_clipboard(w: RawWindow, text: &str) -> bool {
+    put_on_clipboard(w, text, false)
+}
+
+/// Puts a secret (a one-time code) on the clipboard, marked private the way
+/// password managers do: `ExcludeClipboardContentFromMonitorProcessing` (so
+/// clipboard histories, ASTRA's included, leave it out),
+/// `CanIncludeInClipboardHistory` = 0 (not in Win+V) and
+/// `CanUploadToCloudClipboard` = 0 (not synced to other devices). Returns
+/// the clipboard's sequence number right after, for `clear_clipboard_if`.
+pub fn write_clipboard_private(w: RawWindow, text: &str) -> Option<u32> {
+    use windows::Win32::System::DataExchange::GetClipboardSequenceNumber;
+    put_on_clipboard(w, text, true).then(|| unsafe { GetClipboardSequenceNumber() })
+}
+
+/// Empties the clipboard if nothing was copied since `sequence` (what
+/// `write_clipboard_private` returned): the secret goes, anything copied
+/// later stays. True when it was emptied.
+pub fn clear_clipboard_if(w: RawWindow, sequence: u32) -> bool {
+    use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, GetClipboardSequenceNumber, OpenClipboard};
+    unsafe {
+        if GetClipboardSequenceNumber() != sequence || OpenClipboard(Some(hwnd(w))).is_err() {
+            return false;
+        }
+        // Asked again with the clipboard open: nothing can come in between.
+        let emptied = GetClipboardSequenceNumber() == sequence && EmptyClipboard().is_ok();
+        let _ = CloseClipboard();
+        emptied
+    }
+}
+
+/// `bytes` as a clipboard format's data (a moveable global block).
+unsafe fn set_clipboard_bytes(format: u32, bytes: &[u8]) -> Option<()> {
     use windows::Win32::Foundation::{GlobalFree, HANDLE};
-    use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData};
+    use windows::Win32::System::DataExchange::SetClipboardData;
     use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+    unsafe {
+        let global = GlobalAlloc(GMEM_MOVEABLE, bytes.len().max(1)).ok()?;
+        let dst = GlobalLock(global) as *mut u8;
+        if dst.is_null() {
+            let _ = GlobalFree(Some(global));
+            return None;
+        }
+        std::ptr::copy_nonoverlapping(bytes.as_ptr(), dst, bytes.len());
+        let _ = GlobalUnlock(global);
+        // The clipboard owns the memory once SetClipboardData succeeds;
+        // until then it is ours to free.
+        if SetClipboardData(format, Some(HANDLE(global.0))).is_err() {
+            let _ = GlobalFree(Some(global));
+            return None;
+        }
+        Some(())
+    }
+}
+
+fn put_on_clipboard(w: RawWindow, text: &str, private: bool) -> bool {
+    use windows::core::w;
+    use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, RegisterClipboardFormatW};
     use windows::Win32::System::Ole::CF_UNICODETEXT;
 
     let wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
+    let bytes: Vec<u8> = wide.iter().flat_map(|c| c.to_le_bytes()).collect();
     unsafe {
         if OpenClipboard(Some(hwnd(w))).is_err() {
             return false;
         }
         let ok = (|| {
             EmptyClipboard().ok()?;
-            let global = GlobalAlloc(GMEM_MOVEABLE, wide.len() * 2).ok()?;
-            let dst = GlobalLock(global) as *mut u16;
-            if dst.is_null() {
-                let _ = GlobalFree(Some(global));
-                return None;
+            if private {
+                // Marked before the text is there: a history reading the
+                // clipboard as soon as it changes sees the mark first.
+                let zero = 0u32.to_le_bytes();
+                for (name, data) in [
+                    (w!("ExcludeClipboardContentFromMonitorProcessing"), &zero[..]),
+                    (w!("CanIncludeInClipboardHistory"), &zero[..]),
+                    (w!("CanUploadToCloudClipboard"), &zero[..]),
+                ] {
+                    let format = RegisterClipboardFormatW(name);
+                    if format == 0 {
+                        return None;
+                    }
+                    set_clipboard_bytes(format, data)?;
+                }
             }
-            std::ptr::copy_nonoverlapping(wide.as_ptr(), dst, wide.len());
-            let _ = GlobalUnlock(global);
-            // The clipboard owns the memory once SetClipboardData succeeds;
-            // until then it is ours to free.
-            if SetClipboardData(CF_UNICODETEXT.0 as u32, Some(HANDLE(global.0))).is_err() {
-                let _ = GlobalFree(Some(global));
-                return None;
-            }
-            Some(())
+            set_clipboard_bytes(CF_UNICODETEXT.0 as u32, &bytes)
         })()
         .is_some();
+        if !ok && private {
+            // Half a private copy is no copy: nothing stays.
+            let _ = EmptyClipboard();
+        }
         let _ = CloseClipboard();
         ok
     }

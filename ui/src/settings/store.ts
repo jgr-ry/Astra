@@ -152,7 +152,7 @@ export function demoSnapshot(): SettingsSnapshot {
       pages: DEFAULT_PAGES,
       notchItems: DEFAULT_NOTCH,
       notchMax: 2,
-      quick: { sound: true, bluetooth: true, screenshot: true, copied: true, replaceWindowsOsd: false, lockKeys: true, dnd: true, outputDevice: true },
+      quick: { sound: true, bluetooth: true, screenshot: true, copied: true, replaceWindowsOsd: false, lockKeys: true, dnd: true, outputDevice: true, network: true, vpn: true },
       dropGap: 3,
       grabDepth: 14,
       checkUpdates: true,
@@ -167,7 +167,8 @@ export function demoSnapshot(): SettingsSnapshot {
       palette: true,
       system: true,
       automations: true,
-      notifications: false,
+      // `?notifications`: on, with access (to preview the page whole).
+      notifications: new URLSearchParams(location.search).has("notifications"),
       screenshots: true,
       downloads: true,
       phone: false,
@@ -178,7 +179,7 @@ export function demoSnapshot(): SettingsSnapshot {
       steam: true,
       morning: true,
     },
-    notifications: { hideWindowsBanners: false, muted: [], keepWindowsBanner: [], arrival: "one" },
+    notifications: { hideWindowsBanners: false, muted: [], keepWindowsBanner: [], arrival: "one", otp: true, otpClear: true },
     regionLocale: navigator.language,
     device: {
       kind: new URLSearchParams(location.search).has("desktop") ? "desktop" : "portable",

@@ -325,6 +325,10 @@ export interface QuickAlerts {
   dnd: boolean;
   /** The sound moved to another output ("Now playing through: AirPods"). */
   outputDevice: boolean;
+  /** The internet went (for a few seconds) or came back. */
+  network: boolean;
+  /** A VPN came up or went down. */
+  vpn: boolean;
 }
 
 export const DEFAULT_QUICK: QuickAlerts = {
@@ -336,6 +340,8 @@ export const DEFAULT_QUICK: QuickAlerts = {
   lockKeys: true,
   dnd: true,
   outputDevice: true,
+  network: true,
+  vpn: true,
 };
 
 /** One quick alert as Rust sends it (`astra://hud`, crates/astra-app quick.rs). */
@@ -347,7 +353,10 @@ export type HudEvent =
   | { kind: "lockKey"; key: "caps" | "num"; on: boolean }
   | { kind: "doNotDisturb"; on: boolean }
   | { kind: "screenshot"; path: string }
-  | { kind: "copied" };
+  | { kind: "copied" }
+  | { kind: "offline" }
+  | { kind: "online"; wifi: string | null }
+  | { kind: "vpn"; on: boolean; name: string | null };
 
 export interface GeneralConfig {
   language: { mode: "auto" } | { mode: "manual"; tag: string };
@@ -477,6 +486,10 @@ export interface NotificationsConfig {
   /** Apps that keep Windows' own banner with `hideWindowsBanners` on. */
   keepWindowsBanner?: string[];
   arrival: Arrival;
+  /** A one-time code in a notification shows big with a Copy button. */
+  otp?: boolean;
+  /** A copied code leaves the clipboard two minutes later (Windows). */
+  otpClear?: boolean;
 }
 
 export interface PowerState {
@@ -986,6 +999,8 @@ export interface NotificationsPayload {
   calls?: Record<string, CallNote>;
   /** A call that just started ringing: the drop opens big on it. */
   ring?: number | null;
+  /** The notifications carrying a one-time code (id → the code). */
+  otps?: Record<string, string>;
 }
 
 /** A notification that tells of a call (crates/astra-core/src/calls.rs). */
@@ -1008,6 +1023,9 @@ export const notificationsBridge = {
   open: (id: number) => attempt<void>("notifications_open", { id }),
   /** ASTRA stops showing this app's notifications (Settings brings it back). */
   mute: (appId: string) => attempt<void>("notifications_mute", { appId }),
+  /** Copies the notification's one-time code (Rust finds it again and puts
+   *  it on the clipboard out of every history); false when it has none. */
+  copyCode: (id: number) => call<boolean>("notifications_copy_code", { id }),
 };
 
 // ── First-run setup (crates/astra-app/src/setup.rs) ────────────────────────────

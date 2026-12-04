@@ -51,7 +51,11 @@
       "numOn": "Bloq Núm activat",
       "numOff": "Bloq Núm desactivat",
       "dndOn": "No molestis activat",
-      "dndOff": "No molestis desactivat"
+      "dndOff": "No molestis desactivat",
+      "offline": "Sense connexió a internet",
+      "online": "Torna a haver-hi internet",
+      "vpnOn": "VPN activada",
+      "vpnOff": "VPN desactivada"
     }
   },
   "notice": {
@@ -361,6 +365,10 @@
       "quickBluetoothHint": "Auriculars o altaveus Bluetooth que es connecten o es desconnecten.",
       "quickOutput": "Sortida d'àudio",
       "quickOutputHint": "«Ara el so surt per…» quan el so passa a uns altres altaveus, auriculars o pantalla. Si són uns auriculars Bluetooth que s'acaben de connectar, ja ho diu l'avís de Bluetooth.",
+      "quickNetwork": "Connexió a internet",
+      "quickNetworkHint": "En vermell si et quedes sense internet uns segons; en verd quan torna, amb el nom de la Wi‑Fi.",
+      "quickVpn": "VPN",
+      "quickVpnHint": "Un avís quan s’activa o es desactiva una VPN (la de Windows, WireGuard, OpenVPN, Tailscale…).",
       "quickLockKeys": "Bloq Maj i Bloq Núm",
       "quickLockKeysHint": "Un avís en activar o desactivar Bloq Maj o Bloq Núm, amb qualsevol app al davant.",
       "quickLockKeysOff": "En aquesta sessió no es pot saber (cal Windows o X11).",
@@ -460,10 +468,16 @@
       "arrivalOne": "Només aquella",
       "arrivalList": "La llista",
       "arrivalClosed": "No obris",
-      "quickLinkHint": "Volum, Bluetooth, sortida d’àudio, Bloq Maj, captures o el que copies: són a «A dalt».",
+      "quickLinkHint": "Volum, Bluetooth, sortida d’àudio, Bloq Maj, internet, captures o el que copies: són a «A dalt».",
       "quickLinkOpen": "Obre A dalt",
       "windowsInfo": "Les que una app treu de seguida (el Discord esborra les seves als 5 segons) es queden aquí fins que les descartis; les que treus tu al Windows desapareixen també de l'ASTRA.",
-      "hideBannersInfo": "Els treu tan bon punt arriben (en un instant), perquè no la vegis dues vegades. Les alarmes i els avisos de seguretat del Windows es queden com estan."
+      "hideBannersInfo": "Els treu tan bon punt arriben (en un instant), perquè no la vegis dues vegades. Les alarmes i els avisos de seguretat del Windows es queden com estan.",
+      "otpTitle": "Codis de verificació",
+      "otp": "Codis de verificació",
+      "otpHint": "Si una notificació porta un codi (SMS, WhatsApp, banc…), l’illa el mostra en gran amb un botó per copiar-lo.",
+      "otpInfo": "ASTRA busca el codi al text de la notificació, sense sortir de l’ordinador. Un cop copiat no entra a l’historial del porta-retalls d’ASTRA ni al de Windows (Win+V), no es sincronitza amb altres dispositius i mai no s’escriu al registre.",
+      "otpClear": "Esborra el codi copiat al cap de 2 min",
+      "otpClearHint": "Si després no has copiat res més, el porta-retalls es buida."
     },
     "sounds": {
       "title": "Sons",
@@ -2012,7 +2026,12 @@
     "clearApp": "Esborra les d'aquesta app",
     "more": "Mostra'n {count} més",
     "less": "Mostra'n menys",
-    "seeAll": "Mostra-les totes ({count})"
+    "seeAll": "Mostra-les totes ({count})",
+    "codeLabel": "Codi de verificació",
+    "copy": "Copia",
+    "copied": "Copiat",
+    "copyFailed": "No s’ha pogut copiar",
+    "copiedClears": "Copiat · s’esborra d’aquí a 2 min"
   },
   "linux": {
     "settings": {
