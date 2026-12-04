@@ -34,6 +34,7 @@ import { arrivedView, notificationsView } from "./panel/views/Notifications";
 import { incomingView } from "./panel/views/Call";
 import { gameView } from "./panel/views/Game";
 import { createSteamStore } from "./state/steam";
+import { nearest } from "./shared/countdown";
 import { questionView } from "./panel/views/Question";
 import type { ViewSpec } from "./panel/Panel";
 import { createAgentsStore } from "./state/agents";
@@ -654,6 +655,10 @@ async function main() {
             const p = f.phone ? phoneProgressOf(phone.activity()) : null;
             return p ? { label: catalog.t(p.sending ? "bubble.phone.sending" : "bubble.phone.receiving"), done: p.done, text: catalog.percent(Math.floor(p.done * 100)), sending: p.sending } : null;
           })(),
+          countdown: (() => {
+            const n = nearest(snap()?.general.today?.countdowns ?? [], new Date(Math.max(minute(), Date.now())));
+            return n ? { name: n.c.name, text: n.days === 0 ? catalog.t("countdown.today") : catalog.t("countdown.days", { count: n.days }), today: n.days === 0 } : null;
+          })(),
           steam: (() => {
             const g = f.steam ? steam.now() : null;
             return g ? { name: g.name, cover: g.cover, done: g.progress, text: g.speed > 0 ? catalog.t("steam.speed", { size: catalog.bytes(g.speed) }) : catalog.percent(Math.floor(g.progress * 100)) } : null;
@@ -891,6 +896,10 @@ async function main() {
           // click (not something that just happened) opens the music while it plays.
           const first = activity();
           const tapped = on === "side" ? (others()[slot ?? 0] ?? null) : isFixedMode(mode()) && first && ["call", "meeting", "stopwatch", "download", "steam", "phone", "device"].includes(first.kind) ? first : null;
+          if (tapped?.kind === "countdown") {
+            setChosen("clock");
+            return;
+          }
           // Steam bringing a game in: Steam's own downloads page.
           if (tapped?.kind === "steam") {
             void steamBridge.downloads();

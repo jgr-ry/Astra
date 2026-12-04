@@ -316,7 +316,8 @@
         "download": "Descarga en curso (archivo y cuánto lleva)",
         "phone": "Móvil enviando o recibiendo (con su progreso)",
         "deviceBattery": "Batería baja de un dispositivo Bluetooth (menos del 20 %; solo los que la dan)",
-        "steam": "Steam: descarga o actualización (juego, progreso y velocidad)"
+        "steam": "Steam: descarga o actualización (juego, progreso y velocidad)",
+        "countdown": "Cuenta atrás (la más cercana y los días que faltan)"
       },
       "moveUp": "Subir",
       "moveDown": "Bajar",
@@ -535,7 +536,14 @@
         "network": "No se pudo conectar. Comprueba la conexión e inténtalo de nuevo.",
         "noLink": "Falta el enlace de un calendario. Quítalo y vuelve a añadirlo.",
         "weather": "Open-Meteo ha respondido algo inesperado. Inténtalo más tarde."
-      }
+      },
+      "countdownTitle": "Cuenta atrás",
+      "countdownNote": "Los días que faltan para algo, en la isla (actívala en Arriba) y un aviso ese día.",
+      "countdownName": "Qué (vacaciones, un cumple…)",
+      "countdownDate": "El día",
+      "countdownYearly": "Cada año",
+      "countdownAdd": "Añadir",
+      "countdownRemove": "Quitar"
     },
     "claude": {
       "title": "Agentes de código",
@@ -2321,7 +2329,9 @@
     "hourly": "Por horas",
     "forecast": "Previsión",
     "join": "Unirse",
-    "joinWith": "Unirse con {service}"
+    "joinWith": "Unirse con {service}",
+    "startsNow": "Empieza ahora",
+    "countdownToday": "¡Hoy es el día!"
   },
   "phone": {
     "offer": {
@@ -2639,5 +2649,17 @@
     "weekTitle": "Tiempo de juego esta semana",
     "weekNone": "Aún no has jugado esta semana.",
     "weekTotal": "Total: {time}"
+  },
+  "countdown": {
+    "days": {
+      "one": "{count} día",
+      "other": "{count} d"
+    },
+    "daysLong": {
+      "one": "falta {count} día",
+      "other": "faltan {count} días"
+    },
+    "today": "¡Hoy!",
+    "past": "Ya pasó"
   }
 }

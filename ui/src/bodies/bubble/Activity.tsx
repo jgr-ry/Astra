@@ -42,6 +42,8 @@ export type Activity =
   /** Steam bringing a game in: its cover inside a ring of how far (0–1), its
    *  name, and the speed (or how far, until the speed is known). */
   | { kind: "steam"; name: string; cover: string | null; done: number; text: string }
+  /** A countdown: a flag, its name and the days left; on its day, a party. */
+  | { kind: "countdown"; name: string; text: string; today: boolean }
   /** The phone sending or receiving: which way, a ring of how much is done
    *  (0–1) and "45 %". */
   | { kind: "phone"; label: string; done: number; text: string; sending: boolean }
@@ -55,6 +57,7 @@ function labelOf(a: Activity): { text: string; accent?: string } | null {
   if (a.kind === "meeting") return { text: a.title };
   if (a.kind === "download") return { text: a.name };
   if (a.kind === "steam") return { text: a.name };
+  if (a.kind === "countdown") return { text: a.name };
   if (a.kind === "phone") return { text: a.label };
   if (a.kind === "device") return { text: a.name };
   if (a.kind === "agent" && a.label) return { text: a.label };
@@ -88,6 +91,8 @@ function valueOf(a: Activity): { text: string; low?: boolean; ticks?: boolean } 
     case "phone":
     case "steam":
       return { text: a.text, ticks: true };
+    case "countdown":
+      return { text: a.text };
     case "device":
       return { text: a.text, low: true };
     default:
@@ -194,6 +199,13 @@ function Glyph(props: { a: Activity }): JSX.Element {
               <rect class="act-download-shine" x="4" y="18" width="7" height="2.6" rx="1.3" />
             </svg>
           </Show>
+        )}
+      </Match>
+      <Match when={a().kind === "countdown" && (a() as Extract<Activity, { kind: "countdown" }>)}>
+        {(cd) => (
+          <svg class="act-glyph act-countdown" data-today={cd().today ? "" : undefined} viewBox="0 0 24 24" aria-hidden="true">
+            <path class="act-stroke" d="M6 21V4M6 4.5c3-1.8 5.4 1.6 8.6 0 1.3-.6 2.4-.7 3.4-.5v8.6c-1-.2-2.1-.1-3.4.5-3.2 1.6-5.6-1.8-8.6 0" />
+          </svg>
         )}
       </Match>
       <Match when={a().kind === "steam" && (a() as Extract<Activity, { kind: "steam" }>)}>

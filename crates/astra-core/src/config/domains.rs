@@ -57,12 +57,69 @@ pub struct TodayConfig {
     pub calendars: Vec<CalendarEntry>,
     /// A notice this many minutes before each event (0: none).
     pub remind_minutes: u32,
+    /// Days left until something (holidays, a birthday, a launch).
+    #[serde(default)]
+    pub countdowns: Vec<Countdown>,
+}
+
+/// Something to count the days to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Countdown {
+    pub name: String,
+    /// The day, "YYYY-MM-DD" (local).
+    pub date: String,
+    /// Every year on that day (a birthday), else once.
+    #[serde(default)]
+    pub yearly: bool,
+}
+
+impl Countdown {
+    /// The day as (year, month, day), when it is a real one.
+    pub fn ymd(&self) -> Option<(i32, u32, u32)> {
+        let mut it = self.date.split('-');
+        let y: i32 = it.next()?.parse().ok()?;
+        let m: u32 = it.next()?.parse().ok()?;
+        let d: u32 = it.next()?.parse().ok()?;
+        if it.next().is_some() || !(1970..=2200).contains(&y) || !(1..=12).contains(&m) {
+            return None;
+        }
+        let days = match m {
+            2 if (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 => 29,
+            2 => 28,
+            4 | 6 | 9 | 11 => 30,
+            _ => 31,
+        };
+        (1..=days).contains(&d).then_some((y, m, d))
+    }
+
+    /// Days from `today` to its day (0: today); a yearly one counts to its
+    /// next time (29 February: the 28th in other years). None: already past.
+    pub fn days_left(&self, today: chrono::NaiveDate) -> Option<i64> {
+        use chrono::Datelike;
+        let (y, m, d) = self.ymd()?;
+        let on =
+            |year: i32| chrono::NaiveDate::from_ymd_opt(year, m, d).or_else(|| chrono::NaiveDate::from_ymd_opt(year, m, d - 1));
+        let day = if self.yearly {
+            let this = on(today.year())?;
+            if this >= today {
+                this
+            } else {
+                on(today.year() + 1)?
+            }
+        } else {
+            chrono::NaiveDate::from_ymd_opt(y, m, d)?
+        };
+        let left = (day - today).num_days();
+        (left >= 0).then_some(left)
+    }
 }
 
 impl TodayConfig {
     /// At most this many calendars.
     pub const MAX_CALENDARS: u8 = 3;
     pub const REMIND_MINUTES: [u32; 5] = [0, 5, 10, 15, 30];
+    pub const MAX_COUNTDOWNS: usize = 8;
 
     pub fn sanitized(mut self) -> Self {
         self.calendars.retain(|c| (1..=Self::MAX_CALENDARS).contains(&c.slot));
@@ -72,6 +129,11 @@ impl TodayConfig {
             c.name = c.name.chars().take(60).collect();
         }
         self.remind_minutes = self.remind_minutes.min(120);
+        self.countdowns.retain(|c| c.ymd().is_some() && !c.name.trim().is_empty());
+        self.countdowns.truncate(Self::MAX_COUNTDOWNS);
+        for c in &mut self.countdowns {
+            c.name = c.name.trim().chars().take(40).collect();
+        }
         self
     }
 }
@@ -181,10 +243,12 @@ pub enum NotchItem {
     DeviceBattery,
     /// Steam downloading or updating a game, with its progress and speed.
     Steam,
+    /// The days left until the nearest countdown.
+    Countdown,
 }
 
 impl NotchItem {
-    pub const ALL: [NotchItem; 15] = [
+    pub const ALL: [NotchItem; 16] = [
         NotchItem::Notices,
         NotchItem::Agents,
         NotchItem::Call,
@@ -199,6 +263,7 @@ impl NotchItem {
         NotchItem::DeviceBattery,
         NotchItem::Weather,
         NotchItem::Battery,
+        NotchItem::Countdown,
         NotchItem::Clock,
     ];
 
@@ -206,7 +271,10 @@ impl NotchItem {
     /// to show (the clock, the weather, the battery) would keep the resting
     /// notch busy: off until asked for.
     pub fn shown_by_default(self) -> bool {
-        !matches!(self, NotchItem::Clock | NotchItem::Weather | NotchItem::Battery)
+        !matches!(
+            self,
+            NotchItem::Clock | NotchItem::Weather | NotchItem::Battery | NotchItem::Countdown
+        )
     }
 }
 
@@ -894,6 +962,36 @@ mod tests {
     use super::*;
 
     #[test]
+    fn countdowns_count_days_and_yearly_ones_come_back() {
+        let day = |s: &str| chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap();
+        let c = |date: &str, yearly: bool| Countdown {
+            name: "x".into(),
+            date: date.into(),
+            yearly,
+        };
+        assert_eq!(c("2026-12-24", false).days_left(day("2026-12-04")), Some(20));
+        assert_eq!(c("2026-12-04", false).days_left(day("2026-12-04")), Some(0));
+        assert_eq!(c("2026-12-01", false).days_left(day("2026-12-04")), None);
+        // A birthday: this year's has gone, next year's counts.
+        assert_eq!(c("1999-03-10", true).days_left(day("2026-12-04")), Some(96));
+        assert_eq!(c("2000-02-29", true).days_left(day("2027-02-01")), Some(27));
+        assert!(c("2026-02-30", false).ymd().is_none() && c("26-1-1", false).ymd().is_none());
+        let t = TodayConfig {
+            countdowns: vec![
+                c("2026-13-01", false),
+                Countdown {
+                    name: "  Vacaciones  ".into(),
+                    ..c("2027-07-01", false)
+                },
+            ],
+            ..TodayConfig::default()
+        }
+        .sanitized();
+        assert_eq!(t.countdowns.len(), 1);
+        assert_eq!(t.countdowns[0].name, "Vacaciones");
+    }
+
+    #[test]
     fn accessibility_follows_windows_unless_told_otherwise() {
         let a = AccessibilityConfig::default();
         assert_eq!(a.effective(false, true), (false, false));
@@ -1158,12 +1256,13 @@ mod tests {
         // Each newcomer right after its default neighbour: the timer after the
         // agents, the weather and the battery after the media (first here), off.
         assert_eq!(
-            &items[..12],
+            &items[..13],
             &[
                 NotchItem::Media,
                 NotchItem::DeviceBattery,
                 NotchItem::Weather,
                 NotchItem::Battery,
+                NotchItem::Countdown,
                 NotchItem::Agents,
                 NotchItem::Call,
                 NotchItem::Timer,

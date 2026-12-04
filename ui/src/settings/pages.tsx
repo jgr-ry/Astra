@@ -41,6 +41,7 @@ import {
   type Arrival,
   type TapOpens,
   type Place,
+  type Countdown,
   type TodayConfig,
   type NotificationAccess,
   type NotificationsPayload,
@@ -58,6 +59,7 @@ import { AI_NAMES, isLocal, KEEP_CHAT_MINUTES, keepLabel } from "../shared/ai";
 import type { Args } from "../shared/i18n";
 import { Sounds, type Cue } from "../shared/sound";
 import { playedFor } from "../state/steam";
+import { daysLeft } from "../shared/countdown";
 import type { NotchItemId } from "../panel/notch";
 import type { PageId } from "../panel/router";
 import { ACTION_KINDS, FEATURES, PHONE_ERRORS, SOUND_EVENTS, TODAY_ERRORS, type PageId as SettingsPageId } from "./meta";
@@ -1726,6 +1728,7 @@ export function TodayPage(props: P): JSX.Element {
           {added()}
         </div>
       </Show>
+      <Countdowns store={props.store} list={today().countdowns ?? []} save={(countdowns) => save({ countdowns })} />
       <HowTo title={t("today.howTitle")}>
         <Row label={t("today.howGoogle")} description={t("today.howGoogleHint")} />
         <Row label={t("today.howOutlook")} description={t("today.howOutlookHint")} />
@@ -2044,6 +2047,47 @@ export function SystemPage(props: P): JSX.Element {
         <PlayWeek store={props.store} />
       </Show>
     </Page>
+  );
+}
+
+/** Today › Countdowns: days left until something (at most 8). */
+function Countdowns(props: { store: P["store"]; list: Countdown[]; save: (list: Countdown[]) => void }): JSX.Element {
+  const c = () => props.store.catalog();
+  const t = (k: string, a?: Args) => c().t(`settings.today.${k}`, a);
+  const [name, setName] = createSignal("");
+  const [date, setDate] = createSignal("");
+  const [yearly, setYearly] = createSignal(false);
+  const left = (cd: Countdown) => {
+    const d = daysLeft(cd, new Date());
+    return d === null ? c().t("countdown.past") : d === 0 ? c().t("countdown.today") : c().t("countdown.daysLong", { count: d });
+  };
+  const can = () => name().trim() !== "" && /^\d{4}-\d{2}-\d{2}$/.test(date()) && props.list.length < 8;
+  const add = () => {
+    if (!can()) return;
+    props.save([...props.list, { name: name().trim().slice(0, 40), date: date(), yearly: yearly() }]);
+    setName("");
+    setDate("");
+    setYearly(false);
+  };
+  return (
+    <Group title={t("countdownTitle")} note={t("countdownNote")}>
+      <For each={props.list}>
+        {(cd, i) => (
+          <Row label={cd.name} description={`${c().date(new Date(`${cd.date}T12:00:00`), { day: "numeric", month: "long", year: cd.yearly ? undefined : "numeric" })}${cd.yearly ? ` · ${t("countdownYearly")}` : ""} · ${left(cd)}`}>
+            <Button onClick={() => props.save(props.list.filter((_, k) => k !== i()))}>{t("countdownRemove")}</Button>
+          </Row>
+        )}
+      </For>
+      <div class="row countdown-add">
+        <input class="field" type="text" maxLength={40} placeholder={t("countdownName")} aria-label={t("countdownName")} value={name()} onInput={(e) => setName(e.currentTarget.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
+        <input class="field countdown-date" type="date" aria-label={t("countdownDate")} value={date()} onInput={(e) => setDate(e.currentTarget.value)} />
+        <Toggle label={t("countdownYearly")} checked={yearly()} onChange={setYearly} />
+        <span class="countdown-yearly">{t("countdownYearly")}</span>
+        <Button kind="primary" disabled={!can()} onClick={add}>
+          {t("countdownAdd")}
+        </Button>
+      </div>
+    </Group>
   );
 }
 

@@ -249,9 +249,39 @@ fn next_after(fails: u32, every: Duration) -> Duration {
     }
 }
 
+/// The day of a countdown: a notice, once that day (also across a restart).
+fn countdown_day(app: &AppHandle, core: &Arc<AppCore>) {
+    let today = chrono::Local::now().date_naive();
+    let due: Vec<String> = config(core)
+        .countdowns
+        .iter()
+        .filter(|c| c.days_left(today) == Some(0))
+        .map(|c| c.name.clone())
+        .collect();
+    for name in due {
+        let key = (
+            format!("countdown#{name}"),
+            today.and_hms_opt(0, 0, 0).map_or(0, |d| d.and_utc().timestamp()),
+        );
+        if !REMINDED.lock().insert(key) {
+            continue;
+        }
+        let title = core.catalog.lock().t("today.countdownToday", &[]);
+        tracing::info!(target: "core", "countdown day");
+        let notice = serde_json::json!({ "id": format!("countdown-{name}-{today}"), "title": title, "text": name });
+        if surface::notice(app, notice) && !core.general.lock().do_not_disturb {
+            if let Some(s) = surface::surface() {
+                s.alert(false);
+            }
+        }
+        save_reminded(core);
+    }
+}
+
 /// A notice (and the drop) a few minutes before each event, once (also
 /// across a restart within those minutes).
 fn remind(app: &AppHandle, core: &Arc<AppCore>) {
+    countdown_day(app, core);
     let minutes = config(core).remind_minutes;
     if minutes == 0 {
         return;
@@ -265,6 +295,35 @@ fn remind(app: &AppHandle, core: &Arc<AppCore>) {
         .cloned()
         .collect();
     let mut given = false;
+    // A video call starting now (in its first 90 s): one more nudge with the
+    // button to join, as the first one came minutes ago.
+    let starting: Vec<DayEvent> = STATE
+        .lock()
+        .events
+        .iter()
+        .filter(|e| !e.event.all_day && e.event.join.is_some() && now >= e.event.start && now - e.event.start <= 90_000)
+        .cloned()
+        .collect();
+    for e in starting {
+        if !REMINDED.lock().insert((format!("{}#now", e.event.uid), e.event.start)) {
+            continue;
+        }
+        given = true;
+        let title = core.catalog.lock().t("today.startsNow", &[]);
+        tracing::info!(target: "core", "video call starting");
+        let Some(service) = e.event.join else { continue };
+        let notice = serde_json::json!({
+            "id": format!("event-{}-{}-now", e.event.uid, e.event.start),
+            "title": title,
+            "text": e.event.title,
+            "join": { "uid": e.event.uid, "start": e.event.start, "service": service },
+        });
+        if surface::notice(app, notice) && !core.general.lock().do_not_disturb {
+            if let Some(s) = surface::surface() {
+                s.alert(false);
+            }
+        }
+    }
     for e in soon {
         let key = (e.event.uid.clone(), e.event.start);
         if !REMINDED.lock().insert(key) {

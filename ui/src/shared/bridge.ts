@@ -422,6 +422,17 @@ export interface TodayConfig {
   calendars: CalendarEntry[];
   /** A notice this many minutes before each event (0: none). */
   remindMinutes: number;
+  /** Days left until something (at most 8). */
+  countdowns: Countdown[];
+}
+
+/** Something to count the days to. */
+export interface Countdown {
+  name: string;
+  /** "YYYY-MM-DD", local. */
+  date: string;
+  /** Every year on that day (a birthday). */
+  yearly: boolean;
 }
 
 /** What can make a sound, each muted on its own (crates/astra-core/src/config/domains.rs). */

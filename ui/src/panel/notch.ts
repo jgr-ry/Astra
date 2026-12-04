@@ -27,6 +27,7 @@ export type NotchItemId =
   | "deviceBattery"
   | "weather"
   | "battery"
+  | "countdown"
   | "clock";
 export interface NotchItemSetting {
   id: NotchItemId;
@@ -54,6 +55,7 @@ export const DEFAULT_NOTCH: NotchItemSetting[] = [
   { id: "deviceBattery", visible: true },
   { id: "weather", visible: false },
   { id: "battery", visible: false },
+  { id: "countdown", visible: false },
   { id: "clock", visible: false },
 ];
 
@@ -110,6 +112,8 @@ export interface NotchState {
   /** Steam downloading or updating a game: its name, cover, how far (0–1)
    *  and the value shown ("38 MB/s", or "37 %" until the speed is known). */
   steam?: { name: string; cover: string | null; done: number; text: string } | null;
+  /** The nearest countdown: its name and the days left ("12 d", "¡Hoy!"). */
+  countdown?: { name: string; text: string; today: boolean } | null;
   /** The Bluetooth device lowest on battery, under 20 %: its name and level. */
   deviceBattery?: { name: string; percent: number; text: string } | null;
 }
@@ -131,7 +135,7 @@ export function phoneProgressOf(
 export function pillWidthOf(a: Activity | null): PillWidth {
   if (!a) return "rest";
   if (a.kind === "media" && a.lyric) return "lyric";
-  if (a.kind === "call" || a.kind === "meeting" || a.kind === "download" || a.kind === "phone" || a.kind === "device" || a.kind === "steam") return "label";
+  if (a.kind === "call" || a.kind === "meeting" || a.kind === "download" || a.kind === "phone" || a.kind === "device" || a.kind === "steam" || a.kind === "countdown") return "label";
   if (a.kind === "agent" && a.label) return "label";
   return "activity";
 }
@@ -151,6 +155,7 @@ export function notchSideOf(a: Activity): NotchSide {
     case "device":
     case "download":
     case "steam":
+    case "countdown":
       return "value";
     default:
       return "glyph";
@@ -323,6 +328,8 @@ function activityOf(id: NotchItemId, s: NotchState): Activity | null {
       return s.download ? { kind: "download", name: s.download.name, size: s.download.size, done: s.download.done } : null;
     case "phone":
       return s.phone ? { kind: "phone", label: s.phone.label, done: s.phone.done, text: s.phone.text, sending: s.phone.sending } : null;
+    case "countdown":
+      return s.countdown ? { kind: "countdown", name: s.countdown.name, text: s.countdown.text, today: s.countdown.today } : null;
     case "steam":
       return s.steam ? { kind: "steam", name: s.steam.name, cover: s.steam.cover, done: s.steam.done, text: s.steam.text } : null;
     case "deviceBattery":

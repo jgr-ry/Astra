@@ -530,6 +530,42 @@
   transition: none;
 }
 
+/* A countdown: a little flag that waves; on its day, it bounces in gold. */
+.act-countdown .act-stroke {
+  stroke: #ff9f0a;
+  transform-origin: 6px 21px;
+  animation: act-flag 2.4s ease-in-out infinite;
+}
+
+.act-countdown[data-today] .act-stroke {
+  stroke: #ffd60a;
+  animation: act-flag-party 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+@keyframes act-flag {
+  0%,
+  100% {
+    transform: skewY(0);
+  }
+  50% {
+    transform: skewY(-4deg);
+  }
+}
+
+@keyframes act-flag-party {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  40% {
+    transform: translateY(-2px) rotate(-8deg);
+  }
+}
+
+.stage[data-reduced] .act-countdown .act-stroke {
+  animation: none;
+}
+
 /* Steam: the game's cover in a ring of how far it is, Steam's blue. */
 .act-steam circle.act-ring-track,
 .act-steam circle.act-ring-done {
@@ -554,6 +590,7 @@
    phone sends, a device low on battery) sits to the left, by its glyph. */
 .act-lyric[data-kind="download"],
 .act-lyric[data-kind="steam"],
+.act-lyric[data-kind="countdown"],
 .act-lyric[data-kind="phone"],
 .act-lyric[data-kind="device"],
 .act-lyric[data-kind="call"],

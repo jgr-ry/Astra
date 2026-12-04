@@ -146,11 +146,13 @@ describe("closed notch", () => {
       "meeting",
       "event",
       "phone",
-      "download", "steam",
+      "download",
+      "steam",
       "media",
       "deviceBattery",
       "weather",
       "battery",
+      "countdown",
       "clock",
     ]);
     for (const id of ["call", "meeting", "stopwatch"]) expect(DEFAULT_NOTCH.find((i) => i.id === id)?.visible).toBe(true);

@@ -34,7 +34,7 @@ export const ROWS: Record<PageId | "about", string[]> = {
     "drop.quickCopied",
   ],
   panel: ["drop.tapOpens", "drop.autoClose", "drop.pagesTitle", ...DEFAULT_PAGES.map((p) => `drop.page.${p.id}`)],
-  today: ["today.city", "today.units", "today.calendars", "today.addCalendar", "today.remind"],
+  today: ["today.city", "today.units", "today.calendars", "today.addCalendar", "today.remind", "today.countdownTitle"],
   appearance: ["appearance.theme", "appearance.tone", "appearance.accent"],
   notifications: [
     "general.dnd",

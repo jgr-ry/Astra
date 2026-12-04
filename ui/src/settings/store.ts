@@ -142,7 +142,7 @@ export function demoSnapshot(): SettingsSnapshot {
       soundVolume: 40,
       mutedSounds: [],
       tapOpens: "media",
-      today: { place: null, fahrenheit: false, calendars: [], remindMinutes: 10 },
+      today: { place: null, fahrenheit: false, calendars: [], remindMinutes: 10, countdowns: [] },
       phoneName: "",
       autoCloseSecs: 5,
       notchScreen: "primary",

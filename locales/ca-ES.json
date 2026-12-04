@@ -316,7 +316,8 @@
         "download": "Baixada en curs (fitxer i quant porta)",
         "phone": "Mòbil enviant o rebent (amb el seu progrés)",
         "deviceBattery": "Bateria baixa d'un dispositiu Bluetooth (menys del 20 %; només els que la donen)",
-        "steam": "Steam: baixada o actualització (joc, progrés i velocitat)"
+        "steam": "Steam: baixada o actualització (joc, progrés i velocitat)",
+        "countdown": "Compte enrere (el més proper i els dies que falten)"
       },
       "moveUp": "Puja",
       "moveDown": "Baixa",
@@ -535,7 +536,14 @@
         "network": "No s'ha pogut connectar. Comprova la connexió i torna-ho a provar.",
         "noLink": "Falta l'enllaç d'un calendari. Treu-lo i torna'l a afegir.",
         "weather": "Open-Meteo ha respost una cosa inesperada. Torna-ho a provar més tard."
-      }
+      },
+      "countdownTitle": "Compte enrere",
+      "countdownNote": "Els dies que falten per a alguna cosa, a l’illa (activa-ho a «A dalt») i un avís aquell dia.",
+      "countdownName": "Què (vacances, un aniversari…)",
+      "countdownDate": "El dia",
+      "countdownYearly": "Cada any",
+      "countdownAdd": "Afegeix",
+      "countdownRemove": "Treu"
     },
     "claude": {
       "title": "Agents de codi",
@@ -2321,7 +2329,9 @@
     "hourly": "Per hores",
     "forecast": "Previsió",
     "join": "Unir-se",
-    "joinWith": "Unir-se amb {service}"
+    "joinWith": "Unir-se amb {service}",
+    "startsNow": "Comença ara",
+    "countdownToday": "Avui és el dia!"
   },
   "phone": {
     "offer": {
@@ -2639,5 +2649,17 @@
     "weekTitle": "Temps de joc aquesta setmana",
     "weekNone": "Encara no has jugat aquesta setmana.",
     "weekTotal": "Total: {time}"
+  },
+  "countdown": {
+    "days": {
+      "one": "{count} dia",
+      "other": "{count} d"
+    },
+    "daysLong": {
+      "one": "falta {count} dia",
+      "other": "falten {count} dies"
+    },
+    "today": "Avui!",
+    "past": "Ja ha passat"
   }
 }

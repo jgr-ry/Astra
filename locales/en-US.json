@@ -316,7 +316,8 @@
         "download": "Download in progress (file and how much so far)",
         "phone": "Phone sending or receiving (with its progress)",
         "deviceBattery": "Low battery on a Bluetooth device (under 20%; only those that report it)",
-        "steam": "Steam: download or update (game, progress and speed)"
+        "steam": "Steam: download or update (game, progress and speed)",
+        "countdown": "Countdown (the nearest one and the days left)"
       },
       "moveUp": "Move up",
       "moveDown": "Move down",
@@ -535,7 +536,14 @@
         "network": "Couldn't connect. Check your connection and try again.",
         "noLink": "A calendar's link is missing. Remove it and add it again.",
         "weather": "Open-Meteo answered something unexpected. Try again later."
-      }
+      },
+      "countdownTitle": "Countdown",
+      "countdownNote": "The days left until something, on the island (turn it on in “At the top”) and a notice on the day.",
+      "countdownName": "What (holidays, a birthday…)",
+      "countdownDate": "The day",
+      "countdownYearly": "Every year",
+      "countdownAdd": "Add",
+      "countdownRemove": "Remove"
     },
     "claude": {
       "title": "Coding agents",
@@ -2321,7 +2329,9 @@
     "hourly": "Hourly",
     "forecast": "Forecast",
     "join": "Join",
-    "joinWith": "Join with {service}"
+    "joinWith": "Join with {service}",
+    "startsNow": "Starting now",
+    "countdownToday": "Today’s the day!"
   },
   "phone": {
     "offer": {
@@ -2639,5 +2649,17 @@
     "weekTitle": "Play time this week",
     "weekNone": "You haven’t played this week yet.",
     "weekTotal": "Total: {time}"
+  },
+  "countdown": {
+    "days": {
+      "one": "{count} day",
+      "other": "{count} d"
+    },
+    "daysLong": {
+      "one": "{count} day to go",
+      "other": "{count} days to go"
+    },
+    "today": "Today!",
+    "past": "Already past"
   }
 }
