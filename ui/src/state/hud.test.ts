@@ -53,8 +53,25 @@ describe("quick alerts", () => {
     expect(hudOf({ kind: "mic", muted: true }, () => null)).toEqual({ kind: "mic", muted: true });
   });
 
+  it("the internet gone, back and the VPN: each its own alert, as wide as its name needs", () => {
+    const off = nextHud(null, { kind: "offline" }, 0);
+    expect(off.until).toBe(HUD_MS.offline);
+    // Back while "gone" is still on show: a new alert springs in over it.
+    const back = nextHud(off, { kind: "online", wifi: "Casa" }, 500);
+    expect(back.seq).toBe(off.seq + 1);
+    const vpn = nextHud(back, { kind: "vpn", on: true, name: "Trabajo" }, 600);
+    expect(vpn.seq).toBe(back.seq + 1);
+    // Off right after on: the same alert, in place.
+    expect(nextHud(vpn, { kind: "vpn", on: false, name: "Trabajo" }, 700).seq).toBe(vpn.seq);
+    expect(hudWidth({ kind: "offline" })).toBe("lyric");
+    expect(hudWidth({ kind: "online", wifi: "MOVISTAR_8C21" })).toBe("lyric");
+    expect(hudWidth({ kind: "online", wifi: null })).toBe("label");
+    expect(hudWidth({ kind: "vpn", on: true, name: null })).toBe("label");
+    expect(hudOf({ kind: "online", wifi: null }, () => null)).toEqual({ kind: "online", wifi: null });
+  });
+
   it("every preview flag has a sample", () => {
-    for (const n of ["volume", "mute", "mic", "bt", "output", "caps", "num", "dnd", "shot", "copied"]) expect(sampleHud(n)).not.toBeNull();
+    for (const n of ["volume", "mute", "mic", "bt", "output", "caps", "num", "dnd", "shot", "copied", "offline", "online", "vpn", "vpnoff"]) expect(sampleHud(n)).not.toBeNull();
     expect(sampleHud("nope")).toBeNull();
     expect(sampleHud(null)).toBeNull();
   });

@@ -5,7 +5,9 @@
 //   newest until expanded. Tapping a notification opens its app (when the app
 //   is in the Start menu) and takes it away, as Windows does.
 // - What just arrived: the drop opens on that one notification alone, with
-//   Open, See all and ×.
+//   Open, See all and ×. One carrying a one-time code (Rust found it:
+//   astra-core otp.rs) shows the code big with Copy instead; Rust copies it,
+//   out of every clipboard history.
 // Dismissing here dismisses in Windows' notification centre too.
 
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, type Accessor, type JSX } from "solid-js";
@@ -13,7 +15,7 @@ import type { WinNotification } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import type { NotificationsStore } from "../../state/notifications";
 import type { ViewSpec } from "../Panel";
-import { FOLDED, groups, initialOf, listHeight, tileColour, type Group } from "./notificationGroups";
+import { codeGroups, FOLDED, groups, initialOf, listHeight, tileColour, type Group } from "./notificationGroups";
 import "./notifications.css";
 
 const WIDTH = 440;
@@ -37,12 +39,13 @@ export function notificationsView(catalog: Catalog, store: NotificationsStore, o
   };
 }
 
-/** What just arrived, alone. `seeAll` shows the list. */
-export function arrivedView(catalog: Catalog, store: NotificationsStore, seeAll: () => void, close: () => void): ViewSpec {
+/** What just arrived, alone. `seeAll` shows the list; `clears`: a copied
+ *  code leaves the clipboard two minutes later (Settings, Windows). */
+export function arrivedView(catalog: Catalog, store: NotificationsStore, seeAll: () => void, close: () => void, clears: () => boolean = () => false): ViewSpec {
   return {
     id: "arrived",
     size: { width: WIDTH, height: 132 },
-    render: () => <Arrived catalog={catalog} store={store} seeAll={seeAll} close={close} />,
+    render: () => <Arrived catalog={catalog} store={store} seeAll={seeAll} close={close} clears={clears} />,
   };
 }
 
@@ -199,83 +202,172 @@ function NotificationsPanel(props: {
   );
 }
 
-function Arrived(props: { catalog: Catalog; store: NotificationsStore; seeAll: () => void; close: () => void }): JSX.Element {
+const COPY_PATH = "M8.5 8.5V6a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 19.5 6v8a1.5 1.5 0 0 1-1.5 1.5h-2.5M6 8.5h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 14 19.5H6A1.5 1.5 0 0 1 4.5 18v-8A1.5 1.5 0 0 1 6 8.5Z";
+const CHECK_PATH = "M6 12.5l4 4 8-9";
+/** After copying, the drop closes on its own (the code goes where it is pasted). */
+const CLOSE_AFTER_COPY_MS = 1400;
+
+/** A notification carrying a one-time code: the code big, Copy beside it. */
+function CodeCard(props: { catalog: Catalog; store: NotificationsStore; n: WinNotification; code: string; seeAll: () => void; close: () => void; clears: () => boolean }): JSX.Element {
+  const c = props.catalog;
+  const t = (k: string, a?: Record<string, string | number>) => c.t(`notifications.${k}`, a);
+  const now = useNow();
+  const [state, setState] = createSignal<"idle" | "copied" | "failed">("idle");
+  // Another code arriving in its place starts over.
+  createEffect(on(() => props.n.id, () => setState("idle"), { defer: true }));
+  let closing = 0;
+  onCleanup(() => window.clearTimeout(closing));
+  const copy = async () => {
+    const ok = await props.store.copyCode(props.n.id);
+    setState(ok ? "copied" : "failed");
+    window.clearTimeout(closing);
+    if (ok) closing = window.setTimeout(() => props.close(), CLOSE_AFTER_COPY_MS);
+  };
+  const others = () => props.store.items().length - 1;
+  const sender = () => (props.n.title && props.n.title !== props.n.app ? props.n.title : null);
+  return (
+    <div class="nf-one nf-code">
+      <div class="nf-code-meta">
+        <Icon store={props.store} appId={props.n.appId} app={props.n.app} size="small" />
+        <span class="nf-app">{props.n.app || t("unknownApp")}</span>
+        <Show when={sender()}>
+          {(who) => (
+            <>
+              <span class="nf-dot" aria-hidden="true">·</span>
+              <span class="nf-code-who">{who()}</span>
+            </>
+          )}
+        </Show>
+        <span class="nf-grow" />
+        <span class="nf-when">{c.ago(props.n.createdAtMs, now(), "short")}</span>
+      </div>
+      <div class="nf-code-row">
+        <div class="nf-code-value" aria-label={`${t("codeLabel")}: ${props.code.split("").join(" ")}`}>
+          <For each={codeGroups(props.code)}>{(g) => <span class="nf-code-group">{g}</span>}</For>
+        </div>
+        <button class="nf-code-copy" data-state={state()} onClick={() => void copy()} aria-live="polite">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <Show when={state() === "copied"} fallback={<path class="nf-code-glyph" d={COPY_PATH} />}>
+              <path class="nf-code-glyph nf-code-check" d={CHECK_PATH} pathLength="1" />
+            </Show>
+          </svg>
+          <span>{state() === "copied" ? t("copied") : t("copy")}</span>
+        </button>
+      </div>
+      <div class="nf-one-actions">
+        <span class="nf-code-caption" data-state={state()}>
+          {state() === "failed" ? t("copyFailed") : state() === "copied" && props.clears() ? t("copiedClears") : t("codeLabel")}
+        </span>
+        <span class="nf-grow" />
+        <Show when={others() > 0}>
+          <button class="nf-clear" onClick={() => props.seeAll()}>
+            {t("seeAll", { count: props.store.items().length })}
+          </button>
+        </Show>
+        <button
+          class="nf-tool"
+          aria-label={t("dismiss")}
+          title={t("dismiss")}
+          onClick={() => {
+            props.store.dismiss(props.n.id);
+            props.store.clearArrived();
+            props.close();
+          }}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={X_PATH} />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Arrived(props: { catalog: Catalog; store: NotificationsStore; seeAll: () => void; close: () => void; clears: () => boolean }): JSX.Element {
+  return (
+    <Show when={props.store.latest()}>
+      {(n) => (
+        <Show when={props.store.code(n().id)} fallback={<OneArrived catalog={props.catalog} store={props.store} n={n()} seeAll={props.seeAll} close={props.close} />}>
+          {(code) => <CodeCard catalog={props.catalog} store={props.store} n={n()} code={code()} seeAll={props.seeAll} close={props.close} clears={props.clears} />}
+        </Show>
+      )}
+    </Show>
+  );
+}
+
+/** What just arrived, an ordinary notification: its text, Open, See all, ×. */
+function OneArrived(props: { catalog: Catalog; store: NotificationsStore; n: WinNotification; seeAll: () => void; close: () => void }): JSX.Element {
   const c = props.catalog;
   const t = (k: string, a?: Record<string, string | number>) => c.t(`notifications.${k}`, a);
   const [failed, setFailed] = createSignal(false);
   // "Cannot open" is about the one it was tried on: another arriving in its
   // place starts without it (it named the new one's app).
-  createEffect(on(() => props.store.latest()?.id, () => setFailed(false), { defer: true }));
+  createEffect(on(() => props.n.id, () => setFailed(false), { defer: true }));
   const now = useNow();
   const others = () => props.store.items().length - 1;
+  const n = () => props.n;
+  const can = () => props.store.openable(n().appId);
+  const open = async () => {
+    if (!can()) return;
+    if (await props.store.open(n().id)) props.close();
+    else setFailed(true);
+  };
   return (
-    <Show when={props.store.latest()}>
-      {(n) => {
-        const can = () => props.store.openable(n().appId);
-        const open = async () => {
-          if (!can()) return;
-          if (await props.store.open(n().id)) props.close();
-          else setFailed(true);
-        };
-        return (
-          <div class="nf-one">
-            <div
-              class="nf-one-main"
-              classList={{ "nf-can-open": can() }}
-              role={can() ? "button" : undefined}
-              tabIndex={can() ? 0 : undefined}
-              onClick={() => void open()}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void open();
-              }}
-            >
-              <Icon store={props.store} appId={n().appId} app={n().app} />
-              <div class="nf-body">
-                <div class="nf-meta">
-                  <span class="nf-app">{n().app || t("unknownApp")}</span>
-                  <span class="nf-when">{c.ago(n().createdAtMs, now(), "short")}</span>
-                </div>
-                <div class="nf-one-text">
-                  <strong>{n().title}</strong>
-                  <Show when={n().body}>
-                    <span> {n().body}</span>
-                  </Show>
-                </div>
-              </div>
-            </div>
-            <div class="nf-one-actions">
-              <Show when={failed()}>
-                <span class="nf-one-note">{t("cantOpen", { app: n().app || t("unknownApp") })}</span>
-              </Show>
-              <span class="nf-grow" />
-              <Show when={others() > 0}>
-                <button class="nf-clear" onClick={() => props.seeAll()}>
-                  {t("seeAll", { count: props.store.items().length })}
-                </button>
-              </Show>
-              <Show when={can()}>
-                <button class="nf-clear nf-primary" onClick={() => void open()}>
-                  {t("open")}
-                </button>
-              </Show>
-              <button
-                class="nf-tool"
-                aria-label={t("dismiss")}
-                title={t("dismiss")}
-                onClick={() => {
-                  props.store.dismiss(n().id);
-                  props.store.clearArrived();
-                  props.close();
-                }}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d={X_PATH} />
-                </svg>
-              </button>
-            </div>
+    <div class="nf-one">
+      <div
+        class="nf-one-main"
+        classList={{ "nf-can-open": can() }}
+        role={can() ? "button" : undefined}
+        tabIndex={can() ? 0 : undefined}
+        onClick={() => void open()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") void open();
+        }}
+      >
+        <Icon store={props.store} appId={n().appId} app={n().app} />
+        <div class="nf-body">
+          <div class="nf-meta">
+            <span class="nf-app">{n().app || t("unknownApp")}</span>
+            <span class="nf-when">{c.ago(n().createdAtMs, now(), "short")}</span>
           </div>
-        );
-      }}
-    </Show>
+          <div class="nf-one-text">
+            <strong>{n().title}</strong>
+            <Show when={n().body}>
+              <span> {n().body}</span>
+            </Show>
+          </div>
+        </div>
+      </div>
+      <div class="nf-one-actions">
+        <Show when={failed()}>
+          <span class="nf-one-note">{t("cantOpen", { app: n().app || t("unknownApp") })}</span>
+        </Show>
+        <span class="nf-grow" />
+        <Show when={others() > 0}>
+          <button class="nf-clear" onClick={() => props.seeAll()}>
+            {t("seeAll", { count: props.store.items().length })}
+          </button>
+        </Show>
+        <Show when={can()}>
+          <button class="nf-clear nf-primary" onClick={() => void open()}>
+            {t("open")}
+          </button>
+        </Show>
+        <button
+          class="nf-tool"
+          aria-label={t("dismiss")}
+          title={t("dismiss")}
+          onClick={() => {
+            props.store.dismiss(n().id);
+            props.store.clearArrived();
+            props.close();
+          }}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={X_PATH} />
+          </svg>
+        </button>
+      </div>
+    </div>
   );
 }

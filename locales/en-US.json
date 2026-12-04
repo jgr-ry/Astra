@@ -51,7 +51,11 @@
       "numOn": "Num Lock on",
       "numOff": "Num Lock off",
       "dndOn": "Do not disturb on",
-      "dndOff": "Do not disturb off"
+      "dndOff": "Do not disturb off",
+      "offline": "No internet connection",
+      "online": "Internet is back",
+      "vpnOn": "VPN on",
+      "vpnOff": "VPN off"
     }
   },
   "notice": {
@@ -359,6 +363,10 @@
       "quickBluetoothHint": "Bluetooth headphones or speakers connecting or disconnecting.",
       "quickOutput": "Audio output",
       "quickOutputHint": "“Now playing through…” when the sound moves to other speakers, headphones or a screen. For Bluetooth headphones that just connected, the Bluetooth alert says it.",
+      "quickNetwork": "Internet connection",
+      "quickNetworkHint": "In red when you lose the internet for a few seconds; in green when it’s back, with the Wi‑Fi’s name.",
+      "quickVpn": "VPN",
+      "quickVpnHint": "An alert when a VPN turns on or off (Windows’ own, WireGuard, OpenVPN, Tailscale…).",
       "quickLockKeys": "Caps Lock and Num Lock",
       "quickLockKeysHint": "An alert when Caps Lock or Num Lock is turned on or off, whatever app is in front.",
       "quickLockKeysOff": "Can’t be read in this session (needs Windows or X11).",
@@ -457,10 +465,16 @@
       "arrivalOne": "Just that one",
       "arrivalList": "The list",
       "arrivalClosed": "Stay closed",
-      "quickLinkHint": "Volume, Bluetooth, audio output, Caps Lock, screenshots or what you copy: they're under “At the top”.",
+      "quickLinkHint": "Volume, Bluetooth, audio output, Caps Lock, internet, screenshots or what you copy: they’re under “At the top”.",
       "quickLinkOpen": "Open At the top",
       "windowsInfo": "Those an app takes away at once (Discord removes its own after 5 seconds) stay here until you dismiss them; those you dismiss in Windows go from ASTRA too.",
-      "hideBannersInfo": "It takes each one away as soon as it arrives (in an instant), so you don't see it twice. Windows’ alarms and security alerts stay as they are."
+      "hideBannersInfo": "It takes each one away as soon as it arrives (in an instant), so you don't see it twice. Windows’ alarms and security alerts stay as they are.",
+      "otpTitle": "Verification codes",
+      "otp": "Verification codes",
+      "otpHint": "When a notification carries a code (SMS, WhatsApp, your bank…), the island shows it big with a button to copy it.",
+      "otpInfo": "ASTRA finds the code in the notification’s text, without leaving your PC. Once copied it stays out of ASTRA’s clipboard history and Windows’ (Win+V), isn’t synced to other devices, and is never written to the log.",
+      "otpClear": "Clear the copied code after 2 min",
+      "otpClearHint": "If you haven’t copied anything since, the clipboard is emptied."
     },
     "sounds": {
       "title": "Sounds",
@@ -2006,7 +2020,12 @@
     "clearApp": "Clear this app's",
     "more": "Show {count} more",
     "less": "Show less",
-    "seeAll": "See all ({count})"
+    "seeAll": "See all ({count})",
+    "codeLabel": "Verification code",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Couldn’t copy",
+    "copiedClears": "Copied · clears in 2 min"
   },
   "linux": {
     "settings": {

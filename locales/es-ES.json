@@ -51,7 +51,11 @@
       "numOn": "Bloq Num activado",
       "numOff": "Bloq Num desactivado",
       "dndOn": "No molestar activado",
-      "dndOff": "No molestar desactivado"
+      "dndOff": "No molestar desactivado",
+      "offline": "Sin conexión a internet",
+      "online": "Vuelve a haber internet",
+      "vpnOn": "VPN activada",
+      "vpnOff": "VPN desactivada"
     }
   },
   "notice": {
@@ -359,6 +363,10 @@
       "quickBluetoothHint": "Auriculares o altavoces Bluetooth que se conectan o se desconectan.",
       "quickOutput": "Salida de audio",
       "quickOutputHint": "«Ahora suena por…» cuando el sonido pasa a otros altavoces, auriculares o pantalla. Si son unos auriculares Bluetooth que se acaban de conectar, basta con el aviso de Bluetooth.",
+      "quickNetwork": "Conexión a internet",
+      "quickNetworkHint": "En rojo si te quedas sin internet unos segundos; en verde cuando vuelve, con el nombre de la Wi‑Fi.",
+      "quickVpn": "VPN",
+      "quickVpnHint": "Un aviso al activarse o desactivarse una VPN (la de Windows, WireGuard, OpenVPN, Tailscale…).",
       "quickLockKeys": "Bloq Mayús y Bloq Num",
       "quickLockKeysHint": "Un aviso al activar o desactivar Bloq Mayús o Bloq Num, con cualquier app delante.",
       "quickLockKeysOff": "En esta sesión no se puede saber (hace falta Windows o X11).",
@@ -457,10 +465,16 @@
       "arrivalOne": "Solo esa",
       "arrivalList": "La lista",
       "arrivalClosed": "No abrir",
-      "quickLinkHint": "Volumen, Bluetooth, salida de audio, Bloq Mayús, capturas o lo copiado: están en «Arriba».",
+      "quickLinkHint": "Volumen, Bluetooth, salida de audio, Bloq Mayús, internet, capturas o lo copiado: están en «Arriba».",
       "quickLinkOpen": "Abrir Arriba",
       "windowsInfo": "Las que una app quita enseguida (Discord borra las suyas a los 5 segundos) se quedan aquí hasta que las descartes; las que quitas tú en Windows desaparecen también de ASTRA.",
-      "hideBannersInfo": "Los quita en cuanto llegan (en un instante), para que no la veas dos veces. Las alarmas y los avisos de seguridad de Windows se quedan como están."
+      "hideBannersInfo": "Los quita en cuanto llegan (en un instante), para que no la veas dos veces. Las alarmas y los avisos de seguridad de Windows se quedan como están.",
+      "otpTitle": "Códigos de verificación",
+      "otp": "Códigos de verificación",
+      "otpHint": "Si una notificación trae un código (SMS, WhatsApp, banco…), la isla lo muestra en grande con un botón para copiarlo.",
+      "otpInfo": "ASTRA busca el código en el texto de la notificación, sin salir del PC. Al copiarlo no entra en el historial del portapapeles de ASTRA ni en el de Windows (Win+V), ni se sincroniza con otros dispositivos, y nunca se escribe en el registro.",
+      "otpClear": "Borrar el código copiado a los 2 min",
+      "otpClearHint": "Si no has copiado nada después, el portapapeles se vacía."
     },
     "sounds": {
       "title": "Sonidos",
@@ -2006,7 +2020,12 @@
     "clearApp": "Borrar las de esta app",
     "more": "Ver {count} más",
     "less": "Ver menos",
-    "seeAll": "Ver todas ({count})"
+    "seeAll": "Ver todas ({count})",
+    "codeLabel": "Código de verificación",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyFailed": "No se pudo copiar",
+    "copiedClears": "Copiado · se borra en 2 min"
   },
   "linux": {
     "settings": {

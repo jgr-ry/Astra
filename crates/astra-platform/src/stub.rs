@@ -81,6 +81,12 @@ pub fn unwatch_clipboard(_w: RawWindow) {}
 pub fn write_clipboard(_w: RawWindow, _text: &str) -> bool {
     false
 }
+pub fn write_clipboard_private(_w: RawWindow, _text: &str) -> Option<u32> {
+    None
+}
+pub fn clear_clipboard_if(_w: RawWindow, _sequence: u32) -> bool {
+    false
+}
 pub fn clipboard_text() -> Option<String> {
     None
 }

@@ -180,7 +180,10 @@
    spring, Bubble.tsx.) */
 .qk[data-kind="output"],
 .qk[data-kind="lockKey"],
-.qk[data-kind="doNotDisturb"] {
+.qk[data-kind="doNotDisturb"],
+.qk[data-kind="offline"],
+.qk[data-kind="online"],
+.qk[data-kind="vpn"] {
   animation: qk-spring 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
@@ -256,9 +259,102 @@
   fill: var(--accent, #0a84ff);
 }
 
+/* The internet: Wi-Fi in green when it is back (its arcs pop in from the
+   dot outwards), in red and struck through while it is gone. */
+.qk-wifi .qk-stroke,
+.qk-wifi .qk-fill {
+  stroke: #30d158;
+}
+
+.qk-wifi .qk-fill {
+  fill: #30d158;
+  stroke: none;
+}
+
+.qk-wifi[data-off] .qk-stroke {
+  stroke: rgb(var(--fg) / 0.35);
+}
+
+.qk-wifi[data-off] .qk-fill {
+  fill: rgb(var(--fg) / 0.35);
+}
+
+.qk-wifi[data-off] .qk-slash {
+  stroke: #ff453a;
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  animation: qk-draw 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 160ms both;
+}
+
+.qk-arc {
+  transform-box: view-box;
+  transform-origin: 12px 18.4px;
+  animation: qk-arc 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(120ms + var(--k, 0) * 90ms);
+}
+
+@keyframes qk-arc {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes qk-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.qk-status.qk-red {
+  background: #ff453a;
+  box-shadow: 0 0 0 3px rgb(255 69 58 / 0.18);
+}
+
+.qk[data-kind="offline"] .qk-label {
+  color: #ff6961;
+}
+
+.qk[data-kind="online"] .qk-label {
+  color: #4cd964;
+}
+
+/* A Wi-Fi's or a VPN's name: as much as fits, after the words. */
+.qk-name {
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+  font-weight: 500;
+}
+
+/* The VPN: a shield, its tick drawn in when it comes up; dim when it goes. */
+.qk-shield .qk-stroke {
+  stroke: var(--accent, #0a84ff);
+}
+
+.qk-shield[data-off] .qk-stroke {
+  stroke: rgb(var(--fg) / 0.5);
+}
+
+.qk-check {
+  stroke-dasharray: 1;
+  animation: qk-draw 380ms cubic-bezier(0.34, 1.56, 0.64, 1) 200ms both;
+}
+
 .stage[data-reduced] .qk,
 .stage[data-reduced] .qk-pop,
-.stage[data-reduced] .qk-thumb {
+.stage[data-reduced] .qk-thumb,
+.stage[data-reduced] .qk-arc,
+.stage[data-reduced] .qk-check,
+.stage[data-reduced] .qk-wifi .qk-slash {
   animation: none;
 }
 

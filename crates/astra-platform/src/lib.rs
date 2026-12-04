@@ -21,6 +21,7 @@ pub mod look;
 pub mod media;
 pub mod mic;
 pub mod mirror;
+pub mod network;
 pub mod notifications;
 pub mod ocr;
 pub mod open;

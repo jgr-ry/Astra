@@ -2,7 +2,8 @@
 //! something small happens — the volume or the microphone changed, a
 //! Bluetooth audio device came or went, the sound moved to another output,
 //! Caps Lock or Num Lock was switched, Do not disturb came on or went off, a
-//! screenshot went to Files, text was copied — then back to whatever was
+//! screenshot went to Files, text was copied, the internet went or came
+//! back, a VPN came up or went down — then back to whatever was
 //! showing. Sent to the drop as `astra://hud`; the drop leaves them out while
 //! its panel is open, and the newest one replaces the one on show.
 //!
@@ -22,7 +23,9 @@
 //! The sound devices are listened to only while the volume, Bluetooth or
 //! output alert is on in notch or island mode, with the system's own
 //! notifications (no polling); the lock lights only while their alert is on
-//! (platform `lock_keys`); Windows' Do not disturb is read every
+//! (platform `lock_keys`); the network only while its alerts are on
+//! (platform `network`: events on Windows, NetworkManager on Linux, the
+//! internet said gone only after a few seconds); Windows' Do not disturb is read every
 //! `WINDOWS_DND_EVERY` only while its alert is on and ASTRA follows it. Where
 //! things are at start is never an alert: only a change is. What was copied
 //! is never sent: only that something was.
@@ -38,6 +41,7 @@ use std::time::{Duration, Instant};
 use astra_core::config::{GeneralConfig, QuickAlerts};
 use astra_platform::audio_watch::{self, SoundChange, SoundWatch};
 use astra_platform::lock_keys::{self, LockKey, LockWatch};
+use astra_platform::network::{self, NetChange, NetWatch};
 use astra_platform::volume_keys::{self, VolumeKeys};
 use parking_lot::Mutex;
 use serde::Serialize;
@@ -78,6 +82,17 @@ pub enum Hud {
         path: String,
     },
     Copied,
+    /// The internet is gone (for a few seconds already).
+    Offline,
+    /// The internet is back, through this Wi-Fi when it is one.
+    Online {
+        wifi: Option<String>,
+    },
+    /// A VPN came up or went down (its name when known).
+    Vpn {
+        on: bool,
+        name: Option<String>,
+    },
 }
 
 /// How an alert weighs against quiet (see the module's notes).
@@ -103,6 +118,8 @@ impl Hud {
             Hud::DoNotDisturb { .. } => q.dnd,
             Hud::Screenshot { .. } => q.screenshot,
             Hud::Copied => q.copied,
+            Hud::Offline | Hud::Online { .. } => q.network,
+            Hud::Vpn { .. } => q.vpn,
         }
     }
 
@@ -126,6 +143,16 @@ fn passes(weight: Weight, own_dnd: bool, windows_quiet: impl FnOnce() -> bool, f
     }
 }
 
+impl From<NetChange> for Hud {
+    fn from(c: NetChange) -> Self {
+        match c {
+            NetChange::Offline => Hud::Offline,
+            NetChange::Online { wifi } => Hud::Online { wifi },
+            NetChange::Vpn { on, name } => Hud::Vpn { on, name },
+        }
+    }
+}
+
 impl From<SoundChange> for Hud {
     fn from(c: SoundChange) -> Self {
         match c {
@@ -140,6 +167,8 @@ impl From<SoundChange> for Hud {
 static WATCH: Mutex<Option<SoundWatch>> = Mutex::new(None);
 /// The lock lights, read while their alert may show.
 static LOCKS: Mutex<Option<LockWatch>> = Mutex::new(None);
+/// The internet and the VPN, watched while their alerts may show.
+static NET: Mutex<Option<NetWatch>> = Mutex::new(None);
 /// The volume keys while ASTRA's alert replaces Windows' pop-up (Windows
 /// only), with the flag that ends the watch that hands them back to Windows
 /// whenever the alert would not show.
@@ -419,11 +448,26 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
     apply_keys(core);
     apply_windows_dnd(app, core);
     check_dnd(app, core);
-    let (audio, locks) = {
+    let (audio, locks, net) = {
         let g = core.general.lock();
         let fixed = g.display_mode.is_fixed();
-        (fixed && g.quick.wants_audio(), fixed && g.quick.lock_keys)
+        (
+            fixed && g.quick.wants_audio(),
+            fixed && g.quick.lock_keys,
+            fixed && (g.quick.network || g.quick.vpn),
+        )
     };
+    {
+        let mut watch = NET.lock();
+        if net != watch.is_some() {
+            *watch = if net {
+                let (a, c) = (app.clone(), core.clone());
+                network::watch(move |change| show(&a, &c, Hud::from(change)))
+            } else {
+                None
+            };
+        }
+    }
     {
         let mut watch = LOCKS.lock();
         if locks != watch.is_some() {
@@ -460,6 +504,7 @@ pub fn stop() {
         stop.store(true, Ordering::Relaxed);
     }
     LOCKS.lock().take();
+    NET.lock().take();
     WATCH.lock().take();
 }
 
@@ -476,6 +521,8 @@ mod tests {
         lock_keys: false,
         dnd: false,
         output_device: false,
+        network: false,
+        vpn: false,
     };
 
     fn every_alert() -> Vec<Hud> {
@@ -499,6 +546,14 @@ mod tests {
             Hud::DoNotDisturb { on: true },
             Hud::Screenshot { path: "a.png".into() },
             Hud::Copied,
+            Hud::Offline,
+            Hud::Online {
+                wifi: Some("Casa".into()),
+            },
+            Hud::Vpn {
+                on: true,
+                name: Some("Trabajo".into()),
+            },
         ]
     }
 
@@ -522,6 +577,10 @@ mod tests {
         assert!(huds[4].wanted(QuickAlerts { lock_keys: true, ..OFF }));
         assert!(huds[5].wanted(QuickAlerts { dnd: true, ..OFF }));
         assert!(!huds[5].wanted(QuickAlerts { lock_keys: true, ..OFF }));
+        // The internet (gone and back) on one switch, the VPN on its own.
+        let network = QuickAlerts { network: true, ..OFF };
+        assert!(huds[8].wanted(network) && huds[9].wanted(network) && !huds[10].wanted(network));
+        assert!(huds[10].wanted(QuickAlerts { vpn: true, ..OFF }));
     }
 
     #[test]
@@ -705,6 +764,22 @@ mod tests {
         assert_eq!(
             serde_json::to_value(Hud::Output { name: "AirPods".into() }).unwrap(),
             serde_json::json!({ "kind": "output", "name": "AirPods" })
+        );
+        assert_eq!(
+            serde_json::to_value(Hud::Offline).unwrap(),
+            serde_json::json!({ "kind": "offline" })
+        );
+        assert_eq!(
+            serde_json::to_value(Hud::Online { wifi: None }).unwrap(),
+            serde_json::json!({ "kind": "online", "wifi": null })
+        );
+        assert_eq!(
+            serde_json::to_value(Hud::Vpn {
+                on: false,
+                name: Some("Trabajo".into())
+            })
+            .unwrap(),
+            serde_json::json!({ "kind": "vpn", "on": false, "name": "Trabajo" })
         );
     }
 }

@@ -1,7 +1,8 @@
 // Quick alerts (M-6) inside the closed notch or island: the volume's bar,
 // the microphone muted, a Bluetooth device, the output the sound now goes
 // through, Caps Lock / Num Lock, Do not disturb, a screenshot's thumbnail
-// flying to Files, "Copied". The pill swells for it on its spring
+// flying to Files, "Copied", the internet gone (red) or back (green, with the
+// Wi-Fi's name), a VPN up or down. The pill swells for it on its spring
 // (Bubble.tsx), the content springs in with a little overshoot, and the pill
 // settles back to what it showed once it goes (state/hud.ts). Still with
 // reduced motion: no slide, no bounce, no flight.
@@ -20,6 +21,11 @@ const MOON = "M19.6 14.6A7.9 7.9 0 0 1 9.4 4.4a7.9 7.9 0 1 0 10.2 10.2Z";
 /** Sound going out to a device (waves over a triangle, as a phone draws a route). */
 const ROUTE_WAVES = "M6.6 16.2a7.4 7.4 0 1 1 10.8 0M9.1 13.9a3.9 3.9 0 1 1 5.8 0";
 const ROUTE_BASE = "M12 14.2l4.2 5.6H7.8Z";
+/** Wi-Fi: three arcs (each pops in on its own when the internet is back) and a dot. */
+const WIFI_ARCS = ["M9.4 15.4a3.7 3.7 0 0 1 5.2 0", "M6.6 12.5a7.7 7.7 0 0 1 10.8 0", "M3.8 9.6a11.7 11.7 0 0 1 16.4 0"];
+const WIFI_SLASH = "M4.5 4.5l15 15";
+const SHIELD = "M12 3.6l6.4 2.5v5.1c0 4.1-2.6 7.5-6.4 9.2-3.8-1.7-6.4-5.1-6.4-9.2V6.1Z";
+const SHIELD_CHECK = "M9.3 12.1l1.9 1.9 3.6-3.8";
 const HEADPHONES = "M4.5 15v-2.5a7.5 7.5 0 0 1 15 0V15M4.5 14.5h2.2a.8.8 0 0 1 .8.8v3.4a.8.8 0 0 1-.8.8H5.5a1 1 0 0 1-1-1ZM19.5 14.5h-2.2a.8.8 0 0 0-.8.8v3.4a.8.8 0 0 0 .8.8h1.2a1 1 0 0 0 1-1Z";
 
 function SpeakerGlyph(props: { level: number; muted: boolean }): JSX.Element {
@@ -154,6 +160,53 @@ export function QuickAlert(props: { hud: Hud; catalog: Catalog }): JSX.Element {
               </span>
               <span class="qk-gap" />
               <span class="qk-value qk-soft">{t("shot")}</span>
+            </>
+          )}
+        </Match>
+        <Match when={h().kind === "offline"}>
+          <span class="qk-slot qk-pop">
+            <svg class="qk-glyph qk-wifi" viewBox="0 0 24 24" aria-hidden="true" data-off="">
+              {WIFI_ARCS.map((d) => (
+                <path class="qk-stroke" d={d} />
+              ))}
+              <circle class="qk-fill" cx="12" cy="18.4" r="1.35" />
+              <path class="qk-stroke qk-slash" d={WIFI_SLASH} pathLength="1" />
+            </svg>
+          </span>
+          <span class="qk-label">{t("offline")}</span>
+          <span class="qk-status qk-red" />
+        </Match>
+        <Match when={h().kind === "online" && (h() as Extract<Hud, { kind: "online" }>)}>
+          {(o) => (
+            <>
+              <span class="qk-slot qk-pop">
+                <svg class="qk-glyph qk-wifi" viewBox="0 0 24 24" aria-hidden="true">
+                  {WIFI_ARCS.map((d, i) => (
+                    <path class="qk-stroke qk-arc" d={d} style={{ "--k": i }} />
+                  ))}
+                  <circle class="qk-fill" cx="12" cy="18.4" r="1.35" />
+                </svg>
+              </span>
+              <span class="qk-label">{t("online")}</span>
+              <Show when={o().wifi} fallback={<span class="qk-status" data-on="" />}>
+                {(name) => <span class="qk-value qk-soft qk-name">{name()}</span>}
+              </Show>
+            </>
+          )}
+        </Match>
+        <Match when={h().kind === "vpn" && (h() as Extract<Hud, { kind: "vpn" }>)}>
+          {(v) => (
+            <>
+              <span class="qk-slot qk-pop">
+                <svg class="qk-glyph qk-shield" viewBox="0 0 24 24" aria-hidden="true" data-off={v().on ? undefined : ""}>
+                  <path class="qk-stroke" d={SHIELD} />
+                  <Show when={v().on} fallback={<path class="qk-stroke" d="M9.6 9.8l4.8 4.8M14.4 9.8l-4.8 4.8" />}>
+                    <path class="qk-stroke qk-check" d={SHIELD_CHECK} pathLength="1" />
+                  </Show>
+                </svg>
+              </span>
+              <span class="qk-label">{v().on ? t("vpnOn") : t("vpnOff")}</span>
+              <Show when={v().name}>{(name) => <span class="qk-value qk-soft qk-name">{name()}</span>}</Show>
             </>
           )}
         </Match>

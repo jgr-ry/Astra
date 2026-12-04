@@ -568,6 +568,8 @@ export function DropPage(props: P): JSX.Element {
                 <Toggle label={t("drop.quickLockKeys")} checked={quick().lockKeys} onChange={(v) => set({ lockKeys: v })} />
               </Row>
               {row("dnd", "drop.quickDnd", "drop.quickDndHint")}
+              {row("network", "drop.quickNetwork", "drop.quickNetworkHint")}
+              {row("vpn", "drop.quickVpn", "drop.quickVpnHint")}
               {row("screenshot", "drop.quickScreenshot", "drop.quickScreenshotHint")}
               {row("copied", "drop.quickCopied", "drop.quickCopiedHint", () => !s().features.clipboard)}
               {/* The camera and microphone dot is a feature of its own (Features
@@ -670,6 +672,11 @@ export function NotificationsPage(props: P): JSX.Element {
   const [win, setWin] = createSignal<NotificationsPayload>(EMPTY_NOTIFICATIONS);
   const [quiet, setQuiet] = createSignal<string | null>(null);
   const load = async () => {
+    // Browser preview (`?notifications`): access granted, as on a PC that allowed it.
+    if (!IS_TAURI && new URLSearchParams(location.search).has("notifications")) {
+      setWin({ ...EMPTY_NOTIFICATIONS, access: "allowed" });
+      return;
+    }
     const [n, q] = await Promise.all([notificationsBridge.snapshot(), bridge.quiet()]);
     if (n) setWin(n);
     setQuiet(q ?? null);
@@ -808,6 +815,26 @@ export function NotificationsPage(props: P): JSX.Element {
               onChange={(v) => void props.store.update("notifications", { arrival: v })}
             />
           </Row>
+        </Group>
+        <Group title={t("notifications.otpTitle")}>
+          <Row label={t("notifications.otp")} description={t("notifications.otpHint")} info={info("notifications.otpInfo")}>
+            <Toggle
+              label={t("notifications.otp")}
+              checked={s().notifications.otp ?? true}
+              onChange={(v) => void props.store.update("notifications", { otp: v })}
+            />
+          </Row>
+          {/* Only Windows' clipboard counts its changes (so a later copy is never wiped). */}
+          <Show when={s().platform?.os !== "linux"}>
+            <Row label={t("notifications.otpClear")} description={t("notifications.otpClearHint")} disabled={!(s().notifications.otp ?? true)}>
+              <Toggle
+                label={t("notifications.otpClear")}
+                checked={(s().notifications.otpClear ?? true) && (s().notifications.otp ?? true)}
+                disabled={!(s().notifications.otp ?? true)}
+                onChange={(v) => void props.store.update("notifications", { otpClear: v })}
+              />
+            </Row>
+          </Show>
         </Group>
         <Group note={t("notifications.bannersNote")}>
           <Row label={t("notifications.hideBanners")} description={t("notifications.hideBannersHint")} info={info("notifications.hideBannersInfo")}>

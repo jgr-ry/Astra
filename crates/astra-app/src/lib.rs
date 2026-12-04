@@ -431,6 +431,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             notifications::notifications_request_access,
             notifications::notifications_open_privacy,
             notifications::notifications_dismiss,
+            notifications::notifications_copy_code,
             notifications::notifications_open,
             notifications::notifications_mute,
             timer::timer_get,

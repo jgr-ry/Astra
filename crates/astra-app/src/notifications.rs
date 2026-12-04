@@ -29,19 +29,29 @@
 //! The drop opens big on it (`ring`), unless something asks for quiet or a
 //! full-screen app is in front; a ringing that stopped is not kept. A missed
 //! call is an ordinary notification the drop also tells apart (`calls`).
+//!
+//! One-time codes (`astra_core::otp`, Settings › Notifications, on unless
+//! switched off): a notification carrying one ("Tu código de verificación es
+//! 482913") is sent with its code (`otps`), and the drop shows it big with a
+//! Copy button. Copying finds the code again here, from the notification
+//! itself (the page never says what to copy), and puts it on the clipboard
+//! marked private: kept out of ASTRA's clipboard history, Windows' history
+//! (Win+V) and its cloud clipboard; two minutes later it is taken off the
+//! clipboard if nothing else was copied meanwhile (Windows, unless switched
+//! off). No code is ever written to the log.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use astra_core::calls::{self, CallSignal};
 use astra_core::config::NotificationsConfig;
-use astra_core::Source;
+use astra_core::{otp, Source};
 use astra_platform::notifications::{self as win, Access, AppIcon, NotificationsWatcher, Reading, WinNotification};
 use base64::Engine;
 use parking_lot::Mutex;
 use serde::Serialize;
 use serde_json::json;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::{surface, AppCore};
 
@@ -77,6 +87,24 @@ pub struct NotificationsPayload {
     /// A call that just started ringing, for the drop to open big on (only
     /// when nothing asks for quiet and no full-screen app is in front).
     pub ring: Option<u32>,
+    /// The notifications that carry a one-time code (id → the code), while
+    /// that option is on.
+    pub otps: BTreeMap<u32, String>,
+}
+
+/// How long a copied one-time code stays on the clipboard (`otp_clear`).
+const OTP_CLEAR_AFTER: std::time::Duration = std::time::Duration::from_secs(120);
+
+/// The one-time codes among `items` (none with the option off; never a call).
+fn otps_of(on: bool, items: &[WinNotification]) -> BTreeMap<u32, String> {
+    if !on {
+        return BTreeMap::new();
+    }
+    items
+        .iter()
+        .filter(|n| calls::call_signal(&n.title, &n.body).is_none())
+        .filter_map(|n| Some((n.id, otp::find_code(&n.title, &n.body)?)))
+        .collect()
 }
 
 /// A notification that tells of a call.
@@ -264,7 +292,7 @@ impl Watching {
             .collect()
     }
 
-    fn payload(&self, icons: BTreeMap<String, String>, fresh: Vec<u32>) -> NotificationsPayload {
+    fn payload(&self, icons: BTreeMap<String, String>, fresh: Vec<u32>, otp_on: bool) -> NotificationsPayload {
         NotificationsPayload {
             access: Access::Allowed,
             items: self.items.clone(),
@@ -274,6 +302,7 @@ impl Watching {
             openable: self.openable(),
             calls: calls_of(&self.ledger, &self.items),
             ring: None,
+            otps: otps_of(otp_on, &self.items),
         }
     }
 }
@@ -508,6 +537,7 @@ fn on_reading(app: &AppHandle, core: &Arc<AppCore>, reading: Reading, icons: Vec
                     openable: Vec::new(),
                     calls: BTreeMap::new(),
                     ring: None,
+                    otps: BTreeMap::new(),
                 },
             );
         }
@@ -601,6 +631,7 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotificatio
     if let Some(id) = ring {
         tracing::info!(target: "notification", id, "a call is ringing");
     }
+    let otps = otps_of(core.notifications.lock().otp, &items);
     emit(
         app,
         NotificationsPayload {
@@ -610,6 +641,7 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotificatio
             fresh: if announce { fresh } else { Vec::new() },
             apps,
             openable,
+            otps,
             calls: call_notes,
             ring,
         },
@@ -637,6 +669,7 @@ fn check_openable(app: &AppHandle, ids: Vec<String>) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let list = crate::actions::apps().await;
+        let otp_on = app.state::<Arc<AppCore>>().notifications.lock().otp;
         let payload = {
             let mut guard = STATE.lock();
             let Some(st) = guard.as_mut() else { return };
@@ -644,7 +677,7 @@ fn check_openable(app: &AppHandle, ids: Vec<String>) {
                 let ok = !id.is_empty() && list.iter().any(|a| a.id.eq_ignore_ascii_case(&id));
                 st.openable.insert(id, ok);
             }
-            st.payload(BTreeMap::new(), Vec::new())
+            st.payload(BTreeMap::new(), Vec::new(), otp_on)
         };
         emit(&app, payload);
     });
@@ -736,6 +769,7 @@ fn stop(app: &AppHandle) {
                 openable: Vec::new(),
                 calls: BTreeMap::new(),
                 ring: None,
+                otps: BTreeMap::new(),
             },
         );
     }
@@ -793,6 +827,10 @@ pub fn config_changed(app: &AppHandle, core: &Arc<AppCore>, previous: &Notificat
     if !unkept.is_empty() {
         silence(core, &unkept);
     }
+    if previous.otp != next.otp {
+        // The codes show (or go) at once.
+        on_list(app, core, None, Vec::new());
+    }
     if previous.muted != next.muted {
         // An app muted in ASTRA gets its Windows banners back (it shows nowhere
         // otherwise), and the list is filtered again at once; one shown again
@@ -836,6 +874,7 @@ pub fn restore_banners(_app: &AppHandle, core: &Arc<AppCore>) {
 #[tauri::command(async)]
 pub fn notifications_snapshot(core: State<'_, Arc<AppCore>>) -> NotificationsPayload {
     let on = core.features.lock().notifications;
+    let otp_on = core.notifications.lock().otp;
     let access = if on { win::access() } else { Access::Unspecified };
     let guard = STATE.lock();
     let st = guard.as_ref();
@@ -848,7 +887,29 @@ pub fn notifications_snapshot(core: State<'_, Arc<AppCore>>) -> NotificationsPay
         openable: st.map(Watching::openable).unwrap_or_default(),
         calls: st.map(|s| calls_of(&s.ledger, &s.items)).unwrap_or_default(),
         ring: None,
+        otps: st.map(|s| otps_of(otp_on, &s.items)).unwrap_or_default(),
     }
+}
+
+/// Copies the one-time code of notification `id`: found again here from the
+/// notification (the page never says what to copy), put on the clipboard
+/// marked private (not in ASTRA's history nor Windows'), and taken off it
+/// two minutes later unless something else was copied (with that option).
+/// False when it has no code (or the option is off). The code is never logged.
+#[tauri::command]
+pub async fn notifications_copy_code(app: AppHandle, core: State<'_, Arc<AppCore>>, id: u32) -> Result<bool, String> {
+    let (on, clear) = {
+        let c = core.notifications.lock();
+        (c.otp, c.otp_clear)
+    };
+    let code = STATE.lock().as_ref().and_then(|s| {
+        let n = s.items.iter().find(|n| n.id == id)?;
+        otps_of(on, std::slice::from_ref(n)).remove(&id)
+    });
+    let Some(code) = code else { return Ok(false) };
+    let copied = crate::input::write_secret(&app, code, clear.then_some(OTP_CLEAR_AFTER)).await?;
+    tracing::debug!(target: "notification", id, copied, clear, "one-time code copied");
+    Ok(copied)
 }
 
 /// Asks Windows for access (its consent prompt may appear).
@@ -874,6 +935,7 @@ pub fn notifications_open_privacy() {
 /// Dismisses notifications here and in Windows' notification centre.
 #[tauri::command]
 pub fn notifications_dismiss(app: AppHandle, ids: Vec<u32>) {
+    let otp_on = app.state::<Arc<AppCore>>().notifications.lock().otp;
     let mut guard = STATE.lock();
     let Some(st) = guard.as_mut() else { return };
     st.items.retain(|n| !ids.contains(&n.id));
@@ -881,7 +943,7 @@ pub fn notifications_dismiss(app: AppHandle, ids: Vec<u32>) {
     if let Some(w) = st.watcher.as_ref() {
         w.remove(ids);
     }
-    let payload = st.payload(BTreeMap::new(), Vec::new());
+    let payload = st.payload(BTreeMap::new(), Vec::new(), otp_on);
     drop(guard);
     emit(&app, payload);
 }

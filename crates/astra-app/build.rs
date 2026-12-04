@@ -50,6 +50,7 @@ const COMMANDS: &[&str] = &[
     "clipboard_items",
     "clipboard_copy",
     "notifications_dismiss",
+    "notifications_copy_code",
     "notifications_open",
     "notifications_mute",
     "timer_get",

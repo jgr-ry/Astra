@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WinNotification } from "../../shared/bridge";
-import { FOLDED, groups, initialOf, listHeight, tileColour } from "./notificationGroups";
+import { codeGroups, FOLDED, groups, initialOf, listHeight, tileColour } from "./notificationGroups";
 
 const n = (id: number, appId: string): WinNotification => ({ id, appId, app: appId, title: `t${id}`, body: "", createdAtMs: id });
 
@@ -33,5 +33,17 @@ describe("an app without a logo", () => {
     expect(initialOf("  ")).toBe("?");
     expect(tileColour("WhatsApp")).toBe(tileColour("whatsapp"));
     expect(tileColour("WhatsApp")).toMatch(/^#[0-9a-f]{6}$/);
+  });
+});
+
+describe("one-time codes", () => {
+  it("are shown in halves to read them by", () => {
+    expect(codeGroups("482913")).toEqual(["482", "913"]);
+    expect(codeGroups("12345678")).toEqual(["1234", "5678"]);
+    expect(codeGroups("7Y2KQ9")).toEqual(["7Y2", "KQ9"]);
+    expect(codeGroups("4821")).toEqual(["4821"]);
+    expect(codeGroups("51936")).toEqual(["51936"]);
+    // Together again they are the code itself (what Rust copies).
+    expect(codeGroups("82736154").join("")).toBe("82736154");
   });
 });

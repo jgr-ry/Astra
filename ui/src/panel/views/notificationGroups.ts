@@ -54,3 +54,11 @@ export function tileColour(name: string): string {
   for (const c of name.toLowerCase()) h = (h * 31 + c.codePointAt(0)!) >>> 0;
   return palette[h % palette.length];
 }
+
+/** A one-time code in groups to read it by (shown, never copied so): six
+ *  digits as 3 + 3, eight as 4 + 4; other lengths whole. */
+export function codeGroups(code: string): string[] {
+  if (code.length === 6) return [code.slice(0, 3), code.slice(3)];
+  if (code.length === 8) return [code.slice(0, 4), code.slice(4)];
+  return [code];
+}
