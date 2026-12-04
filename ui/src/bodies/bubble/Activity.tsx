@@ -43,7 +43,10 @@ export type Activity =
    *  (0–1) and "45 %". */
   | { kind: "phone"; label: string; done: number; text: string; sending: boolean }
   /** A Bluetooth device low on battery: its name and "15 %". */
-  | { kind: "device"; name: string; percent: number; text: string };
+  | { kind: "device"; name: string; percent: number; text: string }
+  /** The screen being recorded: a red dot that pulses and how long
+   *  ("00:42"); `saving`: the file being finished (the dot still). */
+  | { kind: "recording"; elapsed: string; saving: boolean };
 
 /** The words between the glyph and the value, when the activity has some. */
 function labelOf(a: Activity): { text: string; accent?: string } | null {
@@ -85,6 +88,8 @@ function valueOf(a: Activity): { text: string; low?: boolean; ticks?: boolean } 
       return { text: a.text, ticks: true };
     case "device":
       return { text: a.text, low: true };
+    case "recording":
+      return { text: a.elapsed, ticks: true };
     default:
       return null;
   }
@@ -206,6 +211,14 @@ function Glyph(props: { a: Activity }): JSX.Element {
             <rect class="act-battery-case" x="2.5" y="7" width="17" height="10" rx="2.5" />
             <path class="act-battery-cap" d="M20.5 10.5v3" />
             <rect class="act-battery-level" x="4.5" y="9" width={String(Math.max(1.2, 13 * Math.min(1, Math.max(0, dv().percent / 100))))} height="6" rx="1" />
+          </svg>
+        )}
+      </Match>
+      <Match when={a().kind === "recording" && (a() as Extract<Activity, { kind: "recording" }>)}>
+        {(r) => (
+          <svg class="act-glyph act-rec" viewBox="0 0 24 24" aria-hidden="true" data-saving={r().saving ? "" : undefined}>
+            <circle class="act-rec-halo" cx="12" cy="12" r="9" />
+            <circle class="act-rec-dot" cx="12" cy="12" r="6" />
           </svg>
         )}
       </Match>

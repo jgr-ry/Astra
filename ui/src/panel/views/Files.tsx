@@ -25,6 +25,11 @@ export interface FileHooks {
   /** A part of the screen can be captured here (screenshots on, a screen ASTRA may read). */
   canSnip: () => boolean;
   snip: () => void;
+  /** The screen can be recorded here (Windows, the feature on). */
+  canRecord?: () => boolean;
+  /** A recording is going on (the button stops it). */
+  recording?: () => boolean;
+  record?: () => void;
 }
 
 export function filesView(catalog: Catalog, store: FilesStore, hooks: FileHooks): ViewSpec {
@@ -146,14 +151,30 @@ function FilesPanel(props: { catalog: Catalog; store: FilesStore; hooks: FileHoo
         <Show when={props.store.canDrag() && props.store.items().length > 0}>
           <span class="fl-hint">{t("dragHint")}</span>
         </Show>
-        <Show when={props.hooks.canSnip()}>
-          <button class="fl-snip" onClick={() => props.hooks.snip()} title={t("snipHint")}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6.5 3.5v13a1 1 0 0 0 1 1h13M3.5 6.5h13a1 1 0 0 1 1 1v13" />
-            </svg>
-            {t("snip")}
-          </button>
-        </Show>
+        <span class="fl-tools">
+          <Show when={props.hooks.canRecord?.()}>
+            <button
+              class="fl-snip fl-record"
+              data-on={props.hooks.recording?.() ? "" : undefined}
+              onClick={() => props.hooks.record?.()}
+              title={props.hooks.recording?.() ? t("recordStopHint") : t("recordHint")}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="8" />
+                <circle class="fl-record-dot" cx="12" cy="12" r="4" />
+              </svg>
+              {props.hooks.recording?.() ? t("recordStop") : t("record")}
+            </button>
+          </Show>
+          <Show when={props.hooks.canSnip()}>
+            <button class="fl-snip" onClick={() => props.hooks.snip()} title={t("snipHint")}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6.5 3.5v13a1 1 0 0 0 1 1h13M3.5 6.5h13a1 1 0 0 1 1 1v13" />
+              </svg>
+              {t("snip")}
+            </button>
+          </Show>
+        </span>
       </div>
       <Show when={a.note()}>
         <div class="fl-note" role="status">

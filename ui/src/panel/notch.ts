@@ -14,6 +14,7 @@ import type { AgentState, DayEvent, InUse } from "../shared/bridge";
 
 export type NotchItemId =
   | "notices"
+  | "recording"
   | "agents"
   | "call"
   | "timer"
@@ -40,6 +41,7 @@ export const NOTCH_MAX = { min: 1, max: 3, default: 2 } as const;
  *  off until asked for: the resting notch stays quiet. */
 export const DEFAULT_NOTCH: NotchItemSetting[] = [
   { id: "notices", visible: true },
+  { id: "recording", visible: true },
   { id: "agents", visible: true },
   { id: "call", visible: true },
   { id: "timer", visible: true },
@@ -107,6 +109,9 @@ export interface NotchState {
   phone?: { label: string; done: number; text: string; sending: boolean } | null;
   /** The Bluetooth device lowest on battery, under 20 %: its name and level. */
   deviceBattery?: { name: string; percent: number; text: string } | null;
+  /** The screen being recorded: how long as the user reads it ("00:42"),
+   *  or (`saving`) the file being finished. */
+  recording?: { elapsed: string; saving?: boolean } | null;
 }
 
 /** A phone transfer going on (LocalSend), once the phone has accepted: which
@@ -145,6 +150,7 @@ export function notchSideOf(a: Activity): NotchSide {
     case "phone":
     case "device":
     case "download":
+    case "recording":
       return "value";
     default:
       return "glyph";
@@ -317,6 +323,8 @@ function activityOf(id: NotchItemId, s: NotchState): Activity | null {
       return s.download ? { kind: "download", name: s.download.name, size: s.download.size, done: s.download.done } : null;
     case "phone":
       return s.phone ? { kind: "phone", label: s.phone.label, done: s.phone.done, text: s.phone.text, sending: s.phone.sending } : null;
+    case "recording":
+      return s.recording ? { kind: "recording", elapsed: s.recording.elapsed, saving: !!s.recording.saving } : null;
     case "deviceBattery":
       return s.deviceBattery ? { kind: "device", name: s.deviceBattery.name, percent: s.deviceBattery.percent, text: s.deviceBattery.text } : null;
     case "clock":

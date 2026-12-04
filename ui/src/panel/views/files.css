@@ -24,9 +24,15 @@
   color: rgb(var(--fg) / calc(0.45 * var(--ct)));
 }
 
+.fl-tools {
+  margin-left: auto;
+  align-self: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
 /* "Snip": choose a part of the screen (snip.rs). */
 .fl-snip {
-  margin-left: auto;
   align-self: center;
   appearance: none;
   border: none;
@@ -59,6 +65,40 @@
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* "Record": the screen to a video (record.rs); red while it records. */
+.fl-record .fl-record-dot {
+  fill: #ff453a;
+  stroke: none;
+}
+
+.fl-record[data-on] {
+  color: #fff;
+  background: #ff453a;
+}
+
+.fl-record[data-on]:hover {
+  background: #ff5b52;
+}
+
+.fl-record[data-on] .fl-record-dot {
+  fill: #fff;
+  animation: fl-rec 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  transform-origin: 12px 12px;
+}
+
+@keyframes fl-rec {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+:root[data-reduced] .fl-record[data-on] .fl-record-dot {
+  animation: none;
 }
 
 .fl-note,

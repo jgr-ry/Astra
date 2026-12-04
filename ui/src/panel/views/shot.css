@@ -1,0 +1,295 @@
+/* A new capture's thumbnail and its actions (Shot.tsx). The thumbnail pops
+   in with a bounce, as a screenshot does on the iPhone; the actions follow
+   one after another. */
+.sh {
+  position: absolute;
+  inset: 0;
+  padding: 16px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sh-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.sh-thumb {
+  position: relative;
+  flex: none;
+  width: 150px;
+  height: 92px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgb(var(--fg) / 0.08);
+  box-shadow:
+    0 0 0 1px rgb(var(--fg) / 0.14),
+    0 8px 22px rgb(0 0 0 / 0.38);
+  transform-origin: 30% 40%;
+  animation: sh-pop 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.sh-thumb[draggable="true"] {
+  cursor: grab;
+}
+
+.sh-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sh-thumb-none {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgb(var(--fg) / 0.1), rgb(var(--fg) / 0.03));
+}
+
+/* A recording: a play button over its first frame and how long it is. */
+.sh-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.sh-play svg {
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 50%;
+  fill: #fff;
+  background: rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(6px);
+}
+
+.sh-duration {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font: 600 10.5px/1.2 var(--astra-font);
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  background: rgb(0 0 0 / 0.55);
+}
+
+.sh-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  animation: sh-in 420ms 90ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.sh-kind {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
+}
+
+.sh-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sh-meta {
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-meta:empty {
+  display: none;
+}
+
+.sh-note {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #30d158;
+  animation: sh-in 240ms ease both;
+}
+
+.sh-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* One action: an icon in a round tile and its name under it (as a share
+   sheet), every tile the same width. */
+.sh-act {
+  flex: 1 1 0;
+  min-width: 0;
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 4px 2px 2px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: rgb(var(--fg) / 0.92);
+  font: 500 11px/1.15 var(--astra-font);
+  animation: sh-act-in 480ms calc(120ms + var(--i, 0) * 45ms) cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 160ms ease;
+}
+
+.sh-act:disabled {
+  opacity: 0.45;
+}
+
+.sh-act:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.sh-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+  transition:
+    background 160ms ease,
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.sh-act:hover:not(:disabled) .sh-icon {
+  background: rgb(var(--fg) / calc(0.17 * var(--cl)));
+  transform: scale(1.06);
+}
+
+.sh-act[data-done] .sh-icon {
+  background: #30d158;
+  color: #fff;
+  animation: sh-check 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.sh-act[aria-busy="true"] .sh-icon {
+  animation: sh-busy 900ms ease-in-out infinite alternate;
+}
+
+.sh-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sh-label {
+  max-width: 100%;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A recording being finished: a waiting thumbnail. */
+.sh-saving {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+
+.sh-thumb-wait {
+  display: grid;
+  place-items: center;
+  animation: sh-pop 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.sh-spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.4px solid rgb(var(--fg) / 0.18);
+  border-top-color: rgb(var(--fg) / 0.8);
+  animation: sh-spin 800ms linear infinite;
+}
+
+@keyframes sh-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sh-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sh-act-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sh-check {
+  from {
+    transform: scale(0.7);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes sh-busy {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.5;
+  }
+}
+
+@keyframes sh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+:root[data-reduced] .sh-thumb,
+:root[data-reduced] .sh-text,
+:root[data-reduced] .sh-act,
+:root[data-reduced] .sh-note,
+:root[data-reduced] .sh-act[data-done] .sh-icon,
+:root[data-reduced] .sh-thumb-wait {
+  animation: none;
+}
+
+:root[data-reduced] .sh-spinner {
+  animation-duration: 2.4s;
+}

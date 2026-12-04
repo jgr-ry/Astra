@@ -19,6 +19,8 @@ export type ViewId =
   | "sound"
   | "files"
   | "fileArrived"
+  /** A new capture's thumbnail with its actions (or a recording just saved). */
+  | "shot"
   | "phone"
   | "whatsNew"
   /** Back after a while away (and good morning): what arrived meanwhile. */
@@ -119,7 +121,7 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
  * (`arrived`, shown alone while it is still there; then the list), nor a
  * call ringing (`incoming`, while it rings).
  */
-export function chooseView(available: ViewId[], chosen: ViewId | null, arrived = false, fileArrived = false, ringing = false): ViewId {
+export function chooseView(available: ViewId[], chosen: ViewId | null, arrived = false, fileArrived = false, ringing = false, shot = false): ViewId {
   // A call ringing comes first, even before an agent waiting: it cannot wait.
   if (chosen === "incoming" && ringing) return "incoming";
   if (available[0] === "approval" || available[0] === "question") return available[0];
@@ -128,6 +130,9 @@ export function chooseView(available: ViewId[], chosen: ViewId | null, arrived =
   // The file that just arrived, while there is one to show; the list after
   // (never an empty "arrived" page).
   if (chosen === "fileArrived") return !available.includes("files") ? available[0] : fileArrived ? "fileArrived" : "files";
+  // A new capture (or a recording being saved), while there is one: alone,
+  // like a file that just arrived.
+  if (chosen === "shot") return shot ? "shot" : available[0];
   return chosen !== null && available.includes(chosen) ? chosen : available[0];
 }
 
@@ -145,9 +150,11 @@ export function tapChoice(chosen: ViewId | null, playing: boolean, tapOpens: "me
 
 /** The page that goes with what the island's side bubble shows (a click on it opens that). */
 export function viewOfActivity(
-  kind: "media" | "agent" | "notice" | "clock" | "timer" | "event" | "weather" | "battery" | "call" | "meeting" | "stopwatch" | "download" | "phone" | "device",
+  kind: "media" | "agent" | "notice" | "clock" | "timer" | "event" | "weather" | "battery" | "call" | "meeting" | "stopwatch" | "download" | "phone" | "device" | "recording",
 ): ViewId {
   switch (kind) {
+    case "recording":
+      return "shot";
     case "download":
       return "files";
     case "phone":

@@ -390,7 +390,12 @@ export interface GeneralConfig {
   today: TodayConfig;
   /** This PC's name for phones (LocalSend); empty: the PC's own name. */
   phoneName: string;
+  /** What a new screenshot does: its thumbnail with actions, or only into Files. */
+  shotAfter?: ShotAfter;
 }
+
+/** What a new screenshot does (Settings › Top). */
+export type ShotAfter = "actions" | "files";
 
 /** A city from Open-Meteo's geocoding. */
 export interface Place {
@@ -463,6 +468,8 @@ export interface FeaturesConfig {
   away: boolean;
   /** The first time back each morning: the day ahead. */
   morning: boolean;
+  /** "Record the screen" (Windows): to an MP4 in Videos\\ASTRA, only while asked. */
+  record: boolean;
 }
 export type FeatureId = keyof FeaturesConfig;
 
@@ -507,6 +514,8 @@ export interface PlatformInfo {
   sound?: boolean;
   /** The resting notch can be drawn on other screens too (Windows). */
   mirrors?: boolean;
+  /** The screen can be recorded (Windows 10 1903+). */
+  record?: boolean;
 }
 
 /** A screen connected now (crates/astra-app/src/surface.rs `Screen`). */
@@ -1387,7 +1396,7 @@ export const todayBridge = {
 
 // ── Files page (crates/astra-app/src/recent.rs) ─────────────────────────────────
 
-export type FileSource = "screenshot" | "download" | "phone";
+export type FileSource = "screenshot" | "download" | "phone" | "recording";
 
 export interface RecentFile {
   path: string;
@@ -1423,6 +1432,74 @@ export const filesBridge = {
   text: (path: string) => attempt<string>("files_text", { path }),
   /** Drags it out to another app (call with the button down). */
   drag: (path: string) => attempt<void>("files_drag", { path }),
+};
+
+// ── A new capture with its actions (crates/astra-app/src/shots.rs) ──────────────
+
+/** The capture on show (`astra://shot`): a screenshot (from the clipboard
+ *  or the screenshots folder) or a screen recording just saved. */
+export interface ShotPayload {
+  id: number;
+  kind: "image" | "video";
+  /** Its file's name ("" while it is only on the clipboard). */
+  name: string;
+  /** Its file, once it has one where it belongs. */
+  path: string | null;
+  thumb: string | null;
+  /** It is on the clipboard ("Copy" only confirms). */
+  clipboard: boolean;
+  width: number;
+  height: number;
+  durationMs: number | null;
+  /** A recording with the PC's sound in it. */
+  audio: boolean;
+  /** It can be dragged out to another app here. */
+  drag: boolean;
+  /** It can be put on the clipboard (Windows; elsewhere only one already there). */
+  copy: boolean;
+}
+
+export const shotBridge = {
+  current: () => call<ShotPayload | null>("shot_current"),
+  /** "already": it was on the clipboard; "copied": put there now. */
+  copy: (id: number) => attempt<"already" | "copied">("shot_copy", { id }),
+  /** Snipping Tool's editor (or the picture's Edit app). */
+  edit: (id: number) => attempt<void>("shot_edit", { id }),
+  /** Saves one only on the clipboard with the screenshots: where. */
+  save: (id: number) => attempt<string>("shot_save", { id }),
+  /** A file of it for the chat or the phone. */
+  file: (id: number) => attempt<string>("shot_file", { id }),
+  open: (id: number, reveal: boolean) => attempt<void>("shot_open", { id, reveal }),
+  /** Drags it out to another app (call with the button down). */
+  drag: (id: number) => attempt<void>("shot_drag", { id }),
+  /** The thumbnail went: forgotten. */
+  dismiss: (id: number) => call<void>("shot_dismiss", { id }),
+};
+
+// ── Recording the screen (crates/astra-app/src/record.rs) ──────────────────────
+
+export type RecordStop = "asked" | "maxLength" | "diskFull" | "exit";
+
+/** What the recorder does (`astra://recording`). */
+export type RecordStatus = (
+  | { state: "idle" }
+  | { state: "starting" }
+  /** Since when (Unix ms). */
+  | { state: "recording"; since: number }
+  | { state: "saving" }
+) & {
+  /** It can record here (Windows) and is on in Features. */
+  available: boolean;
+  /** Why the last one failed ("unsupported", "capture", "encoder", "disk", "folder", "nothing"). */
+  error: string | null;
+  /** Why the last one ended, when it stopped by itself. */
+  why: RecordStop | null;
+};
+
+export const recordBridge = {
+  status: () => call<RecordStatus>("record_status"),
+  start: () => attempt<void>("record_start"),
+  stop: () => attempt<void>("record_stop"),
 };
 
 // ── What's new (crates/astra-app/src/whatsnew.rs) ─────────────────────────────
@@ -1584,6 +1661,8 @@ export type EventName =
   | "astra://low-battery"
   | "astra://reminders"
   | "astra://files"
+  | "astra://shot"
+  | "astra://recording"
   | "astra://today"
   | "astra://phone"
   | "astra://dictation"

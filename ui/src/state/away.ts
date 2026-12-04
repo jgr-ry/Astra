@@ -44,7 +44,11 @@ export function summarize(src: AwaySources, since: number, until: number): AwayS
     appIds.push(n.appId);
   }
   const files = { screenshot: 0, download: 0, phone: 0 };
-  for (const f of src.files()) if (within(f.at)) files[f.source]++;
+  // A recording is the user's own doing, not something that arrived.
+  for (const f of src.files()) {
+    const kind = f.source;
+    if (kind !== "recording" && within(f.at)) files[kind]++;
+  }
   const reply = src.chatReplyAt();
   return {
     notifications: { count: notes.length, apps: apps.slice(0, 3), appIds: appIds.slice(0, 3) },

@@ -132,6 +132,7 @@ describe("closed notch", () => {
   it("a call, a meeting and the stopwatch are on by default, in Rust's order", () => {
     expect(DEFAULT_NOTCH.map((i) => i.id)).toEqual([
       "notices",
+      "recording",
       "agents",
       "call",
       "timer",
@@ -318,6 +319,22 @@ describe("notch segments and the notice's logo", () => {
     expect(notchActivity({ ...idle, notices: true, noticeLogo: null })).toEqual({ kind: "notice" });
     // A reminder's or an event's own drawing wins.
     expect(notchActivity({ ...idle, notices: true, noticeOf: "reminder", noticeLogo: "data:x" })).toEqual({ kind: "notice", of: "reminder" });
+  });
+});
+
+describe("the screen being recorded", () => {
+  it("shows first after the notes, with how long, and its value fits a segment", () => {
+    const recording = { elapsed: "00:42" };
+    expect(notchActivity({ ...idle, recording, media: playing })).toEqual({ kind: "recording", elapsed: "00:42", saving: false });
+    expect(notchActivity({ ...idle, recording: { elapsed: "01:03", saving: true } })).toEqual({ kind: "recording", elapsed: "01:03", saving: true });
+    // A note waiting comes first; the recording beside it.
+    const both = notchActivities({ ...idle, notices: true, recording }, DEFAULT_NOTCH, 2);
+    expect([both.primary?.kind, ...both.others.map((a) => a.kind)]).toEqual(["notice", "recording"]);
+    expect(notchSideOf({ kind: "recording", elapsed: "00:42", saving: false })).toBe("value");
+    expect(pillWidthOf({ kind: "recording", elapsed: "00:42", saving: false })).toBe("activity");
+    // Hidden by the user: never.
+    const off = DEFAULT_NOTCH.map((i) => (i.id === "recording" ? { ...i, visible: false } : i));
+    expect(notchActivity({ ...idle, recording }, off)).toBeNull();
   });
 });
 
