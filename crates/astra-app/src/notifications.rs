@@ -481,7 +481,7 @@ fn emit(app: &AppHandle, payload: NotificationsPayload) {
 }
 
 /// Windows (or ASTRA) wants quiet: arrivals are kept, the drop does not open.
-fn quiet(core: &AppCore) -> bool {
+pub(crate) fn quiet(core: &AppCore) -> bool {
     let (dnd, follow) = {
         let g = core.general.lock();
         (g.do_not_disturb, g.follow_windows_quiet)

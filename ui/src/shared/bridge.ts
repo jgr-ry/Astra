@@ -463,6 +463,8 @@ export interface FeaturesConfig {
   away: boolean;
   /** The first time back each morning: the day ahead. */
   morning: boolean;
+  /** Steam: downloads, games ready to play, time played. */
+  steam: boolean;
 }
 export type FeatureId = keyof FeaturesConfig;
 
@@ -1161,6 +1163,16 @@ export interface LowDevice {
   percent: number;
 }
 
+export const steamBridge = {
+  now: () => call<SteamNow | null>("steam_now"),
+  /** Starts the game through Steam; false (or null) when it could not. */
+  play: (appId: number) => call<boolean>("steam_play", { appId }),
+  /** Opens Steam on its downloads. */
+  downloads: () => call<void>("steam_downloads"),
+  /** Minutes played per game over the last seven days (Settings). */
+  week: () => call<[string, number][]>("steam_week"),
+};
+
 export const deviceBatteryBridge = {
   /** Lowest first (`astra://low-battery` when it changes). */
   low: () => call<LowDevice[]>("devices_low_battery"),
@@ -1581,6 +1593,8 @@ export type EventName =
   | "astra://timer"
   | "astra://stopwatch"
   | "astra://downloading"
+  | "astra://steam"
+  | "astra://steam-news"
   | "astra://low-battery"
   | "astra://reminders"
   | "astra://files"
@@ -1598,3 +1612,26 @@ export async function on<T>(name: EventName, handler: (payload: T) => void): Pro
   if (!IS_TAURI) return () => {};
   return listen<T>(name, (e) => handler(e.payload));
 }
+
+/** Steam downloading or updating a game (crates/astra-app/src/steam.rs). */
+export interface SteamNow {
+  appId: number;
+  name: string;
+  /** 0–1. */
+  progress: number;
+  /** Bytes a second (0 until known). */
+  speed: number;
+  bytesDone: number;
+  bytesTotal: number;
+  /** An update (else a new game). */
+  update: boolean;
+  /** More games queued beyond this one. */
+  more: number;
+  /** The game's cover (a data URL), when Steam has one. */
+  cover: string | null;
+}
+
+/** Something Steam did, told once: a game ready to play, or played. */
+export type SteamTold =
+  | { kind: "ready"; appId: number; name: string; update: boolean; cover: string | null }
+  | { kind: "played"; appId: number; name: string; minutes: number; cover: string | null };

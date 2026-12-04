@@ -99,7 +99,8 @@
       "whatsNew": "Novedades",
       "inUse": "Cámara y micrófono",
       "back": "Mientras no estabas",
-      "incoming": "Llamada"
+      "incoming": "Llamada",
+      "game": "Juego"
     }
   },
   "agent": {
@@ -310,7 +311,8 @@
         "stopwatch": "Cronómetro (mientras cuenta)",
         "download": "Descarga en curso (archivo y cuánto lleva)",
         "phone": "Móvil enviando o recibiendo (con su progreso)",
-        "deviceBattery": "Batería baja de un dispositivo Bluetooth (menos del 20 %; solo los que la dan)"
+        "deviceBattery": "Batería baja de un dispositivo Bluetooth (menos del 20 %; solo los que la dan)",
+        "steam": "Steam: descarga o actualización (juego, progreso y velocidad)"
       },
       "moveUp": "Subir",
       "moveDown": "Bajar",
@@ -373,7 +375,8 @@
       "quickReplaceOsdHint": "ASTRA atiende las teclas de volumen y Windows no saca su aviso; sale incluso a pantalla completa.",
       "quickReplaceOsdOff": "Necesita el aviso de volumen y micro encendido.",
       "grabInfo": "Desde esta distancia del borde hacia arriba, un clic abre la gota. Más abajo, el clic llega a la ventana de debajo (pestañas, barra de título).",
-      "quickReplaceOsdInfo": "Windows no deja apagar su aviso de volumen, así que ASTRA atiende antes que Windows las teclas de subir, bajar y silenciar el volumen, y lo cambia de 2 en 2, como Windows. Solo esas tres teclas: las de música y todas las demás siguen igual. Con una app a pantalla completa delante sale el de ASTRA por encima; con No molestar o en modo gota vuelve el de Windows. En un juego con pantalla completa exclusiva no puede salir ninguno. Si tu teclado cambia el volumen con su propio programa, puede que siga saliendo el de Windows."
+      "quickReplaceOsdInfo": "Windows no deja apagar su aviso de volumen, así que ASTRA atiende antes que Windows las teclas de subir, bajar y silenciar el volumen, y lo cambia de 2 en 2, como Windows. Solo esas tres teclas: las de música y todas las demás siguen igual. Con una app a pantalla completa delante sale el de ASTRA por encima; con No molestar o en modo gota vuelve el de Windows. En un juego con pantalla completa exclusiva no puede salir ninguno. Si tu teclado cambia el volumen con su propio programa, puede que siga saliendo el de Windows.",
+      "notchItemSteamOff": "Enciende «Steam» en Funciones para verlo."
     },
     "panel": {
       "title": "Panel",
@@ -1296,7 +1299,10 @@
       "inUseInfo": "En el notch y la isla: verde para la cámara, amarillo para el micrófono, como en el iPhone; al pulsarlo, qué apps. Se lee de lo que Windows apunta para su propio indicador.",
       "selectionInfo": "Al abrir la paleta con su atajo, ASTRA lee el texto seleccionado en la app de delante y te ofrece resumirlo, traducirlo, corregirlo, explicarlo o preguntar sobre él. No sale de tu PC hasta que eliges qué hacer; nunca lee un campo de contraseña.",
       "awayInfo": "Tras 10 minutos o más sin tocar el teclado ni el ratón: notificaciones, agentes, descargas, recordatorios… Solo si llegó algo; con No molestar espera en la gota sin abrirse.",
-      "morningInfo": "La primera vez que vuelves cada mañana (desde las 5:00) o enciendes el PC, con tus recordatorios de hoy. Una vez al día."
+      "morningInfo": "La primera vez que vuelves cada mañana (desde las 5:00) o enciendes el PC, con tus recordatorios de hoy. Una vez al día.",
+      "steam": "Steam",
+      "steamHint": "Descargas y actualizaciones, juegos listos y el tiempo jugado.",
+      "steamInfo": "Lee los archivos de Steam en tu PC (sin cuenta ni internet): lo que descarga o actualiza con su velocidad, un aviso con «Jugar» cuando un juego está listo y, al cerrar un juego, cuánto has jugado. El tiempo de juego de la semana queda en Ajustes, solo en tu PC."
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
@@ -2600,5 +2606,19 @@
     "open": "Abrir {app}",
     "openShort": "Abrir",
     "answerThere": "Contesta en el aviso de Windows"
+  },
+  "steam": {
+    "speed": "{size}/s",
+    "installed": "Listo para jugar",
+    "updated": "Actualizado y listo",
+    "played": "Has jugado {time}",
+    "play": "Jugar",
+    "cantPlay": "No se ha podido abrir Steam",
+    "minutes": "{m} min",
+    "hours": "{h} h",
+    "hoursMinutes": "{h} h {m} min",
+    "weekTitle": "Tiempo de juego esta semana",
+    "weekNone": "Aún no has jugado esta semana.",
+    "weekTotal": "Total: {time}"
   }
 }

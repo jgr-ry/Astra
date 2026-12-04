@@ -29,7 +29,9 @@ export type ViewId =
   /** Which apps use the camera and the microphone (a click on the dot). */
   | "inUse"
   /** A call ringing: who, from which app, and a button to open it. */
-  | "incoming";
+  | "incoming"
+  /** Steam: a game ready to play (Jugar), or how long one was played. */
+  | "game";
 
 export interface Availability {
   /** A coding agent is waiting for a yes or a no. */
@@ -119,9 +121,10 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
  * (`arrived`, shown alone while it is still there; then the list), nor a
  * call ringing (`incoming`, while it rings).
  */
-export function chooseView(available: ViewId[], chosen: ViewId | null, arrived = false, fileArrived = false, ringing = false): ViewId {
+export function chooseView(available: ViewId[], chosen: ViewId | null, arrived = false, fileArrived = false, ringing = false, game = false): ViewId {
   // A call ringing comes first, even before an agent waiting: it cannot wait.
   if (chosen === "incoming" && ringing) return "incoming";
+  if (chosen === "game" && game) return "game";
   if (available[0] === "approval" || available[0] === "question") return available[0];
   if (chosen === "palette" || chosen === "inUse") return chosen;
   if (chosen === "arrived") return arrived ? "arrived" : available.includes("notifications") ? "notifications" : available[0];

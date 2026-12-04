@@ -39,6 +39,7 @@ mod settings;
 mod setup;
 mod snip;
 mod sound;
+mod steam;
 mod surface;
 mod system;
 mod timer;
@@ -474,6 +475,10 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             sound::sound_set_mic,
             recent::files_list,
             recent::files_open,
+            steam::steam_now,
+            steam::steam_play,
+            steam::steam_downloads,
+            steam::steam_week,
             recent::files_forget,
             recent::files_text,
             recent::files_drag,
@@ -535,6 +540,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             in_use::start(&handle, &setup_core);
             quick::apply(&handle, &setup_core);
             away::start(&handle, &setup_core);
+            steam::start(&handle, &setup_core);
             recent::init(&handle, &setup_core);
             device_battery::apply(&handle, &setup_core);
             today::init(&handle, &setup_core);

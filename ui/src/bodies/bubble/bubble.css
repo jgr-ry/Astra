@@ -530,9 +530,30 @@
   transition: none;
 }
 
+/* Steam: the game's cover in a ring of how far it is, Steam's blue. */
+.act-steam circle.act-ring-track,
+.act-steam circle.act-ring-done {
+  stroke-width: 2.4;
+}
+
+.act-ring.act-steam .act-ring-done {
+  stroke: #66c0f4;
+  transition: stroke-dashoffset 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.act-steam-mark {
+  fill: rgb(var(--fg) / 0.86);
+  fill-rule: evenodd;
+}
+
+.stage[data-reduced] .act-ring.act-steam .act-ring-done {
+  transition: none;
+}
+
 /* A label (a call's app, a meeting's title, a download's name, which way the
    phone sends, a device low on battery) sits to the left, by its glyph. */
 .act-lyric[data-kind="download"],
+.act-lyric[data-kind="steam"],
 .act-lyric[data-kind="phone"],
 .act-lyric[data-kind="device"],
 .act-lyric[data-kind="call"],

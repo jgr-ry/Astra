@@ -99,7 +99,8 @@
       "whatsNew": "What's new",
       "inUse": "Camera and microphone",
       "back": "While you were away",
-      "incoming": "Call"
+      "incoming": "Call",
+      "game": "Game"
     }
   },
   "agent": {
@@ -310,7 +311,8 @@
         "stopwatch": "Stopwatch (while it runs)",
         "download": "Download in progress (file and how much so far)",
         "phone": "Phone sending or receiving (with its progress)",
-        "deviceBattery": "Low battery on a Bluetooth device (under 20%; only those that report it)"
+        "deviceBattery": "Low battery on a Bluetooth device (under 20%; only those that report it)",
+        "steam": "Steam: download or update (game, progress and speed)"
       },
       "moveUp": "Move up",
       "moveDown": "Move down",
@@ -373,7 +375,8 @@
       "quickReplaceOsdHint": "ASTRA handles the volume keys and Windows doesn't show its pop-up; it shows even in full screen.",
       "quickReplaceOsdOff": "Needs the volume and microphone alert on.",
       "grabInfo": "From this distance below the top edge upwards, a click opens the drop. Lower down, the click reaches the window underneath (tabs, title bar).",
-      "quickReplaceOsdInfo": "Windows doesn't let you turn its volume pop-up off, so ASTRA takes the volume up, down and mute keys before Windows does, and changes the volume in steps of 2, like Windows. Only those three keys: media keys and all others stay as they are. With a full-screen app in front, ASTRA's shows on top; with Do not disturb or in drop mode Windows' comes back. In a game in exclusive full screen neither can show. If your keyboard changes the volume through its own software, Windows' may still show."
+      "quickReplaceOsdInfo": "Windows doesn't let you turn its volume pop-up off, so ASTRA takes the volume up, down and mute keys before Windows does, and changes the volume in steps of 2, like Windows. Only those three keys: media keys and all others stay as they are. With a full-screen app in front, ASTRA's shows on top; with Do not disturb or in drop mode Windows' comes back. In a game in exclusive full screen neither can show. If your keyboard changes the volume through its own software, Windows' may still show.",
+      "notchItemSteamOff": "Turn on “Steam” in Features to see it."
     },
     "panel": {
       "title": "Panel",
@@ -1296,7 +1299,10 @@
       "inUseInfo": "In the notch and the island: green for the camera, yellow for the microphone, as on the iPhone; click it to see which apps. Read from what Windows records for its own indicator.",
       "selectionInfo": "When you open the palette with its shortcut, ASTRA reads the text selected in the app in front and offers to summarise, translate, correct or explain it, or a question about it. It stays on your PC until you choose what to do; a password field is never read.",
       "awayInfo": "After 10 minutes or more without touching the keyboard or the mouse: notifications, agents, downloads, reminders… Only if something did; with Do not disturb it waits in the drop without opening.",
-      "morningInfo": "The first time you come back each morning (from 5:00) or turn on the PC, with today's reminders. Once a day."
+      "morningInfo": "The first time you come back each morning (from 5:00) or turn on the PC, with today's reminders. Once a day.",
+      "steam": "Steam",
+      "steamHint": "Downloads and updates, games ready to play and time played.",
+      "steamInfo": "Reads Steam’s files on your PC (no account, no internet): what it downloads or updates with its speed, a notice with “Play” when a game is ready and, when you close a game, how long you played. The week’s play time stays in Settings, only on your PC."
     },
     "platform": {
       "unavailable": "Not available on Linux yet (beta).",
@@ -2600,5 +2606,19 @@
     "open": "Open {app}",
     "openShort": "Open",
     "answerThere": "Answer in Windows’ banner"
+  },
+  "steam": {
+    "speed": "{size}/s",
+    "installed": "Ready to play",
+    "updated": "Updated and ready",
+    "played": "You played {time}",
+    "play": "Play",
+    "cantPlay": "Steam couldn’t be opened",
+    "minutes": "{m} min",
+    "hours": "{h} h",
+    "hoursMinutes": "{h} h {m} min",
+    "weekTitle": "Play time this week",
+    "weekNone": "You haven’t played this week yet.",
+    "weekTotal": "Total: {time}"
   }
 }

@@ -179,10 +179,12 @@ pub enum NotchItem {
     Phone,
     /// A Bluetooth device under 20 % battery (only those that report it).
     DeviceBattery,
+    /// Steam downloading or updating a game, with its progress and speed.
+    Steam,
 }
 
 impl NotchItem {
-    pub const ALL: [NotchItem; 14] = [
+    pub const ALL: [NotchItem; 15] = [
         NotchItem::Notices,
         NotchItem::Agents,
         NotchItem::Call,
@@ -192,6 +194,7 @@ impl NotchItem {
         NotchItem::Event,
         NotchItem::Phone,
         NotchItem::Download,
+        NotchItem::Steam,
         NotchItem::Media,
         NotchItem::DeviceBattery,
         NotchItem::Weather,
@@ -1300,6 +1303,9 @@ pub struct FeaturesConfig {
     /// The palette's shortcut reads the text selected in the app in front, to
     /// summarise, translate, correct or explain it with the AI (with the chat).
     pub selection: bool,
+    /// Steam: downloads and updates with their progress, a game ready to
+    /// play, and for how long one was played (from Steam's own files).
+    pub steam: bool,
     /// Back after ten minutes or more: what arrived meanwhile, in the drop.
     pub away: bool,
     /// The first time back each morning: the weather, today's events and
@@ -1326,6 +1332,7 @@ impl Default for FeaturesConfig {
             dictation: true,
             in_use: true,
             selection: true,
+            steam: true,
             away: true,
             morning: true,
         }

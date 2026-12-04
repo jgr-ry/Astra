@@ -32,6 +32,8 @@ import { mediaView } from "./panel/views/Media";
 import { noticeKind, noticeView, type Notice } from "./panel/views/Notice";
 import { arrivedView, notificationsView } from "./panel/views/Notifications";
 import { incomingView } from "./panel/views/Call";
+import { gameView } from "./panel/views/Game";
+import { createSteamStore } from "./state/steam";
 import { questionView } from "./panel/views/Question";
 import type { ViewSpec } from "./panel/Panel";
 import { createAgentsStore } from "./state/agents";
@@ -63,6 +65,7 @@ import {
   on,
   settingsBridge,
   snipBridge,
+  steamBridge,
   whatsNewBridge,
   systemBridge,
   type AgentState,
@@ -114,6 +117,7 @@ const ALL_ON: FeaturesConfig = {
   dictation: true,
   inUse: true,
   selection: true,
+  steam: true,
   away: true,
   morning: true,
 };
@@ -304,6 +308,8 @@ async function main() {
         else queueMicrotask(() => (["chat", "palette", "note"].includes(current()) ? (pendingView = "incoming") : setChosen("incoming")));
       },
     );
+    // Steam told something (a game ready, a session over): its page, like an arrival.
+    const steam = createSteamStore(() => suggest("game"));
     // The call stopped ringing (answered, declined, gone): its page goes, and
     // the drop it opened closes.
     createEffect(
@@ -550,7 +556,7 @@ async function main() {
         chosen(),
       ),
     );
-    const current = createMemo(() => chooseView(available(), chosen(), notifications.latest() !== null, files.arrived() !== null, notifications.rung() !== null));
+    const current = createMemo(() => chooseView(available(), chosen(), notifications.latest() !== null, files.arrived() !== null, notifications.rung() !== null, steam.told() !== null));
     // The news, once on show in an open panel, count as read when the panel
     // closes (however it closes): not shown again at the next start. Watched
     // as an effect, not only on presence changes: the news page may become
@@ -646,6 +652,10 @@ async function main() {
             const p = f.phone ? phoneProgressOf(phone.activity()) : null;
             return p ? { label: catalog.t(p.sending ? "bubble.phone.sending" : "bubble.phone.receiving"), done: p.done, text: catalog.percent(Math.floor(p.done * 100)), sending: p.sending } : null;
           })(),
+          steam: (() => {
+            const g = f.steam ? steam.now() : null;
+            return g ? { name: g.name, cover: g.cover, done: g.progress, text: g.speed > 0 ? catalog.t("steam.speed", { size: catalog.bytes(g.speed) }) : catalog.percent(Math.floor(g.progress * 100)) } : null;
+          })(),
           deviceBattery: (() => {
             const d = deviceBattery.low()[0];
             return d ? { name: d.name, percent: d.percent, text: catalog.percent(d.percent) } : null;
@@ -710,6 +720,7 @@ async function main() {
         () => closePanel(),
       ),
       incoming: incomingView(catalog, notifications, () => closePanel()),
+      game: gameView(catalog, steam, () => closePanel()),
       agent: agentView(catalog, agents, open),
       media: mediaView(catalog, media, lyrics, open, {
         on: () => snap()?.features.lyrics ?? true,
@@ -855,7 +866,7 @@ async function main() {
         outline={outline}
         view={views[current()]}
         pager={{
-          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" || current() === "inUse" || current() === "incoming" ? 0 : available().length,
+          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" || current() === "inUse" || current() === "incoming" || current() === "game" ? 0 : available().length,
           index: available().indexOf(current()),
           select: (i) => setChosen(available()[i] ?? null),
           label: (i) => catalog.t(`panel.view.${available()[i] ?? "clock"}`),
@@ -875,7 +886,12 @@ async function main() {
           // phone at work or a device low on battery; otherwise a
           // click (not something that just happened) opens the music while it plays.
           const first = activity();
-          const tapped = on === "side" ? (others()[slot ?? 0] ?? null) : isFixedMode(mode()) && first && ["call", "meeting", "stopwatch", "download", "phone", "device"].includes(first.kind) ? first : null;
+          const tapped = on === "side" ? (others()[slot ?? 0] ?? null) : isFixedMode(mode()) && first && ["call", "meeting", "stopwatch", "download", "steam", "phone", "device"].includes(first.kind) ? first : null;
+          // Steam bringing a game in: Steam's own downloads page.
+          if (tapped?.kind === "steam") {
+            void steamBridge.downloads();
+            return;
+          }
           if (tapped?.kind === "call" && tapped.state === "ringing") {
             setChosen(notifications.showRinging() ? "incoming" : "notifications");
             return;

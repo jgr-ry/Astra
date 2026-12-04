@@ -37,6 +37,13 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
             crate::away::stop();
         }
     }
+    if previous.steam != next.steam {
+        if next.steam {
+            crate::steam::start(app, core);
+        } else {
+            crate::steam::stop(app);
+        }
+    }
     if previous.in_use != next.in_use {
         if next.in_use {
             crate::in_use::start(app, core);

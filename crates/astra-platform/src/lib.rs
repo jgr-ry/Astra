@@ -29,6 +29,7 @@ pub mod power;
 pub mod probe;
 pub mod secrets;
 pub mod selection;
+pub mod steam;
 pub mod system;
 pub mod volume_keys;
 

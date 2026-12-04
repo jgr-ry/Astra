@@ -3,6 +3,7 @@
 
 import { createResource, createSignal, For, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
 import {
+  steamBridge,
   isFixedMode,
   DEFAULT_QUICK,
   type QuickAlerts,
@@ -56,6 +57,7 @@ import {
 import { AI_NAMES, isLocal, KEEP_CHAT_MINUTES, keepLabel } from "../shared/ai";
 import type { Args } from "../shared/i18n";
 import { Sounds, type Cue } from "../shared/sound";
+import { playedFor } from "../state/steam";
 import type { NotchItemId } from "../panel/notch";
 import type { PageId } from "../panel/router";
 import { ACTION_KINDS, FEATURES, PHONE_ERRORS, SOUND_EVENTS, TODAY_ERRORS, type PageId as SettingsPageId } from "./meta";
@@ -528,6 +530,7 @@ export function DropPage(props: P): JSX.Element {
             if (id === "call" && !s().features.inUse) return t("drop.notchItemCallOff");
             if (id === "download" && !s().features.downloads) return t("drop.notchItemDownloadOff");
             if (id === "phone" && !s().features.phone) return t("drop.notchItemPhoneOff");
+            if (id === "steam" && !s().features.steam) return t("drop.notchItemSteamOff");
             if ((id === "meeting" || id === "event") && !(s().general.today?.calendars.length ?? 0)) return t("drop.notchItemMeetingOff");
             return undefined;
           }}
@@ -2010,7 +2013,34 @@ export function SystemPage(props: P): JSX.Element {
           </Row>
         </Group>
       </Show>
+      <Show when={s().features.steam}>
+        <PlayWeek store={props.store} />
+      </Show>
     </Page>
+  );
+}
+
+/** Steam's play time over the last seven days, per game (kept on this PC only). */
+function PlayWeek(props: { store: P["store"] }): JSX.Element {
+  const c = () => props.store.catalog();
+  const time = (m: number) => playedFor(m, (k, a) => c().t(k, a));
+  const [week] = createResource(async () => (await steamBridge.week()) ?? []);
+  const total = () => (week() ?? []).reduce((n, [, m]) => n + m, 0);
+  return (
+    <Group title={c().t("steam.weekTitle")} note={(week() ?? []).length ? c().t("steam.weekTotal", { time: time(total()) }) : undefined}>
+      <Show when={(week() ?? []).length} fallback={<Row label={c().t("steam.weekNone")} />}>
+        <For each={(week() ?? []).slice(0, 8)}>
+          {([name, minutes]) => (
+            <Row label={name}>
+              <span class="play-week">
+                <span class="play-week-bar" style={{ "--w": `${Math.max(6, Math.round((minutes / Math.max(1, week()![0][1])) * 100))}%` }} />
+                <span class="play-week-time">{time(minutes)}</span>
+              </span>
+            </Row>
+          )}
+        </For>
+      </Show>
+    </Group>
   );
 }
 

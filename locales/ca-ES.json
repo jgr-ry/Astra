@@ -99,7 +99,8 @@
       "whatsNew": "Novetats",
       "inUse": "Càmera i micròfon",
       "back": "Mentre no hi eres",
-      "incoming": "Trucada"
+      "incoming": "Trucada",
+      "game": "Joc"
     }
   },
   "agent": {
@@ -310,7 +311,8 @@
         "stopwatch": "Cronòmetre (mentre compta)",
         "download": "Baixada en curs (fitxer i quant porta)",
         "phone": "Mòbil enviant o rebent (amb el seu progrés)",
-        "deviceBattery": "Bateria baixa d'un dispositiu Bluetooth (menys del 20 %; només els que la donen)"
+        "deviceBattery": "Bateria baixa d'un dispositiu Bluetooth (menys del 20 %; només els que la donen)",
+        "steam": "Steam: baixada o actualització (joc, progrés i velocitat)"
       },
       "moveUp": "Puja",
       "moveDown": "Baixa",
@@ -373,7 +375,8 @@
       "quickReplaceOsdHint": "L’ASTRA atén les tecles de volum i el Windows no treu el seu avís; surt fins i tot a pantalla completa.",
       "quickReplaceOsdOff": "Necessita l’avís de volum i micro activat.",
       "grabInfo": "Des d'aquesta distància de la vora cap amunt, un clic obre la gota. Més avall, el clic arriba a la finestra de sota (pestanyes, barra de títol).",
-      "quickReplaceOsdInfo": "El Windows no deixa apagar el seu avís de volum, així que l’ASTRA atén abans que el Windows les tecles de pujar, baixar i silenciar el volum, i el canvia de 2 en 2, com el Windows. Només aquestes tres tecles: les de música i totes les altres segueixen igual. Amb una app a pantalla completa al davant surt el de l’ASTRA per sobre; amb No molestis o en mode gota torna el del Windows. En un joc amb pantalla completa exclusiva no en pot sortir cap. Si el teu teclat canvia el volum amb el seu propi programa, pot ser que continuï sortint el del Windows."
+      "quickReplaceOsdInfo": "El Windows no deixa apagar el seu avís de volum, així que l’ASTRA atén abans que el Windows les tecles de pujar, baixar i silenciar el volum, i el canvia de 2 en 2, com el Windows. Només aquestes tres tecles: les de música i totes les altres segueixen igual. Amb una app a pantalla completa al davant surt el de l’ASTRA per sobre; amb No molestis o en mode gota torna el del Windows. En un joc amb pantalla completa exclusiva no en pot sortir cap. Si el teu teclat canvia el volum amb el seu propi programa, pot ser que continuï sortint el del Windows.",
+      "notchItemSteamOff": "Encén «Steam» a Funcions per veure-ho."
     },
     "panel": {
       "title": "Panell",
@@ -1296,7 +1299,10 @@
       "inUseInfo": "Al notch i a l'illa: verd per a la càmera, groc per al micròfon, com a l'iPhone; en prémer-lo, quines apps. Es llegeix del que Windows anota per al seu propi indicador.",
       "selectionInfo": "En obrir la paleta amb la seva drecera, l'ASTRA llegeix el text seleccionat a l'app de davant i t'ofereix resumir-lo, traduir-lo, corregir-lo, explicar-lo o preguntar-ne. No surt del teu PC fins que tries què fer-ne; mai no llegeix un camp de contrasenya.",
       "awayInfo": "Després de 10 minuts o més sense tocar el teclat ni el ratolí: notificacions, agents, baixades, recordatoris… Només si ha arribat alguna cosa; amb No molestis espera a la gota sense obrir-se.",
-      "morningInfo": "La primera vegada que tornes cada matí (des de les 5:00) o encens el PC, amb els recordatoris d'avui. Un cop al dia."
+      "morningInfo": "La primera vegada que tornes cada matí (des de les 5:00) o encens el PC, amb els recordatoris d'avui. Un cop al dia.",
+      "steam": "Steam",
+      "steamHint": "Baixades i actualitzacions, jocs a punt i el temps jugat.",
+      "steamInfo": "Llegeix els fitxers de Steam al teu PC (sense compte ni internet): el que baixa o actualitza amb la velocitat, un avís amb «Juga» quan un joc és a punt i, en tancar un joc, quant hi has jugat. El temps de joc de la setmana queda a Configuració, només al teu PC."
     },
     "platform": {
       "unavailable": "Encara no està disponible al Linux (beta).",
@@ -2600,5 +2606,19 @@
     "open": "Obre {app}",
     "openShort": "Obre",
     "answerThere": "Contesta a l’avís del Windows"
+  },
+  "steam": {
+    "speed": "{size}/s",
+    "installed": "A punt per jugar",
+    "updated": "Actualitzat i a punt",
+    "played": "Hi has jugat {time}",
+    "play": "Juga",
+    "cantPlay": "No s’ha pogut obrir Steam",
+    "minutes": "{m} min",
+    "hours": "{h} h",
+    "hoursMinutes": "{h} h {m} min",
+    "weekTitle": "Temps de joc aquesta setmana",
+    "weekNone": "Encara no has jugat aquesta setmana.",
+    "weekTotal": "Total: {time}"
   }
 }

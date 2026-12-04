@@ -175,6 +175,7 @@ export function demoSnapshot(): SettingsSnapshot {
       inUse: true,
       selection: true,
       away: true,
+      steam: true,
       morning: true,
     },
     notifications: { hideWindowsBanners: false, muted: [], keepWindowsBanner: [], arrival: "one" },

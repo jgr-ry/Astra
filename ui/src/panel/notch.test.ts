@@ -44,6 +44,13 @@ describe("closed notch", () => {
     expect(both.others.map((o) => o.kind)).toEqual(["media"]);
     expect(pillWidthOf(both.primary)).toBe("label");
   });
+  it("steam shows its game with how far it is and takes the label width", () => {
+    const st = { name: "Hades II", cover: null, done: 0.37, text: "38 MB/s" };
+    const a = notchActivity({ ...idle, steam: st });
+    expect(a).toEqual({ kind: "steam", ...st });
+    expect(pillWidthOf(a)).toBe("label");
+    expect(notchSideOf(a!)).toBe("value");
+  });
   it("follows the user's order, hidden items never show, the clock fills in", () => {
     const mine: NotchItemSetting[] = [
       { id: "media", visible: true },
@@ -139,7 +146,7 @@ describe("closed notch", () => {
       "meeting",
       "event",
       "phone",
-      "download",
+      "download", "steam",
       "media",
       "deviceBattery",
       "weather",

@@ -39,6 +39,9 @@ export type Activity =
   /** A browser download going on: its name, how much so far ("340 MB")
    *  under a shimmer (no total is known); `done`: a short check. */
   | { kind: "download"; name: string; size: string; done: boolean }
+  /** Steam bringing a game in: its cover inside a ring of how far (0–1), its
+   *  name, and the speed (or how far, until the speed is known). */
+  | { kind: "steam"; name: string; cover: string | null; done: number; text: string }
   /** The phone sending or receiving: which way, a ring of how much is done
    *  (0–1) and "45 %". */
   | { kind: "phone"; label: string; done: number; text: string; sending: boolean }
@@ -51,6 +54,7 @@ function labelOf(a: Activity): { text: string; accent?: string } | null {
   if (a.kind === "call") return { text: a.name };
   if (a.kind === "meeting") return { text: a.title };
   if (a.kind === "download") return { text: a.name };
+  if (a.kind === "steam") return { text: a.name };
   if (a.kind === "phone") return { text: a.label };
   if (a.kind === "device") return { text: a.name };
   if (a.kind === "agent" && a.label) return { text: a.label };
@@ -82,6 +86,7 @@ function valueOf(a: Activity): { text: string; low?: boolean; ticks?: boolean } 
     case "download":
       return { text: a.size, ticks: true };
     case "phone":
+    case "steam":
       return { text: a.text, ticks: true };
     case "device":
       return { text: a.text, low: true };
@@ -189,6 +194,22 @@ function Glyph(props: { a: Activity }): JSX.Element {
               <rect class="act-download-shine" x="4" y="18" width="7" height="2.6" rx="1.3" />
             </svg>
           </Show>
+        )}
+      </Match>
+      <Match when={a().kind === "steam" && (a() as Extract<Activity, { kind: "steam" }>)}>
+        {(st) => (
+          <svg class="act-glyph act-ring act-steam" viewBox="0 0 24 24" aria-hidden="true">
+            <defs>
+              <clipPath id="act-steam-clip">
+                <circle cx="12" cy="12" r="7" />
+              </clipPath>
+            </defs>
+            <circle cx="12" cy="12" r="9.5" class="act-ring-track" />
+            <circle cx="12" cy="12" r="9.5" class="act-ring-done" stroke-dasharray="59.7" stroke-dashoffset={String(59.7 * (1 - Math.min(1, Math.max(0, st().done))))} />
+            <Show when={st().cover} fallback={<path class="act-steam-mark" d="M12 6.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Zm0 2.6a2.9 2.9 0 1 1 0 5.8 2.9 2.9 0 0 1 0-5.8Z" />}>
+              {(src) => <image href={src()} x="2" y="5" width="20" height="14" preserveAspectRatio="xMidYMid slice" clip-path="url(#act-steam-clip)" />}
+            </Show>
+          </svg>
         )}
       </Match>
       <Match when={a().kind === "phone" && (a() as Extract<Activity, { kind: "phone" }>)}>

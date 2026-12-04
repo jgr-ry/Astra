@@ -1928,3 +1928,25 @@ select {
   fill: currentColor;
   margin-left: 2px;
 }
+
+/* System › play time this week: a bar per game, the most played full. */
+.play-week {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 220px;
+}
+
+.play-week-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #66c0f4 var(--w), rgb(var(--fg) / 0.1) var(--w));
+}
+
+.play-week-time {
+  min-width: 74px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--fg) / 0.7);
+}

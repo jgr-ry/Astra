@@ -22,6 +22,7 @@ const ALL: FeaturesConfig = {
   inUse: true,
   selection: true,
   away: true,
+  steam: true,
   morning: true,
 };
 const c = new Catalog("en-US");
