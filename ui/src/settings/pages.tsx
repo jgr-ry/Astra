@@ -52,51 +52,16 @@ import {
   type TextSize,
   type ActionKind,
   type ActionPolicy,
-  type SoundEvent,
 } from "../shared/bridge";
 import { AI_NAMES, isLocal, KEEP_CHAT_MINUTES, keepLabel } from "../shared/ai";
 import type { Args } from "../shared/i18n";
 import { Sounds, type Cue } from "../shared/sound";
-
-/** What can make a sound, with the sound it makes (Settings › Alerts and quiet). */
-const SOUND_EVENTS: { id: SoundEvent; cue: Cue }[] = [
-  { id: "agentNeeds", cue: "attention" },
-  { id: "agentFinished", cue: "finished" },
-  { id: "agentError", cue: "error" },
-  { id: "chatReply", cue: "message" },
-  { id: "chatAsk", cue: "attention" },
-  { id: "chatAction", cue: "action" },
-  { id: "chatFiles", cue: "drop" },
-  { id: "notification", cue: "notification" },
-  { id: "notice", cue: "notice" },
-  { id: "integration", cue: "success" },
-  { id: "timerDone", cue: "timer" },
-  { id: "fileArrived", cue: "drop" },
-  { id: "eventSoon", cue: "notice" },
-  { id: "reminder", cue: "notice" },
-];
-
-/** The chat's actions, in the order Settings lists them. */
-const ACTION_KINDS: ActionKind[] = [
-  "openApp",
-  "openSettings",
-  "openLink",
-  "searchFiles",
-  "openFile",
-  "readFile",
-  "media",
-  "volume",
-  "doNotDisturb",
-  "screenshot",
-  "clipboard",
-  "remind",
-];
 import type { NotchItemId } from "../panel/notch";
 import type { PageId } from "../panel/router";
-import { FEATURES, PHONE_ERRORS, TODAY_ERRORS, type PageId as SettingsPageId } from "./meta";
+import { ACTION_KINDS, FEATURES, PHONE_ERRORS, SOUND_EVENTS, TODAY_ERRORS, type PageId as SettingsPageId } from "./meta";
 import type { SettingsStore } from "./store";
 import logoUrl from "../assets/astra-logo.svg";
-import { Button, Group, keepingFocus, Page, Row, Segmented, Select, Slider, Toggle } from "./controls";
+import { Button, Chevron, Group, HowTo, keepingFocus, Page, Row, Segmented, Select, Slider, Toggle } from "./controls";
 import { ConnectRow, FoundOnThisPc, importFound, useFound, type FoundItem } from "./connect";
 import { linesOf } from "../shared/lines";
 import { ShapeChooser } from "../shared/ShapeChooser";
@@ -106,6 +71,9 @@ import { withCurrent } from "./options";
 type P = { store: SettingsStore };
 
 const tr = (p: P) => (k: string, a?: Args) => p.store.catalog().t(`settings.${k}`, a);
+
+/** A text that may not exist (an ⓘ's details): the words, or nothing. */
+const maybe = (p: P) => (k: string) => (p.store.catalog().has(`settings.${k}`) ? p.store.catalog().t(`settings.${k}`) : undefined);
 
 /** OpenRouter names the free variant of a model with ":free". */
 const isFree = (model: string) => model.endsWith(":free");
@@ -160,6 +128,7 @@ const FEATURE_HOME: Partial<Record<FeatureId, SettingsPageId>> = {
 
 export function FeaturesPage(props: P): JSX.Element {
   const t = tr(props);
+  const info = maybe(props);
   const s = () => props.store.snap()!;
   const set = (id: FeatureId, on: boolean) => {
     void props.store.update("features", { [id]: on } as Partial<FeaturesConfig>);
@@ -187,18 +156,12 @@ export function FeaturesPage(props: P): JSX.Element {
                     ? t("features.selectionNeedsChat")
                     : t(`features.${id}Hint`);
             return (
-              <Row label={t(`features.${id}`)} description={description()} disabled={off()}>
-                <Show when={FEATURE_HOME[id]}>
-                  {(home) => (
-                    <>
-                      <Button label={t("features.openLabel", { name: t(`features.${id}`) })} onClick={() => goToPage(home())}>
-                        {t("features.open")}
-                      </Button>
-                      <span class="row-gap" />
-                    </>
-                  )}
-                </Show>
+              <Row label={t(`features.${id}`)} description={description()} info={off() ? undefined : info(`features.${id}Info`)} disabled={off()}>
                 <Toggle label={t(`features.${id}`)} checked={s().features[id] && !off()} disabled={off()} onChange={(v) => set(id, v)} />
+                {/* Without a page of its own, the same room: the switches stay in one column. */}
+                <Show when={FEATURE_HOME[id]} fallback={<span class="chevron-space" aria-hidden="true" />}>
+                  {(home) => <Chevron label={t("features.openLabel", { name: t(`features.${id}`) })} onClick={() => goToPage(home())} />}
+                </Show>
               </Row>
             );
           }}
@@ -221,7 +184,7 @@ export function GeneralPage(props: P): JSX.Element {
   const nameOf = (tag: string | null | undefined) => (tag ? s().languages.find((l) => l.tag === tag)?.name : undefined);
   const systemName = () => nameOf(s().language.detected) ?? nameOf(s().language.tag) ?? s().language.tag;
   return (
-    <Page title={t("general.title")}>
+    <Page title={t("general.title")} subtitle={t("general.subtitle")}>
       <Group>
         <Row label={t("general.language")} description={t("general.languageHint")}>
           <Select
@@ -272,9 +235,7 @@ export function AppearancePage(props: P): JSX.Element {
             onChange={(v) => void props.store.update("appearance", { theme: v })}
           />
         </Row>
-      </Group>
-      <Group note={t("appearance.toneNote")}>
-        <Row label={t("appearance.tone")} description={t("appearance.toneHint")}>
+        <Row label={t("appearance.tone")} description={t("appearance.toneHint")} info={t("appearance.toneNote")}>
           <Segmented<DropTone>
             label={t("appearance.tone")}
             value={s().appearance.dropTone ?? "dark"}
@@ -286,9 +247,8 @@ export function AppearancePage(props: P): JSX.Element {
             onChange={(v) => void props.store.update("appearance", { dropTone: v })}
           />
         </Row>
-      </Group>
-      <Group note={systemAccent() ? undefined : t("appearance.accentNone")}>
-        <Row label={t("appearance.accent")} description={t("appearance.accentHint")}>
+        {/* No accent from the system (Linux): said where the choice is. */}
+        <Row label={t("appearance.accent")} description={systemAccent() ? t("appearance.accentHint") : t("appearance.accentNone")}>
           <span class="swatch" style={{ background: accentNow() }} aria-hidden="true" />
           <Segmented<AccentSource>
             label={t("appearance.accent")}
@@ -457,6 +417,7 @@ function OrderedList<T extends string>(props: {
 
 export function DropPage(props: P): JSX.Element {
   const t = tr(props);
+  const info = maybe(props);
   const s = () => props.store.snap()!;
   // Where the drop cannot follow the pointer (Wayland) the notch is what shows.
   const mode = () => (can(s(), "drop") ? s().general.displayMode : "notch");
@@ -523,7 +484,7 @@ export function DropPage(props: P): JSX.Element {
           </Show>
         </Show>
         <Show when={mode() === "bubble"}>
-          <Row label={t("drop.grab")} description={t("drop.grabHint")}>
+          <Row label={t("drop.grab")} description={t("drop.grabHint")} info={info("drop.grabInfo")}>
             <Select
               label={t("drop.grab")}
               value={String(s().general.grabDepth)}
@@ -587,7 +548,11 @@ export function DropPage(props: P): JSX.Element {
               {row("sound", "drop.quickSound", "drop.quickSoundHint")}
               {/* Windows only: Linux has no volume pop-up of its own to replace. */}
               <Show when={s().platform?.os !== "linux"}>
-                <Row label={t("drop.quickReplaceOsd")} description={quick().sound ? t("drop.quickReplaceOsdHint") : t("drop.quickReplaceOsdOff")}>
+                <Row
+                  label={t("drop.quickReplaceOsd")}
+                  description={quick().sound ? t("drop.quickReplaceOsdHint") : t("drop.quickReplaceOsdOff")}
+                  info={quick().sound ? info("drop.quickReplaceOsdInfo") : undefined}
+                >
                   <Toggle
                     label={t("drop.quickReplaceOsd")}
                     checked={quick().replaceWindowsOsd && quick().sound}
@@ -601,7 +566,7 @@ export function DropPage(props: P): JSX.Element {
               {row("copied", "drop.quickCopied", "drop.quickCopiedHint", () => !s().features.clipboard)}
               {/* The camera and microphone dot is a feature of its own (Features
                   lists it too); it shows here, with the rest of the top. */}
-              <Row label={t("features.inUse")} description={t("features.inUseHint")}>
+              <Row label={t("features.inUse")} description={t("features.inUseHint")} info={info("features.inUseInfo")}>
                 <Toggle
                   label={t("features.inUse")}
                   checked={s().features.inUse}
@@ -612,7 +577,7 @@ export function DropPage(props: P): JSX.Element {
           );
         })()}
       </Group>
-      <Group title={t("drop.howTitle")}>
+      <HowTo title={t("drop.howTitle")}>
         <Show
           when={isFixedMode(mode())}
           fallback={
@@ -635,7 +600,7 @@ export function DropPage(props: P): JSX.Element {
             <p>{t("drop.how3")}</p>
           </div>
         </Show>
-      </Group>
+      </HowTo>
     </Page>
   );
 }
@@ -694,6 +659,7 @@ const EMPTY_NOTIFICATIONS: NotificationsPayload = { access: "unspecified", items
 
 export function NotificationsPage(props: P): JSX.Element {
   const t = tr(props);
+  const info = maybe(props);
   const s = () => props.store.snap()!;
   const [win, setWin] = createSignal<NotificationsPayload>(EMPTY_NOTIFICATIONS);
   const [quiet, setQuiet] = createSignal<string | null>(null);
@@ -781,6 +747,7 @@ export function NotificationsPage(props: P): JSX.Element {
         <Row
           label={t("system.gameMode")}
           description={can(s(), "fullscreen") ? t("system.gameModeHint") : t("platform.noFullscreen")}
+          info={can(s(), "fullscreen") ? info("system.gameModeInfo") : undefined}
           disabled={!can(s(), "fullscreen")}
         >
           <Toggle
@@ -803,7 +770,7 @@ export function NotificationsPage(props: P): JSX.Element {
           </Row>
         </Show>
         <Show when={on()}>
-          <Row label={t("notifications.access")} description={t(`notifications.accessHint.${access()}`)}>
+          <Row label={t("notifications.access")} description={t(`notifications.accessHint.${access()}`)} info={info("notifications.windowsInfo")}>
             <span class="status" data-state={access() === "allowed" ? "on" : access() === "denied" ? "problem" : "off"}>
               {t(`notifications.accessState.${access()}`)}
             </span>
@@ -837,7 +804,7 @@ export function NotificationsPage(props: P): JSX.Element {
           </Row>
         </Group>
         <Group note={t("notifications.bannersNote")}>
-          <Row label={t("notifications.hideBanners")} description={t("notifications.hideBannersHint")}>
+          <Row label={t("notifications.hideBanners")} description={t("notifications.hideBannersHint")} info={info("notifications.hideBannersInfo")}>
             <Toggle
               label={t("notifications.hideBanners")}
               checked={s().notifications.hideWindowsBanners}
@@ -1076,14 +1043,14 @@ export function ClaudeCodePage(props: P): JSX.Element {
           />
         </Row>
       </Group>
-      <Group title={t("claude.howTitle")}>
+      <HowTo title={t("claude.howTitle")}>
         <div class="howto">
           <p>{t("claude.how1")}</p>
           <p>{t("claude.how2")}</p>
           <p>{t("claude.how3")}</p>
           <p>{t("claude.how4")}</p>
         </div>
-      </Group>
+      </HowTo>
     </Page>
   );
 }
@@ -1249,6 +1216,7 @@ function AiProviderGroup(
 
 export function AiPage(props: P): JSX.Element {
   const t = tr(props);
+  const info = maybe(props);
   const s = () => props.store.snap()!;
   const ids = () => s().ai.providers.map((p) => p.id);
   const move = (from: number, to: number) =>
@@ -1308,7 +1276,7 @@ export function AiPage(props: P): JSX.Element {
     <Page title={t("ai.title")} subtitle={t("ai.subtitle")}>
       <FeatureOff store={props.store} feature="chat" />
       <FoundOnThisPc store={props.store} items={foundItems()} />
-      <Group note={t("ai.fallbackNote")}>
+      <Group>
         <Row label={t("ai.active")} description={t("ai.activeHint")}>
           <Select
             label={t("ai.active")}
@@ -1317,12 +1285,12 @@ export function AiPage(props: P): JSX.Element {
             onChange={(v) => void props.store.update("ai", { active: v as AiProviderId })}
           />
         </Row>
-        <Row label={t("ai.fallback")} description={t("ai.fallbackHint")}>
+        <Row label={t("ai.fallback")} description={t("ai.fallbackHint")} info={info("ai.fallbackInfo")}>
           <Toggle label={t("ai.fallback")} checked={s().ai.fallback} onChange={(v) => void props.store.update("ai", { fallback: v })} />
         </Row>
       </Group>
       <Group title={t("ai.chatTitle")}>
-        <Row label={t("ai.keep")} description={t("ai.keepHint")}>
+        <Row label={t("ai.keep")} description={t("ai.keepHint")} info={info("ai.keepInfo")}>
           <Select
             label={t("ai.keep")}
             value={String(s().ai.keepChatMinutes)}
@@ -1722,11 +1690,11 @@ export function TodayPage(props: P): JSX.Element {
           {added()}
         </div>
       </Show>
-      <Group title={t("today.howTitle")}>
+      <HowTo title={t("today.howTitle")}>
         <Row label={t("today.howGoogle")} description={t("today.howGoogleHint")} />
         <Row label={t("today.howOutlook")} description={t("today.howOutlookHint")} />
         <Row label={t("today.howOther")} description={t("today.howOtherHint")} />
-      </Group>
+      </HowTo>
     </Page>
   );
 }
@@ -1822,12 +1790,12 @@ export function PhonePage(props: P): JSX.Element {
           <Row label={pinNote()!} />
         </Show>
       </Group>
-      <Group title={t("phone.howTitle")}>
+      <HowTo title={t("phone.howTitle")}>
         <Row label={t("phone.how1")} description={t("phone.how1Hint")} />
         <Row label={t("phone.how2")} description={t("phone.how2Hint")} />
         <Row label={t("phone.how3")} description={t("phone.how3Hint")} />
         <Row label={t("phone.how4")} description={t("phone.how4Hint")} />
-      </Group>
+      </HowTo>
     </Page>
   );
 }

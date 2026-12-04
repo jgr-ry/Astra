@@ -330,7 +330,11 @@ function FeaturesStep(props: P): JSX.Element {
         <Group>
           <For each={offered()}>
             {(id) => (
-              <Row label={st(`features.${id}`)} description={st(`features.${id}Hint`)}>
+              <Row
+                label={st(`features.${id}`)}
+                description={st(`features.${id}Hint`)}
+                info={props.store.catalog().has(`settings.features.${id}Info`) ? st(`features.${id}Info`) : undefined}
+              >
                 <Toggle label={st(`features.${id}`)} checked={s().features[id]} onChange={(v) => set(id, v)} />
               </Row>
             )}

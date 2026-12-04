@@ -31,8 +31,9 @@ pub(crate) const BROWSER_ARGS: &str =
     "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
 const AUTOSTART_NAME: &str = "ASTRA";
 
-/// Pages the panel may open Settings on.
+/// Pages the panel may open Settings on (with none, Settings opens on Home).
 const PAGES: &[&str] = &[
+    "home",
     "general",
     "features",
     "appearance",

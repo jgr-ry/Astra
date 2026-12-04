@@ -1,15 +1,45 @@
-// The handful of controls Settings is built from, Apple-style: grouped rows,
-// a switch, a segmented control with a sliding thumb, a select, a button.
+// The handful of controls Settings is built from, Apple-style: a page with
+// its header, grouped rows (with details behind an ⓘ), a switch, a segmented
+// control with a sliding thumb, a select, a button.
 
-import { createEffect, createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
+import { createContext, createEffect, createSignal, For, onCleanup, onMount, Show, useContext, type Accessor, type JSX } from "solid-js";
+import type { PageLook } from "./icons";
+
+/** The page on show (Settings.tsx): its header draws its tile. */
+export const PageLookContext = createContext<Accessor<PageLook | null>>(() => null);
+
+/** Words the controls say themselves, in the user's language (Settings and
+ *  the setup provide them): the ⓘ button's name. */
+export const ControlWords = createContext<{ moreInfo: (name: string) => string } | null>(null);
+
+let ids = 0;
+/** An id for aria-controls / aria-labelledby, unique in the window. */
+export const uid = (prefix: string) => `${prefix}-${++ids}`;
+
+/** A page's tile: its colour with the glyph in white (the sidebar's, larger). */
+export function Tile(props: { look: PageLook; size?: "small" | "large" }): JSX.Element {
+  return (
+    <span class="tile" data-size={props.size ?? "small"} style={{ "--tile": props.look.color }} aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <path d={props.look.icon} />
+      </svg>
+    </span>
+  );
+}
 
 export function Page(props: { title: string; subtitle?: string; children: JSX.Element }): JSX.Element {
+  const look = useContext(PageLookContext);
   return (
     <div class="page">
-      <h1 class="page-title">{props.title}</h1>
-      <Show when={props.subtitle}>
-        <p class="page-subtitle">{props.subtitle}</p>
-      </Show>
+      <header class="page-head">
+        <Show when={look()}>{(l) => <Tile look={l()} size="large" />}</Show>
+        <div class="page-head-text">
+          <h1 class="page-title">{props.title}</h1>
+          <Show when={props.subtitle}>
+            <p class="page-subtitle">{props.subtitle}</p>
+          </Show>
+        </div>
+      </header>
       {props.children}
     </div>
   );
@@ -30,17 +60,84 @@ export function Group(props: { title?: string; note?: string; children: JSX.Elem
   );
 }
 
-export function Row(props: { label: string; description?: string; children?: JSX.Element; disabled?: boolean }): JSX.Element {
+/** A group that opens on demand: how-tos and other reading that would
+ *  otherwise fill the page. Closed at first; the browser's own disclosure,
+ *  so the keyboard and screen readers know it. */
+export function HowTo(props: { title: string; children: JSX.Element }): JSX.Element {
+  return (
+    <section class="group-wrap">
+      <details class="group howto-details">
+        <summary class="howto-summary">
+          <span>{props.title}</span>
+          <svg viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </summary>
+        <div class="howto-body">{props.children}</div>
+      </details>
+    </section>
+  );
+}
+
+/** A setting's row: its label (and a short line under it) on the left, its
+ *  control on the right. `info` is the longer story, behind an ⓘ that opens
+ *  it under the label: kept, but out of the way. */
+export function Row(props: { label: string; description?: string; info?: string; children?: JSX.Element; disabled?: boolean }): JSX.Element {
+  const words = useContext(ControlWords);
+  const [open, setOpen] = createSignal(false);
+  const id = uid("info");
   return (
     <div class="row" data-disabled={props.disabled ? "" : undefined}>
       <div class="row-text">
-        <div class="row-label">{props.label}</div>
+        <div class="row-head">
+          <div class="row-label">{props.label}</div>
+          <Show when={props.info}>
+            <button
+              type="button"
+              class="info-button"
+              aria-label={words?.moreInfo(props.label) ?? props.label}
+              title={words?.moreInfo(props.label) ?? props.label}
+              aria-expanded={open()}
+              aria-controls={id}
+              data-on={open() ? "" : undefined}
+              onClick={() => setOpen(!open())}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && open()) {
+                  e.stopPropagation();
+                  setOpen(false);
+                }
+              }}
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.3" />
+                <path d="M8 7.2v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                <circle cx="8" cy="4.9" r="0.95" fill="currentColor" />
+              </svg>
+            </button>
+          </Show>
+        </div>
         <Show when={props.description}>
           <div class="row-description">{props.description}</div>
+        </Show>
+        <Show when={props.info && open()}>
+          <div class="row-info" id={id}>
+            {props.info}
+          </div>
         </Show>
       </div>
       <div class="row-control">{props.children}</div>
     </div>
+  );
+}
+
+/** "›": opens where a thing's own settings are (its name says where). */
+export function Chevron(props: { label: string; onClick: () => void }): JSX.Element {
+  return (
+    <button type="button" class="chevron-button" aria-label={props.label} title={props.label} onClick={() => props.onClick()}>
+      <svg viewBox="0 0 12 12" aria-hidden="true">
+        <path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
   );
 }
 
@@ -124,7 +221,7 @@ export function Select<T extends string>(props: { value: T; options: Option<T>[]
         </For>
       </select>
       <svg viewBox="0 0 12 12" aria-hidden="true">
-        <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M3.6 4.6 6 2.4l2.4 2.2M3.6 7.4 6 9.6l2.4-2.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
     </div>
   );

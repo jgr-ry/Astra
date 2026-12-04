@@ -195,7 +195,8 @@
       "keywords": "language startup windows sign in quit exit",
       "setupAgain": "First-run setup",
       "setupAgainHint": "Choose the language, the shape, the features and the AI again.",
-      "setupAgainButton": "Run again"
+      "setupAgainButton": "Run again",
+      "subtitle": "Language, startup and quitting."
     },
     "appearance": {
       "title": "Appearance",
@@ -205,7 +206,7 @@
       "light": "Light",
       "dark": "Dark",
       "keywords": "theme dark light colours colors drop white black accent accent colour",
-      "subtitle": "This window's theme, the drop's colour and the accent colour.",
+      "subtitle": "Theme, drop colour and accent colour.",
       "tone": "Drop colour",
       "toneHint": "Black like a notch, it melts into the edge; white for light wallpapers.",
       "toneDark": "Black",
@@ -242,7 +243,7 @@
     },
     "drop": {
       "title": "At the top",
-      "subtitle": "ASTRA's shape on the top edge (drop, notch or island) and what it shows there without opening: how many things at once, which ones, and quick alerts.",
+      "subtitle": "The shape on the top edge and what it shows while closed.",
       "mode": "Shape",
       "bubble": "Drop",
       "notch": "Notch",
@@ -254,14 +255,14 @@
       "notchHow2": "Hover over it to wake it and click to open it. Click outside to close it.",
       "screen": "Screen",
       "screenHint": {
-        "primary": "With several screens, where the notch or the island lives: always on the main one.",
-        "cursor": "With several screens, where the notch or the island lives: it moves to the screen the pointer is on.",
-        "chosen": "A notch (or an island) on each screen you choose below. It opens on the one the pointer is on."
+        "primary": "Always on the main screen.",
+        "cursor": "It moves to the screen the pointer is on.",
+        "chosen": "One on each screen you choose below; it opens where the pointer is."
       },
       "screenPrimary": "Main",
       "screenCursor": "Where the pointer is",
       "autoClose": "Close by itself",
-      "autoCloseHint": "Open with the pointer away, the drop closes after this long.",
+      "autoCloseHint": "With the pointer away, it closes after this long.",
       "seconds": {
         "one": "{count} second",
         "other": "{count} seconds"
@@ -269,7 +270,7 @@
       "notchHow1Cursor": "The notch appears at the top centre of whichever screen the pointer is on. While music plays or an agent works, it peeks out a little to tell you.",
       "keywords": "top drop notch island shape screen gap click zone closed things at once how many which show order time weather battery quick alerts volume microphone bluetooth screenshots copied camera mic in use dot",
       "pagesTitle": "Panel pages",
-      "pagesNote": "Which pages show when the drop or the notch opens, and in which order. Agents' permission requests and questions, and notes from your automations, always come first.",
+      "pagesNote": "Which pages show, and in which order. Agents' permission requests and questions, and your automations' notes, always come first.",
       "page": {
         "notifications": "Notifications",
         "agent": "Coding agents",
@@ -285,7 +286,7 @@
       },
       "pageOff": "Off in Features",
       "notchTitle": "While the panel is closed",
-      "notchNote": "What the notch or the island shows in small while closed: the first item on the list that has something to show. An agent waiting for your answer always shows.",
+      "notchNote": "Shows the first item on the list with something to show. An agent waiting for your answer always shows.",
       "notchOnly": "Shows in Notch and Island modes.",
       "notchItem": {
         "notices": "Notes and notifications",
@@ -307,7 +308,7 @@
       "moveDown": "Move down",
       "show": "Show: {name}",
       "grab": "Click zone",
-      "grabHint": "From this distance below the top edge upwards, a click opens the drop. Lower down, the click reaches the window underneath (tabs, title bar).",
+      "grabHint": "How far below the edge a click opens the drop.",
       "grabSize": {
         "fine": "Fine ({count} px)",
         "normal": "Normal ({count} px)",
@@ -318,7 +319,7 @@
       "gapNone": "None",
       "px": "{count} px",
       "tapOpens": "A click opens",
-      "tapOpensHint": "What opens when you click the closed drop or notch. Agents' permission requests always come first.",
+      "tapOpensHint": "What a click on it closed opens. Agents' permission requests come first.",
       "tapMedia": "The music if it plays",
       "tapFirst": "The first page",
       "pageUnavailable": "Not available on this system",
@@ -327,9 +328,9 @@
       "screenMain": "main",
       "notchHow1Chosen": "There is a notch at the top centre of each chosen screen. It wakes and opens on the one the pointer is on; on the others it waits at rest.",
       "island": "Island",
-      "islandText": "A black pill floating below the edge, like a phone's island: it swells under the pointer and opens into a rounded panel.",
-      "bubbleText": "Comes out of the top edge when the pointer gets close, follows it and opens where you click.",
-      "notchText": "A tab fixed at the top centre that shows your music, your agents or the time in small.",
+      "islandText": "A black pill below the edge that opens into a panel.",
+      "bubbleText": "Comes out of the edge near the pointer, follows it and opens where you click.",
+      "notchText": "Fixed at the top centre; shows your music, agents or the time.",
       "notchItemBatteryDesktop": "This PC has no battery: it will not show.",
       "notchItemWeatherOff": "Pick a city in Today so there is weather to show.",
       "notchItemCallOff": "Turn on “Camera and mic in use” in Features to see it.",
@@ -337,15 +338,15 @@
       "notchMax": "Things at once",
       "notchMaxHint": "The first on the list goes in the pill; the others in bubbles beside it.",
       "notchMaxIsland": "In Island mode the others go in bubbles beside the pill; the notch shows only the first.",
-      "notchMaxNotch": "The first on the list goes in the middle of the notch; the others beside it, inside the same notch.",
-      "notchMaxBoth": "In the notch the others go beside the first, inside the notch; on the island, in bubbles next to the pill.",
+      "notchMaxNotch": "The first in the middle; the others beside it.",
+      "notchMaxBoth": "In the notch, beside the first; on the island, in bubbles.",
       "notchItemDownloadOff": "Turn on “Downloads” in Features to see it.",
       "notchItemPhoneOff": "Turn on “Phone (LocalSend)” in Features to see it.",
       "quickTitle": "Quick alerts",
-      "quickNote": "A moment at the top, in the notch or the island, then back to what was there. Never with the panel open, in full screen or with Do not disturb.",
+      "quickNote": "A moment at the top, then back to what was there. Never with the panel open, in full screen or with Do not disturb.",
       "quickOnlyFixed": "Only in the notch and island modes.",
       "quickSound": "Volume and microphone",
-      "quickSoundHint": "A small bar when the volume changes or is muted, and an alert when the microphone is muted or unmuted.",
+      "quickSoundHint": "When the volume or the microphone changes or is muted.",
       "quickBluetooth": "Bluetooth",
       "quickBluetoothHint": "Bluetooth headphones or speakers connecting or disconnecting.",
       "quickScreenshot": "Screenshots",
@@ -354,12 +355,14 @@
       "quickCopiedHint": "A brief “Copied” when you copy text. What you copied is never shown.",
       "quickCopiedOff": "Needs the clipboard history (Features).",
       "quickReplaceOsd": "Use ASTRA’s volume alert instead of Windows’",
-      "quickReplaceOsdHint": "Windows has no way to turn off its volume pop-up. With this on, ASTRA takes the volume up, down and mute keys before Windows does (so its pop-up doesn’t appear) and changes the volume in steps of 2, like Windows. Only those three keys: media keys and every other key work as always. With Do not disturb, a full-screen app in front or in drop mode, Windows’ pop-up comes back. If your keyboard changes the volume through its own software, it may still appear.",
-      "quickReplaceOsdOff": "Needs the volume and microphone alert on."
+      "quickReplaceOsdHint": "ASTRA takes the volume keys, so Windows' pop-up doesn't show.",
+      "quickReplaceOsdOff": "Needs the volume and microphone alert on.",
+      "grabInfo": "From this distance below the top edge upwards, a click opens the drop. Lower down, the click reaches the window underneath (tabs, title bar).",
+      "quickReplaceOsdInfo": "Windows has no way to turn off its volume pop-up, so ASTRA takes the volume up, down and mute keys before Windows does, and changes the volume in steps of 2, like Windows. Only those three keys: media keys and every other key work as always. With Do not disturb, a full-screen app in front or in drop mode, Windows’ pop-up comes back. If your keyboard changes the volume through its own software, it may still appear."
     },
     "panel": {
       "title": "Panel",
-      "subtitle": "What you see when you open the drop, notch or island: what a click opens, when it closes and its pages.",
+      "subtitle": "What a click opens, when it closes and its pages.",
       "keywords": "panel open click tap close seconds pages order hide music agents clock chat",
       "openTitle": "Opening and closing"
     },
@@ -368,14 +371,14 @@
       "agentFinished": "Open when an agent finishes",
       "agentFinishedHint": "An agent (Claude Code, Codex or Cursor) finished or stopped on an error.",
       "approvalNote": "Permission requests and questions always open the panel, except in Do not disturb.",
-      "subtitle": "When ASTRA tells you and when it keeps quiet, and Windows notifications in the drop.",
+      "subtitle": "When ASTRA tells you and when it keeps quiet.",
       "soundsTitle": "Sounds",
       "sounds": "Sounds",
       "soundsHint": "A soft tone when something needs you, finishes or fails.",
       "volume": "Volume",
       "test": "Play",
       "quietTitle": "Quiet",
-      "quietNote": "When it's quiet, ASTRA keeps what arrives without opening or making a sound. Permission requests still wait in the drop.",
+      "quietNote": "When quiet, what arrives is kept without opening or sound. Permission requests wait in the drop.",
       "followWindows": "Respect Windows' quiet",
       "followWindowsHint": "Do not disturb, quiet hours, a presentation or a full-screen app.",
       "quietNow": {
@@ -384,7 +387,7 @@
         "presenting": "You're presenting or using a full-screen app right now."
       },
       "windowsTitle": "Windows notifications",
-      "windowsNote": "ASTRA reads them on your PC with your permission; they never leave it. You can take the permission back at any time in Windows Settings › Privacy. Those an app takes away at once (Discord removes its own after 5 seconds) stay here until you dismiss them; those you dismiss in Windows go from ASTRA too.",
+      "windowsNote": "Read on your PC with your permission, never leaving it; you can take it back in Windows Settings › Privacy.",
       "access": "Windows permission",
       "accessHint": {
         "allowed": "ASTRA can read your notifications.",
@@ -401,21 +404,21 @@
       "allow": "Allow…",
       "openWindows": "Open Windows Settings",
       "hideBanners": "Hide Windows banners",
-      "hideBannersHint": "Windows’ banners in the corner stop showing: ASTRA takes each one away as soon as it arrives (in an instant) and shows you the notification, so you don’t see it twice. Windows’ alarms and security alerts stay as they are.",
-      "bannersNote": "As ASTRA takes them away, those notifications no longer stay in Windows’ notification centre: you have them in ASTRA until you clear them (3 days at most). When you turn this off, turn notifications off or quit ASTRA, each app goes back to how you had it.",
+      "hideBannersHint": "ASTRA removes the corner banners and shows you the notification.",
+      "bannersNote": "Those notifications no longer stay in Windows’ notification centre, but in ASTRA (3 days at most). Turn this or notifications off, or quit ASTRA, and each app goes back to how it was.",
       "appsTitle": "Apps",
       "appsNone": "They'll appear here when their first notification arrives.",
       "appsNote": "Turn an app off to keep it out of ASTRA (it still notifies in Windows).",
       "showApp": "Show {app} in ASTRA",
       "keepTitle": "Keeping their Windows banner",
-      "keepNote": "Turn an app on so it keeps popping up its own Windows banner (to reply from it, for instance). It still shows in ASTRA too.",
+      "keepNote": "These apps keep their own Windows banner (to reply from it) and show in ASTRA too.",
       "keepApp": "{app} keeps its Windows banner",
       "keywords": "alerts notifications quiet do not disturb focus full screen game mode banners windows apps",
       "fullscreenTitle": "Full screen",
       "agentsTitle": "Agents",
       "windowsOff": "Off in Features: turn them on to see them in the drop.",
       "whatTitle": "What makes a sound",
-      "whatNote": "Hear each sound with ▶ and switch off the ones you don't want. They're ASTRA's own, made on the fly: no other app's files.",
+      "whatNote": "Hear each with ▶ and switch off the ones you don't want. ASTRA's own, made on the fly: no other app's files.",
       "listen": "Listen: {what}",
       "what": {
         "agentNeeds": "An agent needs you (permission or a question)",
@@ -439,20 +442,22 @@
       "arrivalOne": "Just that one",
       "arrivalList": "The list",
       "arrivalClosed": "Stay closed",
-      "quickLinkHint": "Volume, Bluetooth, screenshots or what you copy, for a moment at the top: they are in At the top.",
-      "quickLinkOpen": "Open At the top"
+      "quickLinkHint": "Volume, Bluetooth, screenshots or what you copy: in At the top.",
+      "quickLinkOpen": "Open At the top",
+      "windowsInfo": "Those an app takes away at once (Discord removes its own after 5 seconds) stay here until you dismiss them; those you dismiss in Windows go from ASTRA too.",
+      "hideBannersInfo": "It takes each one away as soon as it arrives (in an instant), so you don't see it twice. Windows’ alarms and security alerts stay as they are."
     },
     "sounds": {
       "title": "Sounds",
-      "subtitle": "ASTRA's sounds: whether they play, how loud and which ones.",
+      "subtitle": "Whether they play, how loud and which ones.",
       "keywords": "sounds sound volume test listen mute alerts agents chat timer reminder"
     },
     "today": {
       "title": "Today",
       "keywords": "today weather city temperature degrees celsius fahrenheit calendar events agenda ical ics google outlook icloud reminder meeting",
-      "subtitle": "The time, your city's weather and your next events, on the drop's Today page.",
+      "subtitle": "The time, the weather and your next events.",
       "weather": "Weather",
-      "weatherNote": "ASTRA asks Open-Meteo for the weather with the coordinates of the city you pick only, never the PC's location. It updates every half hour.",
+      "weatherNote": "Only with the coordinates of the city you pick, never the PC's location. From Open-Meteo, every half hour.",
       "city": "City",
       "cityNone": "None: the Today page shows the time only.",
       "cityPlaceholder": "Search for your city",
@@ -502,7 +507,7 @@
     },
     "claude": {
       "title": "Coding agents",
-      "subtitle": "Claude Code, Codex and Cursor in the drop: what they do, what they change and, when they ask, your answer.",
+      "subtitle": "Claude Code, Codex and Cursor in the drop.",
       "connection": "Connection",
       "relay": "Relay",
       "relayReady": "Installed",
@@ -549,7 +554,7 @@
     },
     "ai": {
       "title": "Artificial intelligence",
-      "subtitle": "The drop's chat with the AI you prefer. If it runs out of credit, the next one answers instead.",
+      "subtitle": "The drop's chat and the AI that answers you.",
       "anthropic": "Anthropic",
       "key": "API key",
       "keyStored": "Kept in Windows Credential Manager.",
@@ -576,8 +581,7 @@
       "activeHint": "The one that answers first. You can also change it from the chat.",
       "activeTag": "in use",
       "fallback": "Move to the next one if it can't",
-      "fallbackHint": "Out of credit, out of tokens, overloaded or offline: the next one switched on answers, in the order below.",
-      "fallbackNote": "It only switches before the answer starts, and the chat says which AI answered.",
+      "fallbackHint": "If the active one fails, the next one switched on answers, in the order below.",
       "use": "Use {name}",
       "moveUp": "Move up",
       "moveDown": "Move down",
@@ -615,7 +619,7 @@
       "sent4": "With a local model (Ollama, LM Studio), nothing leaves your computer.",
       "chatTitle": "Conversation",
       "keep": "Clear the chat after",
-      "keepHint": "Time without questions or answers. Until then the conversation is kept on this PC even if you close the drop or ASTRA; “New conversation” ends it sooner.",
+      "keepHint": "Unused, the conversation is deleted after this long.",
       "keepMinutes": "{n} min",
       "keepHours": "{n} h",
       "keepDay": "1 day",
@@ -623,7 +627,7 @@
       "keepNever": "Never (until I end it)",
       "free": "free",
       "actionsTitle": "Actions on your PC",
-      "actionsNote": "Before each action the chat shows a card to allow it (once or always) or not. It never opens programs or scripts as files, and only opens or reads files a search found or that you attached.",
+      "actionsNote": "Before each action it asks you (once or always). It never opens programs or scripts as files, and only opens or reads files a search found or that you attached.",
       "actions": "Let the chat do things on your PC",
       "actionsHint": "Open apps and sections, find and open your files, control the music and the volume…",
       "action": {
@@ -661,7 +665,9 @@
         "resetLabel": "Ask again",
         "resetHint": "Now without asking: {list}.",
         "reset": "Always ask"
-      }
+      },
+      "fallbackInfo": "Out of credit, out of tokens, overloaded or offline. It only switches before the answer starts, and the chat says which AI answered.",
+      "keepInfo": "Time without questions or answers. Until then the conversation is kept on this PC even if you close the drop or ASTRA; “New conversation” ends it sooner."
     },
     "automations": {
       "title": "Automations",
@@ -799,7 +805,7 @@
     },
     "shortcuts": {
       "title": "Keyboard and clipboard",
-      "subtitle": "Shortcuts that work from any app, and what you copy, at hand in the palette.",
+      "subtitle": "Shortcuts from any app, and your clipboard history.",
       "off": "Off",
       "palette": "Command palette",
       "paletteHint": "Opens the drop with a search field: actions, clipboard or a question for the AI.",
@@ -828,7 +834,7 @@
       "title": "Battery",
       "subtitle": "On a laptop, ASTRA uses less when it needs to.",
       "gameMode": "Game mode",
-      "gameModeHint": "With a game or a full-screen app in front, ASTRA stays out of the way: agent requests go back to the terminal and alerts wait until you leave.",
+      "gameModeHint": "With a full-screen game, ASTRA stays out of the way.",
       "batteryTitle": "Battery",
       "batterySaver": "Battery saver",
       "batterySaverAuto": "Automatic",
@@ -847,11 +853,12 @@
       "windowsSaver": "Windows energy saver",
       "saving": "Saving",
       "notSaving": "Normal",
-      "keywords": "battery saver energy laptop charger performance"
+      "keywords": "battery saver energy laptop charger performance",
+      "gameModeInfo": "Also with any full-screen app in front: agent requests go back to the terminal and alerts wait until you leave."
     },
     "privacy": {
       "title": "Privacy & security",
-      "subtitle": "What ASTRA does with your data, no small print: what stays on your PC, what leaves it, where to and when.",
+      "subtitle": "What stays on your PC, what leaves it, where and when.",
       "keywords": "privacy security data telemetry keys delete logs chat",
       "neverTitle": "The essentials",
       "leavesTitle": "What leaves your PC",
@@ -1036,7 +1043,7 @@
     },
     "backups": {
       "title": "Backups",
-      "subtitle": "All your settings in one .astra-backup file, to go back or to take them to another PC.",
+      "subtitle": "Your settings in one file, to go back or move them to another PC.",
       "create": "Backup on this PC",
       "createHint": "Saved in ASTRA's folder.",
       "createButton": "Back up now",
@@ -1129,7 +1136,7 @@
     },
     "integrations": {
       "title": "Integrations",
-      "subtitle": "Small views of your services in the drop: balance, deployments, meetings, workflow runs…",
+      "subtitle": "Your services in the drop: balance, deployments, meetings…",
       "announce": "Announce news",
       "announceHint": "A payment, a finished deployment or a failed workflow opens the drop.",
       "keysNote": "Keys are kept in Windows Credential Manager. Only what you switch on is checked.",
@@ -1160,7 +1167,7 @@
     "phone": {
       "title": "Phone",
       "keywords": "phone mobile iphone android localsend send receive files photos wifi airdrop pin share",
-      "subtitle": "Move photos and files between your phone and this PC with LocalSend, over your Wi-Fi and with no accounts.",
+      "subtitle": "Photos and files between your phone and PC, over Wi-Fi.",
       "thisPc": "This PC",
       "state": "Status",
       "on": "Visible",
@@ -1220,24 +1227,24 @@
     "features": {
       "title": "Features",
       "subtitle": "Turn on only what you use. What you turn off is fully off.",
-      "note": "A feature that is off reads nothing, doesn't go online and doesn't work in the background. Its settings are kept for when you turn it back on.",
+      "note": "When off, a feature reads nothing, doesn't go online and doesn't run in the background. Its settings are kept.",
       "offBanner": "{name} is off.",
       "turnOn": "Turn on",
       "media": "Music",
-      "mediaHint": "What's playing in Spotify, your browser or Media Player, with its controls.",
+      "mediaHint": "What's playing, with its controls.",
       "lyrics": "Lyrics",
-      "lyricsHint": "The words of what's playing, as it plays, in Music and in the notch or the island. Asked of LRCLIB (lrclib.net), a free catalogue, with only the song's title, artist, album and length.",
+      "lyricsHint": "The words of what's playing, live, from lrclib.net.",
       "lyricsNeedsMedia": "Needs Music on.",
       "agents": "Coding agents",
-      "agentsHint": "Your Claude Code, Codex and Cursor sessions, their permissions, questions and changes, in the drop.",
+      "agentsHint": "Claude Code, Codex and Cursor in the drop.",
       "chat": "AI chat",
-      "chatHint": "Ask the AI you choose from the drop, including about a file you drag onto it.",
+      "chatHint": "Ask the AI from the drop.",
       "integrations": "Integrations",
-      "integrationsHint": "Stripe, GitHub, Vercel and the other services you connect.",
+      "integrationsHint": "Stripe, GitHub, Vercel and more.",
       "notifications": "Windows notifications",
       "notificationsHint": "Your apps' notifications, in the drop too.",
       "clipboard": "Clipboard history",
-      "clipboardHint": "What you copied last, at hand in the palette. Memory only.",
+      "clipboardHint": "What you copied lately, in the palette. In memory only.",
       "palette": "Command palette",
       "paletteHint": "Quick actions with a keyboard shortcut.",
       "system": "System",
@@ -1246,24 +1253,35 @@
       "automationsHint": "Your “when… then…” rules.",
       "keywords": "features enable disable turn off on modules music media spotify clipboard system chat agents integrations palette automations notifications",
       "screenshots": "Screenshots",
-      "screenshotsHint": "Every screenshot you save (Win+Shift+S, Snipping Tool, or “Snip” in Files) shows in the drop: copy its text, ask the AI about it or drag it to another app. Only your screenshots folder is watched, on your PC.",
+      "screenshotsHint": "Your screenshots, at hand in the drop.",
       "downloads": "Downloads",
-      "downloadsHint": "When a download finishes it shows in the drop to open, show or drag. Downloaded programs are only shown in their folder, never opened from here.",
+      "downloadsHint": "Each finished download, in the drop.",
       "phone": "Phone (LocalSend)",
-      "phoneHint": "Receive and send photos and files between your phone and this PC over your Wi-Fi, with the free LocalSend app. Opens a port on your home network.",
+      "phoneHint": "Photos and files with your phone, over Wi-Fi. Opens a port on your home network.",
       "dictation": "Dictation",
-      "dictationHint": "A microphone in the chat and the palette: you speak and the text appears, to check before sending. It is turned into text on your PC with OpenAI's Whisper; the model is downloaded the first time (151 or 290 MB).",
+      "dictationHint": "Speak and the text appears. All on your PC.",
       "inUse": "Camera and microphone in use",
-      "inUseHint": "A dot in the notch and the island while an app uses the camera (green) or the microphone (yellow), as on the iPhone; click it to see which apps. Read from what Windows records for its own indicator.",
+      "inUseHint": "A dot when an app uses the camera or the mic.",
       "selection": "Actions on the selection",
-      "selectionHint": "When you open the palette with its shortcut, ASTRA reads the text selected in the app in front and offers to summarise, translate, correct or explain it, or a question about it. It stays on your PC until you choose what to do; a password field is never read.",
+      "selectionHint": "Summarise, translate or fix the text you select.",
       "selectionNeedsChat": "Needs the chat and the palette on.",
       "away": "While you were away",
-      "awayHint": "Back after 10 minutes or more without touching the keyboard or the mouse, the drop shows what arrived meanwhile: notifications, agents, downloads, reminders… Only if something did; with Do not disturb it waits in the drop without opening.",
+      "awayHint": "When you're back, what arrived while you were away.",
       "morning": "Good morning",
-      "morningHint": "The first time you come back each morning (from 5:00) or turn on the PC: the weather, today’s events and reminders, and what arrived overnight. Once a day.",
-      "open": "Settings",
-      "openLabel": "{name} settings"
+      "morningHint": "Your day as it starts: weather, events and what came overnight.",
+      "openLabel": "{name} settings",
+      "mediaInfo": "Spotify, your browser or Media Player.",
+      "lyricsInfo": "In Music and in the notch or the island. Asked of LRCLIB (lrclib.net), a free catalogue, with only the song's title, artist, album and length.",
+      "agentsInfo": "Their sessions, permissions, questions and changes.",
+      "chatInfo": "The AI you choose, also about a file you drag onto it.",
+      "screenshotsInfo": "Win+Shift+S, Snipping Tool or “Snip” in Files. Copy its text, ask the AI about it or drag it to another app. Only your screenshots folder is watched, on your PC.",
+      "downloadsInfo": "Open, show or drag it. Downloaded programs are only shown in their folder, never opened from here.",
+      "phoneInfo": "With the free LocalSend app, both ways.",
+      "dictationInfo": "A microphone in the chat and the palette; you check the text before sending it. It is turned into text with OpenAI's Whisper; the model is downloaded the first time (151 or 290 MB).",
+      "inUseInfo": "In the notch and the island: green for the camera, yellow for the microphone, as on the iPhone; click it to see which apps. Read from what Windows records for its own indicator.",
+      "selectionInfo": "When you open the palette with its shortcut, ASTRA reads the text selected in the app in front and offers to summarise, translate, correct or explain it, or a question about it. It stays on your PC until you choose what to do; a password field is never read.",
+      "awayInfo": "After 10 minutes or more without touching the keyboard or the mouse: notifications, agents, downloads, reminders… Only if something did; with Do not disturb it waits in the drop without opening.",
+      "morningInfo": "The first time you come back each morning (from 5:00) or turn on the PC, with today's reminders. Once a day."
     },
     "platform": {
       "unavailable": "Not available on Linux yet (beta).",
@@ -1273,7 +1291,7 @@
     },
     "updates": {
       "title": "Updates",
-      "subtitle": "Install the new version of ASTRA from here, without downloading it yourself.",
+      "subtitle": "Install the new version from here.",
       "keywords": "update upgrade new version install download check signature",
       "current": "Installed version",
       "checkButton": "Check for updates",
@@ -1313,9 +1331,10 @@
     "section": {
       "look": "The drop",
       "alerts": "Alerts",
-      "tools": "Tools",
-      "style": "Look",
-      "pc": "Your PC"
+      "pc": "Your PC",
+      "ai": "AI and agents",
+      "connect": "Connections",
+      "input": "Keyboard and accessibility"
     },
     "connect": {
       "make": "Create a key",
@@ -1393,6 +1412,34 @@
       "off": "Dictation is off in Features.",
       "subtitle": "Speak and the text appears, in the chat and the palette. All on your PC.",
       "keywords": "dictation voice speak mic microphone whisper model download"
+    },
+    "searchPages": "Pages",
+    "searchSettings": "Settings",
+    "found": "{label}, in {page}",
+    "moreInfoAbout": "More about {name}",
+    "home": {
+      "title": "Home",
+      "subtitle": "ASTRA's essentials at a glance.",
+      "keywords": "home overview preview quick switches do not disturb theme accent shape",
+      "preview": "Preview: click to open or close it",
+      "theme": "Theme",
+      "accent": "Accent",
+      "quickTitle": "Quick switches",
+      "on": "On",
+      "off": "Off",
+      "openPage": "Open {page}",
+      "allFeatures": "All features",
+      "switch": {
+        "dnd": "Do not disturb",
+        "sounds": "Sounds",
+        "gameMode": "Game mode",
+        "media": "Music",
+        "chat": "AI chat",
+        "agents": "Coding agents",
+        "notifications": "Notifications",
+        "dictation": "Dictation",
+        "clipboard": "Clipboard"
+      }
     }
   },
   "connect": {
@@ -1913,8 +1960,8 @@
         "keyStore": "The system keyring didn't respond (is GNOME Keyring or KWallet installed?). The key wasn't saved."
       },
       "features": {
-        "mediaHint": "What's playing in Spotify, your browser or any player, with its controls.",
-        "inUseHint": "A dot in the notch and the island while an app uses the camera (green) or the microphone (yellow), as on an iPhone; click it to see which apps. Read from the sound server’s recordings and the programs with the camera open."
+        "mediaInfo": "Spotify, your browser or any player.",
+        "inUseInfo": "In the notch and the island: green for the camera, yellow for the microphone, as on an iPhone; click it to see which apps. Read from the sound server’s recordings and the programs with the camera open."
       },
       "drop": {
         "pageUnavailable": "Needs pactl (PulseAudio or PipeWire)"
@@ -1970,9 +2017,7 @@
           "2": "Uninstalling the package does not delete your data, in case you install ASTRA again."
         }
       },
-      "notifications": {
-        "subtitle": "When ASTRA tells you and when it keeps quiet."
-      }
+      "notifications": {}
     },
     "setup": {
       "ai": {
