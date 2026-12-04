@@ -2,7 +2,7 @@
 //
 // Everything follows Settings live: language, features, motion, battery saver,
 // the drop's shape. Nothing reloads the page (only the developer outline does).
-import { createEffect, createMemo, createSignal, onCleanup } from "solid-js";
+import { createEffect, createMemo, createSignal, on as onChange, onCleanup } from "solid-js";
 import { render } from "solid-js/web";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { Activity } from "./bodies/bubble/Activity";
@@ -30,6 +30,7 @@ import { inUseView } from "./panel/views/InUse";
 import { mediaView } from "./panel/views/Media";
 import { noticeKind, noticeView, type Notice } from "./panel/views/Notice";
 import { arrivedView, notificationsView } from "./panel/views/Notifications";
+import { incomingView } from "./panel/views/Call";
 import { questionView } from "./panel/views/Question";
 import type { ViewSpec } from "./panel/Panel";
 import { createAgentsStore } from "./state/agents";
@@ -286,12 +287,34 @@ async function main() {
     });
     // A notification arrived: the drop opens on it alone (or on the list, or
     // stays closed with the notch's dot: Settings › Alerts and quiet).
-    const notifications = createNotificationsStore(catalog, () => {
-      const arrival = snap()?.notifications.arrival ?? "one";
-      if (arrival === "one") suggest("arrived");
-      else if (arrival === "list") suggest("notifications");
-      void cue("notification", "notification");
-    });
+    const notifications = createNotificationsStore(
+      catalog,
+      () => {
+        const arrival = snap()?.notifications.arrival ?? "one";
+        if (arrival === "one") suggest("arrived");
+        else if (arrival === "list") suggest("notifications");
+        void cue("notification", "notification");
+      },
+      // A call ringing (Rust opens the drop on it): its page, at once — even
+      // over another page open, but never over one being typed in. No sound:
+      // the app rings.
+      () => {
+        if (!open()) setChosen("incoming");
+        else queueMicrotask(() => (["chat", "palette", "note"].includes(current()) ? (pendingView = "incoming") : setChosen("incoming")));
+      },
+    );
+    // The call stopped ringing (answered, declined, gone): its page goes, and
+    // the drop it opened closes.
+    createEffect(
+      onChange(
+        () => notifications.rung()?.id ?? null,
+        (id, prev) => {
+          if (id !== null || prev === null || prev === undefined || chosen() !== "incoming") return;
+          setChosen(null);
+          if (open()) closePanel();
+        },
+      ),
+    );
     // The timer: when its time comes Rust opens the drop; its page shows and it rings.
     const timer = createTimerStore(() => {
       suggest("timer");
@@ -526,7 +549,7 @@ async function main() {
         chosen(),
       ),
     );
-    const current = createMemo(() => chooseView(available(), chosen(), notifications.latest() !== null, files.arrived() !== null));
+    const current = createMemo(() => chooseView(available(), chosen(), notifications.latest() !== null, files.arrived() !== null, notifications.rung() !== null));
     // The news, once on show in an open panel, count as read when the panel
     // closes (however it closes): not shown again at the next start. Watched
     // as an effect, not only on presence changes: the news page may become
@@ -599,6 +622,15 @@ async function main() {
           call: (() => {
             const c = call();
             return c ? { name: c.name, elapsed: countUp(at - c.since), video: c.video } : null;
+          })(),
+          // A call ringing (not with Do not disturb: it stays a missed call), one missed.
+          ring: (() => {
+            const r = f.notifications && !dnd() ? notifications.ringing() : null;
+            return r ? { name: r.who, video: r.video } : null;
+          })(),
+          missedCall: (() => {
+            const m = f.notifications ? notifications.missed() : null;
+            return m ? { name: m.who } : null;
           })(),
           meeting: (() => {
             const mt = meetingOf(today().events, Math.max(minute(), at));
@@ -676,6 +708,7 @@ async function main() {
         () => setChosen("notifications"),
         () => closePanel(),
       ),
+      incoming: incomingView(catalog, notifications, () => closePanel()),
       agent: agentView(catalog, agents, open),
       media: mediaView(catalog, media, lyrics, open, {
         on: () => snap()?.features.lyrics ?? true,
@@ -819,7 +852,7 @@ async function main() {
         outline={outline}
         view={views[current()]}
         pager={{
-          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" || current() === "inUse" ? 0 : available().length,
+          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" || current() === "inUse" || current() === "incoming" ? 0 : available().length,
           index: available().indexOf(current()),
           select: (i) => setChosen(available()[i] ?? null),
           label: (i) => catalog.t(`panel.view.${available()[i] ?? "clock"}`),
@@ -840,6 +873,18 @@ async function main() {
           // click (not something that just happened) opens the music while it plays.
           const first = activity();
           const tapped = on === "side" ? (others()[slot ?? 0] ?? null) : isFixedMode(mode()) && first && ["call", "meeting", "stopwatch", "download", "phone", "device"].includes(first.kind) ? first : null;
+          if (tapped?.kind === "call" && tapped.state === "ringing") {
+            setChosen(notifications.showRinging() ? "incoming" : "notifications");
+            return;
+          }
+          // A missed call: its app opens (seen to), or the list where it is.
+          if (tapped?.kind === "call" && tapped.state === "missed") {
+            const m = notifications.missed();
+            notifications.clearMissed();
+            if (m && notifications.openable(m.appId)) void notifications.open(m.id);
+            else setChosen("notifications");
+            return;
+          }
           if (tapped) {
             // A notice is a page only while there is one; the list stands in.
             const view = tapped.kind === "notice" && notices().length === 0 ? "notifications" : viewOfActivity(tapped.kind);

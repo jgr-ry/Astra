@@ -1,0 +1,202 @@
+/* A call ringing: the island opens big on it, bouncing in as a phone's does. */
+
+.call {
+  position: absolute;
+  inset: 0;
+  padding: 18px 18px 18px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  animation: call-in 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes call-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86) translateY(-8px);
+  }
+  55% {
+    opacity: 1;
+  }
+}
+
+/* Who: their initial in a round tile, the app's logo at its foot, and two
+   waves going out of it while it rings. */
+.call-face {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+}
+
+.call-avatar {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 27px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tile) 82%, #fff), var(--tile));
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--tile) 70%, transparent);
+}
+
+.call-wave {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgb(48 209 88 / 0.55);
+  animation: call-wave 1.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+.call-wave-2 {
+  animation-delay: 0.9s;
+}
+
+@keyframes call-wave {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+.call-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  padding: 2px;
+  border-radius: 9px;
+  background: rgb(var(--bg));
+  display: grid;
+}
+
+.call-badge .nf-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+}
+
+.call-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.call-kind {
+  font-size: 12.5px;
+  color: rgb(var(--fg) / 0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.call-who {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: rgb(var(--fg));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.call-note {
+  font-size: 12px;
+  color: rgb(var(--fg) / 0.55);
+}
+
+/* Open the app: a round green button with the phone (or the camera) ringing. */
+.call-open {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(var(--fg) / 0.75);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.call-open svg {
+  width: 48px;
+  height: 48px;
+  padding: 13px;
+  border-radius: 50%;
+  fill: #fff;
+  background: #30d158;
+  box-shadow: 0 6px 18px -6px rgb(48 209 88 / 0.8);
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 160ms ease;
+}
+
+.call-open svg path {
+  transform-origin: 12px 12px;
+  animation: call-ring 1.6s ease-in-out infinite;
+}
+
+.call-open:hover svg,
+.call-open:focus-visible svg {
+  transform: scale(1.08);
+  background: #34d75c;
+}
+
+.call-open:active svg {
+  transform: scale(0.94);
+}
+
+.call-open:focus-visible {
+  outline: none;
+}
+
+.call-open:focus-visible svg {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* The phone shakes in short bursts, as a ringing one does. */
+@keyframes call-ring {
+  0%,
+  46%,
+  100% {
+    transform: rotate(0);
+  }
+  4%,
+  12%,
+  20%,
+  28%,
+  36% {
+    transform: rotate(-14deg);
+  }
+  8%,
+  16%,
+  24%,
+  32%,
+  40% {
+    transform: rotate(14deg);
+  }
+}
+
+:root[data-reduced] .call,
+:root[data-reduced] .call-wave,
+:root[data-reduced] .call-open svg path {
+  animation: none;
+}
+
+:root[data-reduced] .call-wave {
+  opacity: 0;
+}

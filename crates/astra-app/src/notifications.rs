@@ -21,10 +21,19 @@
 //! `KEEP_IF_GONE_WITHIN` (an app's own clean-up); what goes later (read in the
 //! app, dismissed in Windows' centre) goes here too. What was already there
 //! when ASTRA started reading is never kept: nothing says when it arrived.
+//!
+//! Calls (`astra_core::calls`): a call ringing keeps Windows' banner — its
+//! Answer button — whatever "hide Windows banners" says: it is never taken
+//! away, and the apps that ring never have their banner switched off in
+//! Windows (their other notifications are taken away as they come instead).
+//! The drop opens big on it (`ring`), unless something asks for quiet or a
+//! full-screen app is in front; a ringing that stopped is not kept. A missed
+//! call is an ordinary notification the drop also tells apart (`calls`).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
+use astra_core::calls::{self, CallSignal};
 use astra_core::config::NotificationsConfig;
 use astra_core::Source;
 use astra_platform::notifications::{self as win, Access, AppIcon, NotificationsWatcher, Reading, WinNotification};
@@ -63,6 +72,58 @@ pub struct NotificationsPayload {
     pub apps: BTreeMap<String, String>,
     /// The apps (ids) a notification can open: those in the Start menu.
     pub openable: Vec<String>,
+    /// The notifications that are calls (id → what kind and who).
+    pub calls: BTreeMap<u32, CallNote>,
+    /// A call that just started ringing, for the drop to open big on (only
+    /// when nothing asks for quiet and no full-screen app is in front).
+    pub ring: Option<u32>,
+}
+
+/// A notification that tells of a call.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CallNote {
+    /// Ringing now (else missed).
+    pub ringing: bool,
+    /// Who calls, as the notification says (else the app's name).
+    pub who: String,
+    pub video: bool,
+    /// Arrived while ASTRA was watching (not in its first reading).
+    pub news: bool,
+}
+
+/// Whether the notification is a call ringing now.
+fn rings(n: &WinNotification) -> bool {
+    calls::call_signal(&n.title, &n.body).is_some_and(|s| s.is_ringing())
+}
+
+/// The calls among `items`.
+fn calls_of(ledger: &Ledger, items: &[WinNotification]) -> BTreeMap<u32, CallNote> {
+    items
+        .iter()
+        .filter_map(|n| {
+            let signal = calls::call_signal(&n.title, &n.body)?;
+            let who =
+                signal
+                    .who()
+                    .map(str::to_string)
+                    .unwrap_or_else(|| if n.app.is_empty() { n.app_id.clone() } else { n.app.clone() });
+            let (ringing, video) = match signal {
+                CallSignal::Ringing { video, .. } => (true, video),
+                CallSignal::Missed { .. } => (false, false),
+            };
+            let news = ledger.seen.get(&n.id).is_some_and(|s| s.fresh);
+            Some((
+                n.id,
+                CallNote {
+                    ringing,
+                    who,
+                    video,
+                    news,
+                },
+            ))
+        })
+        .collect()
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -134,7 +195,8 @@ impl Ledger {
             let young = now_ms - s.first_ms < KEEP_IF_GONE_WITHIN_MS;
             let too_soon = s.fresh && young;
             let expired = now_ms - s.first_ms > KEEP_FOR_MS;
-            if (s.kept || too_soon) && !expired && !(young && replaced(&n)) {
+            // A call that stopped ringing is over: nothing to keep.
+            if (s.kept || too_soon) && !expired && !(young && replaced(&n)) && !rings(&n) {
                 s.kept = true;
                 next.push(n);
             }
@@ -210,6 +272,8 @@ impl Watching {
             fresh,
             apps: self.apps.clone(),
             openable: self.openable(),
+            calls: calls_of(&self.ledger, &self.items),
+            ring: None,
         }
     }
 }
@@ -277,18 +341,81 @@ static BANNERS: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
 /// ASTRA is quitting and has put the banners back: nothing is hidden again.
 static QUITTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// The apps of `apps` whose banner may go off: not Windows' own entries (a
-/// security alert stays an alert, also once one has arrived), not muted in
-/// ASTRA (a muted app shows nowhere else) and not one the user keeps on
-/// Windows' banner.
+/// Whether the app keeps Windows' banners: Windows' own entries (a security
+/// alert stays an alert, also once one has arrived), apps muted in ASTRA (a
+/// muted app shows nowhere else) and those the user keeps on Windows' banner.
+fn spared(config: &NotificationsConfig, app: &str) -> bool {
+    app.is_empty()
+        || win::is_system_entry(app)
+        || config.muted.iter().any(|m| m == app)
+        || config.keep_windows_banner.iter().any(|k| k.eq_ignore_ascii_case(app))
+}
+
+/// The apps of `apps` whose banner may be switched off in Windows: not the
+/// spared ones, and not an app that rings — Windows' switch would take its
+/// calls' banner (and Answer button) too; its other notifications are taken
+/// away as they come instead (`banners_to_take`).
 fn to_silence<'a>(config: &NotificationsConfig, apps: &'a [String]) -> Vec<&'a String> {
-    let spared = |app: &String| {
-        app.is_empty()
-            || win::is_system_entry(app)
-            || config.muted.iter().any(|m| m == app)
-            || config.keep_windows_banner.iter().any(|k| k.eq_ignore_ascii_case(app))
+    apps.iter().filter(|a| !spared(config, a) && !rings_app(a)).collect()
+}
+
+/// Apps seen ringing, beyond those known to (`calls::is_calling_app`), kept
+/// in `RINGING_FILE`; `None` until loaded.
+static LEARNED: Mutex<Option<BTreeSet<String>>> = Mutex::new(None);
+const RINGING_FILE: &str = "ringing-apps.json";
+
+/// Whether the app makes calls: a known calling app, or one seen ringing.
+fn rings_app(app: &str) -> bool {
+    calls::is_calling_app(app) || LEARNED.lock().as_ref().is_some_and(|l| l.contains(app))
+}
+
+fn load_learned(core: &AppCore) {
+    let path = core.paths.state.join(RINGING_FILE);
+    let list: Vec<String> = std::fs::read(&path)
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default();
+    *LEARNED.lock() = Some(list.into_iter().take(64).collect());
+}
+
+/// These apps rang: their banner comes back in Windows if ASTRA had switched
+/// it off, and it is never switched off again (remembered across restarts).
+fn learn_ringing_apps(core: &Arc<AppCore>, apps: &[String]) {
+    let added = {
+        let mut guard = LEARNED.lock();
+        let learned = guard.get_or_insert_with(BTreeSet::new);
+        let added: Vec<String> = apps
+            .iter()
+            .filter(|a| !a.is_empty() && !calls::is_calling_app(a) && learned.len() < 64 && learned.insert((*a).clone()))
+            .cloned()
+            .collect();
+        if !added.is_empty() {
+            let list: Vec<&String> = learned.iter().collect();
+            if let Ok(bytes) = serde_json::to_vec(&list) {
+                let path = core.paths.state.join(RINGING_FILE);
+                if let Err(err) = std::fs::write(&path, bytes) {
+                    tracing::warn!(target: "notification", %err, "cannot keep the apps that ring");
+                }
+            }
+        }
+        added
     };
-    apps.iter().filter(|a| !spared(a)).collect()
+    if !added.is_empty() {
+        tracing::info!(target: "notification", apps = ?added, "apps that ring keep Windows' banner");
+    }
+    let core = core.clone();
+    let _ = std::thread::Builder::new()
+        .name("astra-banners".into())
+        .spawn(move || give_calls_their_banner(&core));
+}
+
+/// The apps that ring get back the Windows banner ASTRA had switched off
+/// (by an earlier version, or before ASTRA saw them ring).
+fn give_calls_their_banner(core: &AppCore) {
+    let ringing: Vec<String> = load_banners(core).into_keys().filter(|a| rings_app(a)).collect();
+    if !ringing.is_empty() {
+        unsilence(core, Some(&ringing));
+    }
 }
 
 /// Every app Windows keeps notification settings for, but Windows' own
@@ -379,6 +506,8 @@ fn on_reading(app: &AppHandle, core: &Arc<AppCore>, reading: Reading, icons: Vec
                     fresh: Vec::new(),
                     apps: BTreeMap::new(),
                     openable: Vec::new(),
+                    calls: BTreeMap::new(),
+                    ring: None,
                 },
             );
         }
@@ -389,7 +518,7 @@ fn on_reading(app: &AppHandle, core: &Arc<AppCore>, reading: Reading, icons: Vec
 /// apps changed (`None`).
 fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotification>>, icons: Vec<AppIcon>) {
     let muted: HashSet<String> = core.notifications.lock().muted.iter().cloned().collect();
-    let (items, fresh, new_icons, apps, hide, openable, unchecked) = {
+    let (items, fresh, new_icons, apps, hide, openable, unchecked, call_notes) = {
         let mut guard = STATE.lock();
         let Some(st) = guard.as_mut() else { return };
         // New = arrived while ASTRA was watching; a muted app's never counts.
@@ -423,6 +552,7 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotificatio
             new_icons.insert(i.app_id.clone(), url);
         }
         let unchecked: Vec<String> = st.apps.keys().filter(|id| !st.openable.contains_key(*id)).cloned().collect();
+        let call_notes = calls_of(&st.ledger, &items);
         (
             items,
             fresh,
@@ -431,6 +561,7 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotificatio
             core.notifications.lock().hide_windows_banners,
             st.openable(),
             unchecked,
+            call_notes,
         )
     };
     if !unchecked.is_empty() {
@@ -454,8 +585,22 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotificatio
             silence(core, &arrived);
             take_banners(core, &items, &fresh);
         }
+        let rang: Vec<String> = items
+            .iter()
+            .filter(|n| fresh.contains(&n.id) && call_notes.get(&n.id).is_some_and(|c| c.ringing))
+            .map(|n| n.app_id.clone())
+            .collect();
+        if !rang.is_empty() {
+            learn_ringing_apps(core, &rang);
+        }
     }
     let announce = !fresh.is_empty() && !quiet(core);
+    // A call that just started ringing opens the drop big on it — not over a
+    // full-screen app (it would wait there, and be over when shown).
+    let ring = ring_of(&items, &fresh, &call_notes).filter(|_| announce && !surface::fullscreen_in_front());
+    if let Some(id) = ring {
+        tracing::info!(target: "notification", id, "a call is ringing");
+    }
     emit(
         app,
         NotificationsPayload {
@@ -465,15 +610,25 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotificatio
             fresh: if announce { fresh } else { Vec::new() },
             apps,
             openable,
+            calls: call_notes,
+            ring,
         },
     );
-    // "Stay closed": the notch's dot and the sound only.
+    // "Stay closed": the notch's dot and the sound only. A call opens anyway.
     let opens = core.notifications.lock().arrival != astra_core::config::Arrival::Closed;
-    if announce && opens {
+    if announce && (opens || ring.is_some()) {
         if let Some(s) = surface::surface() {
             s.alert(false);
         }
     }
+}
+
+/// The newest call among what just arrived that is ringing.
+fn ring_of(items: &[WinNotification], fresh: &[u32], call_notes: &BTreeMap<u32, CallNote>) -> Option<u32> {
+    items
+        .iter()
+        .find(|n| fresh.contains(&n.id) && call_notes.get(&n.id).is_some_and(|c| c.ringing))
+        .map(|n| n.id)
 }
 
 /// Looks up whether these apps are in the Start menu (a notification can only
@@ -533,18 +688,12 @@ fn take_banners(core: &AppCore, items: &[WinNotification], fresh: &[u32]) {
 }
 
 /// Which of the notifications just arrived lose their Windows banner: those
-/// of apps whose banner may go off (`to_silence`: not Windows' own, not muted,
-/// not kept on Windows' banner).
+/// of apps not spared (Windows' own, muted, kept on Windows' banner) — but
+/// never a call ringing: its banner is how it is answered.
 fn banners_to_take(config: &NotificationsConfig, items: &[WinNotification], fresh: &[u32]) -> Vec<u32> {
-    let apps: Vec<String> = items
-        .iter()
-        .filter(|n| fresh.contains(&n.id))
-        .map(|n| n.app_id.clone())
-        .collect();
-    let silenced: HashSet<&String> = to_silence(config, &apps).into_iter().collect();
     items
         .iter()
-        .filter(|n| fresh.contains(&n.id) && silenced.contains(&n.app_id))
+        .filter(|n| fresh.contains(&n.id) && !spared(config, &n.app_id) && !rings(n))
         .map(|n| n.id)
         .collect()
 }
@@ -565,9 +714,10 @@ fn silence_registered(core: &Arc<AppCore>) {
         return;
     }
     let core = core.clone();
-    let spawned = std::thread::Builder::new()
-        .name("astra-banners".into())
-        .spawn(move || silence(&core, &registered_apps()));
+    let spawned = std::thread::Builder::new().name("astra-banners".into()).spawn(move || {
+        give_calls_their_banner(&core);
+        silence(&core, &registered_apps());
+    });
     if let Err(err) = spawned {
         tracing::warn!(target: "notification", %err, "cannot hide the banners of registered apps");
     }
@@ -584,6 +734,8 @@ fn stop(app: &AppHandle) {
                 fresh: Vec::new(),
                 apps: BTreeMap::new(),
                 openable: Vec::new(),
+                calls: BTreeMap::new(),
+                ring: None,
             },
         );
     }
@@ -592,6 +744,7 @@ fn stop(app: &AppHandle) {
 /// At start: the feature's state as saved. Banners changed by an ASTRA that
 /// did not get to restore them (a crash) come back if the option is off.
 pub fn init(app: &AppHandle, core: &Arc<AppCore>) {
+    load_learned(core);
     let (on, hide) = (
         core.features.lock().notifications,
         core.notifications.lock().hide_windows_banners,
@@ -693,6 +846,8 @@ pub fn notifications_snapshot(core: State<'_, Arc<AppCore>>) -> NotificationsPay
         fresh: Vec::new(),
         apps: st.map(|s| s.apps.clone()).unwrap_or_default(),
         openable: st.map(Watching::openable).unwrap_or_default(),
+        calls: st.map(|s| calls_of(&s.ledger, &s.items)).unwrap_or_default(),
+        ring: None,
     }
 }
 
@@ -736,10 +891,10 @@ pub fn notifications_dismiss(app: AppHandle, ids: Vec<u32>) {
 /// Only an app of the Start menu, found by the notification's app id.
 #[tauri::command]
 pub async fn notifications_open(app: AppHandle, id: u32) -> Result<(), String> {
-    let app_id = STATE
+    let (app_id, ringing) = STATE
         .lock()
         .as_ref()
-        .and_then(|s| s.ledger.all.iter().find(|n| n.id == id).map(|n| n.app_id.clone()))
+        .and_then(|s| s.ledger.all.iter().find(|n| n.id == id).map(|n| (n.app_id.clone(), rings(n))))
         .ok_or("gone")?;
     let list = crate::actions::apps().await;
     let target = list
@@ -751,7 +906,10 @@ pub async fn notifications_open(app: AppHandle, id: u32) -> Result<(), String> {
         .await
         .map_err(|_| "system".to_string())??;
     tracing::info!(target: "notification", app = app_id, "opened from a notification");
-    notifications_dismiss(app, vec![id]);
+    // A call still ringing keeps its Windows banner: it is answered there.
+    if !ringing {
+        notifications_dismiss(app, vec![id]);
+    }
     Ok(())
 }
 
@@ -792,15 +950,84 @@ mod tests {
         let apps: Vec<String> = [
             "Spotify",
             "5319275a.whatsappdesktop_cw5n1h2txyewy!app",
-            "com.squirrel.Discord.Discord",
+            "Microsoft.Office.OUTLOOK.EXE.15",
             "",
             // Windows' own: never silenced, not even once one has arrived.
             "Windows.SystemToast.SecurityAndMaintenance",
             "Windows.Defender.SecurityCenter",
+            // An app that rings: Windows' switch would hide its calls too.
+            "com.squirrel.Discord.Discord",
         ]
         .map(String::from)
         .to_vec();
         assert_eq!(to_silence(&config, &apps), [&apps[2]]);
+    }
+
+    fn said(id: u32, app: &str, title: &str, body: &str) -> WinNotification {
+        WinNotification {
+            id,
+            app_id: app.into(),
+            app: "WhatsApp".into(),
+            title: title.into(),
+            body: body.into(),
+            created_at_ms: i64::from(id),
+        }
+    }
+
+    const WA: &str = "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App";
+
+    #[test]
+    fn a_call_ringing_keeps_its_windows_banner() {
+        let config = NotificationsConfig {
+            hide_windows_banners: true,
+            ..NotificationsConfig::default()
+        };
+        let items = vec![
+            said(3, WA, "Marta", "Llamada de voz perdida"),
+            said(2, WA, "Marta", "Llamada de voz entrante"),
+            said(1, WA, "Marta", "¿Bajas?"),
+        ];
+        // The message and the missed call lose it; the ringing never does.
+        assert_eq!(banners_to_take(&config, &items, &[1, 2, 3]), vec![3, 1]);
+        // And WhatsApp's switch in Windows is never turned off.
+        assert!(to_silence(&config, &[WA.to_string()]).is_empty());
+    }
+
+    #[test]
+    fn a_call_that_stopped_ringing_is_not_kept() {
+        let mut l = Ledger::default();
+        l.merge(Vec::new(), 0);
+        l.merge(
+            vec![said(1, WA, "Marta", "Videollamada entrante"), said(2, WA, "Marta", "Hola")],
+            1_000,
+        );
+        // WhatsApp takes both away seconds later: the message stays, the ringing goes.
+        l.merge(Vec::new(), 5_000);
+        assert_eq!(ids(&l), vec![2]);
+    }
+
+    #[test]
+    fn calls_say_who_what_and_whether_new() {
+        let mut l = Ledger::default();
+        let old = said(1, WA, "Pare", "Llamada perdida");
+        l.merge(vec![old.clone()], 0);
+        let ring = said(2, WA, "Marta", "Videollamada entrante");
+        let msg = said(3, WA, "Marta", "Hola");
+        l.merge(vec![old.clone(), ring.clone(), msg.clone()], 1_000);
+        let notes = calls_of(&l, &[ring.clone(), msg, old]);
+        assert_eq!(notes.len(), 2);
+        assert_eq!(
+            notes[&2],
+            CallNote {
+                ringing: true,
+                who: "Marta".into(),
+                video: true,
+                news: true
+            }
+        );
+        // Already there when ASTRA started: not news.
+        assert!(!notes[&1].ringing && !notes[&1].news && notes[&1].who == "Pare");
+        assert_eq!(ring_of(&[ring], &[2], &notes), Some(2));
     }
 
     #[test]

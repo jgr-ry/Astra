@@ -962,6 +962,21 @@ export interface NotificationsPayload {
   apps: Record<string, string>;
   /** The apps (ids) a notification can open (in the Start menu). */
   openable: string[];
+  /** The notifications that are calls (id → what kind and who). */
+  calls?: Record<string, CallNote>;
+  /** A call that just started ringing: the drop opens big on it. */
+  ring?: number | null;
+}
+
+/** A notification that tells of a call (crates/astra-core/src/calls.rs). */
+export interface CallNote {
+  /** Ringing now (else missed). */
+  ringing: boolean;
+  /** Who calls, as the notification says (else the app's name). */
+  who: string;
+  video: boolean;
+  /** Arrived while ASTRA was watching (not already there at its start). */
+  news: boolean;
 }
 
 export const notificationsBridge = {

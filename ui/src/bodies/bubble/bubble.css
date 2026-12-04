@@ -405,6 +405,42 @@
   fill: #30d158;
 }
 
+/* Ringing: the phone shakes in short bursts. Missed: red. */
+.act-glyph.act-call[data-state="ringing"] path {
+  transform-origin: 12px 12px;
+  animation: act-ring 1.6s ease-in-out infinite;
+}
+
+.act-glyph.act-call[data-state="missed"] {
+  fill: #ff453a;
+}
+
+.act-lyric[data-kind="call"][data-state="missed"] {
+  color: #ff6b61;
+}
+
+@keyframes act-ring {
+  0%,
+  46%,
+  100% {
+    transform: rotate(0);
+  }
+  6%,
+  18%,
+  30% {
+    transform: rotate(-16deg);
+  }
+  12%,
+  24%,
+  36% {
+    transform: rotate(16deg);
+  }
+}
+
+:root[data-reduced] .act-glyph.act-call path {
+  animation: none;
+}
+
 /* A meeting: the event's red calendar before it, green while it is on. */
 .act-glyph.act-meeting .act-stroke {
   stroke: #ff453a;

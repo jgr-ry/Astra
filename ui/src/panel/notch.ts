@@ -88,6 +88,11 @@ export interface NotchState {
   /** A call (an app using the microphone or the camera): its name, how long
    *  as the user reads it ("12:34"), and whether the camera is on. */
   call?: { name: string; elapsed: string; video: boolean } | null;
+  /** A call ringing (a notification that says so): who, and whether with
+   *  video. It comes before the call going on in the same item. */
+  ring?: { name: string; video: boolean } | null;
+  /** A call missed while ASTRA watched, until the user sees to it: who. */
+  missedCall?: { name: string } | null;
   /** The next event from 15 minutes before it, or the one going on: its
    *  title and "en 5 min" / "quedan 20 min" (meetingOf + the catalog). */
   meeting?: { title: string; text: string; live: boolean } | null;
@@ -300,7 +305,10 @@ function activityOf(id: NotchItemId, s: NotchState): Activity | null {
       return { kind: "battery", percent: b.percent, text: b.text, charging: b.charging, low: !b.charging && b.percent <= 20 };
     }
     case "call":
-      return s.call ? { kind: "call", name: s.call.name, elapsed: s.call.elapsed, video: s.call.video } : null;
+      // Ringing first (it cannot wait), then the call going on, then one missed.
+      if (s.ring) return { kind: "call", name: s.ring.name, elapsed: "", video: s.ring.video, state: "ringing" };
+      if (s.call) return { kind: "call", name: s.call.name, elapsed: s.call.elapsed, video: s.call.video };
+      return s.missedCall ? { kind: "call", name: s.missedCall.name, elapsed: "", video: false, state: "missed" } : null;
     case "meeting":
       return s.meeting ? { kind: "meeting", title: s.meeting.title, text: s.meeting.text, live: s.meeting.live } : null;
     case "stopwatch":

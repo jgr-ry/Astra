@@ -1,8 +1,8 @@
 // Windows notifications shown in the drop, fed by Rust (`astra://notifications`).
-// `?notifications` in a plain browser fakes a few.
+// `?notifications` in a plain browser fakes a few; `?ring` a WhatsApp call.
 
-import { createSignal, type Accessor } from "solid-js";
-import { IS_TAURI, notificationsBridge, on, type NotificationAccess, type NotificationsPayload, type WinNotification } from "../shared/bridge";
+import { createMemo, createSignal, type Accessor } from "solid-js";
+import { IS_TAURI, notificationsBridge, on, type CallNote, type NotificationAccess, type NotificationsPayload, type WinNotification } from "../shared/bridge";
 import type { Catalog } from "../shared/i18n";
 
 /** What just arrived, for the drop to show alone (ADR 0015). */
@@ -11,6 +11,24 @@ export interface Arrived {
   id: number;
   /** How many arrived since the drop last showed one (this one included). */
   count: number;
+}
+
+/** A notification that is a call, with what the drop needs of it. */
+export interface Call {
+  id: number;
+  appId: string;
+  app: string;
+  who: string;
+  video: boolean;
+}
+
+/** The newest call of `items` (newest first) that `pick` wants. */
+export function callIn(items: WinNotification[], calls: Record<string, CallNote>, pick: (c: CallNote, id: number) => boolean): Call | null {
+  for (const n of items) {
+    const c = calls[String(n.id)];
+    if (c && pick(c, n.id)) return { id: n.id, appId: n.appId, app: n.app, who: c.who, video: c.video };
+  }
+  return null;
 }
 
 export interface NotificationsStore {
@@ -30,7 +48,20 @@ export interface NotificationsStore {
   dismiss(id: number): void;
   dismissMany(ids: number[]): void;
   clear(): void;
-  /** Opens the app it came from; resolves false when that cannot be done. */
+  /** A call ringing now (the newest), while Windows still shows it. */
+  ringing: Accessor<Call | null>;
+  /** The ringing call the drop opened big for (Rust said: not in quiet, not
+   *  over a full-screen app); null once it stops. */
+  rung: Accessor<Call | null>;
+  /** The newest call missed while ASTRA watched, until the user deals with it. */
+  missed: Accessor<Call | null>;
+  /** The missed call was seen to (its app opened, its pill tapped). */
+  clearMissed(): void;
+  /** The call ringing becomes the one the drop shows big (its pill tapped);
+   *  false when none rings. */
+  showRinging(): boolean;
+  /** Opens the app it came from; resolves false when that cannot be done.
+   *  A call still ringing stays (its Windows banner answers it). */
   open(id: number): Promise<boolean>;
   /** ASTRA stops showing this app. */
   mute(appId: string): Promise<boolean>;
@@ -42,29 +73,48 @@ function fakeLogo(bg: string, inner: string): string {
   return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${bg}"/>${inner}</svg>`)}`;
 }
 
-export function createNotificationsStore(_catalog: Catalog, onArrival: () => void): NotificationsStore {
+export function createNotificationsStore(_catalog: Catalog, onArrival: () => void, onRing: () => void = () => {}): NotificationsStore {
   const [access, setAccess] = createSignal<NotificationAccess>("unspecified");
   const [items, setItems] = createSignal<WinNotification[]>([]);
   const [icons, setIcons] = createSignal<Record<string, string>>({});
   const [openable, setOpenable] = createSignal<Set<string>>(new Set());
   const [unread, setUnread] = createSignal(0);
   const [arrived, setArrived] = createSignal<Arrived | null>(null);
+  const [calls, setCalls] = createSignal<Record<string, CallNote>>({});
+  const [rungId, setRungId] = createSignal<number | null>(null);
+  /** Missed calls the user saw to (ids). */
+  const [seenTo, setSeenTo] = createSignal<Set<number>>(new Set());
 
   const apply = (p: NotificationsPayload) => {
     setAccess(p.access);
     setItems(p.items);
+    setCalls(p.calls ?? {});
     if (Object.keys(p.icons).length) setIcons((m) => ({ ...m, ...p.icons }));
     setOpenable(new Set((p.openable ?? []).map((a) => a.toLowerCase())));
-    if (p.fresh.length) {
-      setUnread((n) => n + p.fresh.length);
+    const ring = p.ring ?? null;
+    // A call ringing is not "what just arrived": it has a page of its own.
+    const fresh = p.fresh.filter((id) => id !== ring);
+    if (fresh.length) {
+      setUnread((n) => n + fresh.length);
       // The newest of what just came (the list is newest first).
-      const newest = p.items.find((n) => p.fresh.includes(n.id));
-      if (newest) setArrived((a) => ({ id: newest.id, count: (a?.count ?? 0) + p.fresh.length }));
+      const newest = p.items.find((n) => fresh.includes(n.id));
+      if (newest) setArrived((a) => ({ id: newest.id, count: (a?.count ?? 0) + fresh.length }));
       onArrival();
+    }
+    // Last, so the call's page wins over what arrived with it.
+    if (ring !== null && p.items.some((n) => n.id === ring)) {
+      setRungId(ring);
+      onRing();
     }
     // Something dismissed in Windows: never count more unread than there are.
     setUnread((n) => Math.min(n, p.items.length));
   };
+  const ringing = createMemo(() => callIn(items(), calls(), (c) => c.ringing));
+  const rung = createMemo(() => {
+    const r = ringing();
+    return r && r.id === rungId() ? r : null;
+  });
+  const missed = createMemo(() => callIn(items(), calls(), (c, id) => !c.ringing && c.news && !seenTo().has(id)));
 
   const unlisten = on<NotificationsPayload>("astra://notifications", apply);
   void notificationsBridge.snapshot().then((p) => p && apply(p));
@@ -89,6 +139,23 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
     });
   }
 
+  // `?ring` (`=video`) or `?ring=missed` in a plain browser: a WhatsApp call.
+  const fakeCall = !IS_TAURI ? new URLSearchParams(location.search).get("ring") : null;
+  if (fakeCall !== null) {
+    const now = Date.now();
+    const ring = fakeCall !== "missed";
+    apply({
+      access: "allowed",
+      items: [{ id: 9, appId: "WhatsApp", app: "WhatsApp", title: "Marta", body: ring ? (fakeCall === "video" ? "Videollamada entrante" : "Llamada de voz entrante") : "Llamada de voz perdida", createdAtMs: now - 2_000 }],
+      icons: { WhatsApp: fakeLogo("#25d366", '<path d="M16 7.5a8.5 8.5 0 0 0-7.3 12.8L7.5 24.5l4.3-1.1A8.5 8.5 0 1 0 16 7.5Z" fill="#fff"/>') },
+      fresh: ring ? [9] : [],
+      apps: { WhatsApp: "WhatsApp" },
+      openable: ["WhatsApp"],
+      calls: { "9": { ringing: ring, who: "Marta", video: fakeCall === "video", news: true } },
+      ring: ring ? 9 : null,
+    });
+  }
+
   const latest = () => {
     const a = arrived();
     return a ? (items().find((n) => n.id === a.id) ?? null) : null;
@@ -109,6 +176,18 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
     markRead: () => setUnread(0),
     arrived,
     latest,
+    ringing,
+    rung,
+    missed,
+    clearMissed() {
+      const m = missed();
+      if (m) setSeenTo((s) => new Set([...s, m.id]));
+    },
+    showRinging() {
+      const r = ringing();
+      if (r) setRungId(r.id);
+      return r !== null;
+    },
     clearArrived: () => setArrived(null),
     dismiss: (id) => dismissMany([id]),
     dismissMany,
@@ -121,7 +200,7 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
     },
     async open(id) {
       const r = await notificationsBridge.open(id);
-      if (r.ok) setItems((l) => l.filter((n) => n.id !== id));
+      if (r.ok && !calls()[String(id)]?.ringing) setItems((l) => l.filter((n) => n.id !== id));
       return r.ok;
     },
     async mute(appId) {

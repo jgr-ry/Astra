@@ -91,7 +91,8 @@
       "phone": "Móvil",
       "whatsNew": "Novedades",
       "inUse": "Cámara y micrófono",
-      "back": "Mientras no estabas"
+      "back": "Mientras no estabas",
+      "incoming": "Llamada"
     }
   },
   "agent": {
@@ -401,7 +402,7 @@
       "allow": "Permitir…",
       "openWindows": "Abrir Configuración de Windows",
       "hideBanners": "Ocultar los banners de Windows",
-      "hideBannersHint": "Los banners de Windows de la esquina dejan de verse: ASTRA los quita en cuanto llegan (en un instante) y te enseña la notificación, para que no la veas dos veces. Las alarmas y los avisos de seguridad de Windows se quedan como están.",
+      "hideBannersHint": "Los banners de Windows de la esquina dejan de verse: ASTRA los quita en cuanto llegan (en un instante) y te enseña la notificación, para que no la veas dos veces. Las alarmas y los avisos de seguridad de Windows se quedan como están, y las llamadas siempre conservan su aviso (con su botón de contestar).",
       "bannersNote": "Al quitarlos ASTRA, esas notificaciones ya no se quedan en el centro de notificaciones de Windows: las tienes en ASTRA hasta que las borres (3 días como mucho). Al apagar esta opción, apagar las notificaciones o salir de ASTRA, cada app vuelve a como la tenías.",
       "appsTitle": "Apps",
       "appsNone": "Aparecerán aquí cuando llegue su primera notificación.",
@@ -2447,5 +2448,14 @@
     "camera": "Cámara",
     "microphone": "Micrófono",
     "nobody": "Ninguna app los está usando ahora."
+  },
+  "call": {
+    "voice": "Llamada de {app}",
+    "video": "Videollamada de {app}",
+    "voiceFrom": "Llamada de {who} por {app}",
+    "videoFrom": "Videollamada de {who} por {app}",
+    "open": "Abrir {app}",
+    "openShort": "Abrir",
+    "answerThere": "Contesta en el aviso de Windows"
   }
 }

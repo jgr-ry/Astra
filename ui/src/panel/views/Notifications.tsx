@@ -46,7 +46,7 @@ export function arrivedView(catalog: Catalog, store: NotificationsStore, seeAll:
   };
 }
 
-function Icon(props: { store: NotificationsStore; appId: string; app: string; size?: "small" }): JSX.Element {
+export function Icon(props: { store: NotificationsStore; appId: string; app: string; size?: "small" }): JSX.Element {
   // A logo the WebView cannot draw (damaged, a format it lacks) falls back
   // to the initial instead of a broken picture; a new logo gets a new chance.
   const [broken, setBroken] = createSignal<string | null>(null);

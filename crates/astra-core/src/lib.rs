@@ -17,6 +17,7 @@ pub mod bubble;
 pub mod bus;
 pub mod calc;
 pub mod calendar;
+pub mod calls;
 pub mod chat;
 pub mod config;
 pub mod connect;

@@ -28,8 +28,9 @@ export type Activity =
   /** The battery while it is used or charged: the level, filling or low. */
   | { kind: "battery"; percent: number; text: string; charging: boolean; low: boolean }
   /** A call: an app using the microphone (or the camera: `video`), and for
-   *  how long ("12:34"). */
-  | { kind: "call"; name: string; elapsed: string; video: boolean }
+   *  how long ("12:34"); or (`state`) one ringing — who, a green phone that
+   *  shakes — or one missed — who, a red phone. */
+  | { kind: "call"; name: string; elapsed: string; video: boolean; state?: "ringing" | "missed" }
   /** The next event from 15 minutes before it ("en 5 min"), then what is
    *  left of it (`live`, "quedan 20 min"). */
   | { kind: "meeting"; title: string; text: string; live: boolean }
@@ -73,6 +74,7 @@ function valueOf(a: Activity): { text: string; low?: boolean; ticks?: boolean } 
     case "battery":
       return { text: a.text, low: a.low };
     case "call":
+      return a.state ? null : { text: a.elapsed, ticks: true };
     case "stopwatch":
       return { text: a.elapsed, ticks: true };
     case "meeting":
@@ -147,7 +149,7 @@ function Glyph(props: { a: Activity }): JSX.Element {
       </Match>
       <Match when={a().kind === "call" && (a() as Extract<Activity, { kind: "call" }>)}>
         {(c) => (
-          <svg class="act-glyph act-call" viewBox="0 0 24 24" aria-hidden="true">
+          <svg class="act-glyph act-call" data-state={c().state} viewBox="0 0 24 24" aria-hidden="true">
             <path
               d={
                 c().video
@@ -302,7 +304,7 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
                 {(label) => (
                   <Show keyed when={label().text}>
                     {(text) => (
-                      <span class="act-lyric" data-kind={a().kind} style={label().accent ? { "--accent": label().accent } : undefined}>
+                      <span class="act-lyric" data-kind={a().kind} data-state={a().kind === "call" ? (a() as Extract<Activity, { kind: "call" }>).state : undefined} style={label().accent ? { "--accent": label().accent } : undefined}>
                         {text}
                       </span>
                     )}

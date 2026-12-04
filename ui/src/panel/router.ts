@@ -27,7 +27,9 @@ export type ViewId =
   | "chat"
   | "palette"
   /** Which apps use the camera and the microphone (a click on the dot). */
-  | "inUse";
+  | "inUse"
+  /** A call ringing: who, from which app, and a button to open it. */
+  | "incoming";
 
 export interface Availability {
   /** A coding agent is waiting for a yes or a no. */
@@ -114,9 +116,12 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
  * command palette is not a page: it shows whenever asked for, except over a
  * permission request; nor is the list of apps using the camera and the
  * microphone (a click on the dot). Nor is a notification that just arrived
- * (`arrived`, shown alone while it is still there; then the list).
+ * (`arrived`, shown alone while it is still there; then the list), nor a
+ * call ringing (`incoming`, while it rings).
  */
-export function chooseView(available: ViewId[], chosen: ViewId | null, arrived = false, fileArrived = false): ViewId {
+export function chooseView(available: ViewId[], chosen: ViewId | null, arrived = false, fileArrived = false, ringing = false): ViewId {
+  // A call ringing comes first, even before an agent waiting: it cannot wait.
+  if (chosen === "incoming" && ringing) return "incoming";
   if (available[0] === "approval" || available[0] === "question") return available[0];
   if (chosen === "palette" || chosen === "inUse") return chosen;
   if (chosen === "arrived") return arrived ? "arrived" : available.includes("notifications") ? "notifications" : available[0];

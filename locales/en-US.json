@@ -91,7 +91,8 @@
       "phone": "Phone",
       "whatsNew": "What's new",
       "inUse": "Camera and microphone",
-      "back": "While you were away"
+      "back": "While you were away",
+      "incoming": "Call"
     }
   },
   "agent": {
@@ -401,7 +402,7 @@
       "allow": "Allow…",
       "openWindows": "Open Windows Settings",
       "hideBanners": "Hide Windows banners",
-      "hideBannersHint": "Windows’ banners in the corner stop showing: ASTRA takes each one away as soon as it arrives (in an instant) and shows you the notification, so you don’t see it twice. Windows’ alarms and security alerts stay as they are.",
+      "hideBannersHint": "Windows’ banners in the corner stop showing: ASTRA takes each one away as soon as it arrives (in an instant) and shows you the notification, so you don’t see it twice. Windows’ alarms and security alerts stay as they are, and calls always keep their banner (with its Answer button).",
       "bannersNote": "As ASTRA takes them away, those notifications no longer stay in Windows’ notification centre: you have them in ASTRA until you clear them (3 days at most). When you turn this off, turn notifications off or quit ASTRA, each app goes back to how you had it.",
       "appsTitle": "Apps",
       "appsNone": "They'll appear here when their first notification arrives.",
@@ -2447,5 +2448,14 @@
     "camera": "Camera",
     "microphone": "Microphone",
     "nobody": "No app is using them now."
+  },
+  "call": {
+    "voice": "{app} call",
+    "video": "{app} video call",
+    "voiceFrom": "Call from {who} on {app}",
+    "videoFrom": "Video call from {who} on {app}",
+    "open": "Open {app}",
+    "openShort": "Open",
+    "answerThere": "Answer in Windows’ banner"
   }
 }

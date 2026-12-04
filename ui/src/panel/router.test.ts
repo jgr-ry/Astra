@@ -34,6 +34,14 @@ describe("view router", () => {
     expect(chooseView(availableViews({ ...none, approval: true }), "inUse")).toBe("approval");
     expect(chooseView(availableViews({ ...none, question: true }), "inUse")).toBe("question");
   });
+  it("shows a call ringing first, over everything, only while it rings", () => {
+    const v = availableViews({ ...none, media: true });
+    expect(chooseView(v, "incoming", false, false, true)).toBe("incoming");
+    expect(chooseView(availableViews({ ...none, approval: true }), "incoming", false, false, true)).toBe("incoming");
+    // Not ringing anymore: the first page.
+    expect(chooseView(v, "incoming", false, false, false)).toBe("media");
+    expect(v).not.toContain("incoming");
+  });
   it("keeps the user's pick only while it exists", () => {
     const both = availableViews({ ...none, media: true });
     expect(chooseView(both, null)).toBe("media");

@@ -16,7 +16,7 @@ const flat = (t: T, p = "", out: Set<string> = new Set()) => {
   }
   return out;
 };
-const VIEWS: ViewId[] = ["approval", "notice", "notifications", "arrived", "agent", "media", "integrations", "clock", "timer", "note", "sound", "files", "fileArrived", "phone", "whatsNew", "back", "system", "chat", "palette", "inUse"];
+const VIEWS: ViewId[] = ["approval", "notice", "notifications", "arrived", "agent", "media", "integrations", "clock", "timer", "note", "sound", "files", "fileArrived", "phone", "whatsNew", "back", "system", "chat", "palette", "inUse", "incoming"];
 
 // Keys built at run time (`settings.${page}.title`…) can't be found by reading
 // the code, so every family is listed here and checked in both languages.

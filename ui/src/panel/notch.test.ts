@@ -33,6 +33,17 @@ describe("closed notch", () => {
     expect(DEFAULT_NOTCH.find((i) => i.id === "clock")?.visible).toBe(false);
   });
 
+  it("a call ringing comes before the call going on, and a missed one shows last, in red", () => {
+    const onCall = { name: "Teams", elapsed: "03:12", video: false };
+    expect(notchActivity({ ...idle, ring: { name: "Marta", video: true }, call: onCall })).toEqual({ kind: "call", name: "Marta", elapsed: "", video: true, state: "ringing" });
+    expect(notchActivity({ ...idle, call: onCall, missedCall: { name: "Pare" } })).toEqual({ kind: "call", ...onCall });
+    expect(notchActivity({ ...idle, missedCall: { name: "Pare" } })).toEqual({ kind: "call", name: "Pare", elapsed: "", video: false, state: "missed" });
+    // It takes the music's place in the middle (calls come first by default), with its name.
+    const both = notchActivities({ ...idle, media: playing, ring: { name: "Marta", video: false } });
+    expect(both.primary?.kind).toBe("call");
+    expect(both.others.map((o) => o.kind)).toEqual(["media"]);
+    expect(pillWidthOf(both.primary)).toBe("label");
+  });
   it("follows the user's order, hidden items never show, the clock fills in", () => {
     const mine: NotchItemSetting[] = [
       { id: "media", visible: true },

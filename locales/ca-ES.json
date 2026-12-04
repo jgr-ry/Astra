@@ -91,7 +91,8 @@
       "phone": "Mòbil",
       "whatsNew": "Novetats",
       "inUse": "Càmera i micròfon",
-      "back": "Mentre no hi eres"
+      "back": "Mentre no hi eres",
+      "incoming": "Trucada"
     }
   },
   "agent": {
@@ -401,7 +402,7 @@
       "allow": "Permet…",
       "openWindows": "Obre la Configuració del Windows",
       "hideBanners": "Amaga els bàners del Windows",
-      "hideBannersHint": "Els bàners del Windows de la cantonada deixen de veure’s: l’ASTRA els treu tan bon punt arriben (en un instant) i et mostra la notificació, perquè no la vegis dues vegades. Les alarmes i els avisos de seguretat del Windows es queden com estan.",
+      "hideBannersHint": "Els bàners del Windows de la cantonada deixen de veure’s: l’ASTRA els treu tan bon punt arriben (en un instant) i et mostra la notificació, perquè no la vegis dues vegades. Les alarmes i els avisos de seguretat del Windows es queden com estan, i les trucades sempre conserven el seu avís (amb el botó de contestar).",
       "bannersNote": "En treure’ls l’ASTRA, aquestes notificacions ja no es queden al centre de notificacions del Windows: les tens a l’ASTRA fins que les esborris (3 dies com a màxim). En apagar aquesta opció, apagar les notificacions o sortir de l’ASTRA, cada app torna a com la tenies.",
       "appsTitle": "Apps",
       "appsNone": "Apareixeran aquí quan arribi la seva primera notificació.",
@@ -2447,5 +2448,14 @@
     "camera": "Càmera",
     "microphone": "Micròfon",
     "nobody": "Cap app no els fa servir ara."
+  },
+  "call": {
+    "voice": "Trucada de {app}",
+    "video": "Videotrucada de {app}",
+    "voiceFrom": "Trucada de {who} per {app}",
+    "videoFrom": "Videotrucada de {who} per {app}",
+    "open": "Obre {app}",
+    "openShort": "Obre",
+    "answerThere": "Contesta a l’avís del Windows"
   }
 }
