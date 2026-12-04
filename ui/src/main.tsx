@@ -372,7 +372,7 @@ async function main() {
     createEffect(() => {
       if (open()) hud.clear();
     });
-    // Browser preview: `?island&hud=volume` (or mute, mic, bt, shot, copied) keeps one on show.
+    // Browser preview: `?island&hud=volume` (or mute, mic, bt, output, caps, num, dnd, shot, copied) keeps one on show.
     const previewHud = sampleHud(query.get("hud"), PREVIEW_SHOT);
     if (previewHud) hud.pin(previewHud);
     // The phone (LocalSend): an offer or a message opens the drop on it (Rust opens it).

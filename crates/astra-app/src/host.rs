@@ -118,6 +118,12 @@ impl Host {
     pub fn set_input(&self, input: Input) {
         astra_platform::set_click_through(self.raw, input == Input::Nothing);
     }
+
+    /// Above the full-screen app in front for an alert, or back under it
+    /// (`astra_platform::raise_over_fullscreen`; never activates).
+    pub fn raise_over_fullscreen(&self, on: bool) {
+        astra_platform::raise_over_fullscreen(self.raw, on);
+    }
 }
 
 /// Lets the window take the keyboard (typing a question) or gives it back.
@@ -163,6 +169,11 @@ impl Host {
     pub fn set_input(&self, input: Input) {
         linux::set_input(&self.win, input);
     }
+
+    /// Above full-screen windows for an alert, or back (layer-shell only).
+    pub fn raise_over_fullscreen(&self, on: bool) {
+        linux::raise_over_fullscreen(&self.win, on);
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -199,6 +210,8 @@ mod linux {
     // gtk-layer-shell's enums (gtk-layer-shell.h).
     /// Above normal windows, below full-screen ones: a film or a game covers it.
     const LAYER_TOP: c_int = 2;
+    /// Above full-screen windows too: only for an alert's moment.
+    const LAYER_OVERLAY: c_int = 3;
     const EDGE_TOP: c_int = 2;
     const KEYBOARD_NONE: c_int = 0;
     const KEYBOARD_ON_DEMAND: c_int = 2;
@@ -417,6 +430,27 @@ mod linux {
         };
         let region = gtk::cairo::Region::create_rectangle(&rect);
         gdk_window.input_shape_combine_region(&region, 0, 0);
+    }
+
+    /// The layer surface's layer as last asked: the overlay one (true) or the top one.
+    static OVERLAY: AtomicBool = AtomicBool::new(false);
+
+    /// For an alert's moment the layer surface goes to the overlay layer,
+    /// above full-screen windows, and then back to the top layer. A plain
+    /// window kept above (X11, GNOME through XWayland) stays under a
+    /// full-screen one, as the window manager stacks them: nothing to do.
+    pub fn raise_over_fullscreen(win: &WebviewWindow, on: bool) {
+        if !LAYER.load(Ordering::Relaxed) || OVERLAY.swap(on, Ordering::Relaxed) == on {
+            return;
+        }
+        let w = win.clone();
+        let _ = win.run_on_main_thread(move || {
+            let (Ok(gw), Some(ls)) = (w.gtk_window(), layer_shell()) else {
+                return;
+            };
+            // SAFETY: the live GtkWindow, on the GTK thread.
+            unsafe { (ls.set_layer)(window_ptr(&gw), if on { LAYER_OVERLAY } else { LAYER_TOP }) };
+        });
     }
 
     /// Lets the window take the keyboard (typing a question) or gives it back.

@@ -597,6 +597,12 @@ export function DropPage(props: P): JSX.Element {
                 </Row>
               </Show>
               {row("bluetooth", "drop.quickBluetooth", "drop.quickBluetoothHint")}
+              {row("outputDevice", "drop.quickOutput", "drop.quickOutputHint")}
+              {/* The lock lights can't be read on Wayland (no global keyboard state). */}
+              <Row label={t("drop.quickLockKeys")} description={s().platform?.drop === false ? t("drop.quickLockKeysOff") : t("drop.quickLockKeysHint")}>
+                <Toggle label={t("drop.quickLockKeys")} checked={quick().lockKeys} onChange={(v) => set({ lockKeys: v })} />
+              </Row>
+              {row("dnd", "drop.quickDnd", "drop.quickDndHint")}
               {row("screenshot", "drop.quickScreenshot", "drop.quickScreenshotHint")}
               {row("copied", "drop.quickCopied", "drop.quickCopiedHint", () => !s().features.clipboard)}
               {/* The camera and microphone dot is a feature of its own (Features

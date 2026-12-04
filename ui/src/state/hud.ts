@@ -1,6 +1,8 @@
 // Quick alerts (M-6): a second or two in the closed notch or island — the
-// volume, the microphone, a Bluetooth device, a screenshot gone to Files,
-// "Copied" — then back to whatever was showing. Rust decides what may show
+// volume, the microphone, a Bluetooth device, the sound moving to another
+// output, Caps Lock or Num Lock, Do not disturb on or off, a screenshot gone
+// to Files, "Copied" — then back to whatever was showing. The newest one
+// replaces the one on show. Rust decides what may show
 // (crates/astra-app quick.rs: each alert's switch, Do not disturb, full
 // screen); the drop leaves them out while its panel is open.
 
@@ -12,6 +14,10 @@ export type Hud =
   | { kind: "volume"; volume: number; muted: boolean }
   | { kind: "mic"; muted: boolean }
   | { kind: "bluetooth"; name: string; connected: boolean }
+  /** The sound now goes out through `name`. */
+  | { kind: "output"; name: string }
+  | { kind: "lockKey"; key: "caps" | "num"; on: boolean }
+  | { kind: "doNotDisturb"; on: boolean }
   /** The new screenshot's thumbnail (null when there is none yet). */
   | { kind: "screenshot"; thumb: string | null }
   | { kind: "copied" };
@@ -30,20 +36,34 @@ export const HUD_MS: Record<Hud["kind"], number> = {
   volume: 1600,
   mic: 1800,
   bluetooth: 2400,
+  output: 2000,
+  lockKey: 1500,
+  doNotDisturb: 1600,
   screenshot: 2000,
   copied: 1300,
 };
 
+/** The same alert again (updated in place, no new entrance): the same kind,
+ *  and for a device or a lock key the same one — another device, or Num Lock
+ *  after Caps Lock, is another alert. */
+function sameAlert(a: Hud, b: Hud): boolean {
+  if (a.kind === "bluetooth" && b.kind === "bluetooth") return a.name === b.name;
+  if (a.kind === "output" && b.kind === "output") return a.name === b.name;
+  if (a.kind === "lockKey" && b.kind === "lockKey") return a.key === b.key;
+  return a.kind === b.kind;
+}
+
 /** What shows once `incoming` arrives at `at`, with `current` on show. */
 export function nextHud(current: ShownHud | null, incoming: Hud, at: number): ShownHud {
   const live = current && current.until > at ? current : null;
-  const same = live !== null && live.hud.kind === incoming.kind && (incoming.kind !== "bluetooth" || (live.hud.kind === "bluetooth" && live.hud.name === incoming.name));
+  const same = live !== null && sameAlert(live.hud, incoming);
   // The volume keeps changing: the same alert, its time starting again.
   return { hud: incoming, seq: same ? live.seq : (current?.seq ?? 0) + 1, until: at + HUD_MS[incoming.kind] };
 }
 
-/** How wide the pill grows for it. */
+/** How wide the pill grows for it: a device's name needs the most room. */
 export function hudWidth(h: Hud): PillWidth {
+  if (h.kind === "output") return "lyric";
   return h.kind === "copied" || h.kind === "screenshot" ? "activity" : "label";
 }
 
@@ -52,7 +72,8 @@ export function hudOf(e: HudEvent, thumb: (path: string) => string | null): Hud 
   return e.kind === "screenshot" ? { kind: "screenshot", thumb: thumb(e.path) } : e;
 }
 
-/** A sample of each, for the browser preview (`?hud=volume|mic|bt|shot|copied`). */
+/** A sample of each, for the browser preview
+ *  (`?hud=volume|mute|mic|bt|output|caps|num|dnd|shot|copied`). */
 export function sampleHud(name: string | null, thumb: string | null = null): Hud | null {
   switch (name) {
     case "volume":
@@ -63,6 +84,14 @@ export function sampleHud(name: string | null, thumb: string | null = null): Hud
       return { kind: "mic", muted: true };
     case "bt":
       return { kind: "bluetooth", name: "AirPods Pro", connected: true };
+    case "output":
+      return { kind: "output", name: "AirPods Pro" };
+    case "caps":
+      return { kind: "lockKey", key: "caps", on: true };
+    case "num":
+      return { kind: "lockKey", key: "num", on: false };
+    case "dnd":
+      return { kind: "doNotDisturb", on: true };
     case "shot":
       return { kind: "screenshot", thumb };
     case "copied":

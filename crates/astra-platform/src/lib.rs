@@ -16,6 +16,7 @@ pub mod folders;
 pub mod idle;
 pub mod inuse;
 pub mod keys;
+pub mod lock_keys;
 pub mod look;
 pub mod media;
 pub mod mic;

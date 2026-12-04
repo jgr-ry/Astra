@@ -44,7 +44,14 @@
       "connected": "Conectado",
       "disconnected": "Desconectado",
       "shot": "En Archivos",
-      "copied": "Copiado"
+      "copied": "Copiado",
+      "outputVia": "Ahora suena por:",
+      "capsOn": "Bloq Mayús activado",
+      "capsOff": "Bloq Mayús desactivado",
+      "numOn": "Bloq Num activado",
+      "numOff": "Bloq Num desactivado",
+      "dndOn": "No molestar activado",
+      "dndOff": "No molestar desactivado"
     }
   },
   "notice": {
@@ -267,7 +274,7 @@
         "other": "{count} segundos"
       },
       "notchHow1Cursor": "El notch aparece arriba en el centro de la pantalla donde esté el ratón. Mientras suena música o trabaja un agente, se asoma un poco para decírtelo.",
-      "keywords": "arriba gota notch isla forma pantalla separación hueco clic zona cerrado cosas a la vez cuántas cuáles mostrar orden hora tiempo batería avisos al momento volumen micrófono bluetooth capturas copiado cámara micro en uso punto",
+      "keywords": "arriba gota notch isla forma pantalla separación hueco clic zona cerrado cosas a la vez cuántas cuáles mostrar orden hora tiempo batería avisos al momento volumen micrófono bluetooth capturas copiado cámara micro en uso punto salida de audio altavoces auriculares bloq mayús mayúsculas bloq num teclado numérico no molestar luna",
       "pagesTitle": "Páginas del panel",
       "pagesNote": "Qué páginas salen al abrir la gota o el notch, y en qué orden. Los permisos y las preguntas de los agentes, y las notas de tus automatizaciones, salen siempre primero.",
       "page": {
@@ -342,19 +349,26 @@
       "notchItemDownloadOff": "Enciende «Descargas» en Funciones para verla.",
       "notchItemPhoneOff": "Enciende «Móvil (LocalSend)» en Funciones para verlo.",
       "quickTitle": "Avisos al momento",
-      "quickNote": "Un instante arriba, en el notch o la isla, y vuelve a lo que había. No salen con el panel abierto, en pantalla completa ni con No molestar.",
+      "quickNote": "Un instante arriba, en el notch o la isla, y vuelve a lo que había; el último sustituye al anterior. No salen con el panel abierto, en pantalla completa ni con No molestar; el del volumen sí sale encima de un juego o un vídeo a pantalla completa, y el de No molestar avisa al activarlo.",
       "quickOnlyFixed": "Solo en los modos notch e isla.",
       "quickSound": "Volumen y micrófono",
       "quickSoundHint": "Una barrita al cambiar el volumen o silenciarlo, y un aviso al silenciar o activar el micrófono.",
       "quickBluetooth": "Bluetooth",
       "quickBluetoothHint": "Auriculares o altavoces Bluetooth que se conectan o se desconectan.",
+      "quickOutput": "Salida de audio",
+      "quickOutputHint": "«Ahora suena por…» cuando el sonido pasa a otros altavoces, auriculares o pantalla. Si son unos auriculares Bluetooth que se acaban de conectar, basta con el aviso de Bluetooth.",
+      "quickLockKeys": "Bloq Mayús y Bloq Num",
+      "quickLockKeysHint": "Un aviso al activar o desactivar Bloq Mayús o Bloq Num, con cualquier app delante.",
+      "quickLockKeysOff": "En esta sesión no se puede saber (hace falta Windows o X11).",
+      "quickDnd": "No molestar",
+      "quickDndHint": "Un aviso con la luna al activar o desactivar No molestar, el de ASTRA o el de Windows si ASTRA lo sigue.",
       "quickScreenshot": "Capturas",
       "quickScreenshotHint": "La miniatura de la captura vuela a Archivos, en vez de abrirse el panel.",
       "quickCopied": "Copiado",
       "quickCopiedHint": "Un «Copiado» breve al copiar texto. Nunca muestra lo copiado.",
       "quickCopiedOff": "Necesita el historial del portapapeles (Funciones).",
       "quickReplaceOsd": "Usar el aviso de volumen de ASTRA en lugar del de Windows",
-      "quickReplaceOsdHint": "Windows no deja apagar su aviso de volumen. Con esto, ASTRA atiende antes que Windows las teclas de subir, bajar y silenciar el volumen (así el suyo no sale) y cambia el volumen de 2 en 2, como Windows. Solo esas tres teclas: las de música y todas las demás siguen igual. Con No molestar, con una app a pantalla completa delante o en modo gota vuelve el aviso de Windows. Si tu teclado cambia el volumen con su propio programa, puede que siga saliendo.",
+      "quickReplaceOsdHint": "Windows no deja apagar su aviso de volumen. Con esto, ASTRA atiende antes que Windows las teclas de subir, bajar y silenciar el volumen (así el suyo no sale) y cambia el volumen de 2 en 2, como Windows. Solo esas tres teclas: las de música y todas las demás siguen igual. Con una app a pantalla completa delante sale el de ASTRA por encima; con No molestar o en modo gota vuelve el de Windows. En un juego con pantalla completa exclusiva no puede salir ninguno de los dos. Si tu teclado cambia el volumen con su propio programa, puede que siga saliendo el de Windows.",
       "quickReplaceOsdOff": "Necesita el aviso de volumen y micro encendido."
     },
     "panel": {
@@ -439,7 +453,7 @@
       "arrivalOne": "Solo esa",
       "arrivalList": "La lista",
       "arrivalClosed": "No abrir",
-      "quickLinkHint": "El volumen, el Bluetooth, las capturas o lo que copias, un instante arriba: están en Arriba.",
+      "quickLinkHint": "El volumen, el Bluetooth, la salida de audio, Bloq Mayús, las capturas o lo que copias, un instante arriba: están en Arriba.",
       "quickLinkOpen": "Abrir Arriba"
     },
     "sounds": {

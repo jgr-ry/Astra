@@ -46,6 +46,7 @@ pub fn move_window(_w: RawWindow, _x: i32, _y: i32) {}
 pub fn place_window(_w: RawWindow, _x: i32, _y: i32, _width: i32, _height: i32) {}
 pub fn show_window(_w: RawWindow) {}
 pub fn hide_window(_w: RawWindow) {}
+pub fn raise_over_fullscreen(_w: RawWindow, _on: bool) {}
 pub fn wait_for_vblank() -> bool {
     false
 }

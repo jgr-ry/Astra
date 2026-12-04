@@ -133,6 +133,15 @@ pub fn primary_button_down() -> bool {
     primary_button().0
 }
 
+/// Caps Lock and Num Lock lit (`lock_keys`): the core keyboard state, where
+/// Lock is Caps Lock and Mod2 is Num Lock (X's usual layout). X11 only.
+pub(crate) fn lock_lights() -> Option<(bool, bool)> {
+    with_x11(|x| {
+        let r = x.conn.query_pointer(x.root).ok()?.reply().ok()?;
+        Some((r.mask.contains(KeyButMask::LOCK), r.mask.contains(KeyButMask::MOD2)))
+    })
+}
+
 /// Is the active window full screen (EWMH `_NET_WM_STATE_FULLSCREEN`) and
 /// covering `monitor` (physical pixels)? ASTRA's own windows never count.
 pub fn fullscreen_on(monitor: Rect, _own_window: RawWindow) -> bool {

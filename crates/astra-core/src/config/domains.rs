@@ -298,8 +298,11 @@ pub struct GeneralConfig {
 
 /// Quick alerts (M-6, Settings › Drop › "Avisos al momento"): a moment of a
 /// second or two in the closed notch or island — the volume or the
-/// microphone changed, a Bluetooth audio device came or went, a screenshot
-/// went to Files, text was copied. Each one has its own switch; all on.
+/// microphone changed, a Bluetooth audio device came or went, the sound
+/// moved to another output, Caps Lock or Num Lock was switched, Do not
+/// disturb came on or went off, a screenshot went to Files, text was copied.
+/// Each one has its own switch; all on (settings saved before a switch
+/// existed get it on).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct QuickAlerts {
@@ -316,6 +319,13 @@ pub struct QuickAlerts {
     /// the volume itself (platform `volume_keys`). Off unless chosen; only
     /// with `sound` on (`takes_volume_keys`).
     pub replace_windows_osd: bool,
+    /// Caps Lock or Num Lock switched on or off.
+    pub lock_keys: bool,
+    /// Do not disturb came on or went off (ASTRA's own, or Windows' when
+    /// ASTRA follows it).
+    pub dnd: bool,
+    /// The sound moved to another output ("Now playing through: AirPods").
+    pub output_device: bool,
 }
 
 impl Default for QuickAlerts {
@@ -326,6 +336,9 @@ impl Default for QuickAlerts {
             screenshot: true,
             copied: true,
             replace_windows_osd: false,
+            lock_keys: true,
+            dnd: true,
+            output_device: true,
         }
     }
 }
@@ -333,7 +346,7 @@ impl Default for QuickAlerts {
 impl QuickAlerts {
     /// Something needs listening to the sound devices.
     pub fn wants_audio(self) -> bool {
-        self.sound || self.bluetooth
+        self.sound || self.bluetooth || self.output_device
     }
 
     /// The volume keys are ASTRA's (no Windows pop-up): chosen, and the
@@ -702,6 +715,9 @@ mod lenient {
             q.screenshot = get("screenshot", q.screenshot);
             q.copied = get("copied", q.copied);
             q.replace_windows_osd = get("replaceWindowsOsd", q.replace_windows_osd);
+            q.lock_keys = get("lockKeys", q.lock_keys);
+            q.dnd = get("dnd", q.dnd);
+            q.output_device = get("outputDevice", q.output_device);
         }
         Ok(q)
     }
@@ -1045,14 +1061,51 @@ mod tests {
         let v = serde_json::to_value(some.sanitized()).unwrap();
         assert_eq!(
             v["quick"],
-            serde_json::json!({ "sound": false, "bluetooth": true, "screenshot": true, "copied": true, "replaceWindowsOsd": false })
+            serde_json::json!({
+                "sound": false,
+                "bluetooth": true,
+                "screenshot": true,
+                "copied": true,
+                "replaceWindowsOsd": false,
+                "lockKeys": true,
+                "dnd": true,
+                "outputDevice": true
+            })
         );
         let quiet = QuickAlerts {
             sound: false,
             bluetooth: false,
+            output_device: false,
             ..QuickAlerts::default()
         };
         assert!(!quiet.wants_audio());
+        // The output alert alone still needs the sound devices listened to.
+        assert!(QuickAlerts {
+            output_device: true,
+            ..quiet
+        }
+        .wants_audio());
+    }
+
+    #[test]
+    fn lock_keys_do_not_disturb_and_output_alerts_come_on_for_old_files() {
+        // Saved before these three existed (only the first five switches).
+        let old: GeneralConfig = serde_json::from_str(
+            r#"{"quick":{"sound":true,"bluetooth":false,"screenshot":true,"copied":true,"replaceWindowsOsd":false}}"#,
+        )
+        .unwrap();
+        let q = old.sanitized().quick;
+        assert!(q.lock_keys && q.dnd && q.output_device);
+        assert!(!q.bluetooth, "what was saved stays as it was");
+        // Each one switched off on its own; not a switch: kept on.
+        let some: GeneralConfig =
+            serde_json::from_str(r#"{"quick":{"lockKeys":false,"dnd":"off","outputDevice":false}}"#).unwrap();
+        let q = some.sanitized().quick;
+        assert!(!q.lock_keys && q.dnd && !q.output_device);
+        let v = serde_json::to_value(q).unwrap();
+        assert_eq!(v["lockKeys"], false);
+        assert_eq!(v["dnd"], true);
+        assert_eq!(v["outputDevice"], false);
     }
 
     #[test]

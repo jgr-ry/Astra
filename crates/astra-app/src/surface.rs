@@ -20,6 +20,15 @@
 //! reading the cursor, deciding click-through in the same tick, detecting
 //! presses (raw input), showing/hiding the window, and hiding while something
 //! full-screen is in front.
+//!
+//! One thing shows over a full-screen app: the volume alert (quick.rs), as
+//! Windows' own volume pop-up does. For its moment (`over_fullscreen`) the
+//! window is shown in notch or island mode, put above the app in front (it
+//! may keep itself on top too) and lets every click through, so the game or
+//! the video keeps the keyboard and the mouse; then it goes back under that
+//! app (and hides, when the user hides the drop for full screen). A game in
+//! *exclusive* full screen (not borderless) owns the display: no window can
+//! be drawn over it, Windows' pop-up included.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -71,6 +80,11 @@ const PAGE_GRACE: Duration = Duration::from_secs(120);
 /// about this long: it takes nothing, so a click there (on what the panel was
 /// covering) reaches the app and does not open the drop again.
 const COLLAPSE_LINGER: Duration = Duration::from_millis(400);
+/// While an alert shows over a full-screen app: how often that app is looked
+/// for again, and how often the window is put back above it (a game may put
+/// itself back on top).
+const OVER_CHECK_EVERY: Duration = Duration::from_millis(500);
+const RAISE_AGAIN: Duration = Duration::from_millis(500);
 
 /// The body's shape in window-logical pixels, pushed by the UI.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -127,6 +141,9 @@ struct Requests {
     /// Open the panel by itself; `Some(true)` even over a full-screen app.
     reveal: Option<bool>,
     placement: Option<PlacementPayload>,
+    /// Until when an alert on show asks to be seen over a full-screen app
+    /// (`over_fullscreen`).
+    over_until: Option<Instant>,
 }
 
 pub struct Surface {
@@ -295,6 +312,44 @@ static PAGE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0)
 
 pub fn surface() -> Option<Arc<Surface>> {
     SURFACE.get().cloned()
+}
+
+/// The volume alert is on show (quick.rs): for `for_` from now, the window
+/// goes above a full-screen app in front of the drop's screen, if there is
+/// one, letting every click through. Where none is in front nothing changes.
+pub fn over_fullscreen(for_: Duration) {
+    if let Some(s) = SURFACE.get() {
+        s.req.lock().over_until = Some(Instant::now() + for_);
+        s.notify();
+    }
+}
+
+/// The window goes above the full-screen app in front for an alert: one asks
+/// (`asked`), the drop rests in the notch or the island (`fixed`: no closed
+/// pill in drop mode), and a full-screen app is in front of its screen
+/// (`front`, whether or not the user hides the drop for full screen).
+fn over_wanted(asked: bool, fixed: bool, front: bool) -> bool {
+    asked && fixed && front
+}
+
+/// Whether a full-screen app in front hides the window this tick: the user
+/// hides the drop for full screen (`full`), and nothing keeps it — the panel
+/// open, opened by itself a moment ago, or an alert shown over the app.
+fn hides_for_fullscreen(full: bool, expanded: bool, just_revealed: bool, over: bool) -> bool {
+    full && !expanded && !just_revealed && !over
+}
+
+/// What the window's place among the always-on-top windows needs this tick,
+/// from whether it was over a full-screen app and whether it is now:
+/// `Some(true)` above that app (again, every `RAISE_AGAIN`), `Some(false)`
+/// back under it, `None` nothing.
+fn restack(was: bool, over: bool, raised_at: Option<Instant>, now: Instant) -> Option<bool> {
+    match (was, over) {
+        (false, true) => Some(true),
+        (true, false) => Some(false),
+        (true, true) if raised_at.is_none_or(|t| now.duration_since(t) >= RAISE_AGAIN) => Some(true),
+        _ => None,
+    }
 }
 
 /// Notes for the user (`astra://notice`) said before the drop's page first
@@ -492,6 +547,12 @@ struct Driver {
     last_mirror_check: Instant,
     /// The screen the drop just moved to, and when.
     mirror_grace: Option<(usize, Instant)>,
+    /// Above a full-screen app for an alert right now (`over_fullscreen`),
+    /// since when it was last put there, and whether a full-screen app is in
+    /// front of its screen as last looked (and when).
+    over: bool,
+    raised_at: Option<Instant>,
+    over_front: Option<(Instant, bool)>,
 }
 
 impl Driver {
@@ -539,7 +600,53 @@ impl Driver {
             mirrors: Vec::new(),
             last_mirror_check: Instant::now() - MIRROR_EVERY,
             mirror_grace: None,
+            over: false,
+            raised_at: None,
+            over_front: None,
         }
+    }
+
+    /// Whether the window goes above a full-screen app now for an alert
+    /// (`over_wanted`). The app in front is looked for again every
+    /// `OVER_CHECK_EVERY` while an alert asks, and not at all otherwise.
+    fn over_fullscreen(&mut self, now: Instant) -> bool {
+        let asked = self.surface.req.lock().over_until.is_some_and(|t| now < t);
+        if !asked || !self.notch {
+            self.over_front = None;
+            return false;
+        }
+        let front = match self.over_front {
+            Some((at, front)) if now.duration_since(at) < OVER_CHECK_EVERY => front,
+            _ => {
+                let front = self
+                    .active
+                    .and_then(|i| self.monitors.get(i))
+                    .is_some_and(|m| self.host.fullscreen_on(m.bounds));
+                self.over_front = Some((now, front));
+                front
+            }
+        };
+        over_wanted(asked, self.notch, front)
+    }
+
+    /// Puts the window above the full-screen app in front, or back under it,
+    /// as `over` now says (`restack`). Never activates it.
+    fn set_over(&mut self, over: bool, now: Instant) {
+        match restack(self.over, over, self.raised_at, now) {
+            Some(true) => {
+                if !self.over {
+                    tracing::debug!(target: "windows", "alert over a full-screen app");
+                }
+                self.host.raise_over_fullscreen(true);
+                self.raised_at = Some(now);
+            }
+            Some(false) => {
+                self.host.raise_over_fullscreen(false);
+                self.raised_at = None;
+            }
+            None => {}
+        }
+        self.over = over;
     }
 
     /// Where the notch lives: the main monitor, the one under the pointer, or
@@ -750,8 +857,12 @@ impl Driver {
         if self.global && self.visible && (self.near || !self.notch) {
             std::thread::sleep(ACTIVE_PERIOD);
         } else {
-            let period = if self.global { IDLE_PERIOD } else { FULLSCREEN_EVERY };
+            let mut period = if self.global { IDLE_PERIOD } else { FULLSCREEN_EVERY };
             let mut req = self.surface.req.lock();
+            // An alert over a full-screen app ends on time, not up to a period late.
+            if let Some(left) = req.over_until.and_then(|t| t.checked_duration_since(Instant::now())) {
+                period = period.min(left + Duration::from_millis(10));
+            }
             if req.reveal.is_none() {
                 let _ = self.surface.wake.wait_for(&mut req, period);
             }
@@ -959,13 +1070,16 @@ impl Driver {
         let just_revealed = self
             .revealed_at
             .is_some_and(|t| now.duration_since(t) < Duration::from_secs(1));
-        if full && !expanded && !just_revealed {
+        let over = self.over_fullscreen(now);
+        if hides_for_fullscreen(full, expanded, just_revealed, over) {
             self.hide();
         } else {
             self.show();
         }
+        self.set_over(over, now);
         let m = physics().drop_.hit_margin;
-        let input = if shape.is_empty() {
+        // Over a full-screen app every click goes to that app.
+        let input = if over || shape.is_empty() {
             Input::Nothing
         } else {
             Input::Rect(Rect::new(shape.x - m, shape.y - m, shape.w + 2.0 * m, shape.h + 2.0 * m))
@@ -1100,10 +1214,12 @@ impl Driver {
             Some(i) if notch || in_zone || self.visible => self.fullscreen_on(i, now),
             _ => false,
         };
+        let over = self.over_fullscreen(now);
         let near = !full && (expanded || in_zone);
-        if near || (notch && !full) {
+        if near || (notch && !full) || over {
             self.show();
         }
+        self.set_over(over, now);
         // Raw input reports every mouse movement: only while it can matter.
         self.set_button_events(self.visible && (near || !notch));
 
@@ -1176,7 +1292,7 @@ impl Driver {
                     // solid when the button went down. One it gave to the app
                     // underneath (the drop had not yet taken the mouse there)
                     // is that app's alone — never both.
-                    if v.inside && !expanded && was_solid {
+                    if v.inside && !expanded && was_solid && !over {
                         tracing::debug!(target: "ui", "tap on the drop");
                         let _ = self.win.emit("astra://tap", json!({ "x": local.x }));
                     } else if !v.inside && expanded {
@@ -1184,7 +1300,8 @@ impl Driver {
                         let _ = self.win.emit("astra://outside-press", ());
                     }
                 }
-                self.set_click_through(!v.takes_mouse);
+                // Over a full-screen app every click goes to that app.
+                self.set_click_through(over || !v.takes_mouse);
             }
 
             // Nothing drawn for a while and the pointer has gone: take the window
@@ -1192,7 +1309,7 @@ impl Driver {
             let just_revealed = self
                 .revealed_at
                 .is_some_and(|t| now.duration_since(t) < Duration::from_secs(1));
-            if full && !expanded && !just_revealed {
+            if hides_for_fullscreen(full, expanded, just_revealed, over) {
                 self.hide();
             } else if !notch && !near && shape_empty {
                 let since = *self.empty_since.get_or_insert(now);
@@ -1500,5 +1617,36 @@ mod tests {
             ..closed()
         };
         assert!(!verdict(&empty).takes_mouse);
+    }
+
+    #[test]
+    fn the_volume_alert_shows_over_a_full_screen_app_only_while_it_asks() {
+        // Asked, notch or island, a full-screen app in front: over it.
+        assert!(over_wanted(true, true, true));
+        // Nothing in front: nothing changes (the window is already on top).
+        assert!(!over_wanted(true, true, false));
+        // Drop mode has no closed pill to show it in; nothing asks: never.
+        assert!(!over_wanted(true, false, true));
+        assert!(!over_wanted(false, true, true));
+        // A full-screen app hides the drop (when chosen) unless the alert is on show…
+        assert!(hides_for_fullscreen(true, false, false, false));
+        assert!(!hides_for_fullscreen(true, false, false, true));
+        // …and the panel open or just opened by itself still keep it, as before.
+        assert!(!hides_for_fullscreen(true, true, false, false));
+        assert!(!hides_for_fullscreen(true, false, true, false));
+        assert!(!hides_for_fullscreen(false, false, false, false));
+    }
+
+    #[test]
+    fn over_a_full_screen_app_the_window_is_raised_then_put_back_under_it() {
+        let t = Instant::now();
+        // The alert starts: above the app.
+        assert_eq!(restack(false, true, None, t), Some(true));
+        // Still on show: raised again now and then (a game may put itself on top again).
+        assert_eq!(restack(true, true, Some(t), t + Duration::from_millis(100)), None);
+        assert_eq!(restack(true, true, Some(t), t + RAISE_AGAIN), Some(true));
+        // It ends: back under the app, once.
+        assert_eq!(restack(true, false, Some(t), t + Duration::from_secs(2)), Some(false));
+        assert_eq!(restack(false, false, None, t + Duration::from_secs(3)), None);
     }
 }

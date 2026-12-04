@@ -24,7 +24,29 @@ describe("quick alerts", () => {
     expect(nextHud(a, { kind: "bluetooth", name: "WH-1000XM4", connected: true }, 10).seq).toBe(a.seq + 1);
   });
 
+  it("the latest replaces the one on show; a lock key or an output switched again updates in place", () => {
+    const caps = nextHud(null, { kind: "lockKey", key: "caps", on: true }, 0);
+    expect(caps.until).toBe(HUD_MS.lockKey);
+    expect(HUD_MS.lockKey).toBeLessThanOrEqual(1600);
+    // Caps Lock off again while on show: the same alert, its time starting again.
+    const off = nextHud(caps, { kind: "lockKey", key: "caps", on: false }, 500);
+    expect(off.seq).toBe(caps.seq);
+    expect(off.hud).toEqual({ kind: "lockKey", key: "caps", on: false });
+    // Num Lock now: another alert, replacing it.
+    const num = nextHud(off, { kind: "lockKey", key: "num", on: true }, 600);
+    expect(num.seq).toBe(caps.seq + 1);
+    // Do not disturb, then another output: each replaces the last.
+    const dnd = nextHud(num, { kind: "doNotDisturb", on: true }, 700);
+    expect(dnd.seq).toBe(num.seq + 1);
+    const out = nextHud(dnd, { kind: "output", name: "AirPods Pro" }, 800);
+    expect(out.seq).toBe(dnd.seq + 1);
+    expect(nextHud(out, { kind: "output", name: "Altavoces (Realtek(R) Audio)" }, 900).seq).toBe(out.seq + 1);
+  });
+
   it("each takes its width, and a screenshot gets its thumbnail", () => {
+    expect(hudWidth({ kind: "output", name: "AirPods" })).toBe("lyric");
+    expect(hudWidth({ kind: "lockKey", key: "caps", on: true })).toBe("label");
+    expect(hudWidth({ kind: "doNotDisturb", on: false })).toBe("label");
     expect(hudWidth({ kind: "copied" })).toBe("activity");
     expect(hudWidth({ kind: "volume", volume: 1, muted: false })).toBe("label");
     expect(hudOf({ kind: "screenshot", path: "a.png" }, (p) => (p === "a.png" ? "data:x" : null))).toEqual({ kind: "screenshot", thumb: "data:x" });
@@ -32,7 +54,7 @@ describe("quick alerts", () => {
   });
 
   it("every preview flag has a sample", () => {
-    for (const n of ["volume", "mute", "mic", "bt", "shot", "copied"]) expect(sampleHud(n)).not.toBeNull();
+    for (const n of ["volume", "mute", "mic", "bt", "output", "caps", "num", "dnd", "shot", "copied"]) expect(sampleHud(n)).not.toBeNull();
     expect(sampleHud("nope")).toBeNull();
     expect(sampleHud(null)).toBeNull();
   });
