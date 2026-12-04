@@ -211,7 +211,10 @@ impl Manifest {
         }
         updating
             || f & (UPDATE_RUNNING | UPDATE_STARTED | PREALLOCATING | DOWNLOADING | STAGING | COMMITTING) != 0
-            || (f & UPDATE_REQUIRED != 0 && self.bytes_to_download > 0 && self.bytes_downloaded > 0 && self.bytes_downloaded < self.bytes_to_download)
+            || (f & UPDATE_REQUIRED != 0
+                && self.bytes_to_download > 0
+                && self.bytes_downloaded > 0
+                && self.bytes_downloaded < self.bytes_to_download)
     }
 
     /// Ready to play: fully installed, nothing left to bring in.
@@ -222,10 +225,20 @@ impl Manifest {
     /// How far along, 0–1: the download, then its staging (the files put in
     /// place), each its half when both are to be done.
     pub fn progress(&self) -> f64 {
-        let part = |done: u64, all: u64| if all == 0 { 1.0 } else { (done as f64 / all as f64).clamp(0.0, 1.0) };
+        let part = |done: u64, all: u64| {
+            if all == 0 {
+                1.0
+            } else {
+                (done as f64 / all as f64).clamp(0.0, 1.0)
+            }
+        };
         let down = part(self.bytes_downloaded, self.bytes_to_download);
         if self.bytes_to_stage == 0 || self.bytes_to_download == 0 {
-            return if self.bytes_to_download == 0 { part(self.bytes_staged, self.bytes_to_stage) } else { down };
+            return if self.bytes_to_download == 0 {
+                part(self.bytes_staged, self.bytes_to_stage)
+            } else {
+                down
+            };
         }
         down * 0.5 + part(self.bytes_staged, self.bytes_to_stage) * 0.5
     }
@@ -279,15 +292,30 @@ pub struct Tracker {
 
 impl Tracker {
     pub fn new() -> Self {
-        Self { first: true, ..Self::default() }
+        Self {
+            first: true,
+            ..Self::default()
+        }
     }
 
     /// One reading: every manifest, which ones Steam says are updating, the
     /// game running (0: none) and the time (ms). What is going on now, and
     /// what to tell.
-    pub fn read(&mut self, manifests: &[Manifest], updating: &[u32], running: u32, now_ms: u64) -> (Option<SteamDownload>, Vec<SteamNews>) {
+    pub fn read(
+        &mut self,
+        manifests: &[Manifest],
+        updating: &[u32],
+        running: u32,
+        now_ms: u64,
+    ) -> (Option<SteamDownload>, Vec<SteamNews>) {
         let mut news = Vec::new();
-        let name_of = |id: u32| manifests.iter().find(|m| m.app_id == id).map(|m| m.name.clone()).unwrap_or_default();
+        let name_of = |id: u32| {
+            manifests
+                .iter()
+                .find(|m| m.app_id == id)
+                .map(|m| m.name.clone())
+                .unwrap_or_default()
+        };
 
         // Play sessions.
         match self.playing {
@@ -296,7 +324,11 @@ impl Tracker {
                 if let Some((id, since)) = prev {
                     let minutes = now_ms.saturating_sub(since) / 60_000;
                     if minutes >= 1 && !self.first {
-                        news.push(SteamNews::Played { app_id: id, name: name_of(id), minutes });
+                        news.push(SteamNews::Played {
+                            app_id: id,
+                            name: name_of(id),
+                            minutes,
+                        });
                     }
                 }
                 self.playing = (running != 0).then_some((running, now_ms));
@@ -307,7 +339,9 @@ impl Tracker {
         let mut now_busy: Vec<&Manifest> = manifests.iter().filter(|m| m.busy(updating.contains(&m.app_id))).collect();
         for m in &now_busy {
             let was_ready = self.ready.get(&m.app_id).copied().unwrap_or(false);
-            self.busy.entry(m.app_id).or_insert_with(|| (m.name.clone(), was_ready || m.state_flags & flags::FULLY_INSTALLED != 0));
+            self.busy
+                .entry(m.app_id)
+                .or_insert_with(|| (m.name.clone(), was_ready || m.state_flags & flags::FULLY_INSTALLED != 0));
             let s = self.samples.entry(m.app_id).or_default();
             if s.back().is_none_or(|&(_, b)| b != m.bytes_downloaded) {
                 s.push_back((now_ms, m.bytes_downloaded));
@@ -317,12 +351,21 @@ impl Tracker {
             }
         }
         // Those that stopped being busy: ready (told once), or gone/paused.
-        let stopped: Vec<u32> = self.busy.keys().copied().filter(|id| !now_busy.iter().any(|m| m.app_id == *id)).collect();
+        let stopped: Vec<u32> = self
+            .busy
+            .keys()
+            .copied()
+            .filter(|id| !now_busy.iter().any(|m| m.app_id == *id))
+            .collect();
         for id in stopped {
             let (name, update) = self.busy.remove(&id).unwrap_or_default();
             self.samples.remove(&id);
             if manifests.iter().any(|m| m.app_id == id && m.ready()) {
-                news.push(SteamNews::Ready { app_id: id, name, update });
+                news.push(SteamNews::Ready {
+                    app_id: id,
+                    name,
+                    update,
+                });
             }
         }
         for m in manifests {
@@ -334,7 +377,11 @@ impl Tracker {
         // is on), else the first.
         now_busy.sort_by(|a, b| b.bytes_downloaded.cmp(&a.bytes_downloaded).then(a.app_id.cmp(&b.app_id)));
         let more = now_busy.len().saturating_sub(1);
-        let shown = now_busy.iter().max_by_key(|m| self.speed(m.app_id)).copied().or(now_busy.first().copied());
+        let shown = now_busy
+            .iter()
+            .max_by_key(|m| self.speed(m.app_id))
+            .copied()
+            .or(now_busy.first().copied());
         let download = shown.map(|m| SteamDownload {
             app_id: m.app_id,
             name: m.name.clone(),
@@ -390,9 +437,15 @@ mod tests {
 
     #[test]
     fn reads_steams_files() {
-        assert_eq!(library_paths(FOLDERS), vec!["C:\\Program Files (x86)\\Steam", "D:\\SteamLibrary"]);
+        assert_eq!(
+            library_paths(FOLDERS),
+            vec!["C:\\Program Files (x86)\\Steam", "D:\\SteamLibrary"]
+        );
         // The old format: numbered paths.
-        assert_eq!(library_paths("\"LibraryFolders\" { \"TimeNextStatsReport\" \"1\" \"1\" \"E:\\\\Games\" }"), vec!["E:\\Games"]);
+        assert_eq!(
+            library_paths("\"LibraryFolders\" { \"TimeNextStatsReport\" \"1\" \"1\" \"E:\\\\Games\" }"),
+            vec!["E:\\Games"]
+        );
         let m = Manifest::parse(&acf(1245620, "ELDEN RING", 1026, (5, 10))).unwrap();
         assert_eq!((m.app_id, m.name.as_str(), m.state_flags), (1245620, "ELDEN RING", 1026));
         assert!((m.progress() - 0.5).abs() < 1e-9);
@@ -407,11 +460,16 @@ mod tests {
     fn follows_a_download_to_ready_with_its_speed() {
         let mut t = Tracker::new();
         let installed = Manifest::parse(&acf(10, "Hades", 4, (0, 0))).unwrap();
-        let (d, news) = t.read(&[installed.clone()], &[], 0, 0);
+        let (d, news) = t.read(std::slice::from_ref(&installed), &[], 0, 0);
         assert!(d.is_none() && news.is_empty());
         // An update starts: 100 MB to bring in.
         let mb = 1_048_576;
-        let at = |done: u64, f: u32| Manifest { state_flags: f, bytes_to_download: 100 * mb, bytes_downloaded: done * mb, ..installed.clone() };
+        let at = |done: u64, f: u32| Manifest {
+            state_flags: f,
+            bytes_to_download: 100 * mb,
+            bytes_downloaded: done * mb,
+            ..installed.clone()
+        };
         let (d, _) = t.read(&[at(0, 1026)], &[], 0, 1_000);
         let d = d.unwrap();
         assert!(d.update && d.speed == 0 && d.progress == 0.0);
@@ -422,7 +480,14 @@ mod tests {
         // Done: told once.
         let (d, news) = t.read(&[at(100, 4)], &[], 0, 20_000);
         assert!(d.is_none());
-        assert_eq!(news, vec![SteamNews::Ready { app_id: 10, name: "Hades".into(), update: true }]);
+        assert_eq!(
+            news,
+            vec![SteamNews::Ready {
+                app_id: 10,
+                name: "Hades".into(),
+                update: true
+            }]
+        );
         let (_, news) = t.read(&[at(100, 4)], &[], 0, 22_000);
         assert!(news.is_empty());
     }
@@ -431,9 +496,12 @@ mod tests {
     fn a_paused_download_is_not_ready_and_says_nothing() {
         let mut t = Tracker::new();
         let new = Manifest::parse(&acf(20, "Celeste", 1026, (1, 9))).unwrap();
-        let (d, _) = t.read(&[new.clone()], &[], 0, 0);
+        let (d, _) = t.read(std::slice::from_ref(&new), &[], 0, 0);
         assert!(!d.unwrap().update);
-        let paused = Manifest { state_flags: 2 | flags::UPDATE_PAUSED, ..new };
+        let paused = Manifest {
+            state_flags: 2 | flags::UPDATE_PAUSED,
+            ..new
+        };
         let (d, news) = t.read(&[paused], &[], 0, 1_000);
         assert!(d.is_none() && news.is_empty());
     }
@@ -445,7 +513,14 @@ mod tests {
         t.read(std::slice::from_ref(&g), &[], 0, 0);
         t.read(std::slice::from_ref(&g), &[], 30, 1_000);
         let (_, news) = t.read(std::slice::from_ref(&g), &[], 0, 1_000 + 83 * 60_000 + 5_000);
-        assert_eq!(news, vec![SteamNews::Played { app_id: 30, name: "Hollow Knight".into(), minutes: 83 }]);
+        assert_eq!(
+            news,
+            vec![SteamNews::Played {
+                app_id: 30,
+                name: "Hollow Knight".into(),
+                minutes: 83
+            }]
+        );
         // Under a minute: nothing to say.
         t.read(std::slice::from_ref(&g), &[], 30, 10_000_000);
         let (_, news) = t.read(&[g], &[], 0, 10_030_000);
