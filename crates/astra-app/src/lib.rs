@@ -19,6 +19,7 @@ mod host;
 mod in_use;
 mod input;
 mod integrations;
+mod live;
 mod logging;
 mod lyrics;
 mod media;
@@ -427,6 +428,16 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             commands::system_quiet,
             commands::integrations_refresh,
             commands::integration_open_n8n,
+            live::live_status,
+            live::live_sign_in,
+            live::live_sign_out,
+            live::live_cancel,
+            live::live_device_open,
+            live::live_advanced_set,
+            live::live_repos,
+            live::live_workflows,
+            live::live_snapshot,
+            live::live_open,
             notifications::notifications_snapshot,
             notifications::notifications_request_access,
             notifications::notifications_open_privacy,
@@ -528,6 +539,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             media::start(&handle, setup_core.clone());
             agents::start(&handle, setup_core.clone());
             integrations::start(&handle, setup_core.clone());
+            live::start(&handle, setup_core.clone());
             input::apply(&handle, &setup_core);
             notifications::init(&handle, &setup_core);
             timer::init(&handle, &setup_core);

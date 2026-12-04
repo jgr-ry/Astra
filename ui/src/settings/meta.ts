@@ -149,6 +149,31 @@ export function homeSwitches(platform: Partial<PlatformInfo> | null | undefined)
 
 /** Codes Rust answers Settings with (crates/astra-app/src/settings.rs and friends). */
 /** Errors from connecting an account (connect.rs) with words of their own; the rest are ERROR_CODES. */
+/** What a live sign-in can end with (crates/astra-app/src/live.rs,
+ *  astra-core live::oauth): `settings.integrations.live.error.<code>`. */
+export const LIVE_ERRORS = [
+  "noClientId",
+  "noClientSecret",
+  "portBusy",
+  "open",
+  "network",
+  "api",
+  "bad_response",
+  "timeout",
+  "expired",
+  "denied",
+  "access_denied",
+  "disabled",
+  "bad_client",
+  "invalid_client",
+  "unauthorized_client",
+  "invalid_grant",
+  "keyStore",
+  "signedOut",
+  "invalid",
+  "other",
+] as const;
+
 export const CONNECT_ERRORS = ["notFound", "ghSignedOut", "timeout", "denied", "network", "api", "open"] as const;
 
 export const ERROR_CODES = ["invalid", "invalidShortcut", "unknownModel", "readOnly", "disk", "autostart", "keyStore"];

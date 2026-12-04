@@ -52,6 +52,26 @@
       "numOff": "Bloq Num desactivado",
       "dndOn": "No molestar activado",
       "dndOff": "No molestar desactivado"
+    },
+    "live": {
+      "deploy": {
+        "building": "Desplegando {name}",
+        "error": "{name}: error",
+        "canceled": "{name}: cancelado"
+      },
+      "money": {
+        "paid": "Pago",
+        "failed": "Pago fallido",
+        "refund": "Reembolso",
+        "dispute": "Disputa",
+        "subscribed": "Nueva suscripción",
+        "unsubscribed": "Baja de suscripción"
+      },
+      "booking": {
+        "booked": "Reserva: {who}",
+        "cancelled": "Cancelada: {who}",
+        "rescheduled": "Cambiada: {who}"
+      }
     }
   },
   "notice": {
@@ -310,7 +330,8 @@
         "stopwatch": "Cronómetro (mientras cuenta)",
         "download": "Descarga en curso (archivo y cuánto lleva)",
         "phone": "Móvil enviando o recibiendo (con su progreso)",
-        "deviceBattery": "Batería baja de un dispositivo Bluetooth (menos del 20 %; solo los que la dan)"
+        "deviceBattery": "Batería baja de un dispositivo Bluetooth (menos del 20 %; solo los que la dan)",
+        "integrations": "Integraciones en vivo (CI, despliegues, pagos y reservas)"
       },
       "moveUp": "Subir",
       "moveDown": "Bajar",
@@ -1177,7 +1198,92 @@
         "resend": "Clave de API de Resend (re_…)",
         "notion": "Token de integración de Notion"
       },
-      "keywords": "integraciones stripe github vercel n8n resend notion cal.com tokens"
+      "keywords": "integraciones stripe github vercel n8n resend notion cal.com tokens",
+      "cardsTitle": "Tarjetas del panel",
+      "live": {
+        "title": "En vivo en la isla",
+        "note": "Inicia sesión y elige qué enseña la isla de cada uno.",
+        "intro": "Lo que pasa, en cuanto pasa",
+        "introHint": "CI, despliegues, pagos y reservas, con su propio interruptor.",
+        "introInfo": "ASTRA pregunta a cada servicio cada poco y solo mientras has iniciado sesión y su interruptor está encendido: más despacio si no pasa nada, si ahorras batería o si el servicio pide calma, y nada mientras el PC duerme. No hay ningún servidor de ASTRA en medio: tu PC habla directamente con GitHub, Vercel, Stripe y Cal.com.",
+        "name": {
+          "github": "GitHub Actions",
+          "vercel": "Vercel",
+          "stripe": "Stripe",
+          "calcom": "Cal.com"
+        },
+        "about": {
+          "github": "Workflows en marcha y su resultado.",
+          "vercel": "Despliegues: construyendo, listo o con error.",
+          "stripe": "Pagos, pagos fallidos, suscripciones, reembolsos y disputas.",
+          "calcom": "Reservas nuevas, canceladas o cambiadas."
+        },
+        "show": {
+          "github": "Mostrar GitHub Actions en la isla",
+          "vercel": "Mostrar Vercel en la isla",
+          "stripe": "Mostrar Stripe en la isla",
+          "calcom": "Mostrar Cal.com en la isla"
+        },
+        "signedIn": "Sesión iniciada",
+        "signedInAs": "Sesión iniciada: {who}",
+        "usingKey": "Con clave",
+        "signedOut": "Sin sesión",
+        "signIn": "Iniciar sesión con {name}",
+        "signOut": "Cerrar sesión",
+        "cancel": "Cancelar",
+        "noClientId": "Falta el ID de cliente (en Avanzado).",
+        "noSecret": "Falta la clave de la app (en Avanzado).",
+        "browserWaiting": "Termina en el navegador ({name})…",
+        "deviceStep": "Escribe este código en github.com/login/device:",
+        "codeLabel": "Código de GitHub",
+        "copyOpen": "Copiar y abrir github.com/login/device",
+        "deviceWaiting": "Esperando a que lo autorices…",
+        "useKey": "Usar una clave",
+        "keyInfo": {
+          "github": "Un token personal (fine-grained) con solo lectura de Actions y Metadata en los repositorios que quieras seguir.",
+          "vercel": "Un token de vercel.com/account/tokens con acceso al equipo de tus proyectos.",
+          "stripe": "Una clave restringida (rk_…) con lectura de Events, Charges, Customers, Subscriptions e Invoices. Funciona ya, sin registrar ninguna app.",
+          "calcom": "Una clave de API de Cal.com (Ajustes › Desarrollador › Claves de API)."
+        },
+        "advanced": "Avanzado",
+        "clientId": "ID de cliente",
+        "save": "Guardar",
+        "clientIdInfo": "ASTRA aún no trae un ID de cliente: pega el de tu app OAuth (docs/dev/integrations.md explica cómo registrarla).",
+        "clientIdBuiltIn": "ASTRA ya trae uno. Pega otro solo si usas tu propia app OAuth.",
+        "secret": "Secreto de cliente (solo si tu app lo pide)",
+        "secretInfo": "Solo para apps OAuth confidenciales. Se guarda en el Administrador de credenciales.",
+        "secretStripe": "Clave secreta de tu app de Stripe (sk_…)",
+        "secretInfoStripe": "Stripe pide la clave de quien publica la app para canjear el código. Sin app de Stripe propia, usa una clave restringida.",
+        "repos": "Repositorios seguidos: {count}",
+        "reload": "Recargar",
+        "reposFailed": "No se pudo cargar la lista de repositorios.",
+        "private": "privado",
+        "workflows": "Workflows",
+        "pickWorkflows": "Elegir workflows",
+        "error": {
+          "noClientId": "Falta el ID de cliente: ponlo en Avanzado.",
+          "noClientSecret": "Falta la clave de la app: ponla en Avanzado o usa una clave.",
+          "portBusy": "Otra app ocupa el puerto 47821. Ciérrala y vuelve a probar.",
+          "open": "No se pudo abrir el navegador.",
+          "network": "No hay conexión con el servicio.",
+          "api": "El servicio ha respondido algo inesperado.",
+          "bad_response": "El servicio ha respondido algo inesperado.",
+          "timeout": "Han pasado los 5 minutos. Vuelve a probar.",
+          "expired": "El código ha caducado. Vuelve a probar.",
+          "denied": "Has rechazado el permiso en el navegador.",
+          "access_denied": "Has rechazado el permiso en el navegador.",
+          "disabled": "La app OAuth de GitHub no tiene activado el Device Flow.",
+          "bad_client": "El ID de cliente no es válido.",
+          "invalid_client": "El ID de cliente o su secreto no son válidos.",
+          "unauthorized_client": "Esta app no puede iniciar sesión así (revisa su configuración).",
+          "invalid_grant": "El código ya no vale. Vuelve a probar.",
+          "keyStore": "No se pudo guardar en el Administrador de credenciales.",
+          "signedOut": "Inicia sesión primero.",
+          "invalid": "Valor no válido.",
+          "other": "No se pudo iniciar sesión ({reason})."
+        },
+        "noSecretStripe": "Stripe solo deja iniciar sesión con una app publicada: de momento, usa una clave (abajo)."
+      }
     },
     "phone": {
       "title": "Móvil",
@@ -1461,7 +1567,9 @@
     "pageTitle": "ASTRA",
     "pageDone": "Listo: OpenRouter está conectado. Ya puedes cerrar esta pestaña y volver a ASTRA.",
     "pageFailed": "OpenRouter no ha entregado la clave. Vuelve a ASTRA y prueba otra vez.",
-    "pageDenied": "No se ha conectado nada. Puedes cerrar esta pestaña."
+    "pageDenied": "No se ha conectado nada. Puedes cerrar esta pestaña.",
+    "pageSignedIn": "Listo: has iniciado sesión. Ya puedes cerrar esta pestaña y volver a ASTRA.",
+    "pageSignInFailed": "No se ha podido iniciar sesión. Vuelve a ASTRA y prueba otra vez."
   },
   "chat": {
     "placeholder": "Pregunta lo que quieras…",

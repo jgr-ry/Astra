@@ -742,3 +742,146 @@
 .stage[data-reduced] .act-cover {
   animation: none;
 }
+
+/* Live integrations (state/live.ts): the platform's glyph tinted by how it
+   went, a spinner while it runs, and a bouncy ✓ / ✗ / ! when it ends. An
+   amount pops in like a coin dropping. */
+.act-glyph.act-live {
+  fill: rgb(var(--fg) / 0.86);
+}
+
+.act-glyph.act-live .act-stroke {
+  fill: none;
+  stroke: rgb(var(--fg) / 0.86);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.act-glyph.act-live[data-tone="ok"] {
+  fill: #30d158;
+}
+
+.act-glyph.act-live[data-tone="fail"] {
+  fill: #ff453a;
+}
+
+.act-glyph.act-live[data-tone="warn"] {
+  fill: #ff9f0a;
+}
+
+.act-glyph.act-live[data-tone="ok"] .act-stroke {
+  stroke: #30d158;
+}
+
+.act-glyph.act-live[data-tone="fail"] .act-stroke {
+  stroke: #ff453a;
+}
+
+.act-glyph.act-live[data-tone="warn"] .act-stroke {
+  stroke: #ff9f0a;
+}
+
+/* The coin: filled with the tone, its mark cut out in the pill's black. */
+.act-glyph.act-live[data-source="money"] .act-live-coin-mark {
+  stroke: rgb(0 0 0 / 0.78);
+  stroke-width: 1.7;
+}
+
+.act-glyph.act-live[data-source="money"][data-tone="running"] .act-live-coin {
+  fill: rgb(var(--fg) / 0.86);
+}
+
+.act-live-status[data-tone="ok"],
+.act-live-status[data-tone="fail"],
+.act-live-status[data-tone="warn"] {
+  width: 12px;
+  height: 12px;
+  animation: live-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.act-live-status[data-tone="fail"] {
+  animation:
+    live-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    live-shake 420ms 380ms ease-in-out;
+}
+
+@keyframes live-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes live-shake {
+  20%,
+  60% {
+    transform: translateX(-2px);
+  }
+  40%,
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+.act-live-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: rgb(var(--fg) / 0.92);
+  display: inline-block;
+  animation: live-money 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.act-live-value[data-tone="ok"] {
+  color: #30d158;
+}
+
+.act-live-value[data-tone="fail"] {
+  color: #ff453a;
+}
+
+.act-live-value[data-tone="warn"] {
+  color: #ff9f0a;
+}
+
+/* The booking's time is not money: it just slides in. */
+.act-live-value[data-source="booking"] {
+  color: rgb(var(--fg) / 0.86);
+  font-weight: 600;
+  animation-name: act-lyric-in;
+}
+
+@keyframes live-money {
+  0% {
+    opacity: 0;
+    transform: translateY(-9px) scale(0.6);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(1px) scale(1.18);
+  }
+  75% {
+    transform: translateY(0) scale(0.96);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.act-lyric[data-kind="live"] {
+  text-align: left;
+  margin: 0 8px;
+  color: rgb(var(--fg) / 0.86);
+}
+
+.stage[data-reduced] .act-live-status,
+.stage[data-reduced] .act-live-value {
+  animation: none;
+}

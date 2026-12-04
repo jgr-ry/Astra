@@ -82,6 +82,7 @@ fn handle(app: &AppHandle, core: &Arc<AppCore>, event: SystemEvent) {
             crate::surface::display_changed();
             if was {
                 crate::integrations::refresh_all();
+                crate::live::refresh_all();
             }
             // Back from sleep or the lock screen: «Mientras no estabas» looks now.
             crate::away::look_now();

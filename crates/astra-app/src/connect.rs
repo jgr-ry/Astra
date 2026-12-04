@@ -216,7 +216,7 @@ async fn accept_on(l: &Option<TcpListener>) -> std::io::Result<(TcpStream, Socke
 }
 
 /// The request's head (up to the blank line), within a few seconds.
-async fn read_head(sock: &mut TcpStream) -> String {
+pub(crate) async fn read_head(sock: &mut TcpStream) -> String {
     let mut buf = Vec::new();
     let mut chunk = [0u8; 1024];
     let read = async {
@@ -231,7 +231,7 @@ async fn read_head(sock: &mut TcpStream) -> String {
     String::from_utf8_lossy(&buf).into_owned()
 }
 
-async fn respond(sock: &mut TcpStream, status: &str, body: &str) {
+pub(crate) async fn respond(sock: &mut TcpStream, status: &str, body: &str) {
     let page = format!(
         "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{body}",
         body.len()
@@ -240,7 +240,7 @@ async fn respond(sock: &mut TcpStream, status: &str, body: &str) {
     let _ = sock.shutdown().await;
 }
 
-fn page(core: &AppCore, key: &str) -> String {
+pub(crate) fn page(core: &AppCore, key: &str) -> String {
     let c = core.catalog.lock();
     let title = c.t("connect.pageTitle", &[]);
     let text = c.t(key, &[]);

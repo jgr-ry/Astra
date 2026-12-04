@@ -61,7 +61,8 @@ import type { PageId } from "../panel/router";
 import { ACTION_KINDS, FEATURES, PHONE_ERRORS, SOUND_EVENTS, TODAY_ERRORS, type PageId as SettingsPageId } from "./meta";
 import type { SettingsStore } from "./store";
 import logoUrl from "../assets/astra-logo.svg";
-import { Button, Chevron, Group, HowTo, keepingFocus, Page, Row, Segmented, Select, Slider, Toggle } from "./controls";
+import { Button, Chevron, Group, HowTo, keepingFocus, Page, Row, SecretField, Segmented, Select, Slider, Toggle } from "./controls";
+import { LiveGroups } from "./live";
 import { ConnectRow, FoundOnThisPc, importFound, useFound, type FoundItem } from "./connect";
 import { linesOf } from "../shared/lines";
 import { ShapeChooser } from "../shared/ShapeChooser";
@@ -1390,36 +1391,6 @@ const PROVIDERS: { id: ProviderId; name: string }[] = [
   { id: "notion", name: "Notion" },
 ];
 
-function SecretField(props: { placeholder: string; present: boolean; onSave: (v: string) => Promise<void>; t: (k: string) => string; plain?: boolean }): JSX.Element {
-  const [value, setValue] = createSignal("");
-  const save = async (v: string) => {
-    await props.onSave(v);
-    setValue("");
-  };
-  return (
-    <div class="row">
-      <input
-        class="field"
-        type={props.plain ? "url" : "password"}
-        autocomplete="off"
-        spellcheck={false}
-        placeholder={props.present ? props.t("integrations.replace") : props.placeholder}
-        value={value()}
-        onInput={(e) => setValue(e.currentTarget.value)}
-        onKeyDown={(e) => e.key === "Enter" && value().trim() && void save(value())}
-      />
-      <Button kind="primary" disabled={!value().trim()} onClick={() => void save(value())}>
-        {props.t("ai.save")}
-      </Button>
-      <Show when={props.present}>
-        <Button kind="danger" onClick={() => void save("")}>
-          {props.t("ai.remove")}
-        </Button>
-      </Show>
-    </div>
-  );
-}
-
 export function IntegrationsPage(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
@@ -1473,6 +1444,8 @@ export function IntegrationsPage(props: P): JSX.Element {
           {error()}
         </div>
       </Show>
+      <LiveGroups store={props.store} />
+      <h2 class="group-title live-cards-title">{t("integrations.cardsTitle")}</h2>
       <For each={PROVIDERS}>
         {(p) => (
           <Group>

@@ -252,6 +252,7 @@ pub fn integration_key_set(provider: String, value: String) -> Result<bool, Stri
     crate::settings::keys_changed();
     tracing::info!(target: "integrations", provider = p.id(), stored = !value.is_empty(), "integration key");
     crate::integrations::refresh(p);
+    crate::live::key_replaced(p);
     Ok(!value.is_empty())
 }
 

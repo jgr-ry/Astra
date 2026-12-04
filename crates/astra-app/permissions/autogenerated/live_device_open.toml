@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-live-device-open"
+description = "Enables the live_device_open command without any pre-configured scope."
+commands.allow = ["live_device_open"]
+
+[[permission]]
+identifier = "deny-live-device-open"
+description = "Denies the live_device_open command without any pre-configured scope."
+commands.deny = ["live_device_open"]

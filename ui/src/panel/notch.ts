@@ -22,6 +22,7 @@ export type NotchItemId =
   | "event"
   | "phone"
   | "download"
+  | "integrations"
   | "media"
   | "deviceBattery"
   | "weather"
@@ -48,6 +49,7 @@ export const DEFAULT_NOTCH: NotchItemSetting[] = [
   { id: "event", visible: true },
   { id: "phone", visible: true },
   { id: "download", visible: true },
+  { id: "integrations", visible: true },
   { id: "media", visible: true },
   { id: "deviceBattery", visible: true },
   { id: "weather", visible: false },
@@ -107,6 +109,8 @@ export interface NotchState {
   phone?: { label: string; done: number; text: string; sending: boolean } | null;
   /** The Bluetooth device lowest on battery, under 20 %: its name and level. */
   deviceBattery?: { name: string; percent: number; text: string } | null;
+  /** A live integration (state/live.ts), as worded (liveWords). */
+  live?: Omit<Extract<Activity, { kind: "live" }>, "kind"> | null;
 }
 
 /** A phone transfer going on (LocalSend), once the phone has accepted: which
@@ -126,7 +130,7 @@ export function phoneProgressOf(
 export function pillWidthOf(a: Activity | null): PillWidth {
   if (!a) return "rest";
   if (a.kind === "media" && a.lyric) return "lyric";
-  if (a.kind === "call" || a.kind === "meeting" || a.kind === "download" || a.kind === "phone" || a.kind === "device") return "label";
+  if (a.kind === "call" || a.kind === "meeting" || a.kind === "download" || a.kind === "phone" || a.kind === "device" || a.kind === "live") return "label";
   if (a.kind === "agent" && a.label) return "label";
   return "activity";
 }
@@ -317,6 +321,8 @@ function activityOf(id: NotchItemId, s: NotchState): Activity | null {
       return s.download ? { kind: "download", name: s.download.name, size: s.download.size, done: s.download.done } : null;
     case "phone":
       return s.phone ? { kind: "phone", label: s.phone.label, done: s.phone.done, text: s.phone.text, sending: s.phone.sending } : null;
+    case "integrations":
+      return s.live ? { kind: "live", ...s.live } : null;
     case "deviceBattery":
       return s.deviceBattery ? { kind: "device", name: s.deviceBattery.name, percent: s.deviceBattery.percent, text: s.deviceBattery.text } : null;
     case "clock":

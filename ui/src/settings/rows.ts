@@ -50,7 +50,13 @@ export const ROWS: Record<PageId | "about", string[]> = {
   claude: ["claude.tool.claude", "claude.tool.codex", "claude.tool.cursor", "claude.connection", "notifications.agentFinished"],
   dictation: ["dictation.model"],
   automations: ["automations.new", "automations.startFrom"],
-  integrations: ["integrations.announce"],
+  integrations: [
+    "integrations.announce",
+    "integrations.live.title",
+    "integrations.live.intro",
+    ...(["github", "vercel", "stripe", "calcom"] as const).map((p) => `integrations.live.name.${p}`),
+    "integrations.cardsTitle",
+  ],
   phone: ["phone.state", "phone.name", "phone.folder", "phone.pin"],
   shortcuts: ["shortcuts.palette", "shortcuts.media", "shortcuts.quickNote", "clipboard.history"],
   accessibility: [
