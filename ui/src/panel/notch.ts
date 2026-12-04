@@ -24,6 +24,7 @@ export type NotchItemId =
   | "phone"
   | "download"
   | "steam"
+  | "integrations"
   | "media"
   | "deviceBattery"
   | "weather"
@@ -53,6 +54,7 @@ export const DEFAULT_NOTCH: NotchItemSetting[] = [
   { id: "phone", visible: true },
   { id: "download", visible: true },
   { id: "steam", visible: true },
+  { id: "integrations", visible: true },
   { id: "media", visible: true },
   { id: "deviceBattery", visible: true },
   { id: "weather", visible: false },
@@ -121,6 +123,8 @@ export interface NotchState {
   /** The screen being recorded: how long as the user reads it ("00:42"),
    *  or (`saving`) the file being finished. */
   recording?: { elapsed: string; saving?: boolean } | null;
+  /** A live integration (state/live.ts), as worded (liveWords). */
+  live?: Omit<Extract<Activity, { kind: "live" }>, "kind"> | null;
 }
 
 /** A phone transfer going on (LocalSend), once the phone has accepted: which
@@ -140,7 +144,7 @@ export function phoneProgressOf(
 export function pillWidthOf(a: Activity | null): PillWidth {
   if (!a) return "rest";
   if (a.kind === "media" && a.lyric) return "lyric";
-  if (a.kind === "call" || a.kind === "meeting" || a.kind === "download" || a.kind === "phone" || a.kind === "device" || a.kind === "steam" || a.kind === "countdown") return "label";
+  if (a.kind === "call" || a.kind === "meeting" || a.kind === "download" || a.kind === "phone" || a.kind === "device" || a.kind === "steam" || a.kind === "countdown" || a.kind === "live") return "label";
   if (a.kind === "agent" && a.label) return "label";
   return "activity";
 }
@@ -340,6 +344,8 @@ function activityOf(id: NotchItemId, s: NotchState): Activity | null {
       return s.steam ? { kind: "steam", name: s.steam.name, cover: s.steam.cover, done: s.steam.done, text: s.steam.text } : null;
     case "recording":
       return s.recording ? { kind: "recording", elapsed: s.recording.elapsed, saving: !!s.recording.saving } : null;
+    case "integrations":
+      return s.live ? { kind: "live", ...s.live } : null;
     case "deviceBattery":
       return s.deviceBattery ? { kind: "device", name: s.deviceBattery.name, percent: s.deviceBattery.percent, text: s.deviceBattery.text } : null;
     case "clock":

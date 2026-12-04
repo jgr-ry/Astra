@@ -1,0 +1,51 @@
+{
+  "total_count": 4,
+  "workflow_runs": [
+    {
+      "id": 30433642,
+      "name": "CI",
+      "head_branch": "main",
+      "run_number": 562,
+      "event": "push",
+      "status": "in_progress",
+      "conclusion": null,
+      "workflow_id": 159038,
+      "html_url": "https://github.com/jgr-ry/Astra/actions/runs/30433642",
+      "created_at": "2026-12-04T10:00:00Z",
+      "updated_at": "2026-12-04T10:01:00Z",
+      "display_title": "notch: pill integraciones",
+      "repository": { "full_name": "jgr-ry/Astra" }
+    },
+    {
+      "id": 30433641,
+      "name": "Release",
+      "head_branch": "main",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/jgr-ry/Astra/actions/runs/30433641",
+      "created_at": "2026-12-04T09:40:00Z",
+      "updated_at": "2026-12-04T09:52:00Z",
+      "repository": { "full_name": "jgr-ry/Astra" }
+    },
+    {
+      "id": 30433640,
+      "name": "CI",
+      "head_branch": "feat",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/jgr-ry/Astra/actions/runs/30433640",
+      "created_at": "2026-12-04T09:00:00Z",
+      "updated_at": "2026-12-04T09:10:00Z",
+      "repository": { "full_name": "jgr-ry/Astra" }
+    },
+    {
+      "id": 30433639,
+      "name": "Pages",
+      "status": "queued",
+      "conclusion": null,
+      "html_url": "https://evil.example/runs/1",
+      "updated_at": "2026-12-04T09:00:00Z",
+      "repository": { "full_name": "jgr-ry/Astra" }
+    }
+  ]
+}

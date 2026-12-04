@@ -7,7 +7,7 @@ import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES, type ViewId } from "../panel/router";
 import { SELECTION_ACTIONS } from "../panel/selectionActions";
 import { RECORD_ERRORS } from "../state/recording";
-import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURES, PAGES, PHONE_ERRORS, TODAY_ERRORS, UPDATE_ERRORS } from "./meta";
+import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURES, LIVE_ERRORS, PAGES, PHONE_ERRORS, TODAY_ERRORS, UPDATE_ERRORS } from "./meta";
 
 type T = { [k: string]: string | T };
 const flat = (t: T, p = "", out: Set<string> = new Set()) => {
@@ -46,6 +46,7 @@ describe.each([
     for (const c of ERROR_CODES) expect(has(`settings.errors.${c}`), c).toBe(true);
     for (const c of [...BACKUP_ERRORS, "generic"]) expect(has(`settings.backups.error.${c}`), c).toBe(true);
     for (const c of CONNECT_ERRORS) expect(has(`settings.connect.error.${c}`), c).toBe(true);
+    for (const c of LIVE_ERRORS) expect(has(`settings.integrations.live.error.${c}`), c).toBe(true);
     for (const c of TODAY_ERRORS) expect(has(`settings.today.error.${c}`), c).toBe(true);
     for (const c of PHONE_ERRORS) expect(has(`settings.phone.error.${c}`), c).toBe(true);
     for (const c of [...UPDATE_ERRORS, "generic"]) expect(has(`settings.updates.error.${c}`), c).toBe(true);
@@ -123,6 +124,9 @@ describe.each([
     }
     for (const p of DEFAULT_PAGES) expect(has(`settings.drop.page.${p.id}`), p.id).toBe(true);
     for (const n of DEFAULT_NOTCH) expect(has(`settings.drop.notchItem.${n.id}`), n.id).toBe(true);
+    // The island's words for live integrations (state/live.ts liveWords; Rust's kinds).
+    const liveKinds = { deploy: ["building", "error", "canceled"], money: ["paid", "failed", "refund", "dispute", "subscribed", "unsubscribed"], booking: ["booked", "cancelled", "rescheduled"] };
+    for (const [source, kinds] of Object.entries(liveKinds)) for (const k of kinds) expect(has(`bubble.live.${source}.${k}`), `${source}.${k}`).toBe(true);
     for (const tool of ["claude", "codex", "cursor"]) {
       expect(has(`settings.claude.tool.${tool}`), tool).toBe(true);
       expect(has(`settings.claude.toolNote.${tool}`), tool).toBe(true);

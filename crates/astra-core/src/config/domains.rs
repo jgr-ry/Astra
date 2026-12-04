@@ -247,10 +247,13 @@ pub enum NotchItem {
     Countdown,
     /// The screen being recorded: a red dot and how long (a tap stops it).
     Recording,
+    /// Live integrations: a workflow running, a deploy building, and their
+    /// results; payments and bookings as they come.
+    Integrations,
 }
 
 impl NotchItem {
-    pub const ALL: [NotchItem; 17] = [
+    pub const ALL: [NotchItem; 18] = [
         NotchItem::Notices,
         NotchItem::Recording,
         NotchItem::Agents,
@@ -262,6 +265,7 @@ impl NotchItem {
         NotchItem::Phone,
         NotchItem::Download,
         NotchItem::Steam,
+        NotchItem::Integrations,
         NotchItem::Media,
         NotchItem::DeviceBattery,
         NotchItem::Weather,
@@ -925,6 +929,8 @@ pub struct IntegrationsConfig {
     pub enabled: Vec<String>,
     /// Open the panel when something happens (a payment, a deploy…).
     pub announce: bool,
+    /// Live on the island (GitHub Actions, Vercel, Stripe, Cal.com).
+    pub live: LiveConfig,
 }
 
 impl Default for IntegrationsConfig {
@@ -932,8 +938,37 @@ impl Default for IntegrationsConfig {
         Self {
             enabled: Vec::new(),
             announce: true,
+            live: LiveConfig::default(),
         }
     }
+}
+
+/// "Integraciones en vivo": what the island shows of each signed-in
+/// platform, each with its own switch (all off until the user signs in and
+/// turns one on). Tokens live in the system's credential store, not here.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct LiveConfig {
+    /// GitHub Actions runs of the followed repositories and workflows.
+    pub ci: bool,
+    /// Vercel deploys building, ready or failed.
+    pub deploy: bool,
+    /// Stripe payments, refunds, disputes and subscriptions.
+    pub stripe: bool,
+    /// Cal.com bookings, cancellations and reschedules.
+    pub cal: bool,
+    /// What GitHub Actions follows: "owner/repo" (every workflow) or
+    /// "owner/repo:Workflow name".
+    pub follow: Vec<String>,
+    /// Client IDs typed in Settings › Avanzado (provider id → ID); they win
+    /// over the built-in ones (`live::oauth::*_CLIENT_ID`).
+    pub client_ids: std::collections::BTreeMap<String, String>,
+    /// Who is signed in, to show it (provider id → login or name).
+    pub accounts: std::collections::BTreeMap<String, String>,
+}
+
+impl LiveConfig {
+    pub const MAX_FOLLOW: usize = 30;
 }
 
 impl ConfigDomain for IntegrationsConfig {

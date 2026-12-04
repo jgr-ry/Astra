@@ -1,0 +1,31 @@
+{
+  "object": "list",
+  "has_more": false,
+  "data": [
+    {
+      "id": "evt_6", "object": "event", "type": "charge.dispute.created", "livemode": true, "created": 1764842400,
+      "data": { "object": { "id": "dp_1", "object": "dispute", "amount": 4900, "currency": "eur", "charge": "ch_2", "reason": "fraudulent" } }
+    },
+    {
+      "id": "evt_5", "object": "event", "type": "charge.refunded", "livemode": true, "created": 1764842300,
+      "data": { "object": { "id": "ch_2", "object": "charge", "amount": 4900, "amount_refunded": 1500, "currency": "eur", "billing_details": { "name": null, "email": "ana@example.com" } } }
+    },
+    {
+      "id": "evt_4", "object": "event", "type": "customer.subscription.deleted", "livemode": true, "created": 1764842200,
+      "data": { "object": { "id": "sub_1", "object": "subscription", "customer": "cus_1", "items": { "data": [ { "price": { "unit_amount": 900, "currency": "eur", "nickname": "Plan Pro" } } ] } } }
+    },
+    {
+      "id": "evt_3", "object": "event", "type": "customer.subscription.created", "livemode": false, "created": 1764842100,
+      "data": { "object": { "id": "sub_2", "object": "subscription", "customer": "cus_2", "items": { "data": [ { "price": { "unit_amount": 1999, "currency": "usd", "nickname": null } } ] } } }
+    },
+    {
+      "id": "evt_2", "object": "event", "type": "charge.failed", "livemode": true, "created": 1764842000,
+      "data": { "object": { "id": "ch_3", "object": "charge", "amount": 120000, "currency": "eur", "billing_details": { "name": "Luis Gómez" }, "failure_message": "Your card was declined." } }
+    },
+    {
+      "id": "evt_1", "object": "event", "type": "charge.succeeded", "livemode": true, "created": 1764841900,
+      "data": { "object": { "id": "ch_1", "object": "charge", "amount": 2900, "currency": "eur", "billing_details": { "name": "Juan Pérez", "email": "juan@example.com" } } }
+    },
+    { "id": "evt_0", "object": "event", "type": "customer.created", "data": { "object": {} } }
+  ]
+}

@@ -303,3 +303,34 @@ export function ComingSoon(props: { title: string; text: string; soon: string })
     </Page>
   );
 }
+
+/** A secret typed in (a key, a token): never shown back; saved, replaced or removed. */
+export function SecretField(props: { placeholder: string; present: boolean; onSave: (v: string) => Promise<void>; t: (k: string) => string; plain?: boolean }): JSX.Element {
+  const [value, setValue] = createSignal("");
+  const save = async (v: string) => {
+    await props.onSave(v);
+    setValue("");
+  };
+  return (
+    <div class="row">
+      <input
+        class="field"
+        type={props.plain ? "url" : "password"}
+        autocomplete="off"
+        spellcheck={false}
+        placeholder={props.present ? props.t("integrations.replace") : props.placeholder}
+        value={value()}
+        onInput={(e) => setValue(e.currentTarget.value)}
+        onKeyDown={(e) => e.key === "Enter" && value().trim() && void save(value())}
+      />
+      <Button kind="primary" disabled={!value().trim()} onClick={() => void save(value())}>
+        {props.t("ai.save")}
+      </Button>
+      <Show when={props.present}>
+        <Button kind="danger" onClick={() => void save("")}>
+          {props.t("ai.remove")}
+        </Button>
+      </Show>
+    </div>
+  );
+}

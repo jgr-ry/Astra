@@ -59,6 +59,7 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
     }
     if previous.integrations != next.integrations {
         crate::integrations::refresh_all();
+        crate::live::refresh_all();
     }
     if previous.clipboard != next.clipboard
         || previous.palette != next.palette

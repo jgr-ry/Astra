@@ -56,6 +56,26 @@
       "online": "Torna a haver-hi internet",
       "vpnOn": "VPN activada",
       "vpnOff": "VPN desactivada"
+    },
+    "live": {
+      "deploy": {
+        "building": "Desplegant {name}",
+        "error": "{name}: error",
+        "canceled": "{name}: cancel·lat"
+      },
+      "money": {
+        "paid": "Pagament",
+        "failed": "Pagament fallit",
+        "refund": "Reemborsament",
+        "dispute": "Disputa",
+        "subscribed": "Nova subscripció",
+        "unsubscribed": "Baixa de subscripció"
+      },
+      "booking": {
+        "booked": "Reserva: {who}",
+        "cancelled": "Cancel·lada: {who}",
+        "rescheduled": "Canviada: {who}"
+      }
     }
   },
   "notice": {
@@ -319,7 +339,8 @@
         "deviceBattery": "Bateria baixa d'un dispositiu Bluetooth (menys del 20 %; només els que la donen)",
         "steam": "Steam: baixada o actualització (joc, progrés i velocitat)",
         "countdown": "Compte enrere (el més proper i els dies que falten)",
-        "recording": "Enregistrament de pantalla (punt vermell i quant fa; prem-lo per aturar-lo)"
+        "recording": "Enregistrament de pantalla (punt vermell i quant fa; prem-lo per aturar-lo)",
+        "integrations": "Integracions en directe (CI, desplegaments, pagaments i reserves)"
       },
       "moveUp": "Puja",
       "moveDown": "Baixa",
@@ -1215,7 +1236,92 @@
         "resend": "Clau d'API de Resend (re_…)",
         "notion": "Testimoni d'integració de Notion"
       },
-      "keywords": "integracions stripe github vercel n8n resend notion cal.com tokens testimonis"
+      "keywords": "integracions stripe github vercel n8n resend notion cal.com tokens testimonis",
+      "cardsTitle": "Targetes del panell",
+      "live": {
+        "title": "En directe a l'illa",
+        "note": "Inicia la sessió i tria què mostra l'illa de cadascun.",
+        "intro": "El que passa, quan passa",
+        "introHint": "CI, desplegaments, pagaments i reserves, cadascun amb el seu interruptor.",
+        "introInfo": "ASTRA pregunta a cada servei de tant en tant, i només mentre tens la sessió iniciada i el seu interruptor està encès: més a poc a poc si no passa res, si estalvies bateria o si el servei demana calma, i gens mentre l'ordinador dorm. No hi ha cap servidor d'ASTRA pel mig: el teu ordinador parla directament amb GitHub, Vercel, Stripe i Cal.com.",
+        "name": {
+          "github": "GitHub Actions",
+          "vercel": "Vercel",
+          "stripe": "Stripe",
+          "calcom": "Cal.com"
+        },
+        "about": {
+          "github": "Workflows en marxa i el seu resultat.",
+          "vercel": "Desplegaments: construint, a punt o amb error.",
+          "stripe": "Pagaments, pagaments fallits, subscripcions, reemborsaments i disputes.",
+          "calcom": "Reserves noves, cancel·lades o canviades."
+        },
+        "show": {
+          "github": "Mostra GitHub Actions a l'illa",
+          "vercel": "Mostra Vercel a l'illa",
+          "stripe": "Mostra Stripe a l'illa",
+          "calcom": "Mostra Cal.com a l'illa"
+        },
+        "signedIn": "Sessió iniciada",
+        "signedInAs": "Sessió iniciada: {who}",
+        "usingKey": "Amb clau",
+        "signedOut": "Sense sessió",
+        "signIn": "Inicia la sessió amb {name}",
+        "signOut": "Tanca la sessió",
+        "cancel": "Cancel·la",
+        "noClientId": "Falta l'ID de client (a Avançat).",
+        "noSecret": "Falta la clau de l'app (a Avançat).",
+        "browserWaiting": "Acaba-ho al navegador ({name})…",
+        "deviceStep": "Escriu aquest codi a github.com/login/device:",
+        "codeLabel": "Codi de GitHub",
+        "copyOpen": "Copia i obre github.com/login/device",
+        "deviceWaiting": "Esperant que l'autoritzis…",
+        "useKey": "Fes servir una clau",
+        "keyInfo": {
+          "github": "Un token personal (fine-grained) amb només lectura d'Actions i Metadata als repositoris que vulguis seguir.",
+          "vercel": "Un token de vercel.com/account/tokens amb accés a l'equip dels teus projectes.",
+          "stripe": "Una clau restringida (rk_…) amb lectura d'Events, Charges, Customers, Subscriptions i Invoices. Funciona ja, sense registrar cap app.",
+          "calcom": "Una clau d'API de Cal.com (Configuració › Desenvolupador › Claus d'API)."
+        },
+        "advanced": "Avançat",
+        "clientId": "ID de client",
+        "save": "Desa",
+        "clientIdInfo": "ASTRA encara no porta cap ID de client: enganxa el de la teva app OAuth (docs/dev/integrations.md explica com registrar-la).",
+        "clientIdBuiltIn": "ASTRA ja en porta un. Enganxa'n un altre només si fas servir la teva pròpia app OAuth.",
+        "secret": "Secret de client (només si la teva app el demana)",
+        "secretInfo": "Només per a apps OAuth confidencials. Es desa a l'Administrador de credencials.",
+        "secretStripe": "Clau secreta de la teva app de Stripe (sk_…)",
+        "secretInfoStripe": "Stripe demana la clau de qui publica l'app per bescanviar el codi. Sense app de Stripe pròpia, fes servir una clau restringida.",
+        "repos": "Repositoris seguits: {count}",
+        "reload": "Torna a carregar",
+        "reposFailed": "No s'ha pogut carregar la llista de repositoris.",
+        "private": "privat",
+        "workflows": "Workflows",
+        "pickWorkflows": "Tria workflows",
+        "error": {
+          "noClientId": "Falta l'ID de client: posa'l a Avançat.",
+          "noClientSecret": "Falta la clau de l'app: posa-la a Avançat o fes servir una clau.",
+          "portBusy": "Una altra app ocupa el port 47821. Tanca-la i torna-ho a provar.",
+          "open": "No s'ha pogut obrir el navegador.",
+          "network": "No hi ha connexió amb el servei.",
+          "api": "El servei ha respost una cosa inesperada.",
+          "bad_response": "El servei ha respost una cosa inesperada.",
+          "timeout": "Han passat els 5 minuts. Torna-ho a provar.",
+          "expired": "El codi ha caducat. Torna-ho a provar.",
+          "denied": "Has rebutjat el permís al navegador.",
+          "access_denied": "Has rebutjat el permís al navegador.",
+          "disabled": "L'app OAuth de GitHub no té activat el Device Flow.",
+          "bad_client": "L'ID de client no és vàlid.",
+          "invalid_client": "L'ID de client o el seu secret no són vàlids.",
+          "unauthorized_client": "Aquesta app no pot iniciar la sessió així (revisa'n la configuració).",
+          "invalid_grant": "El codi ja no val. Torna-ho a provar.",
+          "keyStore": "No s'ha pogut desar a l'Administrador de credencials.",
+          "signedOut": "Primer inicia la sessió.",
+          "invalid": "Valor no vàlid.",
+          "other": "No s'ha pogut iniciar la sessió ({reason})."
+        },
+        "noSecretStripe": "Stripe només deixa iniciar la sessió amb una app publicada: de moment, fes servir una clau (a sota)."
+      }
     },
     "phone": {
       "title": "Mòbil",
@@ -1505,7 +1611,9 @@
     "pageTitle": "ASTRA",
     "pageDone": "Fet: l'OpenRouter està connectat. Ja pots tancar aquesta pestanya i tornar a l'ASTRA.",
     "pageFailed": "L'OpenRouter no ha lliurat la clau. Torna a l'ASTRA i prova-ho un altre cop.",
-    "pageDenied": "No s'ha connectat res. Pots tancar aquesta pestanya."
+    "pageDenied": "No s'ha connectat res. Pots tancar aquesta pestanya.",
+    "pageSignedIn": "Fet: has iniciat la sessió. Ja pots tancar aquesta pestanya i tornar a ASTRA.",
+    "pageSignInFailed": "No s'ha pogut iniciar la sessió. Torna a ASTRA i prova-ho un altre cop."
   },
   "chat": {
     "placeholder": "Pregunta el que vulguis…",

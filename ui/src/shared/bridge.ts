@@ -661,13 +661,78 @@ export interface IntegrationsPayload {
   happening: [ProviderId, Happening] | null;
 }
 
+/** The four live integrations (crates/astra-app/src/live.rs). */
+export type LiveProviderId = "github" | "vercel" | "stripe" | "calcom";
+
+/** "Integraciones en vivo" (Settings › Integraciones). */
+export interface LiveConfig {
+  ci: boolean;
+  deploy: boolean;
+  stripe: boolean;
+  cal: boolean;
+  /** "owner/repo" (every workflow) or "owner/repo:Workflow". */
+  follow: string[];
+  clientIds: Partial<Record<LiveProviderId, string>>;
+  accounts: Partial<Record<LiveProviderId, string>>;
+}
+
+export const DEFAULT_LIVE: LiveConfig = { ci: false, deploy: false, stripe: false, cal: false, follow: [], clientIds: {}, accounts: {} };
+
+export type LiveSource = "ci" | "deploy" | "money" | "booking";
+export type LiveTone = "running" | "ok" | "fail" | "warn";
+
+/** One thing on the island: going on (a run, a build) or news (a result, a payment). */
+export interface LiveItem {
+  id: string;
+  source: LiveSource;
+  /** running/success/failure/cancelled, building/ready/error/canceled,
+   *  paid/failed/refund/dispute/subscribed/unsubscribed, booked/cancelled/rescheduled. */
+  kind: string;
+  tone: LiveTone;
+  title: string;
+  detail: string | null;
+  atMs: number;
+  news: boolean;
+}
+
+export interface LivePayload {
+  ongoing: LiveItem[];
+  news: LiveItem[];
+}
+
+export interface LiveStatus {
+  provider: LiveProviderId;
+  signedIn: boolean;
+  oauth: boolean;
+  account: string | null;
+  flow: "device" | "browser";
+  hasClientId: boolean;
+  builtInClientId: boolean;
+  needsSecret: boolean;
+  hasSecret: boolean;
+}
+
+export interface SignInStart {
+  flow: "device" | "browser";
+  userCode: string | null;
+  verificationUri: string | null;
+  expiresInS: number | null;
+}
+
+/** How a sign-in ended (`astra://live-auth`). */
+export interface LiveAuthEvent {
+  provider: LiveProviderId;
+  state: "done" | "failed";
+  reason: string | null;
+}
+
 export interface SettingsSnapshot {
   version: string;
   ai: AiConfig;
   aiKeyPresent: boolean;
   /** Which cloud AIs have a key stored. */
   aiKeys: Record<string, boolean>;
-  integrations: { enabled: ProviderId[]; announce: boolean };
+  integrations: { enabled: ProviderId[]; announce: boolean; live: LiveConfig };
   shortcuts: { palette: string | null; media: string | null; note: string | null };
   /** What Windows registered: `active` null while `requested` is set means another app has it. */
   shortcutStatus: Record<"palette" | "media" | "note", { requested: string | null; active: string | null }>;
@@ -980,6 +1045,21 @@ export const clipboardBridge = {
   items: () => call<ClipItem[]>("clipboard_items"),
   copy: (id: number) => call<boolean>("clipboard_copy", { id }),
   clear: () => call<void>("clipboard_clear"),
+};
+
+export const liveBridge = {
+  snapshot: () => call<LivePayload>("live_snapshot"),
+  /** Opens what an island item points at (Rust has its URL). */
+  open: (id: string) => call<void>("live_open", { id }),
+  status: () => call<LiveStatus[]>("live_status"),
+  signIn: (provider: LiveProviderId) => attempt<SignInStart>("live_sign_in", { provider }),
+  signOut: (provider: LiveProviderId) => attempt<void>("live_sign_out", { provider }),
+  cancel: () => call<void>("live_cancel"),
+  /** Copies GitHub's code (Rust copies) and opens github.com/login/device. */
+  deviceOpen: () => attempt<void>("live_device_open"),
+  advancedSet: (provider: LiveProviderId, field: "clientId" | "secret", value: string) => attempt<void>("live_advanced_set", { provider, field, value }),
+  repos: () => attempt<{ fullName: string; private: boolean }[]>("live_repos"),
+  workflows: (repo: string) => attempt<string[]>("live_workflows", { repo }),
 };
 
 export const integrationsBridge = {
@@ -1691,6 +1771,8 @@ export type EventName =
   | "astra://chat"
   | "astra://drag-files"
   | "astra://integrations"
+  | "astra://live"
+  | "astra://live-auth"
   | "astra://hotkey"
   | "astra://notice"
   | "astra://show-view"

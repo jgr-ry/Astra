@@ -7,6 +7,7 @@
 import { Match, Show, Switch, type JSX } from "solid-js";
 import { WeatherIcon } from "../../shared/WeatherIcon";
 import { Rolling } from "../../shared/Rolling";
+import type { LiveSource, LiveTone } from "../../shared/bridge";
 
 export type Activity =
   /** Music: the cover, the level meter and, when known, the line being sung. */
@@ -51,7 +52,10 @@ export type Activity =
   | { kind: "device"; name: string; percent: number; text: string }
   /** The screen being recorded: a red dot that pulses and how long
    *  ("00:42"); `saving`: the file being finished (the dot still). */
-  | { kind: "recording"; elapsed: string; saving: boolean };
+  | { kind: "recording"; elapsed: string; saving: boolean }
+  /** A live integration (state/live.ts): a workflow running or done, a
+   *  deploy, a payment ("+29,00 €" as `value`), a booking. `id` opens it. */
+  | { kind: "live"; id: string; source: LiveSource; tone: LiveTone; label: string; value: string | null; news: boolean };
 
 /** The words between the glyph and the value, when the activity has some. */
 function labelOf(a: Activity): { text: string; accent?: string } | null {
@@ -64,6 +68,7 @@ function labelOf(a: Activity): { text: string; accent?: string } | null {
   if (a.kind === "phone") return { text: a.label };
   if (a.kind === "device") return { text: a.name };
   if (a.kind === "agent" && a.label) return { text: a.label };
+  if (a.kind === "live") return { text: a.label };
   return null;
 }
 
@@ -100,6 +105,8 @@ function valueOf(a: Activity): { text: string; low?: boolean; ticks?: boolean } 
       return { text: a.text, low: true };
     case "recording":
       return { text: a.elapsed, ticks: true };
+    case "live":
+      return a.value ? { text: a.value } : null;
     default:
       return null;
   }
@@ -255,6 +262,29 @@ function Glyph(props: { a: Activity }): JSX.Element {
           </svg>
         )}
       </Match>
+      <Match when={a().kind === "live" && (a() as Extract<Activity, { kind: "live" }>)}>
+        {(l) => (
+          <svg class="act-glyph act-live" data-source={l().source} data-tone={l().tone} viewBox="0 0 24 24" aria-hidden="true">
+            <Switch>
+              <Match when={l().source === "ci"}>
+                {/* A workflow: three steps joined. */}
+                <path class="act-stroke" d="M6.5 5.5v13M6.5 9.5c0 3 2 4 5 4h2M17.5 9a2.5 2.5 0 1 1 0-.01ZM6.5 5.5a1.6 1.6 0 1 1 0-.01M17.5 16a2.5 2.5 0 1 1 0-.01" />
+              </Match>
+              <Match when={l().source === "deploy"}>
+                <path d="M12 4.2 20.6 19H3.4Z" />
+              </Match>
+              <Match when={l().source === "money"}>
+                {/* A coin. */}
+                <circle class="act-live-coin" cx="12" cy="12" r="8.6" />
+                <path class="act-stroke act-live-coin-mark" d="M14.8 8.6a3.9 3.9 0 1 0 0 6.8M7.8 11h5M7.8 13.2h5" />
+              </Match>
+              <Match when={l().source === "booking"}>
+                <path class="act-stroke" d="M5 6.5h14v13H5ZM5 10.5h14M9 4v4M15 4v4" />
+              </Match>
+            </Switch>
+          </svg>
+        )}
+      </Match>
       <Match when={a().kind === "clock"}>
         <svg class="act-glyph" viewBox="0 0 24 24" aria-hidden="true">
           <path class="act-stroke" d="M12 7v5l3 2M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z" />
@@ -283,12 +313,17 @@ function Glyph(props: { a: Activity }): JSX.Element {
   );
 }
 
+/** A live item's tone as the agents' status drawing (a spinner, ✓, ✗, !). */
+const LIVE_STATUS: Record<LiveTone, string> = { running: "working", ok: "done", fail: "error", warn: "attention" };
+
 /** What decides that the activity is a new one (music → timer, an agent that
  *  finished): the drawings swap in with a small pop; the same one (the next
  *  second of a timer, another cover) updates in place. */
 function kindOf(a: Activity | null): string | null {
   if (!a) return null;
   if (a.kind === "download") return a.done ? "download-done" : "download";
+  // Each run, deploy or piece of news pops in on its own (a result after the spinner too).
+  if (a.kind === "live") return `live-${a.id}-${a.tone}`;
   return a.kind === "agent" ? `agent-${a.state}` : a.kind;
 }
 
@@ -382,6 +417,17 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
                   </Match>
                   <Match when={a().kind === "notice" && (a() as Extract<Activity, { kind: "notice" }>)}>
                     {(n) => <span class="act-status" data-state="done" data-of={n().of} />}
+                  </Match>
+                  <Match when={a().kind === "live" && (a() as Extract<Activity, { kind: "live" }>)}>
+                    {(l) => (
+                      <Show when={l().value} fallback={<span class="act-status act-live-status" data-state={LIVE_STATUS[l().tone]} data-tone={l().tone} />}>
+                        {(v) => (
+                          <span class="act-time act-live-value" data-tone={l().tone} data-source={l().source}>
+                            {v()}
+                          </span>
+                        )}
+                      </Show>
+                    )}
                   </Match>
                   <Match when={valueOf(a())}>
                     {(v) => (

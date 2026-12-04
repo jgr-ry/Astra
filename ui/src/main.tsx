@@ -43,6 +43,7 @@ import type { ViewSpec } from "./panel/Panel";
 import { createAgentsStore } from "./state/agents";
 import { createChatStore } from "./state/chat";
 import { createIntegrationsStore } from "./state/integrations";
+import { createLiveStore, liveWords } from "./state/live";
 import { createLyricsStore } from "./state/lyrics";
 import { createDictationStore } from "./state/dictation";
 import { createInUseStore } from "./state/inUse";
@@ -66,6 +67,7 @@ import {
   effectiveLook,
   IS_TAURI,
   isFixedMode,
+  liveBridge,
   on,
   settingsBridge,
   snipBridge,
@@ -460,6 +462,12 @@ async function main() {
       suggest("integrations");
       void cue("integration", what.success ? "success" : "error");
     });
+    // Live integrations on the island (a run, a deploy, a payment, a booking):
+    // a short sound with each piece of news.
+    const live = createLiveStore(
+      (n) => void cue("integration", n.tone === "ok" ? "success" : "error"),
+      () => features().integrations,
+    );
 
     // Coding agents: a sound for what needs you and for what is done.
     let lastApproval: string | null = null;
@@ -719,6 +727,12 @@ async function main() {
             const g = f.steam ? steam.now() : null;
             return g ? { name: g.name, cover: g.cover, done: g.progress, text: g.speed > 0 ? catalog.t("steam.speed", { size: catalog.bytes(g.speed) }) : catalog.percent(Math.floor(g.progress * 100)) } : null;
           })(),
+          live: (() => {
+            const n = live.shown();
+            if (!n) return null;
+            const w = liveWords(n, (k, a) => catalog.t(k, a));
+            return { id: n.id, source: n.source, tone: n.tone, label: w.label, value: w.value, news: n.news };
+          })(),
           deviceBattery: (() => {
             const d = deviceBattery.low()[0];
             return d ? { name: d.name, percent: d.percent, text: catalog.percent(d.percent) } : null;
@@ -969,7 +983,7 @@ async function main() {
           // phone at work or a device low on battery; otherwise a
           // click (not something that just happened) opens the music while it plays.
           const first = activity();
-          const tapped = on === "side" ? (others()[slot ?? 0] ?? null) : isFixedMode(mode()) && first && ["call", "meeting", "stopwatch", "download", "steam", "phone", "device", "recording"].includes(first.kind) ? first : null;
+          const tapped = on === "side" ? (others()[slot ?? 0] ?? null) : isFixedMode(mode()) && first && ["call", "meeting", "stopwatch", "download", "steam", "phone", "device", "recording", "live"].includes(first.kind) ? first : null;
           if (tapped?.kind === "countdown") {
             setChosen("clock");
             return;
@@ -984,6 +998,11 @@ async function main() {
           if (tapped?.kind === "recording") {
             if (recording.busy()) recording.stop();
             setChosen("shot");
+            return;
+          }
+          // A live item opens its page (the run, the deploy, the payment, the booking).
+          if (tapped?.kind === "live") {
+            void liveBridge.open(tapped.id);
             return;
           }
           if (tapped?.kind === "call" && tapped.state === "ringing") {

@@ -149,6 +149,7 @@ describe("closed notch", () => {
       "phone",
       "download",
       "steam",
+      "integrations",
       "media",
       "deviceBattery",
       "weather",
@@ -282,6 +283,17 @@ describe("in progress (M-5)", () => {
     // Hidden, never.
     const off = DEFAULT_NOTCH.map((i) => (["download", "phone", "deviceBattery"].includes(i.id) ? { ...i, visible: false } : i));
     expect(notchActivity({ ...idle, download, phone, deviceBattery }, off)).toBeNull();
+  });
+
+  it("a live integration shows after a download and before the music, while there is something", () => {
+    const live = { id: "ci:1", source: "ci" as const, tone: "running" as const, label: "Astra · CI", value: null, news: false };
+    expect(DEFAULT_NOTCH.find((i) => i.id === "integrations")?.visible).toBe(true);
+    expect(notchActivity({ ...idle, live })).toEqual({ kind: "live", ...live });
+    const all = notchActivities({ ...idle, download, live, media: playing }, DEFAULT_NOTCH, 3);
+    expect([all.primary?.kind, ...all.others.map((a) => a.kind)]).toEqual(["download", "live", "media"]);
+    expect(pillWidthOf({ kind: "live", ...live })).toBe("label");
+    const off = DEFAULT_NOTCH.map((i) => (i.id === "integrations" ? { ...i, visible: false } : i));
+    expect(notchActivity({ ...idle, live }, off)).toBeNull();
   });
 
   it("each has a label: the pill rests wider", () => {

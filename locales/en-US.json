@@ -56,6 +56,26 @@
       "online": "Internet is back",
       "vpnOn": "VPN on",
       "vpnOff": "VPN off"
+    },
+    "live": {
+      "deploy": {
+        "building": "Deploying {name}",
+        "error": "{name}: error",
+        "canceled": "{name}: cancelled"
+      },
+      "money": {
+        "paid": "Payment",
+        "failed": "Payment failed",
+        "refund": "Refund",
+        "dispute": "Dispute",
+        "subscribed": "New subscription",
+        "unsubscribed": "Subscription cancelled"
+      },
+      "booking": {
+        "booked": "Booked: {who}",
+        "cancelled": "Cancelled: {who}",
+        "rescheduled": "Moved: {who}"
+      }
     }
   },
   "notice": {
@@ -319,7 +339,8 @@
         "deviceBattery": "Low battery on a Bluetooth device (under 20%; only those that report it)",
         "steam": "Steam: download or update (game, progress and speed)",
         "countdown": "Countdown (the nearest one and the days left)",
-        "recording": "Screen recording (red dot and how long; tap it to stop)"
+        "recording": "Screen recording (red dot and how long; tap it to stop)",
+        "integrations": "Live integrations (CI, deploys, payments and bookings)"
       },
       "moveUp": "Move up",
       "moveDown": "Move down",
@@ -1215,7 +1236,92 @@
         "resend": "Resend API key (re_…)",
         "notion": "Notion integration token"
       },
-      "keywords": "stripe github vercel n8n resend notion cal.com tokens"
+      "keywords": "stripe github vercel n8n resend notion cal.com tokens",
+      "cardsTitle": "Panel cards",
+      "live": {
+        "title": "Live on the island",
+        "note": "Sign in and choose what the island shows of each one.",
+        "intro": "What happens, as it happens",
+        "introHint": "CI, deploys, payments and bookings, each with its own switch.",
+        "introInfo": "ASTRA asks each service every so often, and only while you are signed in and its switch is on: more slowly when nothing is going on, when saving battery or when the service asks for patience, and never while the PC sleeps. There is no ASTRA server in between: your PC talks straight to GitHub, Vercel, Stripe and Cal.com.",
+        "name": {
+          "github": "GitHub Actions",
+          "vercel": "Vercel",
+          "stripe": "Stripe",
+          "calcom": "Cal.com"
+        },
+        "about": {
+          "github": "Workflows running and how they end.",
+          "vercel": "Deploys: building, ready or failed.",
+          "stripe": "Payments, failed payments, subscriptions, refunds and disputes.",
+          "calcom": "New, cancelled or rescheduled bookings."
+        },
+        "show": {
+          "github": "Show GitHub Actions on the island",
+          "vercel": "Show Vercel on the island",
+          "stripe": "Show Stripe on the island",
+          "calcom": "Show Cal.com on the island"
+        },
+        "signedIn": "Signed in",
+        "signedInAs": "Signed in: {who}",
+        "usingKey": "Using a key",
+        "signedOut": "Not signed in",
+        "signIn": "Sign in with {name}",
+        "signOut": "Sign out",
+        "cancel": "Cancel",
+        "noClientId": "No client ID yet (see Advanced).",
+        "noSecret": "The app's key is missing (see Advanced).",
+        "browserWaiting": "Finish in the browser ({name})…",
+        "deviceStep": "Enter this code at github.com/login/device:",
+        "codeLabel": "GitHub code",
+        "copyOpen": "Copy and open github.com/login/device",
+        "deviceWaiting": "Waiting for you to authorise it…",
+        "useKey": "Use a key",
+        "keyInfo": {
+          "github": "A fine-grained personal token with read-only Actions and Metadata on the repositories you want to follow.",
+          "vercel": "A token from vercel.com/account/tokens with access to your projects' team.",
+          "stripe": "A restricted key (rk_…) that can read Events, Charges, Customers, Subscriptions and Invoices. Works today, no app to register.",
+          "calcom": "A Cal.com API key (Settings › Developer › API keys)."
+        },
+        "advanced": "Advanced",
+        "clientId": "Client ID",
+        "save": "Save",
+        "clientIdInfo": "ASTRA has no client ID of its own yet: paste your OAuth app's (docs/dev/integrations.md explains how to register one).",
+        "clientIdBuiltIn": "ASTRA has one built in. Paste another only if you use your own OAuth app.",
+        "secret": "Client secret (only if your app needs one)",
+        "secretInfo": "Only for confidential OAuth apps. Kept in Credential Manager.",
+        "secretStripe": "Your Stripe app's secret key (sk_…)",
+        "secretInfoStripe": "Stripe needs the app publisher's key to exchange the code. Without a Stripe app of your own, use a restricted key.",
+        "repos": "Repositories followed: {count}",
+        "reload": "Reload",
+        "reposFailed": "Couldn't load your repositories.",
+        "private": "private",
+        "workflows": "Workflows",
+        "pickWorkflows": "Choose workflows",
+        "error": {
+          "noClientId": "No client ID: add one in Advanced.",
+          "noClientSecret": "The app's key is missing: add it in Advanced or use a key.",
+          "portBusy": "Another app is using port 47821. Close it and try again.",
+          "open": "Couldn't open the browser.",
+          "network": "Couldn't reach the service.",
+          "api": "The service answered something unexpected.",
+          "bad_response": "The service answered something unexpected.",
+          "timeout": "The 5 minutes ran out. Try again.",
+          "expired": "The code expired. Try again.",
+          "denied": "You declined in the browser.",
+          "access_denied": "You declined in the browser.",
+          "disabled": "The GitHub OAuth app doesn't have Device Flow enabled.",
+          "bad_client": "The client ID isn't valid.",
+          "invalid_client": "The client ID or its secret isn't valid.",
+          "unauthorized_client": "This app can't sign in this way (check its settings).",
+          "invalid_grant": "The code is no longer valid. Try again.",
+          "keyStore": "Couldn't save to Credential Manager.",
+          "signedOut": "Sign in first.",
+          "invalid": "Invalid value.",
+          "other": "Couldn't sign in ({reason})."
+        },
+        "noSecretStripe": "Stripe only allows signing in through a published app: for now, use a key (below)."
+      }
     },
     "phone": {
       "title": "Phone",
@@ -1505,7 +1611,9 @@
     "pageTitle": "ASTRA",
     "pageDone": "Done: OpenRouter is connected. You can close this tab and go back to ASTRA.",
     "pageFailed": "OpenRouter did not hand over the key. Go back to ASTRA and try again.",
-    "pageDenied": "Nothing was connected. You can close this tab."
+    "pageDenied": "Nothing was connected. You can close this tab.",
+    "pageSignedIn": "Done: you're signed in. You can close this tab and go back to ASTRA.",
+    "pageSignInFailed": "Couldn't sign in. Go back to ASTRA and try again."
   },
   "chat": {
     "placeholder": "Ask anything…",

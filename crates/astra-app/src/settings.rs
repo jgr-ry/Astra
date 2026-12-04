@@ -678,6 +678,7 @@ pub fn settings_set(
         "integrations" => {
             store(&core, &core.integrations, parse::<IntegrationsConfig>(value)?)?;
             crate::integrations::refresh_all();
+            crate::live::refresh_all();
         }
         "ai" => {
             let next: AiConfig = parse::<AiConfig>(value)?.sanitized();

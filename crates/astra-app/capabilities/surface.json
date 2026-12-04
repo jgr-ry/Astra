@@ -46,6 +46,8 @@
     "allow-integrations-snapshot",
     "allow-integrations-refresh",
     "allow-integration-open-n8n",
+    "allow-live-snapshot",
+    "allow-live-open",
     "allow-open-url",
     "allow-system-sample",
     "allow-clipboard-items",

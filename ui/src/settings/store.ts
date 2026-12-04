@@ -4,7 +4,7 @@
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES } from "../panel/router";
 import { createSignal, type Accessor } from "solid-js";
-import { IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
+import { DEFAULT_LIVE, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
 import { Catalog } from "../shared/i18n";
 
 export interface SettingsStore {
@@ -117,7 +117,7 @@ export function demoSnapshot(): SettingsSnapshot {
     },
     aiKeyPresent: false,
     aiKeys: { anthropic: false, openai: true, gemini: false, openrouter: false },
-    integrations: { enabled: ["github", "vercel"], announce: true },
+    integrations: { enabled: ["github", "vercel"], announce: true, live: { ...DEFAULT_LIVE, ci: true, follow: ["jgr-ry/Astra"], accounts: { github: "jgr-ry" } } },
     integrationKeys: { stripe: false, github: true, vercel: false, resend: false, notion: false, calcom: false, n8n: false },
     n8nUrlPresent: false,
     shortcuts: { palette: "Ctrl+Alt+Space", media: null, note: null },

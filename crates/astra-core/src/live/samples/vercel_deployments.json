@@ -1,0 +1,9 @@
+{
+  "deployments": [
+    { "uid": "dpl_3", "name": "cal-miguelon", "url": "cal-miguelon-git-main.vercel.app", "state": "BUILDING", "readyState": "BUILDING", "created": 1764842400000, "meta": { "githubCommitRef": "main", "githubCommitMessage": "menú de Navidad" } },
+    { "uid": "dpl_2", "name": "astra-web", "url": "astra-web-abc.vercel.app", "readyState": "READY", "created": 1764838800000, "meta": { "githubCommitRef": "main" } },
+    { "uid": "dpl_1", "name": "astra-web", "url": "astra-web-old.vercel.app", "state": "ERROR", "created": 1764835200000 },
+    { "uid": "dpl_0", "name": "x" }
+  ],
+  "pagination": { "count": 4, "next": null, "prev": null }
+}

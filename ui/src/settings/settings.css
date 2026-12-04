@@ -1972,3 +1972,216 @@ select {
   color: rgb(var(--fg) / 0.7);
   margin-left: -2px;
 }
+
+/* ── Live integrations (settings/live.tsx) ─────────────────────────────── */
+.live-cards-title {
+  margin-top: 26px;
+}
+
+.live-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.live-hint {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.live-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.live-spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--separator);
+  border-top-color: var(--accent);
+  animation: live-spin 0.9s linear infinite;
+}
+
+@keyframes live-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* GitHub's code: big, spaced, easy to type in the browser. */
+.live-device {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 18px var(--row-pad) 16px;
+  border-top: 1px solid var(--separator);
+  animation: live-device-in 420ms var(--spring) both;
+}
+
+@keyframes live-device-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+.live-device-step {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.live-code {
+  font-family: var(--mono);
+  font-size: 34px;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  padding: 10px 18px 10px 24px;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--text);
+  user-select: all;
+}
+
+.live-more {
+  border-top: 1px solid var(--separator);
+  padding: 0 var(--row-pad);
+}
+
+.live-more > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 11px 0;
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.live-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.live-more > summary::after {
+  content: "›";
+  display: inline-block;
+  margin-left: 6px;
+  transition: transform 220ms var(--spring);
+}
+
+.live-more[open] > summary::after {
+  transform: rotate(90deg);
+}
+
+.live-more[open] {
+  padding-bottom: 8px;
+}
+
+.live-more-text {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.live-more .row {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.live-repos {
+  border-top: 1px solid var(--separator);
+  padding: 10px var(--row-pad) 12px;
+}
+
+.live-repos-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-2);
+  margin-bottom: 6px;
+}
+
+.live-repo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 240px;
+  overflow: auto;
+}
+
+.live-repo {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--separator);
+}
+
+.live-repo:last-child {
+  border-bottom: none;
+}
+
+.live-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.live-check input {
+  accent-color: var(--accent);
+}
+
+.live-private {
+  font-size: 11px;
+  color: var(--text-3);
+  border: 1px solid var(--separator);
+  border-radius: 6px;
+  padding: 0 5px;
+}
+
+.live-workflows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 2px 24px;
+}
+
+.live-chip {
+  font: inherit;
+  font-size: 12px;
+  border: none;
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: var(--button);
+  color: var(--text-2);
+  cursor: pointer;
+  transition:
+    transform 260ms var(--spring),
+    background 160ms var(--ease);
+}
+
+.live-chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  color: var(--text);
+}
+
+.live-chip:active {
+  transform: scale(0.94);
+}
+
+.live-chip-more {
+  margin: 6px 0 2px 24px;
+}
+
+:root[data-reduced] .live-device,
+:root[data-reduced] .live-spinner,
+:root[data-reduced] .live-chip,
+:root[data-reduced] .live-more > summary::after {
+  animation: none;
+  transition: none;
+}

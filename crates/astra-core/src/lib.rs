@@ -27,6 +27,7 @@ pub mod files;
 pub mod geometry;
 pub mod i18n;
 pub mod integrations;
+pub mod live;
 pub mod lyrics;
 pub mod media;
 pub mod motion;
