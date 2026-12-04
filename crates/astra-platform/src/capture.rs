@@ -48,6 +48,13 @@ pub fn keep_out(window: RawWindow) -> bool {
     imp::keep_out(window)
 }
 
+/// Keeps the drop's window out of captures while the screen is recorded
+/// (`on`), then lets it back in. False where the system cannot leave it out
+/// (the recording then shows it).
+pub fn hold_out(window: RawWindow, on: bool) -> bool {
+    imp::hold_out(window, on)
+}
+
 /// The screen rectangle (physical pixels) as RGB. `exclude` is the drop's
 /// window (left out where the system can).
 pub fn screen(x: i32, y: i32, width: u32, height: u32, exclude: RawWindow) -> Result<Rgb, String> {
@@ -116,6 +123,20 @@ mod imp {
             && unsafe { SetWindowDisplayAffinity(HWND(window as *mut c_void), WDA_EXCLUDEFROMCAPTURE) }.is_ok()
     }
 
+    /// The drop is held out of captures (a recording): a picture for the
+    /// chat leaves it out as well, and does not let it back in afterwards.
+    static HELD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+    pub fn hold_out(window: RawWindow, on: bool) -> bool {
+        use std::sync::atomic::Ordering;
+        if window == 0 || method() != Some(Method::Exclude) {
+            return false;
+        }
+        HELD.store(on, Ordering::Relaxed);
+        let affinity = if on { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE };
+        unsafe { SetWindowDisplayAffinity(HWND(window as *mut c_void), affinity) }.is_ok()
+    }
+
     pub fn screen(x: i32, y: i32, width: u32, height: u32, exclude: RawWindow) -> Result<Rgb, String> {
         let window = HWND(exclude as *mut c_void);
         let wanted = exclude != 0 && method() == Some(Method::Exclude);
@@ -134,7 +155,7 @@ mod imp {
             }
         }
         let shot = copy(x, y, width, height);
-        if excluded {
+        if excluded && !HELD.load(std::sync::atomic::Ordering::Relaxed) {
             unsafe {
                 let _ = SetWindowDisplayAffinity(window, WDA_NONE);
             }
@@ -217,6 +238,10 @@ mod imp {
         false
     }
 
+    pub fn hold_out(_window: RawWindow, _on: bool) -> bool {
+        false
+    }
+
     pub fn screen(x: i32, y: i32, width: u32, height: u32, _exclude: RawWindow) -> Result<Rgb, String> {
         if method().is_none() {
             return Err("capture".into());
@@ -274,6 +299,10 @@ mod imp {
     }
 
     pub fn keep_out(_window: RawWindow) -> bool {
+        false
+    }
+
+    pub fn hold_out(_window: RawWindow, _on: bool) -> bool {
         false
     }
 

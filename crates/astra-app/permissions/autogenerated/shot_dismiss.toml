@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-shot-dismiss"
+description = "Enables the shot_dismiss command without any pre-configured scope."
+commands.allow = ["shot_dismiss"]
+
+[[permission]]
+identifier = "deny-shot-dismiss"
+description = "Denies the shot_dismiss command without any pre-configured scope."
+commands.deny = ["shot_dismiss"]

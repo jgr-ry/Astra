@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-shot-current"
+description = "Enables the shot_current command without any pre-configured scope."
+commands.allow = ["shot_current"]
+
+[[permission]]
+identifier = "deny-shot-current"
+description = "Denies the shot_current command without any pre-configured scope."
+commands.deny = ["shot_current"]

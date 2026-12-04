@@ -141,6 +141,8 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
         let f = core.features.lock();
         (f.clipboard, f.palette, f.selection && f.chat)
     };
+    // Screenshots on the clipboard (Win+Shift+S): their thumbnail and actions.
+    let shots = crate::shots::wants_clipboard(core);
     // The selection is read at the palette's shortcut: ready before the first press.
     if palette && selection {
         astra_platform::selection::prepare();
@@ -194,6 +196,10 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
         } else {
             HISTORY.lock().clear();
         }
+        if shots {
+            let ok = astra_platform::watch_clipboard_images(w, crate::shots::on_clip_image);
+            tracing::info!(target: "ui", ok, "screenshots on the clipboard watched");
+        }
     });
 }
 
@@ -237,6 +243,27 @@ async fn write_with_window(app: &AppHandle, text: String) -> Result<bool, String
     })
     .map_err(|e| e.to_string())?;
     Ok(rx.await.unwrap_or(false))
+}
+
+/// Puts a picture (RGBA) on the clipboard through ASTRA's window (Windows);
+/// false where that cannot be done (Linux).
+pub async fn write_image(app: &AppHandle, width: u32, height: u32, rgba: Vec<u8>) -> Result<bool, String> {
+    #[cfg(windows)]
+    {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        let handle = app.clone();
+        app.run_on_main_thread(move || {
+            let ok = raw(&handle).is_some_and(|w| astra_platform::write_clipboard_image(w, width, height, &rgba));
+            let _ = tx.send(ok);
+        })
+        .map_err(|e| e.to_string())?;
+        Ok(rx.await.unwrap_or(false))
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (app, width, height, rgba);
+        Ok(false)
+    }
 }
 
 #[tauri::command]

@@ -247,6 +247,8 @@ pub struct PlatformInfo {
     pub mirrors: bool,
     /// Windows 11's Mica behind Settings and the setup (else an opaque page).
     pub mica: bool,
+    /// The screen can be recorded here (Windows 10 1903+).
+    pub record: bool,
 }
 
 /// Checked once: on Linux it asks `pactl`.
@@ -269,6 +271,7 @@ pub fn platform() -> PlatformInfo {
             sound: sound_available(),
             mirrors: astra_platform::mirror::available(),
             mica: astra_platform::os::mica(),
+            record: astra_platform::record::available(),
         };
     }
     // Linux: X11 shows the pointer and the active window; Wayland neither.
@@ -285,6 +288,7 @@ pub fn platform() -> PlatformInfo {
         sound: sound_available(),
         mirrors: astra_platform::mirror::available(),
         mica: false,
+        record: astra_platform::record::available(),
     }
 }
 
@@ -634,6 +638,9 @@ pub fn settings_set(
             }
             if previous.notch_items != next.notch_items {
                 crate::device_battery::apply(&app, &core);
+            }
+            if previous.shot_after != next.shot_after {
+                crate::input::apply(&app, &core);
             }
         }
         "appearance" => {

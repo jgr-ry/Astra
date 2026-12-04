@@ -716,6 +716,11 @@ static DISPLAY_CALLBACK: OnceLock<fn()> = OnceLock::new();
 static PRESS_CALLBACK: OnceLock<fn()> = OnceLock::new();
 static HOTKEY_CALLBACK: OnceLock<fn(i32)> = OnceLock::new();
 static CLIPBOARD_CALLBACK: OnceLock<fn(String)> = OnceLock::new();
+static CLIPBOARD_IMAGE_CALLBACK: OnceLock<fn(crate::ClipImage)> = OnceLock::new();
+/// What is read from the clipboard as it changes: its text (the history),
+/// screenshots (their actions), or both.
+static CLIPBOARD_TEXT_ON: AtomicBool = AtomicBool::new(false);
+static CLIPBOARD_IMAGES_ON: AtomicBool = AtomicBool::new(false);
 /// Wakes the thread that reads the clipboard (`clipboard_reader`).
 static CLIPBOARD_WAKE: OnceLock<std::sync::mpsc::SyncSender<()>> = OnceLock::new();
 
@@ -731,8 +736,21 @@ fn clipboard_reader() -> Option<&'static std::sync::mpsc::SyncSender<()>> {
     let (tx, rx) = std::sync::mpsc::sync_channel::<()>(1);
     let started = std::thread::Builder::new().name("astra-clipboard".into()).spawn(move || {
         for () in rx {
-            if let (Some(cb), Some(text)) = (CLIPBOARD_CALLBACK.get(), unsafe { read_clipboard_text(HWND::default()) }) {
+            let text_on = CLIPBOARD_TEXT_ON.load(Ordering::Relaxed);
+            let text = if text_on {
+                unsafe { read_clipboard_text(HWND::default()) }
+            } else {
+                None
+            };
+            if let (Some(cb), Some(text)) = (CLIPBOARD_CALLBACK.get(), text) {
                 cb(text);
+            } else if let (true, Some(cb), Some(image)) = (
+                CLIPBOARD_IMAGES_ON.load(Ordering::Relaxed),
+                CLIPBOARD_IMAGE_CALLBACK.get(),
+                unsafe { read_clipboard_image() },
+            ) {
+                // A picture (and no text): a screenshot, when a capture tool put it there.
+                cb(image);
             }
         }
     });
@@ -935,11 +953,172 @@ pub fn unregister_hotkey(w: RawWindow, id: i32) {
 pub fn watch_clipboard(w: RawWindow, on_text: fn(String)) -> bool {
     use windows::Win32::System::DataExchange::AddClipboardFormatListener;
     let _ = CLIPBOARD_CALLBACK.set(on_text);
+    CLIPBOARD_TEXT_ON.store(true, Ordering::Relaxed);
+    if CLIPBOARD_IMAGES_ON.load(Ordering::Relaxed) {
+        return true;
+    }
     unsafe { AddClipboardFormatListener(hwnd(w)).is_ok() }
+}
+
+/// Screenshots as they reach the clipboard (Win+Shift+S, Print Screen): a
+/// picture put there by a capture tool (`astra_core::shots::from_screenshot_tool`),
+/// with no text and not marked private. Comes with `watch_clipboard`'s
+/// listener when both are wanted; `unwatch_clipboard` ends both. Call on
+/// `w`'s thread.
+pub fn watch_clipboard_images(w: RawWindow, on_image: fn(crate::ClipImage)) -> bool {
+    use windows::Win32::System::DataExchange::AddClipboardFormatListener;
+    let _ = CLIPBOARD_IMAGE_CALLBACK.set(on_image);
+    CLIPBOARD_IMAGES_ON.store(true, Ordering::Relaxed);
+    if CLIPBOARD_TEXT_ON.load(Ordering::Relaxed) {
+        return true;
+    }
+    unsafe { AddClipboardFormatListener(hwnd(w)).is_ok() }
+}
+
+/// The exe of the process that owns the clipboard now ("" when none does:
+/// what Print Screen leaves without Snipping Tool).
+unsafe fn clipboard_owner_exe() -> String {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::DataExchange::GetClipboardOwner;
+    use windows::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
+    let Ok(owner) = (unsafe { GetClipboardOwner() }) else {
+        return String::new();
+    };
+    let mut pid = 0u32;
+    unsafe { GetWindowThreadProcessId(owner, Some(&mut pid)) };
+    if pid == 0 {
+        return String::new();
+    }
+    let Ok(h) = (unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }) else {
+        // Someone owns it, but who cannot be told: not taken for a capture.
+        return "?".into();
+    };
+    let mut buf = [0u16; 1024];
+    let mut len = buf.len() as u32;
+    let ok =
+        unsafe { QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, windows::core::PWSTR(buf.as_mut_ptr()), &mut len) }.is_ok();
+    let _ = unsafe { CloseHandle(h) };
+    if ok {
+        String::from_utf16_lossy(&buf[..len as usize])
+    } else {
+        "?".into()
+    }
+}
+
+/// The picture on the clipboard, when it is a screenshot (see
+/// `watch_clipboard_images`): its PNG if the tool left one, else its bitmap.
+unsafe fn read_clipboard_image() -> Option<crate::ClipImage> {
+    use windows::core::w;
+    use windows::Win32::Foundation::HGLOBAL;
+    use windows::Win32::System::DataExchange::{
+        CloseClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW,
+    };
+    use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
+    use windows::Win32::System::Ole::{CF_DIB, CF_DIBV5, CF_UNICODETEXT};
+
+    unsafe {
+        let private = [
+            RegisterClipboardFormatW(w!("ExcludeClipboardContentFromMonitorProcessing")),
+            RegisterClipboardFormatW(w!("CanIncludeInClipboardHistory")),
+            RegisterClipboardFormatW(w!("Clipboard Viewer Ignore")),
+        ];
+        let png = RegisterClipboardFormatW(w!("PNG"));
+        let mut opened = false;
+        for _ in 0..5 {
+            if OpenClipboard(None).is_ok() {
+                opened = true;
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        if !opened {
+            return None;
+        }
+        let bytes = (|| {
+            if private.iter().any(|f| *f != 0 && IsClipboardFormatAvailable(*f).is_ok()) {
+                return None;
+            }
+            if IsClipboardFormatAvailable(CF_UNICODETEXT.0 as u32).is_ok() {
+                return None;
+            }
+            if !astra_core::shots::from_screenshot_tool(&clipboard_owner_exe()) {
+                return None;
+            }
+            let read = |format: u32| -> Option<Vec<u8>> {
+                IsClipboardFormatAvailable(format).ok()?;
+                let handle = GetClipboardData(format).ok()?;
+                let global = HGLOBAL(handle.0);
+                let ptr = GlobalLock(global) as *const u8;
+                if ptr.is_null() {
+                    return None;
+                }
+                // At most a 64-megapixel picture's worth.
+                let size = GlobalSize(global).min(64_000_000 * 4 + 4096);
+                let out = std::slice::from_raw_parts(ptr, size).to_vec();
+                let _ = GlobalUnlock(global);
+                Some(out)
+            };
+            if png != 0 {
+                if let Some(b) = read(png) {
+                    return Some((true, b));
+                }
+            }
+            read(CF_DIBV5.0 as u32).or_else(|| read(CF_DIB.0 as u32)).map(|b| (false, b))
+        })();
+        let _ = CloseClipboard();
+        let (is_png, bytes) = bytes?;
+        let (width, height, rgba) = if is_png {
+            astra_core::screenshot::decode_png_rgba(&bytes).ok()?
+        } else {
+            astra_core::shots::dib_to_rgba(&bytes).ok()?
+        };
+        Some(crate::ClipImage { width, height, rgba })
+    }
+}
+
+/// Puts a picture on the clipboard (a 32-bit bitmap, which every app pastes).
+pub fn write_clipboard_image(w: RawWindow, width: u32, height: u32, rgba: &[u8]) -> bool {
+    use windows::Win32::Foundation::{GlobalFree, HANDLE};
+    use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData};
+    use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+    use windows::Win32::System::Ole::CF_DIB;
+
+    let Ok(dib) = astra_core::shots::rgba_to_dib(width, height, rgba) else {
+        return false;
+    };
+    unsafe {
+        if OpenClipboard(Some(hwnd(w))).is_err() {
+            return false;
+        }
+        let ok = (|| {
+            EmptyClipboard().ok()?;
+            let global = GlobalAlloc(GMEM_MOVEABLE, dib.len()).ok()?;
+            let dst = GlobalLock(global) as *mut u8;
+            if dst.is_null() {
+                let _ = GlobalFree(Some(global));
+                return None;
+            }
+            std::ptr::copy_nonoverlapping(dib.as_ptr(), dst, dib.len());
+            let _ = GlobalUnlock(global);
+            if SetClipboardData(CF_DIB.0 as u32, Some(HANDLE(global.0))).is_err() {
+                let _ = GlobalFree(Some(global));
+                return None;
+            }
+            Some(())
+        })()
+        .is_some();
+        let _ = CloseClipboard();
+        ok
+    }
 }
 
 pub fn unwatch_clipboard(w: RawWindow) {
     use windows::Win32::System::DataExchange::RemoveClipboardFormatListener;
+    CLIPBOARD_TEXT_ON.store(false, Ordering::Relaxed);
+    CLIPBOARD_IMAGES_ON.store(false, Ordering::Relaxed);
     unsafe {
         let _ = RemoveClipboardFormatListener(hwnd(w));
     }

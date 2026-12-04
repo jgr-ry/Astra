@@ -11,6 +11,8 @@ pub enum Source {
     Screenshot,
     Download,
     Phone,
+    /// A screen recording made here (Videos\ASTRA).
+    Recording,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

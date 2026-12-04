@@ -31,12 +31,14 @@ mod power;
 mod probe;
 mod quick;
 mod recent;
+mod record;
 #[cfg(test)]
 mod release_checks;
 mod reminders;
 mod selection;
 mod settings;
 mod setup;
+mod shots;
 mod snip;
 mod sound;
 mod surface;
@@ -477,6 +479,17 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             recent::files_forget,
             recent::files_text,
             recent::files_drag,
+            shots::shot_current,
+            shots::shot_copy,
+            shots::shot_edit,
+            shots::shot_save,
+            shots::shot_file,
+            shots::shot_open,
+            shots::shot_drag,
+            shots::shot_dismiss,
+            record::record_status,
+            record::record_start,
+            record::record_stop,
             today::today_snapshot,
             today::today_join,
             today::today_search_place,
@@ -528,6 +541,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             media::start(&handle, setup_core.clone());
             agents::start(&handle, setup_core.clone());
             integrations::start(&handle, setup_core.clone());
+            shots::init(&handle);
             input::apply(&handle, &setup_core);
             notifications::init(&handle, &setup_core);
             timer::init(&handle, &setup_core);
@@ -581,6 +595,8 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
                 }
             }
             tauri::RunEvent::Exit => {
+                // A recording going on is finished, its file kept.
+                record::stop_at_exit(app);
                 quick::stop();
                 logging::flush();
             }
