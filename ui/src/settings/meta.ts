@@ -1,26 +1,29 @@
 // What Settings is made of, as plain data (tested against the catalogues, so
 // every page, feature and error has its words in every language).
 
-import type { FeatureId } from "../shared/bridge";
+import type { ActionKind, FeatureId, PlatformInfo, SoundEvent } from "../shared/bridge";
+import type { Cue } from "../shared/sound";
 
 /** Sidebar pages, top to bottom ("about" sits apart, at the bottom). Each
- *  setting has exactly one home (docs/adr/0011). */
+ *  setting has exactly one home (docs/adr/0011); Home only gathers shortcuts
+ *  to a few of them (HOME_SWITCHES) and is where Settings opens. */
 export const PAGES = [
+  "home",
   "general",
   "features",
   "drop",
   "panel",
   "today",
+  "appearance",
   "notifications",
   "sounds",
   "ai",
   "claude",
-  "integrations",
-  "phone",
   "dictation",
   "automations",
+  "integrations",
+  "phone",
   "shortcuts",
-  "appearance",
   "accessibility",
   "system",
   "privacy",
@@ -30,24 +33,27 @@ export const PAGES = [
 ] as const;
 
 /** The sidebar's sections: a title shows above the first page of each one.
- *  The drop (its top, its panel, Today), alerts, tools, how it looks, your PC. */
+ *  Home, General and Features first; then the drop (its top, its panel,
+ *  Today, how it looks), alerts, AI and agents, connections, keyboard and
+ *  accessibility, your PC. */
 export const SECTION_OF: Record<(typeof PAGES)[number], string | null> = {
+  home: null,
   general: null,
   features: null,
   drop: "look",
   panel: "look",
   today: "look",
+  appearance: "look",
   notifications: "alerts",
   sounds: "alerts",
-  ai: "tools",
-  claude: "tools",
-  integrations: "tools",
-  phone: "tools",
-  dictation: "tools",
-  automations: "tools",
-  shortcuts: "tools",
-  appearance: "style",
-  accessibility: "style",
+  ai: "ai",
+  claude: "ai",
+  dictation: "ai",
+  automations: "ai",
+  integrations: "connect",
+  phone: "connect",
+  shortcuts: "input",
+  accessibility: "input",
   system: "pc",
   privacy: "pc",
   backups: "pc",
@@ -65,8 +71,81 @@ export const MOVED: Record<string, (typeof PAGES)[number]> = {
 
 export type PageId = (typeof PAGES)[number];
 
+/** The page to show for a name from a link: the page itself, the new home
+ *  of one that moved, or Home (no name: Settings opened from the tray; an
+ *  unknown one: a typo, a page of a newer ASTRA). */
+export function pagePick(page: string | null | undefined): PageId | "about" {
+  if (!page) return "home";
+  if (page === "about" || (PAGES as readonly string[]).includes(page)) return page as PageId | "about";
+  return MOVED[page] ?? "home";
+}
+
 /** What can be switched off entirely, in the order Features lists it. */
 export const FEATURES: FeatureId[] = ["media", "lyrics", "agents", "chat", "dictation", "integrations", "inUse", "away", "morning", "notifications", "screenshots", "downloads", "phone", "clipboard", "palette", "selection", "system", "automations"];
+
+/** What can make a sound, with the sound it makes (Settings › Sounds). */
+export const SOUND_EVENTS: { id: SoundEvent; cue: Cue }[] = [
+  { id: "agentNeeds", cue: "attention" },
+  { id: "agentFinished", cue: "finished" },
+  { id: "agentError", cue: "error" },
+  { id: "chatReply", cue: "message" },
+  { id: "chatAsk", cue: "attention" },
+  { id: "chatAction", cue: "action" },
+  { id: "chatFiles", cue: "drop" },
+  { id: "notification", cue: "notification" },
+  { id: "notice", cue: "notice" },
+  { id: "integration", cue: "success" },
+  { id: "timerDone", cue: "timer" },
+  { id: "fileArrived", cue: "drop" },
+  { id: "eventSoon", cue: "notice" },
+  { id: "reminder", cue: "notice" },
+];
+
+/** The chat's actions, in the order Settings › AI lists them. */
+export const ACTION_KINDS: ActionKind[] = [
+  "openApp",
+  "openSettings",
+  "openLink",
+  "searchFiles",
+  "openFile",
+  "readFile",
+  "media",
+  "volume",
+  "doNotDisturb",
+  "screenshot",
+  "clipboard",
+  "remind",
+];
+
+/** A switch on Home: the same setting as on its own page (`page`), a click
+ *  closer. `needs` is what the system must be able to do for it to work. */
+export interface HomeSwitch {
+  id: string;
+  domain: "general" | "features";
+  key: string;
+  page: (typeof PAGES)[number];
+  needs?: keyof Omit<PlatformInfo, "os" | "capture">;
+}
+
+/** Home's quick switches, in order: the most used ones. */
+export const HOME_SWITCHES: HomeSwitch[] = [
+  { id: "dnd", domain: "general", key: "doNotDisturb", page: "notifications" },
+  { id: "sounds", domain: "general", key: "sounds", page: "sounds" },
+  { id: "gameMode", domain: "general", key: "gameMode", page: "notifications", needs: "fullscreen" },
+  { id: "media", domain: "features", key: "media", page: "features" },
+  { id: "chat", domain: "features", key: "chat", page: "ai" },
+  { id: "agents", domain: "features", key: "agents", page: "claude" },
+  { id: "notifications", domain: "features", key: "notifications", page: "notifications", needs: "notifications" },
+  { id: "dictation", domain: "features", key: "dictation", page: "dictation" },
+  { id: "clipboard", domain: "features", key: "clipboard", page: "shortcuts", needs: "clipboard" },
+];
+
+/** Home's switches this system can work (Linux has no Windows notifications,
+ *  clipboard history or full-screen detection yet). A missing `platform` (an
+ *  older snapshot, the browser demo) is Windows: all of them. */
+export function homeSwitches(platform: Partial<PlatformInfo> | null | undefined): HomeSwitch[] {
+  return HOME_SWITCHES.filter((s) => !s.needs || (platform?.[s.needs] ?? true) !== false);
+}
 
 /** Codes Rust answers Settings with (crates/astra-app/src/settings.rs and friends). */
 /** Errors from connecting an account (connect.rs) with words of their own; the rest are ERROR_CODES. */

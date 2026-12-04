@@ -203,7 +203,8 @@
       "keywords": "idioma language inici windows arrencada sortir tancar",
       "setupAgain": "Configuració inicial",
       "setupAgainHint": "Torna a triar l'idioma, la forma, les funcions i la IA.",
-      "setupAgainButton": "Repeteix"
+      "setupAgainButton": "Repeteix",
+      "subtitle": "Idioma, inici i sortida."
     },
     "appearance": {
       "title": "Aparença",
@@ -213,7 +214,7 @@
       "light": "Clar",
       "dark": "Fosc",
       "keywords": "tema fosc clar theme colors gota blanca negra accent color d'accent",
-      "subtitle": "El tema d'aquesta finestra, el color de la gota i el color d'accent.",
+      "subtitle": "Tema, color de la gota i color d'accent.",
       "tone": "Color de la gota",
       "toneHint": "Negra com un notch, es fon amb la vora; blanca per a fons clars.",
       "toneDark": "Negra",
@@ -250,7 +251,7 @@
     },
     "drop": {
       "title": "A dalt",
-      "subtitle": "La forma de l'ASTRA a la vora de dalt (gota, notch o illa) i el que hi ensenya sense obrir-se: quantes coses alhora, quines i els avisos al moment.",
+      "subtitle": "La forma a la vora de dalt i el que ensenya sense obrir-se.",
       "mode": "Forma",
       "bubble": "Gota",
       "notch": "Notch",
@@ -262,14 +263,14 @@
       "notchHow2": "Passa-hi el ratolí per sobre per despertar-lo i fes clic per obrir-lo. Clic a fora per tancar-lo.",
       "screen": "Pantalla",
       "screenHint": {
-        "primary": "Amb diverses pantalles, on viu el notch o l'illa: sempre a la principal.",
-        "cursor": "Amb diverses pantalles, on viu el notch o l'illa: se'n va a la pantalla on sigui el ratolí.",
-        "chosen": "Un notch (o una illa) a cada pantalla que triïs a sota. S'obre a la que tinguis el ratolí."
+        "primary": "Sempre a la pantalla principal.",
+        "cursor": "Se'n va a la pantalla on sigui el ratolí.",
+        "chosen": "Un a cada pantalla que triïs a sota; s'obre on sigui el ratolí."
       },
       "screenPrimary": "Principal",
       "screenCursor": "La del ratolí",
       "autoClose": "Tanca sola",
-      "autoCloseHint": "Oberta i amb el ratolí fora, la gota es tanca passat aquest temps.",
+      "autoCloseHint": "Amb el ratolí a fora, es tanca passat aquest temps.",
       "seconds": {
         "one": "{count} segon",
         "other": "{count} segons"
@@ -277,7 +278,7 @@
       "notchHow1Cursor": "El notch apareix a dalt al centre de la pantalla on sigui el ratolí. Mentre sona música o treballa un agent, treu el cap una mica per dir-t'ho.",
       "keywords": "a dalt gota notch illa forma pantalla separació forat clic zona tancat coses alhora quantes quines mostrar ordre hora temps bateria avisos al moment volum micròfon bluetooth captures copiat càmera micro en ús punt sortida d'àudio altaveus auriculars bloq maj majúscules bloq núm teclat numèric no molestis lluna",
       "pagesTitle": "Pàgines del panell",
-      "pagesNote": "Quines pàgines surten en obrir la gota o el notch, i en quin ordre. Els permisos i les preguntes dels agents, i les notes de les teves automatitzacions, surten sempre primer.",
+      "pagesNote": "Quines pàgines surten i en quin ordre. Els permisos i les preguntes dels agents, i les notes de les automatitzacions, van sempre primer.",
       "page": {
         "notifications": "Notificacions",
         "agent": "Agents de codi",
@@ -293,7 +294,7 @@
       },
       "pageOff": "Apagada a Funcions",
       "notchTitle": "Amb el panell tancat",
-      "notchNote": "El que el notch o l'illa ensenyen en petit mentre estan tancats: el primer de la llista que tingui alguna cosa per mostrar. Un agent esperant la teva resposta surt sempre.",
+      "notchNote": "Ensenya el primer de la llista que tingui alguna cosa. Un agent que espera la teva resposta surt sempre.",
       "notchOnly": "Es veu en els modes Notch i Illa.",
       "notchItem": {
         "notices": "Notes i notificacions",
@@ -315,7 +316,7 @@
       "moveDown": "Baixa",
       "show": "Mostra: {name}",
       "grab": "Zona de clic",
-      "grabHint": "Des d'aquesta distància de la vora cap amunt, un clic obre la gota. Més avall, el clic arriba a la finestra de sota (pestanyes, barra de títol).",
+      "grabHint": "Fins on obre la gota un clic des de la vora.",
       "grabSize": {
         "fine": "Fina ({count} px)",
         "normal": "Normal ({count} px)",
@@ -326,7 +327,7 @@
       "gapNone": "Enganxada",
       "px": "{count} px",
       "tapOpens": "En prémer",
-      "tapOpensHint": "Què s'obre en prémer la gota o el notch tancat. Els permisos dels agents sempre van primer.",
+      "tapOpensHint": "Què s'obre en prémer-la tancada. Els permisos dels agents van primer.",
       "tapMedia": "La música si sona",
       "tapFirst": "La primera pàgina",
       "pageUnavailable": "No disponible en aquest sistema",
@@ -335,9 +336,9 @@
       "screenMain": "principal",
       "notchHow1Chosen": "Hi ha un notch a dalt al centre de cada pantalla triada. Es desperta i s'obre a la que tinguis el ratolí; a les altres espera en repòs.",
       "island": "Illa",
-      "islandText": "Una píndola negra que flota sota la vora, com l'illa d'un iPhone: s'infla en passar-hi el ratolí i s'obre en un panell arrodonit.",
-      "bubbleText": "Surt de la vora de dalt quan hi acostes el ratolí, el segueix i s'obre on fas clic.",
-      "notchText": "Una pestanya fixa a dalt al centre que ensenya en petit la música, els teus agents o l'hora.",
+      "islandText": "Una píndola negra sota la vora que s'obre en un panell.",
+      "bubbleText": "Surt de la vora en acostar-hi el ratolí, el segueix i s'obre on fas clic.",
+      "notchText": "Fixa a dalt al centre; ensenya la música, els agents o l'hora.",
       "notchItemBatteryDesktop": "Aquest PC no té bateria: no es mostrarà.",
       "notchItemWeatherOff": "Tria una ciutat a Avui perquè hi hagi temps per mostrar.",
       "notchItemCallOff": "Activa «Càmera i micro en ús» a Funcions per veure-la.",
@@ -345,15 +346,15 @@
       "notchMax": "Coses alhora",
       "notchMaxHint": "La primera de la llista va a la píndola; les altres, en bombolles al costat.",
       "notchMaxIsland": "En el mode Illa, les altres van en bombolles al costat de la píndola; el notch només ensenya la primera.",
-      "notchMaxNotch": "La primera de la llista va al centre del notch; les altres, als seus costats, dins del mateix notch.",
-      "notchMaxBoth": "Al notch, les altres van als costats de la primera, dins del notch; a l'illa, en bombolles al costat de la píndola.",
+      "notchMaxNotch": "La primera al centre; les altres, als costats.",
+      "notchMaxBoth": "Al notch, als costats de la primera; a l'illa, en bombolles.",
       "notchItemDownloadOff": "Activa «Baixades» a Funcions per veure-la.",
       "notchItemPhoneOff": "Activa «Mòbil (LocalSend)» a Funcions per veure'l.",
       "quickTitle": "Avisos al moment",
-      "quickNote": "Un instant a dalt, al notch o a l'illa, i torna al que hi havia; l'últim substitueix l'anterior. No surten amb el tauler obert, a pantalla completa ni amb No molestis; el del volum sí que surt damunt d'un joc o un vídeo a pantalla completa, i el de No molestis avisa en activar-lo.",
+      "quickNote": "Un instant a dalt i torna al que hi havia. Mai amb el tauler obert, a pantalla completa ni amb No molestis (llevat del volum, que surt damunt d’un joc o vídeo, i el de No molestis).",
       "quickOnlyFixed": "Només als modes notch i illa.",
       "quickSound": "Volum i micròfon",
-      "quickSoundHint": "Una barreta en canviar el volum o silenciar-lo, i un avís en silenciar o activar el micròfon.",
+      "quickSoundHint": "En canviar o silenciar el volum o el micròfon.",
       "quickBluetooth": "Bluetooth",
       "quickBluetoothHint": "Auriculars o altaveus Bluetooth que es connecten o es desconnecten.",
       "quickOutput": "Sortida d'àudio",
@@ -369,12 +370,14 @@
       "quickCopiedHint": "Un «Copiat» breu en copiar text. Mai no mostra el que s'ha copiat.",
       "quickCopiedOff": "Necessita l'historial del porta-retalls (Funcions).",
       "quickReplaceOsd": "Fes servir l’avís de volum de l’ASTRA en lloc del del Windows",
-      "quickReplaceOsdHint": "El Windows no deixa apagar el seu avís de volum. Amb això, l’ASTRA atén abans que el Windows les tecles d’apujar, abaixar i silenciar el volum (així el seu no surt) i canvia el volum de 2 en 2, com el Windows. Només aquestes tres tecles: les de música i totes les altres segueixen igual. Amb una app a pantalla completa al davant surt el de l’ASTRA per sobre; amb No molestis o en mode gota torna el del Windows. En un joc amb pantalla completa exclusiva no en pot sortir cap dels dos. Si el teu teclat canvia el volum amb el seu propi programa, pot ser que continuï sortint el del Windows.",
-      "quickReplaceOsdOff": "Necessita l’avís de volum i micro activat."
+      "quickReplaceOsdHint": "L’ASTRA atén les tecles de volum i el Windows no treu el seu avís; surt fins i tot a pantalla completa.",
+      "quickReplaceOsdOff": "Necessita l’avís de volum i micro activat.",
+      "grabInfo": "Des d'aquesta distància de la vora cap amunt, un clic obre la gota. Més avall, el clic arriba a la finestra de sota (pestanyes, barra de títol).",
+      "quickReplaceOsdInfo": "El Windows no deixa apagar el seu avís de volum, així que l’ASTRA atén abans que el Windows les tecles de pujar, baixar i silenciar el volum, i el canvia de 2 en 2, com el Windows. Només aquestes tres tecles: les de música i totes les altres segueixen igual. Amb una app a pantalla completa al davant surt el de l’ASTRA per sobre; amb No molestis o en mode gota torna el del Windows. En un joc amb pantalla completa exclusiva no en pot sortir cap. Si el teu teclat canvia el volum amb el seu propi programa, pot ser que continuï sortint el del Windows."
     },
     "panel": {
       "title": "Panell",
-      "subtitle": "El que veus en obrir la gota, el notch o l'illa: què s'obre en prémer, quan es tanca i les seves pàgines.",
+      "subtitle": "Què s'obre en prémer, quan es tanca i les seves pàgines.",
       "keywords": "panell obrir prémer clic tancar sola segons pàgines ordre amagar música agents rellotge xat",
       "openTitle": "Obrir i tancar"
     },
@@ -383,14 +386,14 @@
       "agentFinished": "Obre quan un agent acaba",
       "agentFinishedHint": "Un agent (Claude Code, Codex o Cursor) ha acabat o s'ha aturat amb un error.",
       "approvalNote": "Les peticions de permís i les preguntes obren sempre el panell, tret d'amb No molestis.",
-      "subtitle": "Quan t'avisa l'ASTRA i quan calla, i les notificacions de Windows a la gota.",
+      "subtitle": "Quan t'avisa l'ASTRA i quan calla.",
       "soundsTitle": "Sons",
       "sounds": "Sons",
       "soundsHint": "Un to suau quan alguna cosa et necessita, acaba o falla.",
       "volume": "Volum",
       "test": "Prova",
       "quietTitle": "Silenci",
-      "quietNote": "En silenci, l'ASTRA desa el que arriba sense obrir-se ni sonar. Les peticions de permís esperen a la gota igualment.",
+      "quietNote": "En silenci, el que arriba es desa sense obrir ni sonar. Els permisos esperen a la gota.",
       "followWindows": "Respecta el silenci del Windows",
       "followWindowsHint": "No molestis, les hores de silenci, una presentació o una app a pantalla completa.",
       "quietNow": {
@@ -399,7 +402,7 @@
         "presenting": "Ara mateix estàs presentant o amb una app a pantalla completa."
       },
       "windowsTitle": "Notificacions del Windows",
-      "windowsNote": "L'ASTRA les llegeix al teu PC amb el teu permís; no en surten. Pots retirar el permís quan vulguis a Configuració del Windows › Privadesa. Les que una app treu de seguida (el Discord esborra les seves als 5 segons) es queden aquí fins que les descartis; les que treus tu al Windows desapareixen també de l'ASTRA.",
+      "windowsNote": "Es llegeixen al teu PC amb el teu permís i no en surten; el pots retirar a Configuració del Windows › Privadesa.",
       "access": "Permís del Windows",
       "accessHint": {
         "allowed": "L'ASTRA pot llegir les teves notificacions.",
@@ -416,21 +419,21 @@
       "allow": "Permet…",
       "openWindows": "Obre la Configuració del Windows",
       "hideBanners": "Amaga els bàners del Windows",
-      "hideBannersHint": "Els bàners del Windows de la cantonada deixen de veure’s: l’ASTRA els treu tan bon punt arriben (en un instant) i et mostra la notificació, perquè no la vegis dues vegades. Les alarmes i els avisos de seguretat del Windows es queden com estan, i les trucades sempre conserven el seu avís (amb el botó de contestar).",
-      "bannersNote": "En treure’ls l’ASTRA, aquestes notificacions ja no es queden al centre de notificacions del Windows: les tens a l’ASTRA fins que les esborris (3 dies com a màxim). En apagar aquesta opció, apagar les notificacions o sortir de l’ASTRA, cada app torna a com la tenies.",
+      "hideBannersHint": "L’ASTRA treu els bàners de la cantonada i et mostra la notificació. Les trucades sempre conserven el seu.",
+      "bannersNote": "Aquestes notificacions ja no es queden al centre de notificacions del Windows, sinó a l'ASTRA (3 dies com a màxim). Si apagues això o les notificacions, o surts de l'ASTRA, cada app torna a com era.",
       "appsTitle": "Apps",
       "appsNone": "Apareixeran aquí quan arribi la seva primera notificació.",
       "appsNote": "Apaga una app perquè no aparegui a l'ASTRA (continua avisant al Windows).",
       "showApp": "Mostra {app} a l'ASTRA",
       "keepTitle": "Amb el seu avís del Windows",
-      "keepNote": "Encén una app perquè continuï traient el seu bàner del Windows (per exemple, per respondre des d'allà). També surt a l'ASTRA.",
+      "keepNote": "Aquestes apps continuen traient el seu bàner del Windows (per respondre des d'allà) i també surten a l'ASTRA.",
       "keepApp": "{app} continua amb el seu avís del Windows",
       "keywords": "avisos notificacions silenci no molestis concentració pantalla completa joc mode bàners windows apps",
       "fullscreenTitle": "Pantalla completa",
       "agentsTitle": "Agents",
       "windowsOff": "Apagades a Funcions: engega-les per veure-les a la gota.",
       "whatTitle": "Què sona",
-      "whatNote": "Escolta cada so amb ▶ i apaga els que no vulguis. Són de l'ASTRA, fets al vol: cap fitxer d'una altra app.",
+      "whatNote": "Escolta'ls amb ▶ i apaga els que no vulguis. Són de l'ASTRA, fets al vol: cap fitxer d'una altra app.",
       "listen": "Escolta: {what}",
       "what": {
         "agentNeeds": "Un agent et necessita (permís o pregunta)",
@@ -454,20 +457,22 @@
       "arrivalOne": "Només aquella",
       "arrivalList": "La llista",
       "arrivalClosed": "No obris",
-      "quickLinkHint": "El volum, el Bluetooth, la sortida d'àudio, Bloq Maj, les captures o el que copies, un instant a dalt: són a A dalt.",
-      "quickLinkOpen": "Obre A dalt"
+      "quickLinkHint": "Volum, Bluetooth, sortida d’àudio, Bloq Maj, captures o el que copies: són a «A dalt».",
+      "quickLinkOpen": "Obre A dalt",
+      "windowsInfo": "Les que una app treu de seguida (el Discord esborra les seves als 5 segons) es queden aquí fins que les descartis; les que treus tu al Windows desapareixen també de l'ASTRA.",
+      "hideBannersInfo": "Els treu tan bon punt arriben (en un instant), perquè no la vegis dues vegades. Les alarmes i els avisos de seguretat del Windows es queden com estan."
     },
     "sounds": {
       "title": "Sons",
-      "subtitle": "Els sons de l'ASTRA: si sonen, a quin volum i quins.",
+      "subtitle": "Si sonen, a quin volum i quins.",
       "keywords": "sons so volum provar escoltar silenciar avisos agents xat temporitzador recordatori"
     },
     "today": {
       "title": "Avui",
       "keywords": "avui temps clima ciutat temperatura graus celsius fahrenheit calendari esdeveniments agenda ical ics google outlook icloud avís recordatori reunió",
-      "subtitle": "L'hora, el temps de la teva ciutat i els pròxims esdeveniments, a la pàgina Avui de la gota.",
+      "subtitle": "L'hora, el temps i els pròxims esdeveniments.",
       "weather": "El temps",
-      "weatherNote": "L'ASTRA demana el temps a Open-Meteo només amb les coordenades de la ciutat que triïs, mai amb la ubicació del PC. S'actualitza cada mitja hora.",
+      "weatherNote": "Només amb les coordenades de la ciutat que triïs, mai amb la ubicació del PC. D'Open-Meteo, cada mitja hora.",
       "city": "Ciutat",
       "cityNone": "Cap: la pàgina Avui mostra només l'hora.",
       "cityPlaceholder": "Cerca la teva ciutat",
@@ -517,7 +522,7 @@
     },
     "claude": {
       "title": "Agents de codi",
-      "subtitle": "Claude Code, Codex i Cursor a la gota: què fan, què canvien i, quan pregunten, la teva resposta.",
+      "subtitle": "Claude Code, Codex i Cursor a la gota.",
       "connection": "Connexió",
       "relay": "Relé",
       "relayReady": "Instal·lat",
@@ -564,7 +569,7 @@
     },
     "ai": {
       "title": "Intel·ligència artificial",
-      "subtitle": "El xat de la gota amb la IA que prefereixis. Si es queda sense saldo, la següent respon per ella.",
+      "subtitle": "El xat de la gota i la IA que et respon.",
       "anthropic": "Anthropic",
       "key": "Clau d'API",
       "keyStored": "Desada a l'Administrador de credencials del Windows.",
@@ -591,8 +596,7 @@
       "activeHint": "La que respon primer. També es canvia des del xat.",
       "activeTag": "en ús",
       "fallback": "Passa a la següent si no pot",
-      "fallbackHint": "Sense saldo, sense testimonis, saturada o sense connexió: respon la següent engegada, en l'ordre de sota.",
-      "fallbackNote": "Només canvia abans de començar a escriure la resposta, i el xat diu quina IA ha respost.",
+      "fallbackHint": "Si l'activa falla, respon la següent engegada, en l'ordre de sota.",
       "use": "Fes servir {name}",
       "moveUp": "Puja",
       "moveDown": "Baixa",
@@ -630,7 +634,7 @@
       "sent4": "Amb un model local (Ollama, LM Studio), res no surt del teu equip.",
       "chatTitle": "Conversa",
       "keep": "Esborra el xat després de",
-      "keepHint": "Temps sense preguntes ni respostes. Fins aleshores la conversa es desa en aquest PC encara que tanquis la gota o l'ASTRA; «Conversa nova» l'acaba abans.",
+      "keepHint": "Sense fer-la servir, la conversa s'esborra passat aquest temps.",
       "keepMinutes": "{n} min",
       "keepHours": "{n} h",
       "keepDay": "1 dia",
@@ -638,7 +642,7 @@
       "keepNever": "Mai (fins que l'acabi)",
       "free": "gratuït",
       "actionsTitle": "Accions al teu PC",
-      "actionsNote": "Abans de cada acció, el xat t'ensenya una targeta per permetre-la (un cop o sempre) o no. No obre mai programes ni scripts com a fitxers, i només obre o llegeix fitxers que ha trobat una cerca o que has adjuntat.",
+      "actionsNote": "Abans de cada acció et demana permís (un cop o sempre). No obre mai programes ni scripts com a fitxers, i només obre o llegeix fitxers que ha trobat una cerca o que has adjuntat.",
       "actions": "Deixa que el xat faci coses al teu PC",
       "actionsHint": "Obrir apps i apartats, cercar i obrir els teus fitxers, controlar la música i el volum…",
       "action": {
@@ -676,7 +680,9 @@
         "resetLabel": "Torna a preguntar",
         "resetHint": "Ara sense preguntar: {list}.",
         "reset": "Pregunta sempre"
-      }
+      },
+      "fallbackInfo": "Sense saldo, sense testimonis, saturada o sense connexió. Només canvia abans de començar a escriure la resposta, i el xat diu quina IA ha respost.",
+      "keepInfo": "Temps sense preguntes ni respostes. Fins aleshores la conversa es desa en aquest PC encara que tanquis la gota o l'ASTRA; «Conversa nova» l'acaba abans."
     },
     "automations": {
       "title": "Automatitzacions",
@@ -814,7 +820,7 @@
     },
     "shortcuts": {
       "title": "Teclat i porta-retalls",
-      "subtitle": "Dreceres que funcionen des de qualsevol app, i el que copies, a mà a la paleta.",
+      "subtitle": "Dreceres des de qualsevol app i l'historial del porta-retalls.",
       "off": "Desactivat",
       "palette": "Paleta d'ordres",
       "paletteHint": "Obre la gota amb un cercador: accions, porta-retalls o una pregunta a la IA.",
@@ -843,7 +849,7 @@
       "title": "Bateria",
       "subtitle": "Al portàtil, l'ASTRA gasta menys quan cal.",
       "gameMode": "Mode joc",
-      "gameModeHint": "Amb un joc o una app a pantalla completa al davant, l'ASTRA no treu el cap: les peticions dels agents tornen al terminal i els avisos esperen que en surtis.",
+      "gameModeHint": "Amb un joc a pantalla completa, l'ASTRA no treu el cap.",
       "batteryTitle": "Bateria",
       "batterySaver": "Estalvi de bateria",
       "batterySaverAuto": "Automàtic",
@@ -862,11 +868,12 @@
       "windowsSaver": "estalvi d'energia del Windows",
       "saving": "Estalviant",
       "notSaving": "Normal",
-      "keywords": "bateria estalvi energia portàtil carregador rendiment"
+      "keywords": "bateria estalvi energia portàtil carregador rendiment",
+      "gameModeInfo": "També amb qualsevol app a pantalla completa al davant: les peticions dels agents tornen al terminal i els avisos esperen que en surtis."
     },
     "privacy": {
       "title": "Privadesa i seguretat",
-      "subtitle": "Què fa l'ASTRA amb les teves dades, sense lletra petita: què es queda al teu PC, què en surt, cap a on i quan.",
+      "subtitle": "Què es queda al teu PC, què en surt, cap a on i quan.",
       "keywords": "privadesa seguretat dades telemetria claus esborrar registres xat",
       "neverTitle": "L'essencial",
       "leavesTitle": "Què surt del teu PC",
@@ -1051,7 +1058,7 @@
     },
     "backups": {
       "title": "Còpies de seguretat",
-      "subtitle": "Tota la teva configuració en un fitxer .astra-backup, per tornar enrere o portar-la a un altre PC.",
+      "subtitle": "La teva configuració en un fitxer, per tornar enrere o portar-la a un altre PC.",
       "create": "Còpia en aquest PC",
       "createHint": "Es desa a la carpeta de l'ASTRA.",
       "createButton": "Crea una còpia",
@@ -1144,7 +1151,7 @@
     },
     "integrations": {
       "title": "Integracions",
-      "subtitle": "Petites vistes dels teus serveis a la gota: saldo, desplegaments, reunions, execucions…",
+      "subtitle": "Els teus serveis a la gota: saldo, desplegaments, reunions…",
       "announce": "Avisa de les novetats",
       "announceHint": "Un pagament, un desplegament acabat o un workflow fallit obren la gota.",
       "keysNote": "Les claus es desen a l'Administrador de credencials del Windows. Només es consulta el que actives.",
@@ -1175,7 +1182,7 @@
     "phone": {
       "title": "Mòbil",
       "keywords": "mòbil mobil telèfon telefon iphone android localsend enviar rebre fitxers fotos wifi airdrop pin compartir",
-      "subtitle": "Passa fotos i fitxers entre el mòbil i el PC amb el LocalSend, per la teva wifi i sense comptes.",
+      "subtitle": "Fotos i fitxers entre el mòbil i el PC, per la wifi.",
       "thisPc": "Aquest PC",
       "state": "Estat",
       "on": "Visible",
@@ -1235,24 +1242,24 @@
     "features": {
       "title": "Funcions",
       "subtitle": "Engega només el que fas servir. El que apagues s'apaga del tot.",
-      "note": "Una funció apagada no llegeix res, no es connecta a internet i no treballa en segon pla. La seva configuració es conserva per quan la tornis a engegar.",
+      "note": "Apagada, una funció no llegeix res, no es connecta a internet i no treballa en segon pla. La seva configuració es conserva.",
       "offBanner": "{name} està apagat.",
       "turnOn": "Engega",
       "media": "Música",
-      "mediaHint": "El que sona a l'Spotify, al navegador o al Reproductor multimèdia, amb els seus controls.",
+      "mediaHint": "El que sona, amb els seus controls.",
       "lyrics": "Lletra de la cançó",
-      "lyricsHint": "La lletra del que sona, alhora que sona, a Música i al notch o a l'illa. Es demana a LRCLIB (lrclib.net), un catàleg lliure, només amb el títol, l'artista, l'àlbum i la durada de la cançó.",
+      "lyricsHint": "La lletra del que sona, al moment, de lrclib.net.",
       "lyricsNeedsMedia": "Necessita Música encesa.",
       "agents": "Agents de codi",
-      "agentsHint": "Les teves sessions del Claude Code, el Codex i el Cursor, els seus permisos, preguntes i canvis, a la gota.",
+      "agentsHint": "Claude Code, Codex i Cursor a la gota.",
       "chat": "Xat amb IA",
-      "chatHint": "Pregunta a la IA que triïs des de la gota, també sobre un fitxer que hi arrosseguis.",
+      "chatHint": "Pregunta a la IA des de la gota.",
       "integrations": "Integracions",
-      "integrationsHint": "Stripe, GitHub, Vercel i la resta de serveis que connectis.",
+      "integrationsHint": "Stripe, GitHub, Vercel i més.",
       "notifications": "Notificacions del Windows",
       "notificationsHint": "Les notificacions de les teves apps, també a la gota.",
       "clipboard": "Historial del porta-retalls",
-      "clipboardHint": "L'últim que has copiat, a mà a la paleta. Només en memòria.",
+      "clipboardHint": "L'últim que has copiat, a la paleta. Només en memòria.",
       "palette": "Paleta d'ordres",
       "paletteHint": "Accions ràpides amb una drecera de teclat.",
       "system": "Sistema",
@@ -1261,24 +1268,35 @@
       "automationsHint": "Les teves regles «quan… aleshores…».",
       "keywords": "funcions activar desactivar apagar mòduls engegar música multimèdia spotify porta-retalls sistema xat agents integracions paleta automatitzacions notificacions",
       "screenshots": "Captures",
-      "screenshotsHint": "Cada captura que deses (Win+Maj+S, Retalls, o «Retalla» a Fitxers) apareix a la gota: copia'n el text, pregunta-ho a la IA o arrossega-la a una altra app. Només mira la teva carpeta de captures, al teu PC.",
+      "screenshotsHint": "Les teves captures, a mà a la gota.",
       "downloads": "Baixades",
-      "downloadsHint": "Quan acaba una baixada apareix a la gota per obrir-la, mostrar-la o arrossegar-la. Els programes baixats només es mostren a la seva carpeta, mai s'obren des d'aquí.",
+      "downloadsHint": "Cada baixada acabada, a la gota.",
       "phone": "Mòbil (LocalSend)",
-      "phoneHint": "Rep i envia fotos i fitxers entre el mòbil i el PC per la teva wifi, amb l'app gratuïta LocalSend. Obre un port a la teva xarxa de casa.",
+      "phoneHint": "Fotos i fitxers amb el mòbil, per la wifi. Obre un port a la teva xarxa de casa.",
       "dictation": "Dictat",
-      "dictationHint": "Un micro al xat i a la paleta: parles i apareix el text, per revisar-lo abans d'enviar-lo. Es passa a text al teu PC amb Whisper, d'OpenAI; la primera vegada es baixa el model (151 o 290 MB).",
+      "dictationHint": "Parles i apareix el text. Tot al teu PC.",
       "inUse": "Càmera i micro en ús",
-      "inUseHint": "Un punt al notch i a l'illa mentre una app fa servir la càmera (verd) o el micròfon (groc), com a l'iPhone; en prémer-lo, quines apps. Es llegeix del que Windows anota per al seu propi indicador.",
+      "inUseHint": "Un punt quan una app fa servir la càmera o el micro.",
       "selection": "Accions amb la selecció",
-      "selectionHint": "En obrir la paleta amb la seva drecera, ASTRA llegeix el text que tens seleccionat a l'app de davant i t'ofereix resumir-lo, traduir-lo, corregir-lo, explicar-lo o preguntar-ne. No surt del teu PC fins que tries què fer-ne; mai no llegeix un camp de contrasenya.",
+      "selectionHint": "Resumeix, tradueix o corregeix el text que selecciones.",
       "selectionNeedsChat": "Necessita el xat i la paleta encesos.",
       "away": "Mentre no hi eres",
-      "awayHint": "En tornar després de 10 minuts o més sense tocar el teclat ni el ratolí, la gota t'ensenya el que ha arribat mentrestant: notificacions, agents, baixades, recordatoris… Només si ha arribat alguna cosa; amb No molestis espera a la gota sense obrir-se.",
+      "awayHint": "En tornar, el que ha arribat mentre no hi eres.",
       "morning": "Bon dia",
-      "morningHint": "La primera vegada que tornes cada matí (des de les 5:00) o encens el PC: el temps, els teus esdeveniments i recordatoris d'avui i el que ha arribat a la nit. Un cop al dia.",
-      "open": "Configura",
-      "openLabel": "Configuració de {name}"
+      "morningHint": "El teu dia en començar: el temps, els esdeveniments i el de la nit.",
+      "openLabel": "Configuració de {name}",
+      "mediaInfo": "L'Spotify, el navegador o el Reproductor multimèdia.",
+      "lyricsInfo": "A Música i al notch o a l'illa. Es demana a LRCLIB (lrclib.net), un catàleg lliure, només amb el títol, l'artista, l'àlbum i la durada de la cançó.",
+      "agentsInfo": "Les seves sessions, permisos, preguntes i canvis.",
+      "chatInfo": "La IA que triïs, també sobre un fitxer que hi arrosseguis.",
+      "screenshotsInfo": "Win+Maj+S, Retalls o «Retalla» a Fitxers. Copia'n el text, pregunta-ho a la IA o arrossega-la a una altra app. Només mira la teva carpeta de captures, al teu PC.",
+      "downloadsInfo": "Obre-la, mostra-la o arrossega-la. Els programes baixats només es mostren a la seva carpeta, mai s'obren des d'aquí.",
+      "phoneInfo": "Amb l'app gratuïta LocalSend, en els dos sentits.",
+      "dictationInfo": "Un micro al xat i a la paleta; revises el text abans d'enviar-lo. Es passa a text amb Whisper, d'OpenAI; la primera vegada es baixa el model (151 o 290 MB).",
+      "inUseInfo": "Al notch i a l'illa: verd per a la càmera, groc per al micròfon, com a l'iPhone; en prémer-lo, quines apps. Es llegeix del que Windows anota per al seu propi indicador.",
+      "selectionInfo": "En obrir la paleta amb la seva drecera, l'ASTRA llegeix el text seleccionat a l'app de davant i t'ofereix resumir-lo, traduir-lo, corregir-lo, explicar-lo o preguntar-ne. No surt del teu PC fins que tries què fer-ne; mai no llegeix un camp de contrasenya.",
+      "awayInfo": "Després de 10 minuts o més sense tocar el teclat ni el ratolí: notificacions, agents, baixades, recordatoris… Només si ha arribat alguna cosa; amb No molestis espera a la gota sense obrir-se.",
+      "morningInfo": "La primera vegada que tornes cada matí (des de les 5:00) o encens el PC, amb els recordatoris d'avui. Un cop al dia."
     },
     "platform": {
       "unavailable": "Encara no està disponible al Linux (beta).",
@@ -1288,7 +1306,7 @@
     },
     "updates": {
       "title": "Actualitzacions",
-      "subtitle": "Instal·la la versió nova de l'ASTRA des d'aquí, sense anar a baixar-la.",
+      "subtitle": "Instal·la la versió nova des d'aquí.",
       "keywords": "actualitzar actualització versió nova instal·lar baixar cercar signatura",
       "current": "Versió instal·lada",
       "checkButton": "Cerca actualitzacions",
@@ -1328,9 +1346,10 @@
     "section": {
       "look": "La gota",
       "alerts": "Avisos",
-      "tools": "Eines",
-      "style": "Aspecte",
-      "pc": "El teu PC"
+      "pc": "El teu PC",
+      "ai": "IA i agents",
+      "connect": "Connexions",
+      "input": "Teclat i accessibilitat"
     },
     "connect": {
       "make": "Crea una clau",
@@ -1408,6 +1427,34 @@
       "off": "El dictat està apagat a Funcions.",
       "subtitle": "Parles i apareix el text, al xat i a la paleta. Tot al teu PC.",
       "keywords": "dictat veu parlar micro micròfon whisper model baixar"
+    },
+    "searchPages": "Pàgines",
+    "searchSettings": "Ajustos",
+    "found": "{label}, a {page}",
+    "moreInfoAbout": "Més informació sobre {name}",
+    "home": {
+      "title": "Inici",
+      "subtitle": "L'essencial de l'ASTRA, d'un cop d'ull.",
+      "keywords": "inici resum previsualització ràpid accessos interruptors no molestis tema accent forma",
+      "preview": "Previsualització: prem-la per obrir-la o tancar-la",
+      "theme": "Tema",
+      "accent": "Accent",
+      "quickTitle": "Accessos ràpids",
+      "on": "Activat",
+      "off": "Desactivat",
+      "openPage": "Obre {page}",
+      "allFeatures": "Totes les funcions",
+      "switch": {
+        "dnd": "No molestis",
+        "sounds": "Sons",
+        "gameMode": "Mode joc",
+        "media": "Música",
+        "chat": "Xat amb IA",
+        "agents": "Agents de codi",
+        "notifications": "Notificacions",
+        "dictation": "Dictat",
+        "clipboard": "Porta-retalls"
+      }
     }
   },
   "connect": {
@@ -2012,8 +2059,8 @@
         "keyStore": "El clauer del sistema no ha respost (hi ha instal·lat el GNOME Keyring o el KWallet?). La clau no s'ha desat."
       },
       "features": {
-        "mediaHint": "El que sona a l'Spotify, al navegador o a qualsevol reproductor, amb els seus controls.",
-        "inUseHint": "Un punt al notch i a l'illa mentre una app fa servir la càmera (verd) o el micròfon (groc), com a l'iPhone; en prémer-lo, quines apps. Es llegeix de les gravacions del servidor de so i dels programes amb la càmera oberta."
+        "mediaInfo": "L'Spotify, el navegador o qualsevol reproductor.",
+        "inUseInfo": "Al notch i a l'illa: verd per a la càmera, groc per al micròfon, com a l'iPhone; en prémer-lo, quines apps. Es llegeix de les gravacions del servidor de so i dels programes amb la càmera oberta."
       },
       "drop": {
         "pageUnavailable": "Necessita pactl (PulseAudio o PipeWire)"
@@ -2069,9 +2116,7 @@
           "2": "Desinstal·lar el paquet no esborra les teves dades, per si tornes a instal·lar l'ASTRA."
         }
       },
-      "notifications": {
-        "subtitle": "Quan t'avisa l'ASTRA i quan calla."
-      }
+      "notifications": {}
     },
     "setup": {
       "ai": {

@@ -7,6 +7,7 @@ import { bridge, IS_TAURI, settingsBridge } from "../shared/bridge";
 import { createSettingsStore, demoSnapshot } from "../settings/store";
 import { applyWindowLook } from "../shared/look";
 import { Setup } from "./Setup";
+import { ControlWords } from "../settings/controls";
 import "../settings/settings.css";
 import "./setup.css";
 
@@ -35,7 +36,13 @@ async function main() {
       document.documentElement.lang = store.catalog().tag;
       document.title = store.catalog().t("setup.title");
     });
-    return <Setup store={store} />;
+    // The ⓘ beside a feature says its name in the user's language.
+    const words = { moreInfo: (name: string) => store.catalog().t("settings.moreInfoAbout", { name }) };
+    return (
+      <ControlWords.Provider value={words}>
+        <Setup store={store} />
+      </ControlWords.Provider>
+    );
   }, root);
 }
 

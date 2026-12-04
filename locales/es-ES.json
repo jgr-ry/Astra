@@ -203,7 +203,8 @@
       "keywords": "idioma language inicio windows arranque salir cerrar",
       "setupAgain": "Configuración inicial",
       "setupAgainHint": "Vuelve a elegir el idioma, la forma, las funciones y la IA.",
-      "setupAgainButton": "Repetir"
+      "setupAgainButton": "Repetir",
+      "subtitle": "Idioma, inicio y salida."
     },
     "appearance": {
       "title": "Apariencia",
@@ -213,7 +214,7 @@
       "light": "Claro",
       "dark": "Oscuro",
       "keywords": "tema oscuro claro theme colores gota blanca negra acento color de acento",
-      "subtitle": "El tema de esta ventana, el color de la gota y el color de acento.",
+      "subtitle": "Tema, color de la gota y color de acento.",
       "tone": "Color de la gota",
       "toneHint": "Negra como un notch, se funde con el borde; blanca para fondos claros.",
       "toneDark": "Negra",
@@ -250,7 +251,7 @@
     },
     "drop": {
       "title": "Arriba",
-      "subtitle": "La forma de ASTRA en el borde de arriba (gota, notch o isla) y lo que enseña ahí sin abrirse: cuántas cosas a la vez, cuáles y los avisos al momento.",
+      "subtitle": "La forma en el borde de arriba y lo que enseña sin abrirse.",
       "mode": "Forma",
       "bubble": "Gota",
       "notch": "Notch",
@@ -262,14 +263,14 @@
       "notchHow2": "Pasa el ratón por encima para despertarlo y haz clic para abrirlo. Clic fuera para cerrarlo.",
       "screen": "Pantalla",
       "screenHint": {
-        "primary": "Con varias pantallas, dónde vive el notch o la isla: siempre en la principal.",
-        "cursor": "Con varias pantallas, dónde vive el notch o la isla: se va a la pantalla donde esté el ratón.",
-        "chosen": "Un notch (o una isla) en cada pantalla que elijas abajo. Se abre en la que tengas el ratón."
+        "primary": "Siempre en la pantalla principal.",
+        "cursor": "Se va a la pantalla donde esté el ratón.",
+        "chosen": "Uno en cada pantalla que elijas abajo; se abre donde esté el ratón."
       },
       "screenPrimary": "Principal",
       "screenCursor": "La del ratón",
       "autoClose": "Cerrar sola",
-      "autoCloseHint": "Abierta y con el ratón fuera, la gota se cierra tras este tiempo.",
+      "autoCloseHint": "Con el ratón fuera, se cierra tras este tiempo.",
       "seconds": {
         "one": "{count} segundo",
         "other": "{count} segundos"
@@ -277,7 +278,7 @@
       "notchHow1Cursor": "El notch aparece arriba en el centro de la pantalla donde esté el ratón. Mientras suena música o trabaja un agente, se asoma un poco para decírtelo.",
       "keywords": "arriba gota notch isla forma pantalla separación hueco clic zona cerrado cosas a la vez cuántas cuáles mostrar orden hora tiempo batería avisos al momento volumen micrófono bluetooth capturas copiado cámara micro en uso punto salida de audio altavoces auriculares bloq mayús mayúsculas bloq num teclado numérico no molestar luna",
       "pagesTitle": "Páginas del panel",
-      "pagesNote": "Qué páginas salen al abrir la gota o el notch, y en qué orden. Los permisos y las preguntas de los agentes, y las notas de tus automatizaciones, salen siempre primero.",
+      "pagesNote": "Qué páginas salen y en qué orden. Los permisos y las preguntas de los agentes, y las notas de tus automatizaciones, van siempre primero.",
       "page": {
         "notifications": "Notificaciones",
         "agent": "Agentes de código",
@@ -293,7 +294,7 @@
       },
       "pageOff": "Apagada en Funciones",
       "notchTitle": "Con el panel cerrado",
-      "notchNote": "Lo que el notch o la isla enseñan en pequeño mientras están cerrados: lo primero de la lista que tenga algo que mostrar. Un agente esperando tu respuesta sale siempre.",
+      "notchNote": "Enseña lo primero de la lista que tenga algo. Un agente que espera tu respuesta sale siempre.",
       "notchOnly": "Se ve en los modos Notch e Isla.",
       "notchItem": {
         "notices": "Notas y notificaciones",
@@ -315,7 +316,7 @@
       "moveDown": "Bajar",
       "show": "Mostrar: {name}",
       "grab": "Zona de clic",
-      "grabHint": "Desde esta distancia del borde hacia arriba, un clic abre la gota. Más abajo, el clic llega a la ventana de debajo (pestañas, barra de título).",
+      "grabHint": "Hasta dónde abre la gota un clic desde el borde.",
       "grabSize": {
         "fine": "Fina ({count} px)",
         "normal": "Normal ({count} px)",
@@ -326,7 +327,7 @@
       "gapNone": "Pegada",
       "px": "{count} px",
       "tapOpens": "Al pulsar",
-      "tapOpensHint": "Qué se abre al pulsar la gota o el notch cerrado. Los permisos de los agentes siempre van primero.",
+      "tapOpensHint": "Qué se abre al pulsarla cerrada. Los permisos de los agentes van primero.",
       "tapMedia": "La música si suena",
       "tapFirst": "La primera página",
       "pageUnavailable": "No disponible en este sistema",
@@ -335,9 +336,9 @@
       "screenMain": "principal",
       "notchHow1Chosen": "Hay un notch arriba en el centro de cada pantalla elegida. Se despierta y se abre en la que tengas el ratón; en las demás espera en reposo.",
       "island": "Isla",
-      "islandText": "Una píldora negra que flota bajo el borde, como la isla de un iPhone: se hincha al pasar el ratón y se abre en un panel redondeado.",
-      "bubbleText": "Sale del borde de arriba cuando acercas el ratón, lo sigue y se abre donde haces clic.",
-      "notchText": "Una pestaña fija arriba en el centro que enseña en pequeño la música, tus agentes o la hora.",
+      "islandText": "Una píldora negra bajo el borde que se abre en un panel.",
+      "bubbleText": "Sale del borde al acercar el ratón, lo sigue y se abre donde haces clic.",
+      "notchText": "Fija arriba en el centro; enseña la música, tus agentes o la hora.",
       "notchItemBatteryDesktop": "Este PC no tiene batería: no se mostrará.",
       "notchItemWeatherOff": "Elige una ciudad en Hoy para que haya tiempo que mostrar.",
       "notchItemCallOff": "Enciende «Cámara y micro en uso» en Funciones para verla.",
@@ -345,15 +346,15 @@
       "notchMax": "Cosas a la vez",
       "notchMaxHint": "La primera de la lista va en la píldora; las demás, en burbujas a su lado.",
       "notchMaxIsland": "En el modo Isla, las demás van en burbujas al lado de la píldora; el notch enseña solo la primera.",
-      "notchMaxNotch": "La primera de la lista va en el centro del notch; las demás, a sus lados, dentro del mismo notch.",
-      "notchMaxBoth": "En el notch, las demás van a los lados de la primera, dentro del notch; en la isla, en burbujas junto a la píldora.",
+      "notchMaxNotch": "La primera en el centro; las demás, a sus lados.",
+      "notchMaxBoth": "En el notch, a los lados de la primera; en la isla, en burbujas.",
       "notchItemDownloadOff": "Enciende «Descargas» en Funciones para verla.",
       "notchItemPhoneOff": "Enciende «Móvil (LocalSend)» en Funciones para verlo.",
       "quickTitle": "Avisos al momento",
-      "quickNote": "Un instante arriba, en el notch o la isla, y vuelve a lo que había; el último sustituye al anterior. No salen con el panel abierto, en pantalla completa ni con No molestar; el del volumen sí sale encima de un juego o un vídeo a pantalla completa, y el de No molestar avisa al activarlo.",
+      "quickNote": "Un instante arriba y vuelve a lo que había. Nunca con el panel abierto, en pantalla completa ni con No molestar (salvo el volumen, que sale encima de un juego o vídeo, y el de No molestar).",
       "quickOnlyFixed": "Solo en los modos notch e isla.",
       "quickSound": "Volumen y micrófono",
-      "quickSoundHint": "Una barrita al cambiar el volumen o silenciarlo, y un aviso al silenciar o activar el micrófono.",
+      "quickSoundHint": "Al cambiar o silenciar el volumen o el micrófono.",
       "quickBluetooth": "Bluetooth",
       "quickBluetoothHint": "Auriculares o altavoces Bluetooth que se conectan o se desconectan.",
       "quickOutput": "Salida de audio",
@@ -369,12 +370,14 @@
       "quickCopiedHint": "Un «Copiado» breve al copiar texto. Nunca muestra lo copiado.",
       "quickCopiedOff": "Necesita el historial del portapapeles (Funciones).",
       "quickReplaceOsd": "Usar el aviso de volumen de ASTRA en lugar del de Windows",
-      "quickReplaceOsdHint": "Windows no deja apagar su aviso de volumen. Con esto, ASTRA atiende antes que Windows las teclas de subir, bajar y silenciar el volumen (así el suyo no sale) y cambia el volumen de 2 en 2, como Windows. Solo esas tres teclas: las de música y todas las demás siguen igual. Con una app a pantalla completa delante sale el de ASTRA por encima; con No molestar o en modo gota vuelve el de Windows. En un juego con pantalla completa exclusiva no puede salir ninguno de los dos. Si tu teclado cambia el volumen con su propio programa, puede que siga saliendo el de Windows.",
-      "quickReplaceOsdOff": "Necesita el aviso de volumen y micro encendido."
+      "quickReplaceOsdHint": "ASTRA atiende las teclas de volumen y Windows no saca su aviso; sale incluso a pantalla completa.",
+      "quickReplaceOsdOff": "Necesita el aviso de volumen y micro encendido.",
+      "grabInfo": "Desde esta distancia del borde hacia arriba, un clic abre la gota. Más abajo, el clic llega a la ventana de debajo (pestañas, barra de título).",
+      "quickReplaceOsdInfo": "Windows no deja apagar su aviso de volumen, así que ASTRA atiende antes que Windows las teclas de subir, bajar y silenciar el volumen, y lo cambia de 2 en 2, como Windows. Solo esas tres teclas: las de música y todas las demás siguen igual. Con una app a pantalla completa delante sale el de ASTRA por encima; con No molestar o en modo gota vuelve el de Windows. En un juego con pantalla completa exclusiva no puede salir ninguno. Si tu teclado cambia el volumen con su propio programa, puede que siga saliendo el de Windows."
     },
     "panel": {
       "title": "Panel",
-      "subtitle": "Lo que ves al abrir la gota, el notch o la isla: qué se abre al pulsar, cuándo se cierra y sus páginas.",
+      "subtitle": "Qué se abre al pulsar, cuándo se cierra y sus páginas.",
       "keywords": "panel abrir pulsar clic cerrar sola segundos páginas orden ocultar música agentes reloj chat",
       "openTitle": "Abrir y cerrar"
     },
@@ -383,14 +386,14 @@
       "agentFinished": "Abrir cuando un agente termina",
       "agentFinishedHint": "Un agente (Claude Code, Codex o Cursor) terminó o se detuvo con un error.",
       "approvalNote": "Las peticiones de permiso y las preguntas abren siempre el panel, salvo con No molestar.",
-      "subtitle": "Cuándo te avisa ASTRA y cuándo se calla, y las notificaciones de Windows en la gota.",
+      "subtitle": "Cuándo te avisa ASTRA y cuándo se calla.",
       "soundsTitle": "Sonidos",
       "sounds": "Sonidos",
       "soundsHint": "Un tono suave cuando algo te necesita, termina o falla.",
       "volume": "Volumen",
       "test": "Probar",
       "quietTitle": "Silencio",
-      "quietNote": "En silencio, ASTRA guarda lo que llega sin abrirse ni sonar. Las peticiones de permiso esperan en la gota igualmente.",
+      "quietNote": "En silencio, lo que llega se guarda sin abrir ni sonar. Los permisos esperan en la gota.",
       "followWindows": "Respetar el silencio de Windows",
       "followWindowsHint": "No molestar, las horas de silencio, una presentación o una app a pantalla completa.",
       "quietNow": {
@@ -399,7 +402,7 @@
         "presenting": "Ahora mismo estás presentando o con una app a pantalla completa."
       },
       "windowsTitle": "Notificaciones de Windows",
-      "windowsNote": "ASTRA las lee en tu PC con tu permiso; no salen de él. Puedes retirar el permiso cuando quieras en Configuración de Windows › Privacidad. Las que una app quita enseguida (Discord borra las suyas a los 5 segundos) se quedan aquí hasta que las descartes; las que quitas tú en Windows desaparecen también de ASTRA.",
+      "windowsNote": "Se leen en tu PC con tu permiso y no salen de él; puedes retirarlo en Configuración de Windows › Privacidad.",
       "access": "Permiso de Windows",
       "accessHint": {
         "allowed": "ASTRA puede leer tus notificaciones.",
@@ -416,21 +419,21 @@
       "allow": "Permitir…",
       "openWindows": "Abrir Configuración de Windows",
       "hideBanners": "Ocultar los banners de Windows",
-      "hideBannersHint": "Los banners de Windows de la esquina dejan de verse: ASTRA los quita en cuanto llegan (en un instante) y te enseña la notificación, para que no la veas dos veces. Las alarmas y los avisos de seguridad de Windows se quedan como están, y las llamadas siempre conservan su aviso (con su botón de contestar).",
-      "bannersNote": "Al quitarlos ASTRA, esas notificaciones ya no se quedan en el centro de notificaciones de Windows: las tienes en ASTRA hasta que las borres (3 días como mucho). Al apagar esta opción, apagar las notificaciones o salir de ASTRA, cada app vuelve a como la tenías.",
+      "hideBannersHint": "ASTRA quita los banners de la esquina y te enseña la notificación. Las llamadas conservan siempre el suyo.",
+      "bannersNote": "Esas notificaciones ya no se quedan en el centro de notificaciones de Windows, sino en ASTRA (3 días como mucho). Si apagas esto o las notificaciones, o sales de ASTRA, cada app vuelve a como estaba.",
       "appsTitle": "Apps",
       "appsNone": "Aparecerán aquí cuando llegue su primera notificación.",
       "appsNote": "Apaga una app para que no aparezca en ASTRA (sigue avisando en Windows).",
       "showApp": "Mostrar {app} en ASTRA",
       "keepTitle": "Con su aviso de Windows",
-      "keepNote": "Enciende una app para que siga sacando su propio banner de Windows (por ejemplo, para responder desde él). También sale en ASTRA.",
+      "keepNote": "Estas apps siguen sacando su banner de Windows (para responder desde él) y también salen en ASTRA.",
       "keepApp": "{app} sigue con su aviso de Windows",
       "keywords": "avisos notificaciones silencio no molestar concentración pantalla completa juego modo banners windows apps",
       "fullscreenTitle": "Pantalla completa",
       "agentsTitle": "Agentes",
       "windowsOff": "Apagadas en Funciones: enciéndelas para verlas en la gota.",
       "whatTitle": "Qué suena",
-      "whatNote": "Escucha cada sonido con ▶ y apaga los que no quieras. Son de ASTRA, hechos al vuelo: ningún archivo de otra app.",
+      "whatNote": "Escúchalos con ▶ y apaga los que no quieras. Son de ASTRA, hechos al vuelo: ningún archivo de otra app.",
       "listen": "Escuchar: {what}",
       "what": {
         "agentNeeds": "Un agente te necesita (permiso o pregunta)",
@@ -454,20 +457,22 @@
       "arrivalOne": "Solo esa",
       "arrivalList": "La lista",
       "arrivalClosed": "No abrir",
-      "quickLinkHint": "El volumen, el Bluetooth, la salida de audio, Bloq Mayús, las capturas o lo que copias, un instante arriba: están en Arriba.",
-      "quickLinkOpen": "Abrir Arriba"
+      "quickLinkHint": "Volumen, Bluetooth, salida de audio, Bloq Mayús, capturas o lo copiado: están en «Arriba».",
+      "quickLinkOpen": "Abrir Arriba",
+      "windowsInfo": "Las que una app quita enseguida (Discord borra las suyas a los 5 segundos) se quedan aquí hasta que las descartes; las que quitas tú en Windows desaparecen también de ASTRA.",
+      "hideBannersInfo": "Los quita en cuanto llegan (en un instante), para que no la veas dos veces. Las alarmas y los avisos de seguridad de Windows se quedan como están."
     },
     "sounds": {
       "title": "Sonidos",
-      "subtitle": "Los sonidos de ASTRA: si suenan, a qué volumen y cuáles.",
+      "subtitle": "Si suenan, a qué volumen y cuáles.",
       "keywords": "sonidos sonido volumen probar escuchar silenciar avisos agentes chat temporizador recordatorio"
     },
     "today": {
       "title": "Hoy",
       "keywords": "hoy tiempo clima ciudad temperatura grados celsius fahrenheit calendario eventos agenda ical ics google outlook icloud aviso recordatorio reunión",
-      "subtitle": "La hora, el tiempo de tu ciudad y tus próximos eventos, en la página Hoy de la gota.",
+      "subtitle": "La hora, el tiempo y tus próximos eventos.",
       "weather": "El tiempo",
-      "weatherNote": "ASTRA pide el tiempo a Open-Meteo solo con las coordenadas de la ciudad que elijas, nunca con la ubicación del PC. Se actualiza cada media hora.",
+      "weatherNote": "Solo con las coordenadas de la ciudad que elijas, nunca la ubicación del PC. De Open-Meteo, cada media hora.",
       "city": "Ciudad",
       "cityNone": "Ninguna: la página Hoy muestra solo la hora.",
       "cityPlaceholder": "Busca tu ciudad",
@@ -517,7 +522,7 @@
     },
     "claude": {
       "title": "Agentes de código",
-      "subtitle": "Claude Code, Codex y Cursor en la gota: qué hacen, qué cambian y, cuando preguntan, tu respuesta.",
+      "subtitle": "Claude Code, Codex y Cursor en la gota.",
       "connection": "Conexión",
       "relay": "Relé",
       "relayReady": "Instalado",
@@ -564,7 +569,7 @@
     },
     "ai": {
       "title": "Inteligencia artificial",
-      "subtitle": "El chat de la gota con la IA que prefieras. Si se queda sin saldo, la siguiente responde por ella.",
+      "subtitle": "El chat de la gota y la IA que te responde.",
       "anthropic": "Anthropic",
       "key": "Clave de API",
       "keyStored": "Guardada en el Administrador de credenciales de Windows.",
@@ -591,8 +596,7 @@
       "activeHint": "La que responde primero. También se cambia desde el chat.",
       "activeTag": "en uso",
       "fallback": "Pasar a la siguiente si no puede",
-      "fallbackHint": "Sin saldo, sin tokens, saturada o sin conexión: responde la siguiente encendida, en el orden de abajo.",
-      "fallbackNote": "Solo cambia antes de empezar a escribir la respuesta, y el chat dice qué IA respondió.",
+      "fallbackHint": "Si la activa falla, responde la siguiente encendida, en el orden de abajo.",
       "use": "Usar {name}",
       "moveUp": "Subir",
       "moveDown": "Bajar",
@@ -630,7 +634,7 @@
       "sent4": "Con un modelo local (Ollama, LM Studio), nada sale de tu equipo.",
       "chatTitle": "Conversación",
       "keep": "Borrar el chat tras",
-      "keepHint": "Tiempo sin preguntas ni respuestas. Hasta entonces la conversación se guarda en este PC aunque cierres la gota o ASTRA; «Nueva conversación» la termina antes.",
+      "keepHint": "Sin usarla, la conversación se borra tras este tiempo.",
       "keepMinutes": "{n} min",
       "keepHours": "{n} h",
       "keepDay": "1 día",
@@ -638,7 +642,7 @@
       "keepNever": "Nunca (hasta que la termine)",
       "free": "gratis",
       "actionsTitle": "Acciones en tu PC",
-      "actionsNote": "Antes de cada acción, el chat te enseña una tarjeta para permitirla (una vez o siempre) o no. Nunca abre programas ni scripts como archivos, y solo abre o lee archivos que encontró una búsqueda o que adjuntaste.",
+      "actionsNote": "Antes de cada acción te pide permiso (una vez o siempre). Nunca abre programas ni scripts como archivos, y solo abre o lee archivos que encontró una búsqueda o que adjuntaste.",
       "actions": "Dejar que el chat haga cosas en tu PC",
       "actionsHint": "Abrir apps y apartados, buscar y abrir tus archivos, controlar la música y el volumen…",
       "action": {
@@ -676,7 +680,9 @@
         "resetLabel": "Volver a preguntar",
         "resetHint": "Ahora sin preguntar: {list}.",
         "reset": "Preguntar siempre"
-      }
+      },
+      "fallbackInfo": "Sin saldo, sin tokens, saturada o sin conexión. Solo cambia antes de empezar a escribir la respuesta, y el chat dice qué IA respondió.",
+      "keepInfo": "Tiempo sin preguntas ni respuestas. Hasta entonces la conversación se guarda en este PC aunque cierres la gota o ASTRA; «Nueva conversación» la termina antes."
     },
     "automations": {
       "title": "Automatizaciones",
@@ -814,7 +820,7 @@
     },
     "shortcuts": {
       "title": "Teclado y portapapeles",
-      "subtitle": "Atajos que funcionan desde cualquier app, y lo que copias, a mano en la paleta.",
+      "subtitle": "Atajos desde cualquier app y el historial del portapapeles.",
       "off": "Desactivado",
       "palette": "Paleta de comandos",
       "paletteHint": "Abre la gota con un buscador: acciones, portapapeles o una pregunta a la IA.",
@@ -843,7 +849,7 @@
       "title": "Batería",
       "subtitle": "En el portátil, ASTRA gasta menos cuando hace falta.",
       "gameMode": "Modo juego",
-      "gameModeHint": "Con un juego o una app a pantalla completa delante, ASTRA no se asoma: las peticiones de los agentes vuelven a la terminal y los avisos esperan a que salgas.",
+      "gameModeHint": "Con un juego a pantalla completa, ASTRA no se asoma.",
       "batteryTitle": "Batería",
       "batterySaver": "Ahorro de batería",
       "batterySaverAuto": "Automático",
@@ -862,11 +868,12 @@
       "windowsSaver": "ahorro de energía de Windows",
       "saving": "Ahorrando",
       "notSaving": "Normal",
-      "keywords": "batería ahorro energía portátil cargador rendimiento"
+      "keywords": "batería ahorro energía portátil cargador rendimiento",
+      "gameModeInfo": "También con cualquier app a pantalla completa delante: las peticiones de los agentes vuelven a la terminal y los avisos esperan a que salgas."
     },
     "privacy": {
       "title": "Privacidad y seguridad",
-      "subtitle": "Qué hace ASTRA con tus datos, sin letra pequeña: qué se queda en tu PC, qué sale, a dónde y cuándo.",
+      "subtitle": "Qué se queda en tu PC, qué sale, a dónde y cuándo.",
       "keywords": "privacidad seguridad datos telemetría claves borrar registros chat",
       "neverTitle": "Lo esencial",
       "leavesTitle": "Qué sale de tu PC",
@@ -1051,7 +1058,7 @@
     },
     "backups": {
       "title": "Copias de seguridad",
-      "subtitle": "Todos tus ajustes en un archivo .astra-backup, para volver atrás o llevarlos a otro PC.",
+      "subtitle": "Tus ajustes en un archivo, para volver atrás o llevarlos a otro PC.",
       "create": "Copia en este PC",
       "createHint": "Se guarda en la carpeta de ASTRA.",
       "createButton": "Crear copia",
@@ -1144,7 +1151,7 @@
     },
     "integrations": {
       "title": "Integraciones",
-      "subtitle": "Pequeñas vistas de tus servicios en la gota: saldo, despliegues, reuniones, ejecuciones…",
+      "subtitle": "Tus servicios en la gota: saldo, despliegues, reuniones…",
       "announce": "Avisar de novedades",
       "announceHint": "Un pago, un despliegue terminado o un workflow fallido abren la gota.",
       "keysNote": "Las claves se guardan en el Administrador de credenciales de Windows. Solo se consulta lo que activas.",
@@ -1175,7 +1182,7 @@
     "phone": {
       "title": "Móvil",
       "keywords": "móvil movil teléfono telefono iphone android localsend enviar recibir archivos fotos wifi airdrop pin compartir",
-      "subtitle": "Pasa fotos y archivos entre el móvil y el PC con LocalSend, por tu wifi y sin cuentas.",
+      "subtitle": "Fotos y archivos entre el móvil y el PC, por tu wifi.",
       "thisPc": "Este PC",
       "state": "Estado",
       "on": "Visible",
@@ -1235,24 +1242,24 @@
     "features": {
       "title": "Funciones",
       "subtitle": "Enciende solo lo que usas. Lo que apagas se apaga del todo.",
-      "note": "Una función apagada no lee nada, no se conecta a internet y no trabaja en segundo plano. Sus ajustes se conservan para cuando la vuelvas a encender.",
+      "note": "Apagada, una función no lee nada, no se conecta a internet y no trabaja en segundo plano. Sus ajustes se guardan.",
       "offBanner": "{name} está apagado.",
       "turnOn": "Encender",
       "media": "Música",
-      "mediaHint": "Lo que suena en Spotify, el navegador o el Reproductor multimedia, con sus controles.",
+      "mediaHint": "Lo que suena, con sus controles.",
       "lyrics": "Letra de la canción",
-      "lyricsHint": "La letra de lo que suena, a la vez que suena, en Música y en el notch o la isla. Se pide a LRCLIB (lrclib.net), un catálogo libre, solo con el título, el artista, el álbum y la duración de la canción.",
+      "lyricsHint": "La letra de lo que suena, al momento, de lrclib.net.",
       "lyricsNeedsMedia": "Necesita Música encendida.",
       "agents": "Agentes de código",
-      "agentsHint": "Tus sesiones de Claude Code, Codex y Cursor, sus permisos, preguntas y cambios, en la gota.",
+      "agentsHint": "Claude Code, Codex y Cursor en la gota.",
       "chat": "Chat con IA",
-      "chatHint": "Pregunta a la IA que elijas desde la gota, también sobre un archivo que arrastres.",
+      "chatHint": "Pregunta a la IA desde la gota.",
       "integrations": "Integraciones",
-      "integrationsHint": "Stripe, GitHub, Vercel y el resto de servicios que conectes.",
+      "integrationsHint": "Stripe, GitHub, Vercel y más.",
       "notifications": "Notificaciones de Windows",
       "notificationsHint": "Las notificaciones de tus apps, también en la gota.",
       "clipboard": "Historial del portapapeles",
-      "clipboardHint": "Lo último que copiaste, a mano en la paleta. Solo en memoria.",
+      "clipboardHint": "Lo último que copiaste, en la paleta. Solo en memoria.",
       "palette": "Paleta de comandos",
       "paletteHint": "Acciones rápidas con un atajo de teclado.",
       "system": "Sistema",
@@ -1261,24 +1268,35 @@
       "automationsHint": "Tus reglas «cuando… entonces…».",
       "keywords": "funciones activar desactivar apagar módulos encender música multimedia spotify portapapeles sistema chat agentes integraciones paleta automatizaciones notificaciones",
       "screenshots": "Capturas",
-      "screenshotsHint": "Cada captura que guardas (Win+Mayús+S, Recortes, o «Recortar» en Archivos) aparece en la gota: copia su texto, pregúntale a la IA o arrástrala a otra app. Mira solo tu carpeta de capturas, en tu PC.",
+      "screenshotsHint": "Tus capturas, a mano en la gota.",
       "downloads": "Descargas",
-      "downloadsHint": "Cuando termina una descarga aparece en la gota para abrirla, mostrarla o arrastrarla. Los programas descargados solo se muestran en su carpeta, nunca se abren desde aquí.",
+      "downloadsHint": "Cada descarga terminada, en la gota.",
       "phone": "Móvil (LocalSend)",
-      "phoneHint": "Recibe y envía fotos y archivos entre el móvil y el PC por tu wifi, con la app gratuita LocalSend. Abre un puerto en tu red de casa.",
+      "phoneHint": "Fotos y archivos con el móvil, por tu wifi. Abre un puerto en tu red de casa.",
       "dictation": "Dictado",
-      "dictationHint": "Un micro en el chat y en la paleta: hablas y aparece el texto, para revisarlo antes de enviarlo. Se pasa a texto en tu PC con Whisper, de OpenAI; la primera vez se descarga el modelo (151 o 290 MB).",
+      "dictationHint": "Hablas y aparece el texto. Todo en tu PC.",
       "inUse": "Cámara y micro en uso",
-      "inUseHint": "Un punto en el notch y la isla mientras una app usa la cámara (verde) o el micrófono (amarillo), como en el iPhone; al pulsarlo, qué apps. Se lee de lo que Windows apunta para su propio indicador.",
+      "inUseHint": "Un punto cuando una app usa la cámara o el micro.",
       "selection": "Acciones con la selección",
-      "selectionHint": "Al abrir la paleta con su atajo, ASTRA lee el texto que tienes seleccionado en la app de delante y te ofrece resumirlo, traducirlo, corregirlo, explicarlo o preguntar sobre él. No sale de tu PC hasta que eliges qué hacer; nunca lee un campo de contraseña.",
+      "selectionHint": "Resume, traduce o corrige el texto que seleccionas.",
       "selectionNeedsChat": "Necesita el chat y la paleta encendidos.",
       "away": "Mientras no estabas",
-      "awayHint": "Al volver tras 10 minutos o más sin tocar el teclado ni el ratón, la gota te enseña lo que llegó mientras tanto: notificaciones, agentes, descargas, recordatorios… Solo si llegó algo; con No molestar espera en la gota sin abrirse.",
+      "awayHint": "Al volver, lo que llegó mientras no estabas.",
       "morning": "Buenos días",
-      "morningHint": "La primera vez que vuelves cada mañana (desde las 5:00) o enciendes el PC: el tiempo, tus eventos y recordatorios de hoy y lo que llegó por la noche. Una vez al día.",
-      "open": "Ajustes",
-      "openLabel": "Ajustes de {name}"
+      "morningHint": "Tu día al empezar: el tiempo, tus eventos y lo de la noche.",
+      "openLabel": "Ajustes de {name}",
+      "mediaInfo": "Spotify, el navegador o el Reproductor multimedia.",
+      "lyricsInfo": "En Música y en el notch o la isla. Se pide a LRCLIB (lrclib.net), un catálogo libre, solo con el título, el artista, el álbum y la duración de la canción.",
+      "agentsInfo": "Sus sesiones, permisos, preguntas y cambios.",
+      "chatInfo": "La IA que elijas, también sobre un archivo que arrastres.",
+      "screenshotsInfo": "Win+Mayús+S, Recortes o «Recortar» en Archivos. Copia su texto, pregúntale a la IA o arrástrala a otra app. Solo mira tu carpeta de capturas, en tu PC.",
+      "downloadsInfo": "Ábrela, muéstrala o arrástrala. Los programas descargados solo se muestran en su carpeta, nunca se abren desde aquí.",
+      "phoneInfo": "Con la app gratuita LocalSend, en los dos sentidos.",
+      "dictationInfo": "Un micro en el chat y en la paleta; revisas el texto antes de enviarlo. Se pasa a texto con Whisper, de OpenAI; la primera vez se descarga el modelo (151 o 290 MB).",
+      "inUseInfo": "En el notch y la isla: verde para la cámara, amarillo para el micrófono, como en el iPhone; al pulsarlo, qué apps. Se lee de lo que Windows apunta para su propio indicador.",
+      "selectionInfo": "Al abrir la paleta con su atajo, ASTRA lee el texto seleccionado en la app de delante y te ofrece resumirlo, traducirlo, corregirlo, explicarlo o preguntar sobre él. No sale de tu PC hasta que eliges qué hacer; nunca lee un campo de contraseña.",
+      "awayInfo": "Tras 10 minutos o más sin tocar el teclado ni el ratón: notificaciones, agentes, descargas, recordatorios… Solo si llegó algo; con No molestar espera en la gota sin abrirse.",
+      "morningInfo": "La primera vez que vuelves cada mañana (desde las 5:00) o enciendes el PC, con tus recordatorios de hoy. Una vez al día."
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
@@ -1288,7 +1306,7 @@
     },
     "updates": {
       "title": "Actualizaciones",
-      "subtitle": "Instala la versión nueva de ASTRA desde aquí, sin ir a descargarla.",
+      "subtitle": "Instala la versión nueva desde aquí.",
       "keywords": "actualizar actualización versión nueva instalar descargar buscar firma",
       "current": "Versión instalada",
       "checkButton": "Buscar actualizaciones",
@@ -1328,9 +1346,10 @@
     "section": {
       "look": "La gota",
       "alerts": "Avisos",
-      "tools": "Herramientas",
-      "style": "Aspecto",
-      "pc": "Tu PC"
+      "pc": "Tu PC",
+      "ai": "IA y agentes",
+      "connect": "Conexiones",
+      "input": "Teclado y accesibilidad"
     },
     "connect": {
       "make": "Crear clave",
@@ -1408,6 +1427,34 @@
       "off": "El dictado está apagado en Funciones.",
       "subtitle": "Hablas y aparece el texto, en el chat y en la paleta. Todo en tu PC.",
       "keywords": "dictado voz hablar micro micrófono whisper modelo descargar"
+    },
+    "searchPages": "Páginas",
+    "searchSettings": "Ajustes",
+    "found": "{label}, en {page}",
+    "moreInfoAbout": "Más información sobre {name}",
+    "home": {
+      "title": "Inicio",
+      "subtitle": "Lo esencial de ASTRA, de un vistazo.",
+      "keywords": "inicio resumen vista previa rápido accesos interruptores no molestar tema acento forma",
+      "preview": "Vista previa: púlsala para abrirla o cerrarla",
+      "theme": "Tema",
+      "accent": "Acento",
+      "quickTitle": "Accesos rápidos",
+      "on": "Activado",
+      "off": "Desactivado",
+      "openPage": "Abrir {page}",
+      "allFeatures": "Todas las funciones",
+      "switch": {
+        "dnd": "No molestar",
+        "sounds": "Sonidos",
+        "gameMode": "Modo juego",
+        "media": "Música",
+        "chat": "Chat con IA",
+        "agents": "Agentes de código",
+        "notifications": "Notificaciones",
+        "dictation": "Dictado",
+        "clipboard": "Portapapeles"
+      }
     }
   },
   "connect": {
@@ -2012,8 +2059,8 @@
         "keyStore": "El llavero del sistema no respondió (¿está instalado GNOME Keyring o KWallet?). La clave no se ha guardado."
       },
       "features": {
-        "mediaHint": "Lo que suena en Spotify, el navegador o cualquier reproductor, con sus controles.",
-        "inUseHint": "Un punto en el notch y la isla mientras una app usa la cámara (verde) o el micrófono (amarillo), como en el iPhone; al pulsarlo, qué apps. Se lee de las grabaciones del servidor de sonido y de los programas con la cámara abierta."
+        "mediaInfo": "Spotify, el navegador o cualquier reproductor.",
+        "inUseInfo": "En el notch y la isla: verde para la cámara, amarillo para el micrófono, como en el iPhone; al pulsarlo, qué apps. Se lee de las grabaciones del servidor de sonido y de los programas con la cámara abierta."
       },
       "drop": {
         "pageUnavailable": "Necesita pactl (PulseAudio o PipeWire)"
@@ -2069,9 +2116,7 @@
           "2": "Desinstalar el paquete no borra tus datos, por si vuelves a instalar ASTRA."
         }
       },
-      "notifications": {
-        "subtitle": "Cuándo te avisa ASTRA y cuándo se calla."
-      }
+      "notifications": {}
     },
     "setup": {
       "ai": {
