@@ -1,8 +1,10 @@
 // Quick alerts (M-6) inside the closed notch or island: the volume's bar,
-// the microphone muted, a Bluetooth device, a screenshot's thumbnail flying
-// to Files, "Copied". The pill swells for it (Bubble.tsx), the content slides
-// in, and the pill settles back to what it showed once it goes
-// (state/hud.ts). Still with reduced motion: no slide, no flight.
+// the microphone muted, a Bluetooth device, the output the sound now goes
+// through, Caps Lock / Num Lock, Do not disturb, a screenshot's thumbnail
+// flying to Files, "Copied". The pill swells for it on its spring
+// (Bubble.tsx), the content springs in with a little overshoot, and the pill
+// settles back to what it showed once it goes (state/hud.ts). Still with
+// reduced motion: no slide, no bounce, no flight.
 
 import { Match, Show, Switch, type JSX } from "solid-js";
 import type { Catalog } from "../../shared/i18n";
@@ -11,6 +13,13 @@ import "./quick.css";
 
 const SPEAKER = "M4 9.5h3.2L11.5 6v12L7.2 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z";
 const MIC = "M12 3.5a2.6 2.6 0 0 1 2.6 2.6v5.3a2.6 2.6 0 0 1-5.2 0V6.1A2.6 2.6 0 0 1 12 3.5ZM6.8 11.2a5.2 5.2 0 0 0 10.4 0M12 16.6v3.4M9 20h6";
+/** A padlock: its shackle rises (open) when the lock key goes off. */
+const LOCK_BODY = "M6.8 11.2h10.4a1.3 1.3 0 0 1 1.3 1.3v6.2a1.3 1.3 0 0 1-1.3 1.3H6.8a1.3 1.3 0 0 1-1.3-1.3v-6.2a1.3 1.3 0 0 1 1.3-1.3Z";
+const LOCK_SHACKLE = "M8.7 11.2V8.4a3.3 3.3 0 0 1 6.6 0v2.8";
+const MOON = "M19.6 14.6A7.9 7.9 0 0 1 9.4 4.4a7.9 7.9 0 1 0 10.2 10.2Z";
+/** Sound going out to a device (waves over a triangle, as a phone draws a route). */
+const ROUTE_WAVES = "M6.6 16.2a7.4 7.4 0 1 1 10.8 0M9.1 13.9a3.9 3.9 0 1 1 5.8 0";
+const ROUTE_BASE = "M12 14.2l4.2 5.6H7.8Z";
 const HEADPHONES = "M4.5 15v-2.5a7.5 7.5 0 0 1 15 0V15M4.5 14.5h2.2a.8.8 0 0 1 .8.8v3.4a.8.8 0 0 1-.8.8H5.5a1 1 0 0 1-1-1ZM19.5 14.5h-2.2a.8.8 0 0 0-.8.8v3.4a.8.8 0 0 0 .8.8h1.2a1 1 0 0 0 1-1Z";
 
 function SpeakerGlyph(props: { level: number; muted: boolean }): JSX.Element {
@@ -79,6 +88,50 @@ export function QuickAlert(props: { hud: Hud; catalog: Catalog }): JSX.Element {
               <span class="qk-value qk-soft" data-on={b().connected ? "" : undefined}>
                 {b().connected ? t("connected") : t("disconnected")}
               </span>
+            </>
+          )}
+        </Match>
+        <Match when={h().kind === "output" && (h() as Extract<Hud, { kind: "output" }>)}>
+          {(o) => (
+            <>
+              <span class="qk-slot qk-pop">
+                <svg class="qk-glyph qk-route" viewBox="0 0 24 24" aria-hidden="true">
+                  <path class="qk-stroke" d={ROUTE_WAVES} />
+                  <path class="qk-fill" d={ROUTE_BASE} />
+                </svg>
+              </span>
+              <span class="qk-label">
+                <span class="qk-soft">{t("outputVia")}</span> {o().name}
+              </span>
+            </>
+          )}
+        </Match>
+        <Match when={h().kind === "lockKey" && (h() as Extract<Hud, { kind: "lockKey" }>)}>
+          {(l) => (
+            <>
+              <span class="qk-slot qk-pop">
+                <svg class="qk-glyph qk-lock" viewBox="0 0 24 24" aria-hidden="true" data-open={l().on ? undefined : ""}>
+                  <path class="qk-stroke qk-shackle" d={LOCK_SHACKLE} />
+                  <path class="qk-stroke" d={LOCK_BODY} />
+                  <text class="qk-lock-key" x="12" y="18.3" text-anchor="middle">
+                    {l().key === "caps" ? "A" : "1"}
+                  </text>
+                </svg>
+              </span>
+              <span class="qk-label">{t(`${l().key}${l().on ? "On" : "Off"}`)}</span>
+              <span class="qk-status" data-on={l().on ? "" : undefined} />
+            </>
+          )}
+        </Match>
+        <Match when={h().kind === "doNotDisturb" && (h() as Extract<Hud, { kind: "doNotDisturb" }>)}>
+          {(d) => (
+            <>
+              <span class="qk-slot qk-pop">
+                <svg class="qk-glyph qk-moon" viewBox="0 0 24 24" aria-hidden="true" data-off={d().on ? undefined : ""}>
+                  <path d={MOON} />
+                </svg>
+              </span>
+              <span class="qk-label">{d().on ? t("dndOn") : t("dndOff")}</span>
             </>
           )}
         </Match>

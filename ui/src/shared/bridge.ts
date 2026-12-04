@@ -319,15 +319,33 @@ export interface QuickAlerts {
   /** Windows: ASTRA's volume alert instead of Windows' pop-up (the three
    *  volume keys are taken; crates/astra-platform volume_keys.rs). Off unless chosen. */
   replaceWindowsOsd: boolean;
+  /** Caps Lock or Num Lock switched on or off. */
+  lockKeys: boolean;
+  /** Do not disturb came on or went off (ASTRA's, or Windows' when followed). */
+  dnd: boolean;
+  /** The sound moved to another output ("Now playing through: AirPods"). */
+  outputDevice: boolean;
 }
 
-export const DEFAULT_QUICK: QuickAlerts = { sound: true, bluetooth: true, screenshot: true, copied: true, replaceWindowsOsd: false };
+export const DEFAULT_QUICK: QuickAlerts = {
+  sound: true,
+  bluetooth: true,
+  screenshot: true,
+  copied: true,
+  replaceWindowsOsd: false,
+  lockKeys: true,
+  dnd: true,
+  outputDevice: true,
+};
 
 /** One quick alert as Rust sends it (`astra://hud`, crates/astra-app quick.rs). */
 export type HudEvent =
   | { kind: "volume"; volume: number; muted: boolean }
   | { kind: "mic"; muted: boolean }
   | { kind: "bluetooth"; name: string; connected: boolean }
+  | { kind: "output"; name: string }
+  | { kind: "lockKey"; key: "caps" | "num"; on: boolean }
+  | { kind: "doNotDisturb"; on: boolean }
   | { kind: "screenshot"; path: string }
   | { kind: "copied" };
 

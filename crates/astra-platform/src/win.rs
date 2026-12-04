@@ -32,12 +32,12 @@ use windows::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, GetClassNameW, GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetTopWindow, GetWindow,
     GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, IsZoomed,
     SendMessageTimeoutW, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync, SystemParametersInfoW,
-    GWL_EXSTYLE, GWL_STYLE, GW_HWNDNEXT, HTCLIENT, HTCLOSE, HTHELP, HTMAXBUTTON, HTMINBUTTON, MONITORINFOF_PRIMARY,
+    GWL_EXSTYLE, GWL_STYLE, GW_HWNDNEXT, HTCLIENT, HTCLOSE, HTHELP, HTMAXBUTTON, HTMINBUTTON, HWND_TOPMOST, MONITORINFOF_PRIMARY,
     RI_MOUSE_LEFT_BUTTON_DOWN, RI_MOUSE_RIGHT_BUTTON_DOWN, SMTO_ABORTIFHUNG, SM_SWAPBUTTON, SPI_GETCLIENTAREAANIMATION,
-    SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE,
+    SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE,
     SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_INPUT, WM_NCHITTEST, WM_SETTINGCHANGE, WS_CAPTION,
-    WS_EX_LAYERED, WS_EX_LAYOUTRTL, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_MAXIMIZEBOX, WS_MINIMIZEBOX,
-    WS_SYSMENU,
+    WS_EX_LAYERED, WS_EX_LAYOUTRTL, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_MAXIMIZEBOX,
+    WS_MINIMIZEBOX, WS_SYSMENU,
 };
 
 use crate::RawWindow;
@@ -544,6 +544,43 @@ unsafe fn reapply_placement(h: HWND) {
 pub fn show_window(w: RawWindow) {
     unsafe {
         let _ = ShowWindowAsync(hwnd(w), SW_SHOWNOACTIVATE);
+    }
+}
+
+/// Over the full-screen app in front for a moment (`true`: the volume alert
+/// is on show): the window goes to the top of the always-on-top windows —
+/// above a full-screen game or player that keeps itself on top too, as many
+/// do — without being activated (`SWP_NOACTIVATE`; the window is
+/// `WS_EX_NOACTIVATE` and lets every click through meanwhile, so the app
+/// keeps the keyboard and the mouse). `false`: back under the app in front
+/// when that app keeps itself on top; otherwise there is nothing to undo
+/// (the surface is always on top of ordinary windows). A game in
+/// *exclusive* full screen (not borderless) owns the display: no window,
+/// Windows' own volume pop-up included, can be drawn over it. Asynchronous:
+/// safe from the drop's driver thread.
+pub fn raise_over_fullscreen(w: RawWindow, on: bool) {
+    unsafe {
+        let h = hwnd(w);
+        let after = if on {
+            HWND_TOPMOST
+        } else {
+            let front = GetForegroundWindow();
+            let on_top = GetWindowLongPtrW(front, GWL_EXSTYLE) & WS_EX_TOPMOST.0 as isize != 0;
+            if front.is_invalid() || front == h || !on_top {
+                return;
+            }
+            // Right under it: still always on top, below the app in front.
+            front
+        };
+        let _ = SetWindowPos(
+            h,
+            Some(after),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
+        );
     }
 }
 

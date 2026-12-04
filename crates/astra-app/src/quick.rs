@@ -1,15 +1,31 @@
 //! Quick alerts (M-6): a second or two in the closed notch or island when
 //! something small happens — the volume or the microphone changed, a
-//! Bluetooth audio device came or went, a screenshot went to Files, text was
-//! copied — then back to whatever was showing. Sent to the drop as
-//! `astra://hud`; the drop leaves them out while its panel is open.
+//! Bluetooth audio device came or went, the sound moved to another output,
+//! Caps Lock or Num Lock was switched, Do not disturb came on or went off, a
+//! screenshot went to Files, text was copied — then back to whatever was
+//! showing. Sent to the drop as `astra://hud`; the drop leaves them out while
+//! its panel is open, and the newest one replaces the one on show.
 //!
 //! Each one has its own switch (Settings › Drop › Quick alerts), and none is
-//! sent in the drop mode (no closed pill to show it in), with Do not disturb,
-//! Windows' quiet (when followed) or a full-screen app in front. The sound
-//! devices are listened to only while the volume or Bluetooth alert is on in
-//! notch or island mode, with the system's own notifications (no polling).
-//! What was copied is never sent: only that something was.
+//! sent in the drop mode (no closed pill to show it in). How each weighs
+//! against quiet (`Weight`):
+//! - **the volume** answers a key just pressed: like Windows' own volume
+//!   pop-up it shows through Windows' quiet and over a full-screen app (the
+//!   window is put above that app for the moment and lets every click
+//!   through, surface.rs `over_fullscreen`); only ASTRA's Do not disturb holds
+//!   it back, and then Windows' pop-up shows instead (`apply_keys`).
+//! - **Do not disturb on or off** is about quiet itself: it shows with Do not
+//!   disturb on (that is the news), though not over a full-screen app.
+//! - **everything else** waits out Do not disturb, Windows' quiet (when
+//!   followed) and a full-screen app in front.
+//!
+//! The sound devices are listened to only while the volume, Bluetooth or
+//! output alert is on in notch or island mode, with the system's own
+//! notifications (no polling); the lock lights only while their alert is on
+//! (platform `lock_keys`); Windows' Do not disturb is read every
+//! `WINDOWS_DND_EVERY` only while its alert is on and ASTRA follows it. Where
+//! things are at start is never an alert: only a change is. What was copied
+//! is never sent: only that something was.
 //!
 //! On Windows the volume alert can also replace Windows' own volume pop-up
 //! (off unless chosen): then the three volume keys are taken before Windows
@@ -19,8 +35,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use astra_core::config::QuickAlerts;
+use astra_core::config::{GeneralConfig, QuickAlerts};
 use astra_platform::audio_watch::{self, SoundChange, SoundWatch};
+use astra_platform::lock_keys::{self, LockKey, LockWatch};
 use astra_platform::volume_keys::{self, VolumeKeys};
 use parking_lot::Mutex;
 use serde::Serialize;
@@ -43,6 +60,19 @@ pub enum Hud {
         name: String,
         connected: bool,
     },
+    /// The sound now goes out through `name` (the default output changed).
+    Output {
+        name: String,
+    },
+    /// Caps Lock or Num Lock switched on or off.
+    LockKey {
+        key: LockKey,
+        on: bool,
+    },
+    /// Do not disturb came on or went off.
+    DoNotDisturb {
+        on: bool,
+    },
     /// The new screenshot's path: the drop has its thumbnail from Files.
     Screenshot {
         path: String,
@@ -50,14 +80,49 @@ pub enum Hud {
     Copied,
 }
 
+/// How an alert weighs against quiet (see the module's notes).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Weight {
+    /// The answer to a key just pressed (the volume): shows over a full-screen
+    /// app and through Windows' quiet; only ASTRA's Do not disturb holds it.
+    Answer,
+    /// About quiet itself (Do not disturb on or off): shows with Do not
+    /// disturb on, not over a full-screen app.
+    AboutQuiet,
+    /// The rest: not with Do not disturb, Windows' quiet or a full-screen app.
+    News,
+}
+
 impl Hud {
     fn wanted(&self, q: QuickAlerts) -> bool {
         match self {
             Hud::Volume { .. } | Hud::Mic { .. } => q.sound,
             Hud::Bluetooth { .. } => q.bluetooth,
+            Hud::Output { .. } => q.output_device,
+            Hud::LockKey { .. } => q.lock_keys,
+            Hud::DoNotDisturb { .. } => q.dnd,
             Hud::Screenshot { .. } => q.screenshot,
             Hud::Copied => q.copied,
         }
+    }
+
+    fn weight(&self) -> Weight {
+        match self {
+            Hud::Volume { .. } => Weight::Answer,
+            Hud::DoNotDisturb { .. } => Weight::AboutQuiet,
+            _ => Weight::News,
+        }
+    }
+}
+
+/// Whether an alert of `weight` may show now, by what asks for quiet:
+/// ASTRA's own Do not disturb, Windows' quiet (when followed), a full-screen
+/// app in front. The last two are asked only when they matter.
+fn passes(weight: Weight, own_dnd: bool, windows_quiet: impl FnOnce() -> bool, fullscreen: impl FnOnce() -> bool) -> bool {
+    match weight {
+        Weight::Answer => !own_dnd,
+        Weight::AboutQuiet => !fullscreen(),
+        Weight::News => !own_dnd && !windows_quiet() && !fullscreen(),
     }
 }
 
@@ -67,54 +132,100 @@ impl From<SoundChange> for Hud {
             SoundChange::Volume { volume, muted } => Hud::Volume { volume, muted },
             SoundChange::Mic { muted } => Hud::Mic { muted },
             SoundChange::Bluetooth { name, connected } => Hud::Bluetooth { name, connected },
+            SoundChange::Output { name } => Hud::Output { name },
         }
     }
 }
 
 static WATCH: Mutex<Option<SoundWatch>> = Mutex::new(None);
+/// The lock lights, read while their alert may show.
+static LOCKS: Mutex<Option<LockWatch>> = Mutex::new(None);
 /// The volume keys while ASTRA's alert replaces Windows' pop-up (Windows
 /// only), with the flag that ends the watch that hands them back to Windows
 /// whenever the alert would not show.
 static KEYS: Mutex<Option<(VolumeKeys, Arc<AtomicBool>)>> = Mutex::new(None);
 /// How often, while the keys are taken, ASTRA looks whether its alert would
-/// show (Do not disturb, Windows' quiet, a full-screen app): where it would
-/// not, the keys go to Windows and its own pop-up shows.
+/// show (Do not disturb set from anywhere): where it would not, the keys go
+/// to Windows and its own pop-up shows.
 const HAND_ON_EVERY: Duration = Duration::from_secs(1);
 static APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
-/// Whether something asks for quiet, looked at most once a second (a volume
-/// slider dragged sends dozens of changes).
-static QUIET: Mutex<Option<(Instant, bool)>> = Mutex::new(None);
+/// Windows' quiet (when followed) and a full-screen app in front, each looked
+/// at most once a second (a volume slider dragged sends dozens of changes).
+static WINDOWS_QUIET: Mutex<Option<(Instant, bool)>> = Mutex::new(None);
+static FULLSCREEN: Mutex<Option<(Instant, bool)>> = Mutex::new(None);
 const QUIET_EVERY: Duration = Duration::from_secs(1);
+/// How long the window stays above a full-screen app for one volume alert:
+/// the page shows it 1.6 s (ui/src/state/hud.ts), and a little more for it
+/// to settle away. Each new change starts it again.
+const OVER_FULLSCREEN_FOR: Duration = Duration::from_millis(1900);
 
-/// The alerts that may show now, by the settings alone.
-fn settings_allow(core: &AppCore, hud: &Hud) -> bool {
-    let g = core.general.lock();
-    g.display_mode.is_fixed() && !g.do_not_disturb && hud.wanted(g.quick)
-}
-
-/// Something asks for quiet: Windows' Do not disturb (when followed) or a
-/// full-screen app in front (a game, a video, a presentation).
-fn quiet(core: &AppCore) -> bool {
-    if let Some((at, q)) = *QUIET.lock() {
+/// The last answer in `slot` if younger than `QUIET_EVERY`, else `ask()`
+/// (with no lock held meanwhile).
+fn cached(slot: &Mutex<Option<(Instant, bool)>>, ask: impl FnOnce() -> bool) -> bool {
+    if let Some((at, v)) = *slot.lock() {
         if at.elapsed() < QUIET_EVERY {
-            return q;
+            return v;
         }
     }
-    let follow = core.general.lock().follow_windows_quiet;
-    let q = (follow && astra_platform::power::quiet().is_some()) || surface::fullscreen_in_front();
-    *QUIET.lock() = Some((Instant::now(), q));
-    q
+    let v = ask();
+    *slot.lock() = Some((Instant::now(), v));
+    v
+}
+
+/// Windows asks for quiet (Do not disturb, quiet time, a presentation) and
+/// ASTRA follows it.
+fn windows_quiet(core: &AppCore) -> bool {
+    cached(&WINDOWS_QUIET, || {
+        let follow = core.general.lock().follow_windows_quiet;
+        follow && astra_platform::power::quiet().is_some()
+    })
+}
+
+/// A full-screen app is in front (a game, a video, a presentation).
+fn fullscreen() -> bool {
+    cached(&FULLSCREEN, surface::fullscreen_in_front)
 }
 
 /// Whether `hud` would be shown now (the panel aside: the drop decides that).
 pub fn would_show(core: &AppCore, hud: &Hud) -> bool {
-    settings_allow(core, hud) && !quiet(core)
+    let (fixed, own_dnd, wanted) = {
+        let g = core.general.lock();
+        (g.display_mode.is_fixed(), g.do_not_disturb, hud.wanted(g.quick))
+    };
+    fixed && wanted && passes(hud.weight(), own_dnd, || windows_quiet(core), fullscreen)
+}
+
+/// The Bluetooth device last said connected, and when: the sound moving to
+/// it a moment later is not said again (`repeats_bluetooth`).
+static LAST_BLUETOOTH: Mutex<Option<(String, Instant)>> = Mutex::new(None);
+/// The Bluetooth alert on show (2.4 s), the output settling (1 s), and some slack.
+const BLUETOOTH_THEN_OUTPUT: Duration = Duration::from_secs(5);
+
+/// The sound moved to `output` right after the Bluetooth alert said that
+/// device connected: the output alert would only say it again ("AirPods Pro
+/// · Connected", then "Now playing through: AirPods Pro"), so it is left out.
+fn repeats_bluetooth(last: Option<&(String, Instant)>, output: &str, now: Instant) -> bool {
+    let Some((device, at)) = last else { return false };
+    let (a, b) = (device.trim().to_lowercase(), output.trim().to_lowercase());
+    now.saturating_duration_since(*at) < BLUETOOTH_THEN_OUTPUT
+        && !a.is_empty()
+        && !b.is_empty()
+        && (a.contains(&b) || b.contains(&a))
 }
 
 /// Shows `hud` for a moment, when it may.
 pub fn show(app: &AppHandle, core: &AppCore, hud: Hud) {
     if !would_show(core, &hud) {
         return;
+    }
+    match &hud {
+        Hud::Bluetooth { name, connected: true } => *LAST_BLUETOOTH.lock() = Some((name.clone(), Instant::now())),
+        Hud::Output { name } if repeats_bluetooth(LAST_BLUETOOTH.lock().as_ref(), name, Instant::now()) => return,
+        _ => {}
+    }
+    if hud.weight() == Weight::Answer {
+        // Over a full-screen app, if one is in front of the drop's screen.
+        surface::over_fullscreen(OVER_FULLSCREEN_FOR);
     }
     tracing::debug!(target: "ui", kind = ?std::mem::discriminant(&hud), "quick alert");
     let _ = app.emit_to(surface::LABEL, "astra://hud", &hud);
@@ -132,8 +243,11 @@ pub fn copied() {
 /// Whether the volume keys are ASTRA's now (Windows' pop-up replaced by the
 /// volume alert): chosen, the volume alert on, notch or island mode, and not
 /// Do not disturb — where the alert would not show, Windows keeps its keys
-/// and its pop-up, so a volume change is never without any sign.
-fn wants_volume_keys(g: &astra_core::config::GeneralConfig) -> bool {
+/// and its pop-up, so a volume change is never without any sign. A
+/// full-screen app in front no longer hands them back: ASTRA's alert shows
+/// over it (see the module's notes; an exclusive full-screen game shows
+/// neither ASTRA's nor Windows' pop-up).
+fn wants_volume_keys(g: &GeneralConfig) -> bool {
     cfg!(windows) && g.display_mode.is_fixed() && !g.do_not_disturb && g.quick.takes_volume_keys()
 }
 
@@ -142,8 +256,8 @@ const SOME_VOLUME: Hud = Hud::Volume { volume: 0, muted: false };
 
 /// Takes or hands back the volume keys, as the settings now ask. While they
 /// are taken, a watch hands them on to Windows whenever ASTRA's alert would
-/// not show (Do not disturb set from anywhere, Windows' quiet, a game in
-/// front): a volume change always has a sign, ASTRA's or Windows'.
+/// not show (Do not disturb set from anywhere): a volume change always has a
+/// sign, ASTRA's or Windows'.
 fn apply_keys(core: &Arc<AppCore>) {
     let wanted = wants_volume_keys(&core.general.lock());
     let mut keys = KEYS.lock();
@@ -176,26 +290,156 @@ fn apply_keys(core: &Arc<AppCore>) {
     *keys = Some((taken, stop));
 }
 
+// ── Do not disturb on or off ─────────────────────────────────────────────────
+
+/// A switch's state as it changes: the first value (where things are at
+/// start, or when its watch starts) is said nothing; then only a change.
+#[derive(Debug, Default)]
+struct Edge {
+    last: Option<bool>,
+}
+
+impl Edge {
+    const fn new() -> Self {
+        Edge { last: None }
+    }
+
+    /// `now` is the state: `Some(now)` when that is a change.
+    fn next(&mut self, now: bool) -> Option<bool> {
+        match self.last.replace(now) {
+            Some(before) if before != now => Some(now),
+            _ => None,
+        }
+    }
+
+    /// Where things are, with nothing to say.
+    fn seed(&mut self, now: bool) {
+        self.last = Some(now);
+    }
+}
+
+/// Whether ASTRA keeps quiet: its own Do not disturb, or Windows' when ASTRA
+/// follows it. Its change is the Do-not-disturb alert (ASTRA's switch on
+/// while Windows' is already on changes nothing: nothing to say).
+fn dnd_now(g: &GeneralConfig, windows_dnd: bool) -> bool {
+    g.do_not_disturb || (g.follow_windows_quiet && windows_dnd)
+}
+
+static DND: Mutex<Edge> = Mutex::new(Edge::new());
+/// Windows' own Do not disturb as last read; false while it is not watched.
+static WINDOWS_DND: AtomicBool = AtomicBool::new(false);
+/// Ends the watch on Windows' Do not disturb.
+static DND_WATCH: Mutex<Option<Arc<AtomicBool>>> = Mutex::new(None);
+/// How often Windows' Do not disturb is read (Windows sends no word of it).
+const WINDOWS_DND_EVERY: Duration = Duration::from_secs(2);
+
+/// Do not disturb as it is now, said if it changed. Locks `DND`, then
+/// `general` (never the other way round).
+fn check_dnd(app: &AppHandle, core: &AppCore) {
+    let change = {
+        let mut edge = DND.lock();
+        let now = dnd_now(&core.general.lock(), WINDOWS_DND.load(Ordering::Relaxed));
+        edge.next(now)
+    };
+    if let Some(on) = change {
+        show(app, core, Hud::DoNotDisturb { on });
+    }
+}
+
+/// Where Do not disturb is now, said nothing (a watch started or stopped).
+fn seed_dnd(core: &AppCore) {
+    let mut edge = DND.lock();
+    edge.seed(dnd_now(&core.general.lock(), WINDOWS_DND.load(Ordering::Relaxed)));
+}
+
+/// Windows' Do not disturb is watched where it can be said: Windows, the
+/// alert on in notch or island mode, and ASTRA following Windows' quiet.
+fn wants_windows_dnd(g: &GeneralConfig) -> bool {
+    cfg!(windows) && g.display_mode.is_fixed() && g.quick.dnd && g.follow_windows_quiet
+}
+
+fn windows_dnd_on() -> bool {
+    astra_platform::power::quiet() == Some(astra_platform::power::Quiet::DoNotDisturb)
+}
+
+/// Starts or stops the watch on Windows' Do not disturb (Windows sends no
+/// word of it: read every `WINDOWS_DND_EVERY`, off the main thread). Its
+/// first reading is where Windows is, said nothing.
+fn apply_windows_dnd(app: &AppHandle, core: &Arc<AppCore>) {
+    let wanted = wants_windows_dnd(&core.general.lock());
+    let mut watch = DND_WATCH.lock();
+    if wanted == watch.is_some() {
+        return;
+    }
+    if let Some(stop) = watch.take() {
+        stop.store(true, Ordering::Relaxed);
+        // Not watched: Windows' state is unknown from now on, and counts as off.
+        WINDOWS_DND.store(false, Ordering::Relaxed);
+        seed_dnd(core);
+    }
+    if !wanted {
+        return;
+    }
+    let stop = Arc::new(AtomicBool::new(false));
+    let (flag, app, core) = (stop.clone(), app.clone(), core.clone());
+    let spawned = std::thread::Builder::new().name("astra-windows-dnd".into()).spawn(move || {
+        WINDOWS_DND.store(windows_dnd_on(), Ordering::Relaxed);
+        seed_dnd(&core);
+        while !flag.load(Ordering::Relaxed) {
+            std::thread::sleep(WINDOWS_DND_EVERY);
+            if flag.load(Ordering::Relaxed) {
+                break;
+            }
+            let on = windows_dnd_on();
+            if WINDOWS_DND.swap(on, Ordering::Relaxed) != on {
+                check_dnd(&app, &core);
+            }
+        }
+    });
+    match spawned {
+        Ok(_) => *watch = Some(stop),
+        Err(e) => tracing::warn!(target: "core", "no thread to watch Windows' Do not disturb: {e}"),
+    }
+}
+
+// ── Start, change, stop ──────────────────────────────────────────────────────
+
 /// Do not disturb changed outside Settings (the tray, an automation, the
-/// chat): the volume keys follow at once, as they do from Settings.
+/// chat): the volume keys follow at once, as they do from Settings, and the
+/// Do-not-disturb alert shows.
 pub fn refresh(app: &AppHandle) {
     let core = app.state::<Arc<AppCore>>().inner().clone();
     apply(app, &core);
 }
 
-/// Starts or stops listening to the sound devices, as the settings now ask.
+/// Starts or stops listening to the sound devices and the lock lights, as
+/// the settings now ask, and says a change of Do not disturb.
 pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
     let _ = APP.set(app.clone());
     apply_keys(core);
-    let wanted = {
+    apply_windows_dnd(app, core);
+    check_dnd(app, core);
+    let (audio, locks) = {
         let g = core.general.lock();
-        g.display_mode.is_fixed() && g.quick.wants_audio()
+        let fixed = g.display_mode.is_fixed();
+        (fixed && g.quick.wants_audio(), fixed && g.quick.lock_keys)
     };
+    {
+        let mut watch = LOCKS.lock();
+        if locks != watch.is_some() {
+            *watch = if locks {
+                let (a, c) = (app.clone(), core.clone());
+                lock_keys::watch(move |key, on| show(&a, &c, Hud::LockKey { key, on }))
+            } else {
+                None
+            };
+        }
+    }
     let mut watch = WATCH.lock();
-    if wanted == watch.is_some() {
+    if audio == watch.is_some() {
         return;
     }
-    if !wanted {
+    if !audio {
         *watch = None;
         return;
     }
@@ -206,12 +450,16 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
     }
 }
 
-/// ASTRA is quitting: the listener goes (its thread, the `pactl` child), and
-/// the volume keys go back to Windows.
+/// ASTRA is quitting: the listeners go (their threads, the `pactl` child),
+/// and the volume keys go back to Windows.
 pub fn stop() {
     if let Some((_, stop)) = KEYS.lock().take() {
         stop.store(true, Ordering::Relaxed);
     }
+    if let Some(stop) = DND_WATCH.lock().take() {
+        stop.store(true, Ordering::Relaxed);
+    }
+    LOCKS.lock().take();
     WATCH.lock().take();
 }
 
@@ -219,17 +467,19 @@ pub fn stop() {
 mod tests {
     use super::*;
 
-    #[test]
-    fn each_alert_has_its_switch() {
-        let all = QuickAlerts::default();
-        let off = QuickAlerts {
-            sound: false,
-            bluetooth: false,
-            screenshot: false,
-            copied: false,
-            replace_windows_osd: false,
-        };
-        let huds = [
+    const OFF: QuickAlerts = QuickAlerts {
+        sound: false,
+        bluetooth: false,
+        screenshot: false,
+        copied: false,
+        replace_windows_osd: false,
+        lock_keys: false,
+        dnd: false,
+        output_device: false,
+    };
+
+    fn every_alert() -> Vec<Hud> {
+        vec![
             Hud::Volume {
                 volume: 40,
                 muted: false,
@@ -239,21 +489,151 @@ mod tests {
                 name: "AirPods".into(),
                 connected: true,
             },
+            Hud::Output {
+                name: "AirPods Pro".into(),
+            },
+            Hud::LockKey {
+                key: LockKey::Caps,
+                on: true,
+            },
+            Hud::DoNotDisturb { on: true },
             Hud::Screenshot { path: "a.png".into() },
             Hud::Copied,
-        ];
+        ]
+    }
+
+    #[test]
+    fn each_alert_has_its_switch() {
+        let all = QuickAlerts::default();
+        let huds = every_alert();
         for h in &huds {
-            assert!(h.wanted(all));
-            assert!(!h.wanted(off));
+            assert!(h.wanted(all), "{h:?}");
+            assert!(!h.wanted(OFF), "{h:?}");
         }
-        let only_sound = QuickAlerts { sound: true, ..off };
+        let only_sound = QuickAlerts { sound: true, ..OFF };
         assert!(huds[0].wanted(only_sound) && huds[1].wanted(only_sound));
         assert!(!huds[2].wanted(only_sound));
+        // The three new ones, each on its own switch.
+        assert!(huds[3].wanted(QuickAlerts {
+            output_device: true,
+            ..OFF
+        }));
+        assert!(!huds[3].wanted(QuickAlerts { bluetooth: true, ..OFF }));
+        assert!(huds[4].wanted(QuickAlerts { lock_keys: true, ..OFF }));
+        assert!(huds[5].wanted(QuickAlerts { dnd: true, ..OFF }));
+        assert!(!huds[5].wanted(QuickAlerts { lock_keys: true, ..OFF }));
+    }
+
+    #[test]
+    fn the_volume_shows_over_full_screen_and_windows_quiet_but_not_with_do_not_disturb() {
+        let never = || -> bool { panic!("not asked for the volume") };
+        let w = SOME_VOLUME.weight();
+        assert_eq!(w, Weight::Answer);
+        // A game in front, Windows quiet: still shows (asked about neither).
+        assert!(passes(w, false, never, never));
+        // ASTRA's own Do not disturb: Windows' pop-up shows instead.
+        assert!(!passes(w, true, never, never));
+        // The microphone and the rest keep waiting out every kind of quiet.
+        let news = Hud::Mic { muted: true }.weight();
+        assert_eq!(news, Weight::News);
+        assert!(passes(news, false, || false, || false));
+        assert!(!passes(news, true, || false, || false));
+        assert!(!passes(news, false, || true, || false));
+        assert!(!passes(news, false, || false, || true));
+        for h in every_alert() {
+            if !matches!(h, Hud::Volume { .. } | Hud::DoNotDisturb { .. }) {
+                assert_eq!(h.weight(), Weight::News, "{h:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn do_not_disturb_is_said_with_do_not_disturb_on_but_not_over_full_screen() {
+        let w = Hud::DoNotDisturb { on: true }.weight();
+        assert_eq!(w, Weight::AboutQuiet);
+        let never = || -> bool { panic!("Windows' quiet is not asked for this one") };
+        assert!(passes(w, true, never, || false), "its own news");
+        assert!(passes(w, false, never, || false));
+        assert!(!passes(w, true, never, || true), "not over a game");
+    }
+
+    #[test]
+    fn do_not_disturb_is_said_only_when_it_changes() {
+        let mut e = Edge::new();
+        // Start: where it is, nothing said (on or off).
+        assert_eq!(e.next(true), None);
+        assert_eq!(e.next(true), None);
+        assert_eq!(e.next(false), Some(false));
+        assert_eq!(e.next(true), Some(true));
+        // A watch starting re-reads where things are, said nothing.
+        e.seed(false);
+        assert_eq!(e.next(false), None);
+        assert_eq!(e.next(true), Some(true));
+    }
+
+    #[test]
+    fn do_not_disturb_is_astras_own_or_windows_when_followed() {
+        let mut g = GeneralConfig::default();
+        assert!(!dnd_now(&g, false));
+        // Windows' Do not disturb counts only while ASTRA follows it.
+        assert!(g.follow_windows_quiet && dnd_now(&g, true));
+        g.follow_windows_quiet = false;
+        assert!(!dnd_now(&g, true));
+        g.do_not_disturb = true;
+        assert!(dnd_now(&g, false));
+        // ASTRA's switched on while Windows' is already followed and on: no change.
+        let mut e = Edge::new();
+        let mut g = GeneralConfig::default();
+        e.seed(dnd_now(&g, true));
+        g.do_not_disturb = true;
+        assert_eq!(e.next(dnd_now(&g, true)), None);
+    }
+
+    #[test]
+    fn windows_do_not_disturb_is_watched_only_where_its_alert_shows() {
+        use astra_core::config::DisplayMode;
+        let g = GeneralConfig {
+            display_mode: DisplayMode::Island,
+            ..GeneralConfig::default()
+        };
+        assert_eq!(wants_windows_dnd(&g), cfg!(windows));
+        let mut off = g.clone();
+        off.quick.dnd = false;
+        assert!(!wants_windows_dnd(&off));
+        let unfollowed = GeneralConfig {
+            follow_windows_quiet: false,
+            ..g.clone()
+        };
+        assert!(!wants_windows_dnd(&unfollowed));
+        let drop = GeneralConfig {
+            display_mode: DisplayMode::Bubble,
+            ..g
+        };
+        assert!(!wants_windows_dnd(&drop));
+    }
+
+    #[test]
+    fn the_output_alert_does_not_repeat_the_bluetooth_one() {
+        let t = Instant::now();
+        let last = ("AirPods Pro".to_string(), t);
+        assert!(repeats_bluetooth(Some(&last), "AirPods Pro", t + Duration::from_millis(1500)));
+        // Its hands-free endpoint, or the name in another case: the same device.
+        assert!(repeats_bluetooth(
+            Some(&last),
+            "AirPods Pro Hands-Free AG Audio",
+            t + Duration::from_secs(2)
+        ));
+        assert!(repeats_bluetooth(Some(&last), "airpods pro", t));
+        // Another device, a while later, or no Bluetooth alert at all: told.
+        assert!(!repeats_bluetooth(Some(&last), "Altavoces (Realtek(R) Audio)", t));
+        assert!(!repeats_bluetooth(Some(&last), "AirPods Pro", t + Duration::from_secs(30)));
+        assert!(!repeats_bluetooth(None, "AirPods Pro", t));
+        assert!(!repeats_bluetooth(Some(&(" ".into(), t)), "AirPods Pro", t));
     }
 
     #[test]
     fn the_volume_keys_are_taken_only_where_the_alert_shows() {
-        use astra_core::config::{DisplayMode, GeneralConfig};
+        use astra_core::config::DisplayMode;
         let mut g = GeneralConfig {
             display_mode: DisplayMode::Island,
             ..GeneralConfig::default()
@@ -301,5 +681,30 @@ mod tests {
         );
         let v = serde_json::to_value(Hud::Screenshot { path: "C:/a.png".into() }).unwrap();
         assert_eq!(v["kind"], "screenshot");
+        // The three new ones, as ui/src/shared/bridge.ts `HudEvent` reads them.
+        assert_eq!(
+            serde_json::to_value(Hud::LockKey {
+                key: LockKey::Num,
+                on: false
+            })
+            .unwrap(),
+            serde_json::json!({ "kind": "lockKey", "key": "num", "on": false })
+        );
+        assert_eq!(
+            serde_json::to_value(Hud::LockKey {
+                key: LockKey::Caps,
+                on: true
+            })
+            .unwrap()["key"],
+            "caps"
+        );
+        assert_eq!(
+            serde_json::to_value(Hud::DoNotDisturb { on: true }).unwrap(),
+            serde_json::json!({ "kind": "doNotDisturb", "on": true })
+        );
+        assert_eq!(
+            serde_json::to_value(Hud::Output { name: "AirPods".into() }).unwrap(),
+            serde_json::json!({ "kind": "output", "name": "AirPods" })
+        );
     }
 }

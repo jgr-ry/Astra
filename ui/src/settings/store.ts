@@ -152,7 +152,7 @@ export function demoSnapshot(): SettingsSnapshot {
       pages: DEFAULT_PAGES,
       notchItems: DEFAULT_NOTCH,
       notchMax: 2,
-      quick: { sound: true, bluetooth: true, screenshot: true, copied: true, replaceWindowsOsd: false },
+      quick: { sound: true, bluetooth: true, screenshot: true, copied: true, replaceWindowsOsd: false, lockKeys: true, dnd: true, outputDevice: true },
       dropGap: 3,
       grabDepth: 14,
       checkUpdates: true,

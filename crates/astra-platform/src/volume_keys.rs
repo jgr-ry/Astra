@@ -38,8 +38,9 @@ pub const STEP: u8 = 2;
 
 /// While set, the hook hands the volume keys on to Windows (its own pop-up
 /// shows) even though they are taken: ASTRA's alert would not show right now
-/// (Do not disturb, Windows' quiet, a full-screen app), and a volume change
-/// must never go without any sign. The app keeps it up to date.
+/// (ASTRA's Do not disturb), and a volume change must never go without any
+/// sign. A full-screen app in front is no reason: ASTRA's alert shows over
+/// it, as Windows' pop-up does. The app keeps it up to date.
 static HAND_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Whether Windows gets the volume keys back for now (see `HAND_ON`).

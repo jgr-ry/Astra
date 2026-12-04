@@ -44,7 +44,14 @@
       "connected": "Connected",
       "disconnected": "Disconnected",
       "shot": "In Files",
-      "copied": "Copied"
+      "copied": "Copied",
+      "outputVia": "Now playing through:",
+      "capsOn": "Caps Lock on",
+      "capsOff": "Caps Lock off",
+      "numOn": "Num Lock on",
+      "numOff": "Num Lock off",
+      "dndOn": "Do not disturb on",
+      "dndOff": "Do not disturb off"
     }
   },
   "notice": {
@@ -268,7 +275,7 @@
         "other": "{count} seconds"
       },
       "notchHow1Cursor": "The notch appears at the top centre of whichever screen the pointer is on. While music plays or an agent works, it peeks out a little to tell you.",
-      "keywords": "top drop notch island shape screen gap click zone closed things at once how many which show order time weather battery quick alerts volume microphone bluetooth screenshots copied camera mic in use dot",
+      "keywords": "top drop notch island shape screen gap click zone closed things at once how many which show order time weather battery quick alerts volume microphone bluetooth screenshots copied camera mic in use dot audio output speakers headphones caps lock num lock keypad do not disturb moon",
       "pagesTitle": "Panel pages",
       "pagesNote": "Which pages show when the drop or the notch opens, and in which order. Agents' permission requests and questions, and notes from your automations, always come first.",
       "page": {
@@ -343,19 +350,26 @@
       "notchItemDownloadOff": "Turn on “Downloads” in Features to see it.",
       "notchItemPhoneOff": "Turn on “Phone (LocalSend)” in Features to see it.",
       "quickTitle": "Quick alerts",
-      "quickNote": "A moment at the top, in the notch or the island, then back to what was there. Never with the panel open, in full screen or with Do not disturb.",
+      "quickNote": "A moment at the top, in the notch or the island, then back to what was there; the latest replaces the one before. Never with the panel open, in full screen or with Do not disturb — except that the volume alert does show over a full-screen game or video, and the Do not disturb alert tells you it just came on.",
       "quickOnlyFixed": "Only in the notch and island modes.",
       "quickSound": "Volume and microphone",
       "quickSoundHint": "A small bar when the volume changes or is muted, and an alert when the microphone is muted or unmuted.",
       "quickBluetooth": "Bluetooth",
       "quickBluetoothHint": "Bluetooth headphones or speakers connecting or disconnecting.",
+      "quickOutput": "Audio output",
+      "quickOutputHint": "“Now playing through…” when the sound moves to other speakers, headphones or a screen. For Bluetooth headphones that just connected, the Bluetooth alert says it.",
+      "quickLockKeys": "Caps Lock and Num Lock",
+      "quickLockKeysHint": "An alert when Caps Lock or Num Lock is turned on or off, whatever app is in front.",
+      "quickLockKeysOff": "Can’t be read in this session (needs Windows or X11).",
+      "quickDnd": "Do not disturb",
+      "quickDndHint": "A moon alert when Do not disturb turns on or off: ASTRA’s, or Windows’ when ASTRA follows it.",
       "quickScreenshot": "Screenshots",
       "quickScreenshotHint": "The screenshot's thumbnail flies to Files instead of the panel opening.",
       "quickCopied": "Copied",
       "quickCopiedHint": "A brief “Copied” when you copy text. What you copied is never shown.",
       "quickCopiedOff": "Needs the clipboard history (Features).",
       "quickReplaceOsd": "Use ASTRA’s volume alert instead of Windows’",
-      "quickReplaceOsdHint": "Windows has no way to turn off its volume pop-up. With this on, ASTRA takes the volume up, down and mute keys before Windows does (so its pop-up doesn’t appear) and changes the volume in steps of 2, like Windows. Only those three keys: media keys and every other key work as always. With Do not disturb, a full-screen app in front or in drop mode, Windows’ pop-up comes back. If your keyboard changes the volume through its own software, it may still appear.",
+      "quickReplaceOsdHint": "Windows has no way to turn off its volume pop-up. With this on, ASTRA takes the volume up, down and mute keys before Windows does (so its pop-up doesn’t appear) and changes the volume in steps of 2, like Windows. Only those three keys: media keys and every other key work as always. With a full-screen app in front, ASTRA’s alert shows over it; with Do not disturb or in drop mode, Windows’ pop-up comes back. In a game in exclusive full screen neither can show. If your keyboard changes the volume through its own software, Windows’ pop-up may still appear.",
       "quickReplaceOsdOff": "Needs the volume and microphone alert on."
     },
     "panel": {
@@ -440,7 +454,7 @@
       "arrivalOne": "Just that one",
       "arrivalList": "The list",
       "arrivalClosed": "Stay closed",
-      "quickLinkHint": "Volume, Bluetooth, screenshots or what you copy, for a moment at the top: they are in At the top.",
+      "quickLinkHint": "Volume, Bluetooth, the audio output, Caps Lock, screenshots or what you copy, for a moment at the top: they are in At the top.",
       "quickLinkOpen": "Open At the top"
     },
     "sounds": {

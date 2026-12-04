@@ -44,7 +44,14 @@
       "connected": "Connectat",
       "disconnected": "Desconnectat",
       "shot": "A Fitxers",
-      "copied": "Copiat"
+      "copied": "Copiat",
+      "outputVia": "Ara el so surt per:",
+      "capsOn": "Bloq Maj activat",
+      "capsOff": "Bloq Maj desactivat",
+      "numOn": "Bloq Núm activat",
+      "numOff": "Bloq Núm desactivat",
+      "dndOn": "No molestis activat",
+      "dndOff": "No molestis desactivat"
     }
   },
   "notice": {
@@ -268,7 +275,7 @@
         "other": "{count} segons"
       },
       "notchHow1Cursor": "El notch apareix a dalt al centre de la pantalla on sigui el ratolí. Mentre sona música o treballa un agent, treu el cap una mica per dir-t'ho.",
-      "keywords": "a dalt gota notch illa forma pantalla separació forat clic zona tancat coses alhora quantes quines mostrar ordre hora temps bateria avisos al moment volum micròfon bluetooth captures copiat càmera micro en ús punt",
+      "keywords": "a dalt gota notch illa forma pantalla separació forat clic zona tancat coses alhora quantes quines mostrar ordre hora temps bateria avisos al moment volum micròfon bluetooth captures copiat càmera micro en ús punt sortida d'àudio altaveus auriculars bloq maj majúscules bloq núm teclat numèric no molestis lluna",
       "pagesTitle": "Pàgines del panell",
       "pagesNote": "Quines pàgines surten en obrir la gota o el notch, i en quin ordre. Els permisos i les preguntes dels agents, i les notes de les teves automatitzacions, surten sempre primer.",
       "page": {
@@ -343,19 +350,26 @@
       "notchItemDownloadOff": "Activa «Baixades» a Funcions per veure-la.",
       "notchItemPhoneOff": "Activa «Mòbil (LocalSend)» a Funcions per veure'l.",
       "quickTitle": "Avisos al moment",
-      "quickNote": "Un instant a dalt, al notch o a l'illa, i torna al que hi havia. No surten amb el tauler obert, a pantalla completa ni amb No molestis.",
+      "quickNote": "Un instant a dalt, al notch o a l'illa, i torna al que hi havia; l'últim substitueix l'anterior. No surten amb el tauler obert, a pantalla completa ni amb No molestis; el del volum sí que surt damunt d'un joc o un vídeo a pantalla completa, i el de No molestis avisa en activar-lo.",
       "quickOnlyFixed": "Només als modes notch i illa.",
       "quickSound": "Volum i micròfon",
       "quickSoundHint": "Una barreta en canviar el volum o silenciar-lo, i un avís en silenciar o activar el micròfon.",
       "quickBluetooth": "Bluetooth",
       "quickBluetoothHint": "Auriculars o altaveus Bluetooth que es connecten o es desconnecten.",
+      "quickOutput": "Sortida d'àudio",
+      "quickOutputHint": "«Ara el so surt per…» quan el so passa a uns altres altaveus, auriculars o pantalla. Si són uns auriculars Bluetooth que s'acaben de connectar, ja ho diu l'avís de Bluetooth.",
+      "quickLockKeys": "Bloq Maj i Bloq Núm",
+      "quickLockKeysHint": "Un avís en activar o desactivar Bloq Maj o Bloq Núm, amb qualsevol app al davant.",
+      "quickLockKeysOff": "En aquesta sessió no es pot saber (cal Windows o X11).",
+      "quickDnd": "No molestis",
+      "quickDndHint": "Un avís amb la lluna en activar o desactivar el No molestis, el de l'ASTRA o el del Windows si l'ASTRA el segueix.",
       "quickScreenshot": "Captures",
       "quickScreenshotHint": "La miniatura de la captura vola a Fitxers, en lloc d'obrir-se el tauler.",
       "quickCopied": "Copiat",
       "quickCopiedHint": "Un «Copiat» breu en copiar text. Mai no mostra el que s'ha copiat.",
       "quickCopiedOff": "Necessita l'historial del porta-retalls (Funcions).",
       "quickReplaceOsd": "Fes servir l’avís de volum de l’ASTRA en lloc del del Windows",
-      "quickReplaceOsdHint": "El Windows no deixa apagar el seu avís de volum. Amb això, l’ASTRA atén abans que el Windows les tecles d’apujar, abaixar i silenciar el volum (així el seu no surt) i canvia el volum de 2 en 2, com el Windows. Només aquestes tres tecles: les de música i totes les altres segueixen igual. Amb No molestis, amb una app a pantalla completa al davant o en mode gota torna l’avís del Windows. Si el teu teclat canvia el volum amb el seu propi programa, pot ser que continuï sortint.",
+      "quickReplaceOsdHint": "El Windows no deixa apagar el seu avís de volum. Amb això, l’ASTRA atén abans que el Windows les tecles d’apujar, abaixar i silenciar el volum (així el seu no surt) i canvia el volum de 2 en 2, com el Windows. Només aquestes tres tecles: les de música i totes les altres segueixen igual. Amb una app a pantalla completa al davant surt el de l’ASTRA per sobre; amb No molestis o en mode gota torna el del Windows. En un joc amb pantalla completa exclusiva no en pot sortir cap dels dos. Si el teu teclat canvia el volum amb el seu propi programa, pot ser que continuï sortint el del Windows.",
       "quickReplaceOsdOff": "Necessita l’avís de volum i micro activat."
     },
     "panel": {
@@ -440,7 +454,7 @@
       "arrivalOne": "Només aquella",
       "arrivalList": "La llista",
       "arrivalClosed": "No obris",
-      "quickLinkHint": "El volum, el Bluetooth, les captures o el que copies, un instant a dalt: són a A dalt.",
+      "quickLinkHint": "El volum, el Bluetooth, la sortida d'àudio, Bloq Maj, les captures o el que copies, un instant a dalt: són a A dalt.",
       "quickLinkOpen": "Obre A dalt"
     },
     "sounds": {

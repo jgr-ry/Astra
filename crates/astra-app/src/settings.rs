@@ -627,6 +627,7 @@ pub fn settings_set(
             if previous.quick != next.quick
                 || previous.display_mode != next.display_mode
                 || previous.do_not_disturb != next.do_not_disturb
+                || previous.follow_windows_quiet != next.follow_windows_quiet
             {
                 crate::quick::apply(&app, &core);
             }

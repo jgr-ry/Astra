@@ -1,6 +1,7 @@
 //! Changes to the sound devices, as they happen (M-6, the quick alerts): the
 //! default output's volume or mute, the default microphone muted or unmuted,
-//! and a Bluetooth audio device connecting or disconnecting.
+//! a Bluetooth audio device connecting or disconnecting, and the sound moving
+//! to another output (the default output device changed).
 //!
 //! - **Windows**: Core Audio's own notifications — an `IMMNotificationClient`
 //!   on the device enumerator (default device changed, a device's state
@@ -9,11 +10,14 @@
 //!   thread of its own (COM multithreaded) sleeps on a channel until Windows
 //!   calls. A Bluetooth endpoint is one whose enumerator is `BTHENUM` (or
 //!   Bluetooth LE's `BTHLEDevice`); only output endpoints count, so a headset
-//!   is said once and not again for its microphone.
+//!   is said once and not again for its microphone. A new default output
+//!   (`OnDefaultDeviceChanged`, `eRender`/`eConsole`) is told once it has
+//!   settled (`OutputSwitch`).
 //! - **Linux**: `pactl subscribe` (PulseAudio or PipeWire's pulse server), a
 //!   child process killed when the watch stops; the volume is read again on
-//!   each change of a sink or source (bursts read once), and a `bluez_card`
-//!   appearing or going is a Bluetooth device.
+//!   each change of a sink or source (bursts read once), a `bluez_card`
+//!   appearing or going is a Bluetooth device, and a change "on server" may
+//!   be a new default sink (`pactl info`).
 //!
 //! Nothing here is shown or sent anywhere: the app decides (crates/astra-app
 //! quick.rs).
@@ -29,6 +33,9 @@ pub enum SoundChange {
     Mic { muted: bool },
     /// A Bluetooth audio device connected or disconnected.
     Bluetooth { name: String, connected: bool },
+    /// The sound now goes out through another device (the default output
+    /// changed): the name a person knows it by.
+    Output { name: String },
 }
 
 /// Listening; dropping it stops (the thread ends, the child is killed).
@@ -103,6 +110,75 @@ impl Tracker {
     }
 }
 
+/// A new default output is told this long after the last change: one switch
+/// fires a burst of notifications (and a Bluetooth headset may go to its
+/// hands-free endpoint first, then to stereo), and it is said once.
+pub(crate) const OUTPUT_SETTLE: Duration = Duration::from_secs(1);
+
+/// The default output as it settles: told once, `OUTPUT_SETTLE` after its
+/// last change, and only when it is another device than the one told before
+/// (or found at start, which is never told). Devices are told apart by their
+/// id, not their name (two outputs of one sound card may share it).
+/// Platform-independent: Windows and Linux feed it the endpoint's id and the
+/// name to tell (`output_name`).
+#[derive(Default)]
+pub(crate) struct OutputSwitch {
+    /// The id of the output last told (or found at start).
+    current: Option<String>,
+    /// The newest default not yet told: id, name, when it was seen.
+    pending: Option<(String, String, Instant)>,
+}
+
+impl OutputSwitch {
+    /// Where the sound goes now, with nothing to say (start).
+    pub(crate) fn seed(&mut self, id: &str) {
+        self.current = Some(id.to_string());
+        self.pending = None;
+    }
+
+    /// The default output is `id` (named `name`) as of `at`.
+    pub(crate) fn seen(&mut self, id: &str, name: &str, at: Instant) {
+        if id.trim().is_empty() {
+            return;
+        }
+        self.pending = Some((id.to_string(), name.trim().to_string(), at));
+    }
+
+    /// When the pending switch is due (None: nothing pending).
+    pub(crate) fn due(&self) -> Option<Instant> {
+        self.pending.as_ref().map(|(_, _, at)| *at + OUTPUT_SETTLE)
+    }
+
+    /// The switch to tell at `at`, once it has settled. Switched away and
+    /// back within the moment: nothing. A device without a name is not told.
+    pub(crate) fn settle(&mut self, at: Instant) -> Option<SoundChange> {
+        if self.due().is_none_or(|due| at < due) {
+            return None;
+        }
+        let (id, name, _) = self.pending.take()?;
+        if self.current.as_deref() == Some(id.as_str()) {
+            return None;
+        }
+        self.current = Some(id);
+        (!name.is_empty()).then_some(SoundChange::Output { name })
+    }
+}
+
+/// The name an output is told by: a Bluetooth device by its own name
+/// ("AirPods Pro", as the Bluetooth alert says it); anything else by the
+/// whole name Windows' sound settings show ("Altavoces (Realtek(R) Audio)",
+/// "LG ULTRAGEAR (NVIDIA High Definition Audio)"), whose first part is the
+/// speaker, headphones or screen a person knows and whose bracket alone
+/// would be the same for every output of one sound card.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn output_name(friendly: &str, bluetooth_device: Option<&str>) -> String {
+    match bluetooth_device.map(str::trim).filter(|n| !n.is_empty()) {
+        Some(n) => n.to_string(),
+        None if bluetooth_device.is_some() => device_name(friendly),
+        None => friendly.trim().to_string(),
+    }
+}
+
 /// The name a person knows a device by: "Auriculares (AirPods Pro)" → the
 /// part in brackets when Windows wraps it so (its endpoint's name), else all.
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -141,7 +217,7 @@ pub(crate) fn bluetooth_enumerator(name: &str) -> bool {
 #[cfg(windows)]
 mod imp {
     use std::ffi::c_void;
-    use std::sync::mpsc::{channel, Receiver, Sender};
+    use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
     use std::time::Instant;
 
     use windows::core::{implement, Interface, PCWSTR, PWSTR};
@@ -162,7 +238,7 @@ mod imp {
         CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED, STGM_READ,
     };
 
-    use super::{bluetooth_enumerator, device_name, Sink, Tracker};
+    use super::{bluetooth_enumerator, device_name, output_name, OutputSwitch, Sink, Tracker};
 
     enum Msg {
         Level { capture: bool, volume: f32, muted: bool },
@@ -299,6 +375,27 @@ mod imp {
         }
     }
 
+    /// The default output now: its endpoint id and the name to tell
+    /// (`output_name`: a Bluetooth device's own name, else the whole name
+    /// Windows' sound settings show).
+    unsafe fn default_output(e: &IMMDeviceEnumerator) -> Option<(String, String)> {
+        unsafe {
+            let device = e.GetDefaultAudioEndpoint(eRender, eConsole).ok()?;
+            let raw = device.GetId().ok()?;
+            let id = raw.to_string().ok();
+            CoTaskMemFree(Some(raw.0 as *const c_void));
+            let id = id.filter(|i| !i.is_empty())?;
+            let Ok(store) = device.OpenPropertyStore(STGM_READ) else {
+                return Some((id, String::new()));
+            };
+            let friendly = property(&store, &PKEY_Device_FriendlyName).unwrap_or_default();
+            let bluetooth = property(&store, &PKEY_Device_EnumeratorName)
+                .is_some_and(|n| bluetooth_enumerator(&n))
+                .then(|| property(&store, &PKEY_DeviceInterface_FriendlyName).unwrap_or_default());
+            Some((id, output_name(&friendly, bluetooth.as_deref())))
+        }
+    }
+
     /// A Bluetooth output device came or went: its name and whether it is
     /// connected now (None: not one, or not a change to tell).
     unsafe fn bluetooth(e: &IMMDeviceEnumerator, id: &str, state: DEVICE_STATE) -> Option<(String, bool)> {
@@ -342,10 +439,31 @@ mod imp {
         let registered = unsafe { e.RegisterEndpointNotificationCallback(&devices) }.is_ok();
         let mut out = unsafe { listen(&e, &tx, false, &mut tracker) };
         let mut mic = unsafe { listen(&e, &tx, true, &mut tracker) };
+        // Where the sound goes at start is never told; only a change is.
+        let mut switch = OutputSwitch::default();
+        if let Some((id, _)) = unsafe { default_output(&e) } {
+            switch.seed(&id);
+        }
         let _ = ready.send(true);
         tracing::info!(target: "platform", registered, output = out.is_some(), mic = mic.is_some(), "listening to the sound devices");
         // The callbacks hold senders too: the loop ends on Stop (the watch dropped).
-        while let Ok(msg) = rx.recv() {
+        loop {
+            // A new default output waiting to settle: woken for it in time.
+            let msg = match switch.due() {
+                Some(due) => match rx.recv_timeout(due.saturating_duration_since(Instant::now())) {
+                    Ok(m) => Some(m),
+                    Err(RecvTimeoutError::Timeout) => None,
+                    Err(RecvTimeoutError::Disconnected) => break,
+                },
+                None => match rx.recv() {
+                    Ok(m) => Some(m),
+                    Err(_) => break,
+                },
+            };
+            if let Some(c) = switch.settle(Instant::now()) {
+                on(c);
+            }
+            let Some(msg) = msg else { continue };
             match msg {
                 Msg::Stop => break,
                 Msg::Level {
@@ -371,6 +489,12 @@ mod imp {
                         l.stop();
                     }
                     *slot = unsafe { listen(&e, &tx, capture, &mut tracker) };
+                    if !capture {
+                        // No default output at all (the last one unplugged): nothing to tell.
+                        if let Some((id, name)) = unsafe { default_output(&e) } {
+                            switch.seen(&id, &name, Instant::now());
+                        }
+                    }
                 }
                 Msg::State { id, state } => {
                     if let Some((name, connected)) = unsafe { bluetooth(&e, &id, state) } {
@@ -416,7 +540,7 @@ mod imp {
     use std::sync::{Arc, Mutex};
     use std::time::{Duration, Instant};
 
-    use super::{Sink, Tracker};
+    use super::{OutputSwitch, Sink, Tracker};
 
     /// Changes in a burst (a slider dragged) read once, this long after the first.
     const BURST: Duration = Duration::from_millis(80);
@@ -493,6 +617,42 @@ mod imp {
         out
     }
 
+    /// `pactl info` (C locale) → the default sink's name ("Default Sink: …").
+    pub(crate) fn parse_default_sink(info: &str) -> Option<String> {
+        info.lines()
+            .find_map(|l| l.trim().strip_prefix("Default Sink:"))
+            .map(str::trim)
+            .filter(|n| !n.is_empty() && *n != "@DEFAULT_SINK@")
+            .map(str::to_string)
+    }
+
+    /// `pactl list sinks` → the description of the sink named `name`.
+    pub(crate) fn parse_sink_description(list: &str, name: &str) -> Option<String> {
+        let mut this = false;
+        for raw in list.lines() {
+            let line = raw.trim();
+            if line.starts_with("Sink #") {
+                this = false;
+            } else if let Some(n) = line.strip_prefix("Name:") {
+                this = n.trim() == name;
+            } else if let Some(d) = line.strip_prefix("Description:") {
+                if this {
+                    return Some(d.trim().to_string()).filter(|d| !d.is_empty());
+                }
+            }
+        }
+        None
+    }
+
+    /// The default sink now: its name (the id) and description.
+    fn default_sink() -> Option<(String, String)> {
+        let id = parse_default_sink(&pactl(&["info"])?)?;
+        let name = pactl(&["list", "sinks"])
+            .and_then(|l| parse_sink_description(&l, &id))
+            .unwrap_or_else(|| id.clone());
+        Some((id, name))
+    }
+
     fn pactl(args: &[&str]) -> Option<String> {
         let (status, out) = crate::output_within(
             Command::new("pactl").env("LC_ALL", "C").args(args),
@@ -517,7 +677,28 @@ mod imp {
         }
         tracker.seed_mic(mic_muted());
         let mut known = cards();
-        while let Ok(first) = rx.recv() {
+        // Where the sound goes at start is never told; only a change is.
+        let mut switch = OutputSwitch::default();
+        if let Some((id, _)) = default_sink() {
+            switch.seed(&id);
+        }
+        loop {
+            // A new default sink waiting to settle: woken for it in time.
+            let first = match switch.due() {
+                Some(due) => match rx.recv_timeout(due.saturating_duration_since(Instant::now())) {
+                    Ok(e) => Some(e),
+                    Err(RecvTimeoutError::Timeout) => None,
+                    Err(RecvTimeoutError::Disconnected) => return,
+                },
+                None => match rx.recv() {
+                    Ok(e) => Some(e),
+                    Err(_) => return,
+                },
+            };
+            if let Some(c) = switch.settle(Instant::now()) {
+                on(c);
+            }
+            let Some(first) = first else { continue };
             // The rest of the burst.
             let mut events = vec![first];
             let until = Instant::now() + BURST;
@@ -535,6 +716,10 @@ mod imp {
                     tracker.seed_out(v, m);
                 }
                 tracker.seed_mic(mic_muted());
+                // Perhaps another default sink (or only the default source).
+                if let Some((id, name)) = default_sink() {
+                    switch.seen(&id, &name, Instant::now());
+                }
             }
             if !server && events.contains(&Event::Sink) {
                 if let Ok((v, m)) = crate::desktop::set_volume(None, None, None) {
@@ -711,5 +896,96 @@ mod tests {
         let m = parse_cards(cards);
         assert_eq!(m.len(), 1);
         assert_eq!(m.get(&57).map(String::as_str), Some("AirPods Pro"));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_default_sink_and_its_name_are_read() {
+        use imp::{parse_default_sink, parse_sink_description};
+        let info = "Server String: /run/user/1000/pulse/native\nServer Name: PulseAudio (on PipeWire 1.0.5)\nDefault Sink: bluez_output.AA_BB.1\nDefault Source: alsa_input.pci\n";
+        assert_eq!(parse_default_sink(info).as_deref(), Some("bluez_output.AA_BB.1"));
+        assert_eq!(parse_default_sink("Server Name: x\n"), None);
+        assert_eq!(parse_default_sink("Default Sink: \n"), None);
+        let sinks = "Sink #50\n\tState: RUNNING\n\tName: alsa_output.pci-0000_00_1f.3.analog-stereo\n\tDescription: Built-in Audio Analog Stereo\n\tDriver: PipeWire\nSink #61\n\tName: bluez_output.AA_BB.1\n\tDescription: AirPods Pro\n";
+        assert_eq!(
+            parse_sink_description(sinks, "bluez_output.AA_BB.1").as_deref(),
+            Some("AirPods Pro")
+        );
+        assert_eq!(
+            parse_sink_description(sinks, "alsa_output.pci-0000_00_1f.3.analog-stereo").as_deref(),
+            Some("Built-in Audio Analog Stereo")
+        );
+        assert_eq!(parse_sink_description(sinks, "nope"), None);
+    }
+
+    #[test]
+    fn a_new_output_is_told_once_it_settles_and_never_at_start() {
+        let mut s = OutputSwitch::default();
+        let t = Instant::now();
+        s.seed("spk");
+        assert_eq!(s.due(), None);
+        assert_eq!(
+            s.settle(t + Duration::from_secs(5)),
+            None,
+            "the output found at start is never told"
+        );
+        // A switch fires a burst (a headset's hands-free endpoint, then its
+        // stereo one): told once, a moment after the last.
+        s.seen("bt-hf", "AirPods Pro Hands-Free", t);
+        s.seen("bt", "AirPods Pro", t + Duration::from_millis(300));
+        assert_eq!(s.settle(t + Duration::from_millis(900)), None, "still settling");
+        assert_eq!(s.due(), Some(t + Duration::from_millis(300) + OUTPUT_SETTLE));
+        assert_eq!(
+            s.settle(t + Duration::from_millis(1300)),
+            Some(SoundChange::Output {
+                name: "AirPods Pro".into()
+            })
+        );
+        assert_eq!(s.settle(t + Duration::from_secs(3)), None, "said once");
+        // Away and back within the moment: nothing to say.
+        s.seen("spk", "Altavoces (Realtek(R) Audio)", t + Duration::from_secs(4));
+        s.seen("bt", "AirPods Pro", t + Duration::from_millis(4200));
+        assert_eq!(s.settle(t + Duration::from_secs(6)), None);
+        assert_eq!(s.due(), None);
+        // An empty id (no default at all) is no switch; a device with no name
+        // is not told, but counts as where the sound is.
+        s.seen("  ", "", t + Duration::from_secs(7));
+        assert_eq!(s.due(), None);
+        s.seen("usb", "", t + Duration::from_secs(8));
+        assert_eq!(s.settle(t + Duration::from_secs(10)), None);
+        s.seen("usb", "USB Speakers", t + Duration::from_secs(11));
+        assert_eq!(s.settle(t + Duration::from_secs(13)), None, "still the same device");
+    }
+
+    #[test]
+    fn outputs_are_told_apart_by_id_and_named_as_a_person_knows_them() {
+        let mut s = OutputSwitch::default();
+        let t = Instant::now();
+        s.seed("spk");
+        // Two outputs of one sound card: their whole names differ.
+        let hp = output_name("Auriculares (Realtek(R) Audio)", None);
+        s.seen("hp", &hp, t);
+        assert_eq!(
+            s.settle(t + OUTPUT_SETTLE),
+            Some(SoundChange::Output {
+                name: "Auriculares (Realtek(R) Audio)".into()
+            })
+        );
+        // Without a seed (nothing found at start), the first one is a change.
+        let mut fresh = OutputSwitch::default();
+        fresh.seen("usb", "USB Speakers", t);
+        assert_eq!(
+            fresh.settle(t + OUTPUT_SETTLE),
+            Some(SoundChange::Output {
+                name: "USB Speakers".into()
+            })
+        );
+        // A Bluetooth device by its own name, as the Bluetooth alert says it.
+        assert_eq!(output_name("Auriculares (AirPods Pro)", Some("AirPods Pro")), "AirPods Pro");
+        assert_eq!(output_name("Auriculares (AirPods Pro)", Some(" ")), "AirPods Pro");
+        assert_eq!(
+            output_name(" LG ULTRAGEAR (NVIDIA High Definition Audio) ", None),
+            "LG ULTRAGEAR (NVIDIA High Definition Audio)"
+        );
     }
 }
