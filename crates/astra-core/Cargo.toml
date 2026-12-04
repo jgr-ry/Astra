@@ -24,6 +24,9 @@ png = "0.18"
 chrono = { version = "0.4.45", default-features = false, features = ["std", "clock"] }
 chrono-tz = "0.10.4"
 rrule = "0.14.0"
+# Live integrations' sign-in (OAuth PKCE): the challenge is the verifier's
+# SHA-256 (the same crate the platform layer already uses).
+sha2 = "0.10"
 
 [dev-dependencies]
 tempfile = "3"

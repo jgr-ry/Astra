@@ -1,0 +1,8 @@
+{
+  "total_count": 3,
+  "workflows": [
+    { "id": 159038, "name": "CI", "path": ".github/workflows/ci.yml", "state": "active" },
+    { "id": 159039, "name": "Release", "path": ".github/workflows/release.yml", "state": "active" },
+    { "id": 159040, "name": "Old", "path": ".github/workflows/old.yml", "state": "disabled_manually" }
+  ]
+}

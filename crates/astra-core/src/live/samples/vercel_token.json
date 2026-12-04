@@ -1,0 +1,8 @@
+{
+  "access_token": "vca_access_0123456789",
+  "token_type": "Bearer",
+  "id_token": "eyJhbGciOiJSUzI1NiJ9.e30.sig",
+  "expires_in": 3600,
+  "scope": "openid offline_access",
+  "refresh_token": "vcr_refresh_0123456789"
+}
