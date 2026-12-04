@@ -124,6 +124,28 @@
   stroke: none;
 }
 
+/* An app: its own icon (Windows draws it), or its initial on its colour,
+   as the notifications show an app without a logo. */
+.pal-icon[data-kind="app"] {
+  overflow: hidden;
+  background: transparent;
+}
+
+.pal-icon[data-kind="app"][data-plain] {
+  background: var(--tile, rgb(var(--fg) / calc(0.12 * var(--cl))));
+}
+
+.pal-icon[data-kind="app"] img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.pal-initial {
+  font: 700 12px/1 var(--astra-font);
+  color: #fff;
+}
+
 .pal-label {
   flex: 1;
   min-width: 0;
@@ -133,8 +155,19 @@
 }
 
 .pal-hint {
+  flex: none;
+  white-space: nowrap;
   font-size: 11.5px;
   color: rgb(var(--fg) / calc(0.4 * var(--ct)));
+}
+
+/* Something chosen that would not open: its row says so. */
+.pal-hint[data-failed] {
+  color: #ff8a80;
+}
+
+.stage[data-tone="light"] .pal-hint[data-failed] {
+  color: #c62828;
 }
 
 .pal-enter {

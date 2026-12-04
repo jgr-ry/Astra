@@ -194,7 +194,8 @@ pub(crate) async fn apps() -> Arc<Vec<App>> {
     list
 }
 
-async fn icon(app: &App) -> Option<String> {
+/// An app's icon as a `data:` URL (the last 64 asked are kept, misses too).
+pub(crate) async fn icon(app: &App) -> Option<String> {
     if let Some((_, i)) = ICONS.lock().iter().find(|(id, _)| *id == app.id) {
         return i.clone();
     }

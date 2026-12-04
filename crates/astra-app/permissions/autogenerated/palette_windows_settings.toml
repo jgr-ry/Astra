@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-palette-windows-settings"
+description = "Enables the palette_windows_settings command without any pre-configured scope."
+commands.allow = ["palette_windows_settings"]
+
+[[permission]]
+identifier = "deny-palette-windows-settings"
+description = "Denies the palette_windows_settings command without any pre-configured scope."
+commands.deny = ["palette_windows_settings"]

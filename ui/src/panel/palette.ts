@@ -1,7 +1,9 @@
 // Matching for the command palette: every word typed must appear (ignoring
 // case and accents); words that start a word in the target rank higher.
 
-import type { CalcAnswer, ClipItem } from "../shared/bridge";
+import type { CalcAnswer, ClipItem, FileSource, PaletteApp, RecentFile } from "../shared/bridge";
+import { inEveryLanguage, type Catalog } from "../shared/i18n";
+import { PAGES } from "../settings/meta";
 import type { PaletteAction } from "./actions";
 import type { SelectionAction } from "./selectionActions";
 
@@ -21,19 +23,24 @@ export function score(query: string, target: string): number {
   for (const word of q.split(/\s+/)) {
     const i = t.indexOf(word);
     if (i < 0) return 0;
-    const atStart = i === 0 || /[\s·/\-(]/.test(t[i - 1]);
+    // A file's name has its words apart with "_" and "." too ("IMG_2041.jpg").
+    const atStart = i === 0 || /[\s·/\-(_.]/.test(t[i - 1]);
     total += atStart ? 3 : 1;
   }
   return total + (t.startsWith(q) ? 5 : 0);
 }
 
-/** The items that match, best first (stable for equal scores). */
-export function rank<T>(query: string, items: T[], text: (item: T) => string): T[] {
+/** The items that match with their scores, best first (stable for equal scores). */
+function scored<T>(query: string, items: T[], text: (item: T) => string): { item: T; s: number }[] {
   return items
     .map((item, i) => ({ item, i, s: score(query, text(item)) }))
     .filter((x) => x.s > 0)
-    .sort((a, b) => b.s - a.s || a.i - b.i)
-    .map((x) => x.item);
+    .sort((a, b) => b.s - a.s || a.i - b.i);
+}
+
+/** The items that match, best first (stable for equal scores). */
+export function rank<T>(query: string, items: T[], text: (item: T) => string): T[] {
+  return scored(query, items, text).map((x) => x.item);
 }
 
 /**
@@ -73,6 +80,26 @@ export function fitRows<T>(rows: T[], keep: (row: T) => boolean, max: number): T
   return rows.filter((r) => chosen.has(r));
 }
 
+/** A page of Windows Settings (Rust's table) or of ASTRA's own Settings. */
+export interface PaletteSetting {
+  where: "windows" | "astra";
+  /** Rust's id for a Windows page; the page's id for ASTRA's. */
+  id: string;
+  label: string;
+  /** What finds it, in every language ASTRA speaks. */
+  keywords: string;
+}
+
+/** What the palette finds on the PC without an AI. */
+export interface PaletteFinds {
+  apps: PaletteApp[];
+  /** The Files page's files, newest first. */
+  files: RecentFile[];
+  settings: PaletteSetting[];
+  /** Words a file is also found by, from where it came ("captura", "descarga"). */
+  sourceWords?: Partial<Record<FileSource, string>>;
+}
+
 /** One row of the palette's list. */
 export type PaletteRow =
   | { kind: "action"; action: PaletteAction }
@@ -85,10 +112,84 @@ export type PaletteRow =
   | { kind: "remind"; text: string }
   /** What was typed is a sum or a conversion: its result (Enter copies it). */
   | { kind: "calc"; text: string; answer: CalcAnswer }
+  /** An installed app (Enter starts it). */
+  | { kind: "app"; app: PaletteApp }
+  /** A file of the Files page (Enter opens it). */
+  | { kind: "file"; file: RecentFile }
+  /** A page of Windows Settings or of ASTRA's (Enter opens it). */
+  | { kind: "setting"; setting: PaletteSetting }
   | { kind: "ask"; text: string };
 
-/** Rows the palette lists at most (the list scrolls past what fits). */
+/** Rows the palette shows at once (its height); a longer list scrolls. */
 export const MAX_ROWS = 7;
+/** Rows the palette lists at most. */
+export const MAX_LISTED = 12;
+/** Of what it finds on the PC, at most this many of each. */
+export const FIND_CAPS = { app: 5, file: 4, setting: 4 } as const;
+
+/** The same words once, in their order. */
+const once = (words: string[]) => words.filter((w, i, all) => w && all.indexOf(w) === i).join(" ");
+
+/** ASTRA's Settings pages, as its sidebar lists them (Battery only on a
+ *  laptop, or while it is not known yet), and About. */
+export function astraPages(device: "portable" | "desktop" | null | undefined): string[] {
+  return [...PAGES.filter((p) => p !== "system" || device !== "desktop"), "about"];
+}
+
+/**
+ * The Settings pages the palette can open: Windows' (the ids Rust offers
+ * here) and ASTRA's own (`pages`), each found by its name and search words in
+ * every language ASTRA speaks, the interface's first.
+ */
+export function settingsFinds(catalog: Catalog, windows: string[], pages: readonly string[]): PaletteSetting[] {
+  const every = (k: string) => once([catalog.t(k), ...inEveryLanguage(k, catalog.tag)]);
+  return [
+    ...windows.map((id) => ({
+      where: "windows" as const,
+      id,
+      label: catalog.t(`palette.windowsSettings.${id}`),
+      keywords: once([every(`palette.windowsSettings.${id}`), every(`palette.windowsKeywords.${id}`)]),
+    })),
+    ...pages.map((id) => ({
+      where: "astra" as const,
+      id,
+      label: catalog.t(`settings.${id}.title`),
+      keywords: once([every(`settings.${id}.title`), every(`settings.${id}.keywords`)]),
+    })),
+  ];
+}
+
+/**
+ * What was found on the PC for what was typed: apps, Settings pages and
+ * recent files, each kind capped, the best match first (on a tie: apps, then
+ * Settings, then files). Nothing for an empty query. An ASTRA page an action
+ * already opens ("Open integrations settings") is not offered twice.
+ */
+export function findRows(query: string, finds: PaletteFinds | null | undefined, actions: PaletteAction[] = []): PaletteRow[] {
+  const q = query.trim();
+  if (!q || !finds) return [];
+  const opened = new Set(actions.map((a) => a.page).filter(Boolean));
+  const words = finds.sourceWords ?? {};
+  const groups: { s: number; row: PaletteRow }[][] = [
+    scored(q, finds.apps, (a) => a.name)
+      .slice(0, FIND_CAPS.app)
+      .map(({ item, s }) => ({ s, row: { kind: "app", app: item } })),
+    scored(
+      q,
+      finds.settings.filter((x) => !(x.where === "astra" && opened.has(x.id))),
+      (x) => `${x.label} ${x.keywords}`,
+    )
+      .slice(0, FIND_CAPS.setting)
+      .map(({ item, s }) => ({ s, row: { kind: "setting", setting: item } })),
+    scored(q, finds.files, (f) => `${f.name} ${words[f.source] ?? ""}`)
+      .slice(0, FIND_CAPS.file)
+      .map(({ item, s }) => ({ s, row: { kind: "file", file: item } })),
+  ];
+  return groups
+    .flatMap((g, group) => g.map((x, i) => ({ ...x, group, i })))
+    .sort((a, b) => b.s - a.s || a.group - b.group || a.i - b.i)
+    .map((x) => x.row);
+}
 
 /**
  * The palette's rows for what was typed. With a selection, what acts on it
@@ -104,6 +205,8 @@ export function paletteRows(o: {
   canAsk: boolean;
   /** What the query comes to, when it is a sum (Rust reads it). */
   calc?: CalcAnswer | null;
+  /** Apps, recent files and Settings pages to find, without an AI. */
+  finds?: PaletteFinds | null;
 }): { rows: PaletteRow[]; total: number } {
   const q = o.query;
   const sel = o.canAsk ? o.selection : null;
@@ -121,10 +224,14 @@ export function paletteRows(o: {
   const named = q.trim() !== "" && selActs.length === 0 && acts.length > 0;
   const actRows: PaletteRow[] = acts.map((action) => ({ kind: "action" as const, action }));
   const head: PaletteRow[] = named ? [...actRows, ...selAsk] : [...selActs, ...selAsk, ...actRows];
-  const out: PaletteRow[] = [...calc, ...head, ...cl.map((clip) => ({ kind: "clip" as const, clip }))];
+  // What is on the PC (apps, Settings pages, recent files) after what was
+  // named, before copied texts and before asking the AI.
+  const found = findRows(q, o.finds, o.actions);
+  const out: PaletteRow[] = [...calc, ...head, ...found, ...cl.map((clip) => ({ kind: "clip" as const, clip }))];
   if (looksLikeReminder(q)) out.push({ kind: "remind", text: q.trim() });
   if (q.trim() && o.canAsk) out.push({ kind: "ask", text: q.trim() });
   // What was typed (a question, about the selection or not, or a reminder)
   // always has its row; matches give way to it.
-  return { rows: fitRows(out, (r) => r.kind === "calc" || r.kind === "ask" || r.kind === "selAsk" || r.kind === "remind", MAX_ROWS), total: out.length };
+  const rows = fitRows(out, (r) => r.kind === "calc" || r.kind === "ask" || r.kind === "selAsk" || r.kind === "remind", MAX_LISTED);
+  return { rows, total: rows.length };
 }
