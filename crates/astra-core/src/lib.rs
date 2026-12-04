@@ -36,6 +36,7 @@ pub mod redact;
 pub mod reminders;
 pub mod screenshot;
 pub mod state;
+pub mod steam;
 pub mod timer;
 pub mod tokens;
 pub mod weather;
