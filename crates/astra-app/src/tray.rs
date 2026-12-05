@@ -1,10 +1,11 @@
-//! Notification-area icon: Show, Settings, Do not disturb, Quit.
+//! Notification-area icon: Show, Settings, the modes, Do not disturb, Quit.
 
 use std::sync::Arc;
 
 use astra_core::config::GeneralConfig;
 use astra_core::i18n::Catalog;
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use astra_core::personality::Mode;
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, Wry};
 
@@ -20,7 +21,35 @@ fn menu(app: &AppHandle, catalog: &Catalog, do_not_disturb: bool) -> tauri::Resu
     let quit = MenuItem::with_id(app, "quit", catalog.t("tray.quit", &[]), true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
-    Menu::with_items(app, &[&show, &settings, &sep, &pause, &sep2, &quit])
+    let menu = Menu::with_items(app, &[&show, &settings, &sep, &pause, &sep2, &quit])?;
+    // The modes (Trabajo, Juego, Noche, Normal), unless switched off: one
+    // ticked, a click switches (and "Normal" puts everything back).
+    let (modes, on) = {
+        let core = app.state::<Arc<AppCore>>();
+        let p = core.personality.lock();
+        (p.modes, p.mode)
+    };
+    if modes {
+        let items = Mode::ALL
+            .into_iter()
+            .map(|m| {
+                let label = catalog.t(&format!("tray.mode.{}", m.id()), &[]);
+                CheckMenuItem::with_id(app, format!("mode:{}", m.id()), label, true, m == on, None::<&str>)
+            })
+            .collect::<tauri::Result<Vec<_>>>()?;
+        let refs: Vec<&dyn tauri::menu::IsMenuItem<Wry>> = items.iter().map(|i| i as &dyn tauri::menu::IsMenuItem<Wry>).collect();
+        let sub = Submenu::with_items(app, catalog.t("tray.modes", &[]), true, &refs)?;
+        menu.insert(&sub, 3)?;
+    }
+    Ok(menu)
+}
+
+/// Redraws the menu from what ASTRA has now (a mode switched, the modes
+/// turned on or off). Call it holding no lock of ours.
+pub fn refresh_now(app: &AppHandle, core: &AppCore) {
+    let catalog = core.catalog.lock().clone();
+    let dnd = core.general.lock().do_not_disturb;
+    refresh(app, &catalog, dnd);
 }
 
 /// Saves do-not-disturb like any other setting, so Settings, the drop and the
@@ -59,6 +88,14 @@ pub fn build(app: &AppHandle, catalog: &Catalog, do_not_disturb: bool) -> tauri:
             "pause" => {
                 let on = !app.state::<Arc<AppCore>>().general.lock().do_not_disturb;
                 set_do_not_disturb(app, on);
+            }
+            id if id.starts_with("mode:") => {
+                if let Some(mode) = Mode::from_id(&id["mode:".len()..]) {
+                    let core = app.state::<Arc<AppCore>>().inner().clone();
+                    if let Err(err) = crate::personality::switch_mode(app, &core, mode) {
+                        tracing::warn!(target: "core", %err, "mode not switched from the tray");
+                    }
+                }
             }
             "show" => {
                 if let Some(s) = surface::surface() {

@@ -4,7 +4,7 @@
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES } from "../panel/router";
 import { createSignal, type Accessor } from "solid-js";
-import { DEFAULT_LIVE, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
+import { DEFAULT_LIVE, DEFAULT_PERSONALITY, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
 import { Catalog } from "../shared/i18n";
 
 export interface SettingsStore {
@@ -182,6 +182,8 @@ export function demoSnapshot(): SettingsSnapshot {
       record: true,
     },
     notifications: { hideWindowsBanners: false, muted: [], keepWindowsBanner: [], arrival: "one", otp: true, otpClear: true },
+    // `?mode=game` shows a mode on.
+    personality: { ...DEFAULT_PERSONALITY, mode: (new URLSearchParams(location.search).get("mode") as SettingsSnapshot["personality"]["mode"] | null) ?? "normal" },
     regionLocale: navigator.language,
     device: {
       kind: new URLSearchParams(location.search).has("desktop") ? "desktop" : "portable",

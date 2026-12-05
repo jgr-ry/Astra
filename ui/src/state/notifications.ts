@@ -3,7 +3,7 @@
 // `?otp` an SMS with a verification code (`?otp=alnum`: letters and digits).
 
 import { createMemo, createSignal, type Accessor } from "solid-js";
-import { IS_TAURI, notificationsBridge, on, type CallNote, type NotificationAccess, type NotificationsPayload, type WinNotification } from "../shared/bridge";
+import { IS_TAURI, notificationsBridge, on, personalityBridge, type CallNote, type NotificationAccess, type NotificationsPayload, type WinNotification } from "../shared/bridge";
 import type { Catalog } from "../shared/i18n";
 
 /** What just arrived, for the drop to show alone (ADR 0015). */
@@ -248,7 +248,10 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
     async copyCode(id) {
       // A plain browser has no clipboard of Rust's: the preview pretends.
       if (!IS_TAURI) return otps()[String(id)] !== undefined;
-      return (await notificationsBridge.copyCode(id).catch(() => false)) === true;
+      const ok = (await notificationsBridge.copyCode(id).catch(() => false)) === true;
+      // An achievement: the first code copied (Rust counts it, with them on).
+      if (ok) void personalityBridge.bump("code");
+      return ok;
     },
     dispose: () => void unlisten.then((f) => f()),
   };

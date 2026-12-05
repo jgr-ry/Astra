@@ -498,6 +498,69 @@ export type FeatureId = keyof FeaturesConfig;
 /** What the drop does when a notification arrives. */
 export type Arrival = "one" | "list" | "closed";
 
+// ── Personality (crates/astra-core/src/personality.rs, astra-app/src/personality.rs) ─
+
+/** The one-touch modes: "normal" is the user's own settings, untouched. */
+export type AstraMode = "normal" | "work" | "game" | "night";
+
+/** One thing a mode changes, always the same way. */
+export type ModeKnob = "doNotDisturb" | "hideInFullscreen" | "gameMode" | "mute" | "softSounds" | "announceAgents" | "noLyrics" | "notificationsOpen" | "darkTheme";
+
+export type MascotSize = "small" | "normal";
+
+export interface PersonalityConfig {
+  /** A little creature lives in the closed notch or island. */
+  mascot: boolean;
+  mascotSize: MascotSize;
+  /** It sleeps at night unless woken. */
+  mascotNight: boolean;
+  /** Modes offered in the palette, the tray and Home. */
+  modes: boolean;
+  work: ModeKnob[];
+  game: ModeKnob[];
+  night: ModeKnob[];
+  /** The mode on now (only Rust changes it). */
+  mode: AstraMode;
+  /** What it changed, to put back (only Rust changes it). */
+  saved?: Record<string, unknown>;
+  /** Achievements counted (locally) and celebrated in the island. */
+  achievements: boolean;
+}
+
+/** One achievement, earned (`at`) or still to earn (`count` of `goal`). */
+export interface AchievementView {
+  id: string;
+  at: number | null;
+  count: number;
+  goal: number;
+}
+
+/** What can be counted from the drop (astra-core personality::ACHIEVEMENTS). */
+export type AchievementCounter = "chat" | "agent" | "palette" | "notice" | "code" | "timer" | "note" | "screenshot" | "lyrics" | "dnd";
+
+/** As Rust starts: for snapshots that lack it (the browser preview). */
+export const DEFAULT_PERSONALITY: PersonalityConfig = {
+  mascot: true,
+  mascotSize: "normal",
+  mascotNight: true,
+  modes: true,
+  work: ["announceAgents", "noLyrics", "notificationsOpen"],
+  game: ["doNotDisturb", "hideInFullscreen", "gameMode", "mute"],
+  night: ["doNotDisturb", "softSounds", "darkTheme"],
+  mode: "normal",
+  achievements: true,
+};
+
+export const personalityBridge = {
+  /** Switches to a mode ("normal" puts everything back). */
+  apply: (mode: AstraMode) => attempt<void>("mode_apply", { mode }),
+  /** One more of something worth counting. */
+  bump: (counter: AchievementCounter) => call<void>("achievement_bump", { counter }),
+  /** Every achievement, earned or not. */
+  achievements: () => call<AchievementView[]>("achievements_get"),
+};
+
+
 export interface NotificationsConfig {
   hideWindowsBanners: boolean;
   muted: string[];
@@ -742,6 +805,8 @@ export interface SettingsSnapshot {
   general: GeneralConfig;
   features: FeaturesConfig;
   notifications: NotificationsConfig;
+  /** The mascot, the modes and the achievements (Settings › Personality). */
+  personality: PersonalityConfig;
   appearance: AppearanceConfig;
   motion: { preset: MotionPreset; followSystem: boolean };
   accessibility: AccessibilityConfig;
@@ -779,7 +844,8 @@ export type SettingsDomain =
   | "integrations"
   | "shortcuts"
   | "features"
-  | "notifications";
+  | "notifications"
+  | "personality";
 
 /** What a file is, for the chat. */
 export type AttachedKind = "image" | "pdf" | "text" | "screen" | "folder" | "other";
@@ -1795,6 +1861,8 @@ export type EventName =
   | "astra://dictation-result"
   | "astra://in-use"
   | "astra://hud"
+  | "astra://mode"
+  | "astra://achievement"
   | "astra://selection"
   | "astra://back";
 

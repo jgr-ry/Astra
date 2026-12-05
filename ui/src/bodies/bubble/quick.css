@@ -366,3 +366,129 @@
 .stage[data-reduced] .qk-bar > i {
   transition: none;
 }
+
+/* A mode switched: its drawing on a round chip of its colour pops in with a
+   bounce, then its name. */
+.qk-mode-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #30d158;
+}
+
+.qk-mode-chip[data-mode="work"] {
+  background: #0a84ff;
+}
+
+.qk-mode-chip[data-mode="game"] {
+  background: #bf5af2;
+}
+
+.qk-mode-chip[data-mode="night"] {
+  background: #5e5ce6;
+}
+
+.qk-mode-chip .qk-glyph {
+  width: 14px;
+  height: 14px;
+}
+
+.qk-mode-chip .qk-stroke {
+  stroke: #fff;
+  stroke-width: 1.9;
+}
+
+.qk-mode-name {
+  font-weight: 650;
+  animation: qk-name-in 460ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms both;
+}
+
+@keyframes qk-name-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+/* An achievement: a golden trophy that jumps in, and confetti bursting
+   out of it (clipped by the pill: a short, contained burst). */
+.qk-trophy {
+  position: relative;
+  animation: qk-trophy 760ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.qk-trophy .qk-stroke {
+  stroke: #ffd60a;
+  stroke-width: 1.8;
+}
+
+@keyframes qk-trophy {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.3) rotate(-20deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.18) rotate(8deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.qk-confetti {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+.qk-confetti i {
+  position: absolute;
+  left: -2px;
+  top: -3px;
+  width: 4px;
+  height: 6px;
+  border-radius: 1px;
+  background: #ffd60a;
+  opacity: 0;
+  animation: qk-confetti 1100ms cubic-bezier(0.15, 0.7, 0.3, 1) 160ms both;
+}
+
+.qk-confetti i:nth-child(5n + 1) {
+  background: #ff375f;
+}
+.qk-confetti i:nth-child(5n + 2) {
+  background: #30d158;
+}
+.qk-confetti i:nth-child(5n + 3) {
+  background: #64d2ff;
+}
+.qk-confetti i:nth-child(5n + 4) {
+  background: #bf5af2;
+}
+
+@keyframes qk-confetti {
+  0% {
+    opacity: 1;
+    transform: rotate(calc(var(--k) * 36deg)) translateY(0) rotate(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--k) * 36deg)) translateY(calc(-16px - var(--k) * 1.6px)) rotate(220deg);
+  }
+}
+
+.stage[data-reduced] .qk-mode-name,
+.stage[data-reduced] .qk-trophy {
+  animation: none;
+}
+
+.stage[data-reduced] .qk-confetti {
+  display: none;
+}

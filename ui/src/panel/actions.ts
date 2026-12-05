@@ -1,6 +1,6 @@
 // The command palette's actions: pure (no JSX), so which ones show is tested.
 
-import { clipboardBridge, settingsBridge, type FeaturesConfig } from "../shared/bridge";
+import { clipboardBridge, settingsBridge, type AstraMode, type FeaturesConfig } from "../shared/bridge";
 import { inEveryLanguage, type Catalog } from "../shared/i18n";
 
 export interface PaletteAction {
@@ -52,6 +52,8 @@ export function buildActions(
     snip?: () => void;
     /** Record the screen (when it can be done here): start, or stop the one going on. */
     record?: { recording: boolean; toggle: () => void };
+    /** The one-touch modes (when they are on): the one on now, and switching. */
+    modes?: { current: AstraMode; set: (m: AstraMode) => void };
   },
 ): PaletteAction[] {
   const t = (k: string) => catalog.t(`palette.actions.${k}`);
@@ -94,6 +96,20 @@ export function buildActions(
     icon: "M15 3.5a8.5 8.5 0 1 0 5.5 15A7 7 0 0 1 15 3.5Z",
     run: after(() => ctx.setDnd(!ctx.dnd)),
   });
+  const modes = ctx.modes;
+  if (modes) {
+    const glyph: Record<AstraMode, string> = {
+      work: "M4.5 8.5h15v10.5h-15ZM9 8.5V5.5h6v3M4.5 13h15",
+      game: "M8 8h8a4.2 4.2 0 0 1 4.1 5.1l-.7 3a1.9 1.9 0 0 1-3.2.9L14.6 15H9.4l-1.6 2a1.9 1.9 0 0 1-3.2-.9l-.7-3A4.2 4.2 0 0 1 8 8ZM8.3 10.6v3M6.8 12.1h3",
+      night: "M18.6 14.8A7.2 7.2 0 0 1 9.2 5.4a7.2 7.2 0 1 0 9.4 9.4Z",
+      normal: "M12 4l1.6 4.9L18.5 10l-4.9 1.6L12 16.5l-1.6-4.9L5.5 10l4.9-1.1Z",
+    };
+    // Every mode but the one on ("Normal" only while another is on).
+    for (const m of ["work", "game", "night", "normal"] as AstraMode[]) {
+      if (m === modes.current) continue;
+      list.push({ id: `mode-${m}`, label: t(`mode.${m}`), keywords: words("mode"), icon: glyph[m], run: after(() => modes.set(m)) });
+    }
+  }
   if (f.chat) list.push({ id: "new-chat", label: t("newChat"), keywords: words("chat"), icon: "M12 5v14M5 12h14", run: ctx.newChat });
   const tm = ctx.timer;
   if (tm) {

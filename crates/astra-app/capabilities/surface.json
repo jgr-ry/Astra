@@ -122,6 +122,8 @@
     "allow-dictation-stop",
     "allow-dictation-discard",
     "allow-in-use-snapshot",
-    "allow-away-boot"
+    "allow-away-boot",
+    "allow-mode-apply",
+    "allow-achievement-bump"
   ]
 }

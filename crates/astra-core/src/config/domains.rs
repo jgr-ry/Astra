@@ -1601,3 +1601,107 @@ impl ConfigDomain for NotificationsConfig {
     const FILE: &'static str = "notifications.json";
     const VERSION: u32 = 1;
 }
+
+/// ASTRA's personality (Settings › Personality): the mascot in the island,
+/// the one-touch modes and the achievements. Each one switchable off.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct PersonalityConfig {
+    /// A little creature lives in the closed notch or island.
+    pub mascot: bool,
+    pub mascot_size: crate::personality::MascotSize,
+    /// It sleeps at night (23:00–7:00) unless woken.
+    pub mascot_night: bool,
+    /// Modes offered in the palette, the tray and Home.
+    pub modes: bool,
+    /// What each mode changes.
+    #[serde(deserialize_with = "lenient_knobs")]
+    pub work: Vec<crate::personality::ModeKnob>,
+    #[serde(deserialize_with = "lenient_knobs")]
+    pub game: Vec<crate::personality::ModeKnob>,
+    #[serde(deserialize_with = "lenient_knobs")]
+    pub night: Vec<crate::personality::ModeKnob>,
+    /// The mode on now. Only Rust changes it (`mode_apply`).
+    pub mode: crate::personality::Mode,
+    /// What the mode on now changed, to put back. Only Rust changes it.
+    pub saved: crate::personality::ModeSaved,
+    /// Achievements are counted (locally) and celebrated in the island.
+    pub achievements: bool,
+}
+
+/// Knobs this version does not know (a newer one's, a hand edit) are skipped.
+fn lenient_knobs<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<crate::personality::ModeKnob>, D::Error> {
+    Ok(match serde_json::Value::deserialize(d)? {
+        serde_json::Value::Array(items) => items.into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect(),
+        _ => Vec::new(),
+    })
+}
+
+impl Default for PersonalityConfig {
+    fn default() -> Self {
+        use crate::personality::ModeKnob::*;
+        Self {
+            mascot: true,
+            mascot_size: crate::personality::MascotSize::Normal,
+            mascot_night: true,
+            modes: true,
+            work: vec![AnnounceAgents, NoLyrics, NotificationsOpen],
+            game: vec![DoNotDisturb, HideInFullscreen, GameMode, Mute],
+            night: vec![DoNotDisturb, SoftSounds, DarkTheme],
+            mode: crate::personality::Mode::Normal,
+            saved: crate::personality::ModeSaved::default(),
+            achievements: true,
+        }
+    }
+}
+
+impl PersonalityConfig {
+    /// What `mode` changes.
+    pub fn knobs(&self, mode: crate::personality::Mode) -> &[crate::personality::ModeKnob] {
+        use crate::personality::Mode;
+        match mode {
+            Mode::Normal => &[],
+            Mode::Work => &self.work,
+            Mode::Game => &self.game,
+            Mode::Night => &self.night,
+        }
+    }
+
+    /// Each knob once, in the order Settings lists them.
+    pub fn sanitized(mut self) -> Self {
+        for list in [&mut self.work, &mut self.game, &mut self.night] {
+            list.sort();
+            list.dedup();
+        }
+        self
+    }
+}
+
+impl ConfigDomain for PersonalityConfig {
+    const FILE: &'static str = "personality.json";
+    const VERSION: u32 = 1;
+}
+
+#[cfg(test)]
+mod personality_tests {
+    use super::*;
+    use crate::personality::{Mode, ModeKnob};
+
+    #[test]
+    fn personality_is_on_by_default_and_survives_odd_files() {
+        let p: PersonalityConfig = serde_json::from_str("{}").unwrap();
+        assert!(p.mascot && p.mascot_night && p.modes && p.achievements);
+        assert_eq!(p.mode, Mode::Normal);
+        assert!(p.knobs(Mode::Game).contains(&ModeKnob::DoNotDisturb));
+        assert!(p.knobs(Mode::Normal).is_empty());
+        let odd: PersonalityConfig =
+            serde_json::from_str(r#"{"game":["mute","mute","party",7,"doNotDisturb"],"work":"x","mode":"night"}"#).unwrap();
+        let odd = odd.sanitized();
+        assert_eq!(odd.game, vec![ModeKnob::DoNotDisturb, ModeKnob::Mute]);
+        assert!(odd.work.is_empty());
+        assert_eq!(odd.mode, Mode::Night);
+        let v = serde_json::to_value(&odd).unwrap();
+        assert_eq!(v["mascotSize"], "normal");
+        assert_eq!(v["game"], serde_json::json!(["doNotDisturb", "mute"]));
+    }
+}

@@ -8,7 +8,7 @@
 // screen); the drop leaves them out while its panel is open.
 
 import { createSignal, onCleanup, type Accessor } from "solid-js";
-import { on, type HudEvent } from "../shared/bridge";
+import { on, type AstraMode, type HudEvent } from "../shared/bridge";
 import type { PillWidth } from "../bodies/bubble/layout";
 
 export type Hud =
@@ -27,7 +27,11 @@ export type Hud =
   /** The internet is back, through this Wi-Fi when it is one. */
   | { kind: "online"; wifi: string | null }
   /** A VPN came up or went down (its name when known). */
-  | { kind: "vpn"; on: boolean; name: string | null };
+  | { kind: "vpn"; on: boolean; name: string | null }
+  /** A mode switched with one touch (Trabajo, Juego, Noche, Normal). */
+  | { kind: "mode"; mode: AstraMode }
+  /** An achievement just earned: a trophy, confetti and its name. */
+  | { kind: "achievement"; id: string };
 
 /** One alert on show: `seq` changes only for a new one (it slides in); the
  *  same kind again (the volume still moving) updates it in place. */
@@ -51,6 +55,8 @@ export const HUD_MS: Record<Hud["kind"], number> = {
   offline: 2400,
   online: 2000,
   vpn: 1800,
+  mode: 1900,
+  achievement: 3400,
 };
 
 /** The same alert again (updated in place, no new entrance): the same kind,
@@ -76,6 +82,8 @@ export function hudWidth(h: Hud): PillWidth {
   if (h.kind === "output" || h.kind === "offline") return "lyric";
   if (h.kind === "online") return h.wifi ? "lyric" : "label";
   if (h.kind === "vpn") return h.name ? "lyric" : "label";
+  if (h.kind === "achievement") return "lyric";
+  if (h.kind === "mode") return "label";
   return h.kind === "copied" || h.kind === "screenshot" ? "activity" : "label";
 }
 

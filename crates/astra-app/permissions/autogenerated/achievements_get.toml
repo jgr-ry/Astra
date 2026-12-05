@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-achievements-get"
+description = "Enables the achievements_get command without any pre-configured scope."
+commands.allow = ["achievements_get"]
+
+[[permission]]
+identifier = "deny-achievements-get"
+description = "Denies the achievements_get command without any pre-configured scope."
+commands.deny = ["achievements_get"]

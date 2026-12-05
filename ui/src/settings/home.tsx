@@ -3,11 +3,12 @@
 // with those four choices beside it, and the most used switches. Every
 // control here is the same setting as on its own page (meta.ts HOME_SWITCHES).
 
-import { createSignal, For, onCleanup, type JSX } from "solid-js";
+import { createSignal, For, onCleanup, Show, type JSX } from "solid-js";
 import { ShapePreview } from "../shared/ShapePreview";
 import { accentOf, ASTRA_BLUE } from "../shared/look";
-import type { AccentSource, DisplayMode, DropTone, FeaturesConfig, GeneralConfig, ThemePref } from "../shared/bridge";
-import { notificationsBridge } from "../shared/bridge";
+import type { AccentSource, AstraMode, DisplayMode, DropTone, FeaturesConfig, GeneralConfig, PersonalityConfig, ThemePref } from "../shared/bridge";
+import { IS_TAURI, notificationsBridge, personalityBridge } from "../shared/bridge";
+import { MODES } from "./personality";
 import { Chevron, Page, Segmented } from "./controls";
 import { homeSwitches, type HomeSwitch } from "./meta";
 import { goToPage } from "./nav";
@@ -17,6 +18,7 @@ import type { SettingsStore } from "./store";
 /** Each quick switch's glyph (24×24, drawn in white or the text colour). */
 const GLYPH: Record<string, string> = {
   dnd: "M14.5 4.2A8 8 0 1 0 19.8 13a6.3 6.3 0 0 1-5.3-8.8Z",
+  mascot: "M12 7c4.2 0 7.3 2.8 7.3 6.6 0 3.7-3.1 6.4-7.3 6.4s-7.3-2.7-7.3-6.4C4.7 9.8 7.8 7 12 7ZM12 7c0-1.8.6-3.1 1.9-4.1M9.6 12.6v1.2M14.4 12.6v1.2M10.6 16.3a2 2 0 0 0 2.8 0",
   sounds: "M5 9.5h3l4-3.5v12l-4-3.5H5ZM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11",
   gameMode: "M7.5 8h9a4 4 0 0 1 3.9 4.9l-.8 3.4a2 2 0 0 1-3.4.9L14.5 15h-5l-1.7 2.2a2 2 0 0 1-3.4-.9l-.8-3.4A4 4 0 0 1 7.5 8ZM8 10.5v3M6.5 12h3M15.5 11h.01M17 13h.01",
   media: "M9 17.5V6l10-2v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM19 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z",
@@ -56,9 +58,20 @@ export function HomePage(props: { store: SettingsStore }): JSX.Element {
   const swatch = (a: AccentSource) => (a === "astra" ? ASTRA_BLUE : (systemAccent() ?? ASTRA_BLUE));
 
   const value = (sw: HomeSwitch): boolean =>
-    sw.domain === "features" ? !!s().features[sw.key as keyof FeaturesConfig] : !!s().general[sw.key as keyof GeneralConfig];
+    sw.domain === "features"
+      ? !!s().features[sw.key as keyof FeaturesConfig]
+      : sw.domain === "personality"
+        ? !!s().personality[sw.key as keyof PersonalityConfig]
+        : !!s().general[sw.key as keyof GeneralConfig];
+  // A mode with one touch (Settings › Personality says what each changes).
+  const switchMode = async (mode: AstraMode) => {
+    if (!IS_TAURI) return void props.store.update("personality", { mode });
+    const r = await personalityBridge.apply(mode);
+    if (!r.ok) void props.store.refresh();
+  };
   const set = (sw: HomeSwitch, on: boolean) => {
-    if (sw.domain === "features") {
+    if (sw.domain === "personality") void props.store.update("personality", { [sw.key]: on } as Partial<PersonalityConfig>);
+    else if (sw.domain === "features") {
       void props.store.update("features", { [sw.key]: on } as Partial<FeaturesConfig>);
       // Windows asks once before ASTRA may read notifications (as in Features).
       if (sw.key === "notifications" && on) void notificationsBridge.requestAccess();
@@ -94,6 +107,17 @@ export function HomePage(props: { store: SettingsStore }): JSX.Element {
                 onChange={(displayMode) => void props.store.update("general", { displayMode })}
               />
             </div>
+            <Show when={s().personality.modes}>
+              <div class="home-field home-modes">
+                <span class="home-field-label">{t("home.mode")}</span>
+                <Segmented<AstraMode>
+                  label={t("home.mode")}
+                  value={s().personality.mode}
+                  options={MODES.map((m) => ({ value: m, label: t(`personality.mode.${m}`) }))}
+                  onChange={(m) => void switchMode(m)}
+                />
+              </div>
+            </Show>
             <div class="home-field">
               <span class="home-field-label">{t("home.theme")}</span>
               <Segmented<ThemePref>

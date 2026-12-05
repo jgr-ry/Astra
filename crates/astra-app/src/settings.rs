@@ -14,7 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use astra_core::agent_hooks::{self, HookPreview, HookStatus, Tool};
 use astra_core::config::{
     AccessibilityConfig, AiConfig, AppearanceConfig, DeveloperConfig, FeaturesConfig, GeneralConfig, IntegrationsConfig,
-    LanguagePref, MotionConfig, NotificationsConfig, ShortcutsConfig,
+    LanguagePref, MotionConfig, NotificationsConfig, PersonalityConfig, ShortcutsConfig,
 };
 use astra_core::i18n::{self, Catalog, ResolvedLanguage};
 use serde::Serialize;
@@ -37,6 +37,7 @@ const PAGES: &[&str] = &[
     "general",
     "features",
     "appearance",
+    "personality",
     "accessibility",
     "motion",
     "drop",
@@ -189,6 +190,7 @@ pub struct SettingsSnapshot {
     shortcuts: ShortcutsConfig,
     features: FeaturesConfig,
     notifications: NotificationsConfig,
+    personality: PersonalityConfig,
     /// What Windows actually registered (a shortcut can be taken by another app).
     shortcut_status: crate::input::ShortcutsStatus,
     integration_keys: std::collections::BTreeMap<&'static str, bool>,
@@ -405,6 +407,7 @@ pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
     let shortcuts = core.shortcuts.lock().clone();
     let features = core.features.lock().clone();
     let notifications = core.notifications.lock().clone();
+    let personality = core.personality.lock().clone();
     let language = core.language.lock().clone();
     let read_only = core.read_only.lock().iter().copied().collect();
     let keys = keys_present();
@@ -422,6 +425,7 @@ pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
         shortcuts,
         features,
         notifications,
+        personality,
         shortcut_status: crate::input::status(),
         integration_keys: keys.integrations,
         n8n_url_present: keys.n8n_url,
@@ -616,41 +620,12 @@ pub fn settings_set(
                 let _ = app.emit("astra://settings-changed", &snap);
                 return Ok(snap);
             }
-            agents::set_paused(next.do_not_disturb);
-            if previous.do_not_disturb != next.do_not_disturb || previous.language != next.language {
-                apply_language(&app, &core, &next);
-            }
-            if previous.battery_saver != next.battery_saver {
-                crate::power::update(&app, &core);
-            }
-            if previous.today != next.today {
-                crate::today::refresh();
-            }
-            if previous.phone_name != next.phone_name {
-                crate::phone::apply(&app, &core);
-            }
-            if previous.quick != next.quick
-                || previous.display_mode != next.display_mode
-                || previous.do_not_disturb != next.do_not_disturb
-                || previous.follow_windows_quiet != next.follow_windows_quiet
-            {
-                crate::quick::apply(&app, &core);
-            }
-            if previous.notch_items != next.notch_items {
-                crate::device_battery::apply(&app, &core);
-            }
-            if previous.shot_after != next.shot_after {
-                crate::input::apply(&app, &core);
-            }
+            general_applied(&app, &core, &previous, &next);
         }
         "appearance" => {
             let next: AppearanceConfig = parse(value)?;
-            let theme = window_theme(next.theme);
-            store(&core, &core.appearance, next)?;
-            // Mica (and the title bar) follow the chosen theme, not only Windows'.
-            if let Some(w) = app.get_webview_window(LABEL) {
-                let _ = w.set_theme(theme);
-            }
+            store(&core, &core.appearance, next.clone())?;
+            appearance_applied(&app, &next);
         }
         "motion" => {
             store(&core, &core.motion, parse::<MotionConfig>(value)?)?;
@@ -699,12 +674,63 @@ pub fn settings_set(
             let previous = store(&core, &core.notifications, next.clone())?;
             crate::notifications::config_changed(&app, &core, &previous, &next);
         }
+        "personality" => {
+            // The mode on and what it changed are Rust's (`mode_apply`): a
+            // copy from Settings never writes them back.
+            let mut next = parse::<PersonalityConfig>(value)?.sanitized();
+            modify(&core, &core.personality, |p| {
+                next.mode = p.mode;
+                next.saved = p.saved.clone();
+                let changed = *p != next;
+                *p = next;
+                changed
+            })?;
+            tray::refresh_now(&app, &core);
+        }
         _ => return Err("invalid".into()),
     }
     tracing::info!(target: "core", domain, "settings changed");
     let snap = snapshot(&core);
     let _ = app.emit("astra://settings-changed", &snap);
     Ok(snap)
+}
+
+/// What a new `general` sets going: Do not disturb, the language, the battery
+/// saver, Today, the phone's name, the quick alerts, the devices' battery.
+pub(crate) fn general_applied(app: &AppHandle, core: &Arc<AppCore>, previous: &GeneralConfig, next: &GeneralConfig) {
+    agents::set_paused(next.do_not_disturb);
+    if previous.do_not_disturb != next.do_not_disturb || previous.language != next.language {
+        apply_language(app, core, next);
+    }
+    if previous.battery_saver != next.battery_saver {
+        crate::power::update(app, core);
+    }
+    if previous.today != next.today {
+        crate::today::refresh();
+    }
+    if previous.phone_name != next.phone_name {
+        crate::phone::apply(app, core);
+    }
+    if previous.quick != next.quick
+        || previous.display_mode != next.display_mode
+        || previous.do_not_disturb != next.do_not_disturb
+        || previous.follow_windows_quiet != next.follow_windows_quiet
+    {
+        crate::quick::apply(app, core);
+    }
+    if previous.notch_items != next.notch_items {
+        crate::device_battery::apply(app, core);
+    }
+    if previous.shot_after != next.shot_after {
+        crate::input::apply(app, core);
+    }
+}
+
+/// Mica (and the title bar) follow the chosen theme, not only Windows'.
+pub(crate) fn appearance_applied(app: &AppHandle, next: &AppearanceConfig) {
+    if let Some(w) = app.get_webview_window(LABEL) {
+        let _ = w.set_theme(window_theme(next.theme));
+    }
 }
 
 /// Windows' display language or regional formats changed: "Automatic" follows

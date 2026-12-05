@@ -8,7 +8,14 @@
     "showBubble": "Mostrar ASTRA",
     "quit": "Salir de ASTRA",
     "pause": "No molestar",
-    "settings": "Ajustes…"
+    "settings": "Ajustes…",
+    "modes": "Modo",
+    "mode": {
+      "normal": "Normal",
+      "work": "Trabajo",
+      "game": "Juego",
+      "night": "Noche"
+    }
   },
   "bubble": {
     "a11y": {
@@ -55,7 +62,16 @@
       "offline": "Sin conexión a internet",
       "online": "Vuelve a haber internet",
       "vpnOn": "VPN activada",
-      "vpnOff": "VPN desactivada"
+      "vpnOff": "VPN desactivada",
+      "mode": {
+        "normal": "Modo normal",
+        "work": "Modo Trabajo",
+        "game": "Modo Juego",
+        "night": "Modo Noche"
+      },
+      "modeOn": "Activado",
+      "modeBack": "Todo como antes",
+      "achievement": "¡Logro!"
     },
     "live": {
       "deploy": {
@@ -1603,8 +1619,68 @@
         "agents": "Agentes de código",
         "notifications": "Notificaciones",
         "dictation": "Dictado",
-        "clipboard": "Portapapeles"
-      }
+        "clipboard": "Portapapeles",
+        "mascot": "Astro"
+      },
+      "mode": "Modo"
+    },
+    "personality": {
+      "title": "Personalidad",
+      "subtitle": "Astro, los modos con un toque y tus logros.",
+      "keywords": "personalidad mascota astro criatura isla modos trabajo juego noche logros trofeos diversión",
+      "mascotTitle": "Astro, la mascota",
+      "previewTap": "Toca para ver qué más hace",
+      "mascotOffShort": "Astro está apagado",
+      "pose": {
+        "idle": "Tranquilo",
+        "cheer": "¡De celebración!",
+        "music": "Bailando",
+        "sleep": "Dormido",
+        "stretch": "Despertando",
+        "worried": "Preocupado"
+      },
+      "mascotName": "Hola, soy Astro",
+      "mascotAbout": "Vivo en la isla cuando no hay nada más. Me duermo si no pasa nada, celebro lo que termina y bailo con tu música.",
+      "mascot": "Mostrar a Astro",
+      "mascotHint": "En el notch y la isla cerrados.",
+      "mascotInfo": "Solo animaciones CSS muy ligeras: se para con el panel abierto, al ahorrar batería y con movimiento reducido, y queda quieto del todo cuando se duerme. Con algo en la isla, se hace pequeño en una esquina.",
+      "mascotSize": "Tamaño",
+      "sizeSmall": "Pequeño",
+      "sizeNormal": "Normal",
+      "mascotNight": "Dormir de noche",
+      "mascotNightHint": "De 23:00 a 7:00 se echa la siesta enseguida.",
+      "modesTitle": "Modos con un toque",
+      "modes": "Modos",
+      "modesHint": "En la paleta, el icono de la bandeja e Inicio.",
+      "modesInfo": "Cada modo cambia varios ajustes a la vez. Al volver a Normal, todo queda exactamente como estaba antes.",
+      "modeNow": "Modo ahora",
+      "modeNowNormal": "Tus ajustes de siempre.",
+      "modeNowOn": "«Normal» lo deja todo como estaba.",
+      "mode": {
+        "normal": "Normal",
+        "work": "Trabajo",
+        "game": "Juego",
+        "night": "Noche"
+      },
+      "knobsTitle": "Qué cambia cada modo",
+      "knob": {
+        "doNotDisturb": "No molestar",
+        "notificationsOpen": "Las notificaciones abren la isla",
+        "announceAgents": "Avisar cuando un agente termina",
+        "noLyrics": "Sin letras de canciones",
+        "mute": "Sin sonidos",
+        "softSounds": "Sonidos bajitos",
+        "gameMode": "Modo juego",
+        "hideInFullscreen": "Ocultar en pantalla completa",
+        "darkTheme": "Tema oscuro"
+      },
+      "knobsNote": "Los cambios valen la próxima vez que entres en el modo.",
+      "achievementsTitle": "Logros",
+      "achievements": "Mostrar logros",
+      "achievementsHint": "Una pequeña celebración en la isla.",
+      "achievementsInfo": "Se cuentan solo en este PC (state/achievements.json) y nunca se envían a ningún sitio. Apagado, no se cuenta nada.",
+      "earned": "{count} de {total} conseguidos",
+      "progress": "{count} de {goal}"
     }
   },
   "connect": {
@@ -1959,7 +2035,13 @@
       "reminder": "Nuevo recordatorio",
       "snip": "Recortar la pantalla",
       "record": "Grabar la pantalla",
-      "recordStop": "Parar la grabación"
+      "recordStop": "Parar la grabación",
+      "mode": {
+        "normal": "Volver al modo normal",
+        "work": "Modo trabajo",
+        "game": "Modo juego",
+        "night": "Modo noche"
+      }
     },
     "keywords": {
       "media": "música canción reproducir pausa siguiente anterior spotify",
@@ -1975,7 +2057,8 @@
       "note": "nota apuntar escribir bloc texto",
       "reminder": "recordatorio recordar avisar alarma hora",
       "snip": "recortar recorte captura pantalla zona imagen",
-      "record": "grabar grabación vídeo video pantalla capturar screencast"
+      "record": "grabar grabación vídeo video pantalla capturar screencast",
+      "mode": "modo trabajo juego noche normal concentración partida dormir"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth y dispositivos",
@@ -2842,6 +2925,72 @@
     "stopped": {
       "maxLength": "Llegó a las 2 horas, el máximo. Está guardada en Vídeos › ASTRA.",
       "diskFull": "El disco se estaba llenando. Lo grabado está guardado en Vídeos › ASTRA."
+    }
+  },
+  "achievements": {
+    "firstQuestion": {
+      "title": "Primera pregunta",
+      "text": "La IA te respondió por primera vez."
+    },
+    "chatty": {
+      "title": "Charlatán",
+      "text": "25 respuestas de la IA."
+    },
+    "firstAgent": {
+      "title": "Primer agente",
+      "text": "Un agente de código terminó su trabajo."
+    },
+    "agentSquad": {
+      "title": "Escuadrón de agentes",
+      "text": "10 agentes terminados."
+    },
+    "firstPalette": {
+      "title": "Abracadabra",
+      "text": "Abriste la paleta de comandos."
+    },
+    "palette50": {
+      "title": "Mago del teclado",
+      "text": "Has usado la paleta 50 veces."
+    },
+    "noticesTen": {
+      "title": "Sin perderte nada",
+      "text": "Miraste tus avisos en la isla 10 veces."
+    },
+    "firstCode": {
+      "title": "Código copiado",
+      "text": "Copiaste tu primer código de verificación."
+    },
+    "firstTimer": {
+      "title": "Contra el reloj",
+      "text": "Tu primer temporizador llegó a cero."
+    },
+    "firstNote": {
+      "title": "Apuntado",
+      "text": "Escribiste tu primera nota rápida."
+    },
+    "firstShot": {
+      "title": "¡Clic!",
+      "text": "Tu primera captura llegó a Archivos."
+    },
+    "karaoke": {
+      "title": "Karaoke",
+      "text": "Viste la letra de una canción en la isla."
+    },
+    "quiet": {
+      "title": "Shhh…",
+      "text": "Activaste No molestar."
+    },
+    "firstMode": {
+      "title": "Un toque",
+      "text": "Cambiaste de modo por primera vez."
+    },
+    "nightOwl": {
+      "title": "Búho nocturno",
+      "text": "Probaste el modo Noche."
+    },
+    "week": {
+      "title": "Una semana juntos",
+      "text": "Siete días con ASTRA."
     }
   }
 }

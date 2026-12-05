@@ -5,6 +5,7 @@ const set = vi.fn();
 vi.mock("../shared/bridge", () => ({
   IS_TAURI: true,
   noteBridge: { get: async () => null, set: (t: string) => set(t), copy: async () => true },
+  personalityBridge: { bump: async () => null },
 }));
 
 import { createNoteStore } from "./note";

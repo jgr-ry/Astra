@@ -75,6 +75,8 @@ export interface BubbleElements {
   /** The second and third things going on (right, then left): inside the
    *  island's side bubbles, or the notch's segments. */
   compactSides: HTMLElement[];
+  /** Notch and island modes: the mascot's place, over the first stretch (not clipped). */
+  mascot?: HTMLElement | null;
   debug: HTMLElement | null;
 }
 
@@ -637,17 +639,22 @@ export class BubbleController {
     const shown = this.fixed() ? clamp(1 - Math.max(this.ox.value, this.oy.value) * 3, 0, 1) * clamp(this.e.value, 0, 1) : 0;
     const top = Math.max(0, s.dy);
     const h = Math.max(0, s.dy + s.yb - top);
-    if (compact) {
-      compact.style.opacity = `${shown}`;
+    const mascot = this.els.mascot;
+    if (compact || mascot) {
+      if (compact) compact.style.opacity = `${shown}`;
+      if (mascot) mascot.style.opacity = `${shown}`;
       if (shown > 0) {
         // The notch's first thing keeps to its own stretch, between the segments.
         const segs = s.segs ?? [];
         const right = segs.find((g) => g.slot === 0);
         const left = segs.find((g) => g.slot === 1);
         const p = notchSegments(s.cx, s.w, right ? right.x1 - right.x0 : 0, left ? left.x1 - left.x0 : 0).primary;
-        compact.style.transform = `translate3d(${p.x0}px, ${top}px, 0)`;
-        compact.style.width = `${p.x1 - p.x0}px`;
-        compact.style.height = `${h}px`;
+        for (const el of [compact, mascot]) {
+          if (!el) continue;
+          el.style.transform = `translate3d(${p.x0}px, ${top}px, 0)`;
+          el.style.width = `${p.x1 - p.x0}px`;
+          el.style.height = `${h}px`;
+        }
       }
     }
     // The side bubbles' content, once each has pinched off; the notch

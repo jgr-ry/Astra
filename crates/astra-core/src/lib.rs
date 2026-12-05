@@ -33,6 +33,7 @@ pub mod media;
 pub mod motion;
 pub mod otp;
 pub mod palette;
+pub mod personality;
 pub mod phone;
 pub mod recent;
 pub mod recording;
