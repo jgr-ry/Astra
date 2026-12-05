@@ -145,7 +145,9 @@
       "airpods": "AirPods",
       "shortcut": "Desde el iPhone",
       "dropTarget": "Soltar archivos",
-      "printer": "Impresora"
+      "printer": "Impresora",
+      "smartHome": "Casa",
+      "homeAlert": "Aviso de casa"
     }
   },
   "agent": {
@@ -338,7 +340,8 @@
         "timer": "Temporizador",
         "note": "Nota rápida",
         "sound": "Sonido (volumen de cada app)",
-        "files": "Archivos (capturas, descargas, del móvil)"
+        "files": "Archivos (capturas, descargas, del móvil)",
+        "smartHome": "Casa"
       },
       "pageOff": "Apagada en Funciones",
       "notchTitle": "Con el panel cerrado",
@@ -444,7 +447,11 @@
       "shotFiles": "Solo guardar en Archivos",
       "shotsOff": "Enciende «Capturas» en Funciones.",
       "quickScreenshotActions": "Con «Mostrar acciones», la captura sale con sus botones.",
-      "notchItemPrinterOff": "Enciende «Impresora» en Funciones para verlo."
+      "notchItemPrinterOff": "Enciende «Impresora» en Funciones para verlo.",
+      "notchNoteRecent": "Enseña lo último que ha empezado de la lista; lo demás, a los lados. Un agente que espera tu respuesta sale siempre.",
+      "notchRecent": "Lo más reciente en el centro",
+      "notchRecentHint": "Lo último que empieza va en el centro; lo demás, a sus lados en el orden de la lista.",
+      "notchRecentInfo": "Una llamada que suena, un agente que espera tu respuesta o un recordatorio siguen pasando delante. La hora, el tiempo, la batería y las cuentas atrás no cuentan como algo que empieza: solo salen cuando no hay nada más. Desactivado, manda el orden de la lista."
     },
     "panel": {
       "title": "Panel",
@@ -1554,7 +1561,9 @@
       "printerInfo": "Lee la cola de impresión de Windows en tu PC: el documento con sus páginas, un «Impreso» al terminar y, en rojo, si falta papel, hay un atasco, está sin conexión o en pausa, con «Ver cola». Nada sale de tu PC ni se cambia en la cola.",
       "screenTime": "Tiempo de pantalla",
       "screenTimeHint": "Cuánto usas el PC y cada app, solo en Ajustes.",
-      "screenTimeInfo": "Cada 10 segundos, mientras estás delante, ASTRA apunta qué app está en primer plano (solo su nombre, nunca el título de la ventana). Se guarda cinco semanas en tu PC y nunca se envía."
+      "screenTimeInfo": "Cada 10 segundos, mientras estás delante, ASTRA apunta qué app está en primer plano (solo su nombre, nunca el título de la ventana). Se guarda cinco semanas en tu PC y nunca se envía.",
+      "smartHome": "Casa inteligente",
+      "smartHomeHint": "Home Assistant en la isla: luces, enchufes, escenas, cámaras y avisos. Se configura en Casa."
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
@@ -1852,6 +1861,118 @@
       "bluetooth": "Bluetooth",
       "lockWindows": "Bloqueo dinámico de Windows",
       "lockWindowsHint": "Su página en Configuración de Windows."
+    },
+    "smartHome": {
+      "title": "Casa",
+      "keywords": "casa inteligente home assistant domotica domótica luces luz enchufe interruptor escena script persiana termostato calefaccion calefacción camara cámara timbre puerta sensor google home alexa",
+      "subtitle": "Tu Home Assistant en la isla: luces, enchufes, escenas, persianas, el termostato, cámaras y avisos.",
+      "feature": "Casa inteligente",
+      "featureHint": "Hasta 8 mosaicos en la isla, acciones en la paleta y avisos de sensores.",
+      "featureInfo": "ASTRA solo habla con la dirección de Home Assistant que escribas, con un token que se guarda en el almacén de credenciales del sistema (nunca en los ajustes ni en el registro). Recibe los cambios al momento por la API WebSocket; si se corta, pregunta cada 10 s mientras vuelve a conectar. Desactivado, no se conecta a nada.",
+      "connectTitle": "Home Assistant",
+      "connectNote": "La dirección de tu Home Assistant y un token de acceso de larga duración. Se prueban antes de guardarse.",
+      "state": "Estado",
+      "stateOff": "Casa está desactivada.",
+      "stateNone": "Sin conectar todavía.",
+      "stateVersion": "{url} · Home Assistant {version}",
+      "stateBadge": {
+        "on": "Conectado",
+        "off": "Sin conectar",
+        "stale": "Conectado",
+        "problem": "Problema"
+      },
+      "link": {
+        "off": "Desconectado",
+        "connecting": "Conectando…",
+        "live": "En directo",
+        "polling": "Cada 10 s",
+        "error": "Sin conexión"
+      },
+      "url": "Dirección",
+      "urlHint": "Por ejemplo http://homeassistant.local:8123 o la IP de tu red. Solo http o https.",
+      "token": "Token de acceso",
+      "tokenHint": "En Home Assistant: tu perfil › Seguridad › Tokens de acceso de larga duración › Crear token.",
+      "tokenSaved": "Guardado en el almacén de credenciales. Pega otro solo para cambiarlo.",
+      "tokenInfo": "El token da acceso a tu Home Assistant: ASTRA lo guarda en el almacén de credenciales del sistema y solo lo envía a la dirección de arriba. Puedes revocarlo cuando quieras desde tu perfil de Home Assistant.",
+      "tokenReplace": "Pega otro token para cambiarlo",
+      "tokenPlaceholder": "Pega aquí el token",
+      "test": "Probar",
+      "save": "Guardar",
+      "forget": "Desconectar",
+      "tested": "Funciona: {name} · Home Assistant {version}.",
+      "saved": "Guardado. Conectado a {name} · Home Assistant {version}.",
+      "forgotten": "Desconectado: el token se ha borrado.",
+      "error": {
+        "urlEmpty": "Escribe la dirección de tu Home Assistant.",
+        "urlScheme": "La dirección tiene que empezar por http:// o https://.",
+        "urlHost": "Esa dirección no tiene un nombre o un puerto válido.",
+        "urlCredentials": "Quita el usuario y la contraseña de la dirección: se usa el token.",
+        "urlExtra": "Quita lo que va detrás de «?» o «#» de la dirección.",
+        "noToken": "Pega un token de acceso de larga duración.",
+        "badToken": "Ese token no parece válido: cópialo entero, sin espacios.",
+        "network": "No se puede llegar a Home Assistant. ¿Está encendido y en la misma red?",
+        "tls": "La conexión segura ha fallado (¿certificado propio?). Prueba con la dirección http:// de tu red.",
+        "unauthorized": "Home Assistant ha rechazado el token.",
+        "notFound": "Ahí no hay una API de Home Assistant. Revisa la dirección.",
+        "redirect": "Esa dirección redirige a otra. Escribe la definitiva (¿https://?).",
+        "serviceDown": "Home Assistant ha dado un error. Prueba en un momento.",
+        "notHomeAssistant": "Eso no parece un Home Assistant.",
+        "keyStore": "No se ha podido guardar el token en el almacén de credenciales.",
+        "off": "Casa está desactivada o sin conectar.",
+        "notChosen": "Eso no está entre lo que elegiste para la isla.",
+        "cannot": "Ese dispositivo no puede hacer eso.",
+        "tooLarge": "La imagen de la cámara es demasiado grande.",
+        "protocol": "Home Assistant ha respondido algo inesperado.",
+        "closed": "Home Assistant ha cerrado la conexión.",
+        "error": "Algo ha fallado al hablar con Home Assistant."
+      },
+      "tiles": "Mosaicos en la isla",
+      "tilesHint": "Luces, enchufes, escenas, scripts, persianas, clima y cámaras que salen en la página Casa.",
+      "tilesTitle": "En la isla · {count} de {max}",
+      "tilesNote": "Toca un mosaico para encender o apagar; las luces regulables se ajustan arrastrando su barra. El orden es el de la isla.",
+      "alerts": "Avisos de sensores",
+      "alertsHint": "Puertas, ventanas, el timbre o movimiento: una tarjeta en la isla.",
+      "alertsTitle": "Avisos en la isla",
+      "alertsNote": "Cuando uno se activa, la isla sale con una tarjeta (con la imagen de la primera cámara que hayas elegido arriba). No con No molestar ni en pantalla completa.",
+      "up": "Subir",
+      "down": "Bajar",
+      "remove": "Quitar",
+      "search": "Buscar luces, enchufes, escenas…",
+      "reload": "Recargar",
+      "noMatch": "Nada coincide.",
+      "loading": "Cargando lo que hay en tu casa…",
+      "noSensors": "No hay sensores de puertas, ventanas, movimiento ni timbres.",
+      "kind": {
+        "light": "Luz",
+        "switch": "Interruptor o enchufe",
+        "fan": "Ventilador",
+        "scene": "Escena",
+        "script": "Script",
+        "cover": "Persiana o toldo",
+        "climate": "Clima",
+        "camera": "Cámara",
+        "door": "Puerta",
+        "window": "Ventana",
+        "garage": "Garaje",
+        "doorbell": "Timbre",
+        "motion": "Movimiento",
+        "smoke": "Humo o gas",
+        "leak": "Fuga de agua",
+        "other": "Sensor"
+      },
+      "howTitle": "Cómo conectarlo",
+      "how1": "Abre Home Assistant en el navegador",
+      "how1Hint": "La misma dirección que usarás aquí, por ejemplo http://homeassistant.local:8123.",
+      "how2": "Crea un token",
+      "how2Hint": "Tu perfil (abajo a la izquierda) › Seguridad › Tokens de acceso de larga duración › Crear token. Cópialo: solo se ve una vez.",
+      "how3": "Pégalo aquí y pulsa Guardar",
+      "how3Hint": "ASTRA prueba la conexión antes de guardarla.",
+      "how4": "Elige qué sale en la isla",
+      "how4Hint": "Hasta 8 mosaicos y los sensores que avisan. También en la paleta: «Encender luz salón».",
+      "googleTitle": "Google Home",
+      "google": "¿Y Google Home?",
+      "googleHint": "Google Home no tiene una API local ni pública para controlar tus dispositivos desde el PC.",
+      "googleInfo": "Si tus luces están en Google Home, añádelas a Home Assistant (casi todas tienen integración propia) y conecta Home Assistant aquí. Si además quieres seguir usando la voz, la integración Google Assistant de Home Assistant (o Home Assistant Cloud) comparte esos dispositivos con Google Home."
     }
   },
   "connect": {
@@ -2212,6 +2333,14 @@
         "work": "Modo trabajo",
         "game": "Modo juego",
         "night": "Modo noche"
+      },
+      "home": {
+        "turnOn": "Encender {name}",
+        "turnOff": "Apagar {name}",
+        "open": "Abrir {name}",
+        "close": "Cerrar {name}",
+        "scene": "Activar escena {name}",
+        "script": "Ejecutar {name}"
       }
     },
     "keywords": {
@@ -2229,7 +2358,8 @@
       "reminder": "recordatorio recordar avisar alarma hora",
       "snip": "recortar recorte captura pantalla zona imagen",
       "record": "grabar grabación vídeo video pantalla capturar screencast",
-      "mode": "modo trabajo juego noche normal concentración partida dormir"
+      "mode": "modo trabajo juego noche normal concentración partida dormir",
+      "home": "casa luz luces encender apagar enchufe escena persiana home assistant domotica"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth y dispositivos",
@@ -3287,6 +3417,74 @@
       "error": "Error al imprimir",
       "paused": "En pausa",
       "tonerLow": "Queda poca tinta"
+    }
+  },
+  "home": {
+    "title": "Casa",
+    "link": {
+      "off": "Desconectado",
+      "connecting": "Conectando…",
+      "live": "En directo",
+      "polling": "Cada 10 s",
+      "error": "Sin conexión"
+    },
+    "error": {
+      "urlEmpty": "Escribe la dirección de tu Home Assistant.",
+      "urlScheme": "La dirección tiene que empezar por http:// o https://.",
+      "urlHost": "Esa dirección no tiene un nombre o un puerto válido.",
+      "urlCredentials": "Quita el usuario y la contraseña de la dirección: se usa el token.",
+      "urlExtra": "Quita lo que va detrás de «?» o «#» de la dirección.",
+      "noToken": "Pega un token de acceso de larga duración.",
+      "badToken": "Ese token no parece válido: cópialo entero, sin espacios.",
+      "network": "No se puede llegar a Home Assistant. ¿Está encendido y en la misma red?",
+      "tls": "La conexión segura ha fallado (¿certificado propio?). Prueba con la dirección http:// de tu red.",
+      "unauthorized": "Home Assistant ha rechazado el token.",
+      "notFound": "Ahí no hay una API de Home Assistant. Revisa la dirección.",
+      "redirect": "Esa dirección redirige a otra. Escribe la definitiva (¿https://?).",
+      "serviceDown": "Home Assistant ha dado un error. Prueba en un momento.",
+      "notHomeAssistant": "Eso no parece un Home Assistant.",
+      "keyStore": "No se ha podido guardar el token en el almacén de credenciales.",
+      "off": "Casa está desactivada o sin conectar.",
+      "notChosen": "Eso no está entre lo que elegiste para la isla.",
+      "cannot": "Ese dispositivo no puede hacer eso.",
+      "tooLarge": "La imagen de la cámara es demasiado grande.",
+      "protocol": "Home Assistant ha respondido algo inesperado.",
+      "closed": "Home Assistant ha cerrado la conexión.",
+      "error": "Algo ha fallado al hablar con Home Assistant."
+    },
+    "state": {
+      "unavailable": "No disponible",
+      "on": "Encendido",
+      "onAt": "{value} %",
+      "off": "Apagado",
+      "open": "Abierta",
+      "openAt": "Abierta {value} %",
+      "closed": "Cerrada",
+      "opening": "Abriendo…",
+      "closing": "Cerrando…",
+      "scene": "Escena",
+      "script": "Script",
+      "running": "En marcha…",
+      "camera": "Cámara",
+      "lightOn": "Encendida",
+      "lightOff": "Apagada",
+      "now": "Ahora {value}"
+    },
+    "brightness": "Brillo de {name}",
+    "warmer": "Subir temperatura",
+    "cooler": "Bajar temperatura",
+    "alert": {
+      "door": "Puerta abierta",
+      "window": "Ventana abierta",
+      "garage": "Garaje abierto",
+      "doorbell": "Llaman al timbre",
+      "motion": "Movimiento",
+      "smoke": "Alarma de humo",
+      "leak": "Fuga de agua",
+      "other": "Sensor activado",
+      "picture": "Imagen de la cámara",
+      "open": "Ver Casa",
+      "dismiss": "Cerrar"
     }
   }
 }

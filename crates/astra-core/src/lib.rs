@@ -48,6 +48,7 @@ pub mod screen_time;
 pub mod screenshot;
 pub mod shortcuts;
 pub mod shots;
+pub mod smart_home;
 pub mod sound_file;
 pub mod state;
 pub mod steam;

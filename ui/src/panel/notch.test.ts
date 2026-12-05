@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { DayEvent, InUse } from "../shared/bridge";
 import {
+  activityKey,
   agentLabelOf,
+  AMBIENT,
   batteryShows,
   callOf,
   countUp,
+  createStartTracker,
   DEFAULT_NOTCH,
   meetingOf,
   MEETING_SOON_MS,
@@ -14,6 +17,9 @@ import {
   noticeLogoOf,
   phoneProgressOf,
   pillWidthOf,
+  START_GRACE_MS,
+  trackStarts,
+  urgentActivity,
   type NotchItemSetting,
   type NotchState,
 } from "./notch";
@@ -403,5 +409,144 @@ describe("parcels in the notch", () => {
     expect(a).toEqual({ kind: "parcel", ...parcel });
     expect(pillWidthOf(a)).toBe("label");
     expect(notchActivity(s, DEFAULT_NOTCH.map((i) => (i.id === "packages" ? { ...i, visible: false } : i)))).toBeNull();
+  });
+});
+
+describe("the most recent in the middle", () => {
+  const timer = { left: "12:00", done: 0.1, paused: false };
+  const download = { name: "foto.zip", size: "3 MB", done: false };
+  const weather = { code: 0, day: true, temp: "21°" };
+  const all = DEFAULT_NOTCH.map((i) => ({ ...i, visible: true }));
+  /** One island over time: each call is a moment, with its own tracker. */
+  const island = (items: NotchItemSetting[] = DEFAULT_NOTCH, max = 3) => {
+    const tracker = createStartTracker();
+    return (s: NotchState, now: number) => notchActivities(s, items, max, { tracker, now });
+  };
+  const kinds = (r: { primary: { kind: string } | null; others: { kind: string }[] }) => [r.primary?.kind ?? null, ...r.others.map((o) => o.kind)];
+
+  it("the tracker: first seen is the start, kept while it stays, forgotten when it goes", () => {
+    let t = trackStarts(new Map(), ["media"], 1000);
+    expect(t.get("media")).toEqual({ start: 1000, last: 1000 });
+    t = trackStarts(t, ["media", "timer"], 5000);
+    expect(t.get("media")!.start).toBe(1000);
+    expect(t.get("timer")!.start).toBe(5000);
+    // Gone for a moment: kept (a song changing), then forgotten.
+    t = trackStarts(t, ["timer"], 6000);
+    expect(t.get("media")!.start).toBe(1000);
+    t = trackStarts(t, ["timer"], 5000 + START_GRACE_MS + 1);
+    expect(t.has("media")).toBe(false);
+    // Back after that: a new start.
+    t = trackStarts(t, ["timer", "media"], 20_000);
+    expect(t.get("media")!.start).toBe(20_000);
+    expect(t.get("timer")!.start).toBe(5000);
+  });
+
+  it("the tracker answers the same for the same moment (no jump when asked twice)", () => {
+    const tr = createStartTracker();
+    const a = tr.seen(["media"], 100);
+    const b = tr.seen(["media"], 100);
+    expect([...a]).toEqual([...b]);
+    expect(tr.seen(["media", "timer"], 200).get("media")).toBe(100);
+    // Only what is there now is answered.
+    expect([...tr.seen(["timer"], 300).keys()]).toEqual(["timer"]);
+  });
+
+  it("what started last takes the middle; the rest keep the user's order beside it", () => {
+    const at = island();
+    expect(at({ ...idle, media: playing }, 0).primary?.kind).toBe("media");
+    // A timer starts after the music: it goes in the middle, the music to the side.
+    expect(kinds(at({ ...idle, media: playing, timer }, 1000))).toEqual(["timer", "media"]);
+    // A download starts later still.
+    expect(kinds(at({ ...idle, media: playing, timer, download }, 2000))).toEqual(["download", "timer", "media"]);
+    // It finishes and goes: the timer (the most recent of what is left) comes back.
+    expect(kinds(at({ ...idle, media: playing, timer }, 2000 + START_GRACE_MS + 10))).toEqual(["timer", "media"]);
+  });
+
+  it("without it, the user's order decides (as before)", () => {
+    // The default order puts the timer before the music: the timer wins
+    // even when the music started after it…
+    expect(kinds(notchActivities({ ...idle, media: playing, timer }, DEFAULT_NOTCH, 3, null))).toEqual(["timer", "media"]);
+    // …unless the most recent goes in the middle.
+    const tracker = createStartTracker();
+    notchActivities({ ...idle, timer }, DEFAULT_NOTCH, 3, { tracker, now: 0 });
+    expect(kinds(notchActivities({ ...idle, media: playing, timer }, DEFAULT_NOTCH, 3, { tracker, now: 500 }))).toEqual(["media", "timer"]);
+  });
+
+  it("two that start in the same moment go in the user's order, every time", () => {
+    for (let i = 0; i < 3; i++) {
+      const at = island();
+      const r = at({ ...idle, media: playing, timer, download }, 42);
+      // Default order: timer, download, then the music.
+      expect(kinds(r)).toEqual(["timer", "download", "media"]);
+      // Asked again a second later with nothing new: the same.
+      expect(kinds(at({ ...idle, media: playing, timer, download }, 1042))).toEqual(["timer", "download", "media"]);
+    }
+    // In the user's own order.
+    const mine: NotchItemSetting[] = [
+      { id: "media", visible: true },
+      { id: "download", visible: true },
+      { id: "timer", visible: true },
+    ];
+    expect(kinds(island(mine)({ ...idle, media: playing, timer, download }, 0))).toEqual(["media", "download", "timer"]);
+  });
+
+  it("what cannot wait still wins: an agent asking, a call ringing, a reminder", () => {
+    const at = island(all);
+    at({ ...idle, agents: ["working"] }, 0);
+    expect(at({ ...idle, attention: true, media: playing }, 1000).primary).toEqual({ kind: "agent", state: "attention" });
+    const ringing = at({ ...idle, media: playing, timer, ring: { name: "Marta", video: false } }, 2000);
+    expect(ringing.primary).toMatchObject({ kind: "call", state: "ringing" });
+    // Something starting after the ring does not take its place.
+    expect(at({ ...idle, media: playing, timer, download, ring: { name: "Marta", video: false } }, 3000).primary?.kind).toBe("call");
+    // Answered: the call going on keeps its start (when it rang), so the download, newer, goes first.
+    const answered = at({ ...idle, media: playing, timer, download, call: { name: "Teams", elapsed: "00:03", video: false } }, 4000);
+    expect(answered.primary?.kind).toBe("download");
+    // A reminder is an alert; unread notifications are not.
+    const tr = createStartTracker();
+    notchActivities({ ...idle, timer }, all, 3, { tracker: tr, now: 0 });
+    expect(notchActivities({ ...idle, timer, notices: true, noticeOf: "reminder" }, all, 3, { tracker: tr, now: 10 }).primary).toEqual({ kind: "notice", of: "reminder" });
+    const tr2 = createStartTracker();
+    notchActivities({ ...idle, timer }, all, 3, { tracker: tr2, now: 0 });
+    expect(notchActivities({ ...idle, timer, notices: true }, all, 3, { tracker: tr2, now: 10 }).primary).toEqual({ kind: "notice" });
+    expect(urgentActivity({ kind: "notice" })).toBe(false);
+    expect(urgentActivity({ kind: "call", name: "x", elapsed: "", video: false, state: "missed" })).toBe(false);
+  });
+
+  it("the clock, the weather, the battery and a countdown never start: they fill in last", () => {
+    expect([...AMBIENT].sort()).toEqual(["battery", "clock", "countdown", "weather"]);
+    const mine: NotchItemSetting[] = [
+      { id: "weather", visible: true },
+      { id: "clock", visible: true },
+      { id: "media", visible: true },
+      { id: "timer", visible: true },
+    ];
+    const at = island(mine);
+    // Alone, the weather (first in the user's order) is in the middle.
+    expect(at({ ...idle, weather }, 0).primary?.kind).toBe("weather");
+    // Music starts: the music in the middle; the weather beside it, never the clock.
+    expect(kinds(at({ ...idle, weather, media: playing }, 1000))).toEqual(["media", "weather"]);
+    // The weather coming later (it was loading) does not count as a start.
+    const at2 = island(mine);
+    at2({ ...idle, media: playing }, 0);
+    expect(at2({ ...idle, media: playing, weather }, 5000).primary?.kind).toBe("media");
+    // The sides put what is going on before what is always there.
+    expect(kinds(at({ ...idle, weather, media: playing, timer }, 2000))).toEqual(["timer", "media", "weather"]);
+  });
+
+  it("a new run of a live integration is a new start", () => {
+    const run = (id: string) => ({ id, source: "ci" as const, tone: "running" as const, label: "CI", value: null, news: false });
+    expect(activityKey("integrations", { kind: "live", ...run("a") })).toBe("integrations:a");
+    expect(activityKey("timer", { kind: "timer", left: "1", done: 0, paused: false })).toBe("timer");
+    const at = island(all);
+    at({ ...idle, live: run("a") }, 0);
+    expect(at({ ...idle, live: run("a"), timer }, 1000).primary?.kind).toBe("timer");
+    expect(at({ ...idle, live: run("b"), timer }, 2000).primary?.kind).toBe("live");
+  });
+
+  it("with one at a time, the most recent is the only thing shown", () => {
+    const at = island(DEFAULT_NOTCH, 1);
+    at({ ...idle, timer }, 0);
+    expect(kinds(at({ ...idle, timer, media: playing }, 100))).toEqual(["media"]);
+    expect(kinds(at(idle, 200))).toEqual([null]);
   });
 });

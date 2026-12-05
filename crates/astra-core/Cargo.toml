@@ -27,6 +27,9 @@ rrule = "0.14.0"
 # Live integrations' sign-in (OAuth PKCE): the challenge is the verifier's
 # SHA-256 (the same crate the platform layer already uses).
 sha2 = "0.10"
+# Home Assistant's WebSocket handshake (Sec-WebSocket-Accept is a SHA-1;
+# the crate is already in the tree through Tauri).
+sha1 = "0.10"
 
 [dev-dependencies]
 tempfile = "3"

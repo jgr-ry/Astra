@@ -13,6 +13,10 @@ export type ViewId =
   | "agent"
   | "media"
   | "integrations"
+  /** The smart home's tiles (Home Assistant). */
+  | "smartHome"
+  /** A sensor that alerted: a door opened, the doorbell (with the camera). */
+  | "homeAlert"
   | "clock"
   | "timer"
   | "note"
@@ -54,6 +58,8 @@ export interface Availability {
   media: boolean;
   /** At least one integration is connected. */
   integrations?: boolean;
+  /** The smart home is on, set up, with tiles chosen. */
+  smartHome?: boolean;
   /** An automation left a note. */
   notice?: boolean;
   /** Windows notifications are waiting (the Notifications feature). */
@@ -74,14 +80,14 @@ export interface Availability {
 }
 
 /** The panel's pages the user can show, hide and order (Settings › Drop). */
-export type PageId = "notifications" | "agent" | "media" | "integrations" | "clock" | "timer" | "note" | "sound" | "files" | "system" | "chat";
+export type PageId = "notifications" | "agent" | "media" | "integrations" | "smartHome" | "clock" | "timer" | "note" | "sound" | "files" | "system" | "chat";
 export interface PageSetting {
   id: PageId;
   visible: boolean;
 }
 
 /** The default order (the same as Rust's `PanelPage::ALL`). */
-export const DEFAULT_PAGES: PageSetting[] = (["notifications", "agent", "media", "integrations", "clock", "timer", "note", "sound", "files", "system", "chat"] as PageId[]).map(
+export const DEFAULT_PAGES: PageSetting[] = (["notifications", "agent", "media", "integrations", "smartHome", "clock", "timer", "note", "sound", "files", "system", "chat"] as PageId[]).map(
   (id) => ({ id, visible: true }),
 );
 
@@ -102,6 +108,7 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
     agent: a.agent,
     media: a.media,
     integrations: !!a.integrations,
+    smartHome: !!a.smartHome,
     clock: true,
     timer: true,
     note: true,
@@ -142,6 +149,7 @@ export function chooseView(
   airpods = false,
   shortcut = false,
   printing = false,
+  homeAlert = false,
 ): ViewId {
   // A call ringing comes first, even before an agent waiting: it cannot wait.
   if (chosen === "incoming" && ringing) return "incoming";
@@ -151,6 +159,7 @@ export function chooseView(
   if (chosen === "shortcut" && shortcut) return "shortcut";
   // Printing (a problem opens it by itself): while there is something to say.
   if (chosen === "printer" && printing) return "printer";
+  if (chosen === "homeAlert" && homeAlert) return "homeAlert";
   // Files being dragged in: where they can go (not over a permission request).
   if (chosen === "dropTarget" && available[0] !== "approval" && available[0] !== "question") return "dropTarget";
   if (available[0] === "approval" || available[0] === "question") return available[0];

@@ -27,6 +27,7 @@ const ALL: FeaturesConfig = {
   shortcuts: false,
   printer: true,
   screenTime: false,
+  smartHome: false,
   morning: true,
   record: true,
 };

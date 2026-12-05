@@ -525,7 +525,13 @@ export function DropPage(props: P): JSX.Element {
           </Row>
         </Show>
       </Group>
-      <Group title={t("drop.notchTitle")} note={isFixedMode(mode()) ? t("drop.notchNote") : `${t("drop.notchNote")} ${t("drop.notchOnly")}`}>
+      <Group
+        title={t("drop.notchTitle")}
+        note={(() => {
+          const n = t((s().general.notchRecentFirst ?? true) ? "drop.notchNoteRecent" : "drop.notchNote");
+          return isFixedMode(mode()) ? n : `${n} ${t("drop.notchOnly")}`;
+        })()}
+      >
         <Row label={t("drop.notchMax")} description={t(mode() === "island" ? "drop.notchMaxHint" : mode() === "notch" ? "drop.notchMaxNotch" : "drop.notchMaxBoth")}>
           <Segmented<"1" | "2" | "3">
             label={t("drop.notchMax")}
@@ -551,6 +557,13 @@ export function DropPage(props: P): JSX.Element {
           }}
           onChange={(notchItems) => void props.store.update("general", { notchItems })}
         />
+        <Row label={t("drop.notchRecent")} description={t("drop.notchRecentHint")} info={info("drop.notchRecentInfo")}>
+          <Toggle
+            label={t("drop.notchRecent")}
+            checked={s().general.notchRecentFirst ?? true}
+            onChange={(v) => void props.store.update("general", { notchRecentFirst: v })}
+          />
+        </Row>
       </Group>
       <Group title={t("drop.shotsTitle")}>
         <Row

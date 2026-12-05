@@ -21,6 +21,7 @@ export const ROWS: Record<PageId | "about", string[]> = {
     "drop.notchTitle",
     "drop.notchMax",
     ...DEFAULT_NOTCH.map((n) => `drop.notchItem.${n.id}`),
+    "drop.notchRecent",
     "drop.shotsTitle",
     "drop.shotAfter",
     "drop.quickTitle",
@@ -91,6 +92,15 @@ export const ROWS: Record<PageId | "about", string[]> = {
     "apple.lock",
     "apple.pairedPhone",
     "apple.lockWindows",
+  ],
+  smartHome: [
+    "smartHome.feature",
+    "smartHome.state",
+    "smartHome.url",
+    "smartHome.token",
+    "smartHome.tiles",
+    "smartHome.alerts",
+    "smartHome.google",
   ],
   shortcuts: ["shortcuts.palette", "shortcuts.media", "shortcuts.quickNote", "clipboard.history"],
   accessibility: [

@@ -145,7 +145,9 @@
       "airpods": "AirPods",
       "shortcut": "Des de l'iPhone",
       "dropTarget": "Deixar anar fitxers",
-      "printer": "Impressora"
+      "printer": "Impressora",
+      "smartHome": "Casa",
+      "homeAlert": "Avís de casa"
     }
   },
   "agent": {
@@ -338,7 +340,8 @@
         "timer": "Temporitzador",
         "note": "Nota ràpida",
         "sound": "So (volum de cada app)",
-        "files": "Fitxers (captures, baixades, del mòbil)"
+        "files": "Fitxers (captures, baixades, del mòbil)",
+        "smartHome": "Casa"
       },
       "pageOff": "Apagada a Funcions",
       "notchTitle": "Amb el panell tancat",
@@ -444,7 +447,11 @@
       "shotFiles": "Només desa a Fitxers",
       "shotsOff": "Activa «Captures» a Funcions.",
       "quickScreenshotActions": "Amb «Mostra accions», la captura surt amb els seus botons.",
-      "notchItemPrinterOff": "Activa «Impressora» a Funcions per veure-ho."
+      "notchItemPrinterOff": "Activa «Impressora» a Funcions per veure-ho.",
+      "notchNoteRecent": "Mostra el darrer que ha començat de la llista; la resta, als costats. Un agent que espera la teva resposta surt sempre.",
+      "notchRecent": "El més recent al centre",
+      "notchRecentHint": "El darrer que comença va al centre; la resta, als costats en l'ordre de la llista.",
+      "notchRecentInfo": "Una trucada que sona, un agent que espera la teva resposta o un recordatori continuen passant al davant. L'hora, el temps, la bateria i els comptes enrere no compten com una cosa que comença: només surten quan no hi ha res més. Desactivat, mana l'ordre de la llista."
     },
     "panel": {
       "title": "Panell",
@@ -1554,7 +1561,9 @@
       "printerInfo": "Llegeix la cua d'impressió del Windows a l'ordinador: el document amb les pàgines, un «Imprès» en acabar i, en vermell, si falta paper, hi ha un embús, està sense connexió o en pausa, amb «Veure la cua». Res no surt de l'ordinador ni es canvia a la cua.",
       "screenTime": "Temps de pantalla",
       "screenTimeHint": "Quant fas servir l'ordinador i cada app, només a Configuració.",
-      "screenTimeInfo": "Cada 10 segons, mentre hi ets, l'ASTRA anota quina app és al davant (només el nom, mai el títol de la finestra). Es desa cinc setmanes a l'ordinador i no s'envia mai."
+      "screenTimeInfo": "Cada 10 segons, mentre hi ets, l'ASTRA anota quina app és al davant (només el nom, mai el títol de la finestra). Es desa cinc setmanes a l'ordinador i no s'envia mai.",
+      "smartHome": "Casa intel·ligent",
+      "smartHomeHint": "Home Assistant a l'illa: llums, endolls, escenes, càmeres i avisos. Es configura a Casa."
     },
     "platform": {
       "unavailable": "Encara no està disponible al Linux (beta).",
@@ -1852,6 +1861,118 @@
       "bluetooth": "Bluetooth",
       "lockWindows": "Bloqueig dinàmic de Windows",
       "lockWindowsHint": "La seva pàgina a la Configuració de Windows."
+    },
+    "smartHome": {
+      "title": "Casa",
+      "keywords": "casa intel·ligent home assistant domotica domòtica llums llum endoll interruptor escena script persiana termostat calefaccio calefacció camera càmera timbre porta sensor google home alexa",
+      "subtitle": "El teu Home Assistant a l'illa: llums, endolls, escenes, persianes, el termòstat, càmeres i avisos.",
+      "feature": "Casa intel·ligent",
+      "featureHint": "Fins a 8 mosaics a l'illa, accions a la paleta i avisos de sensors.",
+      "featureInfo": "ASTRA només parla amb l'adreça de Home Assistant que escriguis, amb un token que es desa al magatzem de credencials del sistema (mai als ajustos ni al registre). Rep els canvis a l'instant per l'API WebSocket; si es talla, pregunta cada 10 s mentre torna a connectar. Desactivat, no es connecta a res.",
+      "connectTitle": "Home Assistant",
+      "connectNote": "L'adreça del teu Home Assistant i un token d'accés de llarga durada. Es proven abans de desar-se.",
+      "state": "Estat",
+      "stateOff": "Casa està desactivada.",
+      "stateNone": "Encara sense connectar.",
+      "stateVersion": "{url} · Home Assistant {version}",
+      "stateBadge": {
+        "on": "Connectat",
+        "off": "Sense connectar",
+        "stale": "Connectat",
+        "problem": "Problema"
+      },
+      "link": {
+        "off": "Desconnectat",
+        "connecting": "Connectant…",
+        "live": "En directe",
+        "polling": "Cada 10 s",
+        "error": "Sense connexió"
+      },
+      "url": "Adreça",
+      "urlHint": "Per exemple http://homeassistant.local:8123 o la IP de la teva xarxa. Només http o https.",
+      "token": "Token d'accés",
+      "tokenHint": "A Home Assistant: el teu perfil › Seguretat › Tokens d'accés de llarga durada › Crea un token.",
+      "tokenSaved": "Desat al magatzem de credencials. Enganxa'n un altre només per canviar-lo.",
+      "tokenInfo": "El token dona accés al teu Home Assistant: ASTRA el desa al magatzem de credencials del sistema i només l'envia a l'adreça de dalt. El pots revocar quan vulguis des del teu perfil de Home Assistant.",
+      "tokenReplace": "Enganxa un altre token per canviar-lo",
+      "tokenPlaceholder": "Enganxa aquí el token",
+      "test": "Prova",
+      "save": "Desa",
+      "forget": "Desconnecta",
+      "tested": "Funciona: {name} · Home Assistant {version}.",
+      "saved": "Desat. Connectat a {name} · Home Assistant {version}.",
+      "forgotten": "Desconnectat: el token s'ha esborrat.",
+      "error": {
+        "urlEmpty": "Escriu l'adreça del teu Home Assistant.",
+        "urlScheme": "L'adreça ha de començar per http:// o https://.",
+        "urlHost": "Aquesta adreça no té un nom o un port vàlid.",
+        "urlCredentials": "Treu l'usuari i la contrasenya de l'adreça: es fa servir el token.",
+        "urlExtra": "Treu el que va darrere de «?» o «#» de l'adreça.",
+        "noToken": "Enganxa un token d'accés de llarga durada.",
+        "badToken": "Aquest token no sembla vàlid: copia'l sencer, sense espais.",
+        "network": "No es pot arribar a Home Assistant. Està engegat i a la mateixa xarxa?",
+        "tls": "La connexió segura ha fallat (un certificat propi?). Prova amb l'adreça http:// de la teva xarxa.",
+        "unauthorized": "Home Assistant ha rebutjat el token.",
+        "notFound": "Aquí no hi ha cap API de Home Assistant. Revisa l'adreça.",
+        "redirect": "Aquesta adreça redirigeix a una altra. Escriu la definitiva (https://?).",
+        "serviceDown": "Home Assistant ha donat un error. Torna-ho a provar d'aquí a un moment.",
+        "notHomeAssistant": "Això no sembla un Home Assistant.",
+        "keyStore": "No s'ha pogut desar el token al magatzem de credencials.",
+        "off": "Casa està desactivada o sense connectar.",
+        "notChosen": "Això no és entre el que vas triar per a l'illa.",
+        "cannot": "Aquest dispositiu no pot fer això.",
+        "tooLarge": "La imatge de la càmera és massa gran.",
+        "protocol": "Home Assistant ha respost una cosa inesperada.",
+        "closed": "Home Assistant ha tancat la connexió.",
+        "error": "Alguna cosa ha fallat en parlar amb Home Assistant."
+      },
+      "tiles": "Mosaics a l'illa",
+      "tilesHint": "Llums, endolls, escenes, scripts, persianes, clima i càmeres que surten a la pàgina Casa.",
+      "tilesTitle": "A l'illa · {count} de {max}",
+      "tilesNote": "Toca un mosaic per encendre o apagar; els llums regulables s'ajusten arrossegant-ne la barra. L'ordre és el de l'illa.",
+      "alerts": "Avisos de sensors",
+      "alertsHint": "Portes, finestres, el timbre o moviment: una targeta a l'illa.",
+      "alertsTitle": "Avisos a l'illa",
+      "alertsNote": "Quan se n'activa un, l'illa surt amb una targeta (amb la imatge de la primera càmera que hagis triat a dalt). No amb No molestis ni a pantalla completa.",
+      "up": "Puja",
+      "down": "Baixa",
+      "remove": "Treu",
+      "search": "Cerca llums, endolls, escenes…",
+      "reload": "Recarrega",
+      "noMatch": "No hi ha cap coincidència.",
+      "loading": "Carregant el que hi ha a casa teva…",
+      "noSensors": "No hi ha sensors de portes, finestres, moviment ni timbres.",
+      "kind": {
+        "light": "Llum",
+        "switch": "Interruptor o endoll",
+        "fan": "Ventilador",
+        "scene": "Escena",
+        "script": "Script",
+        "cover": "Persiana o tendal",
+        "climate": "Clima",
+        "camera": "Càmera",
+        "door": "Porta",
+        "window": "Finestra",
+        "garage": "Garatge",
+        "doorbell": "Timbre",
+        "motion": "Moviment",
+        "smoke": "Fum o gas",
+        "leak": "Fuita d'aigua",
+        "other": "Sensor"
+      },
+      "howTitle": "Com connectar-ho",
+      "how1": "Obre Home Assistant al navegador",
+      "how1Hint": "La mateixa adreça que faràs servir aquí, per exemple http://homeassistant.local:8123.",
+      "how2": "Crea un token",
+      "how2Hint": "El teu perfil (a baix a l'esquerra) › Seguretat › Tokens d'accés de llarga durada › Crea un token. Copia'l: només es veu una vegada.",
+      "how3": "Enganxa'l aquí i prem Desa",
+      "how3Hint": "ASTRA prova la connexió abans de desar-la.",
+      "how4": "Tria què surt a l'illa",
+      "how4Hint": "Fins a 8 mosaics i els sensors que avisen. També a la paleta: «Encén llum menjador».",
+      "googleTitle": "Google Home",
+      "google": "I Google Home?",
+      "googleHint": "Google Home no té cap API local ni pública per controlar els teus dispositius des de l'ordinador.",
+      "googleInfo": "Si els teus llums són a Google Home, afegeix-los a Home Assistant (gairebé tots tenen integració pròpia) i connecta Home Assistant aquí. Si vols continuar fent servir la veu, la integració Google Assistant de Home Assistant (o Home Assistant Cloud) comparteix aquests dispositius amb Google Home."
     }
   },
   "connect": {
@@ -2212,6 +2333,14 @@
         "work": "Mode feina",
         "game": "Mode joc",
         "night": "Mode nit"
+      },
+      "home": {
+        "turnOn": "Encén {name}",
+        "turnOff": "Apaga {name}",
+        "open": "Obre {name}",
+        "close": "Tanca {name}",
+        "scene": "Activa l'escena {name}",
+        "script": "Executa {name}"
       }
     },
     "keywords": {
@@ -2229,7 +2358,8 @@
       "reminder": "recordatori recordar avisar alarma hora",
       "snip": "retallar retall captura pantalla zona imatge",
       "record": "enregistrar enregistrament gravar vídeo pantalla capturar screencast",
-      "mode": "mode feina joc nit normal concentració partida dormir"
+      "mode": "mode feina joc nit normal concentració partida dormir",
+      "home": "casa llum llums encendre apagar endoll escena persiana home assistant domotica"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth i dispositius",
@@ -3287,6 +3417,74 @@
       "error": "Error en imprimir",
       "paused": "En pausa",
       "tonerLow": "Queda poca tinta"
+    }
+  },
+  "home": {
+    "title": "Casa",
+    "link": {
+      "off": "Desconnectat",
+      "connecting": "Connectant…",
+      "live": "En directe",
+      "polling": "Cada 10 s",
+      "error": "Sense connexió"
+    },
+    "error": {
+      "urlEmpty": "Escriu l'adreça del teu Home Assistant.",
+      "urlScheme": "L'adreça ha de començar per http:// o https://.",
+      "urlHost": "Aquesta adreça no té un nom o un port vàlid.",
+      "urlCredentials": "Treu l'usuari i la contrasenya de l'adreça: es fa servir el token.",
+      "urlExtra": "Treu el que va darrere de «?» o «#» de l'adreça.",
+      "noToken": "Enganxa un token d'accés de llarga durada.",
+      "badToken": "Aquest token no sembla vàlid: copia'l sencer, sense espais.",
+      "network": "No es pot arribar a Home Assistant. Està engegat i a la mateixa xarxa?",
+      "tls": "La connexió segura ha fallat (un certificat propi?). Prova amb l'adreça http:// de la teva xarxa.",
+      "unauthorized": "Home Assistant ha rebutjat el token.",
+      "notFound": "Aquí no hi ha cap API de Home Assistant. Revisa l'adreça.",
+      "redirect": "Aquesta adreça redirigeix a una altra. Escriu la definitiva (https://?).",
+      "serviceDown": "Home Assistant ha donat un error. Torna-ho a provar d'aquí a un moment.",
+      "notHomeAssistant": "Això no sembla un Home Assistant.",
+      "keyStore": "No s'ha pogut desar el token al magatzem de credencials.",
+      "off": "Casa està desactivada o sense connectar.",
+      "notChosen": "Això no és entre el que vas triar per a l'illa.",
+      "cannot": "Aquest dispositiu no pot fer això.",
+      "tooLarge": "La imatge de la càmera és massa gran.",
+      "protocol": "Home Assistant ha respost una cosa inesperada.",
+      "closed": "Home Assistant ha tancat la connexió.",
+      "error": "Alguna cosa ha fallat en parlar amb Home Assistant."
+    },
+    "state": {
+      "unavailable": "No disponible",
+      "on": "Encès",
+      "onAt": "{value} %",
+      "off": "Apagat",
+      "open": "Oberta",
+      "openAt": "Oberta {value} %",
+      "closed": "Tancada",
+      "opening": "Obrint…",
+      "closing": "Tancant…",
+      "scene": "Escena",
+      "script": "Script",
+      "running": "En marxa…",
+      "camera": "Càmera",
+      "lightOn": "Encesa",
+      "lightOff": "Apagada",
+      "now": "Ara {value}"
+    },
+    "brightness": "Brillantor de {name}",
+    "warmer": "Puja la temperatura",
+    "cooler": "Baixa la temperatura",
+    "alert": {
+      "door": "Porta oberta",
+      "window": "Finestra oberta",
+      "garage": "Garatge obert",
+      "doorbell": "Truquen al timbre",
+      "motion": "Moviment",
+      "smoke": "Alarma de fum",
+      "leak": "Fuita d'aigua",
+      "other": "Sensor activat",
+      "picture": "Imatge de la càmera",
+      "open": "Mostra Casa",
+      "dismiss": "Tanca"
     }
   }
 }

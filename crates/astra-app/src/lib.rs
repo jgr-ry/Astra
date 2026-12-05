@@ -47,6 +47,7 @@ mod settings;
 mod setup;
 mod shortcuts;
 mod shots;
+mod smart_home;
 mod snip;
 mod sound;
 mod steam;
@@ -552,6 +553,13 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             shortcuts::shortcuts_copy_setup,
             shortcuts::shortcuts_copy,
             shortcuts::shortcuts_open,
+            smart_home::home_status,
+            smart_home::home_test,
+            smart_home::home_save,
+            smart_home::home_forget,
+            smart_home::home_entities,
+            smart_home::home_act,
+            smart_home::home_snapshot,
             apple::apple_status,
             apple::dynamic_lock_set,
             apple::apple_open_windows,
@@ -614,6 +622,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             phone::apply(&handle, &setup_core);
             airpods::apply(&handle, &setup_core);
             shortcuts::apply(&handle, &setup_core);
+            smart_home::start(&handle, setup_core.clone());
             whatsnew::init(&setup_core, already_set_up);
             personality::init(&handle, &setup_core);
             setup::init(&handle, &setup_core, already_set_up);
