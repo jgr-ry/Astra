@@ -144,7 +144,8 @@
       "shot": "New capture",
       "airpods": "AirPods",
       "shortcut": "From your iPhone",
-      "dropTarget": "Drop files"
+      "dropTarget": "Drop files",
+      "printer": "Printer"
     }
   },
   "agent": {
@@ -362,7 +363,8 @@
         "countdown": "Countdown (the nearest one and the days left)",
         "recording": "Screen recording (red dot and how long; tap it to stop)",
         "integrations": "Live integrations (CI, deploys, payments and bookings)",
-        "packages": "Parcels (arriving today, out for delivery, delivered)"
+        "packages": "Parcels (arriving today, out for delivery, delivered)",
+        "printer": "Printing (document, pages and printer alerts)"
       },
       "moveUp": "Move up",
       "moveDown": "Move down",
@@ -441,7 +443,8 @@
       "shotActions": "Show actions",
       "shotFiles": "Only save to Files",
       "shotsOff": "Turn on \"Screenshots\" in Features.",
-      "quickScreenshotActions": "With \"Show actions\", the capture shows with its buttons."
+      "quickScreenshotActions": "With \"Show actions\", the capture shows with its buttons.",
+      "notchItemPrinterOff": "Turn on “Printer” in Features to see it."
     },
     "panel": {
       "title": "Panel",
@@ -501,7 +504,7 @@
       "agentsTitle": "Agents",
       "windowsOff": "Off in Features: turn them on to see them in the drop.",
       "whatTitle": "What makes a sound",
-      "whatNote": "Hear each with ▶ and switch off the ones you don't want. ASTRA's own, made on the fly: no other app's files.",
+      "whatNote": "Hear each with ▶ and switch off the ones you don't want. ASTRA's are made on the fly; “Choose file…” puts one of your own.",
       "listen": "Listen: {what}",
       "what": {
         "agentNeeds": "An agent needs you (permission or a question)",
@@ -563,7 +566,23 @@
     "sounds": {
       "title": "Sounds",
       "subtitle": "Whether they play, how loud and which ones.",
-      "keywords": "sounds sound volume test listen mute alerts agents chat timer reminder"
+      "keywords": "sounds sound volume test listen mute alerts agents chat timer reminder own file custom mp3 wav ogg",
+      "custom": "Use my sounds",
+      "customHint": "A file of your own for each alert, if you choose one.",
+      "customInfo": "WAV, MP3 or OGG up to 2 MB and 10 seconds. ASTRA keeps a copy, so you can move or delete the original. “Restore” brings back ASTRA's sound. Off, ASTRA's sounds play and your files stay.",
+      "pick": "Choose file…",
+      "reset": "Restore",
+      "yours": "Your sound",
+      "pickTitle": "Choose a sound",
+      "pickFilter": "Sounds (WAV, MP3, OGG)",
+      "error": {
+        "soundTooLarge": "That file is over 2 MB.",
+        "soundTooLong": "That sound is longer than 10 seconds.",
+        "soundNotSound": "Not a WAV, MP3 or OGG that can be used.",
+        "disk": "The copy could not be saved.",
+        "invalid": "That alert cannot have its own sound.",
+        "not in ASTRA": "Only inside ASTRA."
+      }
     },
     "today": {
       "title": "Today",
@@ -951,8 +970,8 @@
       "off": "Off in Features."
     },
     "system": {
-      "title": "Battery",
-      "subtitle": "On a laptop, ASTRA uses less when it needs to.",
+      "title": "Usage and battery",
+      "subtitle": "How much you use the PC and, on a laptop, its battery.",
       "gameMode": "Game mode",
       "gameModeHint": "With a full-screen game, ASTRA stays out of the way.",
       "batteryTitle": "Battery",
@@ -973,8 +992,25 @@
       "windowsSaver": "Windows energy saver",
       "saving": "Saving",
       "notSaving": "Normal",
-      "keywords": "battery saver energy laptop charger performance",
-      "gameModeInfo": "Also with any full-screen app in front: agent requests go back to the terminal and alerts wait until you leave."
+      "keywords": "battery saver energy laptop charger performance screen time usage apps games",
+      "gameModeInfo": "Also with any full-screen app in front: agent requests go back to the terminal and alerts wait until you leave.",
+      "screenTimeTitle": "Screen time",
+      "screenTimeNote": "On this PC only; it never leaves it.",
+      "screenTime": "Count screen time",
+      "screenTimeHint": "How much you use the PC today and this week, and in which apps.",
+      "screenTimeInfo": "Counts only while you are there: 2 minutes without touching the keyboard or mouse, or a locked session, and it stops. It notes the name of the app in front, never what is in it. ASTRA itself is not counted. Five weeks are kept.",
+      "screenTimeToday": "Today",
+      "screenTimeWeek": "This week",
+      "screenTimeTodayShort": "Today",
+      "screenTimeWeekShort": "Week",
+      "screenTimeAverage": "Daily average: {time}",
+      "screenTimeNoneToday": "No time counted today yet.",
+      "screenTimeNoneWeek": "No time counted this week yet.",
+      "screenTimeClear": "Delete data",
+      "screenTimeClearHint": "Forgets all the time counted so far.",
+      "screenTimeClearButton": "Delete",
+      "screenTimeClearSure": "Sure? Click again",
+      "screenTimeCleared": "Deleted. Counting starts from zero."
     },
     "privacy": {
       "title": "Privacy & security",
@@ -1140,6 +1176,16 @@
           "what": "The day of the last “Good morning”",
           "where": "…\\state\\morning.json",
           "howLong": "Until the next day"
+        },
+        "14": {
+          "what": "Your screen time (each app's name and minutes)",
+          "where": "…\\state\\screen-time.json",
+          "howLong": "Five weeks, only with “Count screen time” on"
+        },
+        "15": {
+          "what": "Your sounds (a copy of each file you chose)",
+          "where": "%LOCALAPPDATA%\\ASTRA\\sounds",
+          "howLong": "Until you click “Restore”"
         }
       },
       "openData": "Open data folder",
@@ -1502,7 +1548,13 @@
       "airpodsInfo": "Listens over Bluetooth to what AirPods and Beats broadcast (listening only: nothing is sent, nothing connects). Shows only those a metre or two away and prefers the model paired with this PC. Nothing is kept.",
       "shortcuts": "iPhone Shortcuts",
       "shortcutsHint": "An iPhone shortcut sends a note, a link or text for the clipboard.",
-      "shortcutsInfo": "Opens a port on your home network only and asks for a long token. Text only: it never runs anything, and links open only when you click Open."
+      "shortcutsInfo": "Opens a port on your home network only and asks for a long token. Text only: it never runs anything, and links open only when you click Open.",
+      "printer": "Printer",
+      "printerHint": "What is printing, “Printed”, and when the printer needs something.",
+      "printerInfo": "Reads Windows' print queue on your PC: the document and its pages, “Printed” when done and, in red, no paper, a jam, offline or paused, with “See queue”. Nothing leaves your PC and nothing in the queue is changed.",
+      "screenTime": "Screen time",
+      "screenTimeHint": "How much you use the PC and each app, only in Settings.",
+      "screenTimeInfo": "Every 10 seconds, while you are there, ASTRA notes which app is in front (only its name, never the window's title). Kept five weeks on your PC and never sent."
     },
     "platform": {
       "unavailable": "Not available on Linux yet (beta).",
@@ -2930,7 +2982,9 @@
         "10": "Your voice, only while you dictate: it is turned into text on your PC, not kept, and never leaves it.",
         "11": "The text selected in the app in front, only when you press the palette’s shortcut and never in a password field, to offer what to do with it; it stays in memory for a quarter of an hour at most.",
         "12": "How long since you last touched the keyboard or the mouse (only that time, never which keys or where), for “While you were away” and “Good morning”.",
-        "13": "Only if you choose ASTRA’s volume alert instead of Windows’: the volume up, down and mute keys, to change the volume itself. No other key: the rest go by without ASTRA looking at them."
+        "13": "Only if you choose ASTRA’s volume alert instead of Windows’: the volume up, down and mute keys, to change the volume itself. No other key: the rest go by without ASTRA looking at them.",
+        "14": "Windows' print queue (the document's name, its pages and the printer's state), to show what is printing on the island.",
+        "15": "Only if you turn on screen time: which app is in front every 10 seconds (its name, never its title or what is in it)."
       },
       "keepsTitle": "What it keeps, and where",
       "keeps": {
@@ -3209,5 +3263,30 @@
     },
     "trackWith": "Track {number} with {carrier}",
     "kind": "Parcel"
+  },
+  "printer": {
+    "document": "Document",
+    "printing": "Printing",
+    "pagesShort": "{printed}/{total}",
+    "pagesOf": "Printing · {printed}/{total} pages",
+    "printed": "Printed",
+    "printedLabel": "Printed · {document}",
+    "printedPages": {
+      "one": "Printed · {count} page",
+      "other": "Printed · {count} pages"
+    },
+    "queue": "See queue",
+    "nothing": "Nothing is printing.",
+    "problem": {
+      "paperOut": "Out of paper",
+      "paperJam": "Paper jam",
+      "offline": "Offline",
+      "doorOpen": "Cover open",
+      "noToner": "Out of toner",
+      "needsYou": "Needs attention",
+      "error": "Printing error",
+      "paused": "Paused",
+      "tonerLow": "Toner low"
+    }
   }
 }

@@ -77,6 +77,9 @@ fn handle(app: &AppHandle, core: &Arc<AppCore>, event: SystemEvent) {
             core.bus.publish("power.suspend", Source::Platform, json!({}));
         }
         SystemEvent::Resume | SystemEvent::Unlock => {
+            if event == SystemEvent::Unlock {
+                crate::screen_time::set_locked(false);
+            }
             let was = SUSPENDED.swap(false, Ordering::Relaxed);
             // Monitors may have changed while away; data is stale.
             crate::surface::display_changed();
@@ -94,6 +97,7 @@ fn handle(app: &AppHandle, core: &Arc<AppCore>, event: SystemEvent) {
             core.bus.publish(topic, Source::Platform, json!({}));
         }
         SystemEvent::Lock => {
+            crate::screen_time::set_locked(true);
             core.bus.publish("session.lock", Source::Platform, json!({}));
         }
         SystemEvent::Power => {

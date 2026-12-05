@@ -43,6 +43,8 @@ import { createAirPodsStore } from "./state/airpods";
 import { createShortcutStore } from "./state/shortcut";
 import { dropDestination, zoneAt, type DropZone } from "./state/dropSend";
 import { createSteamStore } from "./state/steam";
+import { createPrinterStore, printerActivity } from "./state/printer";
+import { printerView } from "./panel/views/Printer";
 import { nearest } from "./shared/countdown";
 import { questionView } from "./panel/views/Question";
 import type { ViewSpec } from "./panel/Panel";
@@ -85,6 +87,7 @@ import {
   settingsBridge,
   snipBridge,
   steamBridge,
+  customSoundBridge,
   whatsNewBridge,
   systemBridge,
   type AgentState,
@@ -144,6 +147,8 @@ const ALL_ON: FeaturesConfig = {
   record: true,
   airpods: true,
   shortcuts: !IS_TAURI,
+  printer: true,
+  screenTime: false,
 };
 
 let revealOnStart: (() => void) | null = null;
@@ -271,6 +276,10 @@ async function main() {
       if (dnd() || !sounds.enabled) return;
       if (snap()?.general.mutedSounds?.includes(event)) return;
       if (await bridge.soundsQuiet()) return;
+      // The user's own sound for it, when they chose one (Settings › Sounds).
+      const g = snap()?.general;
+      const file = g?.customSoundsOn !== false ? g?.customSounds?.[event] : undefined;
+      if (file && (await sounds.playFile(file, () => customSoundBridge.read(event)))) return;
       sounds.play(c);
     };
 
@@ -367,6 +376,12 @@ async function main() {
     const previewOpen = () => {
       if (!IS_TAURI) window.setTimeout(() => revealPanel(window.innerWidth / 2), 300);
     };
+    // A printer that needs a hand (no paper, a jam…): its card, with "Ver cola" (Rust opens the drop).
+    const printer = createPrinterStore(() => {
+      if (!features().printer) return;
+      suggest("printer");
+      previewOpen();
+    });
     // AirPods: their case opened nearby (or they connected): the battery card (Rust opens the drop).
     const airpods = createAirPodsStore(() => {
       suggest("airpods");
@@ -781,6 +796,7 @@ async function main() {
         shots.current() !== null || recording.status().state === "saving",
         airpods.card() !== null,
         shortcut.pushed() !== null,
+        features().printer && printer.now() !== null,
       ),
     );
     /** The capture whose thumbnail was on show in this opening: it goes when the drop closes. */
@@ -915,6 +931,7 @@ async function main() {
             const g = f.steam ? steam.now() : null;
             return g ? { name: g.name, cover: g.cover, done: g.progress, text: g.speed > 0 ? catalog.t("steam.speed", { size: catalog.bytes(g.speed) }) : catalog.percent(Math.floor(g.progress * 100)) } : null;
           })(),
+          printer: f.printer ? printerActivity(printer.now(), (k, a) => catalog.t(k, a)) : null,
           live: (() => {
             const n = live.shown();
             if (!n) return null;
@@ -1029,6 +1046,7 @@ async function main() {
       ),
       incoming: incomingView(catalog, notifications, () => closePanel()),
       game: gameView(catalog, steam, () => closePanel()),
+      printer: printerView(catalog, printer, () => closePanel()),
       airpods: airpodsView(catalog, airpods),
       shortcut: shortcutView(catalog, shortcut, () => closePanel()),
       dropTarget: dropTargetView(catalog, {
@@ -1187,7 +1205,7 @@ async function main() {
         outline={outline}
         view={views[current()]}
         pager={{
-          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" || current() === "shot" || current() === "inUse" || current() === "incoming" || current() === "game" || current() === "airpods" || current() === "shortcut" || current() === "dropTarget" ? 0 : available().length,
+          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" || current() === "shot" || current() === "inUse" || current() === "incoming" || current() === "game" || current() === "airpods" || current() === "shortcut" || current() === "dropTarget" || current() === "printer" ? 0 : available().length,
           index: available().indexOf(current()),
           select: (i) => setChosen(available()[i] ?? null),
           label: (i) => catalog.t(`panel.view.${available()[i] ?? "clock"}`),
@@ -1207,9 +1225,14 @@ async function main() {
           // phone at work or a device low on battery; otherwise a
           // click (not something that just happened) opens the music while it plays.
           const first = activity();
-          const tapped = on === "side" ? (others()[slot ?? 0] ?? null) : isFixedMode(mode()) && first && ["call", "meeting", "stopwatch", "download", "steam", "phone", "device", "recording", "live", "parcel"].includes(first.kind) ? first : null;
+          const tapped = on === "side" ? (others()[slot ?? 0] ?? null) : isFixedMode(mode()) && first && ["call", "meeting", "stopwatch", "download", "steam", "phone", "device", "recording", "live", "parcel", "printer"].includes(first.kind) ? first : null;
           if (tapped?.kind === "countdown") {
             setChosen("clock");
+            return;
+          }
+          // Printing: its card (the document, its pages, "Ver cola").
+          if (tapped?.kind === "printer") {
+            setChosen("printer");
             return;
           }
           // Steam bringing a game in: Steam's own downloads page.

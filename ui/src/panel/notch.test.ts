@@ -51,6 +51,15 @@ describe("closed notch", () => {
     expect(pillWidthOf(a)).toBe("label");
     expect(notchSideOf(a!)).toBe("value");
   });
+  it("printing shows the document, its pages and a ring; a problem shows the printer", () => {
+    const pr = { state: "printing" as const, label: "factura.pdf", text: "3/12", done: 0.25 };
+    const a = notchActivity({ ...idle, printer: pr });
+    expect(a).toEqual({ kind: "printer", ...pr });
+    expect(pillWidthOf(a)).toBe("label");
+    expect(notchSideOf(a!)).toBe("value");
+    const hidden: NotchItemSetting[] = DEFAULT_NOTCH.map((n) => (n.id === "printer" ? { ...n, visible: false } : n));
+    expect(notchActivity({ ...idle, printer: pr }, hidden)).toBeNull();
+  });
   it("follows the user's order, hidden items never show, the clock fills in", () => {
     const mine: NotchItemSetting[] = [
       { id: "media", visible: true },
@@ -150,6 +159,7 @@ describe("closed notch", () => {
       "download",
       "packages",
       "steam",
+      "printer",
       "integrations",
       "media",
       "deviceBattery",

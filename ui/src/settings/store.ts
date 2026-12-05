@@ -141,6 +141,8 @@ export function demoSnapshot(): SettingsSnapshot {
       sounds: true,
       soundVolume: 40,
       mutedSounds: [],
+      customSounds: { timerDone: "timerDone-1765000000.mp3" },
+      customSoundsOn: true,
       tapOpens: "media",
       today: { place: null, fahrenheit: false, calendars: [], remindMinutes: 10, countdowns: [] },
       phoneName: "",
@@ -183,6 +185,9 @@ export function demoSnapshot(): SettingsSnapshot {
       airpods: true,
       // `?shortcut` (Settings preview): on, to see the iPhone page whole.
       shortcuts: new URLSearchParams(location.search).has("shortcut"),
+      printer: true,
+      // Off until asked for; on in the preview, to see Your PC whole.
+      screenTime: true,
     },
     notifications: { hideWindowsBanners: false, muted: [], keepWindowsBanner: [], arrival: "one", otp: true, otpClear: true },
     // `?mode=game` shows a mode on.

@@ -2,7 +2,9 @@
 // Each cue is a few struck notes. A note is a handful of sine partials with
 // the overtone ratios of a real object — a glass, a wooden bar, a small bell —
 // each fading at its own pace, plus a tiny filtered click for the strike.
-// Short, soft and quiet by default.
+// Short, soft and quiet by default. The user may give an event a sound of
+// their own (Settings › Sounds): a short file, decoded once and played the
+// same way, at the same volume.
 
 export type Cue = "attention" | "finished" | "error" | "notice" | "notification" | "success" | "message" | "action" | "drop" | "timer";
 
@@ -91,7 +93,9 @@ const CUES: Record<Cue, Note[]> = {
 export class Sounds {
   private ctx: AudioContext | null = null;
   private noise: AudioBuffer | null = null;
-  private last = new Map<Cue, number>();
+  private last = new Map<Cue | string, number>();
+  /** The user's own sounds, decoded once (by the file's kept name). */
+  private files = new Map<string, Promise<AudioBuffer | null>>();
   enabled = true;
   /** 0–100. */
   volume = 40;
@@ -120,6 +124,50 @@ export class Sounds {
     } catch {
       // No audio device, or audio blocked: silence is fine.
     }
+  }
+
+  /** Plays one of the user's own sounds (`key`: its kept name; `load`
+   *  gives its bytes). False when it cannot be played: the caller falls back
+   *  to ASTRA's own. At most ten seconds. */
+  async playFile(key: string, load: () => Promise<{ data: string } | null>): Promise<boolean> {
+    if (!this.enabled || this.volume <= 0 || typeof AudioContext === "undefined") return true;
+    const now = performance.now();
+    if (now - (this.last.get(key) ?? -Infinity) < 1000) return true;
+    this.last.set(key, now);
+    try {
+      this.ctx ??= new AudioContext();
+      const ctx = this.ctx;
+      if (ctx.state === "suspended") void ctx.resume();
+      let buffer = this.files.get(key);
+      if (!buffer) {
+        buffer = load().then((f) => (f ? ctx.decodeAudioData(bytesOf(f.data).buffer as ArrayBuffer) : null)).catch(() => null);
+        if (this.files.size > 24) this.files.clear();
+        this.files.set(key, buffer);
+      }
+      const decoded = await buffer;
+      if (!decoded) {
+        this.files.delete(key);
+        return false;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = decoded;
+      const g = ctx.createGain();
+      // A recorded sound is louder than the struck notes: the same curve, less gain.
+      g.gain.value = 0.6 * (this.volume / 100) ** 2;
+      src.connect(g);
+      g.connect(ctx.destination);
+      const t0 = ctx.currentTime + 0.01;
+      src.start(t0);
+      src.stop(t0 + Math.min(10, decoded.duration));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Forgets a decoded file (it was replaced or removed). */
+  forget(key: string): void {
+    this.files.delete(key);
   }
 
   private strike(ctx: AudioContext, out: AudioNode, start: number, n: Note): void {
@@ -163,6 +211,14 @@ export class Sounds {
     click.start(start);
     click.stop(Math.min(end, start + 0.03));
   }
+}
+
+/** Base64 to bytes. */
+function bytesOf(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
 }
 
 function whiteNoise(ctx: AudioContext): AudioBuffer {

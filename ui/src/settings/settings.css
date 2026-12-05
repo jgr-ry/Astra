@@ -2564,3 +2564,243 @@ select {
   font-size: 12px;
   color: rgb(var(--fg) / 0.55);
 }
+
+/* Sounds › one's own file per event: small buttons before the play button. */
+.sound-custom {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.sound-pick,
+.sound-reset {
+  appearance: none;
+  border: none;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 13px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: default;
+  transition:
+    background 140ms ease,
+    transform 260ms var(--spring);
+}
+
+/* Quiet until pointed at: fourteen rows of buttons would shout. */
+.sound-pick,
+.sound-reset {
+  color: var(--text-2);
+  background: transparent;
+}
+
+.row:hover .sound-pick:not(:disabled) {
+  color: var(--text);
+  background: var(--field);
+}
+
+.sound-pick:hover:not(:disabled),
+.sound-reset:hover:not(:disabled) {
+  background: var(--selected);
+}
+
+.sound-pick:active:not(:disabled),
+.sound-reset:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.sound-pick:disabled,
+.sound-reset:disabled {
+  opacity: 0.4;
+}
+
+.row:has(.sound-custom[data-error]) .row-description {
+  color: var(--bad);
+}
+
+.sound-pick:focus-visible,
+.sound-reset:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Your PC › screen time, like the iPhone's: the total, the week's days as
+   columns (today in the accent), and the apps used most with their bars. */
+.row.screen-time {
+  display: block;
+  padding: 14px var(--row-pad) 12px;
+}
+
+.st-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.st-total {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.st-caption {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.st-number {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  animation: st-pop 520ms var(--spring) both;
+}
+
+@keyframes st-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+
+.st-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px;
+  height: 96px;
+  margin: 14px 0 6px;
+}
+
+.st-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.st-day-bar {
+  width: 100%;
+  max-width: 26px;
+  height: max(3px, calc(var(--h) * 0.72));
+  border-radius: 5px;
+  background: var(--track);
+  transform-origin: bottom;
+  animation: st-grow 620ms calc(var(--i) * 40ms) cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.st-day[data-today] .st-day-bar {
+  background: var(--accent);
+}
+
+.st-day[data-future] .st-day-bar {
+  opacity: 0.4;
+}
+
+.st-day-name {
+  font-size: 11px;
+  color: var(--text-3);
+  text-transform: uppercase;
+}
+
+.st-day[data-today] .st-day-name {
+  color: var(--text);
+  font-weight: 600;
+}
+
+@keyframes st-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.st-none {
+  margin: 14px 0 4px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.st-apps {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.st-app {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: st-in 480ms calc(var(--i) * 35ms) var(--spring) both;
+}
+
+@keyframes st-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+.st-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  object-fit: contain;
+}
+
+.st-icon-none {
+  display: grid;
+  place-items: center;
+  background: var(--field);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.st-app-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.st-app-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.st-app-name {
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-app-time {
+  flex: none;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.st-bar {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent) var(--w), var(--track) var(--w));
+}
+
+:root[data-reduced] .st-number,
+:root[data-reduced] .st-day-bar,
+:root[data-reduced] .st-app {
+  animation: none;
+}

@@ -253,10 +253,13 @@ pub enum NotchItem {
     /// A parcel arriving today, out for delivery, delivered or waiting to be
     /// picked up (from shops' and couriers' notifications).
     Packages,
+    /// Something printing (the document and its pages), "Impreso" when it is
+    /// through, or a printer that needs a hand (no paper, a jam, offline…).
+    Printer,
 }
 
 impl NotchItem {
-    pub const ALL: [NotchItem; 19] = [
+    pub const ALL: [NotchItem; 20] = [
         NotchItem::Notices,
         NotchItem::Recording,
         NotchItem::Agents,
@@ -269,6 +272,7 @@ impl NotchItem {
         NotchItem::Download,
         NotchItem::Packages,
         NotchItem::Steam,
+        NotchItem::Printer,
         NotchItem::Integrations,
         NotchItem::Media,
         NotchItem::DeviceBattery,
@@ -380,6 +384,23 @@ pub struct GeneralConfig {
     /// actions, or only into Files (the quick alert or the panel, as before).
     #[serde(deserialize_with = "lenient::shot_after")]
     pub shot_after: ShotAfter,
+    /// The user's own sounds (Settings › Sounds): event (`timerDone`…) → the
+    /// file copied into ASTRA's `sounds` folder (`timerDone.mp3`).
+    #[serde(deserialize_with = "lenient::custom_sounds")]
+    pub custom_sounds: std::collections::BTreeMap<String, String>,
+    /// Play the user's own sounds (off: ASTRA's own, the files kept).
+    pub custom_sounds_on: bool,
+}
+
+/// A custom sound's file as kept in ASTRA's `sounds` folder:
+/// `<event>-<stamp>.<wav|mp3|ogg>` (a new pick, a new name: pages that
+/// decoded the old one play the new one).
+pub fn custom_sound_file_ok(event: &str, file: &str) -> bool {
+    let Some(rest) = file.strip_prefix(event) else { return false };
+    let rest = rest
+        .strip_prefix('-')
+        .map_or(rest, |r| r.trim_start_matches(|c: char| c.is_ascii_digit()));
+    SOUND_EVENTS.contains(&event) && rest.strip_prefix('.').is_some_and(|ext| ["wav", "mp3", "ogg"].contains(&ext))
 }
 
 /// What a new screenshot does (Win+Shift+S, Print Screen).
@@ -506,6 +527,7 @@ impl GeneralConfig {
         self.muted_sounds.retain(|m| SOUND_EVENTS.contains(&m.as_str()));
         self.muted_sounds.sort();
         self.muted_sounds.dedup();
+        self.custom_sounds.retain(|e, f| custom_sound_file_ok(e, f));
         complete(&mut self.pages, &PanelPage::ALL, |_| true);
         complete(&mut self.notch_items, &NotchItem::ALL, NotchItem::shown_by_default);
         self.today = self.today.sanitized();
@@ -562,6 +584,8 @@ impl Default for GeneralConfig {
             notch_monitors: Vec::new(),
             quick: QuickAlerts::default(),
             shot_after: ShotAfter::Actions,
+            custom_sounds: std::collections::BTreeMap::new(),
+            custom_sounds_on: true,
         }
     }
 }
@@ -807,6 +831,18 @@ mod lenient {
         Ok(match Value::deserialize(d)? {
             Value::Array(items) => items.into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect(),
             _ => Vec::new(),
+        })
+    }
+
+    /// The custom sounds: what is not an object of names (a hand-edited
+    /// file) is none; `sanitized` then keeps only well-formed entries.
+    pub fn custom_sounds<'de, D: Deserializer<'de>>(d: D) -> Result<std::collections::BTreeMap<String, String>, D::Error> {
+        Ok(match Value::deserialize(d)? {
+            Value::Object(map) => map
+                .into_iter()
+                .filter_map(|(k, v)| v.as_str().map(|s| (k, s.to_string())))
+                .collect(),
+            _ => std::collections::BTreeMap::new(),
         })
     }
 
@@ -1216,6 +1252,26 @@ mod tests {
     }
 
     #[test]
+    fn custom_sounds_keep_only_their_own_files() {
+        let old: GeneralConfig = serde_json::from_str(r#"{"displayMode":"island"}"#).unwrap();
+        assert!(old.custom_sounds.is_empty() && old.custom_sounds_on);
+        let bad: GeneralConfig = serde_json::from_str(r#"{"customSounds":"x"}"#).unwrap();
+        assert!(bad.custom_sounds.is_empty());
+        let g: GeneralConfig = serde_json::from_str(
+            r#"{"customSounds":{"timerDone":"timerDone.mp3","reminder":"../evil.wav","nope":"nope.wav","notice":"notice.exe","chatReply":7}}"#,
+        )
+        .unwrap();
+        let g = g.sanitized();
+        assert_eq!(g.custom_sounds.len(), 1);
+        assert_eq!(g.custom_sounds["timerDone"], "timerDone.mp3");
+        assert!(custom_sound_file_ok("reminder", "reminder.ogg"));
+        assert!(custom_sound_file_ok("reminder", "reminder-1765000000.ogg"));
+        assert!(!custom_sound_file_ok("reminder", "reminder-x.ogg"));
+        assert!(!custom_sound_file_ok("reminder", "reminder-1/../a.ogg"));
+        assert!(!custom_sound_file_ok("reminder", "timerDone.ogg"));
+    }
+
+    #[test]
     fn quick_alerts_are_all_on_and_survive_a_bad_file() {
         let g = GeneralConfig::default();
         assert_eq!(g.quick, QuickAlerts::default());
@@ -1516,6 +1572,12 @@ pub struct FeaturesConfig {
     /// iPhone Shortcuts → the island: a listener on the home network for a
     /// Shortcut to send a note, a link or the clipboard. Off until asked for.
     pub shortcuts: bool,
+    /// Printing on the island: the document and its pages, "Impreso", and a
+    /// printer that needs a hand (reads Windows' print queue; nothing sent).
+    pub printer: bool,
+    /// Screen time (Settings › Your PC): how long the PC was used, per app,
+    /// today and this week; kept five weeks on this PC. Off until asked for.
+    pub screen_time: bool,
 }
 
 impl Default for FeaturesConfig {
@@ -1543,6 +1605,8 @@ impl Default for FeaturesConfig {
             record: true,
             airpods: true,
             shortcuts: false,
+            printer: true,
+            screen_time: false,
         }
     }
 }

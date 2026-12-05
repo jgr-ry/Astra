@@ -85,11 +85,9 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
     onCleanup(() => window.removeEventListener("keydown", key));
   });
 
-  // Pages this PC has: battery saving is for laptops, a desktop has no Battery page.
-  const here = createMemo<Id[]>(() => {
-    const snap = props.store.snap();
-    return PAGES.filter((id) => id !== "system" || !snap || snap.device.kind === "portable");
-  });
+  // Pages this PC has: every PC has Usage and battery (screen time, play
+  // time); its battery saving shows on laptops only.
+  const here = createMemo<Id[]>(() => [...PAGES]);
 
   // Each page's title plus words people search for, in the current language.
   const pages = createMemo<Id[]>(() => {

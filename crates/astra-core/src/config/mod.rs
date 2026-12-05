@@ -11,6 +11,7 @@
 mod domains;
 mod store;
 
+pub use domains::{custom_sound_file_ok, SOUND_EVENTS};
 pub use domains::{
     AccentSource, AccessibilityConfig, AiConfig, AiProviderSetting, AppearanceConfig, Arrival, BatterySaver, CalendarEntry,
     DeveloperConfig, DisplayMode, DropTone, FeaturesConfig, GeneralConfig, IntegrationsConfig, LanguagePref, MotionConfig,

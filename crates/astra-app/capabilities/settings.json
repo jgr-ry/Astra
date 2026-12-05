@@ -72,6 +72,11 @@
     "allow-dictation-cancel-download",
     "allow-dictation-delete",
     "allow-steam-week",
+    "allow-screen-time-summary",
+    "allow-screen-time-clear",
+    "allow-sound-custom-pick",
+    "allow-sound-custom-reset",
+    "allow-sound-custom-read",
     "allow-mode-apply",
     "allow-achievements-get"
   ]

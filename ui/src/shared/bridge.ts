@@ -406,6 +406,10 @@ export interface GeneralConfig {
   phoneName: string;
   /** What a new screenshot does: its thumbnail with actions, or only into Files. */
   shotAfter?: ShotAfter;
+  /** The user's own sounds: event → the file kept in ASTRA's `sounds` folder. */
+  customSounds?: Partial<Record<SoundEvent, string>>;
+  /** Play the user's own sounds (off: ASTRA's, the files kept). */
+  customSoundsOn?: boolean;
 }
 
 /** What a new screenshot does (Settings › Top). */
@@ -501,6 +505,10 @@ export interface FeaturesConfig {
   airpods: boolean;
   /** iPhone Shortcuts → the island (a listener on the home network). Off until asked for. */
   shortcuts: boolean;
+  /** Printing on the island: the document and its pages, "Impreso", a printer that needs a hand. */
+  printer: boolean;
+  /** Screen time in Settings › Your PC (kept on this PC only). Off until asked for. */
+  screenTime: boolean;
 }
 export type FeatureId = keyof FeaturesConfig;
 
@@ -1415,6 +1423,54 @@ export const steamBridge = {
   week: () => call<[string, number][]>("steam_week"),
 };
 
+/** What prints (crates/astra-core/src/printer.rs). */
+export type PrintProblem = "paperOut" | "paperJam" | "offline" | "doorOpen" | "noToner" | "needsYou" | "error" | "paused" | "tonerLow";
+export type PrintNow =
+  /** `total` 0: the driver does not say how many pages. */
+  | { kind: "printing"; printer: string; document: string; printed: number; total: number }
+  | { kind: "done"; printer: string; document: string; pages: number }
+  | { kind: "problem"; printer: string; document: string; problem: PrintProblem };
+
+export const printerBridge = {
+  now: () => call<PrintNow | null>("printer_now"),
+  /** Windows' queue window for that printer. */
+  queue: (printer: string) => call<void>("printer_queue", { printer }),
+};
+
+/** Screen time (crates/astra-core/src/screen_time.rs). */
+export interface ScreenTimeView {
+  todayMinutes: number;
+  weekMinutes: number;
+  /** The range's top apps, most first. */
+  apps: { name: string; minutes: number }[];
+  /** This week's minutes, Monday to Sunday. */
+  weekDays: number[];
+  /** Today: 0 (Monday) to 6. */
+  weekday: number;
+  /** App name → icon (data URL). */
+  icons: Record<string, string>;
+}
+
+export const screenTimeBridge = {
+  summary: (range: "today" | "week") => call<ScreenTimeView>("screen_time_summary", { range }),
+  clear: () => attempt<void>("screen_time_clear"),
+};
+
+/** A custom sound's bytes (base64), for Web Audio. */
+export interface CustomSound {
+  file: string;
+  mime: string;
+  data: string;
+}
+
+export const customSoundBridge = {
+  /** Windows' Open dialog; the file kept, null if cancelled; an error code
+   *  (`soundTooLarge`, `soundTooLong`, `soundNotSound`, `disk`) otherwise. */
+  pick: (event: SoundEvent) => attempt<string | null>("sound_custom_pick", { event }),
+  reset: (event: SoundEvent) => call<void>("sound_custom_reset", { event }),
+  read: (event: SoundEvent) => call<CustomSound | null>("sound_custom_read", { event }),
+};
+
 export const deviceBatteryBridge = {
   /** Lowest first (`astra://low-battery` when it changes). */
   low: () => call<LowDevice[]>("devices_low_battery"),
@@ -1997,6 +2053,7 @@ export type EventName =
   | "astra://stopwatch"
   | "astra://downloading"
   | "astra://steam"
+  | "astra://printer"
   | "astra://swipe"
   | "astra://steam-news"
   | "astra://airpods"
