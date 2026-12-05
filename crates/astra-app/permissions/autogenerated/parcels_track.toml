@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-parcels-track"
+description = "Enables the parcels_track command without any pre-configured scope."
+commands.allow = ["parcels_track"]
+
+[[permission]]
+identifier = "deny-parcels-track"
+description = "Denies the parcels_track command without any pre-configured scope."
+commands.deny = ["parcels_track"]

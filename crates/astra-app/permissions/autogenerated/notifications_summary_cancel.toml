@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-notifications-summary-cancel"
+description = "Enables the notifications_summary_cancel command without any pre-configured scope."
+commands.allow = ["notifications_summary_cancel"]
+
+[[permission]]
+identifier = "deny-notifications-summary-cancel"
+description = "Denies the notifications_summary_cancel command without any pre-configured scope."
+commands.deny = ["notifications_summary_cancel"]

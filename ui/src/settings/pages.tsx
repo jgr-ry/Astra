@@ -15,6 +15,8 @@ import {
   IS_TAURI,
   NOT_IN_ASTRA,
   notificationsBridge,
+  parcelsBridge,
+  type Tracking,
   settingsBridge,
   setupBridge,
   systemBridge,
@@ -888,6 +890,64 @@ export function NotificationsPage(props: P): JSX.Element {
             </Row>
           </Show>
         </Group>
+        <Group title={t("notifications.aiTitle")} note={s().features.chat ? t("notifications.aiNote", { ai: AI_NAMES[s().ai.active] }) : t("notifications.aiNoChat")}>
+          <Row
+            label={t("notifications.aiSummary")}
+            description={t("notifications.aiSummaryHint")}
+            info={info("notifications.aiSummaryInfo")}
+            disabled={!s().features.chat}
+          >
+            <Toggle
+              label={t("notifications.aiSummary")}
+              checked={(s().notifications.aiSummary ?? true) && s().features.chat}
+              disabled={!s().features.chat}
+              onChange={(v) => void props.store.update("notifications", { aiSummary: v })}
+            />
+          </Row>
+          <Row
+            label={t("notifications.summaryOnBack")}
+            description={t("notifications.summaryOnBackHint")}
+            disabled={!s().features.chat || !(s().notifications.aiSummary ?? true)}
+          >
+            <Toggle
+              label={t("notifications.summaryOnBack")}
+              checked={(s().notifications.summaryOnBack ?? false) && (s().notifications.aiSummary ?? true) && s().features.chat}
+              disabled={!s().features.chat || !(s().notifications.aiSummary ?? true)}
+              onChange={(v) => void props.store.update("notifications", { summaryOnBack: v })}
+            />
+          </Row>
+          <Row label={t("notifications.quickReply")} description={t("notifications.quickReplyHint")} info={info("notifications.quickReplyInfo")}>
+            <Toggle
+              label={t("notifications.quickReply")}
+              checked={s().notifications.quickReply ?? true}
+              onChange={(v) => void props.store.update("notifications", { quickReply: v })}
+            />
+          </Row>
+          <Row
+            label={t("notifications.replySuggestions")}
+            description={t("notifications.replySuggestionsHint")}
+            disabled={!s().features.chat || !(s().notifications.quickReply ?? true)}
+          >
+            <Toggle
+              label={t("notifications.replySuggestions")}
+              checked={(s().notifications.replySuggestions ?? true) && (s().notifications.quickReply ?? true) && s().features.chat}
+              disabled={!s().features.chat || !(s().notifications.quickReply ?? true)}
+              onChange={(v) => void props.store.update("notifications", { replySuggestions: v })}
+            />
+          </Row>
+        </Group>
+        <Group title={t("notifications.parcelsTitle")} note={t("notifications.parcelsNote")}>
+          <Row label={t("notifications.parcels")} description={t("notifications.parcelsHint")} info={info("notifications.parcelsInfo")}>
+            <Toggle
+              label={t("notifications.parcels")}
+              checked={s().notifications.parcels ?? true}
+              onChange={(v) => void props.store.update("notifications", { parcels: v })}
+            />
+          </Row>
+          <Show when={s().notifications.parcels ?? true}>
+            <ParcelTracker store={props.store} />
+          </Show>
+        </Group>
         <Group note={t("notifications.bannersNote")}>
           <Row label={t("notifications.hideBanners")} description={t("notifications.hideBannersHint")} info={info("notifications.hideBannersInfo")}>
             <Toggle
@@ -930,6 +990,62 @@ export function NotificationsPage(props: P): JSX.Element {
   );
 }
 
+
+/** «Seguir un envío»: a tracking number pasted opens its carrier's own page
+ *  (Rust reads whose it may be; nothing is looked up anywhere). */
+function ParcelTracker(props: { store: P["store"] }): JSX.Element {
+  const c = () => props.store.catalog();
+  const t = (k: string, a?: Record<string, string | number>) => c().t(`settings.notifications.${k}`, a);
+  const [text, setText] = createSignal("");
+  const [found, setFound] = createSignal<Tracking | null>(null);
+  const [failed, setFailed] = createSignal(false);
+  let asked = 0;
+  const read = (v: string) => {
+    setText(v);
+    setFailed(false);
+    const n = ++asked;
+    if (v.trim().length < 8) return setFound(null);
+    void parcelsBridge.detect(v).then((r) => n === asked && setFound(r));
+  };
+  const open = async (carrier: Tracking["carriers"][number], number: string) => {
+    const r = await parcelsBridge.track(carrier, number);
+    setFailed(!r.ok);
+  };
+  return (
+    <>
+      <Row label={t("parcelsTrack")} description={t("parcelsTrackHint")}>
+        <input
+          class="field parcel-field"
+          type="text"
+          maxLength={40}
+          spellcheck={false}
+          placeholder={t("parcelsTrackPlaceholder")}
+          aria-label={t("parcelsTrack")}
+          value={text()}
+          onInput={(e) => read(e.currentTarget.value)}
+        />
+      </Row>
+      <Show when={text().trim().length >= 8}>
+        <div class="row row-actions parcel-carriers">
+          <Show when={found()} fallback={<span class="parcel-note">{t("parcelsTrackUnknown")}</span>}>
+            {(f) => (
+              <For each={f().carriers}>
+                {(carrier, i) => (
+                  <Button kind={i() === 0 ? "primary" : undefined} onClick={() => void open(carrier, f().number)}>
+                    {t("parcelsTrackOpen", { carrier: c().t(`parcels.carrier.${carrier}`) })}
+                  </Button>
+                )}
+              </For>
+            )}
+          </Show>
+          <Show when={failed()}>
+            <span class="parcel-note">{t("parcelsTrackFailed")}</span>
+          </Show>
+        </div>
+      </Show>
+    </>
+  );
+}
 
 /** ASTRA's own sounds: on or off, how loud, and which ones. */
 export function SoundsPage(props: P): JSX.Element {

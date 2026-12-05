@@ -580,6 +580,16 @@ export interface NotificationsConfig {
   otp?: boolean;
   /** A copied code leaves the clipboard two minutes later (Windows). */
   otpClear?: boolean;
+  /** «Resumir» with the AI (only on a click). */
+  aiSummary?: boolean;
+  /** The summary comes by itself in «Mientras no estabas» (off by default). */
+  summaryOnBack?: boolean;
+  /** «Responder» on WhatsApp and Discord notifications. */
+  quickReply?: boolean;
+  /** «✦ Sugerir»: three replies by the AI (only on a click). */
+  replySuggestions?: boolean;
+  /** Parcels read from shops' and couriers' notifications. */
+  parcels?: boolean;
 }
 
 export interface PowerState {
@@ -1176,7 +1186,29 @@ export interface NotificationsPayload {
   ring?: number | null;
   /** The notifications carrying a one-time code (id → the code). */
   otps?: Record<string, string>;
+  /** The notifications telling of a parcel (id → carrier and status). */
+  parcels?: Record<string, Parcel>;
 }
+
+/** Who brings a parcel (crates/astra-core/src/parcels.rs `Carrier`). */
+export type Carrier = "amazon" | "correos" | "seur" | "mrw" | "gls" | "dhl" | "ups" | "inpost" | "aliexpress" | "shein" | "vinted" | "wallapop";
+/** Where it is (`Status`). */
+export type ParcelStatus = "shipped" | "arriving" | "out" | "pickup" | "delivered" | "failed";
+export interface Parcel {
+  carrier: Carrier;
+  status: ParcelStatus;
+}
+/** A tracking number and the carriers it may be from. */
+export interface Tracking {
+  number: string;
+  carriers: Carrier[];
+}
+
+/** A summary of the notifications being written (crates/astra-app/src/notif_ai.rs). */
+export type DigestEvent =
+  | { kind: "delta"; req: number; text: string }
+  | { kind: "done"; req: number; provider: string; cut: boolean }
+  | { kind: "error"; req: number; code: string };
 
 /** A notification that tells of a call (crates/astra-core/src/calls.rs). */
 export interface CallNote {
@@ -1201,6 +1233,23 @@ export const notificationsBridge = {
   /** Copies the notification's one-time code (Rust finds it again and puts
    *  it on the clipboard out of every history); false when it has none. */
   copyCode: (id: number) => call<boolean>("notifications_copy_code", { id }),
+  /** Sums up what the drop shows with the AI (`sinceMs`: only from then on;
+   *  `auto`: without a click, back after being away). The text comes as
+   *  `astra://digest` events for `req`; resolves how many went. */
+  summarize: (req: number, sinceMs: number | null, auto: boolean) => attempt<number>("notifications_summarize", { req, sinceMs, auto }),
+  summaryCancel: () => call<void>("notifications_summary_cancel"),
+  /** Three short replies to a WhatsApp or Discord message, by the AI. */
+  suggest: (id: number) => attempt<string[]>("notifications_suggest", { id }),
+  /** The reply goes to the clipboard and the app opens: "linked" (WhatsApp
+   *  at the chat, written in), "opened" (paste it) or "copied". */
+  reply: (id: number, text: string) => attempt<"linked" | "opened" | "copied">("notifications_reply", { id, text }),
+};
+
+export const parcelsBridge = {
+  /** What was typed, when it reads as a tracking number. */
+  detect: (text: string) => call<Tracking | null>("parcels_detect", { text }),
+  /** Opens the carrier's tracking page (and copies the number). */
+  track: (carrier: Carrier, number: string) => attempt<void>("parcels_track", { carrier, number }),
 };
 
 // ── First-run setup (crates/astra-app/src/setup.rs) ────────────────────────────
@@ -1943,6 +1992,7 @@ export type EventName =
   | "astra://show-view"
   | "astra://automations-ran"
   | "astra://notifications"
+  | "astra://digest"
   | "astra://timer"
   | "astra://stopwatch"
   | "astra://downloading"

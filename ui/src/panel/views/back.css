@@ -205,6 +205,29 @@
   margin-top: auto;
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+/* «✦ Resumir avisos»: the AI's button, beside «Entendido». */
+.back-act.back-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  background: rgb(150 120 255 / 0.22);
+  box-shadow: inset 0 0 0 1px rgb(170 150 255 / 0.35);
+  color: rgb(var(--fg) / 0.95);
+}
+
+.back-act.back-ai:hover {
+  background: rgb(150 120 255 / 0.34);
+}
+
+.back-ai svg {
+  width: 12px;
+  height: 12px;
+  fill: rgb(190 175 255);
 }
 
 .back-ok {

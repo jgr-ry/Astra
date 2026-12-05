@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-notifications-suggest"
+description = "Enables the notifications_suggest command without any pre-configured scope."
+commands.allow = ["notifications_suggest"]
+
+[[permission]]
+identifier = "deny-notifications-suggest"
+description = "Denies the notifications_suggest command without any pre-configured scope."
+commands.deny = ["notifications_suggest"]

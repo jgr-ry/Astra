@@ -2547,3 +2547,20 @@ select {
   color: rgb(var(--fg) / 0.5);
   background: rgb(var(--fg) / 0.05);
 }
+
+/* «Seguir un envío»: the number, then a button per carrier it may be from. */
+.parcel-field {
+  width: 240px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.parcel-carriers {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.parcel-note {
+  font-size: 12px;
+  color: rgb(var(--fg) / 0.55);
+}

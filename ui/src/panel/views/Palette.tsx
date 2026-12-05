@@ -7,6 +7,8 @@
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, type Accessor, type JSX, untrack } from "solid-js";
 import {
   calcBridge,
+  parcelsBridge,
+  type Tracking,
   clipboardBridge,
   filesBridge,
   paletteBridge,
@@ -171,6 +173,15 @@ function Palette(props: {
     if (!q || !/[\d√]/.test(q)) return setCalc(null);
     void calcBridge.eval(q).then((a) => n === calcAsked && setCalc(a ? { text: q, answer: a } : null));
   });
+  // A tracking number pasted: Rust says whose it may be (nothing is looked up).
+  const [track, setTrack] = createSignal<Tracking | null>(null);
+  let trackAsked = 0;
+  createEffect(() => {
+    const q = query().trim();
+    const n = ++trackAsked;
+    if (q.length < 8 || q.length > 40 || !/\d{4}/.test(q) || !/^[\w\s-]+$/.test(q)) return setTrack(null);
+    void parcelsBridge.detect(q).then((t) => n === trackAsked && setTrack(t));
+  });
   // Where a file came from finds it too, in every language ("captura").
   const sourceWords = (src: "screenshot" | "download" | "phone") =>
     [t(`files.source.${src}`), ...inEveryLanguage(`files.source.${src}`)].join(" ");
@@ -193,6 +204,7 @@ function Palette(props: {
       selection: shownSel() ? selActs() : null,
       canAsk: props.canAsk(),
       finds: finds(),
+      track: track(),
     });
     props.onRows(Math.min(MAX_ROWS, total));
     // The list can shrink under the highlight (music stopped, an agent
@@ -251,6 +263,8 @@ function Palette(props: {
       void clipboardBridge.copy(r.clip.id).then(() => props.close());
     } else if (r.kind === "calc") {
       void calcBridge.copy(r.text, decimalComma()).then(() => props.close());
+    } else if (r.kind === "track") {
+      void parcelsBridge.track(r.carrier, r.number).then(() => props.close());
     } else if (r.kind === "remind") {
       // Set once: a second Enter while Rust reads the phrase would set it twice.
       if (reminding) return;
@@ -296,6 +310,8 @@ function Palette(props: {
         return "M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14zM10 20.5a2 2 0 0 0 4 0";
       case "calc":
         return "M6 4.5h12v15H6ZM8.5 7.5h7v3h-7ZM9 13.5h.01M12 13.5h.01M15 13.5h.01M9 16.5h.01M12 16.5h.01M15 16.5h.01";
+      case "track":
+        return "M4 8.2 12 4.5l8 3.7v8.6L12 20.5l-8-3.7ZM4 8.2l8 3.7 8-3.7M12 11.9v8.6";
       case "file":
         // A picture, or a page with its corner folded.
         return r.file.image
@@ -332,6 +348,8 @@ function Palette(props: {
         return r.setting.label;
       case "calc":
         return "";
+      case "track":
+        return t("parcels.trackWith", { carrier: t(`parcels.carrier.${r.carrier}`), number: r.number });
       default:
         return t("palette.ask", { text: r.text });
     }
@@ -342,6 +360,8 @@ function Palette(props: {
       case "calc":
       case "clip":
         return t("palette.copy");
+      case "track":
+        return t("parcels.kind");
       case "app":
         return t("palette.kind.app");
       case "file":

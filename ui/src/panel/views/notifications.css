@@ -557,3 +557,354 @@
   height: 20px;
   border-radius: 6px;
 }
+
+/* «✦ Resumir», «✦ Sugerir»: the AI's buttons, a spark before the words. */
+.nf-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.nf-ai svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+
+.nf-ai:disabled {
+  opacity: 0.55;
+}
+
+/* The AI's summary: a card that springs in above the list. */
+.dg {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 140px;
+  box-sizing: border-box;
+  padding: 10px 12px 10px;
+  border-radius: 16px;
+  background:
+    linear-gradient(135deg, rgb(150 120 255 / 0.16), rgb(80 170 255 / 0.1) 60%, rgb(var(--fg) / 0.04)),
+    rgb(var(--fg) / calc(0.06 * var(--cl)));
+  box-shadow: inset 0 0 0 1px rgb(var(--fg) / 0.08);
+  animation: dg-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transform-origin: top center;
+}
+
+@keyframes dg-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.94);
+  }
+}
+
+:root[data-reduced] .dg {
+  animation: none;
+}
+
+.dg-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dg-spark {
+  width: 14px;
+  height: 14px;
+  fill: rgb(170 150 255);
+}
+
+.dg[data-state="asking"] .dg-spark,
+.dg[data-state="writing"] .dg-spark {
+  animation: dg-spin 1.6s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+@keyframes dg-spin {
+  50% {
+    transform: rotate(90deg) scale(1.15);
+  }
+}
+
+:root[data-reduced] .dg-spark {
+  animation: none !important;
+}
+
+.dg-title {
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.dg-count {
+  font-size: 11.5px;
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
+}
+
+.dg-x {
+  appearance: none;
+  border: none;
+  background: none;
+  width: 22px;
+  height: 22px;
+  margin: -3px -4px -3px 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: rgb(var(--fg) / 0.55);
+}
+
+.dg-x:hover {
+  background: rgb(var(--fg) / 0.1);
+  color: rgb(var(--fg) / 0.9);
+}
+
+.dg-x svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.dg-text {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  white-space: pre-line;
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: rgb(var(--fg) / 0.92);
+}
+
+.dg-caret {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: rgb(170 150 255);
+  animation: dg-blink 900ms ease-in-out infinite;
+}
+
+@keyframes dg-blink {
+  50% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+}
+
+.dg-shimmer {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 4px;
+}
+
+.dg-shimmer i {
+  height: 9px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, rgb(var(--fg) / 0.08), rgb(var(--fg) / 0.2), rgb(var(--fg) / 0.08));
+  background-size: 200% 100%;
+  animation: dg-shine 1.2s linear infinite;
+}
+
+.dg-shimmer i:nth-child(2) {
+  width: 82%;
+}
+
+.dg-shimmer i:nth-child(3) {
+  width: 58%;
+}
+
+@keyframes dg-shine {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+:root[data-reduced] .dg-shimmer i {
+  animation: none;
+}
+
+.dg-error {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: rgb(var(--fg) / calc(0.7 * var(--ct)));
+}
+
+.dg-error span {
+  flex: 1;
+}
+
+.dg-foot {
+  font-size: 10.5px;
+  color: rgb(var(--fg) / calc(0.45 * var(--ct)));
+}
+
+/* Replying from the island. */
+.nf-one-replying .nf-one-text {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.nf-reply {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: dg-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+:root[data-reduced] .nf-reply {
+  animation: none;
+}
+
+.nf-reply-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nf-reply-field {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: none;
+  outline: none;
+  background: rgb(var(--fg) / calc(0.09 * var(--cl)));
+  box-shadow: inset 0 0 0 1px rgb(var(--fg) / 0.08);
+  color: rgb(var(--fg));
+  font: 13px/1 var(--astra-font);
+  transition: box-shadow 160ms ease;
+}
+
+.nf-reply-field:focus {
+  box-shadow: inset 0 0 0 1.5px rgb(var(--fg) / 0.35);
+}
+
+.nf-reply-field::placeholder {
+  color: rgb(var(--fg) / 0.4);
+}
+
+.nf-reply-send {
+  appearance: none;
+  border: none;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #25d366;
+  color: #fff;
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 160ms ease;
+}
+
+.nf-reply[data-app="discord"] .nf-reply-send {
+  background: #5865f2;
+}
+
+.nf-reply-send:not(:disabled):active {
+  transform: scale(0.88);
+}
+
+.nf-reply-send:disabled {
+  opacity: 0.35;
+}
+
+.nf-reply-send svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nf-chip {
+  appearance: none;
+  border: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: rgb(150 120 255 / 0.18);
+  box-shadow: inset 0 0 0 1px rgb(170 150 255 / 0.3);
+  color: rgb(var(--fg) / 0.92);
+  font: 500 12px/1 var(--astra-font);
+  animation: dg-in 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+  transition: background 160ms ease;
+}
+
+.nf-chip:hover {
+  background: rgb(150 120 255 / 0.3);
+}
+
+.nf-chip-wait {
+  width: 110px;
+  height: 26px;
+  padding: 0;
+  background: linear-gradient(90deg, rgb(var(--fg) / 0.06), rgb(var(--fg) / 0.16), rgb(var(--fg) / 0.06));
+  background-size: 200% 100%;
+  box-shadow: none;
+  animation: dg-shine 1.2s linear infinite;
+}
+
+:root[data-reduced] .nf-chip,
+:root[data-reduced] .nf-chip-wait {
+  animation: none;
+}
+
+.nf-reply-note {
+  font-size: 11px;
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
+  padding: 0 4px;
+}
+
+.nf-reply-sent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgb(52 199 89 / 0.16);
+  font-size: 12.5px;
+  font-weight: 550;
+  animation: dg-in 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.nf-reply-sent svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: rgb(52 199 89);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: nf-reply-tick 420ms 120ms ease-out both;
+}
+
+@keyframes nf-reply-tick {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

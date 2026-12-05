@@ -49,6 +49,8 @@
     "allow-dev-events",
     "allow-notifications-request-access",
     "allow-notifications-open-privacy",
+    "allow-parcels-detect",
+    "allow-parcels-track",
     "allow-automations-get",
     "allow-automations-set",
     "allow-automations-run",

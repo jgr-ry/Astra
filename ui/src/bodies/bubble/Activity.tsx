@@ -7,7 +7,7 @@
 import { Match, Show, Switch, type JSX } from "solid-js";
 import { WeatherIcon } from "../../shared/WeatherIcon";
 import { Rolling } from "../../shared/Rolling";
-import type { LiveSource, LiveTone } from "../../shared/bridge";
+import type { Carrier, LiveSource, LiveTone, ParcelStatus } from "../../shared/bridge";
 
 export type Activity =
   /** Music: the cover, the level meter and, when known, the line being sung. */
@@ -55,7 +55,27 @@ export type Activity =
   | { kind: "recording"; elapsed: string; saving: boolean }
   /** A live integration (state/live.ts): a workflow running or done, a
    *  deploy, a payment ("+29,00 €" as `value`), a booking. `id` opens it. */
-  | { kind: "live"; id: string; source: LiveSource; tone: LiveTone; label: string; value: string | null; news: boolean };
+  | { kind: "live"; id: string; source: LiveSource; tone: LiveTone; label: string; value: string | null; news: boolean }
+  /** A parcel (from a shop's or courier's notification `id`): a box in the
+   *  carrier's colour (a van while out for delivery, a check once
+   *  delivered), the carrier's name and the status ("En reparto"). */
+  | { kind: "parcel"; id: number; carrier: Carrier; status: ParcelStatus; label: string; text: string };
+
+/** Each carrier's colour (its brand's), for the box in the pill. */
+export const CARRIER_COLOUR: Record<Carrier, string> = {
+  amazon: "#ff9900",
+  correos: "#ffcd00",
+  seur: "#00a7e1",
+  mrw: "#e2001a",
+  gls: "#1d4ed8",
+  dhl: "#ffcc00",
+  ups: "#ffb500",
+  inpost: "#ffcb04",
+  aliexpress: "#ff4747",
+  shein: "#f2f2f2",
+  vinted: "#09b1ba",
+  wallapop: "#13c1ac",
+};
 
 /** The words between the glyph and the value, when the activity has some. */
 function labelOf(a: Activity): { text: string; accent?: string } | null {
@@ -69,6 +89,7 @@ function labelOf(a: Activity): { text: string; accent?: string } | null {
   if (a.kind === "device") return { text: a.name };
   if (a.kind === "agent" && a.label) return { text: a.label };
   if (a.kind === "live") return { text: a.label };
+  if (a.kind === "parcel") return { text: a.label };
   return null;
 }
 
@@ -107,6 +128,8 @@ function valueOf(a: Activity): { text: string; low?: boolean; ticks?: boolean } 
       return { text: a.elapsed, ticks: true };
     case "live":
       return a.value ? { text: a.value } : null;
+    case "parcel":
+      return { text: a.text, low: a.status === "failed" };
     default:
       return null;
   }
@@ -285,6 +308,35 @@ function Glyph(props: { a: Activity }): JSX.Element {
           </svg>
         )}
       </Match>
+      <Match when={a().kind === "parcel" && (a() as Extract<Activity, { kind: "parcel" }>)}>
+        {(pc) => (
+          <svg class="act-glyph act-parcel" data-status={pc().status} viewBox="0 0 24 24" aria-hidden="true" style={{ "--carrier": CARRIER_COLOUR[pc().carrier] }}>
+            <Show
+              when={pc().status === "out"}
+              fallback={
+                <>
+                  {/* A box, its lid's seam and the tape. */}
+                  <path class="act-parcel-box" d="M4 8.2 12 4.5l8 3.7v8.6L12 20.5l-8-3.7Z" />
+                  <path class="act-parcel-seam" d="M4 8.2l8 3.7 8-3.7M12 11.9v8.6M8 6.3l8 3.7" />
+                </>
+              }
+            >
+              {/* A van on its way. */}
+              <path class="act-parcel-box" d="M2.8 7.5h10.4v8.6H2.8ZM13.2 10h3.9l3.1 3v3.1h-7Z" />
+              <circle class="act-parcel-wheel" cx="6.6" cy="17.2" r="1.9" />
+              <circle class="act-parcel-wheel" cx="16.6" cy="17.2" r="1.9" />
+            </Show>
+            <Show when={pc().status === "delivered"}>
+              <circle class="act-parcel-badge" cx="18.2" cy="17.6" r="4.6" />
+              <path class="act-parcel-tick" d="M16.2 17.7l1.4 1.4 2.6-2.8" />
+            </Show>
+            <Show when={pc().status === "failed"}>
+              <circle class="act-parcel-badge act-parcel-bad" cx="18.2" cy="17.6" r="4.6" />
+              <path class="act-parcel-tick" d="M18.2 15.4v2.6M18.2 19.8v.1" />
+            </Show>
+          </svg>
+        )}
+      </Match>
       <Match when={a().kind === "clock"}>
         <svg class="act-glyph" viewBox="0 0 24 24" aria-hidden="true">
           <path class="act-stroke" d="M12 7v5l3 2M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z" />
@@ -324,6 +376,7 @@ function kindOf(a: Activity | null): string | null {
   if (a.kind === "download") return a.done ? "download-done" : "download";
   // Each run, deploy or piece of news pops in on its own (a result after the spinner too).
   if (a.kind === "live") return `live-${a.id}-${a.tone}`;
+  if (a.kind === "parcel") return `parcel-${a.id}-${a.status}`;
   return a.kind === "agent" ? `agent-${a.state}` : a.kind;
 }
 

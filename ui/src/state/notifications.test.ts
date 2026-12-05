@@ -21,3 +21,19 @@ describe("calls among the notifications", () => {
     expect(callIn([n(5, "x", "y")], {}, () => true)).toBeNull();
   });
 });
+
+import { parcelNow } from "./notifications";
+
+describe("parcels in the island", () => {
+  const at = new Date(2026, 11, 5, 12, 0).getTime();
+  const p = (id: number, minutesAgo: number): WinNotification => ({ id, appId: "Amazon", app: "Amazon", title: "t", body: "b", createdAtMs: at - minutesAgo * 60_000 });
+  it("shows today's news, a delivery for two hours, never a parcel only shipped", () => {
+    const items = [p(3, 5), p(2, 30), p(1, 60)];
+    expect(parcelNow(items, { "3": { carrier: "amazon", status: "shipped" }, "2": { carrier: "correos", status: "out" } }, at)?.n.id).toBe(2);
+    expect(parcelNow([p(1, 100)], { "1": { carrier: "amazon", status: "delivered" } }, at)?.parcel.status).toBe("delivered");
+    expect(parcelNow([p(1, 150)], { "1": { carrier: "amazon", status: "delivered" } }, at)).toBeNull();
+    // Out for delivery yesterday: over.
+    expect(parcelNow([p(1, 13 * 60)], { "1": { carrier: "seur", status: "out" } }, at)).toBeNull();
+    expect(parcelNow([p(1, 5)], {}, at)).toBeNull();
+  });
+});

@@ -45,6 +45,7 @@ use std::sync::Arc;
 
 use astra_core::calls::{self, CallSignal};
 use astra_core::config::NotificationsConfig;
+use astra_core::parcels::{self, Parcel};
 use astra_core::{otp, Source};
 use astra_platform::notifications::{self as win, Access, AppIcon, NotificationsWatcher, Reading, WinNotification};
 use base64::Engine;
@@ -90,6 +91,20 @@ pub struct NotificationsPayload {
     /// The notifications that carry a one-time code (id → the code), while
     /// that option is on.
     pub otps: BTreeMap<u32, String>,
+    /// The notifications that tell of a parcel (id → carrier and status),
+    /// while that option is on (`astra_core::parcels`).
+    pub parcels: BTreeMap<u32, Parcel>,
+}
+
+/// The parcels' news among `items` (none with the option off).
+fn parcels_of(on: bool, items: &[WinNotification]) -> BTreeMap<u32, Parcel> {
+    if !on {
+        return BTreeMap::new();
+    }
+    items
+        .iter()
+        .filter_map(|n| Some((n.id, parcels::classify(&n.app_id, &n.app, &n.title, &n.body)?)))
+        .collect()
 }
 
 /// How long a copied one-time code stays on the clipboard (`otp_clear`).
@@ -292,7 +307,12 @@ impl Watching {
             .collect()
     }
 
-    fn payload(&self, icons: BTreeMap<String, String>, fresh: Vec<u32>, otp_on: bool) -> NotificationsPayload {
+    fn payload(
+        &self,
+        icons: BTreeMap<String, String>,
+        fresh: Vec<u32>,
+        (otp_on, parcels_on): (bool, bool),
+    ) -> NotificationsPayload {
         NotificationsPayload {
             access: Access::Allowed,
             items: self.items.clone(),
@@ -303,8 +323,15 @@ impl Watching {
             calls: calls_of(&self.ledger, &self.items),
             ring: None,
             otps: otps_of(otp_on, &self.items),
+            parcels: parcels_of(parcels_on, &self.items),
         }
     }
+}
+
+/// Whether one-time codes and parcels are read (Settings › Notifications).
+fn reading(core: &AppCore) -> (bool, bool) {
+    let c = core.notifications.lock();
+    (c.otp, c.parcels)
 }
 
 static STATE: Mutex<Option<Watching>> = Mutex::new(None);
@@ -538,6 +565,7 @@ fn on_reading(app: &AppHandle, core: &Arc<AppCore>, reading: Reading, icons: Vec
                     calls: BTreeMap::new(),
                     ring: None,
                     otps: BTreeMap::new(),
+                    parcels: BTreeMap::new(),
                 },
             );
         }
@@ -631,7 +659,9 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotificatio
     if let Some(id) = ring {
         tracing::info!(target: "notification", id, "a call is ringing");
     }
-    let otps = otps_of(core.notifications.lock().otp, &items);
+    let (otp_on, parcels_on) = reading(core);
+    let otps = otps_of(otp_on, &items);
+    let parcels = parcels_of(parcels_on, &items);
     emit(
         app,
         NotificationsPayload {
@@ -642,6 +672,7 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotificatio
             apps,
             openable,
             otps,
+            parcels,
             calls: call_notes,
             ring,
         },
@@ -669,7 +700,7 @@ fn check_openable(app: &AppHandle, ids: Vec<String>) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let list = crate::actions::apps().await;
-        let otp_on = app.state::<Arc<AppCore>>().notifications.lock().otp;
+        let on = reading(&app.state::<Arc<AppCore>>());
         let payload = {
             let mut guard = STATE.lock();
             let Some(st) = guard.as_mut() else { return };
@@ -677,7 +708,7 @@ fn check_openable(app: &AppHandle, ids: Vec<String>) {
                 let ok = !id.is_empty() && list.iter().any(|a| a.id.eq_ignore_ascii_case(&id));
                 st.openable.insert(id, ok);
             }
-            st.payload(BTreeMap::new(), Vec::new(), otp_on)
+            st.payload(BTreeMap::new(), Vec::new(), on)
         };
         emit(&app, payload);
     });
@@ -770,6 +801,7 @@ fn stop(app: &AppHandle) {
                 calls: BTreeMap::new(),
                 ring: None,
                 otps: BTreeMap::new(),
+                parcels: BTreeMap::new(),
             },
         );
     }
@@ -827,8 +859,8 @@ pub fn config_changed(app: &AppHandle, core: &Arc<AppCore>, previous: &Notificat
     if !unkept.is_empty() {
         silence(core, &unkept);
     }
-    if previous.otp != next.otp {
-        // The codes show (or go) at once.
+    if previous.otp != next.otp || previous.parcels != next.parcels {
+        // The codes (or the parcels) show or go at once.
         on_list(app, core, None, Vec::new());
     }
     if previous.muted != next.muted {
@@ -874,7 +906,7 @@ pub fn restore_banners(_app: &AppHandle, core: &Arc<AppCore>) {
 #[tauri::command(async)]
 pub fn notifications_snapshot(core: State<'_, Arc<AppCore>>) -> NotificationsPayload {
     let on = core.features.lock().notifications;
-    let otp_on = core.notifications.lock().otp;
+    let (otp_on, parcels_on) = reading(&core);
     let access = if on { win::access() } else { Access::Unspecified };
     let guard = STATE.lock();
     let st = guard.as_ref();
@@ -888,7 +920,18 @@ pub fn notifications_snapshot(core: State<'_, Arc<AppCore>>) -> NotificationsPay
         calls: st.map(|s| calls_of(&s.ledger, &s.items)).unwrap_or_default(),
         ring: None,
         otps: st.map(|s| otps_of(otp_on, &s.items)).unwrap_or_default(),
+        parcels: st.map(|s| parcels_of(parcels_on, &s.items)).unwrap_or_default(),
     }
+}
+
+/// What the drop shows now (muted apps left out), newest first.
+pub(crate) fn shown() -> Vec<WinNotification> {
+    STATE.lock().as_ref().map(|s| s.items.clone()).unwrap_or_default()
+}
+
+/// The notification `id`, while the drop shows it.
+pub(crate) fn shown_one(id: u32) -> Option<WinNotification> {
+    STATE.lock().as_ref()?.items.iter().find(|n| n.id == id).cloned()
 }
 
 /// Copies the one-time code of notification `id`: found again here from the
@@ -935,7 +978,7 @@ pub fn notifications_open_privacy() {
 /// Dismisses notifications here and in Windows' notification centre.
 #[tauri::command]
 pub fn notifications_dismiss(app: AppHandle, ids: Vec<u32>) {
-    let otp_on = app.state::<Arc<AppCore>>().notifications.lock().otp;
+    let on = reading(&app.state::<Arc<AppCore>>());
     let mut guard = STATE.lock();
     let Some(st) = guard.as_mut() else { return };
     st.items.retain(|n| !ids.contains(&n.id));
@@ -943,7 +986,7 @@ pub fn notifications_dismiss(app: AppHandle, ids: Vec<u32>) {
     if let Some(w) = st.watcher.as_ref() {
         w.remove(ids);
     }
-    let payload = st.payload(BTreeMap::new(), Vec::new(), otp_on);
+    let payload = st.payload(BTreeMap::new(), Vec::new(), on);
     drop(guard);
     emit(&app, payload);
 }

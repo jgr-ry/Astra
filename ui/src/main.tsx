@@ -62,6 +62,8 @@ import { createMediaStore } from "./state/media";
 import { createNoteStore } from "./state/note";
 import { createRemindersStore } from "./state/reminders";
 import { createNotificationsStore } from "./state/notifications";
+import { createDigestStore } from "./state/digest";
+import type { NotificationsAi } from "./panel/views/Notifications";
 import { clock as timerClock, createTimerStore } from "./state/timer";
 import { createStopwatchStore } from "./state/stopwatch";
 import { createHudStore, sampleHud, type Hud } from "./state/hud";
@@ -349,7 +351,7 @@ async function main() {
         else if (arrival === "list") suggest("notifications");
         void cue("notification", "notification");
         // Browser preview (`?otp`): the drop opens on it, as Rust opens it.
-        if (!IS_TAURI && query.has("otp")) revealPanel(window.innerWidth / 2);
+        if (!IS_TAURI && (query.has("otp") || query.has("reply"))) revealPanel(window.innerWidth / 2);
       },
       // A call ringing (Rust opens the drop on it): its page, at once — even
       // over another page open, but never over one being typed in. No sound:
@@ -604,6 +606,29 @@ async function main() {
     // Back after ten minutes or more: what arrived meanwhile, from what the
     // drop already holds; the first time back each morning, the day ahead too.
     const startedAt = performance.now();
+    // The AI on notifications (Settings › Notifications): the summary, and
+    // replying to WhatsApp and Discord from the island. Each needs its switch
+    // and, for the AI, the chat on.
+    const digest = createDigestStore();
+    onCleanup(() => digest.dispose());
+    const nc = () => snap()?.notifications;
+    const notifAi: NotificationsAi = {
+      digest,
+      summary: () => features().notifications && features().chat && (nc()?.aiSummary ?? true),
+      reply: () => features().notifications && (nc()?.quickReply ?? true),
+      suggest: () => features().chat && (nc()?.replySuggestions ?? true),
+    };
+    // `?summary` in a plain browser: a summary written at once (in the page
+    // back after being away with `?back`, else in the list).
+    if (!IS_TAURI && query.has("summary"))
+      window.setTimeout(() => {
+        const back = query.has("back");
+        digest.ask(back ? "back" : "list", null, false);
+        if (!back) {
+          setChosen("notifications");
+          revealPanel(window.innerWidth / 2);
+        }
+      }, 900);
     const away = createAwayStore({
       sources: {
         notifications: () => (features().notifications ? notifications.items() : []),
@@ -896,6 +921,17 @@ async function main() {
             const w = liveWords(n, (k, a) => catalog.t(k, a));
             return { id: n.id, source: n.source, tone: n.tone, label: w.label, value: w.value, news: n.news };
           })(),
+          parcel: (() => {
+            const p = f.notifications && (snap()?.notifications.parcels ?? true) ? notifications.parcelNow() : null;
+            if (!p) return null;
+            return {
+              id: p.n.id,
+              carrier: p.parcel.carrier,
+              status: p.parcel.status,
+              label: catalog.t(`parcels.carrier.${p.parcel.carrier}`),
+              text: catalog.t(`parcels.status.${p.parcel.status}`),
+            };
+          })(),
           deviceBattery: (() => {
             const d = deviceBattery.low()[0];
             return d ? { name: d.name, percent: d.percent, text: catalog.percent(d.percent) } : null;
@@ -967,7 +1003,7 @@ async function main() {
         setNotices((l) => l.slice(1));
         if (notices().length === 0) closePanel();
       }),
-      notifications: notificationsView(catalog, notifications, open),
+      notifications: notificationsView(catalog, notifications, open, notifAi),
       shot: shotView(catalog, shots, recording, {
         canAsk: () => features().chat,
         ask: (path) => {
@@ -989,6 +1025,7 @@ async function main() {
         () => closePanel(),
         // A copied code leaves the clipboard after 2 min (Windows only).
         () => snap()?.platform?.os !== "linux" && (snap()?.notifications.otpClear ?? true),
+        notifAi,
       ),
       incoming: incomingView(catalog, notifications, () => closePanel()),
       game: gameView(catalog, steam, () => closePanel()),
@@ -1042,6 +1079,7 @@ async function main() {
         place: () => snap()?.general.today?.place?.name ?? null,
         join: (e) => (joinable(e, Date.now()) ? () => join(e) : null),
         appIcon: (id) => notifications.icon(id),
+        digest: { store: digest, can: notifAi.summary, auto: () => notifAi.summary() && (nc()?.summaryOnBack ?? false) },
       }),
       inUse: inUseView(catalog, inUse),
       chat: chatView(catalog, chat, open, () => closePanel(), dragging, {
@@ -1169,7 +1207,7 @@ async function main() {
           // phone at work or a device low on battery; otherwise a
           // click (not something that just happened) opens the music while it plays.
           const first = activity();
-          const tapped = on === "side" ? (others()[slot ?? 0] ?? null) : isFixedMode(mode()) && first && ["call", "meeting", "stopwatch", "download", "steam", "phone", "device", "recording", "live"].includes(first.kind) ? first : null;
+          const tapped = on === "side" ? (others()[slot ?? 0] ?? null) : isFixedMode(mode()) && first && ["call", "meeting", "stopwatch", "download", "steam", "phone", "device", "recording", "live", "parcel"].includes(first.kind) ? first : null;
           if (tapped?.kind === "countdown") {
             setChosen("clock");
             return;
@@ -1189,6 +1227,14 @@ async function main() {
           // A live item opens its page (the run, the deploy, the payment, the booking).
           if (tapped?.kind === "live") {
             void liveBridge.open(tapped.id);
+            return;
+          }
+          // A parcel: the notification it came from opens its app (as a
+          // notification clicked), or the list where it is.
+          if (tapped?.kind === "parcel") {
+            const n = notifications.items().find((x) => x.id === tapped.id);
+            if (n && notifications.openable(n.appId)) void notifications.open(n.id).then((ok) => !ok && setChosen("notifications"));
+            else setChosen("notifications");
             return;
           }
           if (tapped?.kind === "call" && tapped.state === "ringing") {

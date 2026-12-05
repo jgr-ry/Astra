@@ -1,9 +1,11 @@
 // Windows notifications shown in the drop, fed by Rust (`astra://notifications`).
 // `?notifications` in a plain browser fakes a few; `?ring` a WhatsApp call;
-// `?otp` an SMS with a verification code (`?otp=alnum`: letters and digits).
+// `?otp` an SMS with a verification code (`?otp=alnum`: letters and digits);
+// `?reply` a WhatsApp message just arrived (to answer from the island);
+// `?package=out|delivered|today|pickup` a parcel's news from Amazon or Correos.
 
 import { createMemo, createSignal, type Accessor } from "solid-js";
-import { IS_TAURI, notificationsBridge, on, personalityBridge, type CallNote, type NotificationAccess, type NotificationsPayload, type WinNotification } from "../shared/bridge";
+import { IS_TAURI, notificationsBridge, on, personalityBridge, type CallNote, type NotificationAccess, type NotificationsPayload, type Parcel, type WinNotification } from "../shared/bridge";
 import type { Catalog } from "../shared/i18n";
 
 /** What just arrived, for the drop to show alone (ADR 0015). */
@@ -71,7 +73,28 @@ export interface NotificationsStore {
   /** Copies that code (Rust puts it on the clipboard, out of every history);
    *  false when it could not. */
   copyCode(id: number): Promise<boolean>;
+  /** The parcel's news notification `id` carries (Rust read it), if any. */
+  parcel(id: number): Parcel | null;
+  /** The newest parcel news worth the island now (parcelNow). */
+  parcelNow: Accessor<{ n: WinNotification; parcel: Parcel } | null>;
   dispose(): void;
+}
+
+/** How long each parcel news stays in the island: what arrives today until
+ *  the day is over (or it is delivered), a delivery for two hours, a parcel
+ *  waiting to be picked up or a failed attempt for a day. Shipped: never
+ *  (it is not news for today). */
+export function parcelNow(items: WinNotification[], parcels: Record<string, Parcel>, now: number): { n: WinNotification; parcel: Parcel } | null {
+  for (const n of items) {
+    const p = parcels[String(n.id)];
+    if (!p) continue;
+    const age = now - n.createdAtMs;
+    const today = new Date(n.createdAtMs).toDateString() === new Date(now).toDateString();
+    const fresh =
+      p.status === "arriving" || p.status === "out" ? today : p.status === "delivered" ? age < 2 * 3_600_000 : p.status === "pickup" || p.status === "failed" ? age < 24 * 3_600_000 : false;
+    if (fresh) return { n, parcel: p };
+  }
+  return null;
 }
 
 /** A logo for the fake notifications of a plain browser: a rounded tile with a drawing. */
@@ -88,6 +111,10 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
   const [arrived, setArrived] = createSignal<Arrived | null>(null);
   const [calls, setCalls] = createSignal<Record<string, CallNote>>({});
   const [otps, setOtps] = createSignal<Record<string, string>>({});
+  const [parcels, setParcels] = createSignal<Record<string, Parcel>>({});
+  // A clock for the parcels' freshness (a minute is enough).
+  const [minute, setMinute] = createSignal(Date.now());
+  const minuteTick = window.setInterval(() => setMinute(Date.now()), 60_000);
   const [rungId, setRungId] = createSignal<number | null>(null);
   /** Missed calls the user saw to (ids). */
   const [seenTo, setSeenTo] = createSignal<Set<number>>(new Set());
@@ -97,6 +124,7 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
     setItems(p.items);
     setCalls(p.calls ?? {});
     setOtps(p.otps ?? {});
+    setParcels(p.parcels ?? {});
     if (Object.keys(p.icons).length) setIcons((m) => ({ ...m, ...p.icons }));
     setOpenable(new Set((p.openable ?? []).map((a) => a.toLowerCase())));
     const ring = p.ring ?? null;
@@ -192,6 +220,48 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
     }), 600);
   }
 
+  // `?reply` in a plain browser: a WhatsApp message just arrived.
+  if (!IS_TAURI && new URLSearchParams(location.search).has("reply")) {
+    const now = Date.now();
+    window.setTimeout(() => apply({
+      access: "allowed",
+      items: [
+        { id: 31, appId: "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App", app: "WhatsApp", title: "Marta", body: "¿Bajas a las 9 a cenar? Ya está la mesa puesta 🍝", createdAtMs: now - 3_000 },
+        { id: 30, appId: "Outlook", app: "Outlook", title: "Lucía Martín", body: "¿Movemos la reunión de mañana a las 10?", createdAtMs: now - 600_000 },
+      ],
+      icons: { "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App": fakeLogo("#25d366", '<path d="M16 7.5a8.5 8.5 0 0 0-7.3 12.8L7.5 24.5l4.3-1.1A8.5 8.5 0 1 0 16 7.5Z" fill="#fff"/>') },
+      fresh: [31],
+      apps: { "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App": "WhatsApp", Outlook: "Outlook" },
+      openable: ["5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App", "Outlook"],
+    }), 600);
+  }
+
+  // `?package=out|delivered|today|pickup` in a plain browser: a parcel's news.
+  const fakeParcel = !IS_TAURI ? new URLSearchParams(location.search).get("package") : null;
+  if (fakeParcel !== null) {
+    const now = Date.now();
+    const kind = (["out", "delivered", "arriving", "pickup"] as const).find((k) => k === fakeParcel) ?? (fakeParcel === "today" ? "arriving" : "out");
+    const correos = kind === "pickup" || kind === "out";
+    const text: Record<typeof kind, [string, string]> = {
+      out: ["Tu envío está en reparto", "PQ4F6P0700012340128001P llegará hoy entre las 9:00 y las 14:00."],
+      delivered: ["Entregado", "Tu paquete se ha entregado. Se dejó en el buzón."],
+      arriving: ["Llega hoy", "Tu paquete con «Auriculares Sony WH-1000XM5» llega hoy."],
+      pickup: ["Listo para recoger", "Tu envío está disponible para recoger en tu oficina."],
+    };
+    const appId = correos ? "Correos.App" : "com.amazon.shopping";
+    apply({
+      access: "allowed",
+      items: [{ id: 41, appId, app: correos ? "Correos" : "Amazon", title: text[kind][0], body: text[kind][1], createdAtMs: now - 90_000 }],
+      icons: correos
+        ? { [appId]: fakeLogo("#ffcd00", '<path d="M8 12h16M8 16h16M8 20h10" stroke="#00256b" stroke-width="2.4" stroke-linecap="round"/>') }
+        : { [appId]: fakeLogo("#232f3e", '<path d="M9 19c4 2.6 10 2.6 14 0" stroke="#ff9900" stroke-width="2" fill="none" stroke-linecap="round"/>') },
+      fresh: [],
+      apps: { [appId]: correos ? "Correos" : "Amazon" },
+      openable: [appId],
+      parcels: { "41": { carrier: correos ? "correos" : "amazon", status: kind } },
+    });
+  }
+
   const latest = () => {
     const a = arrived();
     return a ? (items().find((n) => n.id === a.id) ?? null) : null;
@@ -253,6 +323,11 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
       if (ok) void personalityBridge.bump("code");
       return ok;
     },
-    dispose: () => void unlisten.then((f) => f()),
+    parcel: (id) => parcels()[String(id)] ?? null,
+    parcelNow: createMemo(() => parcelNow(items(), parcels(), minute())),
+    dispose: () => {
+      window.clearInterval(minuteTick);
+      void unlisten.then((f) => f());
+    },
   };
 }

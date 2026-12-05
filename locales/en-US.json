@@ -361,7 +361,8 @@
         "steam": "Steam: download or update (game, progress and speed)",
         "countdown": "Countdown (the nearest one and the days left)",
         "recording": "Screen recording (red dot and how long; tap it to stop)",
-        "integrations": "Live integrations (CI, deploys, payments and bookings)"
+        "integrations": "Live integrations (CI, deploys, payments and bookings)",
+        "packages": "Parcels (arriving today, out for delivery, delivered)"
       },
       "moveUp": "Move up",
       "moveDown": "Move down",
@@ -533,7 +534,31 @@
       "otpHint": "When a notification carries a code (SMS, WhatsApp, your bank…), the island shows it big with a button to copy it.",
       "otpInfo": "ASTRA finds the code in the notification’s text, without leaving your PC. Once copied it stays out of ASTRA’s clipboard history and Windows’ (Win+V), isn’t synced to other devices, and is never written to the log.",
       "otpClear": "Clear the copied code after 2 min",
-      "otpClearHint": "If you haven’t copied anything since, the clipboard is emptied."
+      "otpClearHint": "If you haven’t copied anything since, the clipboard is emptied.",
+      "aiTitle": "AI and replies",
+      "aiNote": "What you ask for goes to {ai}, the active AI in Settings › AI: only each notification's app name, title, text and time, never from muted apps.",
+      "aiNoChat": "Turn on “AI chat” in Features to summarise and suggest replies.",
+      "aiSummary": "Summarise notifications with AI",
+      "aiSummaryHint": "“✦ Summarise” button with 4 or more. Sent only when you press it.",
+      "aiSummaryInfo": "At most the 30 newest notifications you see in ASTRA are sent (app, title, text and time), each text trimmed. Never those of muted apps. The summary is not stored anywhere.",
+      "summaryOnBack": "Summarise when you’re back",
+      "summaryOnBackHint": "In “While you were away”, the summary is asked for by itself, without a click.",
+      "quickReply": "Reply from the island",
+      "quickReplyHint": "WhatsApp and Discord: write the reply on the notification that just arrived.",
+      "quickReplyInfo": "Windows lets apps read notifications but not press their buttons or type in their reply box. So ASTRA copies your reply and opens the app: in WhatsApp, if the sender is a phone number (an unsaved contact), that chat opens with the text already written and you just press Enter; otherwise paste it with Ctrl+V. Discord has no link to a direct message from a notification. ASTRA never sends anything for you.",
+      "replySuggestions": "Suggest replies with AI",
+      "replySuggestionsHint": "“✦ Suggest” button: three short replies in the message’s language. Only when pressed.",
+      "parcelsTitle": "Parcels and deliveries",
+      "parcelsNote": "ASTRA doesn’t read your email or ask tracking services: only the notifications you already see.",
+      "parcels": "Spot deliveries in notifications",
+      "parcelsHint": "“Arrives today”, “Out for delivery”, “Delivered” on the island, from shop, courier and mail notifications.",
+      "parcelsInfo": "Knows Amazon, Correos, SEUR, MRW, GLS, DHL, UPS, InPost, AliExpress, SHEIN, Vinted and Wallapop, in Spanish, English and Catalan. In mail or texts the courier’s name must appear; never in chats. Tapping the pill opens the notification.",
+      "parcelsTrack": "Track a parcel",
+      "parcelsTrackHint": "Paste the tracking number: the courier’s page opens and the number is copied.",
+      "parcelsTrackPlaceholder": "E.g. 1Z999AA10123456784",
+      "parcelsTrackUnknown": "I don’t recognise this number. Try your courier’s website.",
+      "parcelsTrackOpen": "Open in {carrier}",
+      "parcelsTrackFailed": "Couldn’t open the browser."
     },
     "sounds": {
       "title": "Sounds",
@@ -2343,7 +2368,46 @@
     "copy": "Copy",
     "copied": "Copied",
     "copyFailed": "Couldn’t copy",
-    "copiedClears": "Copied · clears in 2 min"
+    "copiedClears": "Copied · clears in 2 min",
+    "digest": {
+      "ask": "Summarise",
+      "askBack": "Summarise notifications",
+      "hint": "AI sums up what you see here (only when pressed)",
+      "title": "Summary",
+      "count": {
+        "one": "{count} notification",
+        "other": "{count} notifications"
+      },
+      "close": "Close summary",
+      "asking": "Summarising…",
+      "retry": "Try again",
+      "by": "Written by {ai} · not stored",
+      "error": {
+        "no-key": "Set up an AI in Settings › AI to summarise.",
+        "disabled": "Summaries are off in Settings.",
+        "network": "No connection right now.",
+        "offline": "Your local AI isn’t answering.",
+        "empty": "Nothing to summarise.",
+        "credit": "Your AI is out of credit.",
+        "rateLimited": "Too many requests: wait a moment.",
+        "overloaded": "The AI is busy: try again in a moment.",
+        "other": "Couldn’t summarise this time."
+      }
+    },
+    "reply": {
+      "button": "Reply",
+      "placeholder": "Reply to {who}",
+      "suggest": "Suggest",
+      "suggestHint": "AI offers three short replies",
+      "send": "Send",
+      "sendHint": "Copy and open {app}",
+      "linked": "Chat opened in {app} with your reply: press Enter",
+      "opened": "Copied · Paste it with Ctrl+V in {app}",
+      "copied": "Copied · Paste it with Ctrl+V",
+      "failed": "Couldn’t copy the reply.",
+      "suggestFailed": "Couldn’t suggest replies.",
+      "note": "It’s copied and {app} opens: Windows doesn’t allow typing into the notification."
+    }
   },
   "linux": {
     "settings": {
@@ -3119,5 +3183,31 @@
     "sendTo": "Drop to send to",
     "yourPhone": "your phone",
     "askTo": "Drop to ask"
+  },
+  "parcels": {
+    "carrier": {
+      "amazon": "Amazon",
+      "correos": "Correos",
+      "seur": "SEUR",
+      "mrw": "MRW",
+      "gls": "GLS",
+      "dhl": "DHL",
+      "ups": "UPS",
+      "inpost": "InPost",
+      "aliexpress": "AliExpress",
+      "shein": "SHEIN",
+      "vinted": "Vinted",
+      "wallapop": "Wallapop"
+    },
+    "status": {
+      "shipped": "On its way",
+      "arriving": "Arrives today",
+      "out": "Out for delivery",
+      "pickup": "Ready to collect",
+      "delivered": "Delivered",
+      "failed": "Not delivered"
+    },
+    "trackWith": "Track {number} with {carrier}",
+    "kind": "Parcel"
   }
 }
