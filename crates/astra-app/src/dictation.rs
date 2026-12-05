@@ -91,13 +91,13 @@ static LOADED: Mutex<Option<(Model, Transcriber, Instant)>> = Mutex::new(None);
 /// loaded before that is not put back.
 static MODELS: AtomicU64 = AtomicU64::new(0);
 
-fn models_dir(core: &AppCore) -> PathBuf {
+pub(crate) fn models_dir(core: &AppCore) -> PathBuf {
     core.paths.root.join("models")
 }
 
 /// The model folder on the PC, if one is there whole (the download writes a
 /// `.part` folder and renames it only once every file matched).
-fn installed(core: &AppCore) -> Option<Model> {
+pub(crate) fn installed(core: &AppCore) -> Option<Model> {
     let dir = models_dir(core);
     // The better one first, should both be there.
     [Model::Better, Model::Fast]
@@ -105,7 +105,7 @@ fn installed(core: &AppCore) -> Option<Model> {
         .find(|m| m.files().iter().all(|f| dir.join(m.folder()).join(f.name).is_file()))
 }
 
-fn can_record() -> bool {
+pub(crate) fn can_record() -> bool {
     if cfg!(windows) {
         return true;
     }
@@ -127,6 +127,13 @@ pub fn status(core: &AppCore) -> DictationStatus {
 
 fn publish(app: &AppHandle, core: &AppCore) {
     let _ = app.emit("astra://dictation", status(core));
+    // «Oye ASTRA» follows the model (downloaded, deleted) and the switch.
+    crate::voice::apply(app, core);
+}
+
+/// A dictation is being heard or written now (the wake word waits meanwhile).
+pub(crate) fn busy() -> bool {
+    LIVE.lock().phase != Phase::Idle
 }
 
 /// The feature was switched: the microphones come or go.
@@ -140,7 +147,7 @@ fn set_phase(app: &AppHandle, core: &AppCore, phase: Phase) {
 }
 
 /// The language the user speaks: ASTRA's (es, en, ca).
-fn language(core: &AppCore) -> String {
+pub(crate) fn language(core: &AppCore) -> String {
     let tag = core.catalog.lock().tag.clone();
     tag.split(['-', '_']).next().unwrap_or("en").to_lowercase()
 }
@@ -222,6 +229,7 @@ async fn download(app: AppHandle, core: Arc<AppCore>, model: Model) -> Result<()
     // removed, and its folder would stay behind (or block the rename).
     MODELS.fetch_add(1, Ordering::SeqCst);
     *LOADED.lock() = None;
+    let _ = tauri::async_runtime::spawn_blocking(crate::voice::release).await;
     let target = dir.join(model.folder());
     let _ = std::fs::remove_dir_all(&target);
     std::fs::rename(&part, &target).map_err(|_| "disk".to_string())?;
@@ -275,6 +283,7 @@ pub fn dictation_cancel_download() {
 pub fn dictation_delete(app: AppHandle, core: State<'_, Arc<AppCore>>) {
     MODELS.fetch_add(1, Ordering::SeqCst);
     *LOADED.lock() = None;
+    crate::voice::release();
     for m in Model::ALL {
         let _ = std::fs::remove_dir_all(models_dir(&core).join(m.folder()));
     }

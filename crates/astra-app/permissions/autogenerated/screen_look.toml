@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-screen-look"
+description = "Enables the screen_look command without any pre-configured scope."
+commands.allow = ["screen_look"]
+
+[[permission]]
+identifier = "deny-screen-look"
+description = "Denies the screen_look command without any pre-configured scope."
+commands.deny = ["screen_look"]

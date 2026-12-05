@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-voice-try"
+description = "Enables the voice_try command without any pre-configured scope."
+commands.allow = ["voice_try"]
+
+[[permission]]
+identifier = "deny-voice-try"
+description = "Denies the voice_try command without any pre-configured scope."
+commands.deny = ["voice_try"]

@@ -30,6 +30,8 @@ const ALL: FeaturesConfig = {
   smartHome: false,
   morning: true,
   record: true,
+  wakeWord: false,
+  screenLook: true,
 };
 const c = new Catalog("en-US");
 const ids = (over: Partial<Parameters<typeof buildActions>[1]> = {}) =>

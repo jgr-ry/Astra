@@ -45,7 +45,9 @@ export type ViewId =
   /** Files dragged onto the island with the phone on: send to the phone, or ask the AI. */
   | "dropTarget"
   /** Printing: the document and its pages, "Impreso", or what is wrong — and "Ver cola". */
-  | "printer";
+  | "printer"
+  /** «Oye ASTRA»: listening, thinking, what was done, or the AI's answer. */
+  | "voice";
 
 export interface Availability {
   /** A coding agent is waiting for a yes or a no. */
@@ -80,16 +82,41 @@ export interface Availability {
 }
 
 /** The panel's pages the user can show, hide and order (Settings › Drop). */
-export type PageId = "notifications" | "agent" | "media" | "integrations" | "smartHome" | "clock" | "timer" | "note" | "sound" | "files" | "system" | "chat";
+export type PageId =
+  | "notifications"
+  | "agent"
+  | "media"
+  | "integrations"
+  | "smartHome"
+  | "clock"
+  | "timer"
+  | "note"
+  | "sound"
+  | "files"
+  | "system"
+  | "chat";
 export interface PageSetting {
   id: PageId;
   visible: boolean;
 }
 
 /** The default order (the same as Rust's `PanelPage::ALL`). */
-export const DEFAULT_PAGES: PageSetting[] = (["notifications", "agent", "media", "integrations", "smartHome", "clock", "timer", "note", "sound", "files", "system", "chat"] as PageId[]).map(
-  (id) => ({ id, visible: true }),
-);
+export const DEFAULT_PAGES: PageSetting[] = (
+  [
+    "notifications",
+    "agent",
+    "media",
+    "integrations",
+    "smartHome",
+    "clock",
+    "timer",
+    "note",
+    "sound",
+    "files",
+    "system",
+    "chat",
+  ] as PageId[]
+).map((id) => ({ id, visible: true }));
 
 /**
  * The views the panel can show now, in order. A permission request (then a
@@ -100,7 +127,11 @@ export const DEFAULT_PAGES: PageSetting[] = (["notifications", "agent", "media",
  * the one asked for. With nothing to show, the clock (so the panel is never
  * empty).
  */
-export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_PAGES, asked: ViewId | null = null): ViewId[] {
+export function availableViews(
+  a: Availability,
+  pages: PageSetting[] = DEFAULT_PAGES,
+  asked: ViewId | null = null,
+): ViewId[] {
   if (a.approval) return ["approval"];
   if (a.question) return ["question"];
   const has: Record<PageId, boolean> = {
@@ -124,7 +155,8 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
   if (a.back) views.push("back");
   if (a.notice) views.push("notice");
   for (const p of pages) {
-    if ((p.visible || p.id === asked) && has[p.id] && !views.includes(p.id)) views.push(p.id);
+    if ((p.visible || p.id === asked) && has[p.id] && !views.includes(p.id))
+      views.push(p.id);
   }
   if (views.length === 0) views.push("clock");
   return views;
@@ -138,39 +170,63 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
  * (`arrived`, shown alone while it is still there; then the list), nor a
  * call ringing (`incoming`, while it rings).
  */
+/** What is going on that can claim the panel (each false when left out). */
+export interface ViewFlags {
+  arrived?: boolean;
+  fileArrived?: boolean;
+  ringing?: boolean;
+  game?: boolean;
+  shot?: boolean;
+  airpods?: boolean;
+  shortcut?: boolean;
+  printing?: boolean;
+  homeAlert?: boolean;
+  voice?: boolean;
+}
+
 export function chooseView(
   available: ViewId[],
   chosen: ViewId | null,
-  arrived = false,
-  fileArrived = false,
-  ringing = false,
-  game = false,
-  shot = false,
-  airpods = false,
-  shortcut = false,
-  printing = false,
-  homeAlert = false,
+  flags: ViewFlags = {},
 ): ViewId {
   // A call ringing comes first, even before an agent waiting: it cannot wait.
-  if (chosen === "incoming" && ringing) return "incoming";
-  if (chosen === "game" && game) return "game";
+  if (chosen === "incoming" && flags.ringing) return "incoming";
+  if (chosen === "game" && flags.game) return "game";
   // A card told once (AirPods, a Shortcut's note): while it is there.
-  if (chosen === "airpods" && airpods) return "airpods";
-  if (chosen === "shortcut" && shortcut) return "shortcut";
+  if (chosen === "airpods" && flags.airpods) return "airpods";
+  if (chosen === "shortcut" && flags.shortcut) return "shortcut";
   // Printing (a problem opens it by itself): while there is something to say.
-  if (chosen === "printer" && printing) return "printer";
-  if (chosen === "homeAlert" && homeAlert) return "homeAlert";
+  if (chosen === "printer" && flags.printing) return "printer";
+  if (chosen === "homeAlert" && flags.homeAlert) return "homeAlert";
   // Files being dragged in: where they can go (not over a permission request).
-  if (chosen === "dropTarget" && available[0] !== "approval" && available[0] !== "question") return "dropTarget";
-  if (available[0] === "approval" || available[0] === "question") return available[0];
+  if (
+    chosen === "dropTarget" &&
+    available[0] !== "approval" &&
+    available[0] !== "question"
+  )
+    return "dropTarget";
+  if (available[0] === "approval" || available[0] === "question")
+    return available[0];
+  // Spoken to: the voice, while it is going on (never over a permission request).
+  if (chosen === "voice" && flags.voice) return "voice";
   if (chosen === "palette" || chosen === "inUse") return chosen;
-  if (chosen === "arrived") return arrived ? "arrived" : available.includes("notifications") ? "notifications" : available[0];
+  if (chosen === "arrived")
+    return flags.arrived
+      ? "arrived"
+      : available.includes("notifications")
+        ? "notifications"
+        : available[0];
   // The file that just arrived, while there is one to show; the list after
   // (never an empty "arrived" page).
-  if (chosen === "fileArrived") return !available.includes("files") ? available[0] : fileArrived ? "fileArrived" : "files";
+  if (chosen === "fileArrived")
+    return !available.includes("files")
+      ? available[0]
+      : flags.fileArrived
+        ? "fileArrived"
+        : "files";
   // A new capture (or a recording being saved), while there is one: alone,
   // like a file that just arrived.
-  if (chosen === "shot") return shot ? "shot" : available[0];
+  if (chosen === "shot") return flags.shot ? "shot" : available[0];
   return chosen !== null && available.includes(chosen) ? chosen : available[0];
 }
 
@@ -181,14 +237,36 @@ export function chooseView(
  * automation's note, unread notifications) is what the user is looking at:
  * the click opens that, music or not.
  */
-export function tapChoice(chosen: ViewId | null, playing: boolean, tapOpens: "media" | "first", waiting: "notice" | "notifications" | null = null): ViewId | null {
+export function tapChoice(
+  chosen: ViewId | null,
+  playing: boolean,
+  tapOpens: "media" | "first",
+  waiting: "notice" | "notifications" | null = null,
+): ViewId | null {
   if (waiting) return waiting;
   return tapOpens === "media" && playing ? "media" : chosen;
 }
 
 /** The page that goes with what the island's side bubble shows (a click on it opens that). */
 export function viewOfActivity(
-  kind: "media" | "agent" | "notice" | "clock" | "timer" | "event" | "weather" | "battery" | "call" | "meeting" | "stopwatch" | "download" | "phone" | "device" | "recording" | "live" | "parcel",
+  kind:
+    | "media"
+    | "agent"
+    | "notice"
+    | "clock"
+    | "timer"
+    | "event"
+    | "weather"
+    | "battery"
+    | "call"
+    | "meeting"
+    | "stopwatch"
+    | "download"
+    | "phone"
+    | "device"
+    | "recording"
+    | "live"
+    | "parcel",
 ): ViewId {
   switch (kind) {
     case "parcel":
@@ -227,7 +305,11 @@ export function viewOfActivity(
 }
 
 /** The view `step` pages away from `current`, clamped to the ends. */
-export function stepView(available: ViewId[], current: ViewId, step: number): ViewId {
+export function stepView(
+  available: ViewId[],
+  current: ViewId,
+  step: number,
+): ViewId {
   const i = Math.max(0, available.indexOf(current));
   return available[Math.min(available.length - 1, Math.max(0, i + step))];
 }
@@ -237,7 +319,11 @@ export type PageDirection = "next" | "prev";
 
 /** The way from one view to another among the pages, or null when either is
  *  not a page (an alert, the palette). */
-export function pageDirection(ids: readonly string[] | undefined, from: string | undefined, to: string): PageDirection | null {
+export function pageDirection(
+  ids: readonly string[] | undefined,
+  from: string | undefined,
+  to: string,
+): PageDirection | null {
   if (!ids || from === undefined) return null;
   const i = ids.indexOf(from);
   const j = ids.indexOf(to);

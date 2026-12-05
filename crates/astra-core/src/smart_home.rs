@@ -508,6 +508,60 @@ pub enum Act {
     Cooler,
 }
 
+/// The tile a spoken target names ("la luz del salón", "salón", "ventilador"):
+/// the one whose name holds every word of the target (accents and case
+/// aside, little words left out), lights and switches first; else the one
+/// holding the most of them, when it holds at least one meaningful word.
+pub fn tile_for<'a>(tiles: &'a [Tile], target: &str) -> Option<&'a Tile> {
+    const LITTLE: &[&str] = &[
+        "el", "la", "los", "las", "de", "del", "en", "the", "of", "in", "a", "al", "l", "dels", "les", "luz", "luces", "light",
+        "lights", "llum", "llums",
+    ];
+    let words = |s: &str| -> Vec<String> {
+        crate::actions::normalize(s)
+            .split_whitespace()
+            .filter(|w| !LITTLE.contains(w))
+            .map(str::to_string)
+            .collect()
+    };
+    let want = words(target);
+    let is_light = |t: &Tile| matches!(t.kind, TileKind::Light);
+    let says_light = crate::actions::normalize(target)
+        .split_whitespace()
+        .any(|w| ["luz", "luces", "light", "lights", "llum", "llums"].contains(&w));
+    let rank = |t: &Tile| -> (usize, bool) {
+        let have = words(&t.name);
+        let hits = want
+            .iter()
+            .filter(|w| have.iter().any(|h| h == *w || h.starts_with(w.as_str())))
+            .count();
+        (hits, !says_light || is_light(t))
+    };
+    if want.is_empty() {
+        // "enciende la luz": the only light there is.
+        let lights: Vec<&Tile> = tiles.iter().filter(|t| is_light(t)).collect();
+        return (lights.len() == 1).then(|| lights[0]);
+    }
+    tiles
+        .iter()
+        .filter(|t| {
+            matches!(
+                t.kind,
+                TileKind::Light | TileKind::Switch | TileKind::Fan | TileKind::Cover | TileKind::Scene | TileKind::Script
+            )
+        })
+        .map(|t| (rank(t), t))
+        .filter(|((hits, kind_ok), _)| *hits > 0 && *kind_ok)
+        .max_by_key(|((hits, _), t)| {
+            (
+                *hits,
+                *hits == want.len(),
+                matches!(t.kind, TileKind::Light | TileKind::Switch),
+            )
+        })
+        .map(|(_, t)| t)
+}
+
 impl Act {
     /// From the page's words (`toggle`, `on`, `brightness` with a value…).
     pub fn parse(action: &str, value: Option<f64>) -> Option<Act> {
@@ -976,6 +1030,30 @@ mod tests {
 
     fn states() -> Value {
         serde_json::from_str(STATES).unwrap()
+    }
+
+    #[test]
+    fn a_spoken_target_finds_its_tile() {
+        let states: Value = serde_json::from_str(STATES).unwrap();
+        let chosen: Vec<String> = [
+            "light.salon",
+            "light.pasillo",
+            "switch.enchufe_tele",
+            "cover.persiana",
+            "scene.noche",
+        ]
+        .map(String::from)
+        .to_vec();
+        let t = tiles(&states, &chosen);
+        let id = |target: &str| tile_for(&t, target).map(|x| x.id.as_str());
+        assert_eq!(id("la luz del salón"), Some("light.salon"));
+        assert_eq!(id("salon"), Some("light.salon"));
+        assert_eq!(id("el pasillo"), Some("light.pasillo"));
+        assert_eq!(id("el enchufe de la tele"), Some("switch.enchufe_tele"));
+        assert_eq!(id("la persiana"), Some("cover.persiana"));
+        assert_eq!(id("la cocina"), None);
+        // "Enciende la luz" with two lights: which one is not known.
+        assert_eq!(id("la luz"), None);
     }
 
     #[test]

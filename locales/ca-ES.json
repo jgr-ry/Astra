@@ -147,7 +147,8 @@
       "dropTarget": "Deixar anar fitxers",
       "printer": "Impressora",
       "smartHome": "Casa",
-      "homeAlert": "Avís de casa"
+      "homeAlert": "Avís de casa",
+      "voice": "Veu"
     }
   },
   "agent": {
@@ -963,7 +964,9 @@
       "taken": "{combo} el fa servir una altra app: tria'n un altre.",
       "fallback": "{combo} el fa servir una altra app, així que l'ASTRA fa servir {active}.",
       "keywords": "dreceres teclat combinació tecla paleta porta-retalls copiar enganxar historial nota",
-      "keysTitle": "Dreceres"
+      "keysTitle": "Dreceres",
+      "screen": "Què hi ha a la pantalla?",
+      "screenHint": "Captura la pantalla sota el punter i la posa al xat amb una pregunta."
     },
     "clipboard": {
       "title": "Porta-retalls",
@@ -1563,7 +1566,13 @@
       "screenTimeHint": "Quant fas servir l'ordinador i cada app, només a Configuració.",
       "screenTimeInfo": "Cada 10 segons, mentre hi ets, l'ASTRA anota quina app és al davant (només el nom, mai el títol de la finestra). Es desa cinc setmanes a l'ordinador i no s'envia mai.",
       "smartHome": "Casa intel·ligent",
-      "smartHomeHint": "Home Assistant a l'illa: llums, endolls, escenes, càmeres i avisos. Es configura a Casa."
+      "smartHomeHint": "Home Assistant a l'illa: llums, endolls, escenes, càmeres i avisos. Es configura a Casa.",
+      "wakeWord": "«Ei ASTRA»",
+      "wakeWordHint": "Parla amb ASTRA sense tocar res. Desactivat fins que l’activis.",
+      "wakeWordInfo": "El micròfon queda obert i el que sent s’analitza només al teu PC, amb el model del dictat: no en surt res fins després d’«Ei ASTRA». Mentrestant, Windows mostra la seva icona de micròfon.",
+      "screenLook": "Què hi ha a la pantalla?",
+      "screenLookHint": "Una captura de la pantalla al xat, només quan la demanes.",
+      "screenLookInfo": "Amb la seva drecera, des de la paleta o per veu. La imatge només va a la IA que has triat i només quan envies la pregunta (per veu, quan la dius). ASTRA no hi surt."
     },
     "platform": {
       "unavailable": "Encara no està disponible al Linux (beta).",
@@ -1678,7 +1687,7 @@
       "visionNote": "La gota conserva els seus colors també amb un tema de contrast; l'estat dels agents es mostra amb forma a més de color."
     },
     "dictation": {
-      "title": "Dictat",
+      "title": "Dictat i veu",
       "note": "Parla i el text apareix al xat o a la paleta. Es passa a text al teu PC amb Whisper, d'OpenAI: la teva veu no en surt mai.",
       "model": "Model de veu",
       "none": "Cap encara: es baixa la primera vegada que premis el micro",
@@ -1692,8 +1701,42 @@
       "downloading": "Baixant… {percent} %",
       "cancel": "Cancel·lar",
       "off": "El dictat està apagat a Funcions.",
-      "subtitle": "Parles i apareix el text, al xat i a la paleta. Tot al teu PC.",
-      "keywords": "dictat veu parlar micro micròfon whisper model baixar"
+      "subtitle": "Dicta text i parla amb ASTRA. El que dius es passa a text al teu PC.",
+      "keywords": "dictat veu parlar micro micròfon whisper model baixar ei astra assistent parlar despertar respondre veu alta pantalla",
+      "voiceTitle": "«Ei ASTRA»",
+      "wake": "Escoltar «Ei ASTRA»",
+      "wakeHint": "També «Oye ASTRA» i «Hey ASTRA».",
+      "wakeInfo": "Mentre està activat, el micròfon queda obert. Un filtre de veu només deixa passar frases curtes, i el model del dictat les llegeix al teu PC unes poques vegades per minut com a màxim. No surt res del teu PC fins després d’«Ei ASTRA»; després només les preguntes van a la teva IA.",
+      "status": {
+        "listening": "Escoltant: digues «Ei ASTRA»",
+        "off": "Desactivat",
+        "noModel": "Cal el model de veu: baixa’l a dalt",
+        "dictationOff": "Cal el dictat activat a Funcions",
+        "noMic": "No hi ha micròfon",
+        "denied": "Windows no deixa fer servir el micròfon a les apps",
+        "model": "No s’ha pogut carregar el model de veu",
+        "paused": "En pausa (estalvi de bateria o pantalla completa)"
+      },
+      "try": "Prova-ho",
+      "sensitivity": "Sensibilitat",
+      "sensitivityHint": "Més alta: et sent millor, però s’activa més per error i fa servir una mica més de CPU.",
+      "sensitivityLow": "Baixa",
+      "sensitivityNormal": "Normal",
+      "sensitivityHigh": "Alta",
+      "speak": "Respondre en veu alta",
+      "speakHint": "Només quan preguntes per veu.",
+      "ttsVoice": "Veu",
+      "ttsVoiceAuto": "Automàtica (la de l’idioma)",
+      "tryVoice": "Escolta",
+      "voiceSample": "Hola, soc l’ASTRA. Així sonaran les meves respostes.",
+      "pauseBattery": "Pausar amb l’estalvi de bateria",
+      "pauseFullscreen": "Pausar a pantalla completa",
+      "pauseFullscreenHint": "Jocs, vídeos i presentacions.",
+      "privacy": "Privadesa",
+      "privacyInfo": "La veu es processa al teu PC i no es desa. Només el que preguntes a la IA (i la pantalla, si la demanes) va a la IA que has triat. Els llums de casa i els missatges es queden al teu PC.",
+      "screenTitle": "Què hi ha a la pantalla?",
+      "screenLook": "Veure la pantalla quan ho demanes",
+      "screenLookHint": "La drecera és a Teclat. La imatge va a la teva IA només en enviar."
     },
     "searchPages": "Pàgines",
     "searchSettings": "Ajustos",
@@ -2341,7 +2384,8 @@
         "close": "Tanca {name}",
         "scene": "Activa l'escena {name}",
         "script": "Executa {name}"
-      }
+      },
+      "screen": "Què hi ha a la pantalla?"
     },
     "keywords": {
       "media": "música cançó reprodueix pausa següent anterior spotify",
@@ -2359,7 +2403,8 @@
       "snip": "retallar retall captura pantalla zona imatge",
       "record": "enregistrar enregistrament gravar vídeo pantalla capturar screencast",
       "mode": "mode feina joc nit normal concentració partida dormir",
-      "home": "casa llum llums encendre apagar endoll escena persiana home assistant domotica"
+      "home": "casa llum llums encendre apagar endoll escena persiana home assistant domotica",
+      "screen": "pantalla veure captura explicar error ajuda què és això"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth i dispositius",
@@ -3485,6 +3530,78 @@
       "picture": "Imatge de la càmera",
       "open": "Mostra Casa",
       "dismiss": "Tanca"
+    }
+  },
+  "voice": {
+    "listening": "T’escolto…",
+    "listeningHint": "Digues el que vulguis: «posa música», «temporitzador de 10 minuts»…",
+    "thinking": "Un moment…",
+    "asking": "Preguntant a la IA…",
+    "speaking": "Responent",
+    "answered": "Resposta",
+    "micOn": "ASTRA està fent servir el micròfon",
+    "cancel": "Cancel·la",
+    "close": "Tanca",
+    "stop": "Atura",
+    "done": {
+      "ok": "Fet",
+      "play": "Reproduint {detail}",
+      "pause": "En pausa",
+      "next": "Cançó següent",
+      "previous": "Cançó anterior",
+      "timer": {
+        "one": "Temporitzador d’{count} minut",
+        "other": "Temporitzador de {count} minuts"
+      },
+      "timerSeconds": {
+        "one": "Temporitzador d’{count} segon",
+        "other": "Temporitzador de {count} segons"
+      },
+      "timerStop": "Temporitzador aturat",
+      "remind": "T’ho recordaré a les {detail}",
+      "mode": {
+        "work": "Mode feina activat",
+        "game": "Mode joc activat",
+        "night": "Mode nit activat",
+        "normal": "Tornada al mode normal"
+      },
+      "dndOn": "No molestis activat",
+      "dndOff": "No molestis desactivat",
+      "volume": "Volum al {detail} %",
+      "muted": "So silenciat",
+      "open": "Obrint {detail}",
+      "home": "Fet · {detail}",
+      "replyOpened": "Text copiat: enganxa’l a {detail}",
+      "replyCopied": "Text copiat: no hi ha avisos de {detail}, enganxa’l on vulguis",
+      "replyLinked": "Resposta escrita a {detail}: prem Retorn per enviar-la"
+    },
+    "error": {
+      "nothing": "No t’he sentit",
+      "noChat": "El xat amb la IA està desactivat a Funcions",
+      "noScreen": "«Què hi ha a la pantalla?» està desactivat a Funcions",
+      "noMedia": "No sona res",
+      "noTime": "A quina hora? Prova «recorda’m… a les 5»",
+      "modesOff": "Els modes estan desactivats a Personalitat",
+      "system": "No ho he pogut fer",
+      "noVolume": "Aquí no puc canviar el volum",
+      "ambiguous": "Quina? {detail}",
+      "noApp": "No trobo l’app «{detail}»",
+      "noHome": "La casa encara no està connectada",
+      "clipboard": "No he pogut copiar el text",
+      "ai": "La IA no ha pogut respondre",
+      "noMic": "No hi ha micròfon",
+      "denied": "Windows no deixa fer servir el micròfon",
+      "model": "No s’ha pogut carregar el model de veu",
+      "homeUnknown": "No trobo «{detail}» entre les rajoles de Casa"
+    },
+    "screen": {
+      "question": {
+        "error": "Com arreglo aquest error?",
+        "code": "Explica’m aquest codi",
+        "general": "Què hi ha a la pantalla i com m’hi ajudes?"
+      },
+      "failedTitle": "Pantalla",
+      "failed": "No he pogut veure la pantalla."
     }
   }
 }

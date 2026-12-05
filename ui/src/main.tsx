@@ -2,14 +2,37 @@
 //
 // Everything follows Settings live: language, features, motion, battery saver,
 // the drop's shape. Nothing reloads the page (only the developer outline does).
-import { createEffect, createMemo, createSignal, on as onChange, onCleanup } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  on as onChange,
+  onCleanup,
+} from "solid-js";
 import { render } from "solid-js/web";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { Activity } from "./bodies/bubble/Activity";
 import { Bubble } from "./bodies/bubble/Bubble";
 import type { Presence } from "./bodies/bubble/presence";
-import { agentLabelOf, callOf, countUp, createStartTracker, DEFAULT_NOTCH, meetingOf, NOTCH_MAX, notchActivities, noticeLogoOf, phoneProgressOf } from "./panel/notch";
-import { availableViews, chooseView, tapChoice, viewOfActivity, type ViewId } from "./panel/router";
+import {
+  agentLabelOf,
+  callOf,
+  countUp,
+  createStartTracker,
+  DEFAULT_NOTCH,
+  meetingOf,
+  NOTCH_MAX,
+  notchActivities,
+  noticeLogoOf,
+  phoneProgressOf,
+} from "./panel/notch";
+import {
+  availableViews,
+  chooseView,
+  tapChoice,
+  viewOfActivity,
+  type ViewId,
+} from "./panel/router";
 import { agentView, approvalView } from "./panel/views/Agent";
 import { chatView } from "./panel/views/Chat";
 import { integrationsView } from "./panel/views/Integrations";
@@ -21,7 +44,11 @@ import { clockView } from "./panel/views/Clock";
 import { noteView } from "./panel/views/Note";
 import { timerView, type ReminderDraftText } from "./panel/views/Timer";
 import { soundView } from "./panel/views/Sound";
-import { fileArrivedView, filesView, type FileHooks } from "./panel/views/Files";
+import {
+  fileArrivedView,
+  filesView,
+  type FileHooks,
+} from "./panel/views/Files";
 import { createFilesStore } from "./state/files";
 import { createShotStore } from "./state/shots";
 import { createRecordingStore, recordError } from "./state/recording";
@@ -39,6 +66,8 @@ import { gameView } from "./panel/views/Game";
 import { airpodsView } from "./panel/views/AirPods";
 import { homeAlertView, smartHomeView } from "./panel/views/Home";
 import { shortcutView } from "./panel/views/Shortcut";
+import { voiceView } from "./panel/views/Voice";
+import { createVoiceStore } from "./state/voice";
 import { dropTargetView } from "./panel/views/DropTarget";
 import { createAirPodsStore } from "./state/airpods";
 import { createHomeStore } from "./state/home";
@@ -92,6 +121,7 @@ import {
   customSoundBridge,
   whatsNewBridge,
   systemBridge,
+  voiceBridge,
   type AgentState,
   type AstraMode,
   type AchievementCounter,
@@ -110,9 +140,15 @@ import { accentOf } from "./shared/look";
 import { behaveLikeAnApp } from "./shared/appwindow";
 import "./global.css";
 
-window.addEventListener("error", (e) => void bridge.log("error", `${e.message} @ ${e.filename}:${e.lineno}`));
+window.addEventListener(
+  "error",
+  (e) => void bridge.log("error", `${e.message} @ ${e.filename}:${e.lineno}`),
+);
 behaveLikeAnApp();
-window.addEventListener("unhandledrejection", (e) => void bridge.log("error", `unhandled: ${String(e.reason)}`));
+window.addEventListener(
+  "unhandledrejection",
+  (e) => void bridge.log("error", `unhandled: ${String(e.reason)}`),
+);
 
 /** Stand-in placement for `npm run dev` in a browser: the page is the window. */
 function browserPlacement(): Placement {
@@ -152,6 +188,8 @@ const ALL_ON: FeaturesConfig = {
   printer: true,
   screenTime: false,
   smartHome: !IS_TAURI,
+  wakeWord: !IS_TAURI,
+  screenLook: true,
 };
 
 let revealOnStart: (() => void) | null = null;
@@ -180,13 +218,19 @@ async function main() {
   // page being drawn waits here.
   const earlyNotices: Notice[] = [];
   let hearNotice: ((n: Notice) => void) | null = null;
-  await on<Notice>("astra://notice", (n) => (hearNotice ? hearNotice(n) : earlyNotices.push(n)));
+  await on<Notice>("astra://notice", (n) =>
+    hearNotice ? hearNotice(n) : earlyNotices.push(n),
+  );
   const boot: BootInfo | null = await bridge.boot();
   const first = boot?.settings ?? null;
-  const catalog = new Catalog(first?.language.tag ?? navigator.language, first?.regionLocale || undefined);
+  const catalog = new Catalog(
+    first?.language.tag ?? navigator.language,
+    first?.regionLocale || undefined,
+  );
   document.documentElement.lang = catalog.tag;
   applyTheme(first?.appearance.theme ?? "dark");
-  const initialPlacement: Placement = latest ?? boot?.placement ?? browserPlacement();
+  const initialPlacement: Placement =
+    latest ?? boot?.placement ?? browserPlacement();
   const query = new URLSearchParams(location.search);
   const outline = boot?.outline ?? query.has("outline");
   const root = document.getElementById("root");
@@ -225,9 +269,16 @@ async function main() {
     const saving = () => snap()?.device.saving ?? false;
     const reduced = () => {
       const s = snap();
-      if (s) return s.motion.preset === "reduced" || (s.motion.followSystem && s.systemReducedMotion);
+      if (s)
+        return (
+          s.motion.preset === "reduced" ||
+          (s.motion.followSystem && s.systemReducedMotion)
+        );
       // Browser preview (no Rust): the browser's own setting.
-      return boot?.reducedMotion ?? window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      return (
+        boot?.reducedMotion ??
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      );
     };
     // Saving battery: no bounce (fewer frames), unless motion is reduced anyway.
     const preset = (): MotionPreset => {
@@ -237,7 +288,14 @@ async function main() {
     // Without a global pointer (Wayland) the drop cannot see the pointer coming: notch only.
     const pagePointer = () => snap()?.platform?.drop === false;
     const mode = (): DisplayMode =>
-      pagePointer() ? "notch" : (snap()?.general.displayMode ?? (query.has("island") ? "island" : query.has("notch") ? "notch" : "bubble"));
+      pagePointer()
+        ? "notch"
+        : (snap()?.general.displayMode ??
+          (query.has("island")
+            ? "island"
+            : query.has("notch")
+              ? "notch"
+              : "bubble"));
     createEffect(() => {
       document.documentElement.toggleAttribute("data-reduced", reduced());
       document.documentElement.toggleAttribute("data-saving", saving());
@@ -250,7 +308,9 @@ async function main() {
     // following, Windows' (astra-platform/src/look.rs).
     const look = () => {
       const s = snap();
-      return s?.accessibility && s.systemLook ? effectiveLook(s.accessibility, s.systemLook) : { contrast: false, opaque: false, scale: 1 };
+      return s?.accessibility && s.systemLook
+        ? effectiveLook(s.accessibility, s.systemLook)
+        : { contrast: false, opaque: false, scale: 1 };
     };
     // The drop's colour: black, white, or white with ASTRA's light theme
     // ("system" theme: Windows', live).
@@ -281,16 +341,24 @@ async function main() {
       if (await bridge.soundsQuiet()) return;
       // The user's own sound for it, when they chose one (Settings › Sounds).
       const g = snap()?.general;
-      const file = g?.customSoundsOn !== false ? g?.customSounds?.[event] : undefined;
-      if (file && (await sounds.playFile(file, () => customSoundBridge.read(event)))) return;
+      const file =
+        g?.customSoundsOn !== false ? g?.customSounds?.[event] : undefined;
+      if (
+        file &&
+        (await sounds.playFile(file, () => customSoundBridge.read(event)))
+      )
+        return;
       sounds.play(c);
     };
 
     // The view picked with the page dots (or by what just happened), until the
     // drop goes away. Declared before the stores: they may pick one at once.
-    const [chosen, setChosen] = createSignal<ViewId | null>((boot?.notices.length ?? 0) > 0 ? "notice" : null);
+    const [chosen, setChosen] = createSignal<ViewId | null>(
+      (boot?.notices.length ?? 0) > 0 ? "notice" : null,
+    );
     const [presence, setPresence] = createSignal<Presence>("hidden");
-    const open = () => presence() === "expanded" || presence() === "interactive";
+    const open = () =>
+      presence() === "expanded" || presence() === "interactive";
     // Something happened in the background: its view comes first the next
     // time the drop opens. While the panel is open the user is looking at, or
     // typing in, something else: that is never pulled away (the text would be
@@ -327,7 +395,9 @@ async function main() {
     // Text selected in the app in front when the palette's shortcut was
     // pressed: only for the palette that shortcut opens.
     const selection = createSelectionStore(() => chosen() === "palette");
-    const agents = createAgentsStore(() => snap()?.platform?.terminal !== false);
+    const agents = createAgentsStore(
+      () => snap()?.platform?.terminal !== false,
+    );
     // The chat: a sound when an answer is ready and the chat is not in view,
     // when an action needs the user (the drop opens on it) or is done, and
     // when files land in its field.
@@ -353,6 +423,94 @@ async function main() {
       },
       onFiles: () => void cue("chatFiles", "drop"),
     });
+    // «Oye ASTRA» (state/voice.ts): the island opens on the voice; a question
+    // goes to the chat (its answer is shown there and read aloud), the screen
+    // too when that is what was asked.
+    const voice = createVoiceStore({
+      open: () => {
+        setChosen("voice");
+        revealPanel();
+      },
+      close: () => {
+        if (open() && current() === "voice") closePanel();
+      },
+      ask: (q) => void chat.send(q, false),
+      screen: (q) => void lookAtScreen(q),
+      chime: () => {
+        if (!dnd() && sounds.enabled) sounds.play("notice");
+      },
+    });
+    // The orb listens and speaks with the voice.
+    const voicePose = (): "listening" | "speaking" | null => {
+      const v = voice.state();
+      if (v.phase === "listening") return "listening";
+      if (v.speaking || (v.phase === "answer" && v.writing)) return "speaking";
+      return null;
+    };
+    // The chat's answer to the question said aloud, as it is written.
+    createEffect(() => {
+      if (voice.state().phase !== "answer") return;
+      const ms = chat.messages();
+      const last = ms[ms.length - 1];
+      if (!last || last.role !== "assistant") return;
+      if (last.status === "error")
+        voice.setAnswer(catalog.t("voice.error.ai"), false, true);
+      else voice.setAnswer(last.text, last.status === "streaming");
+    });
+    // «¿Qué hay en pantalla?» (its shortcut, the palette, or by voice): the
+    // screen under the pointer, without ASTRA, into the chat's field with a
+    // question that suits it — sent only when the user sends it, or at once
+    // with the question just said aloud.
+    let looking = false;
+    const lookAtScreen = async (spoken?: string) => {
+      if (looking || !features().chat || !features().screenLook) return;
+      looking = true;
+      const hide = snap()?.platform?.capture === "hide";
+      const root = document.documentElement;
+      try {
+        if (!spoken && open() && current() === "palette") {
+          closePanel();
+          await new Promise((r) => window.setTimeout(r, 260));
+        }
+        if (hide) {
+          root.style.visibility = "hidden";
+          await new Promise((r) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => window.setTimeout(r, 30)),
+            ),
+          );
+        }
+        const r = await voiceBridge.screenLook();
+        if (hide) root.style.visibility = "";
+        if (!r.ok) {
+          setNotices((l) =>
+            [
+              {
+                id: `screen-${Date.now()}`,
+                title: catalog.t("voice.screen.failedTitle"),
+                text: catalog.t("voice.screen.failed"),
+              },
+              ...l,
+            ].slice(0, 5),
+          );
+          suggest("notice");
+          if (!dnd()) revealPanel();
+          return;
+        }
+        chat.attach(r.value.file);
+        if (spoken) {
+          await chat.send(spoken, true);
+          return;
+        }
+        chat.setDraft(catalog.t(`voice.screen.question.${r.value.context}`));
+        chat.requestFocus();
+        setChosen("chat");
+        revealPanel();
+      } finally {
+        root.style.visibility = "";
+        looking = false;
+      }
+    };
     // A notification arrived: the drop opens on it alone (or on the list, or
     // stays closed with the notch's dot: Settings › Alerts and quiet).
     const notifications = createNotificationsStore(
@@ -363,21 +521,28 @@ async function main() {
         else if (arrival === "list") suggest("notifications");
         void cue("notification", "notification");
         // Browser preview (`?otp`): the drop opens on it, as Rust opens it.
-        if (!IS_TAURI && (query.has("otp") || query.has("reply"))) revealPanel(window.innerWidth / 2);
+        if (!IS_TAURI && (query.has("otp") || query.has("reply")))
+          revealPanel(window.innerWidth / 2);
       },
       // A call ringing (Rust opens the drop on it): its page, at once — even
       // over another page open, but never over one being typed in. No sound:
       // the app rings.
       () => {
         if (!open()) setChosen("incoming");
-        else queueMicrotask(() => (["chat", "palette", "note"].includes(current()) ? (pendingView = "incoming") : setChosen("incoming")));
+        else
+          queueMicrotask(() =>
+            ["chat", "palette", "note"].includes(current())
+              ? (pendingView = "incoming")
+              : setChosen("incoming"),
+          );
       },
     );
     // Steam told something (a game ready, a session over): its page, like an arrival.
     const steam = createSteamStore(() => suggest("game"));
     // Browser preview of a card told once (`?airpods`, `?shortcut`): the drop opens on it.
     const previewOpen = () => {
-      if (!IS_TAURI) window.setTimeout(() => revealPanel(window.innerWidth / 2), 300);
+      if (!IS_TAURI)
+        window.setTimeout(() => revealPanel(window.innerWidth / 2), 300);
     };
     // A printer that needs a hand (no paper, a jam…): its card, with "Ver cola" (Rust opens the drop).
     const printer = createPrinterStore(() => {
@@ -416,7 +581,13 @@ async function main() {
       onChange(
         () => notifications.rung()?.id ?? null,
         (id, prev) => {
-          if (id !== null || prev === null || prev === undefined || chosen() !== "incoming") return;
+          if (
+            id !== null ||
+            prev === null ||
+            prev === undefined ||
+            chosen() !== "incoming"
+          )
+            return;
           setChosen(null);
           if (open()) closePanel();
         },
@@ -438,7 +609,8 @@ async function main() {
     const downloading = createDownloadingStore();
     const deviceBattery = createDeviceBatteryStore();
     const reminders = createRemindersStore();
-    const [reminderDraft, setReminderDraft] = createSignal<ReminderDraftText | null>(null);
+    const [reminderDraft, setReminderDraft] =
+      createSignal<ReminderDraftText | null>(null);
     const note = createNoteStore();
     const [noteFocus, setNoteFocus] = createSignal(false);
     const openNote = () => {
@@ -465,7 +637,16 @@ async function main() {
           void bridge.log("warn", `snip: ${r.error}`);
           // Said in the drop, as a note: the capture did not happen.
           const why = r.error === "folder" ? "folder" : "capture";
-          setNotices((l) => [{ id: `snip-${Date.now()}`, title: catalog.t("snip.failedTitle"), text: catalog.t(`snip.failed.${why}`) }, ...l].slice(0, 5));
+          setNotices((l) =>
+            [
+              {
+                id: `snip-${Date.now()}`,
+                title: catalog.t("snip.failedTitle"),
+                text: catalog.t(`snip.failed.${why}`),
+              },
+              ...l,
+            ].slice(0, 5),
+          );
           suggest("notice");
           if (!dnd()) revealPanel();
         }
@@ -481,7 +662,11 @@ async function main() {
     createEffect(() => {
       minute();
       const n = Date.now();
-      const next = Math.min(...today().events.filter((e) => !e.allDay && e.start > n).map((e) => e.start));
+      const next = Math.min(
+        ...today()
+          .events.filter((e) => !e.allDay && e.start > n)
+          .map((e) => e.start),
+      );
       if (!Number.isFinite(next)) return;
       // Every half minute within the hour before the next event; until then
       // one wake-up when that hour starts (the calendars may not be read again
@@ -513,15 +698,33 @@ async function main() {
     // notch or island; what went wrong is said in the drop, as a note.
     const recording = createRecordingStore((st) => {
       const failed = !!st.error;
-      const text = failed ? catalog.t(`record.failed.${recordError(st.error ?? "")}`) : catalog.t(`record.stopped.${st.why === "diskFull" ? "diskFull" : "maxLength"}`);
-      setNotices((l) => [{ id: `record-${Date.now()}`, title: catalog.t(failed ? "record.failedTitle" : "record.stoppedTitle"), text }, ...l].slice(0, 5));
+      const text = failed
+        ? catalog.t(`record.failed.${recordError(st.error ?? "")}`)
+        : catalog.t(
+            `record.stopped.${st.why === "diskFull" ? "diskFull" : "maxLength"}`,
+          );
+      setNotices((l) =>
+        [
+          {
+            id: `record-${Date.now()}`,
+            title: catalog.t(
+              failed ? "record.failedTitle" : "record.stoppedTitle",
+            ),
+            text,
+          },
+          ...l,
+        ].slice(0, 5),
+      );
       // A recording that stopped by itself shows anyway (its thumbnail): the note waits in the notch.
       if (failed) {
         suggest("notice");
         if (!dnd()) revealPanel();
       }
     });
-    const canRecord = () => features().record && recording.available() && snap()?.platform?.record !== false;
+    const canRecord = () =>
+      features().record &&
+      recording.available() &&
+      snap()?.platform?.record !== false;
     /** Starts recording, or stops the one going on (its thumbnail then shows). */
     const toggleRecord = () => {
       if (recording.busy()) {
@@ -558,8 +761,24 @@ async function main() {
     // Browser preview: `?island&mode=juego` (or game, work, night…) and `?island&achievement` (`=firstAgent`…).
     if (!IS_TAURI) {
       const modeName = query.get("mode");
-      const alias: Record<string, AstraMode> = { juego: "game", trabajo: "work", noche: "night", game: "game", work: "work", night: "night", normal: "normal" };
-      const sample: Hud | null = modeName && alias[modeName] ? { kind: "mode", mode: alias[modeName] } : query.has("achievement") ? { kind: "achievement", id: query.get("achievement") || "firstAgent" } : null;
+      const alias: Record<string, AstraMode> = {
+        juego: "game",
+        trabajo: "work",
+        noche: "night",
+        game: "game",
+        work: "work",
+        night: "night",
+        normal: "normal",
+      };
+      const sample: Hud | null =
+        modeName && alias[modeName]
+          ? { kind: "mode", mode: alias[modeName] }
+          : query.has("achievement")
+            ? {
+                kind: "achievement",
+                id: query.get("achievement") || "firstAgent",
+              }
+            : null;
       if (sample) hud.pin(sample);
     }
     // The phone (LocalSend): an offer or a message opens the drop on it (Rust opens it).
@@ -571,7 +790,8 @@ async function main() {
     const [news, setNews] = createSignal<string | null>(null);
     void whatsNewBridge.pending().then((v) => v && setNews(v));
     // Browser preview: `?news` shows a version's news (`?news=0.4.0`; 0.2.0 by default).
-    if (!IS_TAURI && new URLSearchParams(location.search).has("news")) setNews(new URLSearchParams(location.search).get("news") || "0.2.0");
+    if (!IS_TAURI && new URLSearchParams(location.search).has("news"))
+      setNews(new URLSearchParams(location.search).get("news") || "0.2.0");
     // Something happened in an integration: its tiles come first when the drop opens.
     const integrations = createIntegrationsStore((_, what) => {
       suggest("integrations");
@@ -588,7 +808,8 @@ async function main() {
     let lastApproval: string | null = null;
     createEffect(() => {
       const a = agents.approval() ?? agents.question();
-      if (a && a.requestId !== lastApproval) void cue("agentNeeds", "attention");
+      if (a && a.requestId !== lastApproval)
+        void cue("agentNeeds", "attention");
       lastApproval = a?.requestId ?? null;
     });
     const seen = new Map<string, AgentState>();
@@ -622,9 +843,16 @@ async function main() {
     }
     // Notes from automations wait in the drop until dismissed; a rule can also
     // open the drop on a view.
-    const [notices, setNotices] = createSignal<Notice[]>((boot?.notices ?? []).slice(0, 5));
+    const [notices, setNotices] = createSignal<Notice[]>(
+      (boot?.notices ?? []).slice(0, 5),
+    );
     // A reminder of an event (Today) and one of the user's own have sounds of their own in Settings.
-    const noticeSound = (id: string): SoundEvent => (id.startsWith("event-") ? "eventSoon" : id.startsWith("reminder-") ? "reminder" : "notice");
+    const noticeSound = (id: string): SoundEvent =>
+      id.startsWith("event-")
+        ? "eventSoon"
+        : id.startsWith("reminder-")
+          ? "reminder"
+          : "notice";
     /** When each note came («Mientras no estabas» says only what came while away). */
     const noticeTimes = new Map<string, number>();
     hearNotice = (n) => {
@@ -646,7 +874,10 @@ async function main() {
     const nc = () => snap()?.notifications;
     const notifAi: NotificationsAi = {
       digest,
-      summary: () => features().notifications && features().chat && (nc()?.aiSummary ?? true),
+      summary: () =>
+        features().notifications &&
+        features().chat &&
+        (nc()?.aiSummary ?? true),
       reply: () => features().notifications && (nc()?.quickReply ?? true),
       suggest: () => features().chat && (nc()?.replySuggestions ?? true),
     };
@@ -663,18 +894,25 @@ async function main() {
       }, 900);
     const away = createAwayStore({
       sources: {
-        notifications: () => (features().notifications ? notifications.items() : []),
+        notifications: () =>
+          features().notifications ? notifications.items() : [],
         sessions: () => (features().agents ? agents.sessions() : []),
         files: () => files.items(),
-        notices: () => notices().map((n) => ({ ...n, at: noticeTimes.get(n.id) ?? 0 })),
+        notices: () =>
+          notices().map((n) => ({ ...n, at: noticeTimes.get(n.id) ?? 0 })),
         chatReplyAt: () => replyAt,
       },
       wanted: () => ({ away: features().away, morning: features().morning }),
       // A morning with nothing to say yet (the weather still coming at
       // start-up) waits a minute for it; then it is not worth a card.
-      onCard: (card) => window.setTimeout(() => away.card() === card && !backReady() && away.dismiss(), 60_000),
+      onCard: (card) =>
+        window.setTimeout(
+          () => away.card() === card && !backReady() && away.dismiss(),
+          60_000,
+        ),
     });
-    const backReady = () => cardReady(away.card(), today(), reminders.list(), Date.now());
+    const backReady = () =>
+      cardReady(away.card(), today(), reminders.list(), Date.now());
     // The drop comes out once for each card, as soon as it is worth it.
     let backFor: BackCard | null = null;
     createEffect(() => {
@@ -683,10 +921,16 @@ async function main() {
       backFor = card;
       suggest("back");
       // Just started: the drop is placed first (as for the notes of a start).
-      if (!dnd()) window.setTimeout(() => revealPanel(), performance.now() - startedAt < 5_000 ? 1_200 : 0);
+      if (!dnd())
+        window.setTimeout(
+          () => revealPanel(),
+          performance.now() - startedAt < 5_000 ? 1_200 : 0,
+        );
     });
     // One due while ASTRA was closed rings as it is shown (start-up fixes do not).
-    const dueAtStart = (boot?.notices ?? []).find((n) => noticeSound(n.id) !== "notice");
+    const dueAtStart = (boot?.notices ?? []).find(
+      (n) => noticeSound(n.id) !== "notice",
+    );
     if (dueAtStart) void cue(noticeSound(dueAtStart.id), "notice");
     // An automation's "show this page": like anything else from the background,
     // it never pulls the panel away from what the user is looking at or typing in.
@@ -699,7 +943,26 @@ async function main() {
         setChosen("palette");
       }
       if (e.action === "note") openNote();
+      if (e.action === "screen") void lookAtScreen();
     });
+    // Browser preview: `?screen` (or `?screen=code|general`) shows the chat with a capture and its question.
+    if (!IS_TAURI && query.has("screen")) {
+      const ctx = query.get("screen") || "error";
+      chat.attach({
+        path: "/preview/screenshot.png",
+        name: "screenshot 2026-12-05 10.42.07.png",
+        kind: "screen",
+        size: 412_000,
+        preview: PREVIEW_SHOT,
+      });
+      chat.setDraft(
+        catalog.t(
+          `voice.screen.question.${["error", "code", "general"].includes(ctx) ? ctx : "error"}`,
+        ),
+      );
+      setChosen("chat");
+      window.setTimeout(() => revealPanel(window.innerWidth / 2), 300);
+    }
     let closePanel = () => {};
     let revealPanel: (x?: number) => void = () => {};
     revealOnStart = () => revealPanel();
@@ -708,7 +971,9 @@ async function main() {
     // ("Suelta para enviar a iPhone de Jose") beside asking the AI.
     const [dragging, setDragging] = createSignal(false);
     const phoneReady = () => features().phone && phone.payload().on;
-    const [dropDevice, setDropDevice] = createSignal<PhoneDevice | null | undefined>(undefined);
+    const [dropDevice, setDropDevice] = createSignal<
+      PhoneDevice | null | undefined
+    >(undefined);
     const [dropZone, setDropZone] = createSignal<DropZone | null>(null);
     const [dropCount, setDropCount] = createSignal(0);
     /** Files dropped for the phone: straight to the device shown, or the picker. */
@@ -726,7 +991,12 @@ async function main() {
     };
     // Browser preview: `?drop` (or `?drop=phone|chat`) shows the targets of files dragged in.
     if (!IS_TAURI && query.has("drop")) {
-      setDropDevice({ id: "A", name: "iPhone de Jose", model: "iPhone", kind: "mobile" });
+      setDropDevice({
+        id: "A",
+        name: "iPhone de Jose",
+        model: "iPhone",
+        kind: "mobile",
+      });
       setDropCount(2);
       const z = query.get("drop");
       setDropZone(z === "phone" || z === "chat" ? z : null);
@@ -747,9 +1017,16 @@ async function main() {
             setChosen("dropTarget");
             revealPanel();
           } else if (p.type === "over") {
-            setDropZone(zoneAt(p.position.x, p.position.y, scale) ?? dropZone());
+            setDropZone(
+              zoneAt(p.position.x, p.position.y, scale) ?? dropZone(),
+            );
           } else if (p.type === "drop") {
-            const to = dropDestination(zoneAt(p.position.x, p.position.y, scale), dropZone(), features().chat, true);
+            const to = dropDestination(
+              zoneAt(p.position.x, p.position.y, scale),
+              dropZone(),
+              features().chat,
+              true,
+            );
             chat.setDragging(null);
             if (to === "chat") {
               void chat.attachDropped(p.paths);
@@ -783,18 +1060,20 @@ async function main() {
     const available = createMemo(() =>
       availableViews(
         {
-        approval: features().agents && agents.approval() !== null,
-        question: features().agents && agents.question() !== null,
-        agent: features().agents && agents.active(),
-        media: features().media && media.info() !== null,
-        integrations: features().integrations && integrations.any(),
-        smartHome: features().smartHome && home.tiles().length > 0,
-        notice: notices().length > 0,
-        notifications: features().notifications && notifications.items().length > 0,
+          approval: features().agents && agents.approval() !== null,
+          question: features().agents && agents.question() !== null,
+          agent: features().agents && agents.active(),
+          media: features().media && media.info() !== null,
+          integrations: features().integrations && integrations.any(),
+          smartHome: features().smartHome && home.tiles().length > 0,
+          notice: notices().length > 0,
+          notifications:
+            features().notifications && notifications.items().length > 0,
           system: features().system,
           chat: features().chat,
           sound: snap()?.platform?.sound ?? !IS_TAURI,
-          files: features().screenshots || features().downloads || features().phone,
+          files:
+            features().screenshots || features().downloads || features().phone,
           phone: features().phone && phone.busy(),
           whatsNew: news() !== null,
           back: backReady(),
@@ -804,19 +1083,18 @@ async function main() {
       ),
     );
     const current = createMemo(() =>
-      chooseView(
-        available(),
-        chosen(),
-        notifications.latest() !== null,
-        files.arrived() !== null,
-        notifications.rung() !== null,
-        steam.told() !== null,
-        shots.current() !== null || recording.status().state === "saving",
-        airpods.card() !== null,
-        shortcut.pushed() !== null,
-        features().printer && printer.now() !== null,
-        features().smartHome && home.alert() !== null,
-      ),
+      chooseView(available(), chosen(), {
+        arrived: notifications.latest() !== null,
+        fileArrived: files.arrived() !== null,
+        ringing: notifications.rung() !== null,
+        game: steam.told() !== null,
+        shot: shots.current() !== null || recording.status().state === "saving",
+        airpods: airpods.card() !== null,
+        shortcut: shortcut.pushed() !== null,
+        printing: features().printer && printer.now() !== null,
+        homeAlert: features().smartHome && home.alert() !== null,
+        voice: voice.state().phase !== "idle",
+      }),
     );
     /** The capture whose thumbnail was on show in this opening: it goes when the drop closes. */
     let shotShown: number | null = null;
@@ -829,7 +1107,8 @@ async function main() {
     );
     createEffect(
       onChange(
-        () => open() && (current() === "notifications" || current() === "arrived"),
+        () =>
+          open() && (current() === "notifications" || current() === "arrived"),
         (on, before) => on && !before && count("notice"),
       ),
     );
@@ -837,7 +1116,8 @@ async function main() {
       onChange(dnd, (on, before) => on && before === false && count("dnd")),
     );
     createEffect(() => {
-      if (features().lyrics && media.info()?.playing && lyrics.current()) countOnce("lyrics");
+      if (features().lyrics && media.info()?.playing && lyrics.current())
+        countOnce("lyrics");
     });
     // The news, once on show in an open panel, count as read when the panel
     // closes (however it closes): not shown again at the next start. Watched
@@ -847,7 +1127,8 @@ async function main() {
       if (open() && current() === "shortcut") shortcutShown = true;
       if (open() && current() === "whatsNew") newsShown = true;
       if (open() && current() === "back") backShown = true;
-      if (open() && current() === "shot") shotShown = shots.current()?.id ?? null;
+      if (open() && current() === "shot")
+        shotShown = shots.current()?.id ?? null;
     });
 
     // Notch mode: what the closed notch shows — an agent waiting for an
@@ -856,10 +1137,16 @@ async function main() {
     // The time for the notch, kept only while the clock is one of its items.
     const [time, setTime] = createSignal("");
     createEffect(() => {
-      if (!isFixedMode(mode()) || !notchItems().some((i) => i.id === "clock" && i.visible)) return;
+      if (
+        !isFixedMode(mode()) ||
+        !notchItems().some((i) => i.id === "clock" && i.visible)
+      )
+        return;
       let timer = 0;
       const tick = () => {
-        setTime(catalog.date(new Date(), { hour: "numeric", minute: "2-digit" }));
+        setTime(
+          catalog.date(new Date(), { hour: "numeric", minute: "2-digit" }),
+        );
         // Again just after the next minute starts.
         timer = window.setTimeout(tick, 60_500 - (Date.now() % 60_000));
       };
@@ -868,7 +1155,11 @@ async function main() {
     });
     // A call going on (an app using the microphone or the camera, ASTRA's own
     // dictation aside): only with the camera and microphone feature on.
-    const call = createMemo(() => (features().inUse ? callOf(inUse.now(), inUse.firstSeen, Date.now()) : null));
+    const call = createMemo(() =>
+      features().inUse
+        ? callOf(inUse.now(), inUse.firstSeen, Date.now())
+        : null,
+    );
     // What counts up in the closed notch or island (a call, the stopwatch)
     // ticks once a second, a meeting going on every half minute — only while
     // the closed shape shows it: nothing at rest, nothing while open.
@@ -876,52 +1167,91 @@ async function main() {
     createEffect(() => {
       if (!isFixedMode(mode()) || open()) return;
       minute();
-      const shown = (id: string) => notchItems().some((i) => i.id === id && i.visible);
+      const shown = (id: string) =>
+        notchItems().some((i) => i.id === id && i.visible);
       const fast =
-        (shown("call") && call() !== null) || (shown("stopwatch") && stopwatch.view().state === "running") || (shown("recording") && recording.busy());
+        (shown("call") && call() !== null) ||
+        (shown("stopwatch") && stopwatch.view().state === "running") ||
+        (shown("recording") && recording.busy());
       const n = Date.now();
-      const live = shown("meeting") && today().events.some((e) => !e.allDay && e.start <= n && n < e.end);
+      const live =
+        shown("meeting") &&
+        today().events.some((e) => !e.allDay && e.start <= n && n < e.end);
       if (!fast && !live) return;
       setSecond(Date.now());
-      const id = window.setInterval(() => setSecond(Date.now()), fast ? 1000 : 30_000);
+      const id = window.setInterval(
+        () => setSecond(Date.now()),
+        fast ? 1000 : 30_000,
+      );
       onCleanup(() => window.clearInterval(id));
     });
     // How many things the notch or island shows at once (Settings › Drop); `?max=3` in a plain browser.
-    const notchMax = () => snap()?.general.notchMax ?? (Number(query.get("max")) || NOTCH_MAX.default);
+    const notchMax = () =>
+      snap()?.general.notchMax ??
+      (Number(query.get("max")) || NOTCH_MAX.default);
     // The most recently started thing in the middle (Settings › Top, on by
     // default; `?recent=0` in a plain browser): when each one started.
-    const recentFirst = () => snap()?.general.notchRecentFirst ?? query.get("recent") !== "0";
+    const recentFirst = () =>
+      snap()?.general.notchRecentFirst ?? query.get("recent") !== "0";
     const starts = createStartTracker();
-    const activities = createMemo<{ primary: Activity | null; others: Activity[] }>(() => {
+    const activities = createMemo<{
+      primary: Activity | null;
+      others: Activity[];
+    }>(() => {
       const f = features();
       const m = media.info();
       const at = Math.max(second(), Date.now());
       return notchActivities(
         {
-          attention: f.agents && (agents.approval() !== null || agents.question() !== null),
+          attention:
+            f.agents &&
+            (agents.approval() !== null || agents.question() !== null),
           agents: f.agents ? agents.sessions().map((s) => s.state) : [],
           agentLabel: f.agents ? agentLabelOf(agents.sessions()) : null,
-          notices: notices().length > 0 || (f.notifications && notifications.unread() > 0),
+          notices:
+            notices().length > 0 ||
+            (f.notifications && notifications.unread() > 0),
           noticeOf: (() => {
             const first = notices()[0];
             const k = first ? noticeKind(first.id) : "note";
             return k === "note" ? null : k;
           })(),
           // Unread notifications: the newest one's app logo, not a generic glyph.
-          noticeLogo: f.notifications ? noticeLogoOf(notices().length, notifications.unread(), notifications.items()[0], (id) => notifications.icon(id)) : null,
-          media: f.media && m?.playing ? { artwork: media.artwork(), accent: media.accent(), lyric: f.lyrics ? lyrics.current() : null } : null,
+          noticeLogo: f.notifications
+            ? noticeLogoOf(
+                notices().length,
+                notifications.unread(),
+                notifications.items()[0],
+                (id) => notifications.icon(id),
+              )
+            : null,
+          media:
+            f.media && m?.playing
+              ? {
+                  artwork: media.artwork(),
+                  accent: media.accent(),
+                  lyric: f.lyrics ? lyrics.current() : null,
+                }
+              : null,
           time: time(),
           timer:
             timer.view().state === "running" || timer.view().state === "paused"
-              ? { left: timerClock(timer.left()), done: timer.done(), paused: timer.view().state === "paused" }
+              ? {
+                  left: timerClock(timer.left()),
+                  done: timer.done(),
+                  paused: timer.view().state === "paused",
+                }
               : null,
           call: (() => {
             const c = call();
-            return c ? { name: c.name, elapsed: countUp(at - c.since), video: c.video } : null;
+            return c
+              ? { name: c.name, elapsed: countUp(at - c.since), video: c.video }
+              : null;
           })(),
           // A call ringing (not with Do not disturb: it stays a missed call), one missed.
           ring: (() => {
-            const r = f.notifications && !dnd() ? notifications.ringing() : null;
+            const r =
+              f.notifications && !dnd() ? notifications.ringing() : null;
             return r ? { name: r.who, video: r.video } : null;
           })(),
           missedCall: (() => {
@@ -930,39 +1260,107 @@ async function main() {
           })(),
           meeting: (() => {
             const mt = meetingOf(today().events, Math.max(minute(), at));
-            return mt ? { title: mt.event.title, text: catalog.t(mt.live ? "bubble.meeting.left" : "bubble.meeting.in", { count: mt.minutes }), live: mt.live } : null;
+            return mt
+              ? {
+                  title: mt.event.title,
+                  text: catalog.t(
+                    mt.live ? "bubble.meeting.left" : "bubble.meeting.in",
+                    { count: mt.minutes },
+                  ),
+                  live: mt.live,
+                }
+              : null;
           })(),
-          stopwatch: stopwatch.view().state === "running" ? { elapsed: countUp(stopwatch.elapsed(at)) } : null,
+          stopwatch:
+            stopwatch.view().state === "running"
+              ? { elapsed: countUp(stopwatch.elapsed(at)) }
+              : null,
           recording: (() => {
             const st = recording.status().state;
             if (st === "idle") return null;
-            return { elapsed: countUp(recording.elapsed(at)), saving: st === "saving" };
+            return {
+              elapsed: countUp(recording.elapsed(at)),
+              saving: st === "saving",
+            };
           })(),
           download: (() => {
             const d = f.downloads ? downloading.now() : null;
-            return d ? { name: d.name || catalog.t("bubble.download.unnamed"), size: catalog.bytes(d.bytes), done: d.done } : null;
+            return d
+              ? {
+                  name: d.name || catalog.t("bubble.download.unnamed"),
+                  size: catalog.bytes(d.bytes),
+                  done: d.done,
+                }
+              : null;
           })(),
           phone: (() => {
             const p = f.phone ? phoneProgressOf(phone.activity()) : null;
-            return p ? { label: catalog.t(p.sending ? "bubble.phone.sending" : "bubble.phone.receiving"), done: p.done, text: catalog.percent(Math.floor(p.done * 100)), sending: p.sending } : null;
+            return p
+              ? {
+                  label: catalog.t(
+                    p.sending
+                      ? "bubble.phone.sending"
+                      : "bubble.phone.receiving",
+                  ),
+                  done: p.done,
+                  text: catalog.percent(Math.floor(p.done * 100)),
+                  sending: p.sending,
+                }
+              : null;
           })(),
           countdown: (() => {
-            const n = nearest(snap()?.general.today?.countdowns ?? [], new Date(Math.max(minute(), Date.now())));
-            return n ? { name: n.c.name, text: n.days === 0 ? catalog.t("countdown.today") : catalog.t("countdown.days", { count: n.days }), today: n.days === 0 } : null;
+            const n = nearest(
+              snap()?.general.today?.countdowns ?? [],
+              new Date(Math.max(minute(), Date.now())),
+            );
+            return n
+              ? {
+                  name: n.c.name,
+                  text:
+                    n.days === 0
+                      ? catalog.t("countdown.today")
+                      : catalog.t("countdown.days", { count: n.days }),
+                  today: n.days === 0,
+                }
+              : null;
           })(),
           steam: (() => {
             const g = f.steam ? steam.now() : null;
-            return g ? { name: g.name, cover: g.cover, done: g.progress, text: g.speed > 0 ? catalog.t("steam.speed", { size: catalog.bytes(g.speed) }) : catalog.percent(Math.floor(g.progress * 100)) } : null;
+            return g
+              ? {
+                  name: g.name,
+                  cover: g.cover,
+                  done: g.progress,
+                  text:
+                    g.speed > 0
+                      ? catalog.t("steam.speed", {
+                          size: catalog.bytes(g.speed),
+                        })
+                      : catalog.percent(Math.floor(g.progress * 100)),
+                }
+              : null;
           })(),
-          printer: f.printer ? printerActivity(printer.now(), (k, a) => catalog.t(k, a)) : null,
+          printer: f.printer
+            ? printerActivity(printer.now(), (k, a) => catalog.t(k, a))
+            : null,
           live: (() => {
             const n = live.shown();
             if (!n) return null;
             const w = liveWords(n, (k, a) => catalog.t(k, a));
-            return { id: n.id, source: n.source, tone: n.tone, label: w.label, value: w.value, news: n.news };
+            return {
+              id: n.id,
+              source: n.source,
+              tone: n.tone,
+              label: w.label,
+              value: w.value,
+              news: n.news,
+            };
           })(),
           parcel: (() => {
-            const p = f.notifications && (snap()?.notifications.parcels ?? true) ? notifications.parcelNow() : null;
+            const p =
+              f.notifications && (snap()?.notifications.parcels ?? true)
+                ? notifications.parcelNow()
+                : null;
             if (!p) return null;
             return {
               id: p.n.id,
@@ -974,22 +1372,46 @@ async function main() {
           })(),
           deviceBattery: (() => {
             const d = deviceBattery.low()[0];
-            return d ? { name: d.name, percent: d.percent, text: catalog.percent(d.percent) } : null;
+            return d
+              ? {
+                  name: d.name,
+                  percent: d.percent,
+                  text: catalog.percent(d.percent),
+                }
+              : null;
           })(),
           event: (() => {
             const n = Math.max(minute(), Date.now());
             const e = soonest(today().events, n, 15 * 60_000);
-            return e ? { soon: catalog.t("today.soon", { count: Math.max(1, Math.ceil((e.start - n) / 60_000)) }) } : null;
+            return e
+              ? {
+                  soon: catalog.t("today.soon", {
+                    count: Math.max(1, Math.ceil((e.start - n) / 60_000)),
+                  }),
+                }
+              : null;
           })(),
           weather: (() => {
             const w = today().weather;
-            return w ? { code: w.code, day: w.isDay, temp: `${Math.round(w.temperature)}°` } : null;
+            return w
+              ? {
+                  code: w.code,
+                  day: w.isDay,
+                  temp: `${Math.round(w.temperature)}°`,
+                }
+              : null;
           })(),
           battery: (() => {
             const d = snap()?.device;
-            if (!d || d.kind !== "portable" || d.power.battery === null) return null;
+            if (!d || d.kind !== "portable" || d.power.battery === null)
+              return null;
             const percent = Math.round(d.power.battery);
-            return { percent, text: catalog.percent(percent), charging: d.power.charging, onBattery: d.power.onBattery };
+            return {
+              percent,
+              text: catalog.percent(percent),
+              charging: d.power.charging,
+              onBattery: d.power.onBattery,
+            };
           })(),
         },
         notchItems(),
@@ -999,7 +1421,9 @@ async function main() {
     });
     // Swipes on the closed drop while the music is what it shows: sideways
     // changes the song (Rust waits for the release to tell a swipe from a tap).
-    const swipeable = createMemo(() => !open() && activities().primary?.kind === "media");
+    const swipeable = createMemo(
+      () => !open() && activities().primary?.kind === "media",
+    );
     createEffect(onChange(swipeable, (on) => void bridge.surfaceSwipeable(on)));
     const offSwipe = on<{ dir: number }>("astra://swipe", ({ dir }) => {
       if (!swipeable()) return;
@@ -1035,7 +1459,11 @@ async function main() {
     };
     const setDnd = (value: boolean) => {
       const s = snap();
-      if (s) void settingsBridge.set("general", { ...s.general, doNotDisturb: value });
+      if (s)
+        void settingsBridge.set("general", {
+          ...s.general,
+          doNotDisturb: value,
+        });
     };
     const views: Record<ViewId, ViewSpec> = {
       approval: approvalView(catalog, agents, () => closePanel()),
@@ -1065,7 +1493,9 @@ async function main() {
         () => setChosen("notifications"),
         () => closePanel(),
         // A copied code leaves the clipboard after 2 min (Windows only).
-        () => snap()?.platform?.os !== "linux" && (snap()?.notifications.otpClear ?? true),
+        () =>
+          snap()?.platform?.os !== "linux" &&
+          (snap()?.notifications.otpClear ?? true),
         notifAi,
       ),
       incoming: incomingView(catalog, notifications, () => closePanel()),
@@ -1086,6 +1516,7 @@ async function main() {
           closePanel();
         },
       ),
+      voice: voiceView(catalog, voice),
       dropTarget: dropTargetView(catalog, {
         device: dropDevice,
         zone: dropZone,
@@ -1098,7 +1529,8 @@ async function main() {
         on: () => snap()?.features.lyrics ?? true,
         set: (on) => {
           const s = snap();
-          if (s) void settingsBridge.set("features", { ...s.features, lyrics: on });
+          if (s)
+            void settingsBridge.set("features", { ...s.features, lyrics: on });
         },
       }),
       integrations: integrationsView(catalog, integrations),
@@ -1110,11 +1542,21 @@ async function main() {
         () => snap()?.general.today?.place?.name ?? null,
         () => features().chat,
       ),
-      timer: timerView(catalog, timer, reminders, open, { draft: reminderDraft, clearDraft: () => setReminderDraft(null) }, stopwatch),
+      timer: timerView(
+        catalog,
+        timer,
+        reminders,
+        open,
+        { draft: reminderDraft, clearDraft: () => setReminderDraft(null) },
+        stopwatch,
+      ),
       note: noteView(catalog, note, open, noteFocus, () => setNoteFocus(false)),
       sound: soundView(catalog, open, () => current() === "sound"),
       files: filesView(catalog, files, fileHooks),
-      fileArrived: fileArrivedView(catalog, files, { ...fileHooks, seeAll: () => setChosen("files") }),
+      fileArrived: fileArrivedView(catalog, files, {
+        ...fileHooks,
+        seeAll: () => setChosen("files"),
+      }),
       phone: phoneView(catalog, phone, { seeFiles: () => setChosen("files") }),
       whatsNew: whatsNewView(catalog, news, () => {
         setNews(null);
@@ -1134,14 +1576,28 @@ async function main() {
         place: () => snap()?.general.today?.place?.name ?? null,
         join: (e) => (joinable(e, Date.now()) ? () => join(e) : null),
         appIcon: (id) => notifications.icon(id),
-        digest: { store: digest, can: notifAi.summary, auto: () => notifAi.summary() && (nc()?.summaryOnBack ?? false) },
+        digest: {
+          store: digest,
+          can: notifAi.summary,
+          auto: () => notifAi.summary() && (nc()?.summaryOnBack ?? false),
+        },
       }),
       inUse: inUseView(catalog, inUse),
-      chat: chatView(catalog, chat, open, () => closePanel(), dragging, {
-        config: () => snap()?.ai ?? null,
-        keys: () => snap()?.aiKeys ?? {},
-        models: () => snap()?.models ?? [],
-      }, () => snap()?.platform?.capture ?? null, dictation, (id) => selection.replace(id)),
+      chat: chatView(
+        catalog,
+        chat,
+        open,
+        () => closePanel(),
+        dragging,
+        {
+          config: () => snap()?.ai ?? null,
+          keys: () => snap()?.aiKeys ?? {},
+          models: () => snap()?.models ?? [],
+        },
+        () => snap()?.platform?.capture ?? null,
+        dictation,
+        (id) => selection.replace(id),
+      ),
       palette: paletteView(
         catalog,
         createMemo(() =>
@@ -1158,8 +1614,12 @@ async function main() {
               setChosen("chat");
             },
             agentSession: agents.focused()?.id ?? null,
-            openTerminal: agents.terminal() ? (id) => agents.openTerminal(id) : undefined,
-            openEditor: agents.editor() ? (id) => agents.openEditor(id) : undefined,
+            openTerminal: agents.terminal()
+              ? (id) => agents.openTerminal(id)
+              : undefined,
+            openEditor: agents.editor()
+              ? (id) => agents.openEditor(id)
+              : undefined,
             quit: () => void systemBridge.quit(),
             close: () => closePanel(),
             timer: {
@@ -1172,13 +1632,29 @@ async function main() {
             },
             note: openNote,
             snip: canSnip() ? () => void snip() : undefined,
-            record: canRecord() ? { recording: recording.busy(), toggle: toggleRecord } : undefined,
+            screen:
+              features().chat &&
+              features().screenLook &&
+              snap()?.platform?.capture !== null
+                ? () => void lookAtScreen()
+                : undefined,
+            record: canRecord()
+              ? { recording: recording.busy(), toggle: toggleRecord }
+              : undefined,
             reminder: () => {
               setChosen("timer");
               setReminderDraft({ text: "", error: null });
             },
-            modes: personality().modes ? { current: personality().mode, set: (m) => void personalityBridge.apply(m) } : undefined,
-            home: features().smartHome && home.tiles().length > 0 ? { tiles: home.tiles(), act: (t, a) => home.act(t, a) } : undefined,
+            modes: personality().modes
+              ? {
+                  current: personality().mode,
+                  set: (m) => void personalityBridge.apply(m),
+                }
+              : undefined,
+            home:
+              features().smartHome && home.tiles().length > 0
+                ? { tiles: home.tiles(), act: (t, a) => home.act(t, a) }
+                : undefined,
           }),
         ),
         (text) => {
@@ -1231,7 +1707,14 @@ async function main() {
         activity={activity()}
         others={others()}
         hud={hud.current()}
-        mascot={personality().mascot ? { pose: mascot.pose(), size: personality().mascotSize } : null}
+        mascot={
+          personality().mascot
+            ? {
+                pose: voicePose() ?? mascot.pose(),
+                size: personality().mascotSize,
+              }
+            : null
+        }
         dot={features().inUse && isFixedMode(mode()) ? inUse.dot() : null}
         autoCloseSecs={snap()?.general.autoCloseSecs ?? 5}
         gap={snap()?.general.dropGap ?? 3}
@@ -1243,7 +1726,22 @@ async function main() {
         outline={outline}
         view={views[current()]}
         pager={{
-          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" || current() === "shot" || current() === "inUse" || current() === "incoming" || current() === "game" || current() === "airpods" || current() === "shortcut" || current() === "dropTarget" || current() === "printer" || current() === "homeAlert" ? 0 : available().length,
+          count:
+            current() === "palette" ||
+            current() === "arrived" ||
+            current() === "fileArrived" ||
+            current() === "shot" ||
+            current() === "inUse" ||
+            current() === "incoming" ||
+            current() === "game" ||
+            current() === "airpods" ||
+            current() === "shortcut" ||
+            current() === "dropTarget" ||
+            current() === "printer" ||
+            current() === "homeAlert" ||
+            current() === "voice"
+              ? 0
+              : available().length,
           index: available().indexOf(current()),
           select: (i) => setChosen(available()[i] ?? null),
           label: (i) => catalog.t(`panel.view.${available()[i] ?? "clock"}`),
@@ -1263,7 +1761,26 @@ async function main() {
           // phone at work or a device low on battery; otherwise a
           // click (not something that just happened) opens the music while it plays.
           const first = activity();
-          const tapped = on === "side" ? (others()[slot ?? 0] ?? null) : isFixedMode(mode()) && first && ["call", "meeting", "stopwatch", "download", "steam", "phone", "device", "recording", "live", "parcel", "printer"].includes(first.kind) ? first : null;
+          const tapped =
+            on === "side"
+              ? (others()[slot ?? 0] ?? null)
+              : isFixedMode(mode()) &&
+                  first &&
+                  [
+                    "call",
+                    "meeting",
+                    "stopwatch",
+                    "download",
+                    "steam",
+                    "phone",
+                    "device",
+                    "recording",
+                    "live",
+                    "parcel",
+                    "printer",
+                  ].includes(first.kind)
+                ? first
+                : null;
           if (tapped?.kind === "countdown") {
             setChosen("clock");
             return;
@@ -1294,48 +1811,76 @@ async function main() {
           // notification clicked), or the list where it is.
           if (tapped?.kind === "parcel") {
             const n = notifications.items().find((x) => x.id === tapped.id);
-            if (n && notifications.openable(n.appId)) void notifications.open(n.id).then((ok) => !ok && setChosen("notifications"));
+            if (n && notifications.openable(n.appId))
+              void notifications
+                .open(n.id)
+                .then((ok) => !ok && setChosen("notifications"));
             else setChosen("notifications");
             return;
           }
           if (tapped?.kind === "call" && tapped.state === "ringing") {
-            setChosen(notifications.showRinging() ? "incoming" : "notifications");
+            setChosen(
+              notifications.showRinging() ? "incoming" : "notifications",
+            );
             return;
           }
           // A missed call: its app opens (seen to), or the list where it is.
           if (tapped?.kind === "call" && tapped.state === "missed") {
             const m = notifications.missed();
             notifications.clearMissed();
-            if (m && notifications.openable(m.appId)) void notifications.open(m.id);
+            if (m && notifications.openable(m.appId))
+              void notifications.open(m.id);
             else setChosen("notifications");
             return;
           }
           if (tapped) {
             // A notice is a page only while there is one; the list stands in.
-            const view = tapped.kind === "notice" && notices().length === 0 ? "notifications" : viewOfActivity(tapped.kind);
+            const view =
+              tapped.kind === "notice" && notices().length === 0
+                ? "notifications"
+                : viewOfActivity(tapped.kind);
             setChosen(view);
             return;
           }
           const playing = features().media && (media.info()?.playing ?? false);
-          const waiting = isFixedMode(mode()) && activity()?.kind === "notice" ? (notices().length > 0 ? "notice" : "notifications") : null;
-          setChosen(tapChoice(chosen(), playing, snap()?.general.tapOpens ?? "media", waiting));
+          const waiting =
+            isFixedMode(mode()) && activity()?.kind === "notice"
+              ? notices().length > 0
+                ? "notice"
+                : "notifications"
+              : null;
+          setChosen(
+            tapChoice(
+              chosen(),
+              playing,
+              snap()?.general.tapOpens ?? "media",
+              waiting,
+            ),
+          );
         }}
         onPresence={(p) => {
           setPresence(p);
           // The pointer near, the panel open: a sign of life (asleep, Astro wakes).
           if (p !== "hidden") mascot.poke();
           const isOpen = p === "expanded" || p === "interactive";
-          if (isOpen && (current() === "notifications" || current() === "arrived")) notifications.markRead();
+          if (
+            isOpen &&
+            (current() === "notifications" || current() === "arrived")
+          )
+            notifications.markRead();
           // What just arrived is shown alone once; afterwards it is in the list.
           if (p === "hidden") {
             notifications.clearArrived();
             files.clearArrived();
             // A capture's thumbnail, once seen, goes with the drop.
-            if (shotShown !== null && shots.current()?.id === shotShown) shots.dismiss();
+            if (shotShown !== null && shots.current()?.id === shotShown)
+              shots.dismiss();
             shotShown = null;
             // Told once: the AirPods card, and a Shortcut's note once seen.
             airpods.clear();
             home.clearAlert();
+            // The voice goes with the island (its reading stops).
+            if (voice.state().phase !== "idle") voice.dismiss();
             if (shortcutShown) {
               shortcutShown = false;
               shortcut.clear();
@@ -1355,7 +1900,13 @@ async function main() {
             }
             // A finished transfer is not kept; a message stays until closed.
             const pa = phone.activity()?.state;
-            if (pa === "received" || pa === "sent" || pa === "failed" || (!pa && phone.picking())) phone.close();
+            if (
+              pa === "received" ||
+              pa === "sent" ||
+              pa === "failed" ||
+              (!pa && phone.picking())
+            )
+              phone.close();
           }
           // A view suggested while the panel was open (a chat answer, a file
           // that arrived) is what the next tap opens: taken as soon as the
@@ -1367,14 +1918,21 @@ async function main() {
             pendingView = null;
             fromPending = true;
           } else if (p === "hidden" && !fromPending) setChosen(null);
-          else if (p !== "hidden" && (chosen() === "palette" || chosen() === "inUse")) setChosen(null);
+          else if (
+            p !== "hidden" &&
+            (chosen() === "palette" || chosen() === "inUse")
+          )
+            setChosen(null);
         }}
       />
     );
   }, root);
   void bridge.log("info", `surface ready (${catalog.tag})`);
   // Something had to be fixed at start-up: the drop says so once it is up.
-  if ((boot?.notices.length ?? 0) > 0 && !(first?.general.doNotDisturb ?? false)) {
+  if (
+    (boot?.notices.length ?? 0) > 0 &&
+    !(first?.general.doNotDisturb ?? false)
+  ) {
     setTimeout(() => revealOnStart?.(), 900);
   }
 }

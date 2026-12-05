@@ -644,7 +644,7 @@ pub fn settings_set(
         }
         "shortcuts" => {
             let next: ShortcutsConfig = parse(value)?;
-            for combo in [&next.palette, &next.media].into_iter().flatten() {
+            for combo in [&next.palette, &next.media, &next.note, &next.screen].into_iter().flatten() {
                 if astra_platform::keys::parse_shortcut(combo).is_none() {
                     return Err("invalidShortcut".into());
                 }
@@ -714,6 +714,9 @@ pub(crate) fn general_applied(app: &AppHandle, core: &Arc<AppCore>, previous: &G
     }
     if previous.today != next.today {
         crate::today::refresh();
+    }
+    if previous.voice != next.voice {
+        crate::voice::restart(app, core);
     }
     if previous.phone_name != next.phone_name {
         crate::phone::apply(app, core);

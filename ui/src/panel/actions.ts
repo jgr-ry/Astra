@@ -51,6 +51,8 @@ export function buildActions(
     reminder?: () => void;
     /** Choose a part of the screen to capture (when it can be done here). */
     snip?: () => void;
+    /** «¿Qué hay en pantalla?»: the screen into the chat with a question. */
+    screen?: () => void;
     /** Record the screen (when it can be done here): start, or stop the one going on. */
     record?: { recording: boolean; toggle: () => void };
     /** The one-touch modes (when they are on): the one on now, and switching. */
@@ -153,6 +155,7 @@ export function buildActions(
     if (tm.state !== "idle") list.push({ id: "timer-stop", label: t("timerStop"), keywords: words("timer"), icon: "M7 7h10v10H7Z", run: after(tm.stop) });
   }
   if (ctx.note) list.push({ id: "note", label: t("note"), keywords: words("note"), icon: "M6 4.5h12v15H6zM9 9h6M9 12.5h6M9 16h3", run: ctx.note });
+  if (ctx.screen) list.push({ id: "screen", label: t("screen"), keywords: words("screen"), icon: "M4 5.5h16v10H4ZM9 19.5h6M12 15.5v4M10.2 9.2a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1M12 13.4v.1", run: ctx.screen });
   if (ctx.snip) list.push({ id: "snip", label: t("snip"), keywords: words("snip"), icon: "M6.5 3.5v13a1 1 0 0 0 1 1h13M3.5 6.5h13a1 1 0 0 1 1 1v13", run: ctx.snip });
   if (ctx.record) {
     const rec = ctx.record;

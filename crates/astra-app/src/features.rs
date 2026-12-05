@@ -71,6 +71,16 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
         }
         crate::dictation::status_changed(app, core);
     }
+    if previous.wake_word != next.wake_word {
+        if next.wake_word {
+            crate::voice::apply(app, core);
+        } else {
+            crate::voice::stop_all(app, core);
+        }
+    }
+    if previous.screen_look != next.screen_look {
+        crate::input::apply(app, core);
+    }
     if previous.integrations != next.integrations {
         crate::integrations::refresh_all();
         crate::live::refresh_all();

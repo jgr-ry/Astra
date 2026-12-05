@@ -742,12 +742,49 @@ pub async fn home_entities(core: State<'_, Arc<AppCore>>) -> Result<Vec<EntityIn
 /// A tap on a tile (or a palette action): only on a chosen entity.
 #[tauri::command]
 pub async fn home_act(core: State<'_, Arc<AppCore>>, entity: String, action: String, value: Option<f64>) -> Result<(), String> {
+    act(&core, entity, &action, value).await
+}
+
+/// "Enciende la luz del salón" (Oye ASTRA): the chosen tile the words name,
+/// switched on or off; its name to confirm, or an error code.
+pub fn voice_command(core: &Arc<AppCore>, cmd: &astra_core::voice::HomeCommand) -> Result<String, String> {
+    let svc = SERVICE.get().ok_or("noHome")?.clone();
+    if !core.features.lock().smart_home {
+        return Err("noHome".into());
+    }
+    let tile = {
+        let live = svc.live.lock();
+        home::tile_for(&live.tiles, &cmd.target).cloned()
+    }
+    .ok_or("homeUnknown")?;
+    let action = match tile.kind {
+        home::TileKind::Scene | home::TileKind::Script => "on",
+        _ if cmd.on => "on",
+        _ => "off",
+    };
+    // Called from the voice's own task: the request runs on a thread of its
+    // own (a runtime cannot be blocked on from inside one).
+    let (core, id) = (core.clone(), tile.id.clone());
+    let done = std::thread::spawn(move || tauri::async_runtime::block_on(act(&core, id, action, None)))
+        .join()
+        .map_err(|_| "system".to_string())?;
+    done.map_err(|e| {
+        if e == "off" {
+            "noHome".to_string()
+        } else {
+            "system".to_string()
+        }
+    })?;
+    Ok(tile.name)
+}
+
+async fn act(core: &AppCore, entity: String, action: &str, value: Option<f64>) -> Result<(), String> {
     let svc = SERVICE.get().ok_or("off")?.clone();
-    let c = connection(&core).await.ok_or("off")?;
+    let c = connection(core).await.ok_or("off")?;
     if !c.entities.contains(&entity) {
         return Err("notChosen".into());
     }
-    let act = Act::parse(&action, value).ok_or("cannot")?;
+    let act = Act::parse(action, value).ok_or("cannot")?;
     let tile = svc
         .live
         .lock()

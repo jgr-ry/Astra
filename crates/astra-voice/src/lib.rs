@@ -12,10 +12,12 @@ mod catalog;
 mod listen;
 mod mel;
 mod tokens;
+mod wake;
 mod whisper;
 
 pub use catalog::{File, Model};
 pub use listen::{Heard, Listener};
 pub use mel::{frames_for, mel_filters, SAMPLE_RATE};
 pub use tokens::Tokens;
+pub use wake::{Budget, WakeGate, Window, MAX_UTTERANCE_MS, WINDOW_MS};
 pub use whisper::Transcriber;

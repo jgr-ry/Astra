@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-voice-done"
+description = "Enables the voice_done command without any pre-configured scope."
+commands.allow = ["voice_done"]
+
+[[permission]]
+identifier = "deny-voice-done"
+description = "Denies the voice_done command without any pre-configured scope."
+commands.deny = ["voice_done"]

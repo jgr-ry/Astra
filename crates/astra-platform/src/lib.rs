@@ -35,6 +35,7 @@ pub mod probe;
 pub mod record;
 pub mod secrets;
 pub mod selection;
+pub mod speech;
 pub mod steam;
 pub mod system;
 pub mod volume_keys;

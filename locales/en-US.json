@@ -147,7 +147,8 @@
       "dropTarget": "Drop files",
       "printer": "Printer",
       "smartHome": "Home",
-      "homeAlert": "Home alert"
+      "homeAlert": "Home alert",
+      "voice": "Voice"
     }
   },
   "agent": {
@@ -963,7 +964,9 @@
       "taken": "Another app is using {combo}: pick another one.",
       "fallback": "Another app is using {combo}, so ASTRA uses {active}.",
       "keywords": "shortcuts keyboard hotkey key palette clipboard copy paste history note",
-      "keysTitle": "Shortcuts"
+      "keysTitle": "Shortcuts",
+      "screen": "What’s on screen?",
+      "screenHint": "Captures the screen under the pointer and puts it in the chat with a question."
     },
     "clipboard": {
       "title": "Clipboard",
@@ -1563,7 +1566,13 @@
       "screenTimeHint": "How much you use the PC and each app, only in Settings.",
       "screenTimeInfo": "Every 10 seconds, while you are there, ASTRA notes which app is in front (only its name, never the window's title). Kept five weeks on your PC and never sent.",
       "smartHome": "Smart home",
-      "smartHomeHint": "Home Assistant on the island: lights, plugs, scenes, cameras and alerts. Set up in Home."
+      "smartHomeHint": "Home Assistant on the island: lights, plugs, scenes, cameras and alerts. Set up in Home.",
+      "wakeWord": "“Hey ASTRA”",
+      "wakeWordHint": "Talk to ASTRA hands-free. Off until you turn it on.",
+      "wakeWordInfo": "The microphone stays open and what it hears is checked only on your PC, with the dictation model: nothing leaves it until after “Hey ASTRA”. Windows shows its microphone icon meanwhile.",
+      "screenLook": "What’s on screen?",
+      "screenLookHint": "A screenshot into the chat, only when you ask.",
+      "screenLookInfo": "With its shortcut, from the palette or by voice. The image goes only to the AI you chose, and only when you send the question (by voice, when you say it). ASTRA isn’t in it."
     },
     "platform": {
       "unavailable": "Not available on Linux yet (beta).",
@@ -1678,7 +1687,7 @@
       "visionNote": "The drop keeps its own colours under a contrast theme too; agent states are shown by shape as well as colour."
     },
     "dictation": {
-      "title": "Dictation",
+      "title": "Dictation and voice",
       "note": "Speak and the text appears in the chat or the palette. It is turned into text on your PC with OpenAI's Whisper: your voice never leaves it.",
       "model": "Voice model",
       "none": "None yet: it is downloaded the first time you click the microphone",
@@ -1692,8 +1701,42 @@
       "downloading": "Downloading… {percent}%",
       "cancel": "Cancel",
       "off": "Dictation is off in Features.",
-      "subtitle": "Speak and the text appears, in the chat and the palette. All on your PC.",
-      "keywords": "dictation voice speak mic microphone whisper model download"
+      "subtitle": "Dictate text and talk to ASTRA. What you say becomes text on your PC.",
+      "keywords": "dictation voice speak mic microphone whisper model download hey astra assistant wake speak answer out loud screen",
+      "voiceTitle": "“Hey ASTRA”",
+      "wake": "Listen for “Hey ASTRA”",
+      "wakeHint": "Also “Oye ASTRA” and “Ei ASTRA”.",
+      "wakeInfo": "While it’s on, the microphone stays open. A voice filter lets only short phrases through, and the dictation model reads them on your PC a few times a minute at most. Nothing leaves your PC until after “Hey ASTRA”; then only questions go to your AI.",
+      "status": {
+        "listening": "Listening: say “Hey ASTRA”",
+        "off": "Off",
+        "noModel": "Needs the voice model: download it above",
+        "dictationOff": "Needs dictation on in Features",
+        "noMic": "No microphone",
+        "denied": "Windows won’t let apps use the microphone",
+        "model": "The voice model couldn’t be loaded",
+        "paused": "Paused (battery saver or full screen)"
+      },
+      "try": "Try it",
+      "sensitivity": "Sensitivity",
+      "sensitivityHint": "Higher: hears you better, but wakes by mistake more often and uses a little more CPU.",
+      "sensitivityLow": "Low",
+      "sensitivityNormal": "Normal",
+      "sensitivityHigh": "High",
+      "speak": "Answer out loud",
+      "speakHint": "Only when you ask by voice.",
+      "ttsVoice": "Voice",
+      "ttsVoiceAuto": "Automatic (the language’s)",
+      "tryVoice": "Listen",
+      "voiceSample": "Hi, I’m ASTRA. This is how my answers will sound.",
+      "pauseBattery": "Pause on battery saver",
+      "pauseFullscreen": "Pause in full screen",
+      "pauseFullscreenHint": "Games, videos and presentations.",
+      "privacy": "Privacy",
+      "privacyInfo": "Your voice is processed on your PC and never kept. Only what you ask the AI (and the screen, if you ask about it) goes to the AI you chose. Home lights and messages stay on your PC.",
+      "screenTitle": "What’s on screen?",
+      "screenLook": "See the screen when asked",
+      "screenLookHint": "Its shortcut is in Keyboard. The image goes to your AI only when you send."
     },
     "searchPages": "Pages",
     "searchSettings": "Settings",
@@ -2341,7 +2384,8 @@
         "close": "Close {name}",
         "scene": "Activate scene {name}",
         "script": "Run {name}"
-      }
+      },
+      "screen": "What’s on screen?"
     },
     "keywords": {
       "media": "music song play pause next previous spotify",
@@ -2359,7 +2403,8 @@
       "snip": "snip screenshot capture screen area region image",
       "record": "record recording video screen capture screencast",
       "mode": "mode work game night normal focus play sleep",
-      "home": "home light lights turn on off switch plug scene blind home assistant"
+      "home": "home light lights turn on off switch plug scene blind home assistant",
+      "screen": "screen look capture explain error help what is this"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth & devices",
@@ -3485,6 +3530,78 @@
       "picture": "Camera picture",
       "open": "Open Home",
       "dismiss": "Close"
+    }
+  },
+  "voice": {
+    "listening": "Listening…",
+    "listeningHint": "Say anything: “play music”, “10 minute timer”…",
+    "thinking": "One moment…",
+    "asking": "Asking the AI…",
+    "speaking": "Answering",
+    "answered": "Answer",
+    "micOn": "ASTRA is using the microphone",
+    "cancel": "Cancel",
+    "close": "Close",
+    "stop": "Stop",
+    "done": {
+      "ok": "Done",
+      "play": "Playing {detail}",
+      "pause": "Paused",
+      "next": "Next song",
+      "previous": "Previous song",
+      "timer": {
+        "one": "{count}-minute timer",
+        "other": "{count}-minute timer"
+      },
+      "timerSeconds": {
+        "one": "{count}-second timer",
+        "other": "{count}-second timer"
+      },
+      "timerStop": "Timer stopped",
+      "remind": "I’ll remind you at {detail}",
+      "mode": {
+        "work": "Work mode on",
+        "game": "Game mode on",
+        "night": "Night mode on",
+        "normal": "Back to normal mode"
+      },
+      "dndOn": "Do not disturb on",
+      "dndOff": "Do not disturb off",
+      "volume": "Volume at {detail}%",
+      "muted": "Sound muted",
+      "open": "Opening {detail}",
+      "home": "Done · {detail}",
+      "replyOpened": "Text copied: paste it in {detail}",
+      "replyCopied": "Text copied: no notifications from {detail}, paste it anywhere",
+      "replyLinked": "Reply written in {detail}: press Enter to send it"
+    },
+    "error": {
+      "nothing": "I didn’t hear you",
+      "noChat": "The AI chat is off in Features",
+      "noScreen": "“What’s on screen?” is off in Features",
+      "noMedia": "Nothing is playing",
+      "noTime": "What time? Try “remind me… at 5”",
+      "modesOff": "Modes are off in Personality",
+      "system": "I couldn’t do that",
+      "noVolume": "I can’t change the volume here",
+      "ambiguous": "Which one? {detail}",
+      "noApp": "I can’t find the app “{detail}”",
+      "noHome": "Your home isn’t connected yet",
+      "clipboard": "I couldn’t copy the text",
+      "ai": "The AI couldn’t answer",
+      "noMic": "No microphone",
+      "denied": "Windows won’t let apps use the microphone",
+      "model": "The voice model couldn’t be loaded",
+      "homeUnknown": "I can't find “{detail}” among your Home tiles"
+    },
+    "screen": {
+      "question": {
+        "error": "How do I fix this error?",
+        "code": "Explain this code",
+        "general": "What’s on my screen and how can you help?"
+      },
+      "failedTitle": "Screen",
+      "failed": "I couldn’t see the screen."
     }
   }
 }

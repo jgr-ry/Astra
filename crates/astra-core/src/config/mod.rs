@@ -16,7 +16,7 @@ pub use domains::{
     AccentSource, AccessibilityConfig, AiConfig, AiProviderSetting, AppearanceConfig, Arrival, BatterySaver, CalendarEntry,
     DeveloperConfig, DisplayMode, DropTone, FeaturesConfig, GeneralConfig, HomeConfig, IntegrationsConfig, LanguagePref,
     MotionConfig, MotionPreset, NotchItem, NotchScreen, NotificationsConfig, PanelPage, PersonalityConfig, QuickAlerts,
-    ShortcutsConfig, ShotAfter, Shown, TapOpens, TextSize, Theme, TodayConfig,
+    ShortcutsConfig, ShotAfter, Shown, TapOpens, TextSize, Theme, TodayConfig, VoiceSettings, SCREEN_SHORTCUT,
 };
 pub use store::{check, load, peek, save, ConfigDomain, LoadOutcome, Loaded, MigrationError};
 

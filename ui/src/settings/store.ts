@@ -125,7 +125,7 @@ export function demoSnapshot(): SettingsSnapshot {
     },
     integrationKeys: { stripe: false, github: true, vercel: false, resend: false, notion: false, calcom: false, n8n: false },
     n8nUrlPresent: false,
-    shortcuts: { palette: "Ctrl+Alt+Space", media: null, note: null },
+    shortcuts: { palette: "Ctrl+Alt+Space", media: null, note: null, screen: "Ctrl+Alt+Shift+S" },
     shortcutStatus: {
       palette: { requested: "Ctrl+Alt+Space", active: "Alt+Shift+Space" },
       media: { requested: null, active: null },
@@ -196,6 +196,8 @@ export function demoSnapshot(): SettingsSnapshot {
       screenTime: true,
       // `?home` (Settings preview): on and connected, to see the Casa page whole.
       smartHome: new URLSearchParams(location.search).has("home"),
+      wakeWord: new URLSearchParams(location.search).has("voice"),
+      screenLook: true,
     },
     notifications: { hideWindowsBanners: false, muted: [], keepWindowsBanner: [], arrival: "one", otp: true, otpClear: true },
     // `?mode=game` shows a mode on.

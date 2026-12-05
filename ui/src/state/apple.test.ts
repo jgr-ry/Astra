@@ -17,13 +17,21 @@ describe("AirPods card", () => {
   });
 
   it("buds and case, or the one battery of headphones", () => {
-    expect(batteriesOf(sampleCard("pro")!).map((b) => [b.id, b.percent, b.charging])).toEqual([
+    expect(
+      batteriesOf(sampleCard("pro")!).map((b) => [b.id, b.percent, b.charging]),
+    ).toEqual([
       ["left", 100, true],
       ["right", 90, true],
       ["case", 60, true],
     ]);
-    expect(batteriesOf(sampleCard("gen3")!)[1]).toEqual({ id: "right", percent: null, charging: false });
-    expect(batteriesOf(sampleCard("max")!)).toEqual([{ id: "single", percent: 70, charging: false }]);
+    expect(batteriesOf(sampleCard("gen3")!)[1]).toEqual({
+      id: "right",
+      percent: null,
+      charging: false,
+    });
+    expect(batteriesOf(sampleCard("max")!)).toEqual([
+      { id: "single", percent: 70, charging: false },
+    ]);
   });
 });
 
@@ -36,7 +44,9 @@ describe("Shortcuts", () => {
 
   it("masks the token in Settings", () => {
     expect(maskToken(null)).toBe("—");
-    expect(maskToken("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ")).toBe("abcd••••••••NOPQ");
+    expect(maskToken("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ")).toBe(
+      "abcd••••••••NOPQ",
+    );
     expect(maskToken("short")).toBe("•••••");
   });
 });
@@ -57,9 +67,11 @@ describe("files dropped on the island", () => {
 describe("cards told once", () => {
   it("show while they are there", () => {
     const av = ["media", "clock"] as const;
-    expect(chooseView([...av], "airpods", false, false, false, false, false, true)).toBe("airpods");
-    expect(chooseView([...av], "airpods", false, false, false, false, false, false)).toBe("media");
-    expect(chooseView([...av], "shortcut", false, false, false, false, false, false, true)).toBe("shortcut");
+    expect(chooseView([...av], "airpods", { airpods: true })).toBe("airpods");
+    expect(chooseView([...av], "airpods")).toBe("media");
+    expect(chooseView([...av], "shortcut", { shortcut: true })).toBe(
+      "shortcut",
+    );
     expect(chooseView([...av], "dropTarget")).toBe("dropTarget");
     // Never over a permission request.
     expect(chooseView(["approval"], "dropTarget")).toBe("approval");
