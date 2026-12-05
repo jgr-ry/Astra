@@ -11,7 +11,7 @@
 
 import { createEffect, createSignal, onCleanup, untrack, type Accessor } from "solid-js";
 
-export type MascotPose = "idle" | "sleep" | "stretch" | "cheer" | "worried" | "music";
+export type MascotPose = "idle" | "sleep" | "stretch" | "cheer" | "worried" | "music" | "listening" | "speaking";
 
 /** A pose that lasts a moment, then gives way to whatever comes next. */
 export type Reaction = "stretch" | "cheer" | "worried";
@@ -99,7 +99,7 @@ export function lookAt(x: number, cx: number): number {
 
 /** From the browser preview (`?mascot=idle|sleep|cheer|music|worried|stretch`). */
 export function previewPose(name: string | null): MascotPose | null {
-  return name && ["idle", "sleep", "stretch", "cheer", "worried", "music"].includes(name) ? (name as MascotPose) : null;
+  return name && ["idle", "sleep", "stretch", "cheer", "worried", "music", "listening", "speaking"].includes(name) ? (name as MascotPose) : null;
 }
 
 export interface MascotStore {

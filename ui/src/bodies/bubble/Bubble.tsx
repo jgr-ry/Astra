@@ -34,7 +34,7 @@ interface Props {
   dot?: "camera" | "mic" | null;
   /** Notch and island: a quick alert (M-6) takes the pill for a moment. */
   hud?: ShownHud | null;
-  /** Notch and island: Astro, the mascot (Settings › Personality), and what it does. */
+  /** Notch and island: the orb (Settings › Personality), and what it does. */
   mascot?: { pose: MascotPose; size: "small" | "normal" } | null;
   /** Drop mode: px between the top of the screen and the drop. */
   gap?: number;
@@ -294,8 +294,8 @@ export function Bubble(props: Props): JSX.Element {
               pose={m().pose}
               size={m().size}
               look={look()}
-              place={props.activity || props.hud ? "edge" : "rest"}
-              paused={expanded() || pageHidden()}
+              away={!!props.activity || !!props.hud}
+              paused={expanded() || pageHidden() || !!props.activity || !!props.hud}
             />
           )}
         </Show>

@@ -1635,28 +1635,30 @@
         "notifications": "Notificaciones",
         "dictation": "Dictado",
         "clipboard": "Portapapeles",
-        "mascot": "Astro"
+        "mascot": "Orbe"
       },
       "mode": "Modo"
     },
     "personality": {
       "title": "Personalidad",
-      "subtitle": "Astro, los modos con un toque y tus logros.",
+      "subtitle": "El orbe, los modos con un toque y tus logros.",
       "keywords": "personalidad mascota astro criatura isla modos trabajo juego noche logros trofeos diversión",
-      "mascotTitle": "Astro, la mascota",
+      "mascotTitle": "El orbe",
       "previewTap": "Toca para ver qué más hace",
-      "mascotOffShort": "Astro está apagado",
+      "mascotOffShort": "El orbe está apagado",
       "pose": {
-        "idle": "Tranquilo",
-        "cheer": "¡De celebración!",
-        "music": "Bailando",
+        "idle": "En reposo",
+        "cheer": "¡Hecho!",
+        "music": "Con la música",
         "sleep": "Dormido",
         "stretch": "Despertando",
-        "worried": "Preocupado"
+        "worried": "Algo ha fallado",
+        "listening": "Escuchando",
+        "speaking": "Hablando"
       },
-      "mascotName": "Hola, soy Astro",
-      "mascotAbout": "Vivo en la isla cuando no hay nada más. Me duermo si no pasa nada, celebro lo que termina y bailo con tu música.",
-      "mascot": "Mostrar a Astro",
+      "mascotName": "Toca para ver cómo reacciona",
+      "mascotAbout": "Una esfera de luz en la isla cuando no hay nada más: respira, late con tu música, se anima cuando la llamas, da un destello al acabar algo y se apaga poco a poco si no haces nada.",
+      "mascot": "Mostrar el orbe en la isla en reposo",
       "mascotHint": "En el notch y la isla cerrados.",
       "mascotInfo": "Solo animaciones CSS muy ligeras: se para con el panel abierto, al ahorrar batería y con movimiento reducido, y queda quieto del todo cuando se duerme. Con algo en la isla, se hace pequeño en una esquina.",
       "mascotSize": "Tamaño",

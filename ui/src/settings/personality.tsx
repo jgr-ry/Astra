@@ -71,7 +71,7 @@ function demoAchievements(): AchievementView[] {
 }
 
 /** The order the preview's taps go through. */
-const PREVIEW_POSES: MascotPose[] = ["idle", "cheer", "music", "sleep", "stretch", "worried"];
+const PREVIEW_POSES: MascotPose[] = ["idle", "music", "listening", "speaking", "cheer", "worried", "sleep", "stretch"];
 
 export function PersonalityPage(props: P): JSX.Element {
   const t = (k: string, a?: Record<string, string>) => props.store.catalog().t(`settings.${k}`, a);
@@ -105,7 +105,7 @@ export function PersonalityPage(props: P): JSX.Element {
           <button type="button" class="mascot-stage" onClick={nextPose} aria-label={t("personality.previewTap")} title={t("personality.previewTap")}>
             <span class="mascot-pill">
               <Show when={p().mascot} fallback={<span class="mascot-off">{t("personality.mascotOffShort")}</span>}>
-                <Mascot pose={pose()} look={0} place="rest" size={p().mascotSize} paused={false} />
+                <Mascot pose={pose()} look={0} away={false} size={p().mascotSize} paused={false} />
               </Show>
             </span>
             <span class="mascot-pose">{t(`personality.pose.${pose()}`)}</span>

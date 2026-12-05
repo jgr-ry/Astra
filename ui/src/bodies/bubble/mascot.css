@@ -1,11 +1,11 @@
-/* Astro (Mascot.tsx). Every size is in `em` of a 40-unit box: the box is
-   `--mu` × 40 px. Everything that moves is an HTML layer moved by transform
-   or opacity — the compositor's work, no paint — and the endless loops
-   (breathing, blinking, the music) stop while asleep, paused, saving battery
-   or with reduced motion. */
+/* The orb (Mascot.tsx): a sphere of light in the closed notch or island.
+   Its colours are four blurred blobs inside a clipped ball, each moved only
+   by transforms; the pose changes the colours (custom properties), the
+   speed and the shape of the motion. Everything stops while paused, away or
+   with reduced motion. */
 
 /* Placed by the controller over the closed shape's first stretch (like
-   `.compact`), but not clipped: the companion sits on the corner. */
+   `.compact`). */
 .mascot-slot {
   position: absolute;
   left: 0;
@@ -14,591 +14,500 @@
   pointer-events: none;
 }
 
-.mascot {
-  --mu: 0.78px;
-  --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+.orb {
+  --d: 22px;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --c1: #5ac8fa;
+  --c2: #0a84ff;
+  --c3: #bf5af2;
+  --c4: #ff375f;
+  --glow: rgb(90 140 255 / 0.55);
+  --flow: 7s;
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 40em;
-  height: 40em;
-  font-size: var(--mu);
-  transform: translate(-50%, -59%);
+  width: var(--d);
+  height: var(--d);
+  translate: calc(-50% + var(--look, 0) * 2px) -50%;
   transition:
-    left 520ms var(--bounce),
-    top 520ms var(--bounce),
-    font-size 520ms var(--bounce);
-  animation: m-pop 520ms var(--bounce) both;
+    translate 600ms var(--spring),
+    scale 520ms var(--spring),
+    opacity 320ms ease;
+  animation: orb-in 640ms var(--spring) both;
 }
 
-.mascot[data-size="small"] {
-  --mu: 0.58px;
+.orb[data-size="small"] {
+  --d: 17px;
 }
 
-/* A small companion on the closed shape's lower right corner while it shows something. */
-.mascot[data-place="edge"] {
-  --mu: 0.44px;
-  left: calc(100% - 10px);
-  top: calc(100% - 1px);
-}
-
-@keyframes m-pop {
+@keyframes orb-in {
   from {
     opacity: 0;
-    scale: 0.4;
+    scale: 0.2;
   }
 }
 
-.m-hop,
-.m-squash,
-.m-draw {
-  position: absolute;
-  inset: 0;
-  width: 40em;
-  height: 40em;
-}
-
-.m-squash {
-  transform-origin: 50% 88%;
-}
-
-.m-skin-a {
-  stop-color: #c4ecff;
-}
-.m-skin-b {
-  stop-color: #6fb6ff;
-}
-.m-skin-c {
-  stop-color: #5a58e8;
-}
-.m-glow-a {
-  stop-color: #7fb8ff;
-  stop-opacity: 0.32;
-}
-.m-glow-b {
-  stop-color: #7fb8ff;
-  stop-opacity: 0;
-}
-
-.m-stalk {
-  fill: none;
-  stroke: #79b8ff;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-}
-
-.m-shine {
-  fill: #fff;
-  opacity: 0.55;
-}
-
-.m-cheek {
-  fill: #ff7fae;
-  opacity: 0.5;
-}
-
-/* The spark at the antenna's tip. */
-.m-spark {
-  position: absolute;
-  left: 21.2em;
-  top: 3.6em;
-  width: 4.2em;
-  height: 4.2em;
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 38%, #fff6c8 0 22%, #ffd65a 52%, #ffb02e 100%);
-  box-shadow: 0 0 2.6em rgb(255 214 90 / 0.55);
-}
-
-/* ── The face ─────────────────────────────────────────────────────────── */
-
-.m-face {
-  position: absolute;
-  inset: 0;
-  transform: translateX(calc(var(--look, 0) * 0.7em));
-  transition: transform 380ms var(--bounce);
-}
-
-.m-eyes {
-  position: absolute;
-  left: 13.4em;
-  top: 20.4em;
-  width: 13.2em;
-  height: 5em;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  transform: translateX(calc(var(--look, 0) * 1.5em));
-  transition: transform 380ms var(--bounce);
-}
-
-.m-eye {
-  position: relative;
-  width: 3.6em;
-  height: 4.8em;
-  box-sizing: border-box;
-  border-radius: 50%;
-  background: #15162b;
-}
-
-.m-eye::after {
-  content: "";
-  position: absolute;
-  right: 0.6em;
-  top: 0.8em;
-  width: 1.3em;
-  height: 1.3em;
-  border-radius: 50%;
-  background: #fff;
-}
-
-.m-mouth {
-  position: absolute;
-  left: 17.4em;
-  top: 25.4em;
-  width: 5.2em;
-  height: 3.4em;
-  box-sizing: border-box;
-  border: 0.9em solid transparent;
-  border-bottom-color: #1b1c36;
-  border-radius: 50%;
-}
-
-.m-brows,
-.m-sweat {
-  display: none;
-}
-
-/* ── Idle: breathes and blinks (in steps, a few frames a second) ─────── */
-
-.mascot[data-pose="idle"] .m-squash {
-  animation: m-breathe 4.2s steps(10, jump-none) infinite alternate;
-}
-
-.mascot[data-pose="idle"] .m-eye {
-  animation: m-blink 5.6s infinite;
-}
-
-.mascot[data-pose="idle"] .m-eye + .m-eye {
-  animation-delay: 30ms;
-}
-
-@keyframes m-breathe {
-  from {
-    transform: scale(1, 1);
-  }
-  to {
-    transform: scale(1.035, 0.975);
-  }
-}
-
-@keyframes m-blink {
-  0%,
-  93%,
-  100% {
-    transform: none;
-  }
-  95% {
-    transform: scaleY(0.12);
-  }
-}
-
-/* ── Asleep: eyes shut, slumped, a few Zzz, then perfectly still ──────── */
-
-.mascot[data-pose="sleep"] .m-squash {
-  transform: translateY(1.4em) scale(1.06, 0.92);
-  animation: m-snore 4.8s ease-in-out 8 alternate;
-}
-
-@keyframes m-snore {
-  to {
-    transform: translateY(1.2em) scale(1.09, 0.89);
-  }
-}
-
-.mascot[data-pose="sleep"] .m-eye,
-.mascot[data-pose="stretch"] .m-eye {
-  width: 4.6em;
-  height: 3.4em;
-  margin-top: -1.2em;
-  background: none;
-  border: 1em solid transparent;
-  border-bottom-color: #15162b;
-  border-radius: 0 0 50% 50% / 0 0 100% 100%;
-}
-
-.mascot[data-pose="sleep"] .m-eye::after,
-.mascot[data-pose="stretch"] .m-eye::after,
-.mascot[data-pose="cheer"] .m-eye::after,
-.mascot[data-pose="music"] .m-eye::after {
-  display: none;
-}
-
-.mascot[data-pose="sleep"] .m-mouth {
-  left: 19em;
-  width: 2em;
-  height: 1.6em;
-  border: none;
-  background: #1b1c36;
-  opacity: 0.55;
-}
-
-.mascot[data-pose="sleep"] .m-spark {
-  opacity: 0.35;
-  box-shadow: none;
-}
-
-.mascot[data-pose="sleep"] .m-face,
-.mascot[data-pose="sleep"] .m-eyes {
-  transform: none;
-}
-
-.m-zzz {
-  position: absolute;
-  left: 28em;
-  top: 10em;
-  display: none;
-}
-
-.m-zzz i {
-  position: absolute;
-  left: 0;
-  top: 0;
-  font: italic 800 8em/1 var(--astra-font, system-ui);
-  color: #cfe2ff;
+/* Something else came to the island: it shrinks into the middle and goes. */
+.orb[data-away] {
+  scale: 0.15;
   opacity: 0;
-  animation: m-z 3.6s ease-out 8 both;
 }
 
-.m-zzz i:nth-child(2) {
-  animation-delay: 1.2s;
-  font-size: 9.5em;
+/* ── The ball and its colours ─────────────────────────────────────────── */
+
+.orb-body {
+  position: absolute;
+  inset: 0;
+  animation: orb-breathe 4.2s ease-in-out infinite;
 }
 
-.m-zzz i:nth-child(3) {
-  animation-delay: 2.4s;
-  font-size: 11em;
-}
-
-.mascot[data-pose="sleep"] .m-zzz {
-  display: block;
-}
-
-@keyframes m-z {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.5);
-  }
-  25% {
-    opacity: 0.95;
-  }
+@keyframes orb-breathe {
+  0%,
   100% {
-    opacity: 0;
-    transform: translate(1.1em, -0.9em) scale(1);
+    scale: 0.94;
+  }
+  50% {
+    scale: 1.04;
   }
 }
 
-/* ── Waking: a big stretch and a yawn ─────────────────────────────────── */
-
-.mascot[data-pose="stretch"] .m-squash {
-  animation: m-stretch 1.5s var(--bounce) both;
+.orb-ball {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  isolation: isolate;
+  clip-path: circle(50%);
+  background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--c2) 35%, #000) 0%, #030409 80%);
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.18),
+    inset 0 -2px 5px rgb(0 0 0 / 0.55);
+  transition: border-radius 400ms var(--spring);
 }
 
-.mascot[data-pose="stretch"] .m-mouth,
-.mascot[data-pose="cheer"] .m-mouth {
-  left: 18.6em;
-  top: 26.4em;
-  width: 2.8em;
-  height: 2.8em;
-  border: none;
-  background: #1b1c36;
-  box-shadow: inset 0 -0.9em 0 #ff6f9b;
+/* Four soft blobs of colour that wander inside the ball. */
+.orb-blob {
+  position: absolute;
+  width: 78%;
+  height: 78%;
+  border-radius: 50%;
+  filter: blur(calc(var(--d) * 0.11));
+  opacity: 0.88;
+  transition: background-color 600ms ease;
 }
 
-@keyframes m-stretch {
-  0% {
-    transform: translateY(1.4em) scale(1.06, 0.92);
+.orb-b1 {
+  left: -14%;
+  top: -10%;
+  background: var(--c1);
+  animation: orb-w1 var(--flow) ease-in-out infinite;
+}
+
+.orb-b2 {
+  right: -16%;
+  top: 6%;
+  background: var(--c2);
+  animation: orb-w2 calc(var(--flow) * 1.17) ease-in-out infinite;
+}
+
+.orb-b3 {
+  left: 4%;
+  bottom: -18%;
+  background: var(--c3);
+  animation: orb-w3 calc(var(--flow) * 0.86) ease-in-out infinite;
+}
+
+.orb-b4 {
+  right: -6%;
+  bottom: -12%;
+  width: 58%;
+  height: 58%;
+  background: var(--c4);
+  animation: orb-w4 calc(var(--flow) * 1.33) ease-in-out infinite;
+}
+
+@keyframes orb-w1 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(34%, 22%) scale(0.86);
+  }
+  66% {
+    transform: translate(10%, 44%) scale(1.1);
+  }
+}
+
+@keyframes orb-w2 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
   }
   40% {
-    transform: translateY(-1.6em) scale(0.9, 1.16);
+    transform: translate(-40%, 30%) scale(1.12);
   }
-  70% {
-    transform: scale(1.05, 0.96);
-  }
-  100% {
-    transform: none;
+  75% {
+    transform: translate(-18%, -16%) scale(0.9);
   }
 }
 
-/* ── Cheering: jumps with sparkles ────────────────────────────────────── */
-
-.mascot[data-pose="cheer"] .m-hop {
-  animation: m-jump 640ms cubic-bezier(0.3, 0.7, 0.4, 1) 3;
-}
-
-.mascot[data-pose="cheer"] .m-squash {
-  animation: m-land 640ms ease-out 3;
-}
-
-.mascot[data-pose="cheer"] .m-eye,
-.mascot[data-pose="music"] .m-eye {
-  width: 4.6em;
-  height: 3.4em;
-  margin-top: 1.4em;
-  background: none;
-  border: 1em solid transparent;
-  border-top-color: #15162b;
-  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-}
-
-@keyframes m-jump {
+@keyframes orb-w3 {
   0%,
   100% {
-    transform: none;
+    transform: translate(0, 0) scale(1.05);
   }
-  42% {
-    transform: translateY(-9em);
+  50% {
+    transform: translate(30%, -42%) scale(0.88);
   }
 }
 
-@keyframes m-land {
+@keyframes orb-w4 {
   0%,
   100% {
-    transform: scale(1.08, 0.9);
+    transform: translate(0, 0) scale(0.95);
   }
-  20% {
-    transform: scale(0.92, 1.1);
-  }
-  60% {
-    transform: none;
+  45% {
+    transform: translate(-46%, -30%) scale(1.18);
   }
 }
 
-.m-sparkles {
+/* A bright heart and the glass's shine on top. */
+.orb-core {
   position: absolute;
-  left: 20em;
-  top: 22em;
-  display: none;
+  inset: 30%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0) 70%);
+  mix-blend-mode: soft-light;
+  opacity: 0.35;
 }
 
-.m-sparkles i {
+.orb-gloss {
   position: absolute;
-  left: -2.2em;
-  top: -2.2em;
-  width: 4.4em;
-  height: 4.4em;
-  background: #ffd65a;
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-  opacity: 0;
-  animation: m-spark-out 960ms cubic-bezier(0.2, 0.8, 0.3, 1) 2 both;
-  animation-delay: calc(var(--k) * 40ms);
+  left: 24%;
+  top: 7%;
+  width: 44%;
+  height: 24%;
+  border-radius: 50%;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0));
+  filter: blur(0.4px);
 }
 
-.m-sparkles i:nth-child(even) {
-  background: #8ee3ff;
+/* The light it gives off, behind it. */
+.orb-halo {
+  position: absolute;
+  inset: -45%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--glow) 0%, transparent 62%);
+  opacity: 0.75;
+  animation: orb-halo 4.2s ease-in-out infinite;
+  transition: background 600ms ease;
 }
 
-.mascot[data-pose="cheer"] .m-sparkles {
-  display: block;
-}
-
-@keyframes m-spark-out {
-  0% {
-    opacity: 0;
-    transform: rotate(calc(var(--k) * 60deg + 15deg)) translateY(-6em) scale(0.3);
-  }
-  30% {
-    opacity: 1;
-  }
+@keyframes orb-halo {
+  0%,
   100% {
-    opacity: 0;
-    transform: rotate(calc(var(--k) * 60deg + 15deg)) translateY(-24em) scale(1) rotate(90deg);
+    opacity: 0.45;
+    scale: 0.9;
+  }
+  50% {
+    opacity: 0.85;
+    scale: 1.05;
   }
 }
 
-.mascot[data-pose="cheer"] .m-spark,
-.mascot[data-pose="music"] .m-spark {
-  animation: m-twinkle 640ms ease-in-out infinite alternate;
-}
-
-@keyframes m-twinkle {
-  to {
-    transform: scale(0.7);
-  }
-}
-
-/* ── Music: bobs to the beat and sways ───────────────────────────────── */
-
-.mascot[data-pose="music"] .m-hop {
-  animation: m-bob 0.5s ease-in-out infinite alternate;
-}
-
-.mascot[data-pose="music"] .m-squash {
-  animation: m-sway 1s ease-in-out infinite alternate;
-}
-
-@keyframes m-bob {
-  from {
-    transform: none;
-  }
-  to {
-    transform: translateY(-2.2em);
-  }
-}
-
-@keyframes m-sway {
-  from {
-    transform: rotate(-7deg);
-  }
-  to {
-    transform: rotate(7deg);
-  }
-}
-
-.m-note {
-  position: absolute;
-  left: 30em;
-  top: 6em;
-  font: 700 11em/1 var(--astra-font, system-ui);
-  color: #cfe2ff;
-  opacity: 0;
-  display: none;
-}
-
-.mascot[data-pose="music"] .m-note {
-  display: block;
-  animation: m-note 2s ease-out infinite;
-}
-
-@keyframes m-note {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0.4em) rotate(-10deg) scale(0.7);
-  }
-  30% {
-    opacity: 0.95;
-  }
-  70%,
-  100% {
-    opacity: 0;
-    transform: translate(0.5em, -0.6em) rotate(12deg) scale(1);
-  }
-}
-
-/* ── Worried: brows up, a frown, a drop of sweat and a shiver ─────────── */
-
-.mascot[data-pose="worried"] .m-squash {
-  animation: m-shiver 160ms steps(2, jump-none) 10;
-}
-
-@keyframes m-shiver {
-  from {
-    transform: translateX(-0.5em);
-  }
-  to {
-    transform: translateX(0.5em);
-  }
-}
-
-.mascot[data-pose="worried"] .m-eye {
-  height: 4.2em;
-}
-
-.mascot[data-pose="worried"] .m-mouth {
-  top: 27.4em;
-  height: 2.4em;
-  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-  border-bottom-color: transparent;
-  border-top-color: #1b1c36;
-}
-
-.mascot[data-pose="worried"] .m-brows {
-  display: block;
+/* Rings that go out of it (listening), the flash (cheer), the sparks. */
+.orb-wave,
+.orb-burst {
   position: absolute;
   inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--c1);
+  opacity: 0;
 }
 
-.m-brows::before,
-.m-brows::after {
-  content: "";
+.orb-sparks {
   position: absolute;
-  top: 18.2em;
-  width: 3.8em;
-  height: 0.9em;
-  border-radius: 1em;
-  background: #15162b;
+  left: 50%;
+  top: 50%;
 }
 
-.m-brows::before {
-  left: 13.2em;
-  transform: rotate(-20deg);
-}
-
-.m-brows::after {
-  left: 23em;
-  transform: rotate(20deg);
-}
-
-.mascot[data-pose="worried"] .m-sweat {
-  display: block;
+.orb-sparks i {
   position: absolute;
-  left: 29.2em;
-  top: 15.6em;
-  width: 3.2em;
-  height: 3.2em;
-  border-radius: 0 50% 50% 50%;
-  transform: rotate(45deg);
-  background: linear-gradient(135deg, #e6f7ff, #8fd3ff);
-  animation: m-sweat 1.6s ease-in 2 both;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 4px 1px var(--c1);
+  opacity: 0;
+  rotate: calc(var(--k) * 45deg);
 }
 
-@keyframes m-sweat {
+/* ── Poses ────────────────────────────────────────────────────────────── */
+
+/* Dozing: deep blues, dim, small and slow. */
+.orb[data-pose="sleep"] {
+  --c1: #2c3e8f;
+  --c2: #1b2a6b;
+  --c3: #4b3a9a;
+  --c4: #24336e;
+  --glow: rgb(60 80 180 / 0.3);
+  --flow: 16s;
+}
+
+.orb[data-pose="sleep"] .orb-body {
+  animation-duration: 7s;
+  opacity: 0.7;
+}
+
+.orb[data-pose="sleep"] .orb-body,
+.orb[data-pose="sleep"] .orb-halo {
+  scale: 0.82;
+}
+
+/* Waking: a stretch — it swells, brightens, settles. */
+.orb[data-pose="stretch"] .orb-body {
+  animation: orb-stretch 1.4s var(--spring);
+}
+
+@keyframes orb-stretch {
   0% {
-    opacity: 0;
-    transform: translateY(-1em) rotate(45deg) scale(0.6);
+    scale: 0.82;
+    filter: brightness(0.7);
   }
-  25% {
+  45% {
+    scale: 1.22;
+    filter: brightness(1.35);
+  }
+  100% {
+    scale: 1;
+    filter: brightness(1);
+  }
+}
+
+/* Music: warmer, faster colours, and a beat. */
+.orb[data-pose="music"] {
+  --c1: #ff9f0a;
+  --c2: #ff375f;
+  --c3: #bf5af2;
+  --c4: #5ac8fa;
+  --glow: rgb(255 80 120 / 0.5);
+  --flow: 3.4s;
+}
+
+.orb[data-pose="music"] .orb-body {
+  animation: orb-beat 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) infinite;
+}
+
+.orb[data-pose="music"] .orb-halo {
+  animation: orb-beat-halo 0.5s ease-out infinite;
+}
+
+@keyframes orb-beat {
+  0% {
+    scale: 1.12;
+  }
+  35% {
+    scale: 0.95;
+  }
+  100% {
+    scale: 0.97;
+  }
+}
+
+@keyframes orb-beat-halo {
+  0% {
+    opacity: 0.95;
+    scale: 1.1;
+  }
+  100% {
+    opacity: 0.4;
+    scale: 0.9;
+  }
+}
+
+/* Listening (Oye ASTRA): bright cyan-white, swelling, rings going out. */
+.orb[data-pose="listening"] {
+  --c1: #64d2ff;
+  --c2: #0a84ff;
+  --c3: #5e5ce6;
+  --c4: #ffffff;
+  --glow: rgb(100 210 255 / 0.65);
+  --flow: 2.6s;
+}
+
+.orb[data-pose="listening"] .orb-body {
+  animation: orb-listen 1.2s ease-in-out infinite;
+}
+
+.orb[data-pose="listening"] .orb-wave {
+  animation: orb-wave 1.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+.orb[data-pose="listening"] .orb-wave-2 {
+  animation-delay: 0.8s;
+}
+
+@keyframes orb-listen {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.14;
+  }
+}
+
+@keyframes orb-wave {
+  from {
+    opacity: 0.8;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+
+/* Speaking: the ball itself ripples, as a voice does. */
+.orb[data-pose="speaking"] {
+  --c1: #30d158;
+  --c2: #64d2ff;
+  --c3: #bf5af2;
+  --c4: #0a84ff;
+  --glow: rgb(80 220 200 / 0.55);
+  --flow: 2s;
+}
+
+.orb[data-pose="speaking"] .orb-body {
+  animation: orb-speak 0.9s ease-in-out infinite;
+}
+
+/* A voice: the ball squeezes and stretches unevenly, never still. */
+@keyframes orb-speak {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  20% {
+    transform: scale(1.08, 0.96);
+  }
+  45% {
+    transform: scale(0.97, 1.09);
+  }
+  70% {
+    transform: scale(1.06, 1.02);
+  }
+  85% {
+    transform: scale(0.99, 0.95);
+  }
+}
+
+/* Celebrating: a flash of warm light, a ring that bursts, sparks flying. */
+.orb[data-pose="cheer"] {
+  --c1: #ffd60a;
+  --c2: #30d158;
+  --c3: #64d2ff;
+  --c4: #ff9f0a;
+  --glow: rgb(255 214 10 / 0.7);
+  --flow: 2.2s;
+}
+
+.orb[data-pose="cheer"] .orb-body {
+  animation: orb-cheer 0.9s var(--spring);
+}
+
+.orb[data-pose="cheer"] .orb-burst {
+  animation: orb-burst 0.9s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+
+.orb[data-pose="cheer"] .orb-sparks i {
+  animation: orb-spark 1s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+  animation-delay: calc(var(--k) * 25ms);
+}
+
+@keyframes orb-cheer {
+  0% {
+    scale: 1;
+    filter: brightness(1);
+  }
+  30% {
+    scale: 1.35;
+    filter: brightness(1.6);
+  }
+  100% {
+    scale: 1;
+    filter: brightness(1);
+  }
+}
+
+@keyframes orb-burst {
+  from {
     opacity: 1;
+    scale: 1;
+    border-width: 3px;
+  }
+  to {
+    opacity: 0;
+    scale: 2.4;
+    border-width: 0.5px;
+  }
+}
+
+@keyframes orb-spark {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translateY(4em) rotate(45deg) scale(1);
+    transform: translateY(calc(var(--d) * -1.15)) scale(0.3);
   }
 }
 
-/* ── Holding still ────────────────────────────────────────────────────── */
-
-/* The panel open, the page hidden. */
-.mascot[data-paused],
-.mascot[data-paused] *,
-.mascot[data-paused] *::before,
-.mascot[data-paused] *::after {
-  animation-play-state: paused !important;
+/* Something failed: a soft red glow that pulses, and a small shiver. */
+.orb[data-pose="worried"] {
+  --c1: #ff453a;
+  --c2: #ff9f0a;
+  --c3: #ff375f;
+  --c4: #bf5af2;
+  --glow: rgb(255 69 58 / 0.55);
+  --flow: 4s;
 }
 
-/* Saving battery: no endless loops (the moments — a cheer, a stretch — stay). */
-:root[data-saving] .mascot[data-pose="idle"] *,
-:root[data-saving] .mascot[data-pose="music"] *,
-:root[data-saving] .mascot[data-pose="sleep"] * {
+.orb[data-pose="worried"] .orb-body {
+  animation:
+    orb-shiver 0.5s ease-in-out 2,
+    orb-breathe 1.6s ease-in-out 1s infinite;
+}
+
+@keyframes orb-shiver {
+  0%,
+  100% {
+    translate: 0;
+  }
+  25% {
+    translate: -1.5px;
+  }
+  75% {
+    translate: 1.5px;
+  }
+}
+
+/* ── Still ────────────────────────────────────────────────────────────── */
+
+.orb[data-paused] *,
+.orb[data-paused] {
+  animation-play-state: paused;
+}
+
+:root[data-reduced] .orb *,
+:root[data-reduced] .orb {
   animation: none !important;
 }
 
-/* Reduced motion: a still drawing for each pose. */
-:root[data-reduced] .mascot,
-:root[data-reduced] .mascot *,
-.stage[data-reduced] .mascot,
-.stage[data-reduced] .mascot * {
-  animation: none !important;
-  transition: none !important;
-}
-
-:root[data-reduced] .mascot[data-pose="sleep"] .m-zzz i:last-child,
-.stage[data-reduced] .mascot[data-pose="sleep"] .m-zzz i:last-child {
-  opacity: 0.8;
-  transform: translate(0.4em, -0.4em);
-}
-
-:root[data-reduced] .mascot[data-pose="cheer"] .m-sparkles i,
-.stage[data-reduced] .mascot[data-pose="cheer"] .m-sparkles i {
-  opacity: 1;
-  transform: rotate(calc(var(--k) * 60deg + 15deg)) translateY(-16em) scale(0.7);
+:root[data-saving] .orb .orb-blob,
+:root[data-saving] .orb .orb-halo {
+  animation: none;
 }

@@ -1635,28 +1635,30 @@
         "notifications": "Notifications",
         "dictation": "Dictation",
         "clipboard": "Clipboard",
-        "mascot": "Astro"
+        "mascot": "Orb"
       },
       "mode": "Mode"
     },
     "personality": {
       "title": "Personality",
-      "subtitle": "Astro, one-touch modes and your achievements.",
+      "subtitle": "The orb, one-touch modes and your achievements.",
       "keywords": "personality mascot astro creature island modes work game night achievements trophies fun",
-      "mascotTitle": "Astro, the mascot",
+      "mascotTitle": "The orb",
       "previewTap": "Tap to see what else it does",
-      "mascotOffShort": "Astro is off",
+      "mascotOffShort": "The orb is off",
       "pose": {
-        "idle": "Relaxed",
-        "cheer": "Celebrating!",
-        "music": "Dancing",
+        "idle": "Resting",
+        "cheer": "Done!",
+        "music": "With the music",
         "sleep": "Asleep",
         "stretch": "Waking up",
-        "worried": "Worried"
+        "worried": "Something failed",
+        "listening": "Listening",
+        "speaking": "Speaking"
       },
-      "mascotName": "Hi, I'm Astro",
-      "mascotAbout": "I live in the island when nothing else is there. I nap when nothing happens, cheer when things finish and dance to your music.",
-      "mascot": "Show Astro",
+      "mascotName": "Tap to see how it reacts",
+      "mascotAbout": "A sphere of light on the island when nothing else is there: it breathes, beats with your music, comes alive when you call it, flashes when something finishes and slowly dims when you're away.",
+      "mascot": "Show the orb on the resting island",
       "mascotHint": "In the closed notch and island.",
       "mascotInfo": "Only very light CSS animations: it holds still with the panel open, while saving battery and with reduced motion, and stops completely once asleep. With something in the island it shrinks into a corner.",
       "mascotSize": "Size",

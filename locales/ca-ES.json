@@ -1635,28 +1635,30 @@
         "notifications": "Notificacions",
         "dictation": "Dictat",
         "clipboard": "Porta-retalls",
-        "mascot": "Astro"
+        "mascot": "Orbe"
       },
       "mode": "Mode"
     },
     "personality": {
       "title": "Personalitat",
-      "subtitle": "L'Astro, els modes d'un toc i els teus assoliments.",
+      "subtitle": "L'orbe, els modes d'un toc i els teus assoliments.",
       "keywords": "personalitat mascota astro criatura illa modes feina joc nit assoliments trofeus diversió",
-      "mascotTitle": "L'Astro, la mascota",
+      "mascotTitle": "L'orbe",
       "previewTap": "Toca per veure què més fa",
-      "mascotOffShort": "L'Astro està apagat",
+      "mascotOffShort": "L'orbe està apagat",
       "pose": {
-        "idle": "Tranquil",
-        "cheer": "Celebrant-ho!",
-        "music": "Ballant",
+        "idle": "En repòs",
+        "cheer": "Fet!",
+        "music": "Amb la música",
         "sleep": "Adormit",
-        "stretch": "Despertant-se",
-        "worried": "Preocupat"
+        "stretch": "Despertant",
+        "worried": "Alguna cosa ha fallat",
+        "listening": "Escoltant",
+        "speaking": "Parlant"
       },
-      "mascotName": "Hola, soc l'Astro",
-      "mascotAbout": "Visc a l'illa quan no hi ha res més. M'adormo si no passa res, celebro el que s'acaba i ballo amb la teva música.",
-      "mascot": "Mostrar l'Astro",
+      "mascotName": "Toca per veure com reacciona",
+      "mascotAbout": "Una esfera de llum a l'illa quan no hi ha res més: respira, batega amb la teva música, s'anima quan la crides, fa un esclat en acabar alguna cosa i s'apaga a poc a poc si no fas res.",
+      "mascot": "Mostra l'orbe a l'illa en repòs",
       "mascotHint": "Al notch i a l'illa tancats.",
       "mascotInfo": "Només animacions CSS molt lleugeres: s'atura amb el tauler obert, en estalviar bateria i amb moviment reduït, i queda del tot quiet quan s'adorm. Amb alguna cosa a l'illa, es fa petit en un racó.",
       "mascotSize": "Mida",
