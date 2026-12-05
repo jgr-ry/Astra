@@ -3716,7 +3716,8 @@
       "httpsStep2": "Ajustes › General › VPN y gestión de dispositivos › ASTRA Local CA › Instalar.",
       "httpsStep3": "Ajustes › General › Información › Ajustes de confianza de certificados: activa ASTRA Local CA.",
       "httpsStep4": "Escanea el segundo código (el enlace) en Ajustes › iPhone de tu PC.",
-      "httpsGet": "Descargar certificado"
+      "httpsGet": "Descargar certificado",
+      "unmute": "Activar sonido"
     }
   }
 }

@@ -419,8 +419,8 @@ function drawMusic(s) {
     const v = el("div", "vol");
     if (s.volume.muted) v.dataset.muted = "";
     const mute = el("button");
-    mute.innerHTML = ICON.mute;
-    mute.setAttribute("aria-label", w("mute"));
+    mute.innerHTML = s.volume.muted ? ICON.up : ICON.mute;
+    mute.setAttribute("aria-label", s.volume.muted ? w("unmute") : w("mute"));
     mute.onclick = () => press("mute");
     const down = el("button");
     down.innerHTML = ICON.down;
