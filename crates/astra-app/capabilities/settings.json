@@ -54,6 +54,8 @@
     "allow-dictation-download",
     "allow-dictation-cancel-download",
     "allow-dictation-delete",
-    "allow-steam-week"
+    "allow-steam-week",
+    "allow-mode-apply",
+    "allow-achievements-get"
   ]
 }

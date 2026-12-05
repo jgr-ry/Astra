@@ -26,6 +26,7 @@ mod note;
 mod notifications;
 mod palette;
 mod paths;
+mod personality;
 mod phone;
 mod power;
 mod probe;
@@ -56,7 +57,7 @@ use astra_core::automations::AutomationsConfig;
 use astra_core::bus::topics;
 use astra_core::config::{
     self, AccessibilityConfig, AiConfig, AppearanceConfig, ConfigDomain, DeveloperConfig, FeaturesConfig, GeneralConfig,
-    IntegrationsConfig, LoadOutcome, MotionConfig, MotionPreset, NotificationsConfig, ShortcutsConfig,
+    IntegrationsConfig, LoadOutcome, MotionConfig, MotionPreset, NotificationsConfig, PersonalityConfig, ShortcutsConfig,
 };
 use astra_core::i18n::{self, Catalog, ResolvedLanguage};
 use astra_core::{Bus, Source, StateStore};
@@ -93,6 +94,8 @@ pub struct AppCore {
     pub automations: Mutex<AutomationsConfig>,
     pub features: Mutex<FeaturesConfig>,
     pub notifications: Mutex<NotificationsConfig>,
+    /// The mascot, the modes and the achievements (Settings › Personality).
+    pub personality: Mutex<PersonalityConfig>,
     pub developer: Mutex<DeveloperConfig>,
     pub language: Mutex<ResolvedLanguage>,
     pub catalog: Mutex<Catalog>,
@@ -286,6 +289,7 @@ ASTRA cannot create its data folder and cannot start without it. Check your anti
     features.notifications &= platform.notifications;
     features.clipboard &= platform.clipboard;
     let notifications = load_domain::<NotificationsConfig>(&paths.config, &bus, &catalog, &mut read_only);
+    let personality = load_domain::<PersonalityConfig>(&paths.config, &bus, &catalog, &mut read_only).sanitized();
     let general = general.sanitized();
     let notifications = notifications.sanitized();
     let automations = automations.sanitized();
@@ -308,6 +312,7 @@ ASTRA cannot create its data folder and cannot start without it. Check your anti
         automations: Mutex::new(automations),
         features: Mutex::new(features),
         notifications: Mutex::new(notifications),
+        personality: Mutex::new(personality),
         developer: Mutex::new(developer),
         language: Mutex::new(language),
         catalog: Mutex::new(catalog),
@@ -514,6 +519,9 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             setup::setup_state,
             setup::setup_consent,
             settings::about_info,
+            personality::mode_apply,
+            personality::achievement_bump,
+            personality::achievements_get,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -547,6 +555,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             today::init(&handle, &setup_core);
             phone::apply(&handle, &setup_core);
             whatsnew::init(&setup_core, already_set_up);
+            personality::init(&handle, &setup_core);
             setup::init(&handle, &setup_core, already_set_up);
             updates::start(&handle, &setup_core);
             let dnd = setup_core.general.lock().do_not_disturb;

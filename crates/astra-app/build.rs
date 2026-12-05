@@ -162,6 +162,9 @@ const COMMANDS: &[&str] = &[
     "setup_state",
     "setup_consent",
     "about_info",
+    "mode_apply",
+    "achievement_bump",
+    "achievements_get",
 ];
 
 fn main() {
