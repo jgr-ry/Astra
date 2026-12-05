@@ -8,6 +8,7 @@
   "permissions": [
     "allow-surface-boot",
     "allow-surface-set-shape",
+    "allow-surface-swipeable",
     "allow-bubble-set-expanded",
     "allow-surface-set-focusable",
     "allow-media-snapshot",

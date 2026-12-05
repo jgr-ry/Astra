@@ -996,3 +996,31 @@
 .stage[data-reduced] .act-live-value {
   animation: none;
 }
+
+/* A swipe on the music changed the song: what the island shows slides the
+   way the finger went and springs back. */
+:root[data-swipe="next"] .compact:not(.compact-side) {
+  animation: swipe-next 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+:root[data-swipe="previous"] .compact:not(.compact-side) {
+  animation: swipe-previous 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes swipe-next {
+  30% {
+    transform: translateX(14px);
+    opacity: 0.6;
+  }
+}
+
+@keyframes swipe-previous {
+  30% {
+    transform: translateX(-14px);
+    opacity: 0.6;
+  }
+}
+
+:root[data-reduced][data-swipe] .compact {
+  animation: none;
+}

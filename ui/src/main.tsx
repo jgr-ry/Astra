@@ -837,6 +837,18 @@ async function main() {
         notchMax(),
       );
     });
+    // Swipes on the closed drop while the music is what it shows: sideways
+    // changes the song (Rust waits for the release to tell a swipe from a tap).
+    const swipeable = createMemo(() => !open() && activities().primary?.kind === "media");
+    createEffect(onChange(swipeable, (on) => void bridge.surfaceSwipeable(on)));
+    const offSwipe = on<{ dir: number }>("astra://swipe", ({ dir }) => {
+      if (!swipeable()) return;
+      media.command(dir > 0 ? "next" : "previous");
+      const root = document.documentElement;
+      root.dataset.swipe = dir > 0 ? "next" : "previous";
+      window.setTimeout(() => delete root.dataset.swipe, 420);
+    });
+    onCleanup(() => void offSwipe.then((f) => f()));
     const activity = () => activities().primary;
     // The next things going on: bubbles beside the island's pill, segments of
     // the notch's tab. The drop shows nothing closed (it is hidden at rest).

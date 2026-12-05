@@ -86,6 +86,12 @@ pub fn surface_boot(app: tauri::AppHandle, core: State<'_, Arc<AppCore>>) -> Boo
 /// was drawn for (`astra://placement`): one for an earlier monitor or scale is
 /// not applied. The page repeats its shape every few seconds, so a silence
 /// means it is gone (`surface.rs`).
+/// The closed drop takes sideways swipes (the music on show) or not.
+#[tauri::command]
+pub fn surface_swipeable(on: bool) {
+    surface::set_swipeable(on);
+}
+
 #[tauri::command(async)]
 pub fn surface_set_shape(x: f64, y: f64, width: f64, height: f64, page: u64, seq: u64, placement: u64) {
     if let Some(s) = surface::surface() {

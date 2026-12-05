@@ -7,6 +7,7 @@ const COMMANDS: &[&str] = &[
     // The drop (surface).
     "surface_boot",
     "surface_set_shape",
+    "surface_swipeable",
     "bubble_set_expanded",
     "surface_set_focusable",
     "media_snapshot",

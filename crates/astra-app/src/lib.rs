@@ -369,6 +369,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
         .invoke_handler(tauri::generate_handler![
             commands::surface_boot,
             commands::surface_set_shape,
+            commands::surface_swipeable,
             commands::bubble_set_expanded,
             commands::ui_log,
             commands::media_snapshot,

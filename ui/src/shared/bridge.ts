@@ -279,6 +279,8 @@ export const bridge = {
    * seconds unchanged as a sign of life (a silent page is reloaded). */
   setShape: (x: number, y: number, width: number, height: number, placement: number) =>
     call<void>("surface_set_shape", { x, y, width, height, page, seq: ++shapeSeq, placement }),
+  /** The closed drop takes sideways swipes (the music on show), or not. */
+  surfaceSwipeable: (on: boolean) => call<void>("surface_swipeable", { on }),
   setExpanded: (expanded: boolean) => call<void>("bubble_set_expanded", { expanded, page }),
   log: (level: "error" | "warn" | "info" | "debug", message: string) => call<void>("ui_log", { level, message }),
   mediaSnapshot: () => call<MediaPayload>("media_snapshot"),
@@ -1851,6 +1853,7 @@ export type EventName =
   | "astra://stopwatch"
   | "astra://downloading"
   | "astra://steam"
+  | "astra://swipe"
   | "astra://steam-news"
   | "astra://low-battery"
   | "astra://reminders"

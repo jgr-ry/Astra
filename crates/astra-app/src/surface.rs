@@ -527,6 +527,9 @@ struct Driver {
     /// the window let the mouse through is the app's underneath, release
     /// included, however the pointer moves meanwhile.
     press_on_us: bool,
+    /// A press on the closed drop while it takes swipes (music on show): its
+    /// x and y; it is a tap or a swipe once released (`swipe_of`).
+    pending_tap: Option<Point>,
     /// When the panel last closed: for a moment after, the shape still
     /// reported is the panel shrinking away, and takes nothing.
     collapsed_at: Option<Instant>,
@@ -582,6 +585,7 @@ impl Driver {
             pressed: false,
             press_from_below: false,
             press_on_us: false,
+            pending_tap: None,
             collapsed_at: None,
             was_expanded: false,
             rested: None,
@@ -1287,14 +1291,37 @@ impl Driver {
                 // clicked at once is after the tab underneath (ADR 0019).
                 let rested = self.rested(cursor, now, mouse.rest_applies());
                 let v = verdict(&Mouse { rested, ..mouse });
+                // A press held on the closed drop that takes swipes: released,
+                // it is a swipe (sideways far enough) or the tap it waited to be.
+                if let Some(start) = self.pending_tap {
+                    if !down && !press_event {
+                        self.pending_tap = None;
+                        match swipe_of(start, local) {
+                            Some(dir) => {
+                                tracing::debug!(target: "ui", dir, "swipe on the drop");
+                                let _ = self.win.emit("astra://swipe", json!({ "dir": dir }));
+                            }
+                            None if !expanded => {
+                                tracing::debug!(target: "ui", "tap on the drop");
+                                let _ = self.win.emit("astra://tap", json!({ "x": start.x }));
+                            }
+                            None => {}
+                        }
+                    }
+                }
                 if pressed_now {
                     // A tap is a press Windows gave to ASTRA: the window was
                     // solid when the button went down. One it gave to the app
                     // underneath (the drop had not yet taken the mouse there)
                     // is that app's alone — never both.
                     if v.inside && !expanded && was_solid && !over {
-                        tracing::debug!(target: "ui", "tap on the drop");
-                        let _ = self.win.emit("astra://tap", json!({ "x": local.x }));
+                        if SWIPEABLE.load(Ordering::Relaxed) && down {
+                            // Wait for the release: a tap, or a swipe.
+                            self.pending_tap = Some(local);
+                        } else {
+                            tracing::debug!(target: "ui", "tap on the drop");
+                            let _ = self.win.emit("astra://tap", json!({ "x": local.x }));
+                        }
                     } else if !v.inside && expanded {
                         tracing::debug!(target: "ui", "press outside the panel");
                         let _ = self.win.emit("astra://outside-press", ());
@@ -1395,6 +1422,24 @@ impl Mouse {
     }
 }
 
+/// Whether the closed drop takes sideways swipes now (the page says so while
+/// the music is on show): its presses then wait for the release.
+static SWIPEABLE: AtomicBool = AtomicBool::new(false);
+
+pub fn set_swipeable(on: bool) {
+    SWIPEABLE.store(on, Ordering::Relaxed);
+}
+
+/// How far sideways (px) a press must travel to be a swipe, not a tap.
+const SWIPE_MIN: f64 = 36.0;
+
+/// A press from `start` released at `end`: a swipe (1 right, -1 left) when it
+/// went sideways far enough and more sideways than down; else none (a tap).
+fn swipe_of(start: Point, end: Point) -> Option<i32> {
+    let (dx, dy) = (end.x - start.x, end.y - start.y);
+    (dx.abs() >= SWIPE_MIN && dx.abs() > dy.abs() * 1.5).then_some(if dx > 0.0 { 1 } else { -1 })
+}
+
 /// The rules (ADR 0004, 0008, 0019):
 /// - the closed drop is clickable on its body near the edge, never over a
 ///   window's caption buttons, over a window whose frame reaches the edge only
@@ -1445,6 +1490,16 @@ mod tests {
             collapsing: false,
             in_zone: true,
         }
+    }
+
+    #[test]
+    fn a_press_moved_sideways_is_a_swipe_else_a_tap() {
+        let p = Point::new;
+        assert_eq!(swipe_of(p(500.0, 6.0), p(560.0, 10.0)), Some(1));
+        assert_eq!(swipe_of(p(500.0, 6.0), p(450.0, 2.0)), Some(-1));
+        // A wobble, or a drag down: a tap.
+        assert_eq!(swipe_of(p(500.0, 6.0), p(510.0, 6.0)), None);
+        assert_eq!(swipe_of(p(500.0, 6.0), p(540.0, 60.0)), None);
     }
 
     #[test]
