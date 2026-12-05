@@ -50,6 +50,7 @@ pub mod state;
 pub mod steam;
 pub mod timer;
 pub mod tokens;
+pub mod voice;
 pub mod weather;
 pub mod whatsnew;
 pub mod x509;

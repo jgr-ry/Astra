@@ -380,6 +380,41 @@ pub struct GeneralConfig {
     /// actions, or only into Files (the quick alert or the panel, as before).
     #[serde(deserialize_with = "lenient::shot_after")]
     pub shot_after: ShotAfter,
+    /// «Oye ASTRA» (on and off is in Features): how it listens and answers.
+    #[serde(deserialize_with = "lenient::voice")]
+    pub voice: VoiceSettings,
+}
+
+/// «Oye ASTRA»'s options (Settings › Dictado y voz). The switch itself is
+/// `FeaturesConfig::wake_word`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct VoiceSettings {
+    /// How readily what is heard is taken for "Oye ASTRA" (and how often the
+    /// model may listen for it).
+    pub sensitivity: crate::voice::Sensitivity,
+    /// The AI's answer to a spoken question is read aloud (only then: never
+    /// for one typed).
+    pub speak: bool,
+    /// The system voice to read with (its id); empty: a voice in ASTRA's
+    /// language, chosen by the system.
+    pub tts_voice: String,
+    /// Not listening while the battery saver is on.
+    pub pause_on_battery_saver: bool,
+    /// Not listening while a full-screen app (a game, a video) is in front.
+    pub pause_in_fullscreen: bool,
+}
+
+impl Default for VoiceSettings {
+    fn default() -> Self {
+        Self {
+            sensitivity: crate::voice::Sensitivity::Normal,
+            speak: true,
+            tts_voice: String::new(),
+            pause_on_battery_saver: true,
+            pause_in_fullscreen: true,
+        }
+    }
 }
 
 /// What a new screenshot does (Win+Shift+S, Print Screen).
@@ -562,6 +597,7 @@ impl Default for GeneralConfig {
             notch_monitors: Vec::new(),
             quick: QuickAlerts::default(),
             shot_after: ShotAfter::Actions,
+            voice: VoiceSettings::default(),
         }
     }
 }
@@ -816,6 +852,29 @@ mod lenient {
         Ok(serde_json::from_value(Value::deserialize(d)?).unwrap_or_default())
     }
 
+    /// The voice's options: what is not an object is the defaults; a field
+    /// that is not readable keeps its default.
+    pub fn voice<'de, D: Deserializer<'de>>(d: D) -> Result<super::VoiceSettings, D::Error> {
+        let mut v = super::VoiceSettings::default();
+        if let Value::Object(map) = Value::deserialize(d)? {
+            let get = |k: &str| map.get(k).cloned();
+            if let Some(s) = get("sensitivity").and_then(|x| serde_json::from_value(x).ok()) {
+                v.sensitivity = s;
+            }
+            v.speak = get("speak").and_then(|x| x.as_bool()).unwrap_or(v.speak);
+            if let Some(s) = get("ttsVoice").and_then(|x| x.as_str().map(|s| s.chars().take(200).collect())) {
+                v.tts_voice = s;
+            }
+            v.pause_on_battery_saver = get("pauseOnBatterySaver")
+                .and_then(|x| x.as_bool())
+                .unwrap_or(v.pause_on_battery_saver);
+            v.pause_in_fullscreen = get("pauseInFullscreen")
+                .and_then(|x| x.as_bool())
+                .unwrap_or(v.pause_in_fullscreen);
+        }
+        Ok(v)
+    }
+
     /// The quick alerts: what is not an object (a hand-edited file) is all on;
     /// a field that is not a switch keeps its default.
     pub fn quick<'de, D: Deserializer<'de>>(d: D) -> Result<super::QuickAlerts, D::Error> {
@@ -990,6 +1049,9 @@ pub struct ShortcutsConfig {
     pub media: Option<String>,
     /// Opens the drop on the quick note.
     pub note: Option<String>,
+    /// «¿Qué hay en pantalla?»: a picture of the screen under the pointer,
+    /// into the chat with a question (sent only when the user sends it).
+    pub screen: Option<String>,
 }
 
 impl Default for ShortcutsConfig {
@@ -998,9 +1060,15 @@ impl Default for ShortcutsConfig {
             palette: Some("Ctrl+Alt+Space".into()),
             media: None,
             note: None,
+            screen: Some(SCREEN_SHORTCUT.into()),
         }
     }
 }
+
+/// The default «¿Qué hay en pantalla?» shortcut: free on common layouts
+/// (Ctrl+Alt is AltGr, and AltGr+P types nothing in Spanish, Catalan or US
+/// English), and not taken by Windows.
+pub const SCREEN_SHORTCUT: &str = "Ctrl+Alt+P";
 
 impl ConfigDomain for ShortcutsConfig {
     const FILE: &'static str = "shortcuts.json";
@@ -1449,6 +1517,19 @@ mod tests {
     }
 
     #[test]
+    fn voice_settings_read_old_and_odd_files() {
+        let old: GeneralConfig = serde_json::from_str(r#"{"soundVolume":10}"#).unwrap();
+        assert_eq!(old.voice, VoiceSettings::default());
+        let odd: GeneralConfig = serde_json::from_str(r#"{"voice":{"sensitivity":"loud","speak":false,"ttsVoice":7}}"#).unwrap();
+        assert_eq!(odd.voice.sensitivity, crate::voice::Sensitivity::Normal);
+        assert!(!odd.voice.speak && odd.voice.tts_voice.is_empty() && odd.voice.pause_in_fullscreen);
+        let f: FeaturesConfig = serde_json::from_str("{}").unwrap();
+        assert!(!f.wake_word && f.screen_look, "the wake word stays off until asked for");
+        let s: ShortcutsConfig = serde_json::from_str(r#"{"palette":"Ctrl+Space"}"#).unwrap();
+        assert_eq!(s.screen.as_deref(), Some(SCREEN_SHORTCUT));
+    }
+
+    #[test]
     fn network_and_vpn_alerts_come_on_for_old_files() {
         let old: GeneralConfig = serde_json::from_str(r#"{"quick":{"sound":true,"lockKeys":false}}"#).unwrap();
         let q = old.sanitized().quick;
@@ -1516,6 +1597,12 @@ pub struct FeaturesConfig {
     /// iPhone Shortcuts → the island: a listener on the home network for a
     /// Shortcut to send a note, a link or the clipboard. Off until asked for.
     pub shortcuts: bool,
+    /// «Oye ASTRA»: the microphone stays open, heard only on the PC, to wake
+    /// ASTRA by voice (needs the dictation model). Off until asked for.
+    pub wake_word: bool,
+    /// «¿Qué hay en pantalla?»: a picture of the screen for the chat, only
+    /// when asked (its shortcut, the palette, or by voice).
+    pub screen_look: bool,
 }
 
 impl Default for FeaturesConfig {
@@ -1543,6 +1630,8 @@ impl Default for FeaturesConfig {
             record: true,
             airpods: true,
             shortcuts: false,
+            wake_word: false,
+            screen_look: true,
         }
     }
 }
