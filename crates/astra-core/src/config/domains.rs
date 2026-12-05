@@ -250,10 +250,13 @@ pub enum NotchItem {
     /// Live integrations: a workflow running, a deploy building, and their
     /// results; payments and bookings as they come.
     Integrations,
+    /// A parcel arriving today, out for delivery, delivered or waiting to be
+    /// picked up (from shops' and couriers' notifications).
+    Packages,
 }
 
 impl NotchItem {
-    pub const ALL: [NotchItem; 18] = [
+    pub const ALL: [NotchItem; 19] = [
         NotchItem::Notices,
         NotchItem::Recording,
         NotchItem::Agents,
@@ -264,6 +267,7 @@ impl NotchItem {
         NotchItem::Event,
         NotchItem::Phone,
         NotchItem::Download,
+        NotchItem::Packages,
         NotchItem::Steam,
         NotchItem::Integrations,
         NotchItem::Media,
@@ -1437,6 +1441,11 @@ mod tests {
         let off: NotificationsConfig = serde_json::from_str(r#"{"otp":false}"#).unwrap();
         assert!(!off.otp && off.otp_clear);
         assert_eq!(serde_json::to_value(&off).unwrap()["otpClear"], true);
+        // Saved before the AI summary, replies and parcels: on, but the
+        // summary by itself when back (it sends without a click).
+        assert!(n.ai_summary && n.quick_reply && n.reply_suggestions && n.parcels);
+        assert!(!n.summary_on_back);
+        assert_eq!(serde_json::to_value(&off).unwrap()["summaryOnBack"], false);
     }
 
     #[test]
@@ -1576,6 +1585,24 @@ pub struct NotificationsConfig {
     /// A code copied from there leaves the clipboard two minutes later, if
     /// nothing else was copied meanwhile (Windows). On unless switched off.
     pub otp_clear: bool,
+    /// «Resumir» in the notifications list: the AI sums up what is waiting
+    /// (only on a click). On unless switched off; it needs the chat's AI.
+    pub ai_summary: bool,
+    /// The summary also comes by itself in «Mientras no estabas», back after
+    /// a while away (it sends the notifications without a click). Off unless
+    /// the user turns it on.
+    pub summary_on_back: bool,
+    /// «Responder» on a WhatsApp or Discord notification that just arrived:
+    /// the reply goes to the clipboard and the app opens (Windows lets no
+    /// app type in another's notification). On unless switched off.
+    pub quick_reply: bool,
+    /// «✦ Sugerir» beside it: the AI writes three short replies (only on a
+    /// click). On unless switched off.
+    pub reply_suggestions: bool,
+    /// Parcels: "llega hoy", "en reparto", "entregado" read in the
+    /// notifications of shops, couriers and mail, shown in the island.
+    /// On unless switched off.
+    pub parcels: bool,
 }
 
 impl Default for NotificationsConfig {
@@ -1587,6 +1614,11 @@ impl Default for NotificationsConfig {
             arrival: Arrival::default(),
             otp: true,
             otp_clear: true,
+            ai_summary: true,
+            summary_on_back: false,
+            quick_reply: true,
+            reply_suggestions: true,
+            parcels: true,
         }
     }
 }
