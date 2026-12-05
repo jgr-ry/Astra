@@ -24,6 +24,7 @@ export type NotchItemId =
   | "phone"
   | "download"
   | "steam"
+  | "printer"
   | "integrations"
   | "media"
   | "deviceBattery"
@@ -54,6 +55,7 @@ export const DEFAULT_NOTCH: NotchItemSetting[] = [
   { id: "phone", visible: true },
   { id: "download", visible: true },
   { id: "steam", visible: true },
+  { id: "printer", visible: true },
   { id: "integrations", visible: true },
   { id: "media", visible: true },
   { id: "deviceBattery", visible: true },
@@ -123,6 +125,9 @@ export interface NotchState {
   /** The screen being recorded: how long as the user reads it ("00:42"),
    *  or (`saving`) the file being finished. */
   recording?: { elapsed: string; saving?: boolean } | null;
+  /** Something printing, just printed, or a printer that needs a hand
+   *  (state/printer.ts `printerActivity`). */
+  printer?: Omit<Extract<Activity, { kind: "printer" }>, "kind"> | null;
   /** A live integration (state/live.ts), as worded (liveWords). */
   live?: Omit<Extract<Activity, { kind: "live" }>, "kind"> | null;
 }
@@ -144,7 +149,7 @@ export function phoneProgressOf(
 export function pillWidthOf(a: Activity | null): PillWidth {
   if (!a) return "rest";
   if (a.kind === "media" && a.lyric) return "lyric";
-  if (a.kind === "call" || a.kind === "meeting" || a.kind === "download" || a.kind === "phone" || a.kind === "device" || a.kind === "steam" || a.kind === "countdown" || a.kind === "live") return "label";
+  if (a.kind === "call" || a.kind === "meeting" || a.kind === "download" || a.kind === "phone" || a.kind === "device" || a.kind === "steam" || a.kind === "countdown" || a.kind === "live" || a.kind === "printer") return "label";
   if (a.kind === "agent" && a.label) return "label";
   return "activity";
 }
@@ -166,6 +171,7 @@ export function notchSideOf(a: Activity): NotchSide {
     case "steam":
     case "countdown":
     case "recording":
+    case "printer":
       return "value";
     default:
       return "glyph";
@@ -342,6 +348,8 @@ function activityOf(id: NotchItemId, s: NotchState): Activity | null {
       return s.countdown ? { kind: "countdown", name: s.countdown.name, text: s.countdown.text, today: s.countdown.today } : null;
     case "steam":
       return s.steam ? { kind: "steam", name: s.steam.name, cover: s.steam.cover, done: s.steam.done, text: s.steam.text } : null;
+    case "printer":
+      return s.printer ? { kind: "printer", ...s.printer } : null;
     case "recording":
       return s.recording ? { kind: "recording", elapsed: s.recording.elapsed, saving: !!s.recording.saving } : null;
     case "integrations":

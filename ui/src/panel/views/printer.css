@@ -1,0 +1,209 @@
+/* Printing: a printer in a ring of its pages, the document, and "Ver cola". */
+
+.printer {
+  position: absolute;
+  inset: 0;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  animation: printer-in 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.printer-none {
+  justify-content: center;
+  color: rgb(var(--fg) / 0.6);
+  font-size: 14px;
+}
+
+@keyframes printer-in {
+  from {
+    opacity: 0;
+    transform: scale(0.88) translateY(-8px);
+  }
+  55% {
+    opacity: 1;
+  }
+}
+
+.printer-icon {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+}
+
+.printer-art {
+  width: 100%;
+  height: 100%;
+}
+
+.printer-track,
+.printer-ring {
+  fill: none;
+  stroke-width: 3.2;
+}
+
+.printer-track {
+  stroke: rgb(var(--fg) / 0.12);
+}
+
+.printer-ring {
+  stroke: #0a84ff;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 24px 24px;
+  transition: stroke-dashoffset 700ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.printer-ring[data-unknown] {
+  animation: printer-turn 1.2s linear infinite;
+  transition: none;
+}
+
+@keyframes printer-turn {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}
+
+.printer[data-kind="done"] .printer-ring {
+  stroke: #30d158;
+}
+
+.printer[data-kind="problem"] .printer-track {
+  stroke: rgb(255 69 58 / 0.35);
+}
+
+.printer-body {
+  fill: none;
+  stroke: rgb(var(--fg) / 0.9);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* A green check or a red "!" pops onto the corner. */
+.printer-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2.5px solid rgb(var(--bg));
+  display: grid;
+  place-items: center;
+  animation: printer-badge 520ms 200ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.printer-ok {
+  background: #30d158;
+}
+
+.printer-bad {
+  background: #ff453a;
+}
+
+.printer-badge svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes printer-badge {
+  from {
+    transform: scale(0);
+  }
+}
+
+.printer-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.printer-line {
+  font-size: 12.5px;
+  color: rgb(var(--fg) / 0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.printer[data-kind="done"] .printer-line {
+  color: #30d158;
+}
+
+.printer[data-kind="problem"] .printer-line {
+  color: #ff6b61;
+  font-weight: 600;
+}
+
+.printer-doc {
+  font-size: 17px;
+  font-weight: 600;
+  color: rgb(var(--fg));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.printer-name {
+  font-size: 12px;
+  color: rgb(var(--fg) / 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.printer-queue {
+  flex: none;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(var(--fg) / 0.12);
+  color: rgb(var(--fg));
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 160ms ease;
+}
+
+.printer[data-kind="problem"] .printer-queue {
+  background: #ff453a;
+  color: #fff;
+  box-shadow: 0 6px 18px -6px rgb(255 69 58 / 0.8);
+}
+
+.printer-queue:hover,
+.printer-queue:focus-visible {
+  transform: scale(1.06);
+}
+
+.printer-queue:active {
+  transform: scale(0.95);
+}
+
+.printer-queue:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+:root[data-reduced] .printer,
+:root[data-reduced] .printer-badge,
+:root[data-reduced] .printer-ring {
+  animation: none;
+  transition: none;
+}

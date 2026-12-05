@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-sound-custom-pick"
+description = "Enables the sound_custom_pick command without any pre-configured scope."
+commands.allow = ["sound_custom_pick"]
+
+[[permission]]
+identifier = "deny-sound-custom-pick"
+description = "Denies the sound_custom_pick command without any pre-configured scope."
+commands.deny = ["sound_custom_pick"]

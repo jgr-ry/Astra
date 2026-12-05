@@ -39,7 +39,9 @@ export type ViewId =
   /** Something an iPhone Shortcut sent: a note (Copy) or a link (Open). */
   | "shortcut"
   /** Files dragged onto the island with the phone on: send to the phone, or ask the AI. */
-  | "dropTarget";
+  | "dropTarget"
+  /** Printing: the document and its pages, "Impreso", or what is wrong — and "Ver cola". */
+  | "printer";
 
 export interface Availability {
   /** A coding agent is waiting for a yes or a no. */
@@ -139,6 +141,7 @@ export function chooseView(
   shot = false,
   airpods = false,
   shortcut = false,
+  printing = false,
 ): ViewId {
   // A call ringing comes first, even before an agent waiting: it cannot wait.
   if (chosen === "incoming" && ringing) return "incoming";
@@ -146,6 +149,8 @@ export function chooseView(
   // A card told once (AirPods, a Shortcut's note): while it is there.
   if (chosen === "airpods" && airpods) return "airpods";
   if (chosen === "shortcut" && shortcut) return "shortcut";
+  // Printing (a problem opens it by itself): while there is something to say.
+  if (chosen === "printer" && printing) return "printer";
   // Files being dragged in: where they can go (not over a permission request).
   if (chosen === "dropTarget" && available[0] !== "approval" && available[0] !== "question") return "dropTarget";
   if (available[0] === "approval" || available[0] === "question") return available[0];

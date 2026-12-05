@@ -37,6 +37,20 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
             crate::away::stop();
         }
     }
+    if previous.printer != next.printer {
+        if next.printer {
+            crate::printer::start(app, core);
+        } else {
+            crate::printer::stop(app);
+        }
+    }
+    if previous.screen_time != next.screen_time {
+        if next.screen_time {
+            crate::screen_time::start(core);
+        } else {
+            crate::screen_time::stop();
+        }
+    }
     if previous.steam != next.steam {
         if next.steam {
             crate::steam::start(app, core);

@@ -144,7 +144,8 @@
       "shot": "Captura nueva",
       "airpods": "AirPods",
       "shortcut": "Desde el iPhone",
-      "dropTarget": "Soltar archivos"
+      "dropTarget": "Soltar archivos",
+      "printer": "Impresora"
     }
   },
   "agent": {
@@ -361,7 +362,8 @@
         "steam": "Steam: descarga o actualización (juego, progreso y velocidad)",
         "countdown": "Cuenta atrás (la más cercana y los días que faltan)",
         "recording": "Grabación de pantalla (punto rojo y cuánto lleva; púlsala para pararla)",
-        "integrations": "Integraciones en vivo (CI, despliegues, pagos y reservas)"
+        "integrations": "Integraciones en vivo (CI, despliegues, pagos y reservas)",
+        "printer": "Impresión (documento, páginas y avisos de la impresora)"
       },
       "moveUp": "Subir",
       "moveDown": "Bajar",
@@ -440,7 +442,8 @@
       "shotActions": "Mostrar acciones",
       "shotFiles": "Solo guardar en Archivos",
       "shotsOff": "Enciende «Capturas» en Funciones.",
-      "quickScreenshotActions": "Con «Mostrar acciones», la captura sale con sus botones."
+      "quickScreenshotActions": "Con «Mostrar acciones», la captura sale con sus botones.",
+      "notchItemPrinterOff": "Enciende «Impresora» en Funciones para verlo."
     },
     "panel": {
       "title": "Panel",
@@ -500,7 +503,7 @@
       "agentsTitle": "Agentes",
       "windowsOff": "Apagadas en Funciones: enciéndelas para verlas en la gota.",
       "whatTitle": "Qué suena",
-      "whatNote": "Escúchalos con ▶ y apaga los que no quieras. Son de ASTRA, hechos al vuelo: ningún archivo de otra app.",
+      "whatNote": "Escúchalos con ▶ y apaga los que no quieras. Los de ASTRA se hacen al vuelo; con «Elegir archivo…» pones uno tuyo.",
       "listen": "Escuchar: {what}",
       "what": {
         "agentNeeds": "Un agente te necesita (permiso o pregunta)",
@@ -538,7 +541,23 @@
     "sounds": {
       "title": "Sonidos",
       "subtitle": "Si suenan, a qué volumen y cuáles.",
-      "keywords": "sonidos sonido volumen probar escuchar silenciar avisos agentes chat temporizador recordatorio"
+      "keywords": "sonidos sonido volumen probar escuchar silenciar avisos agentes chat temporizador recordatorio archivo propio personalizado mp3 wav ogg",
+      "custom": "Usar mis sonidos",
+      "customHint": "Un archivo tuyo para cada aviso, si eliges uno.",
+      "customInfo": "WAV, MP3 u OGG de hasta 2 MB y 10 segundos. ASTRA guarda una copia, así que puedes mover o borrar el original. «Restaurar» vuelve al sonido de ASTRA. Apagado, suenan los de ASTRA y tus archivos se quedan.",
+      "pick": "Elegir archivo…",
+      "reset": "Restaurar",
+      "yours": "Tu sonido",
+      "pickTitle": "Elige un sonido",
+      "pickFilter": "Sonidos (WAV, MP3, OGG)",
+      "error": {
+        "soundTooLarge": "Ese archivo pasa de 2 MB.",
+        "soundTooLong": "Ese sonido dura más de 10 segundos.",
+        "soundNotSound": "No es un WAV, MP3 u OGG que se pueda usar.",
+        "disk": "No se ha podido guardar la copia.",
+        "invalid": "Ese aviso no admite un sonido propio.",
+        "not in ASTRA": "Solo dentro de ASTRA."
+      }
     },
     "today": {
       "title": "Hoy",
@@ -926,8 +945,8 @@
       "off": "Apagado en Funciones."
     },
     "system": {
-      "title": "Batería",
-      "subtitle": "En el portátil, ASTRA gasta menos cuando hace falta.",
+      "title": "Uso y batería",
+      "subtitle": "Cuánto usas el PC y, en un portátil, la batería.",
       "gameMode": "Modo juego",
       "gameModeHint": "Con un juego a pantalla completa, ASTRA no se asoma.",
       "batteryTitle": "Batería",
@@ -948,8 +967,25 @@
       "windowsSaver": "ahorro de energía de Windows",
       "saving": "Ahorrando",
       "notSaving": "Normal",
-      "keywords": "batería ahorro energía portátil cargador rendimiento",
-      "gameModeInfo": "También con cualquier app a pantalla completa delante: las peticiones de los agentes vuelven a la terminal y los avisos esperan a que salgas."
+      "keywords": "batería ahorro energía portátil cargador rendimiento tiempo de pantalla uso apps juego",
+      "gameModeInfo": "También con cualquier app a pantalla completa delante: las peticiones de los agentes vuelven a la terminal y los avisos esperan a que salgas.",
+      "screenTimeTitle": "Tiempo de pantalla",
+      "screenTimeNote": "Solo en este PC; nunca sale de él.",
+      "screenTime": "Contar el tiempo de pantalla",
+      "screenTimeHint": "Cuánto usas el PC hoy y esta semana, y en qué apps.",
+      "screenTimeInfo": "Cuenta solo mientras estás: si no tocas el teclado ni el ratón en 2 minutos o bloqueas la sesión, para. Apunta el nombre de la app de delante, nunca lo que hay en ella. ASTRA no se cuenta. Se guardan cinco semanas.",
+      "screenTimeToday": "Hoy",
+      "screenTimeWeek": "Esta semana",
+      "screenTimeTodayShort": "Hoy",
+      "screenTimeWeekShort": "Semana",
+      "screenTimeAverage": "Media diaria: {time}",
+      "screenTimeNoneToday": "Aún no hay tiempo contado hoy.",
+      "screenTimeNoneWeek": "Aún no hay tiempo contado esta semana.",
+      "screenTimeClear": "Borrar datos",
+      "screenTimeClearHint": "Olvida todo el tiempo contado hasta ahora.",
+      "screenTimeClearButton": "Borrar",
+      "screenTimeClearSure": "¿Seguro? Pulsa otra vez",
+      "screenTimeCleared": "Borrado. Empieza a contar de cero."
     },
     "privacy": {
       "title": "Privacidad y seguridad",
@@ -1115,6 +1151,16 @@
           "what": "El día del último «Buenos días»",
           "where": "…\\state\\morning.json",
           "howLong": "Hasta el día siguiente"
+        },
+        "14": {
+          "what": "Tu tiempo de pantalla (nombre de cada app y minutos)",
+          "where": "…\\state\\screen-time.json",
+          "howLong": "Cinco semanas, solo con «Contar el tiempo de pantalla»"
+        },
+        "15": {
+          "what": "Tus sonidos (una copia de cada archivo que elegiste)",
+          "where": "%LOCALAPPDATA%\\ASTRA\\sounds",
+          "howLong": "Hasta que pulsas «Restaurar»"
         }
       },
       "openData": "Abrir carpeta de datos",
@@ -1477,7 +1523,13 @@
       "airpodsInfo": "Escucha por Bluetooth los anuncios que emiten los AirPods y Beats (solo escucha: no envía nada ni se conecta). Solo muestra los que están a un metro o dos, y prefiere el modelo emparejado con este PC. No guarda nada.",
       "shortcuts": "Atajos del iPhone",
       "shortcutsHint": "Un atajo del iPhone envía una nota, un enlace o texto al portapapeles.",
-      "shortcutsInfo": "Abre un puerto solo en tu red de casa y pide un token largo. Solo texto: nunca ejecuta nada y los enlaces se abren solo si pulsas Abrir."
+      "shortcutsInfo": "Abre un puerto solo en tu red de casa y pide un token largo. Solo texto: nunca ejecuta nada y los enlaces se abren solo si pulsas Abrir.",
+      "printer": "Impresora",
+      "printerHint": "Lo que se imprime, «Impreso» y si la impresora necesita algo.",
+      "printerInfo": "Lee la cola de impresión de Windows en tu PC: el documento con sus páginas, un «Impreso» al terminar y, en rojo, si falta papel, hay un atasco, está sin conexión o en pausa, con «Ver cola». Nada sale de tu PC ni se cambia en la cola.",
+      "screenTime": "Tiempo de pantalla",
+      "screenTimeHint": "Cuánto usas el PC y cada app, solo en Ajustes.",
+      "screenTimeInfo": "Cada 10 segundos, mientras estás delante, ASTRA apunta qué app está en primer plano (solo su nombre, nunca el título de la ventana). Se guarda cinco semanas en tu PC y nunca se envía."
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
@@ -2864,7 +2916,9 @@
         "10": "Tu voz, solo mientras dictas: se pasa a texto en tu PC, no se guarda y nunca sale de él.",
         "11": "El texto que tienes seleccionado en la app de delante, solo al pulsar el atajo de la paleta y nunca en un campo de contraseña, para ofrecerte qué hacer con él; se queda en memoria un cuarto de hora como mucho.",
         "12": "Cuánto rato llevas sin tocar el teclado ni el ratón (solo ese tiempo, nunca qué teclas ni dónde), para «Mientras no estabas» y «Buenos días».",
-        "13": "Solo si eliges el aviso de volumen de ASTRA en lugar del de Windows: las teclas de subir, bajar y silenciar el volumen, para cambiarlo él. Ninguna otra tecla: las demás pasan sin que ASTRA las mire."
+        "13": "Solo si eliges el aviso de volumen de ASTRA en lugar del de Windows: las teclas de subir, bajar y silenciar el volumen, para cambiarlo él. Ninguna otra tecla: las demás pasan sin que ASTRA las mire.",
+        "14": "La cola de impresión de Windows (el nombre del documento, sus páginas y el estado de la impresora), para enseñar lo que se imprime en la isla.",
+        "15": "Solo si enciendes el tiempo de pantalla: qué app está delante cada 10 segundos (su nombre, nunca el título ni lo que hay en ella)."
       },
       "keepsTitle": "Qué guarda y dónde",
       "keeps": {
@@ -3117,5 +3171,30 @@
     "sendTo": "Suelta para enviar a",
     "yourPhone": "tu móvil",
     "askTo": "Suelta para preguntar a"
+  },
+  "printer": {
+    "document": "Documento",
+    "printing": "Imprimiendo",
+    "pagesShort": "{printed}/{total}",
+    "pagesOf": "Imprimiendo · {printed}/{total} páginas",
+    "printed": "Impreso",
+    "printedLabel": "Impreso · {document}",
+    "printedPages": {
+      "one": "Impreso · {count} página",
+      "other": "Impreso · {count} páginas"
+    },
+    "queue": "Ver cola",
+    "nothing": "No se está imprimiendo nada.",
+    "problem": {
+      "paperOut": "Sin papel",
+      "paperJam": "Papel atascado",
+      "offline": "Sin conexión",
+      "doorOpen": "Tapa abierta",
+      "noToner": "Sin tinta",
+      "needsYou": "Necesita atención",
+      "error": "Error al imprimir",
+      "paused": "En pausa",
+      "tonerLow": "Queda poca tinta"
+    }
   }
 }

@@ -78,6 +78,12 @@ pub fn recording() -> Result<Vec<(String, bool)>, String> {
 #[cfg(windows)]
 pub(crate) use imp::exe_of;
 
+/// The program's own description ("Spotify"), when its file has one (Windows).
+#[cfg(windows)]
+pub(crate) fn description(exe: &str) -> Option<String> {
+    imp::description(exe)
+}
+
 /// The name of a program from its file: its file name without the extension.
 pub fn name_from_path(path: &str) -> String {
     let file = path.rsplit(['\\', '/']).next().unwrap_or(path);

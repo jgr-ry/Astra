@@ -25,6 +25,8 @@ const ALL: FeaturesConfig = {
   steam: true,
   airpods: true,
   shortcuts: false,
+  printer: true,
+  screenTime: false,
   morning: true,
   record: true,
 };

@@ -32,6 +32,7 @@ mod paths;
 mod personality;
 mod phone;
 mod power;
+mod printer;
 mod probe;
 mod quick;
 mod recent;
@@ -39,6 +40,7 @@ mod record;
 #[cfg(test)]
 mod release_checks;
 mod reminders;
+mod screen_time;
 mod selection;
 mod settings;
 mod setup;
@@ -502,6 +504,13 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             steam::steam_play,
             steam::steam_downloads,
             steam::steam_week,
+            printer::printer_now,
+            printer::printer_queue,
+            screen_time::screen_time_summary,
+            screen_time::screen_time_clear,
+            sound::sound_custom_pick,
+            sound::sound_custom_reset,
+            sound::sound_custom_read,
             recent::files_forget,
             recent::files_text,
             recent::files_drag,
@@ -590,6 +599,8 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             quick::apply(&handle, &setup_core);
             away::start(&handle, &setup_core);
             steam::start(&handle, &setup_core);
+            printer::start(&handle, &setup_core);
+            screen_time::start(&setup_core);
             recent::init(&handle, &setup_core);
             device_battery::apply(&handle, &setup_core);
             today::init(&handle, &setup_core);

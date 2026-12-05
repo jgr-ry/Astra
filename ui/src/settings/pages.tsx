@@ -4,6 +4,10 @@
 import { createResource, createSignal, For, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
 import {
   steamBridge,
+  customSoundBridge,
+  screenTimeBridge,
+  type ScreenTimeView,
+  type SoundEvent,
   isFixedMode,
   DEFAULT_QUICK,
   type QuickAlerts,
@@ -130,6 +134,7 @@ const FEATURE_HOME: Partial<Record<FeatureId, SettingsPageId>> = {
   phone: "phone",
   airpods: "apple",
   shortcuts: "apple",
+  screenTime: "system",
   clipboard: "shortcuts",
   palette: "shortcuts",
   automations: "automations",
@@ -538,6 +543,7 @@ export function DropPage(props: P): JSX.Element {
             if (id === "download" && !s().features.downloads) return t("drop.notchItemDownloadOff");
             if (id === "phone" && !s().features.phone) return t("drop.notchItemPhoneOff");
             if (id === "steam" && !s().features.steam) return t("drop.notchItemSteamOff");
+            if (id === "printer" && !s().features.printer) return t("drop.notchItemPrinterOff");
             if ((id === "meeting" || id === "event") && !(s().general.today?.calendars.length ?? 0)) return t("drop.notchItemMeetingOff");
             return undefined;
           }}
@@ -941,11 +947,31 @@ export function SoundsPage(props: P): JSX.Element {
     sounds.volume = s().general.soundVolume;
     sounds.play(cue);
   };
+  // The user's own sound for an event: played when it has one (and they are on).
+  const customOn = () => s().general.customSoundsOn !== false;
+  const fileOf = (id: SoundEvent) => s().general.customSounds?.[id];
+  const listen = async (id: SoundEvent, cue: Cue) => {
+    const file = customOn() ? fileOf(id) : undefined;
+    sounds.enabled = true;
+    sounds.volume = s().general.soundVolume;
+    if (file && (await sounds.playFile(file, () => customSoundBridge.read(id)))) return;
+    sounds.play(cue);
+  };
+  const [why, setWhy] = createSignal<{ id: SoundEvent; code: string } | null>(null);
+  const pick = async (id: SoundEvent) => {
+    setWhy(null);
+    const r = await customSoundBridge.pick(id);
+    if (!r.ok) setWhy({ id, code: r.error });
+    else if (r.value) void listen(id, "notification");
+  };
   return (
     <Page title={t("sounds.title")} subtitle={t("sounds.subtitle")}>
       <Group title={t("notifications.soundsTitle")}>
         <Row label={t("notifications.sounds")} description={t("notifications.soundsHint")}>
           <Toggle label={t("notifications.sounds")} checked={s().general.sounds} onChange={(v) => void props.store.update("general", { sounds: v })} />
+        </Row>
+        <Row label={t("sounds.custom")} description={t("sounds.customHint")} info={t("sounds.customInfo")} disabled={!s().general.sounds}>
+          <Toggle label={t("sounds.custom")} checked={customOn()} disabled={!s().general.sounds} onChange={(v) => void props.store.update("general", { customSoundsOn: v })} />
         </Row>
         <Row label={t("notifications.volume")} disabled={!s().general.sounds}>
           <Slider
@@ -974,13 +1000,36 @@ export function SoundsPage(props: P): JSX.Element {
               void props.store.update("general", { mutedSounds: on ? rest : [...rest, e.id] });
             };
             return (
-              <Row label={t(`notifications.what.${e.id}`)} disabled={!s().general.sounds}>
+              <Row
+                label={t(`notifications.what.${e.id}`)}
+                description={
+                  why()?.id === e.id
+                    ? t(`sounds.error.${why()!.code}`)
+                    : fileOf(e.id) && customOn()
+                      ? t("sounds.yours")
+                      : undefined
+                }
+                disabled={!s().general.sounds}
+              >
+                <Show when={customOn()}>
+                  <span class="sound-custom" data-error={why()?.id === e.id ? "" : undefined}>
+                    <Show when={fileOf(e.id)}>
+                      <button class="sound-reset" disabled={!s().general.sounds} onClick={() => void customSoundBridge.reset(e.id).then(() => setWhy(null))}>
+                        {t("sounds.reset")}
+                      </button>
+                    </Show>
+                    <button class="sound-pick" disabled={!s().general.sounds} onClick={() => void pick(e.id)}>
+                      {t("sounds.pick")}
+                    </button>
+                  </span>
+                  <span class="row-gap" />
+                </Show>
                 <button
                   class="sound-play"
                   aria-label={t("notifications.listen", { what: t(`notifications.what.${e.id}`) })}
                   title={t("notifications.listen", { what: t(`notifications.what.${e.id}`) })}
                   disabled={!s().general.sounds || s().general.soundVolume === 0}
-                  onClick={() => test(e.cue)}
+                  onClick={() => void listen(e.id, e.cue)}
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M8 5.5v13l10.5-6.5z" />
@@ -2065,10 +2114,148 @@ export function SystemPage(props: P): JSX.Element {
           </Row>
         </Group>
       </Show>
+      <ScreenTime store={props.store} />
       <Show when={s().features.steam}>
         <PlayWeek store={props.store} />
       </Show>
     </Page>
+  );
+}
+
+/** What the browser preview shows of screen time (no Rust behind it). */
+function demoScreenTime(range: "today" | "week"): ScreenTimeView {
+  const today: [string, number][] = [
+    ["Google Chrome", 142],
+    ["Visual Studio Code", 96],
+    ["Discord", 41],
+    ["Spotify", 18],
+    ["Explorador de archivos", 9],
+  ];
+  const week: [string, number][] = [
+    ["Visual Studio Code", 812],
+    ["Google Chrome", 655],
+    ["Discord", 230],
+    ["Steam", 184],
+    ["Spotify", 77],
+    ["Explorador de archivos", 41],
+  ];
+  const weekday = (new Date().getDay() + 6) % 7;
+  const days = [380, 512, 441, 298, 466, 306, 220].map((m, i) => (i < weekday ? m : i === weekday ? 306 : 0));
+  return {
+    todayMinutes: 306,
+    weekMinutes: days.reduce((a, b) => a + b, 0),
+    apps: (range === "today" ? today : week).map(([name, minutes]) => ({ name, minutes })),
+    weekDays: days,
+    weekday,
+    icons: {},
+  };
+}
+
+/** Screen time (Your PC): today or this week, the days of the week and the
+ *  apps used most, with a switch (off until asked for) and "Borrar datos".
+ *  Counted on this PC only (crates/astra-app/src/screen_time.rs). */
+function ScreenTime(props: { store: P["store"] }): JSX.Element {
+  const c = () => props.store.catalog();
+  const t = (k: string, a?: Args) => c().t(`settings.system.${k}`, a);
+  const s = () => props.store.snap()!;
+  const on = () => s().features.screenTime;
+  const time = (m: number) => playedFor(m, (k, a) => c().t(k, a));
+  const [range, setRange] = createSignal<"today" | "week">("today");
+  const [view, { refetch }] = createResource(
+    () => (on() ? range() : null),
+    async (r) => (IS_TAURI ? await screenTimeBridge.summary(r) : demoScreenTime(r)),
+  );
+  // Kept current while the page is open (it counts every 10 s).
+  const tick = window.setInterval(() => on() && void refetch(), 60_000);
+  onCleanup(() => clearInterval(tick));
+  const [confirm, setConfirm] = createSignal(false);
+  const [cleared, setCleared] = createSignal(false);
+  const clear = async () => {
+    if (!confirm()) {
+      setConfirm(true);
+      return;
+    }
+    setConfirm(false);
+    const r = await screenTimeBridge.clear();
+    if (r.ok || !IS_TAURI) {
+      setCleared(true);
+      void refetch();
+    }
+  };
+  const total = () => (range() === "today" ? view()?.todayMinutes : view()?.weekMinutes) ?? 0;
+  const top = () => Math.max(1, view()?.apps[0]?.minutes ?? 1);
+  const peak = () => Math.max(1, ...(view()?.weekDays ?? [1]));
+  // The week's days, Monday first, named as the user reads them ("L", "M"…).
+  const dayName = (i: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (view()?.weekday ?? 0) + i);
+    return c().date(d, { weekday: "narrow" });
+  };
+  return (
+    <Group title={t("screenTimeTitle")} note={t("screenTimeNote")}>
+      <Row label={t("screenTime")} description={t("screenTimeHint")} info={t("screenTimeInfo")}>
+        <Toggle label={t("screenTime")} checked={on()} onChange={(v) => void props.store.update("features", { screenTime: v })} />
+      </Row>
+      <Show when={on()}>
+        <div class="row screen-time">
+          <div class="st-head">
+            <div class="st-total">
+              <span class="st-caption">{t(range() === "today" ? "screenTimeToday" : "screenTimeWeek")}</span>
+              <strong class="st-number">{time(total())}</strong>
+              <Show when={range() === "week"}>
+                <span class="st-caption">{t("screenTimeAverage", { time: time(Math.round(total() / ((view()?.weekday ?? 0) + 1))) })}</span>
+              </Show>
+            </div>
+            <Segmented
+              label={t("screenTimeTitle")}
+              value={range()}
+              options={[
+                { value: "today", label: t("screenTimeTodayShort") },
+                { value: "week", label: t("screenTimeWeekShort") },
+              ]}
+              onChange={setRange}
+            />
+          </div>
+          <Show when={range() === "week"}>
+            <div class="st-days" role="img" aria-label={t("screenTimeWeek")}>
+              <For each={view()?.weekDays ?? []}>
+                {(m, i) => (
+                  <div class="st-day" data-today={i() === view()?.weekday ? "" : undefined} data-future={i() > (view()?.weekday ?? 6) ? "" : undefined} title={time(m)}>
+                    <span class="st-day-bar" style={{ "--h": `${Math.round((m / peak()) * 100)}%`, "--i": i() }} />
+                    <span class="st-day-name">{dayName(i())}</span>
+                  </div>
+                )}
+              </For>
+            </div>
+          </Show>
+          <Show when={(view()?.apps.length ?? 0) > 0} fallback={<p class="st-none">{t(range() === "today" ? "screenTimeNoneToday" : "screenTimeNoneWeek")}</p>}>
+            <ul class="st-apps">
+              <For each={view()?.apps ?? []}>
+                {(a, i) => (
+                  <li class="st-app" style={{ "--i": i() }}>
+                    <Show when={view()?.icons[a.name]} fallback={<span class="st-icon st-icon-none">{a.name.slice(0, 1)}</span>}>
+                      {(src) => <img class="st-icon" src={src()} alt="" />}
+                    </Show>
+                    <span class="st-app-main">
+                      <span class="st-app-line">
+                        <span class="st-app-name">{a.name}</span>
+                        <span class="st-app-time">{time(a.minutes)}</span>
+                      </span>
+                      <span class="st-bar" style={{ "--w": `${Math.max(3, Math.round((a.minutes / top()) * 100))}%` }} />
+                    </span>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </Show>
+        </div>
+        <Row label={t("screenTimeClear")} description={cleared() ? t("screenTimeCleared") : t("screenTimeClearHint")}>
+          <Button kind="danger" onClick={() => void clear()}>
+            {confirm() ? t("screenTimeClearSure") : t("screenTimeClearButton")}
+          </Button>
+        </Row>
+      </Show>
+    </Group>
   );
 }
 

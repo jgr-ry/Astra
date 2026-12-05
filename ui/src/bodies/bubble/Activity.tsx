@@ -55,7 +55,11 @@ export type Activity =
   | { kind: "recording"; elapsed: string; saving: boolean }
   /** A live integration (state/live.ts): a workflow running or done, a
    *  deploy, a payment ("+29,00 €" as `value`), a booking. `id` opens it. */
-  | { kind: "live"; id: string; source: LiveSource; tone: LiveTone; label: string; value: string | null; news: boolean };
+  | { kind: "live"; id: string; source: LiveSource; tone: LiveTone; label: string; value: string | null; news: boolean }
+  /** Printing: a printer in a ring of how far (0–1; `null` not known: it
+   *  turns), the document and "3/12"; `done`: a green check pops, "Impreso";
+   *  `problem`: red, the printer's name and what is wrong ("Sin papel"). */
+  | { kind: "printer"; state: "printing" | "done" | "problem"; label: string; text: string; done: number | null };
 
 /** The words between the glyph and the value, when the activity has some. */
 function labelOf(a: Activity): { text: string; accent?: string } | null {
@@ -69,6 +73,7 @@ function labelOf(a: Activity): { text: string; accent?: string } | null {
   if (a.kind === "device") return { text: a.name };
   if (a.kind === "agent" && a.label) return { text: a.label };
   if (a.kind === "live") return { text: a.label };
+  if (a.kind === "printer") return { text: a.label };
   return null;
 }
 
@@ -107,6 +112,8 @@ function valueOf(a: Activity): { text: string; low?: boolean; ticks?: boolean } 
       return { text: a.elapsed, ticks: true };
     case "live":
       return a.value ? { text: a.value } : null;
+    case "printer":
+      return a.text ? { text: a.text, low: a.state === "problem" } : null;
     default:
       return null;
   }
@@ -285,6 +292,38 @@ function Glyph(props: { a: Activity }): JSX.Element {
           </svg>
         )}
       </Match>
+      <Match when={a().kind === "printer" && (a() as Extract<Activity, { kind: "printer" }>)}>
+        {(pr) => (
+          <Show
+            when={pr().state === "printing"}
+            fallback={
+              <Show
+                when={pr().state === "done"}
+                fallback={
+                  <svg class="act-glyph act-printer-alert" viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="act-printer-body" d="M7 9V4.8c0-.4.3-.8.8-.8h8.4c.5 0 .8.4.8.8V9M6.5 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1.5M7.5 14.5h9V20h-9Z" />
+                    <circle class="act-printer-badge" cx="18.6" cy="6" r="4.4" />
+                    <path class="act-printer-mark" d="M18.6 3.9v2.6M18.6 8.1v.05" />
+                  </svg>
+                }
+              >
+                <svg class="act-glyph act-done act-printer-done" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path class="act-stroke" d="M7.8 12.4l2.8 2.8 5.6-6" />
+                </svg>
+              </Show>
+            }
+          >
+            <svg class="act-glyph act-ring act-printer" data-unknown={pr().done === null ? "" : undefined} viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" class="act-ring-track" />
+              <circle cx="12" cy="12" r="9.5" class="act-ring-done" stroke-dasharray="59.7" stroke-dashoffset={String(pr().done === null ? 59.7 * 0.72 : 59.7 * (1 - Math.min(1, Math.max(0, pr().done!))))} />
+              {/* A sheet with its corner folded: the pages going through. */}
+              <path class="act-printer-sheet" d="M9.4 6.6h3.6l2.6 2.6v7.4a.8.8 0 0 1-.8.8H9.4a.8.8 0 0 1-.8-.8V7.4a.8.8 0 0 1 .8-.8Z" />
+              <path class="act-printer-fold" d="M13 6.8v2.4h2.4M10.4 12.2h3.2M10.4 14.4h3.2" />
+            </svg>
+          </Show>
+        )}
+      </Match>
       <Match when={a().kind === "clock"}>
         <svg class="act-glyph" viewBox="0 0 24 24" aria-hidden="true">
           <path class="act-stroke" d="M12 7v5l3 2M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z" />
@@ -324,6 +363,8 @@ function kindOf(a: Activity | null): string | null {
   if (a.kind === "download") return a.done ? "download-done" : "download";
   // Each run, deploy or piece of news pops in on its own (a result after the spinner too).
   if (a.kind === "live") return `live-${a.id}-${a.tone}`;
+  // Printing → the check → a problem: each pops in on its own.
+  if (a.kind === "printer") return `printer-${a.state}`;
   return a.kind === "agent" ? `agent-${a.state}` : a.kind;
 }
 
@@ -385,7 +426,7 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
                 {(label) => (
                   <Show keyed when={label().text}>
                     {(text) => (
-                      <span class="act-lyric" data-kind={a().kind} data-state={a().kind === "call" ? (a() as Extract<Activity, { kind: "call" }>).state : undefined} style={label().accent ? { "--accent": label().accent } : undefined}>
+                      <span class="act-lyric" data-kind={a().kind} data-state={a().kind === "call" ? (a() as Extract<Activity, { kind: "call" }>).state : a().kind === "printer" ? (a() as Extract<Activity, { kind: "printer" }>).state : undefined} style={label().accent ? { "--accent": label().accent } : undefined}>
                         {text}
                       </span>
                     )}

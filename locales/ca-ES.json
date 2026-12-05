@@ -144,7 +144,8 @@
       "shot": "Captura nova",
       "airpods": "AirPods",
       "shortcut": "Des de l'iPhone",
-      "dropTarget": "Deixar anar fitxers"
+      "dropTarget": "Deixar anar fitxers",
+      "printer": "Impressora"
     }
   },
   "agent": {
@@ -361,7 +362,8 @@
         "steam": "Steam: baixada o actualització (joc, progrés i velocitat)",
         "countdown": "Compte enrere (el més proper i els dies que falten)",
         "recording": "Enregistrament de pantalla (punt vermell i quant fa; prem-lo per aturar-lo)",
-        "integrations": "Integracions en directe (CI, desplegaments, pagaments i reserves)"
+        "integrations": "Integracions en directe (CI, desplegaments, pagaments i reserves)",
+        "printer": "Impressió (document, pàgines i avisos de la impressora)"
       },
       "moveUp": "Puja",
       "moveDown": "Baixa",
@@ -440,7 +442,8 @@
       "shotActions": "Mostra accions",
       "shotFiles": "Només desa a Fitxers",
       "shotsOff": "Activa «Captures» a Funcions.",
-      "quickScreenshotActions": "Amb «Mostra accions», la captura surt amb els seus botons."
+      "quickScreenshotActions": "Amb «Mostra accions», la captura surt amb els seus botons.",
+      "notchItemPrinterOff": "Activa «Impressora» a Funcions per veure-ho."
     },
     "panel": {
       "title": "Panell",
@@ -500,7 +503,7 @@
       "agentsTitle": "Agents",
       "windowsOff": "Apagades a Funcions: engega-les per veure-les a la gota.",
       "whatTitle": "Què sona",
-      "whatNote": "Escolta'ls amb ▶ i apaga els que no vulguis. Són de l'ASTRA, fets al vol: cap fitxer d'una altra app.",
+      "whatNote": "Escolta'ls amb ▶ i apaga els que no vulguis. Els de l'ASTRA es fan al vol; amb «Triar fitxer…» hi poses un de teu.",
       "listen": "Escolta: {what}",
       "what": {
         "agentNeeds": "Un agent et necessita (permís o pregunta)",
@@ -538,7 +541,23 @@
     "sounds": {
       "title": "Sons",
       "subtitle": "Si sonen, a quin volum i quins.",
-      "keywords": "sons so volum provar escoltar silenciar avisos agents xat temporitzador recordatori"
+      "keywords": "sons so volum provar escoltar silenciar avisos agents xat temporitzador recordatori fitxer propi personalitzat mp3 wav ogg",
+      "custom": "Fer servir els meus sons",
+      "customHint": "Un fitxer teu per a cada avís, si en tries un.",
+      "customInfo": "WAV, MP3 o OGG de fins a 2 MB i 10 segons. L'ASTRA en desa una còpia, així que pots moure o esborrar l'original. «Restaurar» torna al so de l'ASTRA. Desactivat, sonen els de l'ASTRA i els teus fitxers es queden.",
+      "pick": "Triar fitxer…",
+      "reset": "Restaurar",
+      "yours": "El teu so",
+      "pickTitle": "Tria un so",
+      "pickFilter": "Sons (WAV, MP3, OGG)",
+      "error": {
+        "soundTooLarge": "Aquest fitxer passa de 2 MB.",
+        "soundTooLong": "Aquest so dura més de 10 segons.",
+        "soundNotSound": "No és un WAV, MP3 o OGG que es pugui fer servir.",
+        "disk": "No s'ha pogut desar la còpia.",
+        "invalid": "Aquest avís no admet un so propi.",
+        "not in ASTRA": "Només dins de l'ASTRA."
+      }
     },
     "today": {
       "title": "Avui",
@@ -926,8 +945,8 @@
       "off": "Apagat a Funcions."
     },
     "system": {
-      "title": "Bateria",
-      "subtitle": "Al portàtil, l'ASTRA gasta menys quan cal.",
+      "title": "Ús i bateria",
+      "subtitle": "Quant fas servir l'ordinador i, en un portàtil, la bateria.",
       "gameMode": "Mode joc",
       "gameModeHint": "Amb un joc a pantalla completa, l'ASTRA no treu el cap.",
       "batteryTitle": "Bateria",
@@ -948,8 +967,25 @@
       "windowsSaver": "estalvi d'energia del Windows",
       "saving": "Estalviant",
       "notSaving": "Normal",
-      "keywords": "bateria estalvi energia portàtil carregador rendiment",
-      "gameModeInfo": "També amb qualsevol app a pantalla completa al davant: les peticions dels agents tornen al terminal i els avisos esperen que en surtis."
+      "keywords": "bateria estalvi energia portàtil carregador rendiment temps de pantalla ús apps jocs",
+      "gameModeInfo": "També amb qualsevol app a pantalla completa al davant: les peticions dels agents tornen al terminal i els avisos esperen que en surtis.",
+      "screenTimeTitle": "Temps de pantalla",
+      "screenTimeNote": "Només en aquest ordinador; no en surt mai.",
+      "screenTime": "Comptar el temps de pantalla",
+      "screenTimeHint": "Quant fas servir l'ordinador avui i aquesta setmana, i en quines apps.",
+      "screenTimeInfo": "Compta només mentre hi ets: si no toques el teclat ni el ratolí en 2 minuts o bloqueges la sessió, s'atura. Anota el nom de l'app del davant, mai el que hi ha. L'ASTRA no es compta. Es desen cinc setmanes.",
+      "screenTimeToday": "Avui",
+      "screenTimeWeek": "Aquesta setmana",
+      "screenTimeTodayShort": "Avui",
+      "screenTimeWeekShort": "Setmana",
+      "screenTimeAverage": "Mitjana diària: {time}",
+      "screenTimeNoneToday": "Encara no hi ha temps comptat avui.",
+      "screenTimeNoneWeek": "Encara no hi ha temps comptat aquesta setmana.",
+      "screenTimeClear": "Esborrar les dades",
+      "screenTimeClearHint": "Oblida tot el temps comptat fins ara.",
+      "screenTimeClearButton": "Esborrar",
+      "screenTimeClearSure": "Segur? Torna a fer clic",
+      "screenTimeCleared": "Esborrat. Torna a comptar des de zero."
     },
     "privacy": {
       "title": "Privadesa i seguretat",
@@ -1115,6 +1151,16 @@
           "what": "El dia de l’últim «Bon dia»",
           "where": "…\\state\\morning.json",
           "howLong": "Fins a l'endemà"
+        },
+        "14": {
+          "what": "El teu temps de pantalla (nom de cada app i minuts)",
+          "where": "…\\state\\screen-time.json",
+          "howLong": "Cinc setmanes, només amb «Comptar el temps de pantalla»"
+        },
+        "15": {
+          "what": "Els teus sons (una còpia de cada fitxer que vas triar)",
+          "where": "%LOCALAPPDATA%\\ASTRA\\sounds",
+          "howLong": "Fins que prems «Restaurar»"
         }
       },
       "openData": "Obre la carpeta de dades",
@@ -1477,7 +1523,13 @@
       "airpodsInfo": "Escolta per Bluetooth els anuncis que emeten els AirPods i els Beats (només escolta: no envia res ni s'hi connecta). Només mostra els que són a un metre o dos i prefereix el model aparellat amb aquest PC. No desa res.",
       "shortcuts": "Dreceres de l'iPhone",
       "shortcutsHint": "Una drecera de l'iPhone envia una nota, un enllaç o text al porta-retalls.",
-      "shortcutsInfo": "Obre un port només a la xarxa de casa i demana un testimoni llarg. Només text: mai no executa res i els enllaços només s'obren si prems Obre."
+      "shortcutsInfo": "Obre un port només a la xarxa de casa i demana un testimoni llarg. Només text: mai no executa res i els enllaços només s'obren si prems Obre.",
+      "printer": "Impressora",
+      "printerHint": "El que s'imprimeix, «Imprès» i si la impressora necessita alguna cosa.",
+      "printerInfo": "Llegeix la cua d'impressió del Windows a l'ordinador: el document amb les pàgines, un «Imprès» en acabar i, en vermell, si falta paper, hi ha un embús, està sense connexió o en pausa, amb «Veure la cua». Res no surt de l'ordinador ni es canvia a la cua.",
+      "screenTime": "Temps de pantalla",
+      "screenTimeHint": "Quant fas servir l'ordinador i cada app, només a Configuració.",
+      "screenTimeInfo": "Cada 10 segons, mentre hi ets, l'ASTRA anota quina app és al davant (només el nom, mai el títol de la finestra). Es desa cinc setmanes a l'ordinador i no s'envia mai."
     },
     "platform": {
       "unavailable": "Encara no està disponible al Linux (beta).",
@@ -2864,7 +2916,9 @@
         "10": "La teva veu, només mentre dictes: es passa a text al teu PC, no es desa i no en surt mai.",
         "11": "El text que tens seleccionat a l'app de davant, només en prémer la drecera de la paleta i mai en un camp de contrasenya, per oferir-te què fer-ne; es queda a la memòria un quart d'hora com a màxim.",
         "12": "Quanta estona fa que no toques el teclat ni el ratolí (només aquest temps, mai quines tecles ni on), per a «Mentre no hi eres» i «Bon dia».",
-        "13": "Només si tries l’avís de volum de l’ASTRA en lloc del del Windows: les tecles d’apujar, abaixar i silenciar el volum, per canviar-lo ell. Cap altra tecla: les altres passen sense que l’ASTRA les miri."
+        "13": "Només si tries l’avís de volum de l’ASTRA en lloc del del Windows: les tecles d’apujar, abaixar i silenciar el volum, per canviar-lo ell. Cap altra tecla: les altres passen sense que l’ASTRA les miri.",
+        "14": "La cua d'impressió del Windows (el nom del document, les pàgines i l'estat de la impressora), per mostrar el que s'imprimeix a l'illa.",
+        "15": "Només si actives el temps de pantalla: quina app és al davant cada 10 segons (el nom, mai el títol ni el que hi ha)."
       },
       "keepsTitle": "Què desa i on",
       "keeps": {
@@ -3117,5 +3171,30 @@
     "sendTo": "Deixa-ho anar per enviar-ho a",
     "yourPhone": "el teu mòbil",
     "askTo": "Deixa-ho anar per preguntar a"
+  },
+  "printer": {
+    "document": "Document",
+    "printing": "Imprimint",
+    "pagesShort": "{printed}/{total}",
+    "pagesOf": "Imprimint · {printed}/{total} pàgines",
+    "printed": "Imprès",
+    "printedLabel": "Imprès · {document}",
+    "printedPages": {
+      "one": "Imprès · {count} pàgina",
+      "other": "Imprès · {count} pàgines"
+    },
+    "queue": "Veure la cua",
+    "nothing": "No s'està imprimint res.",
+    "problem": {
+      "paperOut": "Sense paper",
+      "paperJam": "Paper encallat",
+      "offline": "Sense connexió",
+      "doorOpen": "Tapa oberta",
+      "noToner": "Sense tinta",
+      "needsYou": "Necessita atenció",
+      "error": "Error en imprimir",
+      "paused": "En pausa",
+      "tonerLow": "Queda poca tinta"
+    }
   }
 }
