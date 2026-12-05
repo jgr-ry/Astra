@@ -3230,6 +3230,22 @@
       "7": "Ajustes reordenados: páginas nuevas Arriba, Panel, Sonidos y Dictado, y desde Funciones se llega a los ajustes de cada función.",
       "8": "La gota se mueve más fina: ya no parpadea al salir del borde, no se hincha y deshincha al seguir el ratón deprisa y, aplastada, queda redonda.",
       "9": "Arreglos: el aviso inicial se puede aceptar con el tema oscuro, la configuración inicial ya no tapa sus botones, la nota avisa si no se pudo guardar, «Se acabó el tiempo» se quita solo y muchos detalles más de la gota, Ajustes y el sistema."
+    },
+    "v0_5_0": {
+      "1": "Llamadas entrantes en la isla: WhatsApp, Teams, Discord… con una tarjeta grande y «Abrir», una pastilla verde que vibra mientras suena y una roja si la perdiste. Nunca con No molestar ni encima de un juego.",
+      "2": "Avisos más listos: los códigos de verificación salen en grande con «Copiar» privado (no entra en el historial y se borra a los 2 minutos), los paquetes en camino, cuando se va o vuelve internet o la VPN, y Bloq Mayús y Bloq Num.",
+      "3": "«Resumir» con la IA: un toque y te cuenta en pocas líneas todo lo que tienes pendiente (nunca de apps silenciadas).",
+      "4": "Steam: lo que se descarga con su carátula y velocidad, «Listo» con un botón Jugar, cuánto has jugado y tu tiempo de juego de la semana en Ajustes.",
+      "5": "«Oye ASTRA» (apagado de serie): di la frase y pregunta, pon música, un temporizador, un modo, enciende la luz de casa o pregunta «¿qué hay en pantalla?». La frase se escucha en tu PC y no se guarda nada.",
+      "6": "El orbe: la mascota, rediseñada como una esfera de luz tipo Siri que vive en la isla en reposo, duerme, escucha, habla, celebra y te avisa. Además, modos Trabajo, Juego y Noche en un toque y pequeños logros.",
+      "7": "La isla en el móvil: escanea un QR y tendrás en el iPhone la música, tus agentes de código (con Permitir y Denegar), los avisos del PC y el portapapeles en los dos sentidos. Con conexión cifrada (HTTPS) si quieres.",
+      "8": "iPhone y AirPods: la batería de los AirPods como en el iPhone, archivos al iPhone, Atajos del iPhone que llegan a la isla y bloquear el PC al alejarte con el iPhone (lo hace ASTRA, sin depender de Windows).",
+      "9": "Casa inteligente: tu Home Assistant en la paleta, en una página de la isla y por voz.",
+      "10": "Tu PC: la salida de sonido en un toque (altavoces, cascos, AirPods), modo presentación (al compartir pantalla o presentar, ASTRA se esconde y pone No molestar), la cola de la impresora, el tiempo de pantalla en Ajustes, grabar la pantalla y capturas con acciones.",
+      "11": "Integraciones en vivo: la CI de GitHub, los despliegues de Vercel, Stripe y Cal.com. Conectar es pulsar «Conectar», crear la clave en la página que se abre y pegarla: ASTRA la comprueba y te dice con qué cuenta estás.",
+      "12": "Paleta sin IA: apps, archivos, las páginas de Configuración de Windows y de Ajustes de ASTRA, calculadora y conversor. «Permitir siempre» para un comando exacto de Claude Code. Desliza en la isla para cambiar de canción.",
+      "13": "Ajustes rediseñados al estilo de macOS, con una página de Inicio con vista previa en vivo y un buscador que te lleva a la fila exacta. La configuración inicial y la página de Privacidad cuentan todo lo nuevo.",
+      "14": "Arreglos: el tiempo ya cabe entero sin scroll (Previsión y Agenda en pestañas), las letras largas se deslizan para leerse enteras, los logos de las notificaciones salen bien, el volumen se ve encima de las apps a pantalla completa y las tablas del chat se ven como tablas."
     }
   },
   "setup": {

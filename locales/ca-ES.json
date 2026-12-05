@@ -3230,6 +3230,22 @@
       "7": "Configuració reordenada: pàgines noves A dalt, Tauler, Sons i Dictat, i des de Funcions s'arriba a la configuració de cada funció.",
       "8": "La gota es mou més fina: ja no parpelleja en sortir de la vora, no s'infla i es desinfla en seguir el ratolí de pressa i, aixafada, queda rodona.",
       "9": "Arranjaments: l'avís inicial es pot acceptar amb el tema fosc, la configuració inicial ja no tapa els seus botons, la nota avisa si no s'ha pogut desar, «S'ha acabat el temps» es treu sol i molts detalls més de la gota, la Configuració i el sistema."
+    },
+    "v0_5_0": {
+      "1": "Trucades entrants a l'illa: WhatsApp, Teams, Discord… amb una targeta gran i «Obre», una pastilla verda que vibra mentre sona i una de vermella si l'has perduda. Mai amb No molestis ni a sobre d'un joc.",
+      "2": "Avisos més llestos: els codis de verificació surten en gran amb «Copia» privat (no entra a l'historial i s'esborra als 2 minuts), els paquets en camí, quan marxa o torna internet o la VPN, i Bloq Maj i Bloq Num.",
+      "3": "«Resumir» amb la IA: un toc i t'explica en poques línies tot el que tens pendent (mai d'apps silenciades).",
+      "4": "Steam: el que es baixa amb la portada i la velocitat, «Llest» amb un botó Juga, quant has jugat i el temps de joc de la setmana a Configuració.",
+      "5": "«Ei ASTRA» (apagat de sèrie): digues la frase i pregunta, posa música, un temporitzador, un mode, encén el llum de casa o pregunta «què hi ha a la pantalla?». La frase s'escolta al teu PC i no es desa res.",
+      "6": "L'orbe: la mascota, redissenyada com una esfera de llum tipus Siri que viu a l'illa en repòs, dorm, escolta, parla, celebra i t'avisa. A més, modes Feina, Joc i Nit en un toc i petits assoliments.",
+      "7": "L'illa al mòbil: escaneja un QR i tindràs a l'iPhone la música, els teus agents de codi (amb Permet i Denega), els avisos del PC i el porta-retalls en els dos sentits. Amb connexió xifrada (HTTPS) si vols.",
+      "8": "iPhone i AirPods: la bateria dels AirPods com a l'iPhone, fitxers a l'iPhone, Dreceres de l'iPhone que arriben a l'illa i bloquejar el PC en allunyar-te amb l'iPhone (ho fa l'ASTRA, sense dependre del Windows).",
+      "9": "Casa intel·ligent: el teu Home Assistant a la paleta, en una pàgina de l'illa i amb la veu.",
+      "10": "El teu PC: la sortida de so en un toc (altaveus, auriculars, AirPods), mode presentació (en compartir pantalla o presentar, l'ASTRA s'amaga i posa No molestis), la cua de la impressora, el temps de pantalla a Configuració, gravar la pantalla i captures amb accions.",
+      "11": "Integracions en directe: la CI de GitHub, els desplegaments de Vercel, Stripe i Cal.com. Connectar és prémer «Connecta», crear la clau a la pàgina que s'obre i enganxar-la: l'ASTRA la comprova i et diu amb quin compte estàs.",
+      "12": "Paleta sense IA: apps, fitxers, les pàgines de Configuració del Windows i de l'ASTRA, calculadora i conversor. «Permet sempre» per a una ordre exacta de Claude Code. Llisca a l'illa per canviar de cançó.",
+      "13": "Configuració redissenyada a l'estil de macOS, amb una pàgina d'Inici amb vista prèvia en directe i un cercador que et porta a la fila exacta. La configuració inicial i la pàgina de Privacitat expliquen tot el que és nou.",
+      "14": "Arranjaments: el temps ja hi cap sencer sense desplaçar (Previsió i Agenda en pestanyes), les lletres llargues llisquen per llegir-se senceres, els logos de les notificacions surten bé, el volum es veu a sobre de les apps a pantalla completa i les taules del xat es veuen com a taules."
     }
   },
   "setup": {

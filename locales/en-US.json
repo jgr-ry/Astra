@@ -3230,6 +3230,22 @@
       "7": "Settings reorganised: new pages At the top, Panel, Sounds and Dictation, and Features now leads to each feature's settings.",
       "8": "The drop moves more smoothly: it no longer flickers as it leaves the edge, no longer swells and shrinks when following a fast pointer, and stays round when squashed.",
       "9": "Fixes: the first-run notice can be accepted in the dark theme, the setup no longer covers its buttons, the note tells you if it could not be saved, «Time's up» goes away by itself, and many more details in the drop, Settings and the system."
+    },
+    "v0_5_0": {
+      "1": "Incoming calls on the island: WhatsApp, Teams, Discord… with a big card and “Open”, a green pill that shakes while it rings and a red one if you missed it. Never in Do not disturb or over a game.",
+      "2": "Smarter notifications: verification codes shown big with a private “Copy” (kept out of the history and cleared after 2 minutes), parcels on their way, the internet or VPN going and coming back, and Caps Lock and Num Lock.",
+      "3": "“Summarise” with AI: one tap and it tells you in a few lines everything waiting for you (never from muted apps).",
+      "4": "Steam: what is downloading with its cover and speed, “Ready” with a Play button, how long you played and the week's play time in Settings.",
+      "5": "“Hey ASTRA” (off by default): say the phrase and ask, play music, start a timer or a mode, turn on a light at home or ask “what's on screen?”. The phrase is heard on your PC and nothing is kept.",
+      "6": "The orb: the mascot, redesigned as a Siri-like sphere of light that lives on the resting island, sleeps, listens, speaks, celebrates and warns you. Plus Work, Game and Night modes in one touch, and small achievements.",
+      "7": "The island on your phone: scan a QR code and get on your iPhone the music, your coding agents (with Allow and Deny), the PC's notifications and the clipboard both ways. With an encrypted connection (HTTPS) if you want.",
+      "8": "iPhone and AirPods: the AirPods' battery like on an iPhone, files to the iPhone, iPhone Shortcuts that reach the island, and locking the PC when you walk away with your iPhone (ASTRA does it, without relying on Windows).",
+      "9": "Smart home: your Home Assistant in the palette, on a page of the island and by voice.",
+      "10": "Your PC: the sound output in one touch (speakers, headphones, AirPods), presentation mode (sharing the screen or presenting hides ASTRA and turns on Do not disturb), the printer queue, screen time in Settings, screen recording and screenshots with actions.",
+      "11": "Live integrations: GitHub CI, Vercel deployments, Stripe and Cal.com. Connecting is pressing “Connect”, making the key on the page that opens and pasting it: ASTRA checks it and tells you which account it is.",
+      "12": "A palette without AI: apps, files, Windows Settings pages and ASTRA's own, a calculator and converter. “Always allow” for an exact Claude Code command. Swipe on the island to change songs.",
+      "13": "Settings redesigned in the style of macOS, with a Home page with a live preview and a search that takes you to the exact row. The first-run setup and the Privacy page tell everything new.",
+      "14": "Fixes: the weather now fits whole without scrolling (Forecast and Up next in tabs), long lyrics glide to be read whole, notification logos show right, the volume shows over full-screen apps, and tables in the chat look like tables."
     }
   },
   "setup": {

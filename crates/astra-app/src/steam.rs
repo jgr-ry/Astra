@@ -367,10 +367,12 @@ mod tests {
         let lib2 = dir.join("lib2");
         std::fs::create_dir_all(dir.join("steamapps")).unwrap();
         std::fs::create_dir_all(lib2.join("steamapps")).unwrap();
+        // Steam writes a path's backslashes doubled (C:\\Program Files…).
+        let vdf = |p: &Path| p.display().to_string().replace('\\', "\\\\");
         let folders = format!(
             "\"libraryfolders\" {{ \"0\" {{ \"path\" \"{}\" }} \"1\" {{ \"path\" \"{}\" }} }}",
-            dir.display(),
-            lib2.display()
+            vdf(&dir),
+            vdf(&lib2)
         );
         std::fs::write(dir.join("steamapps/libraryfolders.vdf"), folders).unwrap();
         std::fs::write(
