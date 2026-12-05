@@ -114,7 +114,7 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
     if previous.airpods != next.airpods {
         crate::airpods::apply(app, core);
     }
-    if previous.shortcuts != next.shortcuts {
+    if previous.shortcuts != next.shortcuts || previous.remote != next.remote {
         crate::shortcuts::apply(app, core);
     }
     if previous.smart_home != next.smart_home {

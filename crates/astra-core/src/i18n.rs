@@ -147,6 +147,21 @@ impl Catalog {
         }
     }
 
+    /// Every message under `prefix.` (the fallback's where missing), keyed
+    /// by the rest of the key: for a page that carries its own words.
+    pub fn section(&self, prefix: &str) -> std::collections::BTreeMap<String, String> {
+        let head = format!("{prefix}.");
+        let mut out = std::collections::BTreeMap::new();
+        for m in [&self.fallback, &self.messages] {
+            for (k, v) in m {
+                if let Some(rest) = k.strip_prefix(&head) {
+                    out.insert(rest.to_string(), v.clone());
+                }
+            }
+        }
+        out
+    }
+
     /// Message for `key` with `{name}` placeholders replaced.
     pub fn t(&self, key: &str, args: &[(&str, &str)]) -> String {
         let raw = self.messages.get(key).or_else(|| self.fallback.get(key));

@@ -95,6 +95,8 @@ export const ROWS: Record<PageId | "about", string[]> = {
     "apple.pairedAudio",
     "apple.notifications",
     "apple.files",
+    "apple.remote",
+    "apple.rmLink",
     "apple.shortcuts",
     "apple.url",
     "apple.token",

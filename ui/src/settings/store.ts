@@ -198,6 +198,7 @@ export function demoSnapshot(): SettingsSnapshot {
       smartHome: new URLSearchParams(location.search).has("home"),
       wakeWord: new URLSearchParams(location.search).has("voice"),
       screenLook: true,
+      remote: new URLSearchParams(location.search).has("shortcut"),
     },
     notifications: { hideWindowsBanners: false, muted: [], keepWindowsBanner: [], arrival: "one", otp: true, otpClear: true },
     // `?mode=game` shows a mode on.

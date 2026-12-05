@@ -41,6 +41,7 @@ mod record;
 #[cfg(test)]
 mod release_checks;
 mod reminders;
+mod remote;
 mod screen_time;
 mod selection;
 mod settings;
@@ -563,6 +564,10 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             shortcuts::shortcuts_copy_setup,
             shortcuts::shortcuts_copy,
             shortcuts::shortcuts_open,
+            remote::remote_setup,
+            remote::remote_new_secret,
+            remote::remote_copy_link,
+            remote::remote_send_clipboard,
             smart_home::home_status,
             smart_home::home_test,
             smart_home::home_save,

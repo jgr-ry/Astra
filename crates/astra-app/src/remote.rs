@@ -1,0 +1,501 @@
+//! The island on the phone (`astra_core::remote` has the rules and their
+//! tests). Off by default (Settings › iPhone); on, the home-network listener
+//! of `shortcuts` also answers under `/r`: a page the phone keeps on its home
+//! screen, which asks every few seconds what is going on (the music, the
+//! agents, the latest notifications) and sends what the user presses.
+//!
+//! Its own secret (OS keyring), in the link after `#`: the page sends it as
+//! `Authorization: Bearer`. Plain HTTP, like Shortcuts (a phone cannot trust a
+//! self-signed certificate without installing it): Settings says it. What
+//! the phone may do is small and closed: music buttons, the volume, allow
+//! or deny the permission request on screen (never "always", never one cut
+//! short), and text between the clipboards when the user asks. A one-time
+//! code's notification shows none of its text. What travels is never logged.
+
+use std::net::IpAddr;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use astra_core::remote::{self, MediaAction, Route};
+use astra_core::shortcuts::{Limiter, Push, Reject};
+use base64::Engine;
+use bytes::Bytes;
+use http_body_util::{BodyExt, Full, Limited};
+use hyper::body::Incoming;
+use hyper::header::{HeaderName, HeaderValue};
+use hyper::{Request, Response};
+use parking_lot::Mutex;
+use serde::Serialize;
+use tauri::{AppHandle, Manager};
+
+use crate::shortcuts::{self as listener, Body, QrView};
+use crate::AppCore;
+
+/// The secret's name in the keyring.
+pub const SECRET: &str = "remote-token";
+/// What the PC sent waits this long for the phone.
+const SENT_FOR: Duration = Duration::from_secs(10 * 60);
+const PAGE: &str = include_str!("../assets/remote/index.html");
+const ICON: &str = include_str!("../assets/remote/icon.svg");
+
+static SECRET_VALUE: Mutex<Option<String>> = Mutex::new(None);
+static LIMITER: Mutex<Option<Limiter>> = Mutex::new(None);
+/// Text the PC sent to the phone ("Send to phone"), until taken or old.
+static SENT: Mutex<Option<Sent>> = Mutex::new(None);
+
+struct Sent {
+    id: u64,
+    text: String,
+    at: Instant,
+}
+
+/// The secret now (none while off): set by the listener as it starts.
+pub(crate) fn set_secret(secret: Option<String>) {
+    let on = secret.is_some();
+    *SECRET_VALUE.lock() = secret;
+    *LIMITER.lock() = on.then(|| Limiter::with_limits(remote::PER_ADDRESS, remote::PER_ALL));
+    if !on {
+        SENT.lock().take();
+    }
+}
+
+fn with_headers(mut r: Response<Body>, kind: &'static str) -> Response<Body> {
+    let h = r.headers_mut();
+    h.insert(hyper::header::CONTENT_TYPE, HeaderValue::from_static(kind));
+    h.insert(hyper::header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    h.insert(
+        HeaderName::from_static("referrer-policy"),
+        HeaderValue::from_static("no-referrer"),
+    );
+    h.insert(
+        HeaderName::from_static("x-content-type-options"),
+        HeaderValue::from_static("nosniff"),
+    );
+    h.insert(
+        HeaderName::from_static("content-security-policy"),
+        HeaderValue::from_static(
+            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        ),
+    );
+    r
+}
+
+fn bytes(status: u16, body: Vec<u8>, kind: &'static str) -> Response<Body> {
+    let mut r = Response::new(Full::new(Bytes::from(body)));
+    *r.status_mut() = hyper::StatusCode::from_u16(status).unwrap_or(hyper::StatusCode::OK);
+    with_headers(r, kind)
+}
+
+fn json(status: u16, v: serde_json::Value) -> Response<Body> {
+    bytes(status, serde_json::to_vec(&v).unwrap_or_default(), "application/json")
+}
+
+/// The page, with its words in the user's language.
+fn page(core: &AppCore) -> String {
+    let (words, tag) = {
+        let c = core.catalog.lock();
+        (c.section("remote.page"), c.tag.clone())
+    };
+    // `</` cannot end the script from inside the words.
+    let words = serde_json::to_string(&words)
+        .unwrap_or_else(|_| "{}".into())
+        .replace("</", "<\\/");
+    PAGE.replace("/*WORDS*/{}", &words)
+        .replace("{{LANG}}", tag.split('-').next().unwrap_or("en"))
+}
+
+fn manifest(core: &AppCore) -> serde_json::Value {
+    let name = core.catalog.lock().t("remote.page.appName", &[]);
+    serde_json::json!({
+        "name": name,
+        "short_name": "ASTRA",
+        "start_url": "/r",
+        "display": "standalone",
+        "background_color": "#000000",
+        "theme_color": "#000000",
+        "icons": [{ "src": "/r/icon.svg", "sizes": "any", "type": "image/svg+xml" }],
+    })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MediaView {
+    app: String,
+    title: String,
+    artist: String,
+    playing: bool,
+    can_toggle: bool,
+    can_next: bool,
+    can_previous: bool,
+    position_ms: Option<u64>,
+    duration_ms: Option<u64>,
+    updated_at_ms: Option<i64>,
+    artwork_id: u64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NoteView {
+    id: u32,
+    app: String,
+    title: String,
+    body: String,
+    /// It carries a one-time code: none of its text is sent.
+    code: bool,
+    call: bool,
+    at_ms: i64,
+}
+
+fn notes() -> Vec<NoteView> {
+    let mut items = crate::notifications::shown();
+    items.sort_by_key(|n| std::cmp::Reverse(n.created_at_ms));
+    items
+        .into_iter()
+        .take(remote::MAX_NOTES)
+        .map(|n| {
+            let has_code = astra_core::otp::find_code(&n.title, &n.body).is_some();
+            let call = astra_core::calls::call_signal(&n.title, &n.body).is_some();
+            let (title, body) = remote::note_text(&n.title, &n.body, has_code).unwrap_or_default();
+            NoteView {
+                id: n.id,
+                app: n.app,
+                title,
+                body,
+                code: has_code,
+                call,
+                at_ms: n.created_at_ms,
+            }
+        })
+        .collect()
+}
+
+async fn state(core: &Arc<AppCore>) -> serde_json::Value {
+    let f = core.features.lock().clone();
+    let media = f.media.then(crate::media::snapshot).and_then(|m| m.info).map(|i| MediaView {
+        app: i.app,
+        title: i.title,
+        artist: i.artist,
+        playing: i.playing,
+        can_toggle: i.can_toggle,
+        can_next: i.can_next,
+        can_previous: i.can_previous,
+        position_ms: i.position_ms,
+        duration_ms: i.duration_ms,
+        updated_at_ms: i.updated_at_ms,
+        artwork_id: i.artwork_id,
+    });
+    let volume = if astra_platform::desktop::volume_available() {
+        tauri::async_runtime::spawn_blocking(|| astra_platform::desktop::set_volume(None, None, None).ok())
+            .await
+            .ok()
+            .flatten()
+    } else {
+        None
+    };
+    let sent = {
+        let mut s = SENT.lock();
+        if s.as_ref().is_some_and(|x| x.at.elapsed() > SENT_FOR) {
+            s.take();
+        }
+        s.as_ref()
+            .map(|x| serde_json::json!({ "id": x.id.to_string(), "text": x.text }))
+    };
+    serde_json::json!({
+        "features": { "media": f.media, "agents": f.agents, "notifications": f.notifications },
+        "media": media,
+        "volume": volume.map(|(level, muted)| serde_json::json!({ "level": level, "muted": muted })),
+        "agents": if f.agents { crate::agents::remote_view() } else { None },
+        "notes": if f.notifications { notes() } else { Vec::new() },
+        "sent": sent,
+        "nowMs": chrono_now_ms(),
+    })
+}
+
+fn chrono_now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+/// The cover art of what plays now, as the image it is.
+fn art() -> Option<(Vec<u8>, &'static str)> {
+    let url = crate::media::snapshot().artwork?;
+    let (head, data) = url.strip_prefix("data:")?.split_once(";base64,")?;
+    let kind = match head {
+        "image/png" => "image/png",
+        "image/jpeg" | "image/jpg" => "image/jpeg",
+        "image/gif" => "image/gif",
+        "image/bmp" => "image/bmp",
+        "image/webp" => "image/webp",
+        _ => return None,
+    };
+    let bytes = base64::engine::general_purpose::STANDARD.decode(data).ok()?;
+    Some((bytes, kind))
+}
+
+async fn media(action: MediaAction) -> serde_json::Value {
+    use astra_core::media::MediaCommand;
+    let change = match action {
+        MediaAction::Toggle => {
+            crate::media::command(MediaCommand::TogglePlayPause);
+            None
+        }
+        MediaAction::Next => {
+            crate::media::command(MediaCommand::Next);
+            None
+        }
+        MediaAction::Previous => {
+            crate::media::command(MediaCommand::Previous);
+            None
+        }
+        MediaAction::VolumeUp => Some((Some(5), None)),
+        MediaAction::VolumeDown => Some((Some(-5), None)),
+        MediaAction::Mute => Some((None, Some(()))),
+    };
+    let Some((step, mute)) = change else {
+        return serde_json::json!({ "ok": true });
+    };
+    let done = tauri::async_runtime::spawn_blocking(move || {
+        // "Mute" toggles: muted → sound back.
+        let mute = mute.map(|()| {
+            !astra_platform::desktop::set_volume(None, None, None)
+                .map(|(_, m)| m)
+                .unwrap_or(false)
+        });
+        astra_platform::desktop::set_volume(None, step, mute).ok()
+    })
+    .await
+    .ok()
+    .flatten();
+    match done {
+        Some((level, muted)) => serde_json::json!({ "ok": true, "volume": { "level": level, "muted": muted } }),
+        None => serde_json::json!({ "ok": false, "error": "noAudio" }),
+    }
+}
+
+/// A request under `/r` from an address of the home network.
+pub(crate) async fn handle(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, req: Request<Incoming>) -> Response<Body> {
+    if !core.features.lock().remote {
+        return listener::refuse(Reject::NotFound);
+    }
+    let allowed = LIMITER.lock().as_mut().is_some_and(|l| l.allow(ip, listener::now_ms()));
+    if !allowed {
+        return listener::refuse(Reject::TooMany);
+    }
+    let route = match remote::route(req.method().as_str(), req.uri().path()) {
+        Ok(r) => r,
+        Err(r) => return listener::refuse(r),
+    };
+    if route.private() {
+        let secret = SECRET_VALUE.lock().clone().unwrap_or_default();
+        let auth = req.headers().get(hyper::header::AUTHORIZATION).and_then(|v| v.to_str().ok());
+        if !remote::authorized(auth, &secret) {
+            if let Some(l) = LIMITER.lock().as_mut() {
+                l.failed(ip, listener::now_ms());
+            }
+            tracing::info!(target: "phone", "remote: a request with a wrong secret");
+            return listener::refuse(Reject::Unauthorized);
+        }
+    }
+    let body = if route.has_body() {
+        match tokio::time::timeout(
+            Duration::from_secs(10),
+            Limited::new(req.into_body(), remote::MAX_BODY).collect(),
+        )
+        .await
+        {
+            Ok(Ok(b)) => b.to_bytes(),
+            Ok(Err(_)) => return listener::refuse(Reject::TooLarge),
+            Err(_) => return listener::refuse(Reject::BadRequest),
+        }
+    } else {
+        Bytes::new()
+    };
+    match route {
+        Route::Page => bytes(200, page(core).into_bytes(), "text/html; charset=utf-8"),
+        Route::Manifest => bytes(
+            200,
+            serde_json::to_vec(&manifest(core)).unwrap_or_default(),
+            "application/manifest+json",
+        ),
+        Route::Icon => bytes(200, ICON.as_bytes().to_vec(), "image/svg+xml"),
+        Route::State => json(200, state(core).await),
+        Route::Art => match art() {
+            Some((b, kind)) => bytes(200, b, kind),
+            None => listener::refuse(Reject::NotFound),
+        },
+        Route::Media => match remote::parse_media(&body) {
+            Ok(a)
+                if core.features.lock().media
+                    || !matches!(a, MediaAction::Toggle | MediaAction::Next | MediaAction::Previous) =>
+            {
+                tracing::info!(target: "phone", action = ?a, "remote: music");
+                json(200, media(a).await)
+            }
+            Ok(_) => json(409, serde_json::json!({ "ok": false, "error": "off" })),
+            Err(r) => listener::refuse(r),
+        },
+        Route::Decide => match remote::parse_decide(&body) {
+            Ok((id, allow)) => {
+                if core.features.lock().agents && crate::agents::decide_remote(&id, allow) {
+                    json(200, serde_json::json!({ "ok": true }))
+                } else {
+                    json(409, serde_json::json!({ "ok": false, "error": "gone" }))
+                }
+            }
+            Err(r) => listener::refuse(r),
+        },
+        Route::ClipFromPc => {
+            // Read now, because the user pressed it; a private copy (a
+            // password manager's, a code ASTRA copied) reads as nothing.
+            let text = tauri::async_runtime::spawn_blocking(astra_platform::clipboard_text)
+                .await
+                .ok()
+                .flatten()
+                .map(|t| t.chars().take(remote::MAX_TEXT).collect::<String>());
+            tracing::info!(target: "phone", some = text.is_some(), "remote: the PC's clipboard asked for");
+            json(200, serde_json::json!({ "ok": true, "text": text }))
+        }
+        Route::ClipToPc => match remote::parse_clip(&body) {
+            Ok(text) => match listener::take(app, core, Push::Clipboard(text)).await {
+                Ok(()) => json(200, serde_json::json!({ "ok": true })),
+                Err(e) => json(500, serde_json::json!({ "ok": false, "error": e })),
+            },
+            Err(r) => listener::refuse(r),
+        },
+        Route::SentTaken => {
+            SENT.lock().take();
+            json(200, serde_json::json!({ "ok": true }))
+        }
+    }
+}
+
+// ── Commands ──────────────────────────────────────────────────────────────────
+
+/// The phone's link (with its secret) and its QR code, for Settings.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteSetup {
+    pub link: Option<String>,
+    pub qr: Option<QrView>,
+}
+
+#[tauri::command]
+pub fn remote_setup() -> RemoteSetup {
+    let secret = SECRET_VALUE.lock().clone();
+    let link = match (listener::bases().first(), secret) {
+        (Some(base), Some(s)) => Some(remote::link(base, &s)),
+        _ => None,
+    };
+    RemoteSetup {
+        qr: link.as_deref().and_then(listener::qr_of),
+        link,
+    }
+}
+
+/// A new secret: the phone that had the old link must scan the new one.
+#[tauri::command]
+pub async fn remote_new_secret(app: AppHandle) -> Result<(), String> {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    if !core.features.lock().remote {
+        return Err("off".into());
+    }
+    let s = tauri::async_runtime::spawn_blocking(|| listener::renew_token(SECRET))
+        .await
+        .map_err(|_| "keyStore".to_string())??;
+    set_secret(Some(s));
+    tracing::info!(target: "phone", "remote: new secret");
+    listener::emit(&app);
+    Ok(())
+}
+
+/// Copies the phone's link (Settings never writes the clipboard itself).
+#[tauri::command]
+pub async fn remote_copy_link(app: AppHandle) -> Result<(), String> {
+    let link = remote_setup().link.ok_or("gone")?;
+    if crate::input::write_text(&app, link).await? {
+        Ok(())
+    } else {
+        Err("clipboard".into())
+    }
+}
+
+/// "Send to the phone": the PC's clipboard text waits on the phone's page
+/// (until copied there, or ten minutes). False when there is nothing to send
+/// (no text, or a private copy).
+#[tauri::command]
+pub async fn remote_send_clipboard(app: AppHandle) -> Result<bool, String> {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    if !core.features.lock().remote || SECRET_VALUE.lock().is_none() {
+        return Err("off".into());
+    }
+    let text = tauri::async_runtime::spawn_blocking(astra_platform::clipboard_text)
+        .await
+        .map_err(|_| "system".to_string())?;
+    let Some(text) = text.map(|t| t.trim().to_string()).filter(|t| !t.is_empty()) else {
+        return Ok(false);
+    };
+    let id = SENT.lock().as_ref().map_or(1, |s| s.id + 1);
+    *SENT.lock() = Some(Sent {
+        id,
+        text: text.chars().take(remote::MAX_TEXT).collect(),
+        at: Instant::now(),
+    });
+    tracing::info!(target: "phone", "remote: clipboard sent to the phone");
+    Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_page_has_one_place_for_its_words_and_its_language() {
+        assert_eq!(PAGE.matches("/*WORDS*/{}").count(), 1);
+        assert_eq!(PAGE.matches("{{LANG}}").count(), 1);
+        // Everything it needs comes from the PC itself: nothing from elsewhere.
+        assert!(!PAGE.contains("https://") && !PAGE.contains("http://"));
+        assert!(ICON.starts_with("<svg"));
+    }
+
+    #[test]
+    fn every_word_the_page_uses_is_in_every_language() {
+        let used: std::collections::BTreeSet<String> = {
+            let mut out = std::collections::BTreeSet::new();
+            for (open, close) in [("w(\"", "\""), ("data-w=\"", "\"")] {
+                let mut rest = PAGE;
+                while let Some(i) = rest.find(open) {
+                    rest = &rest[i + open.len()..];
+                    if let Some(j) = rest.find(close) {
+                        out.insert(rest[..j].to_string());
+                    }
+                }
+            }
+            out
+        };
+        assert!(used.len() > 20);
+        for tag in ["es-ES", "en-US", "ca-ES"] {
+            let words = astra_core::i18n::Catalog::bundled(tag).section("remote.page");
+            for k in &used {
+                // `state.` + the agent's state: every state is there.
+                if k == "state." {
+                    continue;
+                }
+                assert!(words.contains_key(k), "{tag} lacks remote.page.{k}");
+            }
+            for s in [
+                "idle",
+                "thinking",
+                "working",
+                "approval",
+                "question",
+                "finished",
+                "error",
+                "rateLimited",
+            ] {
+                assert!(words.contains_key(&format!("state.{s}")), "{tag} lacks state.{s}");
+            }
+        }
+    }
+}

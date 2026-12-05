@@ -108,6 +108,7 @@ import {
   bridge,
   DEFAULT_PERSONALITY,
   phoneBridge,
+  remoteBridge,
   type PhoneDevice,
   effectiveLook,
   personalityBridge,
@@ -190,6 +191,7 @@ const ALL_ON: FeaturesConfig = {
   smartHome: !IS_TAURI,
   wakeWord: !IS_TAURI,
   screenLook: true,
+  remote: !IS_TAURI,
 };
 
 let revealOnStart: (() => void) | null = null;
@@ -1655,6 +1657,7 @@ async function main() {
               features().smartHome && home.tiles().length > 0
                 ? { tiles: home.tiles(), act: (t, a) => home.act(t, a) }
                 : undefined,
+            sendPhone: () => void remoteBridge.sendClipboard(),
           }),
         ),
         (text) => {

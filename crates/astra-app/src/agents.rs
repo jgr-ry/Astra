@@ -613,6 +613,97 @@ pub fn snapshot() -> Option<AgentsPayload> {
     service().map(|s| s.payload())
 }
 
+/// A session as the phone's page shows it (`remote`): who, where, how it
+/// goes and its latest step — never the files' contents.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteSession {
+    pub id: String,
+    pub agent: String,
+    pub project: String,
+    pub state: astra_core::agents::AgentState,
+    pub step: Option<String>,
+    pub updated_at_ms: i64,
+}
+
+/// The permission request as the phone shows it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteApproval {
+    pub request_id: String,
+    pub agent: String,
+    pub project: String,
+    pub tool: String,
+    pub target: String,
+    pub purpose: Option<String>,
+    /// Shortened: answer on the PC.
+    pub truncated: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteAgents {
+    pub sessions: Vec<RemoteSession>,
+    pub approval: Option<RemoteApproval>,
+    /// Claude asks a question: answered on the PC.
+    pub question: bool,
+}
+
+/// The agents for the phone's page (none while the service is off).
+pub fn remote_view() -> Option<RemoteAgents> {
+    let s = service()?;
+    let agents = s.agents.lock();
+    let step = |x: &astra_core::agents::Session| {
+        x.steps.last().map(|st| match &st.tool {
+            Some(t) if !st.detail.is_empty() => format!("{t} · {}", st.detail),
+            Some(t) => t.clone(),
+            None => st.detail.clone(),
+        })
+    };
+    Some(RemoteAgents {
+        sessions: agents
+            .sessions
+            .iter()
+            .map(|x| RemoteSession {
+                id: x.id.clone(),
+                agent: x.agent.clone(),
+                project: x.project.clone(),
+                state: x.state,
+                step: step(x).map(|t| t.chars().take(160).collect()),
+                updated_at_ms: x.updated_at_ms,
+            })
+            .collect(),
+        approval: agents.approval.as_ref().map(|a| RemoteApproval {
+            request_id: a.request_id.clone(),
+            agent: a.agent.clone(),
+            project: a.project.clone(),
+            tool: a.tool.clone(),
+            target: a.target.chars().take(2_000).collect(),
+            purpose: a.purpose.clone(),
+            truncated: a.truncated,
+        }),
+        question: agents.question.is_some(),
+    })
+}
+
+/// Allow or deny from the phone: only the request on screen now, and never
+/// one cut short (that one is answered on the PC). False when it is gone.
+pub fn decide_remote(request_id: &str, allow: bool) -> bool {
+    let Some(s) = service() else { return false };
+    let fits = s
+        .agents
+        .lock()
+        .approval
+        .as_ref()
+        .is_some_and(|a| a.request_id == request_id && !a.truncated);
+    if !fits {
+        return false;
+    }
+    tracing::info!(target: "agents", request_id, allow, "decision from the phone");
+    decide(request_id, if allow { "allow" } else { "deny" });
+    true
+}
+
 /// The panel has the permission card on screen.
 pub fn acknowledge(request_id: &str) {
     if let Some(s) = service() {

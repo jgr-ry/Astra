@@ -57,6 +57,8 @@ export function buildActions(
     record?: { recording: boolean; toggle: () => void };
     /** The one-touch modes (when they are on): the one on now, and switching. */
     modes?: { current: AstraMode; set: (m: AstraMode) => void };
+    /** «Mandar al móvil»: the clipboard to the island on the phone (when on). */
+    sendPhone?: () => void;
     /** The smart home's tiles (when on and set up), and doing something to one. */
     home?: { tiles: HomeTile[]; act: (t: HomeTile, a: HomeAction) => void };
   },
@@ -185,6 +187,15 @@ export function buildActions(
       page: "integrations",
       icon: "M9.5 14.5l5-5M8 11l-2 2a3.2 3.2 0 0 0 4.5 4.5l2-2M16 13l2-2a3.2 3.2 0 0 0-4.5-4.5l-2 2",
       run: after(() => void settingsBridge.open("integrations")),
+    });
+  }
+  if (f.remote && ctx.sendPhone) {
+    list.push({
+      id: "send-phone",
+      label: t("sendPhone"),
+      keywords: words("sendPhone"),
+      icon: "M8.5 3.5h7a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19V5a1.5 1.5 0 0 1 1.5-1.5ZM10.5 6h3M12 10v6M9.5 12.5 12 10l2.5 2.5",
+      run: after(ctx.sendPhone),
     });
   }
   if (f.clipboard) {

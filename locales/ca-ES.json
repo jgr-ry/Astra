@@ -1572,7 +1572,10 @@
       "wakeWordInfo": "El micròfon queda obert i el que sent s’analitza només al teu PC, amb el model del dictat: no en surt res fins després d’«Ei ASTRA». Mentrestant, Windows mostra la seva icona de micròfon.",
       "screenLook": "Què hi ha a la pantalla?",
       "screenLookHint": "Una captura de la pantalla al xat, només quan la demanes.",
-      "screenLookInfo": "Amb la seva drecera, des de la paleta o per veu. La imatge només va a la IA que has triat i només quan envies la pregunta (per veu, quan la dius). ASTRA no hi surt."
+      "screenLookInfo": "Amb la seva drecera, des de la paleta o per veu. La imatge només va a la IA que has triat i només quan envies la pregunta (per veu, quan la dius). ASTRA no hi surt.",
+      "remote": "L'illa al mòbil",
+      "remoteHint": "Mira i controla l'ASTRA des del mòbil: música, agents, avisos i porta-retalls.",
+      "remoteInfo": "Una pàgina a la xarxa de casa, amb el seu propi enllaç secret. Apagat no hi ha cap port obert. Des del mòbil només es pot: música i volum, permetre o denegar el permís que hi hagi a la pantalla i passar text entre porta-retalls quan ho demanes. Els codis de verificació mai surten del PC."
     },
     "platform": {
       "unavailable": "Encara no està disponible al Linux (beta).",
@@ -1903,7 +1906,21 @@
       "pairedPhoneNone": "Cap. Aparella l'iPhone al Bluetooth de Windows (o amb Enllaç Mòbil).",
       "bluetooth": "Bluetooth",
       "lockWindows": "Bloqueig dinàmic de Windows",
-      "lockWindowsHint": "La seva pàgina a la Configuració de Windows."
+      "lockWindowsHint": "La seva pàgina a la Configuració de Windows.",
+      "rmTitle": "L'illa al mòbil",
+      "rmNote": "Va per HTTP al teu wifi, com les dreceres: algú a la teva xarxa podria veure el que passa entre el PC i el mòbil. Els codis de verificació mai s'envien. Si creus que algú té l'enllaç, demana'n un de nou.",
+      "remote": "Obre l'ASTRA al mòbil",
+      "remoteHint": "Música, agents de codi (amb Permet i Denega), avisos del PC i porta-retalls, en una pàgina que guardes a la pantalla d'inici.",
+      "remoteInfo": "Escolta només a la xarxa de casa, amb un enllaç secret propi (diferent del de les dreceres), desat al magatzem segur de Windows. Des del mòbil no es pot «Permetre sempre» ni respondre un permís massa llarg per veure'l sencer. El porta-retalls només viatja quan prems Porta, Envia o «Envia al mòbil» a la paleta.",
+      "rmLink": "Enllaç",
+      "rmLinkHint": "Escaneja el codi amb la càmera de l'iPhone i obre'l a Safari.",
+      "rmNone": "Esperant la xarxa…",
+      "rmCopied": "Enllaç copiat.",
+      "rmNew": "Enllaç nou: torna a escanejar el codi al mòbil.",
+      "rmRenew": "Enllaç nou",
+      "rmQr": "Codi QR de l'enllaç per al mòbil",
+      "rmHow": "A Safari, Comparteix › Afegeix a la pantalla d'inici: s'obre com una app.",
+      "rmPalette": "«Envia al mòbil» a la paleta deixa el que tens copiat esperant al mòbil."
     },
     "smartHome": {
       "title": "Casa",
@@ -2385,7 +2402,8 @@
         "scene": "Activa l'escena {name}",
         "script": "Executa {name}"
       },
-      "screen": "Què hi ha a la pantalla?"
+      "screen": "Què hi ha a la pantalla?",
+      "sendPhone": "Envia al mòbil"
     },
     "keywords": {
       "media": "música cançó reprodueix pausa següent anterior spotify",
@@ -2404,7 +2422,8 @@
       "record": "enregistrar enregistrament gravar vídeo pantalla capturar screencast",
       "mode": "mode feina joc nit normal concentració partida dormir",
       "home": "casa llum llums encendre apagar endoll escena persiana home assistant domotica",
-      "screen": "pantalla veure captura explicar error ajuda què és això"
+      "screen": "pantalla veure captura explicar error ajuda què és això",
+      "sendPhone": "mòbil iphone telèfon enviar porta-retalls copiar"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth i dispositius",
@@ -3190,7 +3209,7 @@
         "8": "Dictat → huggingface.co (la pàgina d'OpenAI): només la primera vegada que el fas servir, la baixada del model de veu. La teva veu es passa a text al teu PC i no en surt mai.",
         "9": "Accions amb la selecció → la IA del xat: el text que tenies seleccionat, només quan tries a la paleta què fer-ne (Resumir, Traduir…).",
         "10": "Casa → només l'adreça del teu Home Assistant que escriguis, amb el teu token. Apagat de sèrie.",
-        "11": "Dreceres de l'iPhone → no surt res: l'ASTRA escolta a la xarxa de casa, amb una clau secreta, només si ho encens.",
+        "11": "Dreceres de l'iPhone i l'illa al mòbil → no surt res de casa: l'ASTRA escolta a la teva xarxa, amb una clau secreta per a cadascuna, només si les encens. Els codis de verificació mai van al mòbil.",
         "12": "Resumir avisos i suggerir respostes → la IA del xat: l'app, el títol i el text dels avisos, només en prémer-ho (mai d'apps silenciades).",
         "13": "«Ei ASTRA» → la IA del xat rep el que dius després de la frase només si és una pregunta; les ordres (música, temporitzador, modes…) es fan al teu PC."
       },
@@ -3618,6 +3637,73 @@
       },
       "failedTitle": "Pantalla",
       "failed": "No he pogut veure la pantalla."
+    }
+  },
+  "remote": {
+    "page": {
+      "appName": "ASTRA al mòbil",
+      "title": "ASTRA",
+      "connecting": "Connectant amb el teu PC…",
+      "connected": "Connectat al teu PC",
+      "offline": "No trobo el teu PC. Està encès, amb l'ASTRA obert i al mateix wifi?",
+      "offlineShort": "Sense connexió",
+      "noKey": "Obre aquesta pàgina escanejant el codi QR de Configuració › iPhone al teu PC.",
+      "badKey": "Aquest enllaç ja no val. Escaneja el codi nou a Configuració › iPhone.",
+      "tooMany": "Massa peticions: espera un minut.",
+      "islandIdle": "Tot tranquil",
+      "islandWaiting": "{agent} espera el teu permís",
+      "music": "Música",
+      "nothingPlaying": "No sona res",
+      "musicOff": "La música està apagada a l'ASTRA.",
+      "play": "Reprodueix",
+      "pause": "Pausa",
+      "next": "Següent",
+      "previous": "Anterior",
+      "volume": "Volum",
+      "volumeDown": "Abaixa el volum",
+      "volumeUp": "Apuja el volum",
+      "mute": "Silencia",
+      "agents": "Agents de codi",
+      "agentsNone": "Cap agent treballant",
+      "agentsOff": "Els agents estan apagats a l'ASTRA.",
+      "state": {
+        "idle": "En espera",
+        "thinking": "Pensant",
+        "working": "Treballant",
+        "approval": "Espera el teu permís",
+        "question": "Et pregunta una cosa",
+        "finished": "Acabat",
+        "error": "Error",
+        "rateLimited": "Límit assolit"
+      },
+      "approvalTitle": "{agent} vol fer servir {tool}",
+      "approvalIn": "A {project}",
+      "allow": "Permet",
+      "deny": "Denega",
+      "truncated": "És massa llarg per veure'l sencer aquí: respon-lo al PC.",
+      "questionOnPc": "Claude et pregunta una cosa: respon-la al PC.",
+      "decided": "Respost",
+      "gone": "Ja no està pendent",
+      "notes": "Avisos del PC",
+      "notesNone": "Sense avisos",
+      "notesOff": "Els avisos estan apagats a l'ASTRA.",
+      "code": "Codi de verificació (per seguretat, només al PC)",
+      "clip": "Porta-retalls",
+      "fromPc": "Porta del PC",
+      "fromPcEmpty": "Al porta-retalls del PC no hi ha text (o és privat).",
+      "toPc": "Envia al PC",
+      "toPcPlaceholder": "Enganxa aquí el que vulguis enviar al PC",
+      "sentToPc": "Al porta-retalls del PC",
+      "copy": "Copia",
+      "copied": "Copiat",
+      "copyHint": "Mantén premut el text per copiar-lo",
+      "fromPcArrived": "T'ho envia el PC",
+      "dismiss": "Fet",
+      "addHome": "Truc: a Safari, Comparteix › Afegeix a la pantalla d'inici, i s'obre com una app.",
+      "justNow": "ara",
+      "minutesAgo": "fa {n} min",
+      "hoursAgo": "fa {n} h",
+      "failed": "No s'ha pogut. Torna-ho a provar."
     }
   }
 }

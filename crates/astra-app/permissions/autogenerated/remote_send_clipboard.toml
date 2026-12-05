@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-remote-send-clipboard"
+description = "Enables the remote_send_clipboard command without any pre-configured scope."
+commands.allow = ["remote_send_clipboard"]
+
+[[permission]]
+identifier = "deny-remote-send-clipboard"
+description = "Denies the remote_send_clipboard command without any pre-configured scope."
+commands.deny = ["remote_send_clipboard"]

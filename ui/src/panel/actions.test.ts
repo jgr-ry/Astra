@@ -32,6 +32,7 @@ const ALL: FeaturesConfig = {
   record: true,
   wakeWord: false,
   screenLook: true,
+  remote: false,
 };
 const c = new Catalog("en-US");
 const ids = (over: Partial<Parameters<typeof buildActions>[1]> = {}) =>

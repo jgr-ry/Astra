@@ -11,6 +11,9 @@
 //! says. It only lets someone on that network show a note in the island:
 //! nothing is ever run, no file is taken, links wait for a click.
 //!
+//! The same listener serves the island on the phone (`remote`, under
+//! `/r`, with its own secret) while that is on: it runs while either is.
+//!
 //! Off means off: no socket is open.
 
 use std::collections::BTreeSet;
@@ -93,7 +96,7 @@ static LIMITER: Mutex<Option<Limiter>> = Mutex::new(None);
 static LAST: Mutex<Option<Pushed>> = Mutex::new(None);
 static START: OnceLock<Instant> = OnceLock::new();
 
-fn now_ms() -> u64 {
+pub(crate) fn now_ms() -> u64 {
     START.get_or_init(Instant::now).elapsed().as_millis() as u64
 }
 
@@ -101,7 +104,7 @@ fn status() -> ShortcutsStatus {
     STATUS.lock().clone().unwrap_or_default()
 }
 
-fn emit(app: &AppHandle) {
+pub(crate) fn emit(app: &AppHandle) {
     let _ = app.emit("astra://shortcuts", status());
 }
 
@@ -137,14 +140,30 @@ fn new_token() -> Option<String> {
     Some(shortcuts::token_from(&b))
 }
 
-/// The token from the keyring, or a new one (saved there). Blocks.
-fn token_or_new() -> Result<String, String> {
-    if let Some(t) = astra_platform::secrets::read_secret(TOKEN_SECRET).filter(|t| shortcuts::valid_token(t)) {
+/// The token kept in the keyring as `name`, or a new one (saved there). Blocks.
+pub(crate) fn token_or_new(name: &str) -> Result<String, String> {
+    if let Some(t) = astra_platform::secrets::read_secret(name).filter(|t| shortcuts::valid_token(t)) {
         return Ok(t);
     }
     let t = new_token().ok_or("keyStore")?;
-    astra_platform::secrets::write_secret(TOKEN_SECRET, &t).map_err(|_| "keyStore".to_string())?;
+    astra_platform::secrets::write_secret(name, &t).map_err(|_| "keyStore".to_string())?;
     Ok(t)
+}
+
+/// A new token in the keyring as `name` (the old one stops working). Blocks.
+pub(crate) fn renew_token(name: &str) -> Result<String, String> {
+    let t = new_token().ok_or("keyStore")?;
+    astra_platform::secrets::write_secret(name, &t).map_err(|_| "keyStore".to_string())?;
+    Ok(t)
+}
+
+/// `http://<address>:<port>` for each address listened on.
+pub(crate) fn bases() -> Vec<String> {
+    status()
+        .urls
+        .iter()
+        .map(|u| u.strip_suffix(shortcuts::PATH).unwrap_or(u).to_string())
+        .collect()
 }
 
 /// The PC's home-network addresses (IPv4 private ranges).
@@ -157,15 +176,22 @@ fn home_addresses() -> BTreeSet<IpAddr> {
         .collect()
 }
 
-/// Starts or stops listening, as Settings asks.
+/// Starts or stops listening, as Settings asks (Shortcuts or the island on
+/// the phone: either keeps it open).
 pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
-    let on = core.features.lock().shortcuts;
+    let (sc_on, remote_on) = {
+        let f = core.features.lock();
+        (f.shortcuts, f.remote)
+    };
+    let on = sc_on || remote_on;
     let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     if let Some(stop) = RUN.lock().take() {
         let _ = stop.send(true);
         tracing::info!(target: "phone", "shortcuts: stopped");
     }
     LAST.lock().take();
+    TOKEN.lock().take();
+    crate::remote::set_secret(None);
     if !on {
         *STATUS.lock() = None;
         emit(app);
@@ -173,13 +199,21 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
     }
     let (app, core) = (app.clone(), core.clone());
     tauri::async_runtime::spawn(async move {
-        let token = tauri::async_runtime::spawn_blocking(token_or_new)
-            .await
-            .unwrap_or(Err("keyStore".into()));
+        let tokens = tauri::async_runtime::spawn_blocking(move || -> Result<(Option<String>, Option<String>), String> {
+            let sc = if sc_on { Some(token_or_new(TOKEN_SECRET)?) } else { None };
+            let remote = if remote_on {
+                Some(token_or_new(crate::remote::SECRET)?)
+            } else {
+                None
+            };
+            Ok((sc, remote))
+        })
+        .await
+        .unwrap_or(Err("keyStore".into()));
         if GENERATION.load(Ordering::SeqCst) != generation {
             return;
         }
-        let token = match token {
+        let (token, remote) = match tokens {
             Ok(t) => t,
             Err(e) => {
                 *STATUS.lock() = Some(ShortcutsStatus {
@@ -190,7 +224,8 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
                 return;
             }
         };
-        *TOKEN.lock() = Some(token);
+        *TOKEN.lock() = token;
+        crate::remote::set_secret(remote);
         *LIMITER.lock() = Some(Limiter::new());
         let (tx, rx) = watch::channel(false);
         {
@@ -261,9 +296,9 @@ async fn supervise(app: AppHandle, core: Arc<AppCore>, mut stop: watch::Receiver
     }
 }
 
-type Body = Full<Bytes>;
+pub(crate) type Body = Full<Bytes>;
 
-fn reply(status: u16, body: serde_json::Value) -> Response<Body> {
+pub(crate) fn reply(status: u16, body: serde_json::Value) -> Response<Body> {
     let mut r = Response::new(Full::new(Bytes::from(serde_json::to_vec(&body).unwrap_or_default())));
     *r.status_mut() = StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST);
     r.headers_mut().insert(
@@ -273,7 +308,7 @@ fn reply(status: u16, body: serde_json::Value) -> Response<Body> {
     r
 }
 
-fn refuse(r: Reject) -> Response<Body> {
+pub(crate) fn refuse(r: Reject) -> Response<Body> {
     reply(r.status(), serde_json::json!({ "ok": false, "error": r.word() }))
 }
 
@@ -317,6 +352,14 @@ async fn serve(app: AppHandle, core: Arc<AppCore>, listener: tokio::net::TcpList
 async fn route(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, req: Request<Incoming>) -> Response<Body> {
     if !shortcuts::is_home_network(ip) {
         return refuse(Reject::Forbidden);
+    }
+    // The island on the phone: its own secret, its own limits.
+    let path = req.uri().path();
+    if path == astra_core::remote::PREFIX || path.starts_with(&format!("{}/", astra_core::remote::PREFIX)) {
+        return crate::remote::handle(app, core, ip, req).await;
+    }
+    if !core.features.lock().shortcuts {
+        return refuse(Reject::NotFound);
     }
     let allowed = LIMITER.lock().as_mut().is_some_and(|l| l.allow(ip, now_ms()));
     if !allowed {
@@ -366,7 +409,7 @@ fn random_id() -> String {
 }
 
 /// What came: on the clipboard (then said), or shown in the island.
-async fn take(app: &AppHandle, core: &Arc<AppCore>, push: Push) -> Result<(), String> {
+pub(crate) async fn take(app: &AppHandle, core: &Arc<AppCore>, push: Push) -> Result<(), String> {
     if let Push::Clipboard(text) = &push {
         if !crate::input::write_text(app, text.clone()).await? {
             return Err("clipboard".into());
@@ -390,7 +433,7 @@ async fn take(app: &AppHandle, core: &Arc<AppCore>, push: Push) -> Result<(), St
     Ok(())
 }
 
-fn qr_of(text: &str) -> Option<QrView> {
+pub(crate) fn qr_of(text: &str) -> Option<QrView> {
     qr::encode(text.as_bytes()).map(|q| QrView {
         size: q.size,
         path: q.svg_path(),
@@ -424,12 +467,9 @@ pub async fn shortcuts_new_token(app: AppHandle) -> Result<(), String> {
     if !core.features.lock().shortcuts {
         return Err("off".into());
     }
-    let t = new_token().ok_or("keyStore")?;
-    let stored = t.clone();
-    tauri::async_runtime::spawn_blocking(move || astra_platform::secrets::write_secret(TOKEN_SECRET, &stored))
+    let t = tauri::async_runtime::spawn_blocking(|| renew_token(TOKEN_SECRET))
         .await
-        .map_err(|_| "keyStore".to_string())?
-        .map_err(|_| "keyStore".to_string())?;
+        .map_err(|_| "keyStore".to_string())??;
     *TOKEN.lock() = Some(t);
     tracing::info!(target: "phone", "shortcuts: new token");
     emit(&app);

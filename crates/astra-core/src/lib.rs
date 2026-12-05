@@ -44,6 +44,7 @@ pub mod recent;
 pub mod recording;
 pub mod redact;
 pub mod reminders;
+pub mod remote;
 pub mod screen_time;
 pub mod screenshot;
 pub mod shortcuts;

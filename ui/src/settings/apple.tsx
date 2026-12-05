@@ -10,9 +10,11 @@ import {
   IS_TAURI,
   NOT_IN_ASTRA,
   on,
+  remoteBridge,
   shortcutsBridge,
   type AppleStatus,
   type FeaturesConfig,
+  type RemoteSetup,
   type ShortcutsSetup,
   type ShortcutsStatus,
 } from "../shared/bridge";
@@ -37,13 +39,14 @@ const PREVIEW_SETUP: ShortcutsSetup = {
   urlQr: PREVIEW_QR,
   tokenQr: PREVIEW_QR,
 };
+const PREVIEW_REMOTE: RemoteSetup = { link: "http://192.168.1.20:50123/r#k=•••", qr: PREVIEW_QR };
 const PREVIEW_SHORTCUTS: ShortcutsStatus = { on: true, port: 50123, urls: ["http://192.168.1.20:50123/push"], error: null };
 
 export function ApplePage(props: P): JSX.Element {
   const t = (k: string, a?: Args) => props.store.catalog().t(`settings.apple.${k}`, a);
   const s = () => props.store.snap()!;
   const windows = () => s().platform?.os !== "linux";
-  const setFeature = (id: "airpods" | "shortcuts", v: boolean) => void props.store.update("features", { [id]: v } as Partial<FeaturesConfig>);
+  const setFeature = (id: "airpods" | "shortcuts" | "remote", v: boolean) => void props.store.update("features", { [id]: v } as Partial<FeaturesConfig>);
 
   const [apple, setApple] = createSignal<AppleStatus | null>(IS_TAURI ? null : PREVIEW_STATUS);
   const [lockNote, setLockNote] = createSignal<string | null>(null);
@@ -51,7 +54,12 @@ export function ApplePage(props: P): JSX.Element {
   const [setup, setSetup] = createSignal<ShortcutsSetup | null>(IS_TAURI ? null : PREVIEW_SETUP);
   const [qrOf, setQrOf] = createSignal<"url" | "token">("url");
   const [scNote, setScNote] = createSignal<string | null>(null);
-  const refreshSetup = () => void shortcutsBridge.setup().then((v) => v && setSetup(v));
+  const [remote, setRemote] = createSignal<RemoteSetup | null>(IS_TAURI ? null : PREVIEW_REMOTE);
+  const [rmNote, setRmNote] = createSignal<string | null>(null);
+  const refreshSetup = () => {
+    void shortcutsBridge.setup().then((v) => v && setSetup(v));
+    void remoteBridge.setup().then((v) => v && setRemote(v));
+  };
   onMount(() => {
     void appleBridge.status().then((v) => v && setApple(v));
     void shortcutsBridge.status().then((v) => v && setSc(v));
@@ -89,6 +97,19 @@ export function ApplePage(props: P): JSX.Element {
     if (v.on) return { state: "on", text: t("scOn", { port: String(v.port) }) };
     return { state: "problem", text: t(`scError.${["network", "port", "keyStore"].includes(v.error ?? "") ? v.error : "network"}`) };
   };
+  const copyLink = async () => {
+    const r = await remoteBridge.copyLink();
+    setRmNote(r.ok || r.error === NOT_IN_ASTRA ? t("rmCopied") : t("copyFailed"));
+  };
+  const newLink = async () => {
+    const r = await remoteBridge.newSecret();
+    if (r.ok) {
+      refreshSetup();
+      setRmNote(t("rmNew"));
+    } else if (r.error !== NOT_IN_ASTRA) setRmNote(t("copyFailed"));
+  };
+  /** The link without its secret, to show. */
+  const shownLink = () => remote()?.link?.split("#")[0] ?? null;
   const qr = () => (qrOf() === "url" ? setup()?.urlQr : setup()?.tokenQr) ?? null;
   const names = (list: string[] | undefined) => (list && list.length > 0 ? list.join(", ") : null);
 
@@ -110,6 +131,41 @@ export function ApplePage(props: P): JSX.Element {
         <Row label={t("files")} description={t("filesHint")} info={t("filesInfo")}>
           <Button onClick={() => goToPage("phone")}>{t("open")}</Button>
         </Row>
+      </Group>
+
+      <Group title={t("rmTitle")} note={t("rmNote")}>
+        <Row label={t("remote")} description={t("remoteHint")} info={t("remoteInfo")}>
+          <Toggle label={t("remote")} checked={s().features.remote} onChange={(v) => setFeature("remote", v)} />
+        </Row>
+        <Show when={s().features.remote}>
+          <div class="row apple-qr-row">
+            <div class="row-text">
+              <div class="row-label">{t("rmLink")}</div>
+              <div class="row-description">{remote()?.link ? t("rmLinkHint") : t("rmNone")}</div>
+              <Show when={shownLink()}>
+                <div class="row-description apple-link">{shownLink()}</div>
+              </Show>
+              <div class="apple-buttons">
+                <Button onClick={() => void copyLink()} disabled={!remote()?.link}>
+                  {t("copy")}
+                </Button>
+                <Button onClick={() => void newLink()}>{t("rmRenew")}</Button>
+              </div>
+              <Show when={rmNote()}>
+                <div class="row-description">{rmNote()}</div>
+              </Show>
+            </div>
+            <Show when={remote()?.qr} fallback={<span class="apple-qr apple-qr-none">{t("qrNone")}</span>}>
+              {(q) => (
+                <svg class="apple-qr" viewBox={`-3 -3 ${q().size + 6} ${q().size + 6}`} role="img" aria-label={t("rmQr")} shape-rendering="crispEdges">
+                  <rect x="-3" y="-3" width={q().size + 6} height={q().size + 6} fill="#fff" />
+                  <path d={q().path} fill="#000" />
+                </svg>
+              )}
+            </Show>
+          </div>
+          <Row label={t("rmHow")} description={t("rmPalette")} />
+        </Show>
       </Group>
 
       <Group title={t("scTitle")} note={t("scNote")}>

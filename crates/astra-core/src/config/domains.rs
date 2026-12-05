@@ -1743,6 +1743,10 @@ pub struct FeaturesConfig {
     /// «¿Qué hay en pantalla?»: a picture of the screen for the chat, only
     /// when asked (its shortcut, the palette, or by voice).
     pub screen_look: bool,
+    /// The island on the phone: a page the phone opens on the home network
+    /// (the music, the agents and their requests, the latest notifications,
+    /// the clipboards when asked). Off until asked for.
+    pub remote: bool,
 }
 
 impl Default for FeaturesConfig {
@@ -1775,6 +1779,7 @@ impl Default for FeaturesConfig {
             smart_home: false,
             wake_word: false,
             screen_look: true,
+            remote: false,
         }
     }
 }

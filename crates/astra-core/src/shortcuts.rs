@@ -184,7 +184,7 @@ struct Body {
 
 /// Text as it may be shown: no control characters but line breaks and tabs,
 /// trimmed, `\r\n` as `\n`.
-fn clean(s: &str) -> String {
+pub fn clean(s: &str) -> String {
     s.replace("\r\n", "\n")
         .chars()
         .filter(|c| !c.is_control() || *c == '\n' || *c == '\t')
@@ -261,16 +261,37 @@ struct Count {
 }
 
 /// Requests and wrong tokens per address over the last minute.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Limiter {
     by_address: HashMap<IpAddr, Count>,
     all_since_ms: u64,
     all: u32,
+    per_address: u32,
+    per_all: u32,
+}
+
+impl Default for Limiter {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl Limiter {
+    /// The Shortcut's limits: a few requests a minute.
     pub fn new() -> Self {
-        Self::default()
+        Self::with_limits(MAX_PER_PERIOD, MAX_ALL_PER_PERIOD)
+    }
+
+    /// Other limits per minute (the phone's page asks every few seconds);
+    /// wrong tokens lock an address out the same way.
+    pub fn with_limits(per_address: u32, per_all: u32) -> Self {
+        Self {
+            by_address: HashMap::new(),
+            all_since_ms: 0,
+            all: 0,
+            per_address,
+            per_all,
+        }
     }
 
     /// A request from `ip` at `now_ms`: whether it may go on.
@@ -299,7 +320,7 @@ impl Limiter {
                 ..Count::default()
             };
         }
-        if c.requests >= MAX_PER_PERIOD || self.all >= MAX_ALL_PER_PERIOD {
+        if c.requests >= self.per_address || self.all >= self.per_all {
             return false;
         }
         c.requests += 1;

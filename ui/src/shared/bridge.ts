@@ -532,6 +532,8 @@ export interface FeaturesConfig {
   wakeWord: boolean;
   /** «¿Qué hay en pantalla?»: the screen into the chat, only when asked. */
   screenLook: boolean;
+  /** The island on the phone (a page on the home network). Off until asked for. */
+  remote: boolean;
 }
 export type FeatureId = keyof FeaturesConfig;
 
@@ -2007,6 +2009,20 @@ export const shortcutsBridge = {
   copy: (id: string) => attempt<void>("shortcuts_copy", { id }),
   /** Opens the link on show (after a click). */
   open: (id: string) => attempt<void>("shortcuts_open", { id }),
+};
+
+// ── The island on the phone (crates/astra-app/src/remote.rs) ─────────────────
+export interface RemoteSetup {
+  /** The link with its secret after `#` (none while off or not listening). */
+  link: string | null;
+  qr: QrView | null;
+}
+export const remoteBridge = {
+  setup: () => call<RemoteSetup>("remote_setup"),
+  newSecret: () => attempt<void>("remote_new_secret"),
+  copyLink: () => attempt<void>("remote_copy_link"),
+  /** The PC's clipboard text waits on the phone's page (false: nothing to send). */
+  sendClipboard: () => attempt<boolean>("remote_send_clipboard"),
 };
 
 // ── Smart home: Home Assistant (crates/astra-app/src/smart_home.rs) ────────────

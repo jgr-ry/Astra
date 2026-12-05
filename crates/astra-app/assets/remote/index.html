@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ASTRA">
+<meta name="theme-color" content="#000000">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="/r/manifest.json">
+<link rel="icon" href="/r/icon.svg">
+<link rel="apple-touch-icon" href="/r/icon.svg">
+<title>ASTRA</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #000;
+  --card: #1c1c1e;
+  --card-2: #2c2c2e;
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #f5f5f7;
+  --dim: rgba(235, 235, 245, 0.6);
+  --faint: rgba(235, 235, 245, 0.3);
+  --blue: #0a84ff;
+  --green: #30d158;
+  --red: #ff453a;
+  --orange: #ff9f0a;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body {
+  padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 28px);
+  min-height: 100vh;
+  font-size: 15px;
+  line-height: 1.35;
+}
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+button:disabled { opacity: 0.35; cursor: default; }
+
+/* The island: what matters now, at the top. */
+.island-wrap { display: flex; justify-content: center; margin: 4px 0 22px; }
+.island {
+  min-width: 126px; max-width: 100%;
+  height: 37px; padding: 0 14px 0 8px;
+  border-radius: 999px; background: #0b0b0b;
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.06), 0 8px 30px rgba(0, 0, 0, 0.6);
+  display: flex; align-items: center; gap: 9px;
+  transition: min-width 0.45s cubic-bezier(0.32, 0.72, 0, 1), background 0.3s;
+  overflow: hidden;
+}
+.island[data-kind="waiting"] { min-width: 260px; background: #1a1206; }
+.island[data-kind="music"] { min-width: 230px; }
+.island .dot {
+  width: 22px; height: 22px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 35% 30%, #a7d8ff, #6b6bff 45%, #c23cff);
+  animation: breathe 4s ease-in-out infinite;
+}
+.island[data-kind="waiting"] .dot { background: radial-gradient(circle at 35% 30%, #ffe3a3, var(--orange) 55%, #ff5e3a); animation-duration: 1.2s; }
+.island[data-kind="offline"] .dot { background: #3a3a3c; animation: none; }
+.island img.dot { object-fit: cover; border-radius: 6px; animation: none; background: #222; }
+.island .what { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.island .bars { margin-left: auto; display: flex; gap: 2px; align-items: center; height: 14px; flex: none; }
+.island .bars i { width: 3px; border-radius: 2px; background: var(--green); animation: bar 0.9s ease-in-out infinite; }
+.island .bars i:nth-child(2) { animation-delay: -0.3s; }
+.island .bars i:nth-child(3) { animation-delay: -0.6s; }
+.island[data-paused] .bars i { animation: none; height: 3px !important; opacity: 0.5; }
+@keyframes breathe { 0%, 100% { transform: scale(0.92); } 50% { transform: scale(1); } }
+@keyframes bar { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+
+h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; margin: 0 4px 14px; }
+.status-line { margin: -8px 4px 16px; color: var(--dim); font-size: 13px; }
+.status-line[data-bad] { color: var(--orange); }
+section { margin: 0 0 22px; }
+section > h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--dim); margin: 0 6px 8px; }
+.card { background: var(--card); border-radius: 18px; overflow: hidden; }
+.empty { padding: 16px; color: var(--dim); }
+
+/* Music */
+.music { padding: 16px; }
+.music-top { display: flex; gap: 14px; align-items: center; }
+.art { width: 64px; height: 64px; border-radius: 12px; flex: none; object-fit: cover; background: var(--card-2) center/40% no-repeat; }
+.art-none { display: grid; place-items: center; color: var(--faint); font-size: 28px; }
+.track { min-width: 0; }
+.track .t { font-weight: 600; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track .a { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track .p { color: var(--faint); font-size: 12px; margin-top: 2px; }
+.bar { height: 4px; border-radius: 2px; background: var(--card-2); margin: 14px 0 4px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--text); width: 0; border-radius: 2px; }
+.times { display: flex; justify-content: space-between; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.controls { display: flex; justify-content: center; align-items: center; gap: 30px; margin: 8px 0 4px; }
+.controls button { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; }
+.controls button:active { background: rgba(255, 255, 255, 0.08); transform: scale(0.94); }
+.controls .big { width: 66px; height: 66px; }
+.controls svg { fill: var(--text); }
+.vol { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.vol button { width: 40px; height: 36px; border-radius: 10px; background: var(--card-2); display: grid; place-items: center; }
+.vol button:active { transform: scale(0.95); }
+.vol svg { fill: var(--dim); }
+.vol .meter { flex: 1; height: 6px; border-radius: 3px; background: var(--card-2); overflow: hidden; }
+.vol .meter i { display: block; height: 100%; background: var(--dim); transition: width 0.25s; }
+.vol[data-muted] .meter i { background: var(--faint); }
+
+/* Agents */
+.row { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-top: 0.5px solid var(--line); }
+.row:first-child { border-top: 0; }
+.badge { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--faint); }
+.badge[data-s="working"], .badge[data-s="thinking"] { background: var(--blue); animation: breathe 1.4s ease-in-out infinite; }
+.badge[data-s="approval"], .badge[data-s="question"] { background: var(--orange); }
+.badge[data-s="finished"] { background: var(--green); }
+.badge[data-s="error"], .badge[data-s="rateLimited"] { background: var(--red); }
+.row .main { min-width: 0; flex: 1; }
+.row .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .sub { color: var(--dim); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .when { color: var(--faint); font-size: 12px; flex: none; }
+.ask { padding: 16px; background: linear-gradient(180deg, rgba(255, 159, 10, 0.16), rgba(255, 159, 10, 0.04)); border-bottom: 0.5px solid var(--line); }
+.ask .who { font-weight: 600; font-size: 16px; }
+.ask .where { color: var(--dim); font-size: 13px; margin-top: 2px; }
+.ask .why { margin-top: 10px; font-size: 14px; }
+.ask pre {
+  margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: rgba(0, 0, 0, 0.45);
+  font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word;
+  max-height: 180px; overflow: auto;
+}
+.ask .btns { display: flex; gap: 10px; margin-top: 14px; }
+.ask .btns button { flex: 1; height: 46px; border-radius: 12px; font-weight: 600; font-size: 16px; }
+.ask .deny { background: var(--card-2); }
+.ask .allow { background: var(--blue); color: #fff; }
+.ask .note { color: var(--dim); font-size: 13px; margin-top: 10px; }
+
+/* Notifications */
+.note-app { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--card-2); font-weight: 700; flex: none; font-size: 15px; }
+.row .body { color: var(--dim); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.row[data-code] .body { color: var(--faint); font-style: italic; }
+
+/* Clipboard */
+.clip { padding: 14px 16px 16px; }
+.clip-btns { display: flex; gap: 10px; }
+.btn { flex: 1; height: 44px; border-radius: 12px; background: var(--card-2); font-weight: 600; }
+.btn.primary { background: var(--blue); color: #fff; }
+.btn:active { transform: scale(0.98); }
+textarea {
+  width: 100%; min-height: 76px; margin: 0 0 10px; resize: vertical;
+  border: 0; border-radius: 12px; padding: 10px 12px; background: var(--card-2); color: var(--text); font: inherit;
+}
+textarea::placeholder { color: var(--faint); }
+.got { margin-top: 12px; padding: 12px; border-radius: 12px; background: rgba(10, 132, 255, 0.14); }
+.got .label { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; display: flex; justify-content: space-between; }
+.got .text { white-space: pre-wrap; word-break: break-word; max-height: 160px; overflow: auto; -webkit-user-select: text; user-select: text; }
+.got .btns { display: flex; gap: 8px; margin-top: 10px; }
+.got .btns .btn { height: 38px; }
+.hint { color: var(--faint); font-size: 12px; margin: 10px 4px 0; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translate(-50%, 20px);
+  background: rgba(44, 44, 46, 0.96); padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 14px;
+  opacity: 0; transition: opacity 0.25s, transform 0.35s cubic-bezier(0.32, 0.72, 0, 1); pointer-events: none;
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+}
+.toast[data-on] { opacity: 1; transform: translate(-50%, 0); }
+.gate { padding: 40px 16px; text-align: center; color: var(--dim); }
+.gate .orb { width: 90px; height: 90px; margin: 0 auto 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #a7d8ff, #6b6bff 45%, #c23cff); animation: breathe 4s ease-in-out infinite; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="island-wrap"><div class="island" id="island" data-kind="offline"><span class="dot" id="islandDot"></span><span class="what" id="islandWhat"></span><span class="bars" id="islandBars" hidden><i></i><i></i><i></i></span></div></div>
+
+<div id="gate" class="gate" hidden><div class="orb"></div><div id="gateText"></div></div>
+
+<main id="main" hidden>
+  <h1 id="title"></h1>
+  <div class="status-line" id="statusLine"></div>
+
+  <section id="agentsSec">
+    <h2 data-w="agents"></h2>
+    <div class="card" id="agents"></div>
+  </section>
+
+  <section id="musicSec">
+    <h2 data-w="music"></h2>
+    <div class="card music" id="music"></div>
+  </section>
+
+  <section id="notesSec">
+    <h2 data-w="notes"></h2>
+    <div class="card" id="notes"></div>
+  </section>
+
+  <section>
+    <h2 data-w="clip"></h2>
+    <div class="card clip">
+      <div class="got" id="sent" hidden>
+        <div class="label"><span data-w="fromPcArrived"></span></div>
+        <div class="text" id="sentText"></div>
+        <div class="btns"><button class="btn primary" id="sentCopy" data-w="copy"></button><button class="btn" id="sentDone" data-w="dismiss"></button></div>
+      </div>
+      <textarea id="toPcText"></textarea>
+      <div class="clip-btns">
+        <button class="btn" id="fromPc" data-w="fromPc"></button>
+        <button class="btn primary" id="toPc" data-w="toPc"></button>
+      </div>
+      <div class="got" id="pulled" hidden>
+        <div class="label"><span data-w="fromPc"></span></div>
+        <div class="text" id="pulledText"></div>
+        <div class="btns"><button class="btn primary" id="pulledCopy" data-w="copy"></button></div>
+      </div>
+    </div>
+    <p class="hint" data-w="addHome"></p>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const WORDS = /*WORDS*/{};
+const w = (k, a) => {
+  let s = WORDS[k] ?? k;
+  if (a) for (const [n, v] of Object.entries(a)) s = s.split("{" + n + "}").join(String(v));
+  return s;
+};
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+const ICON = {
+  play: '<svg width="30" height="30" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>',
+  pause: '<svg width="30" height="30" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+  next: '<svg width="28" height="28" viewBox="0 0 24 24"><path d="M3 5v14l9-7zM12 5v14l9-7z"/></svg>',
+  prev: '<svg width="28" height="28" viewBox="0 0 24 24"><path d="M21 5v14l-9-7zM12 5v14l-9-7z"/></svg>',
+  down: '<svg width="18" height="18" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13 3a4 4 0 0 0-2-3.5v7A4 4 0 0 0 16 12z"/></svg>',
+  up: '<svg width="18" height="18" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>',
+  mute: '<svg width="18" height="18" viewBox="0 0 24 24"><path d="M16.5 12A4.5 4.5 0 0 0 14 8v2.2l2.4 2.4c.1-.2.1-.4.1-.6zM19 12c0 .9-.2 1.8-.5 2.6l1.5 1.5A8.8 8.8 0 0 0 21 12a9 9 0 0 0-7-8.8v2.1A7 7 0 0 1 19 12zM4.3 3 3 4.3 7.7 9H3v6h4l5 5v-6.7l4.3 4.3A7 7 0 0 1 14 18.7v2.1a9 9 0 0 0 3.7-1.8l2 2L21 19.7l-9-9zM12 4 9.9 6.1 12 8.2z"/></svg>',
+};
+
+// The secret comes once in the link (after #, never sent), then stays here.
+let key = null;
+try {
+  const m = /[#&]k=([A-Za-z0-9_-]{43})/.exec(location.hash);
+  if (m) { localStorage.setItem("astra-k", m[1]); history.replaceState(null, "", location.pathname); }
+  key = localStorage.getItem("astra-k");
+} catch (_) {
+  const m = /[#&]k=([A-Za-z0-9_-]{43})/.exec(location.hash);
+  key = m ? m[1] : null;
+}
+
+for (const n of document.querySelectorAll("[data-w]")) n.textContent = w(n.dataset.w);
+$("title").textContent = w("title");
+$("toPcText").placeholder = w("toPcPlaceholder");
+document.title = w("appName");
+
+let toastTimer = 0;
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text;
+  t.dataset.on = "";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => delete t.dataset.on, 1800);
+}
+
+function gate(text) {
+  $("gate").hidden = false;
+  $("main").hidden = true;
+  $("gateText").textContent = text;
+  island("offline", w("title"));
+}
+
+async function api(path, body) {
+  const r = await fetch("/r" + path, {
+    method: body === undefined ? "GET" : "POST",
+    headers: Object.assign({ Authorization: "Bearer " + key }, body === undefined ? {} : { "Content-Type": "application/json" }),
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store",
+  });
+  if (r.status === 401) {
+    try { localStorage.removeItem("astra-k"); } catch (_) {}
+    key = null;
+    gate(w("badKey"));
+    throw new Error("key");
+  }
+  if (r.status === 429) { toast(w("tooMany")); throw new Error("busy"); }
+  return r;
+}
+
+function ago(ms, now) {
+  const m = Math.round((now - ms) / 60000);
+  if (m < 1) return w("justNow");
+  if (m < 60) return w("minutesAgo", { n: m });
+  return w("hoursAgo", { n: Math.round(m / 60) });
+}
+const mmss = (ms) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+};
+
+function island(kind, text, art) {
+  const i = $("island");
+  i.dataset.kind = kind;
+  $("islandWhat").textContent = text;
+  $("islandBars").hidden = kind !== "music";
+  const dot = $("islandDot");
+  if (art && dot.tagName !== "IMG") {
+    const img = el("img", "dot");
+    img.id = "islandDot";
+    img.alt = "";
+    dot.replaceWith(img);
+  } else if (!art && dot.tagName === "IMG") {
+    const s = el("span", "dot");
+    s.id = "islandDot";
+    dot.replaceWith(s);
+  }
+  if (art) $("islandDot").src = art;
+}
+
+// ── Copying on the phone (plain http: the async clipboard is not there) ──
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text).then(() => true, () => legacyCopy(text));
+  }
+  return Promise.resolve(legacyCopy(text));
+}
+function legacyCopy(text) {
+  const t = document.createElement("textarea");
+  t.value = text;
+  t.setAttribute("readonly", "");
+  t.style.cssText = "position:fixed;top:-1000px;opacity:0";
+  document.body.appendChild(t);
+  t.focus();
+  t.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (_) {}
+  t.remove();
+  return ok;
+}
+async function copyAndSay(text) {
+  toast((await copyText(text)) ? w("copied") : w("copyHint"));
+}
+
+// ── Drawing ──
+let artId = 0, artUrl = null, last = null, clockOffset = 0;
+
+async function loadArt(id) {
+  if (id === artId) return;
+  artId = id;
+  if (artUrl) { URL.revokeObjectURL(artUrl); artUrl = null; }
+  if (!id) return;
+  try {
+    const r = await api("/art");
+    if (r.ok) artUrl = URL.createObjectURL(await r.blob());
+  } catch (_) {}
+  if (last) draw(last);
+}
+
+function drawMusic(s) {
+  const box = $("music");
+  box.textContent = "";
+  if (!s.features.media) { box.append(el("div", "empty", w("musicOff"))); return; }
+  const m = s.media;
+  const top = el("div", "music-top");
+  if (m && artUrl) {
+    const img = el("img", "art");
+    img.src = artUrl;
+    img.alt = "";
+    top.append(img);
+  } else {
+    top.append(el("div", "art art-none", "♪"));
+  }
+  const tr = el("div", "track");
+  tr.append(el("div", "t", m ? m.title || "—" : w("nothingPlaying")));
+  if (m) {
+    tr.append(el("div", "a", m.artist || ""));
+    tr.append(el("div", "p", m.app));
+  }
+  top.append(tr);
+  box.append(top);
+  if (m && m.durationMs) {
+    const bar = el("div", "bar");
+    const fill = el("i");
+    fill.id = "fill";
+    bar.append(fill);
+    const times = el("div", "times");
+    const a = el("span"); a.id = "pos";
+    const b = el("span", null, mmss(m.durationMs));
+    times.append(a, b);
+    box.append(bar, times);
+    tick();
+  }
+  const c = el("div", "controls");
+  const mk = (icon, label, action, big, enabled) => {
+    const b = el("button", big ? "big" : null);
+    b.innerHTML = icon;
+    b.setAttribute("aria-label", label);
+    b.disabled = !enabled;
+    b.onclick = () => press(action);
+    return b;
+  };
+  c.append(
+    mk(ICON.prev, w("previous"), "previous", false, m && m.canPrevious),
+    mk(m && m.playing ? ICON.pause : ICON.play, m && m.playing ? w("pause") : w("play"), "toggle", true, m && m.canToggle),
+    mk(ICON.next, w("next"), "next", false, m && m.canNext),
+  );
+  box.append(c);
+  if (s.volume) {
+    const v = el("div", "vol");
+    if (s.volume.muted) v.dataset.muted = "";
+    const mute = el("button");
+    mute.innerHTML = ICON.mute;
+    mute.setAttribute("aria-label", w("mute"));
+    mute.onclick = () => press("mute");
+    const down = el("button");
+    down.innerHTML = ICON.down;
+    down.setAttribute("aria-label", w("volumeDown"));
+    down.onclick = () => press("volumeDown");
+    const meter = el("div", "meter");
+    const i = el("i");
+    i.style.width = s.volume.level + "%";
+    meter.append(i);
+    meter.setAttribute("aria-label", w("volume") + " " + s.volume.level + "%");
+    const up = el("button");
+    up.innerHTML = ICON.up;
+    up.setAttribute("aria-label", w("volumeUp"));
+    up.onclick = () => press("volumeUp");
+    v.append(mute, down, meter, up);
+    box.append(v);
+  }
+}
+
+function tick() {
+  const m = last && last.media;
+  const fill = $("fill"), pos = $("pos");
+  if (!m || !fill || !m.durationMs) return;
+  let p = m.positionMs || 0;
+  if (m.playing && m.updatedAtMs) p += Date.now() + clockOffset - m.updatedAtMs;
+  p = Math.min(p, m.durationMs);
+  fill.style.width = (100 * p / m.durationMs).toFixed(2) + "%";
+  pos.textContent = mmss(p);
+}
+setInterval(tick, 1000);
+
+function drawAgents(s) {
+  const box = $("agents");
+  box.textContent = "";
+  if (!s.features.agents || !s.agents) { box.append(el("div", "empty", w("agentsOff"))); return; }
+  const a = s.agents;
+  if (a.approval) {
+    const ap = a.approval;
+    const ask = el("div", "ask");
+    ask.append(el("div", "who", w("approvalTitle", { agent: ap.agent, tool: ap.tool })));
+    ask.append(el("div", "where", w("approvalIn", { project: ap.project })));
+    if (ap.purpose) ask.append(el("div", "why", ap.purpose));
+    ask.append(el("pre", null, ap.target));
+    if (ap.truncated) {
+      ask.append(el("div", "note", w("truncated")));
+    } else {
+      const btns = el("div", "btns");
+      const deny = el("button", "deny", w("deny"));
+      const allow = el("button", "allow", w("allow"));
+      deny.onclick = () => decide(ap.requestId, false, btns);
+      allow.onclick = () => decide(ap.requestId, true, btns);
+      btns.append(deny, allow);
+      ask.append(btns);
+    }
+    box.append(ask);
+  }
+  if (a.question) {
+    const q = el("div", "ask");
+    q.append(el("div", "note", w("questionOnPc")));
+    box.append(q);
+  }
+  if (!a.sessions.length && !a.approval) { box.append(el("div", "empty", w("agentsNone"))); return; }
+  const sessions = a.sessions.slice().sort((x, y) => y.updatedAtMs - x.updatedAtMs);
+  for (const x of sessions) {
+    const r = el("div", "row");
+    const b = el("span", "badge");
+    b.dataset.s = x.state;
+    const main = el("div", "main");
+    main.append(el("div", "name", x.project + " · " + x.agent));
+    main.append(el("div", "sub", w("state." + x.state) + (x.step ? " — " + x.step : "")));
+    r.append(b, main, el("span", "when", ago(x.updatedAtMs, s.nowMs)));
+    box.append(r);
+  }
+}
+
+function drawNotes(s) {
+  const box = $("notes");
+  box.textContent = "";
+  if (!s.features.notifications) { box.append(el("div", "empty", w("notesOff"))); return; }
+  if (!s.notes.length) { box.append(el("div", "empty", w("notesNone"))); return; }
+  for (const n of s.notes) {
+    const r = el("div", "row");
+    if (n.code) r.dataset.code = "";
+    r.append(el("span", "note-app", (n.app || "?").trim().charAt(0).toUpperCase()));
+    const main = el("div", "main");
+    main.append(el("div", "name", n.code ? n.app : (n.call ? "📞 " : "") + (n.title || n.app)));
+    main.append(el("div", "body", n.code ? w("code") : n.body));
+    r.append(main, el("span", "when", ago(n.atMs, s.nowMs)));
+    box.append(r);
+  }
+}
+
+let sentId = null, drawn = false;
+function drawSent(s) {
+  const box = $("sent");
+  if (!s.sent) { box.hidden = true; sentId = null; return; }
+  box.hidden = false;
+  if (sentId !== s.sent.id) {
+    sentId = s.sent.id;
+    $("sentText").textContent = s.sent.text;
+    // A buzz when it arrives while the page is open (not on opening it).
+    if (drawn && navigator.vibrate) navigator.vibrate(30);
+  }
+  drawn = true;
+}
+
+function drawIsland(s) {
+  const ap = s.agents && s.agents.approval;
+  if (ap) return island("waiting", w("islandWaiting", { agent: ap.agent }));
+  const m = s.media;
+  if (m && m.title) {
+    island("music", m.title + (m.artist ? " · " + m.artist : ""), artUrl);
+    if (m.playing) delete $("island").dataset.paused; else $("island").dataset.paused = "";
+    return;
+  }
+  island("idle", w("islandIdle"));
+}
+
+function draw(s) {
+  last = s;
+  $("gate").hidden = true;
+  $("main").hidden = false;
+  const st = $("statusLine");
+  st.textContent = w("connected");
+  delete st.dataset.bad;
+  drawIsland(s);
+  drawAgents(s);
+  drawMusic(s);
+  drawNotes(s);
+  drawSent(s);
+  // The section that matters goes first: a request waiting, then the music.
+  const main = $("main");
+  const order = s.agents && (s.agents.approval || s.agents.sessions.length) ? ["agentsSec", "musicSec", "notesSec"] : ["musicSec", "agentsSec", "notesSec"];
+  let after = $("statusLine");
+  for (const id of order) { after.after($(id)); after = $(id); }
+}
+
+// ── Asking ──
+let busy = false, failures = 0;
+async function poll() {
+  if (!key || busy || document.visibilityState !== "visible") return;
+  busy = true;
+  try {
+    const r = await api("/state");
+    if (r.ok) {
+      const s = await r.json();
+      clockOffset = s.nowMs - Date.now();
+      failures = 0;
+      const id = s.media ? s.media.artworkId : 0;
+      if (id !== artId) loadArt(id);
+      draw(s);
+    }
+  } catch (e) {
+    if (e.message !== "key" && e.message !== "busy" && ++failures >= 2) {
+      const st = $("statusLine");
+      st.textContent = w("offline");
+      st.dataset.bad = "";
+      island("offline", w("offlineShort"));
+    }
+  } finally {
+    busy = false;
+  }
+}
+
+async function press(action) {
+  if (navigator.vibrate) navigator.vibrate(10);
+  try {
+    const r = await api("/media", { action });
+    const j = await r.json();
+    if (!j.ok) toast(w("failed"));
+    else if (j.volume && last) { last.volume = j.volume; drawMusic(last); }
+    setTimeout(poll, 350);
+  } catch (_) { toast(w("failed")); }
+}
+
+async function decide(requestId, allow, btns) {
+  for (const b of btns.querySelectorAll("button")) b.disabled = true;
+  if (navigator.vibrate) navigator.vibrate(allow ? 20 : [10, 40, 10]);
+  try {
+    const r = await api("/decide", { requestId, allow });
+    toast(r.ok ? w("decided") : w("gone"));
+  } catch (_) { toast(w("failed")); }
+  poll();
+}
+
+$("fromPc").onclick = async () => {
+  try {
+    const r = await api("/clip");
+    const j = await r.json();
+    if (j.text) {
+      $("pulled").hidden = false;
+      $("pulledText").textContent = j.text;
+      copyAndSay(j.text);
+    } else {
+      $("pulled").hidden = true;
+      toast(w("fromPcEmpty"));
+    }
+  } catch (_) { toast(w("failed")); }
+};
+$("pulledCopy").onclick = () => copyAndSay($("pulledText").textContent);
+$("toPc").onclick = async () => {
+  const text = $("toPcText").value.trim();
+  if (!text) { $("toPcText").focus(); return; }
+  try {
+    const r = await api("/clip", { text });
+    if (r.ok) { $("toPcText").value = ""; toast(w("sentToPc")); } else toast(w("failed"));
+  } catch (_) { toast(w("failed")); }
+};
+$("sentCopy").onclick = () => copyAndSay($("sentText").textContent);
+$("sentDone").onclick = async () => {
+  $("sent").hidden = true;
+  try { await api("/sent", {}); } catch (_) {}
+};
+
+if (!key) {
+  gate(w("noKey"));
+} else {
+  $("statusLine").textContent = w("connecting");
+  $("main").hidden = false;
+  island("idle", w("connecting"));
+  poll();
+  setInterval(poll, 3000);
+  document.addEventListener("visibilitychange", poll);
+}
+</script>
+</body>
+</html>

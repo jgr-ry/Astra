@@ -1572,7 +1572,10 @@
       "wakeWordInfo": "The microphone stays open and what it hears is checked only on your PC, with the dictation model: nothing leaves it until after “Hey ASTRA”. Windows shows its microphone icon meanwhile.",
       "screenLook": "What’s on screen?",
       "screenLookHint": "A screenshot into the chat, only when you ask.",
-      "screenLookInfo": "With its shortcut, from the palette or by voice. The image goes only to the AI you chose, and only when you send the question (by voice, when you say it). ASTRA isn’t in it."
+      "screenLookInfo": "With its shortcut, from the palette or by voice. The image goes only to the AI you chose, and only when you send the question (by voice, when you say it). ASTRA isn’t in it.",
+      "remote": "The island on your phone",
+      "remoteHint": "See and control ASTRA from your phone: music, agents, notifications and clipboard.",
+      "remoteInfo": "A page on your home network, with its own secret link. Off, no port is open. From the phone you can only: music and volume, allow or deny the permission on screen, and pass text between clipboards when you ask. Verification codes never leave the PC."
     },
     "platform": {
       "unavailable": "Not available on Linux yet (beta).",
@@ -1903,7 +1906,21 @@
       "pairedPhoneNone": "None. Pair the iPhone in Windows' Bluetooth settings (or with Phone Link).",
       "bluetooth": "Bluetooth",
       "lockWindows": "Windows Dynamic Lock",
-      "lockWindowsHint": "Its page in Windows Settings."
+      "lockWindowsHint": "Its page in Windows Settings.",
+      "rmTitle": "The island on your phone",
+      "rmNote": "It goes over HTTP on your Wi‑Fi, like Shortcuts: someone on your network could see what passes between the PC and the phone. Verification codes are never sent. If you think someone has the link, ask for a new one.",
+      "remote": "Open ASTRA on the phone",
+      "remoteHint": "Music, code agents (with Allow and Deny), PC notifications and the clipboard, in a page you keep on your Home Screen.",
+      "remoteInfo": "It listens only on your home network, with its own secret link (not the Shortcuts one), kept in Windows' secure store. The phone can't “Allow always” or answer a permission too long to show whole. The clipboard only travels when you press Get, Send or “Send to phone” in the palette.",
+      "rmLink": "Link",
+      "rmLinkHint": "Scan the code with the iPhone's camera and open it in Safari.",
+      "rmNone": "Waiting for the network…",
+      "rmCopied": "Link copied.",
+      "rmNew": "New link: scan the code again on the phone.",
+      "rmRenew": "New link",
+      "rmQr": "QR code of the link for the phone",
+      "rmHow": "In Safari, Share › Add to Home Screen: it opens like an app.",
+      "rmPalette": "“Send to phone” in the palette leaves what you copied waiting on the phone."
     },
     "smartHome": {
       "title": "Home",
@@ -2385,7 +2402,8 @@
         "scene": "Activate scene {name}",
         "script": "Run {name}"
       },
-      "screen": "What’s on screen?"
+      "screen": "What’s on screen?",
+      "sendPhone": "Send to phone"
     },
     "keywords": {
       "media": "music song play pause next previous spotify",
@@ -2404,7 +2422,8 @@
       "record": "record recording video screen capture screencast",
       "mode": "mode work game night normal focus play sleep",
       "home": "home light lights turn on off switch plug scene blind home assistant",
-      "screen": "screen look capture explain error help what is this"
+      "screen": "screen look capture explain error help what is this",
+      "sendPhone": "phone iphone mobile send clipboard copy"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth & devices",
@@ -3190,7 +3209,7 @@
         "8": "Dictation → huggingface.co (OpenAI's page): only the first time you use it, the download of the voice model. Your voice is turned into text on your PC and never leaves it.",
         "9": "Actions on the selection → the chat's AI: the text you had selected, only when you choose in the palette what to do with it (Summarise, Translate…).",
         "10": "Home → only the Home Assistant address you type, with your token. Off by default.",
-        "11": "iPhone Shortcuts → nothing leaves: ASTRA listens on your home network, with a secret key, only if you turn it on.",
+        "11": "iPhone Shortcuts and the island on your phone → nothing leaves your home: ASTRA listens on your network, with a secret key for each, only if you turn them on. Verification codes never go to the phone.",
         "12": "Summarise notifications and suggest replies → the chat's AI: the app, title and text of the notifications, only when you press it (never from muted apps).",
         "13": "“Hey ASTRA” → the chat's AI gets what you say after the phrase only if it is a question; commands (music, timer, modes…) run on your PC."
       },
@@ -3618,6 +3637,73 @@
       },
       "failedTitle": "Screen",
       "failed": "I couldn’t see the screen."
+    }
+  },
+  "remote": {
+    "page": {
+      "appName": "ASTRA on the phone",
+      "title": "ASTRA",
+      "connecting": "Connecting to your PC…",
+      "connected": "Connected to your PC",
+      "offline": "Can't find your PC. Is it on, with ASTRA open, on the same Wi‑Fi?",
+      "offlineShort": "Offline",
+      "noKey": "Open this page by scanning the QR code in Settings › iPhone on your PC.",
+      "badKey": "This link no longer works. Scan the new code in Settings › iPhone.",
+      "tooMany": "Too many requests: wait a minute.",
+      "islandIdle": "All quiet",
+      "islandWaiting": "{agent} needs your permission",
+      "music": "Music",
+      "nothingPlaying": "Nothing playing",
+      "musicOff": "Music is off in ASTRA.",
+      "play": "Play",
+      "pause": "Pause",
+      "next": "Next",
+      "previous": "Previous",
+      "volume": "Volume",
+      "volumeDown": "Volume down",
+      "volumeUp": "Volume up",
+      "mute": "Mute",
+      "agents": "Code agents",
+      "agentsNone": "No agent working",
+      "agentsOff": "Agents are off in ASTRA.",
+      "state": {
+        "idle": "Waiting",
+        "thinking": "Thinking",
+        "working": "Working",
+        "approval": "Needs your permission",
+        "question": "Asking you something",
+        "finished": "Finished",
+        "error": "Error",
+        "rateLimited": "Limit reached"
+      },
+      "approvalTitle": "{agent} wants to use {tool}",
+      "approvalIn": "In {project}",
+      "allow": "Allow",
+      "deny": "Deny",
+      "truncated": "Too long to show whole here: answer it on the PC.",
+      "questionOnPc": "Claude is asking you something: answer it on the PC.",
+      "decided": "Answered",
+      "gone": "No longer waiting",
+      "notes": "PC notifications",
+      "notesNone": "No notifications",
+      "notesOff": "Notifications are off in ASTRA.",
+      "code": "Verification code (for safety, only on the PC)",
+      "clip": "Clipboard",
+      "fromPc": "Get from PC",
+      "fromPcEmpty": "There's no text on the PC's clipboard (or it's private).",
+      "toPc": "Send to PC",
+      "toPcPlaceholder": "Paste here what you want to send to the PC",
+      "sentToPc": "On the PC's clipboard",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyHint": "Press and hold the text to copy it",
+      "fromPcArrived": "Sent from the PC",
+      "dismiss": "Done",
+      "addHome": "Tip: in Safari, Share › Add to Home Screen, and it opens like an app.",
+      "justNow": "now",
+      "minutesAgo": "{n} min ago",
+      "hoursAgo": "{n} h ago",
+      "failed": "Couldn't do it. Try again."
     }
   }
 }

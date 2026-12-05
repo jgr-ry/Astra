@@ -1572,7 +1572,10 @@
       "wakeWordInfo": "El micrófono queda abierto y lo que oye se analiza solo en tu PC, con el modelo del dictado: nada sale de él hasta después de «Oye ASTRA». Windows muestra su icono de micrófono mientras tanto.",
       "screenLook": "¿Qué hay en pantalla?",
       "screenLookHint": "Una captura de la pantalla al chat, solo cuando la pides.",
-      "screenLookInfo": "Con su atajo, desde la paleta o por voz. La imagen va solo a la IA que elegiste y solo al enviar la pregunta (por voz, al decirla). ASTRA no sale en ella."
+      "screenLookInfo": "Con su atajo, desde la paleta o por voz. La imagen va solo a la IA que elegiste y solo al enviar la pregunta (por voz, al decirla). ASTRA no sale en ella.",
+      "remote": "La isla en el móvil",
+      "remoteHint": "Mira y controla ASTRA desde el móvil: música, agentes, avisos y portapapeles.",
+      "remoteInfo": "Una página en tu red de casa, con su propio enlace secreto. Apagado no hay ningún puerto abierto. Desde el móvil solo se puede: música y volumen, permitir o denegar el permiso que esté en pantalla y pasar texto entre portapapeles cuando lo pides. Los códigos de verificación nunca salen del PC."
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
@@ -1903,7 +1906,21 @@
       "pairedPhoneNone": "Ninguno. Empareja el iPhone en Bluetooth de Windows (o con Enlace Móvil).",
       "bluetooth": "Bluetooth",
       "lockWindows": "Bloqueo dinámico de Windows",
-      "lockWindowsHint": "Su página en Configuración de Windows."
+      "lockWindowsHint": "Su página en Configuración de Windows.",
+      "rmTitle": "La isla en el móvil",
+      "rmNote": "Va por HTTP en tu wifi, como los atajos: alguien en tu misma red podría ver lo que pasa entre el PC y el móvil. Los códigos de verificación nunca se envían. Si crees que alguien tiene el enlace, pide uno nuevo.",
+      "remote": "Abrir ASTRA en el móvil",
+      "remoteHint": "Música, agentes de código (con Permitir y Denegar), avisos del PC y portapapeles, en una página que guardas en la pantalla de inicio.",
+      "remoteInfo": "Escucha solo en tu red de casa, con un enlace secreto propio (distinto del de los atajos), guardado en el almacén seguro de Windows. Desde el móvil no se puede «Permitir siempre» ni responder a un permiso demasiado largo para verlo entero. El portapapeles solo viaja cuando pulsas Traer, Mandar o «Mandar al móvil» en la paleta.",
+      "rmLink": "Enlace",
+      "rmLinkHint": "Escanea el código con la cámara del iPhone y ábrelo en Safari.",
+      "rmNone": "Esperando a la red…",
+      "rmCopied": "Enlace copiado.",
+      "rmNew": "Enlace nuevo: vuelve a escanear el código en el móvil.",
+      "rmRenew": "Nuevo enlace",
+      "rmQr": "Código QR del enlace al móvil",
+      "rmHow": "En Safari, Compartir › Añadir a pantalla de inicio: se abre como una app.",
+      "rmPalette": "«Mandar al móvil» en la paleta deja lo que tienes copiado esperando en el móvil."
     },
     "smartHome": {
       "title": "Casa",
@@ -2385,7 +2402,8 @@
         "scene": "Activar escena {name}",
         "script": "Ejecutar {name}"
       },
-      "screen": "¿Qué hay en pantalla?"
+      "screen": "¿Qué hay en pantalla?",
+      "sendPhone": "Mandar al móvil"
     },
     "keywords": {
       "media": "música canción reproducir pausa siguiente anterior spotify",
@@ -2404,7 +2422,8 @@
       "record": "grabar grabación vídeo video pantalla capturar screencast",
       "mode": "modo trabajo juego noche normal concentración partida dormir",
       "home": "casa luz luces encender apagar enchufe escena persiana home assistant domotica",
-      "screen": "pantalla ver captura explicar error ayuda qué es esto"
+      "screen": "pantalla ver captura explicar error ayuda qué es esto",
+      "sendPhone": "móvil iphone teléfono mandar enviar portapapeles copiar"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth y dispositivos",
@@ -3190,7 +3209,7 @@
         "8": "Dictado → huggingface.co (la página de OpenAI): solo la primera vez que lo usas, la descarga del modelo de voz. Tu voz se pasa a texto en tu PC y nunca sale de él.",
         "9": "Acciones con la selección → la IA del chat: el texto que tenías seleccionado, solo cuando eliges en la paleta qué hacer con él (Resumir, Traducir…).",
         "10": "Casa → solo la dirección de tu Home Assistant que escribas, con tu token. Apagado de serie.",
-        "11": "Atajos del iPhone → nada sale: ASTRA escucha en tu red de casa, con una clave secreta, solo si lo enciendes.",
+        "11": "Atajos del iPhone y la isla en el móvil → nada sale de tu casa: ASTRA escucha en tu red, con una clave secreta para cada uno, solo si los enciendes. Los códigos de verificación nunca van al móvil.",
         "12": "Resumir avisos y sugerir respuestas → la IA del chat: la app, el título y el texto de los avisos, solo al pulsarlo (nunca de apps silenciadas).",
         "13": "«Oye ASTRA» → la IA del chat recibe lo que dices después de la frase solo si es una pregunta; las órdenes (música, temporizador, modos…) se hacen en tu PC."
       },
@@ -3618,6 +3637,73 @@
       },
       "failedTitle": "Pantalla",
       "failed": "No he podido ver la pantalla."
+    }
+  },
+  "remote": {
+    "page": {
+      "appName": "ASTRA en el móvil",
+      "title": "ASTRA",
+      "connecting": "Conectando con tu PC…",
+      "connected": "Conectado a tu PC",
+      "offline": "No encuentro tu PC. ¿Está encendido, con ASTRA abierto y en el mismo wifi?",
+      "offlineShort": "Sin conexión",
+      "noKey": "Abre esta página escaneando el código QR de Ajustes › iPhone en tu PC.",
+      "badKey": "Este enlace ya no vale. Escanea el código nuevo en Ajustes › iPhone.",
+      "tooMany": "Demasiadas peticiones: espera un minuto.",
+      "islandIdle": "Todo tranquilo",
+      "islandWaiting": "{agent} espera tu permiso",
+      "music": "Música",
+      "nothingPlaying": "No suena nada",
+      "musicOff": "La música está apagada en ASTRA.",
+      "play": "Reproducir",
+      "pause": "Pausa",
+      "next": "Siguiente",
+      "previous": "Anterior",
+      "volume": "Volumen",
+      "volumeDown": "Bajar volumen",
+      "volumeUp": "Subir volumen",
+      "mute": "Silenciar",
+      "agents": "Agentes de código",
+      "agentsNone": "Ningún agente trabajando",
+      "agentsOff": "Los agentes están apagados en ASTRA.",
+      "state": {
+        "idle": "En espera",
+        "thinking": "Pensando",
+        "working": "Trabajando",
+        "approval": "Espera tu permiso",
+        "question": "Te pregunta algo",
+        "finished": "Terminado",
+        "error": "Error",
+        "rateLimited": "Límite alcanzado"
+      },
+      "approvalTitle": "{agent} quiere usar {tool}",
+      "approvalIn": "En {project}",
+      "allow": "Permitir",
+      "deny": "Denegar",
+      "truncated": "Es demasiado largo para verlo entero aquí: respóndelo en el PC.",
+      "questionOnPc": "Claude te pregunta algo: respóndelo en el PC.",
+      "decided": "Respondido",
+      "gone": "Ya no está pendiente",
+      "notes": "Avisos del PC",
+      "notesNone": "Sin avisos",
+      "notesOff": "Los avisos están apagados en ASTRA.",
+      "code": "Código de verificación (por seguridad, solo en el PC)",
+      "clip": "Portapapeles",
+      "fromPc": "Traer del PC",
+      "fromPcEmpty": "En el portapapeles del PC no hay texto (o es privado).",
+      "toPc": "Mandar al PC",
+      "toPcPlaceholder": "Pega aquí lo que quieras mandar al PC",
+      "sentToPc": "En el portapapeles del PC",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "copyHint": "Mantén pulsado el texto para copiarlo",
+      "fromPcArrived": "Te lo manda el PC",
+      "dismiss": "Listo",
+      "addHome": "Truco: en Safari, Compartir › Añadir a pantalla de inicio, y se abre como una app.",
+      "justNow": "ahora",
+      "minutesAgo": "hace {n} min",
+      "hoursAgo": "hace {n} h",
+      "failed": "No se pudo. Prueba otra vez."
     }
   }
 }

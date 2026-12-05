@@ -124,6 +124,7 @@
     "allow-phone-send",
     "allow-phone-drop-target",
     "allow-shortcuts-copy",
+    "allow-remote-send-clipboard",
     "allow-shortcuts-open",
     "allow-home-status",
     "allow-home-act",
