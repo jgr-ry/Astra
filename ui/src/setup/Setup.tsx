@@ -46,7 +46,7 @@ export function stepsFor(state: { consentNeeded: boolean; done: boolean } | null
 const OFFERED: { group: string; ids: FeatureId[] }[] = [
   { group: "basics", ids: ["media", "notifications", "screenshots", "downloads", "clipboard", "palette"] },
   { group: "ai", ids: ["chat", "agents", "dictation", "wakeWord", "screenLook"] },
-  { group: "pc", ids: ["steam", "printer", "record", "screenTime", "presentation"] },
+  { group: "pc", ids: ["steam", "printer", "output", "record", "screenTime", "presentation"] },
   { group: "connections", ids: ["integrations", "phone", "airpods", "shortcuts", "remote", "smartHome"] },
 ];
 /** Only on Windows (no Linux path yet): kept out of the setup elsewhere. */

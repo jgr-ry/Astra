@@ -1113,6 +1113,42 @@
           "to": "La IA del xat",
           "sent": "El text que tenies seleccionat (fins a 20.000 caràcters) i el que tries fer-ne",
           "when": "Només en triar Resumir, Traduir, Corregir, Explicar o preguntar-ne"
+        },
+        "14": {
+          "what": "Integracions en directe",
+          "to": "GitHub, Vercel, Stripe, Cal.com (per entrar, les seves pàgines al navegador)",
+          "sent": "La teva sessió o la teva clau restringida, per llegir la CI, els desplegaments, els pagaments o les reserves",
+          "when": "Només les que connectis i mentre estiguin enceses"
+        },
+        "15": {
+          "what": "Què hi ha a la pantalla?",
+          "to": "La IA del xat",
+          "sent": "Una captura de la pantalla (sense l'ASTRA)",
+          "when": "Només quan ho demanes i prems enviar"
+        },
+        "16": {
+          "what": "Resumir avisos i suggerir resposta",
+          "to": "La IA del xat",
+          "sent": "L'app, el títol i el text d'aquests avisos",
+          "when": "Només en prémer-ho (mai d'apps silenciades)"
+        },
+        "17": {
+          "what": "«Ei ASTRA»",
+          "to": "La IA del xat",
+          "sent": "El que dius després de la frase, passat a text al teu PC, si és una pregunta (les ordres es fan al PC)",
+          "when": "Només amb «Ei ASTRA» encès"
+        },
+        "18": {
+          "what": "Casa",
+          "to": "El teu Home Assistant (l'adreça que escriguis)",
+          "sent": "El teu token, les ordres que dones i la petició de l'estat de les fitxes",
+          "when": "Mentre Casa estigui encesa"
+        },
+        "19": {
+          "what": "Dreceres de l'iPhone i l'illa al mòbil",
+          "to": "La xarxa de casa (el teu iPhone)",
+          "sent": "A l'illa: el que sona, els agents, els últims avisos (mai els codis) i el porta-retalls quan ho demanes",
+          "when": "Només enceses, amb la seva clau secreta"
         }
       },
       "keepsTitle": "Què es queda al teu PC",
@@ -1153,7 +1189,7 @@
           "howLong": "Les 12 últimes"
         },
         "7": {
-          "what": "Claus d'IA i d'integracions, enllaços de calendaris, PIN i clau del mòbil",
+          "what": "Claus d'IA i integracions, enllaços de calendaris, PIN i clau del mòbil, token de Home Assistant, claus de les Dreceres i de l'illa al mòbil (i la de la seva autoritat)",
           "where": "Administrador de credencials del Windows (ASTRA/…)",
           "howLong": "Fins que les treus o desinstal·les esborrant les dades"
         },
@@ -1196,6 +1232,31 @@
           "what": "Els teus sons (una còpia de cada fitxer que vas triar)",
           "where": "%LOCALAPPDATA%\\ASTRA\\sounds",
           "howLong": "Fins que prems «Restaurar»"
+        },
+        "16": {
+          "what": "Les apps que et truquen (per reconèixer les trucades)",
+          "where": "…\\state\\ringing-apps.json",
+          "howLong": "Fins que esborris les dades"
+        },
+        "17": {
+          "what": "Les teves partides de Steam (joc i minuts)",
+          "where": "…\\state\\steam-played.json",
+          "howLong": "Vuit setmanes"
+        },
+        "18": {
+          "what": "Els teus assoliments",
+          "where": "…\\state\\achievements.json",
+          "howLong": "Fins que esborris les dades"
+        },
+        "19": {
+          "what": "El port de les Dreceres i de l'illa al mòbil",
+          "where": "…\\state\\shortcuts.json",
+          "howLong": "Fins que esborris les dades"
+        },
+        "20": {
+          "what": "El certificat de l'autoritat de l'illa al mòbil (HTTPS)",
+          "where": "…\\state\\remote-ca.der",
+          "howLong": "Fins que esborris les dades"
         }
       },
       "openData": "Obre la carpeta de dades",

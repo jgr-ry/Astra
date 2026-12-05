@@ -1113,6 +1113,42 @@
           "to": "La IA del chat",
           "sent": "El texto que tenías seleccionado (hasta 20 000 caracteres) y lo que eliges hacer con él",
           "when": "Solo al elegir Resumir, Traducir, Corregir, Explicar o preguntar sobre él"
+        },
+        "14": {
+          "what": "Integraciones en vivo",
+          "to": "GitHub, Vercel, Stripe, Cal.com (para entrar, sus páginas en tu navegador)",
+          "sent": "Tu sesión o tu clave restringida, para leer la CI, los despliegues, los pagos o las reservas",
+          "when": "Solo las que conectes y mientras estén encendidas"
+        },
+        "15": {
+          "what": "¿Qué hay en pantalla?",
+          "to": "La IA del chat",
+          "sent": "Una captura de tu pantalla (sin ASTRA)",
+          "when": "Solo cuando lo pides y pulsas enviar"
+        },
+        "16": {
+          "what": "Resumir avisos y sugerir respuesta",
+          "to": "La IA del chat",
+          "sent": "La app, el título y el texto de esos avisos",
+          "when": "Solo al pulsarlo (nunca de apps silenciadas)"
+        },
+        "17": {
+          "what": "«Oye ASTRA»",
+          "to": "La IA del chat",
+          "sent": "Lo que dices tras la frase, pasado a texto en tu PC, si es una pregunta (las órdenes se hacen en el PC)",
+          "when": "Solo con «Oye ASTRA» encendido"
+        },
+        "18": {
+          "what": "Casa",
+          "to": "Tu Home Assistant (la dirección que escribas)",
+          "sent": "Tu token, las órdenes que das y la petición del estado de tus fichas",
+          "when": "Mientras Casa esté encendida"
+        },
+        "19": {
+          "what": "Atajos del iPhone y la isla en el móvil",
+          "to": "Tu red de casa (tu iPhone)",
+          "sent": "A la isla: lo que suena, los agentes, los últimos avisos (nunca los códigos) y el portapapeles cuando lo pides",
+          "when": "Solo encendidos, con su clave secreta"
         }
       },
       "keepsTitle": "Qué se queda en tu PC",
@@ -1153,7 +1189,7 @@
           "howLong": "Las 12 últimas"
         },
         "7": {
-          "what": "Claves de IA e integraciones, enlaces de calendarios, PIN y clave del móvil",
+          "what": "Claves de IA e integraciones, enlaces de calendarios, PIN y clave del móvil, token de Home Assistant, claves de Atajos y de la isla en el móvil (y la de su autoridad)",
           "where": "Administrador de credenciales de Windows (ASTRA/…)",
           "howLong": "Hasta que las quitas o desinstalas borrando los datos"
         },
@@ -1196,6 +1232,31 @@
           "what": "Tus sonidos (una copia de cada archivo que elegiste)",
           "where": "%LOCALAPPDATA%\\ASTRA\\sounds",
           "howLong": "Hasta que pulsas «Restaurar»"
+        },
+        "16": {
+          "what": "Las apps que te llaman (para reconocer sus llamadas)",
+          "where": "…\\state\\ringing-apps.json",
+          "howLong": "Hasta que borres los datos"
+        },
+        "17": {
+          "what": "Tus partidas de Steam (juego y minutos)",
+          "where": "…\\state\\steam-played.json",
+          "howLong": "Ocho semanas"
+        },
+        "18": {
+          "what": "Tus logros",
+          "where": "…\\state\\achievements.json",
+          "howLong": "Hasta que borres los datos"
+        },
+        "19": {
+          "what": "El puerto de Atajos y de la isla en el móvil",
+          "where": "…\\state\\shortcuts.json",
+          "howLong": "Hasta que borres los datos"
+        },
+        "20": {
+          "what": "El certificado de la autoridad de la isla en el móvil (HTTPS)",
+          "where": "…\\state\\remote-ca.der",
+          "howLong": "Hasta que borres los datos"
         }
       },
       "openData": "Abrir carpeta de datos",

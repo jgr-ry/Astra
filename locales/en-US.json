@@ -1113,6 +1113,42 @@
           "to": "The chat's AI",
           "sent": "The text you had selected (up to 20,000 characters) and what you choose to do with it",
           "when": "Only when you choose Summarise, Translate, Correct, Explain or ask about it"
+        },
+        "14": {
+          "what": "Live integrations",
+          "to": "GitHub, Vercel, Stripe, Cal.com (to sign in, their pages in your browser)",
+          "sent": "Your session or your restricted key, to read CI, deployments, payments or bookings",
+          "when": "Only those you connect, while they are on"
+        },
+        "15": {
+          "what": "What's on screen?",
+          "to": "The chat's AI",
+          "sent": "A screenshot of your screen (without ASTRA)",
+          "when": "Only when you ask and press send"
+        },
+        "16": {
+          "what": "Summarise notifications and suggest replies",
+          "to": "The chat's AI",
+          "sent": "The app, title and text of those notifications",
+          "when": "Only when you press it (never from muted apps)"
+        },
+        "17": {
+          "what": "“Hey ASTRA”",
+          "to": "The chat's AI",
+          "sent": "What you say after the phrase, turned into text on your PC, if it is a question (commands run on the PC)",
+          "when": "Only with “Hey ASTRA” on"
+        },
+        "18": {
+          "what": "Home",
+          "to": "Your Home Assistant (the address you type)",
+          "sent": "Your token, the commands you give and the request for your tiles' state",
+          "when": "While Home is on"
+        },
+        "19": {
+          "what": "iPhone Shortcuts and the island on your phone",
+          "to": "Your home network (your iPhone)",
+          "sent": "To the island: what is playing, the agents, the latest notifications (never codes) and the clipboard when you ask",
+          "when": "Only while on, with their secret key"
         }
       },
       "keepsTitle": "What stays on your PC",
@@ -1153,7 +1189,7 @@
           "howLong": "The last 12"
         },
         "7": {
-          "what": "AI and integration keys, calendar links, the phone's PIN and key",
+          "what": "AI and integration keys, calendar links, the phone's PIN and key, the Home Assistant token, the Shortcuts and phone-island keys (and its authority's)",
           "where": "Windows Credential Manager (ASTRA/…)",
           "howLong": "Until you remove them or uninstall deleting the data"
         },
@@ -1196,6 +1232,31 @@
           "what": "Your sounds (a copy of each file you chose)",
           "where": "%LOCALAPPDATA%\\ASTRA\\sounds",
           "howLong": "Until you click “Restore”"
+        },
+        "16": {
+          "what": "The apps that call you (to recognise their calls)",
+          "where": "…\\state\\ringing-apps.json",
+          "howLong": "Until you delete the data"
+        },
+        "17": {
+          "what": "Your Steam sessions (game and minutes)",
+          "where": "…\\state\\steam-played.json",
+          "howLong": "Eight weeks"
+        },
+        "18": {
+          "what": "Your achievements",
+          "where": "…\\state\\achievements.json",
+          "howLong": "Until you delete the data"
+        },
+        "19": {
+          "what": "The port for Shortcuts and the island on your phone",
+          "where": "…\\state\\shortcuts.json",
+          "howLong": "Until you delete the data"
+        },
+        "20": {
+          "what": "The certificate of the island's authority (HTTPS)",
+          "where": "…\\state\\remote-ca.der",
+          "howLong": "Until you delete the data"
         }
       },
       "openData": "Open data folder",
