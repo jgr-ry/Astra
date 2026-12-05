@@ -1,9 +1,9 @@
-// A line that glides sideways once when it does not fit (shared/slide.ts):
+// A line that glides sideways once when it does not fit (shared/slideTiming.ts):
 // measured when the text or the room changes; with reduced motion it stays
 // put and ends in "…" as before.
 
 import { createEffect, createSignal, on, onCleanup, onMount, type JSX } from "solid-js";
-import { SLIDE_DELAY, slideBy, slideMs } from "./slide";
+import { SLIDE_DELAY, slideBy, slideMs } from "./slideTiming";
 import "./slide.css";
 
 /** `within`: how long the line stays (ms), when known. */

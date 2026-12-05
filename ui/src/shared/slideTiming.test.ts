@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { slideBy, slideMs, SLIDE_END_ROOM, SLIDE_MAX, SLIDE_MIN, SLIDE_SPEED } from "./slide";
+import { slideBy, slideMs, SLIDE_END_ROOM, SLIDE_MAX, SLIDE_MIN, SLIDE_SPEED } from "./slideTiming";
 
 describe("a line too long to fit", () => {
   it("glides only by what does not fit", () => {
