@@ -7,6 +7,16 @@
 //!   (the page asks while it is open), on a thread of its own with COM set up.
 //! - **Linux**: PulseAudio's (or PipeWire's) `pactl`: the sink inputs and the
 //!   default source, when installed.
+//!
+//! And where the sound goes out ("Salida"): the active output devices, and
+//! choosing another one as the default.
+//!
+//! - **Windows**: the active render endpoints (`IMMDeviceEnumerator::
+//!   EnumAudioEndpoints`); a new default is set through `IPolicyConfig`,
+//!   the COM interface Windows' own sound settings use (not documented, but
+//!   the same since Windows 7, as EarTrumpet and SoundSwitch call it), for
+//!   all three roles (console, multimedia, communications).
+//! - **Linux**: `pactl list sinks` and `pactl set-default-sink`.
 
 use serde::Serialize;
 
@@ -38,6 +48,49 @@ pub struct Mixer {
     /// The microphone is muted (`None`: no microphone).
     pub mic_muted: Option<bool>,
     pub apps: Vec<AppSound>,
+}
+
+/// One device the sound can go out through (an active output).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SoundOutput {
+    /// The system's own id for it (Windows' endpoint id, the sink's name on
+    /// Linux): what `set_output` takes.
+    pub id: String,
+    /// The name a person knows it by, as the quick alert says it: a
+    /// Bluetooth device by its own name ("AirPods Pro"), else the whole name
+    /// the system's sound settings show ("Altavoces (Realtek(R) Audio)").
+    pub name: String,
+    /// What it is, for its glyph.
+    pub kind: OutputKind,
+    /// The sound goes out through it now (the default output).
+    pub current: bool,
+}
+
+/// What an output is, as far as the system says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum OutputKind {
+    Speakers,
+    /// Headphones, a headset, earbuds (a Bluetooth audio device).
+    Headphones,
+    /// A screen's speakers (HDMI, DisplayPort).
+    Display,
+    Other,
+}
+
+/// The active outputs, in the order the system lists them.
+pub fn outputs() -> Result<Vec<SoundOutput>, String> {
+    imp::outputs()
+}
+
+/// Makes `id` (one of `outputs`) the default output: the sound goes out
+/// through it from now on.
+pub fn set_output(id: &str) -> Result<(), String> {
+    if id.trim().is_empty() {
+        return Err("gone".into());
+    }
+    imp::set_output(id)
 }
 
 /// Each app's volume can be read and changed here.
@@ -96,22 +149,29 @@ mod imp {
     use std::collections::BTreeMap;
     use std::ffi::c_void;
 
-    use windows::core::{Interface, PCWSTR, PWSTR};
-    use windows::Win32::Foundation::{CloseHandle, S_OK};
+    use windows::core::{Interface, GUID, PCWSTR, PWSTR};
+    use windows::Win32::Devices::FunctionDiscovery::{
+        PKEY_DeviceInterface_FriendlyName, PKEY_Device_EnumeratorName, PKEY_Device_FriendlyName,
+    };
+    use windows::Win32::Foundation::{CloseHandle, PROPERTYKEY, S_OK};
     use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
     use windows::Win32::Media::Audio::{
-        eCapture, eConsole, eRender, AudioSessionStateActive, AudioSessionStateExpired, IAudioSessionControl,
-        IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator, ISimpleAudioVolume, MMDeviceEnumerator,
+        eCapture, eCommunications, eConsole, eMultimedia, eRender, AudioSessionStateActive, AudioSessionStateExpired,
+        DigitalAudioDisplayDevice, EndpointFormFactor, Handset, Headphones, Headset, IAudioSessionControl, IAudioSessionControl2,
+        IAudioSessionManager2, IMMDevice, IMMDeviceEnumerator, ISimpleAudioVolume, MMDeviceEnumerator,
+        PKEY_AudioEndpoint_FormFactor, Speakers, DEVICE_STATE_ACTIVE,
     };
     use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
+    use windows::Win32::System::Com::StructuredStorage::{PropVariantClear, PropVariantToStringAlloc, PropVariantToUInt32};
     use windows::Win32::System::Com::{
-        CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
+        CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED, STGM_READ,
     };
     use windows::Win32::System::Threading::{
         OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
     };
+    use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 
-    use super::{name_from_path, AppSound, Mixer};
+    use super::{name_from_path, AppSound, Mixer, OutputKind, SoundOutput};
 
     /// Runs `f` on a thread of its own with COM (multithreaded, as Core Audio
     /// prefers off the UI thread).
@@ -374,13 +434,130 @@ mod imp {
             Ok(mic.GetMute().map(|b| b.as_bool()).unwrap_or(muted))
         })
     }
+
+    // ── Where the sound goes out ────────────────────────────────────────────
+
+    /// `PolicyConfigClient`: what Windows' sound settings use to choose the
+    /// default device.
+    const CLSID_POLICY_CONFIG: GUID = GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
+
+    /// `IPolicyConfig` (Windows 7 and later, unchanged since): not in the SDK,
+    /// so declared here. Only `SetDefaultEndpoint` is called; the methods
+    /// before it are declared (with opaque pointers) to keep the table's order.
+    #[allow(non_snake_case, dead_code)]
+    mod policy {
+        use std::ffi::c_void;
+
+        use windows::core::{interface, IUnknown, IUnknown_Vtbl, HRESULT, PCWSTR};
+        use windows::Win32::Foundation::PROPERTYKEY;
+        use windows::Win32::Media::Audio::ERole;
+
+        #[interface("f8679f50-850a-41cf-9c72-430f290290c8")]
+        pub(super) unsafe trait IPolicyConfig: IUnknown {
+            fn GetMixFormat(&self, device: PCWSTR, format: *mut *mut c_void) -> HRESULT;
+            fn GetDeviceFormat(&self, device: PCWSTR, default: i32, format: *mut *mut c_void) -> HRESULT;
+            fn ResetDeviceFormat(&self, device: PCWSTR) -> HRESULT;
+            fn SetDeviceFormat(&self, device: PCWSTR, endpoint: *mut c_void, mix: *mut c_void) -> HRESULT;
+            fn GetProcessingPeriod(&self, device: PCWSTR, default: i32, period: *mut i64, minimum: *mut i64) -> HRESULT;
+            fn SetProcessingPeriod(&self, device: PCWSTR, period: *mut i64) -> HRESULT;
+            fn GetShareMode(&self, device: PCWSTR, mode: *mut c_void) -> HRESULT;
+            fn SetShareMode(&self, device: PCWSTR, mode: *mut c_void) -> HRESULT;
+            fn GetPropertyValue(&self, device: PCWSTR, key: *const PROPERTYKEY, value: *mut c_void) -> HRESULT;
+            fn SetPropertyValue(&self, device: PCWSTR, key: *const PROPERTYKEY, value: *mut c_void) -> HRESULT;
+            pub fn SetDefaultEndpoint(&self, device: PCWSTR, role: ERole) -> HRESULT;
+            fn SetEndpointVisibility(&self, device: PCWSTR, visible: i32) -> HRESULT;
+        }
+    }
+    use policy::IPolicyConfig;
+
+    unsafe fn text_property(store: &IPropertyStore, key: &PROPERTYKEY) -> Option<String> {
+        unsafe {
+            let mut v = store.GetValue(key).ok()?;
+            let s = PropVariantToStringAlloc(&v).ok();
+            let _ = PropVariantClear(&mut v);
+            take(s?).map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+        }
+    }
+
+    unsafe fn number_property(store: &IPropertyStore, key: &PROPERTYKEY) -> Option<u32> {
+        unsafe {
+            let mut v = store.GetValue(key).ok()?;
+            let n = PropVariantToUInt32(&v).ok();
+            let _ = PropVariantClear(&mut v);
+            n
+        }
+    }
+
+    unsafe fn device_id(device: &IMMDevice) -> Option<String> {
+        unsafe { take(device.GetId().ok()?) }
+    }
+
+    /// Its name (as the quick alert says it) and what it is.
+    unsafe fn describe(device: &IMMDevice) -> (String, OutputKind) {
+        unsafe {
+            let Ok(store) = device.OpenPropertyStore(STGM_READ) else {
+                return (String::new(), OutputKind::Other);
+            };
+            let friendly = text_property(&store, &PKEY_Device_FriendlyName).unwrap_or_default();
+            let bluetooth = text_property(&store, &PKEY_Device_EnumeratorName)
+                .is_some_and(|n| crate::audio_watch::bluetooth_enumerator(&n))
+                .then(|| text_property(&store, &PKEY_DeviceInterface_FriendlyName).unwrap_or_default());
+            let form = number_property(&store, &PKEY_AudioEndpoint_FormFactor).map(|f| EndpointFormFactor(f as i32));
+            let kind = match form {
+                Some(f) if f == Speakers => OutputKind::Speakers,
+                Some(f) if f == Headphones || f == Headset || f == Handset => OutputKind::Headphones,
+                Some(f) if f == DigitalAudioDisplayDevice => OutputKind::Display,
+                _ if bluetooth.is_some() => OutputKind::Headphones,
+                _ => OutputKind::Other,
+            };
+            (crate::audio_watch::output_name(&friendly, bluetooth.as_deref()), kind)
+        }
+    }
+
+    pub fn outputs() -> Result<Vec<SoundOutput>, String> {
+        com(|| unsafe {
+            let e = enumerator()?;
+            let current = e.GetDefaultAudioEndpoint(eRender, eConsole).ok().and_then(|d| device_id(&d));
+            let list = e.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE).map_err(no_audio)?;
+            let mut out = Vec::new();
+            for i in 0..list.GetCount().map_err(no_audio)? {
+                let Ok(device) = list.Item(i) else { continue };
+                let Some(id) = device_id(&device) else { continue };
+                let (name, kind) = describe(&device);
+                if name.is_empty() {
+                    continue;
+                }
+                out.push(SoundOutput {
+                    current: current.as_deref() == Some(id.as_str()),
+                    id,
+                    name,
+                    kind,
+                });
+            }
+            Ok(out)
+        })
+    }
+
+    pub fn set_output(id: &str) -> Result<(), String> {
+        let wide: Vec<u16> = id.encode_utf16().chain(Some(0)).collect();
+        com(move || unsafe {
+            let policy: IPolicyConfig = CoCreateInstance(&CLSID_POLICY_CONFIG, None, CLSCTX_ALL).map_err(no_audio)?;
+            let device = PCWSTR(wide.as_ptr());
+            // The console role is what "the default device" means; the other
+            // two follow, as Windows' own settings do (calls, players).
+            for role in [eConsole, eMultimedia, eCommunications] {
+                policy.SetDefaultEndpoint(device, role).ok().map_err(no_audio)?;
+            }
+            Ok(())
+        })
+    }
 }
 
 #[cfg(target_os = "linux")]
 mod imp {
     use std::process::Command;
 
-    use super::{name_from_path, AppSound, Mixer};
+    use super::{name_from_path, AppSound, Mixer, OutputKind, SoundOutput};
 
     fn pactl(args: &[&str]) -> Result<String, String> {
         // pactl translates its output ("Sink Input #", "Mute: yes" → "sí" in
@@ -489,14 +666,106 @@ mod imp {
             .map(|s| s.contains("yes"))
             .unwrap_or(muted))
     }
+
+    /// `pactl info` (C locale) → the default sink's name.
+    pub(super) fn parse_default_sink(info: &str) -> Option<String> {
+        info.lines()
+            .find_map(|l| l.trim().strip_prefix("Default Sink:"))
+            .map(str::trim)
+            .filter(|n| !n.is_empty() && *n != "@DEFAULT_SINK@")
+            .map(str::to_string)
+    }
+
+    /// `pactl list sinks` (C locale) → the outputs, `current` the one named
+    /// `default`. PulseAudio's stand-in when there is no device
+    /// (`auto_null`) is not one.
+    pub(super) fn parse_sinks(list: &str, default: Option<&str>) -> Vec<SoundOutput> {
+        struct Sink {
+            name: String,
+            description: String,
+            bluetooth: bool,
+            form: String,
+        }
+        let mut sinks: Vec<Sink> = Vec::new();
+        for raw in list.lines() {
+            let line = raw.trim();
+            if line.starts_with("Sink #") {
+                sinks.push(Sink {
+                    name: String::new(),
+                    description: String::new(),
+                    bluetooth: false,
+                    form: String::new(),
+                });
+                continue;
+            }
+            let Some(s) = sinks.last_mut() else { continue };
+            if let Some(n) = line.strip_prefix("Name:") {
+                s.name = n.trim().to_string();
+            } else if let Some(d) = line.strip_prefix("Description:") {
+                s.description = d.trim().to_string();
+            } else if let Some((k, v)) = line.split_once(" = ") {
+                let v = v.trim().trim_matches('"').trim();
+                match k.trim() {
+                    "device.bus" => s.bluetooth |= v == "bluetooth",
+                    "device.api" => s.bluetooth |= v.starts_with("bluez"),
+                    "device.form_factor" => s.form = v.to_string(),
+                    _ => {}
+                }
+            }
+        }
+        sinks
+            .into_iter()
+            .filter(|s| !s.name.is_empty() && s.name != "auto_null")
+            .map(|s| {
+                let lower = s.name.to_ascii_lowercase();
+                let kind = match s.form.as_str() {
+                    "headphone" | "headset" | "handset" | "hands-free" => OutputKind::Headphones,
+                    "speaker" | "internal" => OutputKind::Speakers,
+                    "tv" | "monitor" => OutputKind::Display,
+                    _ if s.bluetooth || lower.starts_with("bluez_") => OutputKind::Headphones,
+                    _ if lower.contains("hdmi") || lower.contains("displayport") => OutputKind::Display,
+                    _ => OutputKind::Speakers,
+                };
+                SoundOutput {
+                    current: default == Some(s.name.as_str()),
+                    name: if s.description.is_empty() {
+                        s.name.clone()
+                    } else {
+                        s.description
+                    },
+                    id: s.name,
+                    kind,
+                }
+            })
+            .collect()
+    }
+
+    pub fn outputs() -> Result<Vec<SoundOutput>, String> {
+        let default = pactl(&["info"]).ok().and_then(|i| parse_default_sink(&i));
+        Ok(parse_sinks(&pactl(&["list", "sinks"])?, default.as_deref()))
+    }
+
+    pub fn set_output(id: &str) -> Result<(), String> {
+        // A sink's name, never an option or anything else for pactl to read.
+        if id.starts_with('-') || id.chars().any(|c| c.is_whitespace() || c.is_control()) {
+            return Err("gone".into());
+        }
+        pactl(&["set-default-sink", id]).map(|_| ())
+    }
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
 mod imp {
-    use super::Mixer;
+    use super::{Mixer, SoundOutput};
 
     pub fn available() -> bool {
         false
+    }
+    pub fn outputs() -> Result<Vec<SoundOutput>, String> {
+        Err("unsupported".into())
+    }
+    pub fn set_output(_id: &str) -> Result<(), String> {
+        Err("unsupported".into())
     }
     pub fn mixer() -> Result<Mixer, String> {
         Err("unsupported".into())
@@ -534,5 +803,32 @@ mod tests {
         assert_eq!(rows[1].name, "spotify");
         assert!(rows[1].muted && !rows[1].active);
         assert_eq!(rows[1].volume, 100);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn sinks_are_the_outputs() {
+        let info = "Server Name: PulseAudio (on PipeWire 1.0.5)\nDefault Sink: bluez_output.AC_90_85_00_11_22.1\nDefault Source: alsa_input.pci-0000_00_1f.3.analog-stereo\n";
+        let default = imp::parse_default_sink(info);
+        assert_eq!(default.as_deref(), Some("bluez_output.AC_90_85_00_11_22.1"));
+        assert_eq!(imp::parse_default_sink("Default Sink: @DEFAULT_SINK@\n"), None);
+        let list = "Sink #50\n\tState: SUSPENDED\n\tName: alsa_output.pci-0000_00_1f.3.analog-stereo\n\tDescription: Built-in Audio Analog Stereo\n\tProperties:\n\t\tdevice.bus = \"pci\"\n\t\tdevice.form_factor = \"internal\"\nSink #51\n\tName: alsa_output.pci-0000_01_00.1.hdmi-stereo\n\tDescription: HDA NVidia Digital Stereo (HDMI)\nSink #77\n\tState: RUNNING\n\tName: bluez_output.AC_90_85_00_11_22.1\n\tDescription: AirPods Pro\n\tProperties:\n\t\tdevice.api = \"bluez5\"\n\t\tdevice.bus = \"bluetooth\"\n\t\tdevice.form_factor = \"headphone\"\nSink #0\n\tName: auto_null\n\tDescription: Dummy Output\n";
+        let outs = imp::parse_sinks(list, default.as_deref());
+        let seen: Vec<_> = outs.iter().map(|o| (o.name.as_str(), o.kind, o.current)).collect();
+        assert_eq!(
+            seen,
+            vec![
+                ("Built-in Audio Analog Stereo", OutputKind::Speakers, false),
+                ("HDA NVidia Digital Stereo (HDMI)", OutputKind::Display, false),
+                ("AirPods Pro", OutputKind::Headphones, true),
+            ]
+        );
+        assert_eq!(outs[2].id, "bluez_output.AC_90_85_00_11_22.1");
+        assert!(imp::parse_sinks("", None).is_empty());
+    }
+
+    #[test]
+    fn an_empty_output_is_never_set() {
+        assert_eq!(set_output("  ").unwrap_err(), "gone");
     }
 }

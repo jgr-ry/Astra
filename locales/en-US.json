@@ -1562,6 +1562,9 @@
       "printer": "Printer",
       "printerHint": "What is printing, “Printed”, and when the printer needs something.",
       "printerInfo": "Reads Windows' print queue on your PC: the document and its pages, “Printed” when done and, in red, no paper, a jam, offline or paused, with “See queue”. Nothing leaves your PC and nothing in the queue is changed.",
+      "output": "Sound output",
+      "outputHint": "Speakers, headphones or AirPods, in one tap.",
+      "outputInfo": "On the island’s Sound page and in the palette (“Sound through…”). Uses the outputs your PC already has and reads them only when shown; nothing runs in the background.",
       "screenTime": "Screen time",
       "screenTimeHint": "How much you use the PC and each app, only in Settings.",
       "screenTimeInfo": "Every 10 seconds, while you are there, ASTRA notes which app is in front (only its name, never the window's title). Kept five weeks on your PC and never sent.",
@@ -2413,7 +2416,8 @@
         "script": "Run {name}"
       },
       "screen": "What’s on screen?",
-      "sendPhone": "Send to phone"
+      "sendPhone": "Send to phone",
+      "output": "Sound through {name}"
     },
     "keywords": {
       "media": "music song play pause next previous spotify",
@@ -2433,7 +2437,8 @@
       "mode": "mode work game night normal focus play sleep",
       "home": "home light lights turn on off switch plug scene blind home assistant",
       "screen": "screen look capture explain error help what is this",
-      "sendPhone": "phone iphone mobile send clipboard copy"
+      "sendPhone": "phone iphone mobile send clipboard copy",
+      "output": "output sound audio speakers headphones earbuds airpods bluetooth device switch"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth & devices",
@@ -2881,7 +2886,10 @@
     "unknown": "App",
     "muteApp": "Mute {app}",
     "unmuteApp": "Unmute {app}",
-    "appVolume": "{app} volume"
+    "appVolume": "{app} volume",
+    "output": "Output",
+    "outputNow": "Playing through {name}",
+    "outputTo": "Sound through {name}"
   },
   "files": {
     "title": "Files",

@@ -539,6 +539,8 @@ export interface FeaturesConfig {
   /** Presentation mode (Windows): presenting or sharing the screen hides ASTRA
    *  and turns Do not disturb on until it ends. */
   presentation: boolean;
+  /** "Salida de sonido": switch speakers, headphones, AirPods from the Sound page and the palette. */
+  output: boolean;
 }
 export type FeatureId = keyof FeaturesConfig;
 
@@ -2166,11 +2168,26 @@ export interface MixerView {
   icons: Record<string, string>;
 }
 
+/** A device the sound can go out through (crates/astra-platform audio.rs). */
+export interface SoundOutput {
+  /** The system's id for it: what `setOutput` takes. */
+  id: string;
+  /** As a person knows it ("AirPods Pro", "Altavoces (Realtek(R) Audio)"). */
+  name: string;
+  kind: "speakers" | "headphones" | "display" | "other";
+  /** The sound goes out through it now. */
+  current: boolean;
+}
+
 export const soundBridge = {
   mixer: () => call<MixerView>("sound_mixer"),
   setApp: (id: string, volume?: number, muted?: boolean) => call<void>("sound_set_app", { id, volume, muted }),
   setMain: (volume?: number, muted?: boolean) => call<void>("sound_set_main", { volume, muted }),
   setMic: (muted: boolean) => call<boolean>("sound_set_mic", { muted }),
+  /** The active outputs (null: none to read, or the feature is off). */
+  outputs: () => call<SoundOutput[]>("sound_outputs"),
+  /** Makes one of them the default; the outputs as they are after. */
+  setOutput: (id: string) => attempt<SoundOutput[]>("sound_set_output", { id }),
 };
 
 export const chatBridge = {

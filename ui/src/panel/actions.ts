@@ -1,8 +1,19 @@
 // The command palette's actions: pure (no JSX), so which ones show is tested.
 
-import { clipboardBridge, settingsBridge, type AstraMode, type FeaturesConfig, type HomeAction, type HomeTile } from "../shared/bridge";
+import { clipboardBridge, settingsBridge, type AstraMode, type FeaturesConfig, type HomeAction, type HomeTile, type SoundOutput } from "../shared/bridge";
 import { homePaletteItems } from "../state/home";
+import { otherOutputs } from "../state/output";
 import { inEveryLanguage, type Catalog } from "../shared/i18n";
+
+const SPEAKER_GLYPH = "M4 9v6h4l5 4V5L8 9ZM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12";
+
+/** The outputs' glyphs (24×24 strokes), shared with the Sound page. */
+export const OUTPUT_GLYPH: Record<SoundOutput["kind"], string> = {
+  speakers: SPEAKER_GLYPH,
+  headphones: "M4.5 15v-3a7.5 7.5 0 0 1 15 0v3M4.5 14.5h2.5v5H6a1.5 1.5 0 0 1-1.5-1.5ZM19.5 14.5H17v5h1a1.5 1.5 0 0 0 1.5-1.5Z",
+  display: "M4 5.5h16v10H4ZM9 19.5h6M12 15.5v4",
+  other: SPEAKER_GLYPH,
+};
 
 export interface PaletteAction {
   id: string;
@@ -61,6 +72,8 @@ export function buildActions(
     sendPhone?: () => void;
     /** The smart home's tiles (when on and set up), and doing something to one. */
     home?: { tiles: HomeTile[]; act: (t: HomeTile, a: HomeAction) => void };
+    /** "Salida de sonido": the outputs (the current one marked), and choosing one. */
+    outputs?: { list: SoundOutput[]; choose: (id: string) => void };
   },
 ): PaletteAction[] {
   const t = (k: string) => catalog.t(`palette.actions.${k}`);
@@ -115,6 +128,19 @@ export function buildActions(
     for (const m of ["work", "game", "night", "normal"] as AstraMode[]) {
       if (m === modes.current) continue;
       list.push({ id: `mode-${m}`, label: t(`mode.${m}`), keywords: words("mode"), icon: glyph[m], run: after(() => modes.set(m)) });
+    }
+  }
+  // Where the sound goes: "Sonido por AirPods Pro", one per output but the one in use.
+  const outputs = ctx.outputs;
+  if (f.output && outputs) {
+    for (const o of otherOutputs(outputs.list)) {
+      list.push({
+        id: `output:${o.id}`,
+        label: catalog.t("palette.actions.output", { name: o.name }),
+        keywords: `${words("output")} ${o.name}`,
+        icon: OUTPUT_GLYPH[o.kind],
+        run: after(() => outputs.choose(o.id)),
+      });
     }
   }
   // The smart home: "Encender Luz salón", "Activar Noche", "Cerrar Persiana".

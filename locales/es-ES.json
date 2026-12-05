@@ -1562,6 +1562,9 @@
       "printer": "Impresora",
       "printerHint": "Lo que se imprime, «Impreso» y si la impresora necesita algo.",
       "printerInfo": "Lee la cola de impresión de Windows en tu PC: el documento con sus páginas, un «Impreso» al terminar y, en rojo, si falta papel, hay un atasco, está sin conexión o en pausa, con «Ver cola». Nada sale de tu PC ni se cambia en la cola.",
+      "output": "Salida de sonido",
+      "outputHint": "Altavoces, auriculares o AirPods, de un toque.",
+      "outputInfo": "En la página Sonido de la isla y en la paleta («Sonido por…»). Usa las salidas que ya tiene tu PC y solo las lee al abrirlas; nada trabaja en segundo plano.",
       "screenTime": "Tiempo de pantalla",
       "screenTimeHint": "Cuánto usas el PC y cada app, solo en Ajustes.",
       "screenTimeInfo": "Cada 10 segundos, mientras estás delante, ASTRA apunta qué app está en primer plano (solo su nombre, nunca el título de la ventana). Se guarda cinco semanas en tu PC y nunca se envía.",
@@ -2413,7 +2416,8 @@
         "script": "Ejecutar {name}"
       },
       "screen": "¿Qué hay en pantalla?",
-      "sendPhone": "Mandar al móvil"
+      "sendPhone": "Mandar al móvil",
+      "output": "Sonido por {name}"
     },
     "keywords": {
       "media": "música canción reproducir pausa siguiente anterior spotify",
@@ -2433,7 +2437,8 @@
       "mode": "modo trabajo juego noche normal concentración partida dormir",
       "home": "casa luz luces encender apagar enchufe escena persiana home assistant domotica",
       "screen": "pantalla ver captura explicar error ayuda qué es esto",
-      "sendPhone": "móvil iphone teléfono mandar enviar portapapeles copiar"
+      "sendPhone": "móvil iphone teléfono mandar enviar portapapeles copiar",
+      "output": "salida sonido audio altavoces auriculares cascos airpods bluetooth dispositivo cambiar"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth y dispositivos",
@@ -2881,7 +2886,10 @@
     "unknown": "App",
     "muteApp": "Silenciar {app}",
     "unmuteApp": "Activar el sonido de {app}",
-    "appVolume": "Volumen de {app}"
+    "appVolume": "Volumen de {app}",
+    "output": "Salida",
+    "outputNow": "Suena por {name}",
+    "outputTo": "Sonido por {name}"
   },
   "files": {
     "title": "Archivos",

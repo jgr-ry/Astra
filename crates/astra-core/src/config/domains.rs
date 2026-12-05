@@ -1661,6 +1661,7 @@ mod tests {
         let f: FeaturesConfig = serde_json::from_str("{}").unwrap();
         assert!(!f.wake_word && f.screen_look, "the wake word stays off until asked for");
         assert!(f.presentation, "presentation mode is on for old files");
+        assert!(f.output, "an old features file gets the sound output switch on");
         let s: ShortcutsConfig = serde_json::from_str(r#"{"palette":"Ctrl+Space"}"#).unwrap();
         assert_eq!(s.screen.as_deref(), Some(SCREEN_SHORTCUT));
     }
@@ -1758,6 +1759,10 @@ pub struct FeaturesConfig {
     /// disturb goes on; both come back after. Reads the windows on screen
     /// (their class and title, on the PC) every couple of seconds (Windows).
     pub presentation: bool,
+    /// "Salida de sonido": the outputs (speakers, headphones, AirPods) on
+    /// the island's Sound page and in the palette, to switch in one touch.
+    /// Read only when asked; nothing runs in the background.
+    pub output: bool,
 }
 
 impl Default for FeaturesConfig {
@@ -1792,6 +1797,7 @@ impl Default for FeaturesConfig {
             screen_look: true,
             remote: false,
             presentation: true,
+            output: true,
         }
     }
 }

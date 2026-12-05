@@ -44,6 +44,7 @@ import { clockView } from "./panel/views/Clock";
 import { noteView } from "./panel/views/Note";
 import { timerView, type ReminderDraftText } from "./panel/views/Timer";
 import { soundView } from "./panel/views/Sound";
+import { createOutputStore } from "./state/output";
 import {
   fileArrivedView,
   filesView,
@@ -193,6 +194,7 @@ const ALL_ON: FeaturesConfig = {
   screenLook: true,
   remote: !IS_TAURI,
   presentation: true,
+  output: true,
 };
 
 let revealOnStart: (() => void) | null = null;
@@ -571,6 +573,13 @@ async function main() {
       void cue("notice", "notice");
       previewOpen();
     });
+    // Browser preview of the Sound page with its outputs (`?sound`): the drop opens on it.
+    if (!IS_TAURI && query.has("sound")) {
+      queueMicrotask(() => {
+        setChosen("sound");
+        previewOpen();
+      });
+    }
     // Browser preview of the Casa page (`?home`, no alert): the drop opens on it.
     if (!IS_TAURI && query.has("home") && !home.alert()) {
       queueMicrotask(() => {
@@ -1108,6 +1117,19 @@ async function main() {
         (on, before) => on && !before && count("palette"),
       ),
     );
+    // "Salida de sonido": the outputs, read as the palette opens (the Sound
+    // page reads them itself while it shows).
+    const outputs = createOutputStore(
+      () => features().output && (snap()?.platform?.sound ?? !IS_TAURI),
+    );
+    createEffect(
+      onChange(
+        () => open() && current() === "palette",
+        (on, before) => {
+          if (on && !before) void outputs.refresh();
+        },
+      ),
+    );
     createEffect(
       onChange(
         () =>
@@ -1554,7 +1576,7 @@ async function main() {
         stopwatch,
       ),
       note: noteView(catalog, note, open, noteFocus, () => setNoteFocus(false)),
-      sound: soundView(catalog, open, () => current() === "sound"),
+      sound: soundView(catalog, open, () => current() === "sound", outputs),
       files: filesView(catalog, files, fileHooks),
       fileArrived: fileArrivedView(catalog, files, {
         ...fileHooks,
@@ -1659,6 +1681,10 @@ async function main() {
                 ? { tiles: home.tiles(), act: (t, a) => home.act(t, a) }
                 : undefined,
             sendPhone: () => void remoteBridge.sendClipboard(),
+            outputs: {
+              list: outputs.list(),
+              choose: (id) => void outputs.choose(id),
+            },
           }),
         ),
         (text) => {

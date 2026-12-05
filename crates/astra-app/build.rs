@@ -110,6 +110,8 @@ const COMMANDS: &[&str] = &[
     "sound_set_app",
     "sound_set_main",
     "sound_set_mic",
+    "sound_outputs",
+    "sound_set_output",
     "files_list",
     "files_open",
     "steam_now",

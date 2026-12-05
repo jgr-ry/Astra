@@ -1562,6 +1562,9 @@
       "printer": "Impressora",
       "printerHint": "El que s'imprimeix, «Imprès» i si la impressora necessita alguna cosa.",
       "printerInfo": "Llegeix la cua d'impressió del Windows a l'ordinador: el document amb les pàgines, un «Imprès» en acabar i, en vermell, si falta paper, hi ha un embús, està sense connexió o en pausa, amb «Veure la cua». Res no surt de l'ordinador ni es canvia a la cua.",
+      "output": "Sortida de so",
+      "outputHint": "Altaveus, auriculars o AirPods, d'un toc.",
+      "outputInfo": "A la pàgina So de l'illa i a la paleta («So per…»). Fa servir les sortides que ja té l'ordinador i només les llegeix quan les mostra; res no funciona en segon pla.",
       "screenTime": "Temps de pantalla",
       "screenTimeHint": "Quant fas servir l'ordinador i cada app, només a Configuració.",
       "screenTimeInfo": "Cada 10 segons, mentre hi ets, l'ASTRA anota quina app és al davant (només el nom, mai el títol de la finestra). Es desa cinc setmanes a l'ordinador i no s'envia mai.",
@@ -2413,7 +2416,8 @@
         "script": "Executa {name}"
       },
       "screen": "Què hi ha a la pantalla?",
-      "sendPhone": "Envia al mòbil"
+      "sendPhone": "Envia al mòbil",
+      "output": "So per {name}"
     },
     "keywords": {
       "media": "música cançó reprodueix pausa següent anterior spotify",
@@ -2433,7 +2437,8 @@
       "mode": "mode feina joc nit normal concentració partida dormir",
       "home": "casa llum llums encendre apagar endoll escena persiana home assistant domotica",
       "screen": "pantalla veure captura explicar error ajuda què és això",
-      "sendPhone": "mòbil iphone telèfon enviar porta-retalls copiar"
+      "sendPhone": "mòbil iphone telèfon enviar porta-retalls copiar",
+      "output": "sortida so àudio altaveus auriculars airpods bluetooth dispositiu canviar"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth i dispositius",
@@ -2881,7 +2886,10 @@
     "unknown": "App",
     "muteApp": "Silencia {app}",
     "unmuteApp": "Activa el so de {app}",
-    "appVolume": "Volum de {app}"
+    "appVolume": "Volum de {app}",
+    "output": "Sortida",
+    "outputNow": "Sona per {name}",
+    "outputTo": "So per {name}"
   },
   "files": {
     "title": "Fitxers",
