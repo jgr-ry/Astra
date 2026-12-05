@@ -151,6 +151,7 @@ export function demoSnapshot(): SettingsSnapshot {
       tapOpens: "media",
       today: { place: null, fahrenheit: false, calendars: [], remindMinutes: 10, countdowns: [] },
       phoneName: "",
+      remoteHttps: new URLSearchParams(location.search).has("shortcut"),
       autoCloseSecs: 5,
       notchScreen: "primary",
       notchMonitors: [],

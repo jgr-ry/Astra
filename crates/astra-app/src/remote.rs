@@ -38,7 +38,13 @@ const SENT_FOR: Duration = Duration::from_secs(10 * 60);
 const PAGE: &str = include_str!("../assets/remote/index.html");
 const ICON: &str = include_str!("../assets/remote/icon.svg");
 
+/// The authority's certificate (state folder) and its key (keyring).
+const AUTHORITY_FILE: &str = "remote-ca.der";
+const AUTHORITY_KEY: &str = "remote-ca-key";
+
 static SECRET_VALUE: Mutex<Option<String>> = Mutex::new(None);
+/// The listener speaks HTTPS now (the authority's certificate, to serve).
+static SECURE: Mutex<Option<Vec<u8>>> = Mutex::new(None);
 static LIMITER: Mutex<Option<Limiter>> = Mutex::new(None);
 /// Text the PC sent to the phone ("Send to phone"), until taken or old.
 static SENT: Mutex<Option<Sent>> = Mutex::new(None);
@@ -47,6 +53,72 @@ struct Sent {
     id: u64,
     text: String,
     at: Instant,
+}
+
+fn now_secs() -> i64 {
+    chrono_now_ms() / 1000
+}
+
+/// The authority kept from before, or a new one (key in the keyring). Blocks.
+fn authority(core: &AppCore) -> Result<(Vec<u8>, Vec<u8>), String> {
+    use base64::Engine;
+    let path = core.paths.state.join(AUTHORITY_FILE);
+    let cert = std::fs::read(&path).ok();
+    let key = astra_platform::secrets::read_secret(AUTHORITY_KEY)
+        .and_then(|k| base64::engine::general_purpose::STANDARD.decode(k.trim()).ok());
+    if let (Some(cert), Some(key)) = (cert, key) {
+        if astra_core::x509::key_id_in(&cert).is_some() {
+            return Ok((cert, key));
+        }
+    }
+    let made = astra_platform::certificate::authority(now_secs())?;
+    astra_platform::secrets::write_secret(
+        AUTHORITY_KEY,
+        &base64::engine::general_purpose::STANDARD.encode(&made.key_pkcs8_der),
+    )
+    .map_err(|_| "keyStore".to_string())?;
+    astra_core::backup::write_atomic(&path, &made.cert_der).map_err(|_| "disk".to_string())?;
+    tracing::info!(target: "phone", "remote: authority made");
+    Ok((made.cert_der, made.key_pkcs8_der))
+}
+
+/// TLS for the listener: a server certificate for `ips`, made now (in
+/// memory) and signed by the authority. Blocks.
+pub(crate) fn tls_for(core: &AppCore, ips: &[IpAddr]) -> Result<tokio_native_tls::TlsAcceptor, String> {
+    let (ca, ca_key) = authority(core)?;
+    let acceptor = acceptor_for(&ca, &ca_key, ips)?;
+    *SECURE.lock() = Some(ca);
+    Ok(acceptor)
+}
+
+fn acceptor_for(ca: &[u8], ca_key: &[u8], ips: &[IpAddr]) -> Result<tokio_native_tls::TlsAcceptor, String> {
+    let server = astra_platform::certificate::server_for(ca, ca_key, ips, now_secs())?;
+    // The chain: the server's certificate, then the authority's.
+    let mut chain = crate::phone::pem("CERTIFICATE", &server.cert_der);
+    chain.push_str(&crate::phone::pem("CERTIFICATE", ca));
+    let identity = native_tls::Identity::from_pkcs8(
+        chain.as_bytes(),
+        crate::phone::pem("PRIVATE KEY", &server.key_pkcs8_der).as_bytes(),
+    )
+    .map_err(|_| "certificate".to_string())?;
+    let mut builder = native_tls::TlsAcceptor::builder(identity);
+    builder.min_protocol_version(Some(native_tls::Protocol::Tlsv12));
+    // As LocalSend's: Schannel cannot sign TLS 1.3 with a key imported this way.
+    #[cfg(windows)]
+    builder.max_protocol_version(Some(native_tls::Protocol::Tlsv12));
+    let acceptor = builder.build().map_err(|_| "certificate".to_string())?;
+    Ok(tokio_native_tls::TlsAcceptor::from(acceptor))
+}
+
+/// Whether the listener speaks HTTPS now (false clears the authority served).
+pub(crate) fn set_secure(on: bool) {
+    if !on {
+        SECURE.lock().take();
+    }
+}
+
+fn secure_now() -> bool {
+    SECURE.lock().is_some()
 }
 
 /// The secret now (none while off): set by the listener as it starts.
@@ -101,6 +173,7 @@ fn page(core: &AppCore) -> String {
         .unwrap_or_else(|_| "{}".into())
         .replace("</", "<\\/");
     PAGE.replace("/*WORDS*/{}", &words)
+        .replace("/*HTTPS*/false", if secure_now() { "true" } else { "false" })
         .replace("{{LANG}}", tag.split('-').next().unwrap_or("en"))
 }
 
@@ -275,7 +348,13 @@ async fn media(action: MediaAction) -> serde_json::Value {
 }
 
 /// A request under `/r` from an address of the home network.
-pub(crate) async fn handle(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, req: Request<Incoming>) -> Response<Body> {
+pub(crate) async fn handle(
+    app: &AppHandle,
+    core: &Arc<AppCore>,
+    ip: IpAddr,
+    req: Request<Incoming>,
+    secure: bool,
+) -> Response<Body> {
     if !core.features.lock().remote {
         return listener::refuse(Reject::NotFound);
     }
@@ -287,6 +366,11 @@ pub(crate) async fn handle(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, req
         Ok(r) => r,
         Err(r) => return listener::refuse(r),
     };
+    // With HTTPS on, plain HTTP only sets the phone up: never the secret,
+    // never what is going on.
+    if !secure && secure_now() && !route.plain_ok() {
+        return json(403, serde_json::json!({ "ok": false, "error": "https" }));
+    }
     if route.private() {
         let secret = SECRET_VALUE.lock().clone().unwrap_or_default();
         let auth = req.headers().get(hyper::header::AUTHORIZATION).and_then(|v| v.to_str().ok());
@@ -320,6 +404,18 @@ pub(crate) async fn handle(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, req
             "application/manifest+json",
         ),
         Route::Icon => bytes(200, ICON.as_bytes().to_vec(), "image/svg+xml"),
+        // The certificate as iOS takes it: Safari offers to install it as a profile.
+        Route::Authority => match SECURE.lock().clone() {
+            Some(der) => {
+                let mut r = bytes(200, der, "application/x-x509-ca-cert");
+                r.headers_mut().insert(
+                    hyper::header::CONTENT_DISPOSITION,
+                    HeaderValue::from_static("attachment; filename=\"ASTRA.cer\""),
+                );
+                r
+            }
+            None => listener::refuse(Reject::NotFound),
+        },
         Route::State => json(200, state(core).await),
         Route::Art => match art() {
             Some((b, kind)) => bytes(200, b, kind),
@@ -379,18 +475,29 @@ pub(crate) async fn handle(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, req
 pub struct RemoteSetup {
     pub link: Option<String>,
     pub qr: Option<QrView>,
+    /// HTTPS on: where the phone gets the authority to trust (plain HTTP).
+    pub authority_link: Option<String>,
+    pub authority_qr: Option<QrView>,
+    pub secure: bool,
 }
 
 #[tauri::command]
 pub fn remote_setup() -> RemoteSetup {
     let secret = SECRET_VALUE.lock().clone();
-    let link = match (listener::bases().first(), secret) {
+    let secure = secure_now();
+    let base = listener::bases().first().cloned();
+    let link = match (&base, secret) {
+        (Some(base), Some(s)) if secure => Some(remote::link(&remote::secure_base(base), &s)),
         (Some(base), Some(s)) => Some(remote::link(base, &s)),
         _ => None,
     };
+    let authority_link = base.filter(|_| secure).map(|b| format!("{b}{}/ca.cer", remote::PREFIX));
     RemoteSetup {
         qr: link.as_deref().and_then(listener::qr_of),
         link,
+        authority_qr: authority_link.as_deref().and_then(listener::qr_of),
+        authority_link,
+        secure,
     }
 }
 
@@ -454,6 +561,7 @@ mod tests {
     fn the_page_has_one_place_for_its_words_and_its_language() {
         assert_eq!(PAGE.matches("/*WORDS*/{}").count(), 1);
         assert_eq!(PAGE.matches("{{LANG}}").count(), 1);
+        assert_eq!(PAGE.matches("/*HTTPS*/false").count(), 1);
         // Everything it needs comes from the PC itself: nothing from elsewhere.
         assert!(!PAGE.contains("https://") && !PAGE.contains("http://"));
         assert!(ICON.starts_with("<svg"));
@@ -478,8 +586,14 @@ mod tests {
         for tag in ["es-ES", "en-US", "ca-ES"] {
             let words = astra_core::i18n::Catalog::bundled(tag).section("remote.page");
             for k in &used {
-                // `state.` + the agent's state: every state is there.
+                // Built by joining: `state.` + the agent's state, `httpsStep` + 1–4.
                 if k == "state." {
+                    continue;
+                }
+                if k == "httpsStep" {
+                    for n in 1..=4 {
+                        assert!(words.contains_key(&format!("httpsStep{n}")), "{tag} lacks httpsStep{n}");
+                    }
                     continue;
                 }
                 assert!(words.contains_key(k), "{tag} lacks remote.page.{k}");
@@ -497,5 +611,60 @@ mod tests {
                 assert!(words.contains_key(&format!("state.{s}")), "{tag} lacks state.{s}");
             }
         }
+    }
+
+    /// A phone that trusts only ASTRA's authority connects by address and
+    /// the handshake checks out (OpenSSL here; Schannel on Windows).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_phone_trusting_the_authority_connects_by_address() {
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        rt.block_on(async {
+            let ca = astra_platform::certificate::authority(now_secs()).unwrap();
+            let ip: IpAddr = "127.0.0.1".parse().unwrap();
+            let acceptor = acceptor_for(&ca.cert_der, &ca.key_pkcs8_der, &[ip]).unwrap();
+            let listener = tokio::net::TcpListener::bind((ip, 0)).await.unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let server = tokio::spawn(async move {
+                let (tcp, _) = listener.accept().await.unwrap();
+                let mut tls = acceptor.accept(tcp).await.unwrap();
+                use tokio::io::AsyncWriteExt;
+                tls.write_all(b"hola").await.unwrap();
+                tls.shutdown().await.ok();
+            });
+            let root = native_tls::Certificate::from_der(&ca.cert_der).unwrap();
+            let connector = native_tls::TlsConnector::builder()
+                .disable_built_in_roots(true)
+                .add_root_certificate(root)
+                .build()
+                .unwrap();
+            let connector = tokio_native_tls::TlsConnector::from(connector);
+            let tcp = tokio::net::TcpStream::connect((ip, port)).await.unwrap();
+            let mut tls = connector.connect("127.0.0.1", tcp).await.expect("trusted by address");
+            use tokio::io::AsyncReadExt;
+            let mut got = Vec::new();
+            tls.read_to_end(&mut got).await.ok();
+            assert_eq!(got, b"hola");
+            server.await.unwrap();
+
+            // Without the authority, the phone refuses it.
+            let ip2 = ip;
+            let acceptor = acceptor_for(&ca.cert_der, &ca.key_pkcs8_der, &[ip2]).unwrap();
+            let listener = tokio::net::TcpListener::bind((ip2, 0)).await.unwrap();
+            let port = listener.local_addr().unwrap().port();
+            tokio::spawn(async move {
+                if let Ok((tcp, _)) = listener.accept().await {
+                    let _ = acceptor.accept(tcp).await;
+                }
+            });
+            let plain = tokio_native_tls::TlsConnector::from(
+                native_tls::TlsConnector::builder()
+                    .disable_built_in_roots(true)
+                    .build()
+                    .unwrap(),
+            );
+            let tcp = tokio::net::TcpStream::connect((ip2, port)).await.unwrap();
+            assert!(plain.connect("127.0.0.1", tcp).await.is_err());
+        });
     }
 }

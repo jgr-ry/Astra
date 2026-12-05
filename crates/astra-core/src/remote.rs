@@ -37,6 +37,8 @@ pub enum Route {
     Page,
     Manifest,
     Icon,
+    /// The authority's certificate, for the phone to trust once (HTTPS on).
+    Authority,
     /// What is going on now (JSON).
     State,
     /// The cover art of what is playing (the image).
@@ -56,7 +58,13 @@ pub enum Route {
 impl Route {
     /// Whether it needs the secret.
     pub fn private(self) -> bool {
-        !matches!(self, Route::Page | Route::Manifest | Route::Icon)
+        !matches!(self, Route::Page | Route::Manifest | Route::Icon | Route::Authority)
+    }
+
+    /// Whether it may go over plain HTTP while HTTPS is on: only what sets
+    /// the phone up (the page explains it, the authority's certificate).
+    pub fn plain_ok(self) -> bool {
+        !self.private()
     }
 
     /// Whether it carries a JSON body.
@@ -75,6 +83,7 @@ pub fn route(method: &str, path: &str) -> Result<Route, Reject> {
         "" => (true, Route::Page),
         "/manifest.json" => (true, Route::Manifest),
         "/icon.svg" => (true, Route::Icon),
+        "/ca.cer" => (true, Route::Authority),
         "/state" => (true, Route::State),
         "/art" => (true, Route::Art),
         "/clip" if method.eq_ignore_ascii_case("GET") => (true, Route::ClipFromPc),
@@ -191,6 +200,14 @@ pub fn link(base: &str, secret: &str) -> String {
     format!("{base}{PREFIX}#k={secret}")
 }
 
+/// `http://…` as `https://…` (same address and port).
+pub fn secure_base(base: &str) -> String {
+    match base.strip_prefix("http://") {
+        Some(rest) => format!("https://{rest}"),
+        None => base.to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -215,9 +232,11 @@ mod tests {
 
     #[test]
     fn only_the_empty_page_goes_without_the_secret() {
-        for r in [Route::Page, Route::Manifest, Route::Icon] {
+        for r in [Route::Page, Route::Manifest, Route::Icon, Route::Authority] {
             assert!(!r.private());
+            assert!(r.plain_ok());
         }
+        assert_eq!(route("GET", "/r/ca.cer"), Ok(Route::Authority));
         for r in [
             Route::State,
             Route::Art,
@@ -276,6 +295,12 @@ mod tests {
         assert_eq!((t.as_str(), b.as_str()), ("Marta", "hola qué tal"));
         let (_, long) = note_text("x", &"a".repeat(500), false).unwrap();
         assert_eq!(long.chars().count(), MAX_NOTE_TEXT);
+    }
+
+    #[test]
+    fn https_keeps_the_address_and_port() {
+        assert_eq!(secure_base("http://192.168.1.20:50123"), "https://192.168.1.20:50123");
+        assert_eq!(secure_base("https://x:1"), "https://x:1");
     }
 
     #[test]

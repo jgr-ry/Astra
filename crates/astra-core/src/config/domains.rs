@@ -382,6 +382,10 @@ pub struct GeneralConfig {
     pub today: TodayConfig,
     /// This PC's name for phones (LocalSend); empty: the PC's own name.
     pub phone_name: String,
+    /// The island on the phone over HTTPS: an authority of ASTRA's that the
+    /// phone trusts once, then `https://` only (plain HTTP serves just the
+    /// page that explains it and the authority's certificate).
+    pub remote_https: bool,
     /// The monitors the notch is on (`NotchScreen::Chosen`), by `monitor_key`.
     pub notch_monitors: Vec<String>,
     /// Quick alerts in the closed notch or island (M-6), each on its own switch.
@@ -624,6 +628,7 @@ impl Default for GeneralConfig {
                 ..TodayConfig::default()
             },
             phone_name: String::new(),
+            remote_https: false,
             notch_monitors: Vec::new(),
             quick: QuickAlerts::default(),
             shot_after: ShotAfter::Actions,

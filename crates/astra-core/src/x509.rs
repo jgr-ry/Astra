@@ -1,7 +1,11 @@
-//! The phone's self-signed certificate, written by hand (DER): the smallest
+//! Certificates written by hand (DER). The phone's (LocalSend): the smallest
 //! X.509 v3 certificate LocalSend accepts — RSA key, SHA-256 signature, one
-//! common name, valid 2020–2070, no extensions. The platform signs it with its
-//! own crypto; nothing here holds or uses a private key.
+//! common name, valid 2020–2070, no extensions. And the island on the phone's
+//! (`remote`, HTTPS): an authority the iPhone trusts once, and a server
+//! certificate for the PC's home-network addresses with what iOS asks of one
+//! (subjectAltName with the addresses, serverAuth, at most 825 days). The
+//! platform signs them with its own crypto; nothing here holds or uses a
+//! private key.
 
 fn len(n: usize) -> Vec<u8> {
     if n < 0x80 {
@@ -84,6 +88,138 @@ pub fn certificate(tbs: &[u8], signature: &[u8]) -> Vec<u8> {
     seq(&[tbs.to_vec(), algorithm(&SHA256_RSA), tlv(0x03, &bits)])
 }
 
+// ── Extensions (the island on the phone) ────────────────────────────────────
+
+/// The name of the island's authority: fixed, so a server certificate made
+/// later names exactly its issuer.
+pub const AUTHORITY_NAME: &str = "ASTRA Local CA";
+/// What the server certificate is called.
+pub const SERVER_NAME: &str = "ASTRA";
+/// How long a server certificate lasts (iOS takes at most 825 days; under
+/// 398, as browsers ask of any). A new one is made at each start anyway.
+pub const SERVER_DAYS: i64 = 397;
+/// How long the authority lasts.
+pub const AUTHORITY_DAYS: i64 = 10 * 365;
+
+fn ext(oid: &[u8], critical: bool, value: Vec<u8>) -> Vec<u8> {
+    let mut parts = vec![tlv(0x06, oid)];
+    if critical {
+        parts.push(vec![0x01, 0x01, 0xFF]);
+    }
+    parts.push(tlv(0x04, &value));
+    seq(&parts)
+}
+
+/// basicConstraints: an authority (critical).
+pub fn ext_authority() -> Vec<u8> {
+    ext(&[0x55, 0x1D, 0x13], true, seq(&[vec![0x01, 0x01, 0xFF]]))
+}
+
+/// keyUsage: signing certificates and lists (an authority), or signing and
+/// key exchange (a server). Critical.
+pub fn ext_key_usage(authority: bool) -> Vec<u8> {
+    let bits = if authority { vec![0x01, 0x06] } else { vec![0x05, 0xA0] };
+    ext(&[0x55, 0x1D, 0x0F], true, tlv(0x03, &bits))
+}
+
+/// extKeyUsage: serverAuth.
+pub fn ext_server_auth() -> Vec<u8> {
+    let server_auth = tlv(0x06, &[0x2B, 0x06, 0x01, 0x05, 0x05, 0x07, 0x03, 0x01]);
+    ext(&[0x55, 0x1D, 0x25], false, seq(&[server_auth]))
+}
+
+/// subjectAltName: the addresses (and the name, for tools that want one).
+pub fn ext_addresses(ips: &[std::net::IpAddr], dns: &str) -> Vec<u8> {
+    let mut names: Vec<Vec<u8>> = ips
+        .iter()
+        .map(|ip| match ip {
+            std::net::IpAddr::V4(v4) => tlv(0x87, &v4.octets()),
+            std::net::IpAddr::V6(v6) => tlv(0x87, &v6.octets()),
+        })
+        .collect();
+    if !dns.is_empty() {
+        names.push(tlv(0x82, dns.as_bytes()));
+    }
+    ext(&[0x55, 0x1D, 0x11], false, seq(&names))
+}
+
+/// subjectKeyIdentifier.
+pub fn ext_key_id(id: &[u8]) -> Vec<u8> {
+    ext(&[0x55, 0x1D, 0x0E], false, tlv(0x04, id))
+}
+
+/// authorityKeyIdentifier: the issuer's key id.
+pub fn ext_authority_key_id(id: &[u8]) -> Vec<u8> {
+    ext(&[0x55, 0x1D, 0x23], false, seq(&[tlv(0x80, id)]))
+}
+
+/// A key's id: the first 20 bytes of the SHA-256 of its modulus (RFC 7093).
+pub fn key_id(modulus: &[u8]) -> [u8; 20] {
+    use sha2::Digest;
+    let d = sha2::Sha256::digest(modulus);
+    let mut out = [0u8; 20];
+    out.copy_from_slice(&d[..20]);
+    out
+}
+
+/// The subjectKeyIdentifier written by `ext_key_id` in a certificate made
+/// here (none in one made elsewhere).
+pub fn key_id_in(cert: &[u8]) -> Option<[u8; 20]> {
+    const HEAD: [u8; 9] = [0x06, 0x03, 0x55, 0x1D, 0x0E, 0x04, 0x16, 0x04, 0x14];
+    let at = cert.windows(HEAD.len()).position(|w| w == HEAD)? + HEAD.len();
+    cert.get(at..at + 20)?.try_into().ok()
+}
+
+/// A time as a certificate writes it: UTCTime before 2050, GeneralizedTime from it.
+fn time(unix_secs: i64) -> Vec<u8> {
+    let t = chrono::DateTime::from_timestamp(unix_secs, 0).unwrap_or_default();
+    if t.format("%Y").to_string().parse::<i32>().unwrap_or(0) < 2050 {
+        tlv(0x17, t.format("%y%m%d%H%M%SZ").to_string().as_bytes())
+    } else {
+        tlv(0x18, t.format("%Y%m%d%H%M%SZ").to_string().as_bytes())
+    }
+}
+
+/// What is signed of a certificate with extensions: its issuer and subject
+/// (common names), when it starts and ends (Unix seconds), the RSA public
+/// key and the extensions.
+pub struct Spec<'a> {
+    pub serial: &'a [u8],
+    pub issuer: &'a str,
+    pub subject: &'a str,
+    pub not_before: i64,
+    pub not_after: i64,
+    pub modulus: &'a [u8],
+    pub exponent: &'a [u8],
+    pub extensions: Vec<Vec<u8>>,
+}
+
+pub fn to_be_signed_with(spec: &Spec) -> Vec<u8> {
+    let mut serial = spec.serial.to_vec();
+    if let Some(first) = serial.first_mut() {
+        *first &= 0x7F;
+    }
+    let version = tlv(0xA0, &integer(&[2]));
+    let validity = seq(&[time(spec.not_before), time(spec.not_after)]);
+    let public_key = seq(&[integer(spec.modulus), integer(spec.exponent)]);
+    let mut bits = vec![0u8];
+    bits.extend(public_key);
+    let spki = seq(&[algorithm(&RSA), tlv(0x03, &bits)]);
+    let mut parts = vec![
+        version,
+        integer(&serial),
+        algorithm(&SHA256_RSA),
+        name(spec.issuer),
+        validity,
+        name(spec.subject),
+        spki,
+    ];
+    if !spec.extensions.is_empty() {
+        parts.push(tlv(0xA3, &seq(&spec.extensions)));
+    }
+    seq(&parts)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -104,5 +240,17 @@ mod tests {
         assert_eq!(tbs[0], 0x30);
         // The serial is positive: its first byte lost the top bit.
         assert!(tbs.windows(3).any(|w| w == [0x02, 0x10, 0x7F]));
+    }
+
+    #[test]
+    fn times_and_key_ids() {
+        // 2026-12-05 12:00:00 UTC.
+        assert_eq!(time(1_796_472_000), tlv(0x17, b"261205120000Z"));
+        // 2050 and later: GeneralizedTime.
+        assert_eq!(time(2_524_608_000), tlv(0x18, b"20500101000000Z"));
+        let id = key_id(&[1, 2, 3]);
+        let cert = seq(&[ext_key_id(&id)]);
+        assert_eq!(key_id_in(&cert), Some(id));
+        assert_eq!(key_id_in(&[0x30, 0x00]), None);
     }
 }

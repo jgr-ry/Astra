@@ -406,6 +406,8 @@ export interface GeneralConfig {
   today: TodayConfig;
   /** This PC's name for phones (LocalSend); empty: the PC's own name. */
   phoneName: string;
+  /** The island on the phone over HTTPS (an authority the phone trusts once). */
+  remoteHttps?: boolean;
   /** What a new screenshot does: its thumbnail with actions, or only into Files. */
   shotAfter?: ShotAfter;
   /** The user's own sounds: event → the file kept in ASTRA's `sounds` folder. */
@@ -2016,6 +2018,10 @@ export interface RemoteSetup {
   /** The link with its secret after `#` (none while off or not listening). */
   link: string | null;
   qr: QrView | null;
+  /** HTTPS on: where the phone gets ASTRA's authority (plain HTTP). */
+  authorityLink: string | null;
+  authorityQr: QrView | null;
+  secure: boolean;
 }
 export const remoteBridge = {
   setup: () => call<RemoteSetup>("remote_setup"),

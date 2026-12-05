@@ -1908,7 +1908,7 @@
       "lockWindows": "Bloqueo dinámico de Windows",
       "lockWindowsHint": "Su página en Configuración de Windows.",
       "rmTitle": "La isla en el móvil",
-      "rmNote": "Va por HTTP en tu wifi, como los atajos: alguien en tu misma red podría ver lo que pasa entre el PC y el móvil. Los códigos de verificación nunca se envían. Si crees que alguien tiene el enlace, pide uno nuevo.",
+      "rmNote": "Sin la conexión cifrada va por HTTP en tu wifi, como los atajos: alguien en tu misma red podría ver lo que pasa entre el PC y el móvil. Los códigos de verificación nunca se envían. Si crees que alguien tiene el enlace, pide uno nuevo.",
       "remote": "Abrir ASTRA en el móvil",
       "remoteHint": "Música, agentes de código (con Permitir y Denegar), avisos del PC y portapapeles, en una página que guardas en la pantalla de inicio.",
       "remoteInfo": "Escucha solo en tu red de casa, con un enlace secreto propio (distinto del de los atajos), guardado en el almacén seguro de Windows. Desde el móvil no se puede «Permitir siempre» ni responder a un permiso demasiado largo para verlo entero. El portapapeles solo viaja cuando pulsas Traer, Mandar o «Mandar al móvil» en la paleta.",
@@ -1920,7 +1920,14 @@
       "rmRenew": "Nuevo enlace",
       "rmQr": "Código QR del enlace al móvil",
       "rmHow": "En Safari, Compartir › Añadir a pantalla de inicio: se abre como una app.",
-      "rmPalette": "«Mandar al móvil» en la paleta deja lo que tienes copiado esperando en el móvil."
+      "rmPalette": "«Mandar al móvil» en la paleta deja lo que tienes copiado esperando en el móvil.",
+      "rmHttps": "Conexión cifrada (HTTPS)",
+      "rmHttpsHint": "Nadie en tu wifi puede ver lo que pasa entre el PC y el móvil. El iPhone tiene que confiar en ASTRA una vez.",
+      "rmHttpsInfo": "ASTRA crea su propia autoridad de certificados (la clave, en el almacén seguro de Windows) y un certificado para las direcciones de tu PC en casa. Por HTTP solo se sirve la página que lo explica y el certificado de la autoridad; nada de lo que pasa en tu PC.",
+      "rmStep1": "1. Certificado",
+      "rmStep2": "2. Enlace",
+      "rmStep1Hint": "Escanéalo, instala el perfil y actívalo en Ajustes › General › Información › Ajustes de confianza de certificados.",
+      "rmStep2Hint": "Después escanea este: se abre con https://."
     },
     "smartHome": {
       "title": "Casa",
@@ -3703,7 +3710,13 @@
       "justNow": "ahora",
       "minutesAgo": "hace {n} min",
       "hoursAgo": "hace {n} h",
-      "failed": "No se pudo. Prueba otra vez."
+      "failed": "No se pudo. Prueba otra vez.",
+      "httpsIntro": "Conexión cifrada: primero, que el iPhone confíe en ASTRA (solo una vez).",
+      "httpsStep1": "Toca «Descargar certificado» y permite la descarga.",
+      "httpsStep2": "Ajustes › General › VPN y gestión de dispositivos › ASTRA Local CA › Instalar.",
+      "httpsStep3": "Ajustes › General › Información › Ajustes de confianza de certificados: activa ASTRA Local CA.",
+      "httpsStep4": "Escanea el segundo código (el enlace) en Ajustes › iPhone de tu PC.",
+      "httpsGet": "Descargar certificado"
     }
   }
 }

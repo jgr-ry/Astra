@@ -721,6 +721,9 @@ pub(crate) fn general_applied(app: &AppHandle, core: &Arc<AppCore>, previous: &G
     if previous.phone_name != next.phone_name {
         crate::phone::apply(app, core);
     }
+    if previous.remote_https != next.remote_https {
+        crate::shortcuts::apply(app, core);
+    }
     if previous.quick != next.quick
         || previous.display_mode != next.display_mode
         || previous.do_not_disturb != next.do_not_disturb

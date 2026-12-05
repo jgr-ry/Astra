@@ -39,7 +39,13 @@ const PREVIEW_SETUP: ShortcutsSetup = {
   urlQr: PREVIEW_QR,
   tokenQr: PREVIEW_QR,
 };
-const PREVIEW_REMOTE: RemoteSetup = { link: "http://192.168.1.20:50123/r#k=•••", qr: PREVIEW_QR };
+const PREVIEW_REMOTE: RemoteSetup = {
+  link: "https://192.168.1.20:50123/r#k=•••",
+  qr: PREVIEW_QR,
+  authorityLink: "http://192.168.1.20:50123/r/ca.cer",
+  authorityQr: PREVIEW_QR,
+  secure: true,
+};
 const PREVIEW_SHORTCUTS: ShortcutsStatus = { on: true, port: 50123, urls: ["http://192.168.1.20:50123/push"], error: null };
 
 export function ApplePage(props: P): JSX.Element {
@@ -108,8 +114,13 @@ export function ApplePage(props: P): JSX.Element {
       setRmNote(t("rmNew"));
     } else if (r.error !== NOT_IN_ASTRA) setRmNote(t("copyFailed"));
   };
+  const [rmStep, setRmStep] = createSignal<"authority" | "link">("authority");
+  const https = () => s().general.remoteHttps ?? false;
+  /** With HTTPS: first the authority, then the link. */
+  const rmShowsAuthority = () => https() && remote()?.secure === true && rmStep() === "authority";
   /** The link without its secret, to show. */
-  const shownLink = () => remote()?.link?.split("#")[0] ?? null;
+  const shownLink = () => (rmShowsAuthority() ? remote()?.authorityLink : remote()?.link?.split("#")[0]) ?? null;
+  const rmQr = () => (rmShowsAuthority() ? remote()?.authorityQr : remote()?.qr) ?? null;
   const qr = () => (qrOf() === "url" ? setup()?.urlQr : setup()?.tokenQr) ?? null;
   const names = (list: string[] | undefined) => (list && list.length > 0 ? list.join(", ") : null);
 
@@ -138,24 +149,42 @@ export function ApplePage(props: P): JSX.Element {
           <Toggle label={t("remote")} checked={s().features.remote} onChange={(v) => setFeature("remote", v)} />
         </Row>
         <Show when={s().features.remote}>
+          <Row label={t("rmHttps")} description={t("rmHttpsHint")} info={t("rmHttpsInfo")}>
+            <Toggle label={t("rmHttps")} checked={https()} onChange={(v) => void props.store.update("general", { remoteHttps: v })} />
+          </Row>
           <div class="row apple-qr-row">
             <div class="row-text">
               <div class="row-label">{t("rmLink")}</div>
-              <div class="row-description">{remote()?.link ? t("rmLinkHint") : t("rmNone")}</div>
+              <Show when={https() && remote()?.secure}>
+                <Segmented
+                  label={t("rmLink")}
+                  value={rmStep()}
+                  options={[
+                    { value: "authority", label: t("rmStep1") },
+                    { value: "link", label: t("rmStep2") },
+                  ]}
+                  onChange={setRmStep}
+                />
+              </Show>
+              <div class="row-description">
+                {!remote()?.link ? t("rmNone") : rmShowsAuthority() ? t("rmStep1Hint") : https() && remote()?.secure ? t("rmStep2Hint") : t("rmLinkHint")}
+              </div>
               <Show when={shownLink()}>
                 <div class="row-description apple-link">{shownLink()}</div>
               </Show>
-              <div class="apple-buttons">
-                <Button onClick={() => void copyLink()} disabled={!remote()?.link}>
-                  {t("copy")}
-                </Button>
-                <Button onClick={() => void newLink()}>{t("rmRenew")}</Button>
-              </div>
+              <Show when={!rmShowsAuthority()}>
+                <div class="apple-buttons">
+                  <Button onClick={() => void copyLink()} disabled={!remote()?.link}>
+                    {t("copy")}
+                  </Button>
+                  <Button onClick={() => void newLink()}>{t("rmRenew")}</Button>
+                </div>
+              </Show>
               <Show when={rmNote()}>
                 <div class="row-description">{rmNote()}</div>
               </Show>
             </div>
-            <Show when={remote()?.qr} fallback={<span class="apple-qr apple-qr-none">{t("qrNone")}</span>}>
+            <Show when={rmQr()} fallback={<span class="apple-qr apple-qr-none">{t("qrNone")}</span>}>
               {(q) => (
                 <svg class="apple-qr" viewBox={`-3 -3 ${q().size + 6} ${q().size + 6}`} role="img" aria-label={t("rmQr")} shape-rendering="crispEdges">
                   <rect x="-3" y="-3" width={q().size + 6} height={q().size + 6} fill="#fff" />

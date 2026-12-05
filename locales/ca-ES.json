@@ -1908,7 +1908,7 @@
       "lockWindows": "Bloqueig dinàmic de Windows",
       "lockWindowsHint": "La seva pàgina a la Configuració de Windows.",
       "rmTitle": "L'illa al mòbil",
-      "rmNote": "Va per HTTP al teu wifi, com les dreceres: algú a la teva xarxa podria veure el que passa entre el PC i el mòbil. Els codis de verificació mai s'envien. Si creus que algú té l'enllaç, demana'n un de nou.",
+      "rmNote": "Sense la connexió xifrada va per HTTP al teu wifi, com les dreceres: algú a la teva xarxa podria veure el que passa entre el PC i el mòbil. Els codis de verificació mai s'envien. Si creus que algú té l'enllaç, demana'n un de nou.",
       "remote": "Obre l'ASTRA al mòbil",
       "remoteHint": "Música, agents de codi (amb Permet i Denega), avisos del PC i porta-retalls, en una pàgina que guardes a la pantalla d'inici.",
       "remoteInfo": "Escolta només a la xarxa de casa, amb un enllaç secret propi (diferent del de les dreceres), desat al magatzem segur de Windows. Des del mòbil no es pot «Permetre sempre» ni respondre un permís massa llarg per veure'l sencer. El porta-retalls només viatja quan prems Porta, Envia o «Envia al mòbil» a la paleta.",
@@ -1920,7 +1920,14 @@
       "rmRenew": "Enllaç nou",
       "rmQr": "Codi QR de l'enllaç per al mòbil",
       "rmHow": "A Safari, Comparteix › Afegeix a la pantalla d'inici: s'obre com una app.",
-      "rmPalette": "«Envia al mòbil» a la paleta deixa el que tens copiat esperant al mòbil."
+      "rmPalette": "«Envia al mòbil» a la paleta deixa el que tens copiat esperant al mòbil.",
+      "rmHttps": "Connexió xifrada (HTTPS)",
+      "rmHttpsHint": "Ningú al teu wifi pot veure el que passa entre el PC i el mòbil. L'iPhone ha de confiar en l'ASTRA un cop.",
+      "rmHttpsInfo": "L'ASTRA crea la seva pròpia autoritat de certificats (la clau, al magatzem segur de Windows) i un certificat per a les adreces del teu PC a casa. Per HTTP només se serveix la pàgina que ho explica i el certificat de l'autoritat; res del que passa al teu PC.",
+      "rmStep1": "1. Certificat",
+      "rmStep2": "2. Enllaç",
+      "rmStep1Hint": "Escaneja'l, instal·la el perfil i activa'l a Configuració › General › Informació › Configuració de confiança de certificats.",
+      "rmStep2Hint": "Després escaneja aquest: s'obre amb https://."
     },
     "smartHome": {
       "title": "Casa",
@@ -3703,7 +3710,13 @@
       "justNow": "ara",
       "minutesAgo": "fa {n} min",
       "hoursAgo": "fa {n} h",
-      "failed": "No s'ha pogut. Torna-ho a provar."
+      "failed": "No s'ha pogut. Torna-ho a provar.",
+      "httpsIntro": "Connexió xifrada: primer, que l'iPhone confiï en l'ASTRA (només un cop).",
+      "httpsStep1": "Toca «Baixa el certificat» i permet la baixada.",
+      "httpsStep2": "Configuració › General › VPN i gestió de dispositius › ASTRA Local CA › Instal·la.",
+      "httpsStep3": "Configuració › General › Informació › Configuració de confiança de certificats: activa ASTRA Local CA.",
+      "httpsStep4": "Escaneja el segon codi (l'enllaç) a Configuració › iPhone del teu PC.",
+      "httpsGet": "Baixa el certificat"
     }
   }
 }

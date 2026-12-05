@@ -245,13 +245,30 @@ async fn supervise(app: AppHandle, core: Arc<AppCore>, mut stop: watch::Receiver
     let mut retried = false;
     loop {
         let addresses = home_addresses();
+        // The island on the phone over HTTPS: a server certificate for these
+        // addresses (the same port tells TLS from plain HTTP).
+        let wants_tls = core.features.lock().remote && core.general.lock().remote_https;
+        let tls = if wants_tls && !addresses.is_empty() {
+            let (core2, ips) = (core.clone(), addresses.iter().copied().collect::<Vec<_>>());
+            match tauri::async_runtime::spawn_blocking(move || crate::remote::tls_for(&core2, &ips)).await {
+                Ok(Ok(a)) => Some(Arc::new(a)),
+                Ok(Err(e)) => {
+                    tracing::warn!(target: "phone", error = %e, "remote: no certificate: plain HTTP only");
+                    None
+                }
+                Err(_) => None,
+            }
+        } else {
+            None
+        };
+        crate::remote::set_secure(tls.is_some());
         let (inner_tx, inner_rx) = watch::channel(false);
         let mut bound = Vec::new();
         let mut in_use = false;
         for ip in &addresses {
             match tokio::net::TcpListener::bind(SocketAddr::new(*ip, port)).await {
                 Ok(l) => {
-                    tauri::async_runtime::spawn(serve(app.clone(), core.clone(), l, inner_rx.clone()));
+                    tauri::async_runtime::spawn(serve(app.clone(), core.clone(), l, tls.clone(), inner_rx.clone()));
                     bound.push(*ip);
                 }
                 Err(e) => {
@@ -312,7 +329,13 @@ pub(crate) fn refuse(r: Reject) -> Response<Body> {
     reply(r.status(), serde_json::json!({ "ok": false, "error": r.word() }))
 }
 
-async fn serve(app: AppHandle, core: Arc<AppCore>, listener: tokio::net::TcpListener, mut stop: watch::Receiver<bool>) {
+async fn serve(
+    app: AppHandle,
+    core: Arc<AppCore>,
+    listener: tokio::net::TcpListener,
+    tls: Option<Arc<tokio_native_tls::TlsAcceptor>>,
+    mut stop: watch::Receiver<bool>,
+) {
     let slots = Arc::new(tokio::sync::Semaphore::new(MAX_CONNECTIONS));
     loop {
         let accepted = tokio::select! {
@@ -327,36 +350,64 @@ async fn serve(app: AppHandle, core: Arc<AppCore>, listener: tokio::net::TcpList
         let Ok(slot) = slots.clone().try_acquire_owned() else {
             continue;
         };
-        let (app, core, mut stop) = (app.clone(), core.clone(), stop.clone());
+        let (app, core, mut stop, tls) = (app.clone(), core.clone(), stop.clone(), tls.clone());
         tauri::async_runtime::spawn(async move {
             let _slot = slot;
             let ip = from.ip();
+            // TLS starts with a handshake record (0x16); anything else is plain HTTP.
+            let secure = match &tls {
+                Some(_) => {
+                    let mut first = [0u8; 1];
+                    match tokio::time::timeout(Duration::from_secs(10), tcp.peek(&mut first)).await {
+                        Ok(Ok(1)) => first[0] == 0x16,
+                        _ => return,
+                    }
+                }
+                None => false,
+            };
+            let builder = {
+                let mut b = hyper::server::conn::http1::Builder::new();
+                b.timer(hyper_util::rt::TokioTimer::new())
+                    .header_read_timeout(Duration::from_secs(10))
+                    .keep_alive(false);
+                b
+            };
             let service = hyper::service::service_fn(move |req| {
                 let (app, core) = (app.clone(), core.clone());
-                async move { Ok::<_, std::convert::Infallible>(route(&app, &core, ip, req).await) }
+                async move { Ok::<_, std::convert::Infallible>(route(&app, &core, ip, req, secure).await) }
             });
-            let conn = hyper::server::conn::http1::Builder::new()
-                .timer(hyper_util::rt::TokioTimer::new())
-                .header_read_timeout(Duration::from_secs(10))
-                .keep_alive(false)
-                .serve_connection(hyper_util::rt::TokioIo::new(tcp), service);
-            tokio::select! {
-                _ = conn => {}
-                _ = stop.changed() => {}
-                _ = tokio::time::sleep(Duration::from_secs(30)) => {}
+            if secure {
+                let Some(acceptor) = tls else { return };
+                let stream = match tokio::time::timeout(Duration::from_secs(10), acceptor.accept(tcp)).await {
+                    Ok(Ok(s)) => s,
+                    _ => return,
+                };
+                let conn = builder.serve_connection(hyper_util::rt::TokioIo::new(stream), service);
+                tokio::select! {
+                    _ = conn => {}
+                    _ = stop.changed() => {}
+                    _ = tokio::time::sleep(Duration::from_secs(30)) => {}
+                }
+            } else {
+                let conn = builder.serve_connection(hyper_util::rt::TokioIo::new(tcp), service);
+                tokio::select! {
+                    _ = conn => {}
+                    _ = stop.changed() => {}
+                    _ = tokio::time::sleep(Duration::from_secs(30)) => {}
+                }
             }
         });
     }
 }
 
-async fn route(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, req: Request<Incoming>) -> Response<Body> {
+async fn route(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, req: Request<Incoming>, secure: bool) -> Response<Body> {
     if !shortcuts::is_home_network(ip) {
         return refuse(Reject::Forbidden);
     }
     // The island on the phone: its own secret, its own limits.
     let path = req.uri().path();
     if path == astra_core::remote::PREFIX || path.starts_with(&format!("{}/", astra_core::remote::PREFIX)) {
-        return crate::remote::handle(app, core, ip, req).await;
+        return crate::remote::handle(app, core, ip, req, secure).await;
     }
     if !core.features.lock().shortcuts {
         return refuse(Reject::NotFound);
