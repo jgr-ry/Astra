@@ -74,7 +74,8 @@ const BANNERS_FILE: &str = "banners.json";
 pub struct NotificationsPayload {
     pub access: Access,
     pub items: Vec<WinNotification>,
-    /// App id → logo (`data:` URL); only icons not sent before (all in a snapshot).
+    /// App id → logo (`data:` URL); only icons not sent before (all in a
+    /// snapshot). An empty URL takes an app's logo back.
     pub icons: BTreeMap<String, String>,
     /// Ids that just arrived (empty in a snapshot).
     pub fresh: Vec<u32>,
@@ -605,8 +606,16 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotificatio
         st.items.clone_from(&items);
         let mut new_icons = BTreeMap::new();
         for i in &icons {
-            let url = data_url(i);
-            st.icons.insert(i.app_id.clone(), url.clone());
+            // No picture: the logo sent before is taken back (an empty URL
+            // tells the page; a snapshot leaves it out).
+            let url = if i.bytes.is_empty() {
+                st.icons.remove(&i.app_id);
+                String::new()
+            } else {
+                let url = data_url(i);
+                st.icons.insert(i.app_id.clone(), url.clone());
+                url
+            };
             new_icons.insert(i.app_id.clone(), url);
         }
         let unchecked: Vec<String> = st.apps.keys().filter(|id| !st.openable.contains_key(*id)).cloned().collect();

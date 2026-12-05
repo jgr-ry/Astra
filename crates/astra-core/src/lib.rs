@@ -11,6 +11,7 @@ pub mod agents;
 pub mod ai;
 pub mod ai_providers;
 pub mod airpods;
+pub mod app_logo;
 pub mod automations;
 pub mod away;
 pub mod backup;
