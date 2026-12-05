@@ -29,6 +29,7 @@ pub mod notifications;
 pub mod ocr;
 pub mod open;
 pub mod os;
+pub mod phone_presence;
 pub mod power;
 pub mod presentation;
 pub mod printer;

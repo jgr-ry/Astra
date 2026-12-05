@@ -1,7 +1,9 @@
 //! Windows' Dynamic Lock ("Bloqueo dinámico"): Windows locks the PC a little
-//! after the phone paired with it over Bluetooth goes out of range. ASTRA
-//! does not lock anything itself: it only switches Windows' own setting and
-//! says how it stands.
+//! after the phone paired with it over Bluetooth goes out of range. This
+//! module only reads and switches Windows' own setting. ASTRA's own
+//! «Bloquear al alejarte» (`phone_presence`, astra-core `proximity`) does
+//! the locking itself and does not depend on it; Settings shows whether
+//! Windows' is on too (harmless: either locks).
 //!
 //! The setting is the per-user DWORD `EnableGoodbye` under
 //! `HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon` (1 on, 0
@@ -14,10 +16,10 @@
 //! Windows may only take the change into account at the next sign-in; its
 //! own page (`ms-settings:signinoptions-dynamiclock`) applies it at once.
 //!
-//! Why not with an unpaired iPhone or an Apple Watch: an iPhone's Bluetooth
-//! LE advertisements ("Nearby Info") carry no stable identifier — the address
-//! rotates every few minutes and the rest is encrypted or changes — so ASTRA
-//! cannot tell the user's iPhone from another one reliably. A Watch pairs
+//! Why neither works with an unpaired iPhone or an Apple Watch: an iPhone's
+//! Bluetooth LE advertisements ("Nearby Info") carry no stable identifier —
+//! the address rotates every few minutes and the rest is encrypted or
+//! changes — so ASTRA cannot tell the user's iPhone from another one. A Watch pairs
 //! only with its iPhone, never with a PC. Unlocking with the Watch would
 //! need a credential provider in the sign-in screen: not done, on purpose.
 

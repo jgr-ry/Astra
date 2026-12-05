@@ -173,6 +173,7 @@ const COMMANDS: &[&str] = &[
     "apple_status",
     "dynamic_lock_set",
     "apple_open_windows",
+    "apple_lock_state",
     "whats_new",
     "whats_new_seen",
     // Both windows.

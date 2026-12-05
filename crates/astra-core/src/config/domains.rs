@@ -386,6 +386,12 @@ pub struct GeneralConfig {
     /// phone trusts once, then `https://` only (plain HTTP serves just the
     /// page that explains it and the authority's certificate).
     pub remote_https: bool,
+    /// «Bloquear al alejarte» (Settings › iPhone): ASTRA locks the PC when
+    /// `lock_phone` goes out of range (`crate::proximity`). Off by default.
+    pub lock_away: bool,
+    /// The paired phone it follows: its Bluetooth address, 12 hexadecimal
+    /// digits (`D0D2B0123456`); empty: none chosen yet.
+    pub lock_phone: String,
     /// The monitors the notch is on (`NotchScreen::Chosen`), by `monitor_key`.
     pub notch_monitors: Vec<String>,
     /// Quick alerts in the closed notch or island (M-6), each on its own switch.
@@ -589,6 +595,9 @@ impl GeneralConfig {
             .collect::<String>()
             .trim()
             .to_string();
+        self.lock_phone = crate::proximity::parse_address(&self.lock_phone)
+            .map(crate::proximity::format_address)
+            .unwrap_or_default();
         self
     }
 }
@@ -629,6 +638,8 @@ impl Default for GeneralConfig {
             },
             phone_name: String::new(),
             remote_https: false,
+            lock_away: false,
+            lock_phone: String::new(),
             notch_monitors: Vec::new(),
             quick: QuickAlerts::default(),
             shot_after: ShotAfter::Actions,
@@ -1201,6 +1212,25 @@ mod tests {
         .sanitized();
         assert_eq!(t.countdowns.len(), 1);
         assert_eq!(t.countdowns[0].name, "Vacaciones");
+    }
+
+    #[test]
+    fn lock_away_is_off_and_keeps_only_an_address() {
+        let g = GeneralConfig::default();
+        assert!(!g.lock_away && g.lock_phone.is_empty());
+        let phone = |p: &str| {
+            GeneralConfig {
+                lock_phone: p.into(),
+                ..GeneralConfig::default()
+            }
+            .sanitized()
+            .lock_phone
+        };
+        assert_eq!(phone("d0d2b0123456"), "D0D2B0123456");
+        assert_eq!(phone("iPhone de Jose"), "");
+        // Older settings without the fields read as off.
+        let old: GeneralConfig = serde_json::from_str(r#"{"phoneName":"PC"}"#).unwrap();
+        assert!(!old.lock_away && old.lock_phone.is_empty());
     }
 
     #[test]

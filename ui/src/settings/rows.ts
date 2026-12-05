@@ -104,6 +104,7 @@ export const ROWS: Record<PageId | "about", string[]> = {
     "apple.qr",
     "apple.lock",
     "apple.pairedPhone",
+    "apple.lockState",
     "apple.lockWindows",
   ],
   smartHome: [
