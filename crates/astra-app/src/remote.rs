@@ -182,7 +182,9 @@ fn manifest(core: &AppCore) -> serde_json::Value {
     serde_json::json!({
         "name": name,
         "short_name": "ASTRA",
-        "start_url": "/r",
+        // No start_url: the icon opens the address it was added from, with
+        // the secret after its `#`.
+        "scope": "/r",
         "display": "standalone",
         "background_color": "#000000",
         "theme_color": "#000000",
@@ -543,7 +545,8 @@ pub async fn remote_send_clipboard(app: AppHandle) -> Result<bool, String> {
     let Some(text) = text.map(|t| t.trim().to_string()).filter(|t| !t.is_empty()) else {
         return Ok(false);
     };
-    let id = SENT.lock().as_ref().map_or(1, |s| s.id + 1);
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     *SENT.lock() = Some(Sent {
         id,
         text: text.chars().take(remote::MAX_TEXT).collect(),
