@@ -10,6 +10,7 @@ import { createEffect, createSignal, For, on, onCleanup, onMount, Show, type Acc
 import type { Catalog } from "../../shared/i18n";
 import type { LyricsStore } from "../../state/lyrics";
 import { shownText } from "../../state/lyrics";
+import { Slide } from "../../shared/Slide";
 import type { MediaStore } from "../../state/media";
 import { formatTime, seekFraction } from "../../state/mediaTime";
 import type { ViewSpec } from "../Panel";
@@ -355,7 +356,10 @@ function Lyrics(props: { catalog: Catalog; media: MediaStore; lyrics: LyricsStor
                   aria-current={d() === 0 ? "true" : undefined}
                   onClick={() => go(l.t)}
                 >
-                  {shownText(l)}
+                  {/* The line being sung glides when it does not fit; the others end in "…". */}
+                  <Show when={d() === 0} fallback={shownText(l)}>
+                    <Slide text={shownText(l)} within={lines()[i() + 1] ? lines()[i() + 1].t - l.t : undefined} />
+                  </Show>
                 </button>
               );
             }}

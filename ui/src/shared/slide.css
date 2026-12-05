@@ -1,0 +1,46 @@
+/* A line that glides sideways once when it does not fit (Slide.tsx). */
+.slide {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.slide-inner {
+  display: inline-block;
+}
+
+/* Too long: from its start (left), softly faded at the edges, gliding once. */
+.slide[data-slide] {
+  text-align: left;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 12px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 12px), transparent);
+}
+
+.slide[data-slide] .slide-inner {
+  animation: slide-along var(--slide-ms) var(--slide-delay) cubic-bezier(0.45, 0, 0.55, 1) forwards;
+}
+
+@keyframes slide-along {
+  to {
+    transform: translateX(var(--slide-by));
+  }
+}
+
+/* No movement wanted: it stays put and ends in "…". */
+:root[data-reduced] .slide-inner,
+.stage[data-reduced] .slide-inner {
+  display: inline;
+}
+
+:root[data-reduced] .slide,
+.stage[data-reduced] .slide {
+  text-overflow: ellipsis;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+
+:root[data-reduced] .slide[data-slide] .slide-inner,
+.stage[data-reduced] .slide[data-slide] .slide-inner {
+  animation: none;
+}

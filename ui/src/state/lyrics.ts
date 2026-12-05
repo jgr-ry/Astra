@@ -133,10 +133,10 @@ export function createLyricsStore(media: MediaStore): LyricsStore {
 function demo(): LyricsPayload {
   const words = [
     "Streetlights hum a tune I almost know",
-    "Every window keeps a little glow",
+    "Every window keeps a little glow while the whole city sleeps beneath the winter rain",
     "",
     "Midnight city, carry me along",
-    "Turn the traffic into one long song",
+    "Turn the traffic into one long song that never ends, wherever the road takes us tonight",
     "I was counting all the lanes of gold",
     "You were laughing at the stories told",
     "",

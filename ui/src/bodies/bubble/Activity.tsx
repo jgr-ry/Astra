@@ -7,6 +7,7 @@
 import { Match, Show, Switch, type JSX } from "solid-js";
 import { WeatherIcon } from "../../shared/WeatherIcon";
 import { Rolling } from "../../shared/Rolling";
+import { Slide } from "../../shared/Slide";
 import type { Carrier, LiveSource, LiveTone, ParcelStatus } from "../../shared/bridge";
 
 export type Activity =
@@ -480,7 +481,7 @@ export function ActivityGlyphs(props: { activity: Activity | null }): JSX.Elemen
                   <Show keyed when={label().text}>
                     {(text) => (
                       <span class="act-lyric" data-kind={a().kind} data-state={a().kind === "call" ? (a() as Extract<Activity, { kind: "call" }>).state : a().kind === "printer" ? (a() as Extract<Activity, { kind: "printer" }>).state : undefined} style={label().accent ? { "--accent": label().accent } : undefined}>
-                        {text}
+                        <Slide text={text} />
                       </span>
                     )}
                   </Show>
