@@ -1116,8 +1116,8 @@
         },
         "14": {
           "what": "Integracions en directe",
-          "to": "GitHub, Vercel, Stripe, Cal.com (per entrar, les seves pàgines al navegador)",
-          "sent": "La teva sessió o la teva clau restringida, per llegir la CI, els desplegaments, els pagaments o les reserves",
+          "to": "GitHub, Vercel, Stripe, Cal.com (per connectar, s'obre al navegador la pàgina on es crea la clau)",
+          "sent": "La teva clau (o la teva sessió, si fas servir una app OAuth pròpia), per llegir la CI, els desplegaments, els pagaments o les reserves",
           "when": "Només les que connectis i mentre estiguin enceses"
         },
         "15": {
@@ -1403,10 +1403,10 @@
       "cardsTitle": "Targetes del panell",
       "live": {
         "title": "En directe a l'illa",
-        "note": "Inicia la sessió i tria què mostra l'illa de cadascun.",
+        "note": "Connecta cada servei i tria què mostra l'illa de cadascun.",
         "intro": "El que passa, quan passa",
         "introHint": "CI, desplegaments, pagaments i reserves, cadascun amb el seu interruptor.",
-        "introInfo": "ASTRA pregunta a cada servei de tant en tant, i només mentre tens la sessió iniciada i el seu interruptor està encès: més a poc a poc si no passa res, si estalvies bateria o si el servei demana calma, i gens mentre l'ordinador dorm. No hi ha cap servidor d'ASTRA pel mig: el teu ordinador parla directament amb GitHub, Vercel, Stripe i Cal.com.",
+        "introInfo": "L'ASTRA pregunta a cada servei de tant en tant i només mentre està connectat i el seu interruptor està encès: més a poc a poc si no passa res, si estalvies bateria o si el servei demana calma, i gens mentre l'ordinador dorm. No hi ha cap servidor de l'ASTRA entremig: el teu ordinador parla directament amb GitHub, Vercel, Stripe i Cal.com, i la clau es queda a l'Administrador de credencials.",
         "name": {
           "github": "GitHub Actions",
           "vercel": "Vercel",
@@ -1481,9 +1481,62 @@
           "keyStore": "No s'ha pogut desar a l'Administrador de credencials.",
           "signedOut": "Primer inicia la sessió.",
           "invalid": "Valor no vàlid.",
-          "other": "No s'ha pogut iniciar la sessió ({reason})."
+          "other": "No s'ha pogut connectar ({reason}).",
+          "badKey": "La clau no és vàlida. Comprova que sigui sencera o crea'n una altra.",
+          "noPermission": "A la clau li falta permís per llegir {what}. Torna-la a crear seguint els passos.",
+          "missingScope": "Al token li falta el permís «repo». Crea'n un altre amb «Torna a obrir GitHub»: ja ve marcat.",
+          "keyShape": "Això no sembla una clau. Copia-la sencera, sense espais.",
+          "keyPublishable": "Aquesta és la clau publicable (pk_…). Cal una de restringida (rk_…).",
+          "keyOtherService": "Aquesta clau és d'un altre servei.",
+          "rateLimited": "El servei demana calma. Torna-ho a provar d'aquí a un minut."
         },
-        "noSecretStripe": "Stripe només deixa iniciar la sessió amb una app publicada: de moment, fes servir una clau (a sota)."
+        "noSecretStripe": "Stripe només deixa iniciar la sessió amb una app publicada: de moment, fes servir una clau (a sota).",
+        "connect": "Connecta",
+        "connected": "Connectat",
+        "connectedAs": "Connectat com a {who}",
+        "notConnected": "Sense connectar",
+        "testMode": "mode de prova",
+        "keyLabel": "Clau {hint}",
+        "disconnect": "Desconnecta",
+        "checking": "Comprovant…",
+        "checkingWith": "Comprovant la clau amb {name}…",
+        "reopen": "Torna a obrir {name}",
+        "readOnly": "Token només de lectura",
+        "readOnlyHint": "El token clàssic amb «repo» també podria escriure; l'ASTRA només llegeix. Si en vols un només de lectura, fes servir «Token només de lectura» i tria els repositoris a «Repository access».",
+        "copiedKey": "Tens una clau copiada ({hint}).",
+        "useCopied": "Fes-la servir",
+        "advancedInfo": "Per a qui registri la seva pròpia app OAuth: enganxa-hi l'ID de client i apareixerà «Inicia la sessió» (docs/dev/integrations.md explica com). Per a la resta, «Connecta» ja n'hi ha prou.",
+        "paste": {
+          "github": "Enganxa aquí el token (ghp_…)",
+          "vercel": "Enganxa aquí el token de Vercel",
+          "stripe": "Enganxa aquí la clau restringida (rk_…)",
+          "calcom": "Enganxa aquí la clau d'API (cal_…)"
+        },
+        "steps": {
+          "github": {
+            "1": "S'obre GitHub amb tot emplenat. Tria quant dura (o «No expiration») i fes clic a «Generate token».",
+            "2": "Copia el token i enganxa'l aquí."
+          },
+          "vercel": {
+            "1": "S'obre Vercel. Posa-li de nom ASTRA i, a «Scope», tria l'equip dels teus projectes.",
+            "2": "Fes clic a «Create», copia el token i enganxa'l aquí."
+          },
+          "stripe": {
+            "1": "S'obre Stripe. Fes clic a «Create restricted key» i anomena-la ASTRA.",
+            "2": "Marca «Read» a Balance, Charges, Disputes, Events, Invoices i Subscriptions. Res més.",
+            "3": "Fes clic a «Create key», copia la clau (rk_…) i enganxa-la aquí."
+          },
+          "calcom": {
+            "1": "S'obre Cal.com. Fes clic a «New», posa-li de nom ASTRA i tria quant dura.",
+            "2": "Fes clic a «Create», copia la clau i enganxa-la aquí."
+          }
+        },
+        "need": {
+          "github": "Actions",
+          "vercel": "els desplegaments",
+          "stripe": "el saldo i els esdeveniments",
+          "calcom": "les reserves"
+        }
       }
     },
     "phone": {

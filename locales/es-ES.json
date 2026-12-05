@@ -1116,8 +1116,8 @@
         },
         "14": {
           "what": "Integraciones en vivo",
-          "to": "GitHub, Vercel, Stripe, Cal.com (para entrar, sus páginas en tu navegador)",
-          "sent": "Tu sesión o tu clave restringida, para leer la CI, los despliegues, los pagos o las reservas",
+          "to": "GitHub, Vercel, Stripe, Cal.com (para conectar, abre en tu navegador la página donde se crea la clave)",
+          "sent": "Tu clave (o tu sesión, si usas una app OAuth propia), para leer la CI, los despliegues, los pagos o las reservas",
           "when": "Solo las que conectes y mientras estén encendidas"
         },
         "15": {
@@ -1403,10 +1403,10 @@
       "cardsTitle": "Tarjetas del panel",
       "live": {
         "title": "En vivo en la isla",
-        "note": "Inicia sesión y elige qué enseña la isla de cada uno.",
+        "note": "Conecta cada servicio y elige qué enseña la isla de cada uno.",
         "intro": "Lo que pasa, en cuanto pasa",
         "introHint": "CI, despliegues, pagos y reservas, con su propio interruptor.",
-        "introInfo": "ASTRA pregunta a cada servicio cada poco y solo mientras has iniciado sesión y su interruptor está encendido: más despacio si no pasa nada, si ahorras batería o si el servicio pide calma, y nada mientras el PC duerme. No hay ningún servidor de ASTRA en medio: tu PC habla directamente con GitHub, Vercel, Stripe y Cal.com.",
+        "introInfo": "ASTRA pregunta a cada servicio cada poco y solo mientras está conectado y su interruptor está encendido: más despacio si no pasa nada, si ahorras batería o si el servicio pide calma, y nada mientras el PC duerme. No hay ningún servidor de ASTRA en medio: tu PC habla directamente con GitHub, Vercel, Stripe y Cal.com, y la clave se queda en el Administrador de credenciales.",
         "name": {
           "github": "GitHub Actions",
           "vercel": "Vercel",
@@ -1481,9 +1481,62 @@
           "keyStore": "No se pudo guardar en el Administrador de credenciales.",
           "signedOut": "Inicia sesión primero.",
           "invalid": "Valor no válido.",
-          "other": "No se pudo iniciar sesión ({reason})."
+          "other": "No se pudo conectar ({reason}).",
+          "badKey": "La clave no vale. Revisa que esté entera o crea otra.",
+          "noPermission": "A la clave le falta permiso para leer {what}. Créala otra vez siguiendo los pasos.",
+          "missingScope": "Al token le falta el permiso «repo». Crea otro con «Abrir GitHub otra vez»: ya viene marcado.",
+          "keyShape": "Eso no parece una clave. Cópiala entera, sin espacios.",
+          "keyPublishable": "Esa es la clave publicable (pk_…). Hace falta una restringida (rk_…).",
+          "keyOtherService": "Esa clave es de otro servicio.",
+          "rateLimited": "El servicio pide calma. Prueba en un minuto."
         },
-        "noSecretStripe": "Stripe solo deja iniciar sesión con una app publicada: de momento, usa una clave (abajo)."
+        "noSecretStripe": "Stripe solo deja iniciar sesión con una app publicada: de momento, usa una clave (abajo).",
+        "connect": "Conectar",
+        "connected": "Conectado",
+        "connectedAs": "Conectado como {who}",
+        "notConnected": "Sin conectar",
+        "testMode": "modo de prueba",
+        "keyLabel": "Clave {hint}",
+        "disconnect": "Desconectar",
+        "checking": "Comprobando…",
+        "checkingWith": "Comprobando la clave con {name}…",
+        "reopen": "Abrir {name} otra vez",
+        "readOnly": "Token de solo lectura",
+        "readOnlyHint": "El token clásico con «repo» también podría escribir; ASTRA solo lee. Si prefieres uno de solo lectura, usa «Token de solo lectura» y elige tus repositorios en «Repository access».",
+        "copiedKey": "Tienes una clave copiada ({hint}).",
+        "useCopied": "Usar esta",
+        "advancedInfo": "Para quien registre su propia app OAuth: pega aquí su ID de cliente y aparecerá «Iniciar sesión» (docs/dev/integrations.md explica cómo). Para lo demás, «Conectar» basta.",
+        "paste": {
+          "github": "Pega aquí el token (ghp_…)",
+          "vercel": "Pega aquí el token de Vercel",
+          "stripe": "Pega aquí la clave restringida (rk_…)",
+          "calcom": "Pega aquí la clave de API (cal_…)"
+        },
+        "steps": {
+          "github": {
+            "1": "Se abre GitHub con todo rellenado. Elige cuánto dura (o «No expiration») y pulsa «Generate token».",
+            "2": "Copia el token y pégalo aquí."
+          },
+          "vercel": {
+            "1": "Se abre Vercel. Ponle de nombre ASTRA y, en «Scope», elige el equipo de tus proyectos.",
+            "2": "Pulsa «Create», copia el token y pégalo aquí."
+          },
+          "stripe": {
+            "1": "Se abre Stripe. Pulsa «Create restricted key» y llámala ASTRA.",
+            "2": "Marca «Read» en Balance, Charges, Disputes, Events, Invoices y Subscriptions. Nada más.",
+            "3": "Pulsa «Create key», copia la clave (rk_…) y pégala aquí."
+          },
+          "calcom": {
+            "1": "Se abre Cal.com. Pulsa «New», ponle de nombre ASTRA y elige cuánto dura.",
+            "2": "Pulsa «Create», copia la clave y pégala aquí."
+          }
+        },
+        "need": {
+          "github": "Actions",
+          "vercel": "los despliegues",
+          "stripe": "el saldo y los eventos",
+          "calcom": "las reservas"
+        }
       }
     },
     "phone": {

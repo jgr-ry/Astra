@@ -824,9 +824,13 @@ export interface LivePayload {
 
 export interface LiveStatus {
   provider: LiveProviderId;
+  /** A key (or a signed-in token) is stored: connected. */
   signedIn: boolean;
-  oauth: boolean;
   account: string | null;
+  /** What may be shown of the stored key ("ghp_…a1b2"). */
+  keyHint: string | null;
+  /** A Stripe key of test mode. */
+  testMode: boolean;
   flow: "device" | "browser";
   hasClientId: boolean;
   builtInClientId: boolean;
@@ -1183,6 +1187,11 @@ export const liveBridge = {
   /** Copies GitHub's code (Rust copies) and opens github.com/login/device. */
   deviceOpen: () => attempt<void>("live_device_open"),
   advancedSet: (provider: LiveProviderId, field: "clientId" | "secret", value: string) => attempt<void>("live_advanced_set", { provider, field, value }),
+  /** "Conectar": opens the page where the key is made (`alternative`: GitHub's read-only one). */
+  keyOpen: (provider: LiveProviderId, alternative = false) => attempt<void>("live_key_open", { provider, alternative }),
+  /** Checks the key with the platform and stores it (`clipboard`: the copied one). */
+  keyConnect: (provider: LiveProviderId, key: string, clipboard = false) =>
+    attempt<{ account: string | null; hint: string }>("live_key_connect", { provider, key, clipboard }),
   repos: () => attempt<{ fullName: string; private: boolean }[]>("live_repos"),
   workflows: (repo: string) => attempt<string[]>("live_workflows", { repo }),
 };

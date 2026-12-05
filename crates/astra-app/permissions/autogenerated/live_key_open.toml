@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-live-key-open"
+description = "Enables the live_key_open command without any pre-configured scope."
+commands.allow = ["live_key_open"]
+
+[[permission]]
+identifier = "deny-live-key-open"
+description = "Denies the live_key_open command without any pre-configured scope."
+commands.deny = ["live_key_open"]

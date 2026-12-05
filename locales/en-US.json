@@ -1116,8 +1116,8 @@
         },
         "14": {
           "what": "Live integrations",
-          "to": "GitHub, Vercel, Stripe, Cal.com (to sign in, their pages in your browser)",
-          "sent": "Your session or your restricted key, to read CI, deployments, payments or bookings",
+          "to": "GitHub, Vercel, Stripe, Cal.com (to connect, the page where the key is made opens in your browser)",
+          "sent": "Your key (or your session, if you use your own OAuth app), to read CI, deployments, payments or bookings",
           "when": "Only those you connect, while they are on"
         },
         "15": {
@@ -1403,10 +1403,10 @@
       "cardsTitle": "Panel cards",
       "live": {
         "title": "Live on the island",
-        "note": "Sign in and choose what the island shows of each one.",
+        "note": "Connect each service and choose what the island shows of it.",
         "intro": "What happens, as it happens",
         "introHint": "CI, deploys, payments and bookings, each with its own switch.",
-        "introInfo": "ASTRA asks each service every so often, and only while you are signed in and its switch is on: more slowly when nothing is going on, when saving battery or when the service asks for patience, and never while the PC sleeps. There is no ASTRA server in between: your PC talks straight to GitHub, Vercel, Stripe and Cal.com.",
+        "introInfo": "ASTRA asks each service every so often, and only while it's connected and its switch is on: more slowly when nothing is happening, when saving battery or when the service asks for calm, and not at all while the PC sleeps. There's no ASTRA server in between: your PC talks directly to GitHub, Vercel, Stripe and Cal.com, and the key stays in Credential Manager.",
         "name": {
           "github": "GitHub Actions",
           "vercel": "Vercel",
@@ -1481,9 +1481,62 @@
           "keyStore": "Couldn't save to Credential Manager.",
           "signedOut": "Sign in first.",
           "invalid": "Invalid value.",
-          "other": "Couldn't sign in ({reason})."
+          "other": "Couldn't connect ({reason}).",
+          "badKey": "That key doesn't work. Check it's complete or create another.",
+          "noPermission": "The key isn't allowed to read {what}. Create it again following the steps.",
+          "missingScope": "The token is missing the “repo” scope. Create another with “Open GitHub again”: it comes ticked.",
+          "keyShape": "That doesn't look like a key. Copy all of it, without spaces.",
+          "keyPublishable": "That's the publishable key (pk_…). A restricted one (rk_…) is needed.",
+          "keyOtherService": "That key belongs to another service.",
+          "rateLimited": "The service asked to slow down. Try again in a minute."
         },
-        "noSecretStripe": "Stripe only allows signing in through a published app: for now, use a key (below)."
+        "noSecretStripe": "Stripe only allows signing in through a published app: for now, use a key (below).",
+        "connect": "Connect",
+        "connected": "Connected",
+        "connectedAs": "Connected as {who}",
+        "notConnected": "Not connected",
+        "testMode": "test mode",
+        "keyLabel": "Key {hint}",
+        "disconnect": "Disconnect",
+        "checking": "Checking…",
+        "checkingWith": "Checking the key with {name}…",
+        "reopen": "Open {name} again",
+        "readOnly": "Read-only token",
+        "readOnlyHint": "A classic token with “repo” could also write; ASTRA only reads. For a read-only one, use “Read-only token” and pick your repositories under “Repository access”.",
+        "copiedKey": "You have a key copied ({hint}).",
+        "useCopied": "Use it",
+        "advancedInfo": "For anyone who registers their own OAuth app: paste its client ID here and “Sign in” appears (docs/dev/integrations.md explains how). Otherwise, “Connect” is all you need.",
+        "paste": {
+          "github": "Paste the token here (ghp_…)",
+          "vercel": "Paste the Vercel token here",
+          "stripe": "Paste the restricted key here (rk_…)",
+          "calcom": "Paste the API key here (cal_…)"
+        },
+        "steps": {
+          "github": {
+            "1": "GitHub opens with everything filled in. Choose how long it lasts (or “No expiration”) and click “Generate token”.",
+            "2": "Copy the token and paste it here."
+          },
+          "vercel": {
+            "1": "Vercel opens. Name it ASTRA and, under “Scope”, choose the team with your projects.",
+            "2": "Click “Create”, copy the token and paste it here."
+          },
+          "stripe": {
+            "1": "Stripe opens. Click “Create restricted key” and name it ASTRA.",
+            "2": "Set “Read” on Balance, Charges, Disputes, Events, Invoices and Subscriptions. Nothing else.",
+            "3": "Click “Create key”, copy the key (rk_…) and paste it here."
+          },
+          "calcom": {
+            "1": "Cal.com opens. Click “New”, name it ASTRA and choose how long it lasts.",
+            "2": "Click “Create”, copy the key and paste it here."
+          }
+        },
+        "need": {
+          "github": "Actions",
+          "vercel": "deployments",
+          "stripe": "the balance and events",
+          "calcom": "bookings"
+        }
       }
     },
     "phone": {

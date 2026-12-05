@@ -128,10 +128,10 @@ impl Account {
 }
 
 /// A fine-grained personal access token, pre-filled (GitHub's template URLs):
-/// read-only contents (a repository's default branch), pull requests, checks
-/// and commit statuses, 90 days. The user still chooses which repositories it
-/// reaches.
-pub const GITHUB_TOKEN_TEMPLATE: &str = "https://github.com/settings/personal-access-tokens/new?name=ASTRA&description=ASTRA%20(read%20only)%3A%20your%20pull%20requests%2C%20their%20CI%2C%20review%20requests%20and%20your%20repositories%27%20CI&expires_in=90&contents=read&pull_requests=read&checks=read&statuses=read";
+/// read-only contents (a repository's default branch), pull requests, checks,
+/// commit statuses and Actions (the island's CI), 90 days. The user still
+/// chooses which repositories it reaches.
+pub const GITHUB_TOKEN_TEMPLATE: &str = "https://github.com/settings/personal-access-tokens/new?name=ASTRA&description=ASTRA%20(read%20only)%3A%20your%20pull%20requests%2C%20their%20CI%2C%20review%20requests%20and%20your%20repositories%27%20CI&expires_in=90&contents=read&pull_requests=read&checks=read&statuses=read&actions=read";
 
 /// One token: no spaces, printable ASCII, a sensible length.
 pub fn plausible_key(t: &str) -> bool {
@@ -301,6 +301,7 @@ mod tests {
             "pull_requests=read",
             "checks=read",
             "statuses=read",
+            "actions=read",
             "expires_in=90",
         ] {
             assert!(t.contains(p), "{p}");

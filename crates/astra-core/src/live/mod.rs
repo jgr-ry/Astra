@@ -10,6 +10,7 @@
 //! stays while it lasts) or *news* (a run finished, a payment: it shows for
 //! a few seconds). The first look at a feed is never news.
 
+pub mod keys;
 pub mod oauth;
 
 use std::collections::HashMap;
