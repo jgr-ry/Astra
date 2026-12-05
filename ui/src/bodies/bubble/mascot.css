@@ -40,6 +40,10 @@
   --d: 17px;
 }
 
+.orb[data-size="large"] {
+  --d: 46px;
+}
+
 @keyframes orb-in {
   from {
     opacity: 0;

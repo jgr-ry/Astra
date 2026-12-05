@@ -33,118 +33,16 @@
 
 /* The orb: a glowing disc whose colour follows what is going on. */
 .vo-orb {
-  --vo-a: #5e5ce6;
-  --vo-b: #0a84ff;
   flex: none;
   position: relative;
   width: 52px;
   height: 52px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.32), transparent 55%), linear-gradient(140deg, var(--vo-a), var(--vo-b));
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.08) inset,
-    0 6px 22px -6px var(--vo-b);
-  transition:
-    box-shadow 300ms ease,
-    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.vo[data-phase="listening"] .vo-orb {
-  --vo-a: #ff375f;
-  --vo-b: #ff9f0a;
-  animation: vo-breathe 1.6s ease-in-out infinite;
-}
-
-.vo[data-phase="answer"] .vo-orb {
-  --vo-a: #bf5af2;
-  --vo-b: #0a84ff;
-}
-
-.vo[data-phase="done"] .vo-orb {
-  --vo-a: #30d158;
-  --vo-b: #34c759;
-  animation: vo-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-.vo[data-phase="error"] .vo-orb {
-  --vo-a: #ff9f0a;
-  --vo-b: #ff453a;
-  animation: vo-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-/* A soft halo while the voice is heard. */
-.vo[data-phase="listening"] .vo-orb::after,
-.vo[data-speaking] .vo-orb::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  border: 2px solid var(--vo-b);
-  opacity: 0;
-  animation: vo-halo 1.6s ease-out infinite;
-}
-
-@keyframes vo-breathe {
-  50% {
-    transform: scale(1.06);
-  }
-}
-
-@keyframes vo-pop {
-  from {
-    transform: scale(0.6);
-  }
-}
-
-@keyframes vo-halo {
-  0% {
-    opacity: 0.55;
-    transform: scale(0.9);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.3);
-  }
-}
-
-.vo-wave {
-  display: flex;
-  align-items: center;
-  gap: 2.5px;
-  height: 26px;
-}
-
-.vo-wave i {
-  display: block;
-  width: 3px;
-  height: 26px;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 0.95);
-  transform-origin: center;
+/* The orb swells a little with the voice it hears. */
+.vo-orb .orb-ball {
+  transform: scale(calc(1 + var(--level, 0) * 0.22));
   transition: transform 90ms linear;
-}
-
-.vo-think {
-  display: flex;
-  gap: 4px;
-}
-
-.vo-think i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #fff;
-  animation: vo-dot 1s ease-in-out infinite;
-}
-
-.vo-think i:nth-child(2) {
-  animation-delay: 0.15s;
-}
-
-.vo-think i:nth-child(3) {
-  animation-delay: 0.3s;
 }
 
 @keyframes vo-dot {
@@ -157,16 +55,6 @@
     opacity: 1;
     transform: translateY(-4px);
   }
-}
-
-.vo-glyph {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: #fff;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .vo-text {
@@ -253,14 +141,3 @@
   }
 }
 
-:root[data-reduced] .vo,
-:root[data-reduced] .vo-orb,
-:root[data-reduced] .vo-orb::after,
-:root[data-reduced] .vo-think i,
-:root[data-reduced] .vo-answer {
-  animation: none !important;
-}
-
-:root[data-reduced] .vo-wave i {
-  transition: none;
-}

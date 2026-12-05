@@ -3,9 +3,11 @@
 // then what was done — or the AI's answer, written here and read aloud with
 // a button to stop it. Esc, a click on it or «Cerrar» stops and closes.
 
-import { createEffect, createSignal, For, Match, onCleanup, Show, Switch, type JSX } from "solid-js";
+import { For, onCleanup, Show, type JSX } from "solid-js";
 import type { Catalog } from "../../shared/i18n";
-import { waveBars, type VoiceStore } from "../../state/voice";
+import { Mascot } from "../../bodies/bubble/Mascot";
+import type { MascotPose } from "../../state/mascot";
+import type { VoiceStore } from "../../state/voice";
 import type { ViewSpec } from "../Panel";
 import "./voice.css";
 
@@ -28,10 +30,7 @@ export function voiceView(catalog: Catalog, store: VoiceStore): ViewSpec {
 }
 
 const MIC = "M12 3.5a2.6 2.6 0 0 1 2.6 2.6v5.3a2.6 2.6 0 0 1-5.2 0V6.1A2.6 2.6 0 0 1 12 3.5ZM6.8 11.2a5.2 5.2 0 0 0 10.4 0M12 16.6v3.4M9 20h6";
-const CHECK = "M6.5 12.5l3.6 3.6 7.4-8";
-const ALERT = "M12 7.5v5.5M12 16.4v.1M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z";
 const STOP = "M8 8h8v8H8Z";
-const BARS = 9;
 
 /** **bold** in an answer, the rest as written (never HTML). */
 function Answer(props: { text: string }): JSX.Element {
@@ -42,22 +41,14 @@ function Answer(props: { text: string }): JSX.Element {
 function Voice(props: { catalog: Catalog; store: VoiceStore }): JSX.Element {
   const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(`voice.${k}`, a);
   const s = () => props.store.state();
-  // The waveform moves on its own clock while listening (a gentle wave over the level).
-  const [now, setNow] = createSignal(0);
-  createEffect(() => {
-    if (s().phase !== "listening" && !s().speaking) return;
-    let raf = 0;
-    const tick = (ms: number) => {
-      setNow(ms);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    onCleanup(() => cancelAnimationFrame(raf));
-  });
-  const bars = () => {
-    if (s().phase === "listening") return waveBars(props.store.level(), BARS, now());
-    if (s().speaking) return waveBars(0.55 + 0.25 * Math.sin(now() / 160), BARS, now());
-    return waveBars(0, BARS, 0);
+  /** What the orb does: listens, speaks (thinking too), cheers, worries. */
+  const orbPose = (): MascotPose => {
+    const v = s();
+    if (v.phase === "listening") return "listening";
+    if (v.phase === "done") return "cheer";
+    if (v.phase === "error") return "worried";
+    if (v.phase === "thinking" || v.speaking || (v.phase === "answer" && v.writing)) return "speaking";
+    return "idle";
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === "Escape" && s().phase !== "idle") props.store.dismiss();
@@ -96,32 +87,9 @@ function Voice(props: { catalog: Catalog; store: VoiceStore }): JSX.Element {
   return (
     <div class="vo" data-phase={s().phase} data-speaking={s().speaking ? "" : undefined} onClick={() => s().speaking && props.store.stopSpeaking()}>
       <div class="vo-row">
-        <span class="vo-orb" aria-hidden="true">
-          <Switch
-            fallback={
-              <span class="vo-wave">
-                <For each={bars()}>{(h) => <i style={{ transform: `scaleY(${h})` }} />}</For>
-              </span>
-            }
-          >
-            <Match when={s().phase === "done"}>
-              <svg viewBox="0 0 24 24" class="vo-glyph">
-                <path d={CHECK} />
-              </svg>
-            </Match>
-            <Match when={s().phase === "error"}>
-              <svg viewBox="0 0 24 24" class="vo-glyph">
-                <path d={ALERT} />
-              </svg>
-            </Match>
-            <Match when={s().phase === "thinking" || (s().phase === "answer" && s().writing && !s().answer)}>
-              <span class="vo-think">
-                <i />
-                <i />
-                <i />
-              </span>
-            </Match>
-          </Switch>
+        {/* The orb itself, large: it listens, thinks, speaks, cheers or worries. */}
+        <span class="vo-orb" aria-hidden="true" style={{ "--level": String(s().phase === "listening" ? props.store.level() : 0) }}>
+          <Mascot pose={orbPose()} look={0} away={false} size="large" paused={false} />
         </span>
         <div class="vo-text">
           <span class="vo-title" role="status" aria-live="polite">

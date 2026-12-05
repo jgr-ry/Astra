@@ -21,7 +21,7 @@ export function Mascot(props: {
   look: number;
   /** Something else is on show: it shrinks away. */
   away: boolean;
-  size: "small" | "normal";
+  size: "small" | "normal" | "large";
   /** The panel is open, the page hidden or it is away: everything holds still. */
   paused: boolean;
 }): JSX.Element {
