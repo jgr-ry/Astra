@@ -3011,7 +3011,8 @@
     "join": "Unirse",
     "joinWith": "Unirse con {service}",
     "startsNow": "Empieza ahora",
-    "countdownToday": "¡Hoy es el día!"
+    "countdownToday": "¡Hoy es el día!",
+    "agenda": "Agenda"
   },
   "phone": {
     "offer": {

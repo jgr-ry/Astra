@@ -580,6 +580,14 @@ async function main() {
         previewOpen();
       });
     }
+    // Browser preview of any page (`?open=clock`, `?open=music`…): the drop opens on it.
+    const openPreview = !IS_TAURI ? query.get("open") : null;
+    if (openPreview) {
+      queueMicrotask(() => {
+        setChosen(openPreview as ViewId);
+        previewOpen();
+      });
+    }
     // Browser preview of the Casa page (`?home`, no alert): the drop opens on it.
     if (!IS_TAURI && query.has("home") && !home.alert()) {
       queueMicrotask(() => {

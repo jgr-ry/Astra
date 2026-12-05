@@ -190,7 +190,21 @@ function Today(props: { catalog: Catalog; open: Accessor<boolean>; ask: () => vo
         </div>
       }
     >
-      {(x) => <WeatherPage catalog={c} now={now} weather={x} place={props.place} actions={actions} events={eventList} ask={props.ask} deg={deg} t={t} />}
+      {(x) => (
+        <WeatherPage
+          catalog={c}
+          now={now}
+          weather={x}
+          place={props.place}
+          actions={actions}
+          events={eventList}
+          eventCount={() => events().length}
+          soon={() => events().some((e) => e.start - now().getTime() < 60 * 60_000)}
+          ask={props.ask}
+          deg={deg}
+          t={t}
+        />
+      )}
     </Show>
   );
 }
@@ -202,6 +216,9 @@ function WeatherPage(props: {
   place: () => string | null;
   actions: JSX.Element;
   events: JSX.Element;
+  /** How many events there are, and whether one is now or within the hour. */
+  eventCount: () => number;
+  soon: () => boolean;
   ask: () => void;
   deg: (n: number) => string;
   t: (k: string, a?: Record<string, string | number>) => string;
@@ -236,6 +253,10 @@ function WeatherPage(props: {
     const width = Math.max(6, ((d.high - d.low) / (max - min)) * 100);
     return { left: `${left}%`, width: `${width}%`, background: `linear-gradient(90deg, ${tempColor(d.low, fahrenheit())}, ${tempColor(d.high, fahrenheit())})` };
   };
+  // The days and the events share one card (the page fits whole, no scroll):
+  // the events first when one is now or within the hour.
+  const [tab, setTab] = createSignal<"forecast" | "agenda" | null>(null);
+  const shown = () => (props.eventCount() === 0 ? "forecast" : (tab() ?? (props.soon() ? "agenda" : "forecast")));
   const nowDot = () => {
     const { min, max } = range();
     return `${((x().temperature - min) / (max - min)) * 100}%`;
@@ -305,35 +326,46 @@ function WeatherPage(props: {
           </section>
         </Show>
 
-        <Show when={days().length > 1}>
-          <section class="wx-card">
-            <h3 class="wx-card-title">{t("forecast")}</h3>
-            <div class="wx-days">
-              <For each={days()}>
-                {(d, i) => (
-                  <div class="wx-day" style={{ "--i": i() }}>
-                    <span class="wx-day-name">{dayLabel(d, i())}</span>
-                    <span class="wx-day-icon">
-                      <WeatherIcon code={d.code} day={true} />
-                      <span class="wx-day-rain">{d.rain !== null && d.rain >= 20 ? c.percent(d.rain) : ""}</span>
-                    </span>
-                    <span class="wx-day-low">{deg(d.low)}</span>
-                    <span class="wx-day-track">
-                      <span class="wx-day-fill" style={bar(d)} />
-                      <Show when={i() === 0}>
-                        <span class="wx-day-now" style={{ left: nowDot() }} />
-                      </Show>
-                    </span>
-                    <span class="wx-day-high">{deg(d.high)}</span>
-                  </div>
-                )}
-              </For>
-            </div>
+        <Show when={days().length > 1 || props.eventCount() > 0}>
+          <section class="wx-card wx-card-tabs">
+            <Show when={props.eventCount() > 0} fallback={<h3 class="wx-card-title">{t("forecast")}</h3>}>
+              <div class="wx-tabs" role="tablist">
+                <Show when={days().length > 1}>
+                  <button class="wx-tab" role="tab" aria-selected={shown() === "forecast"} onClick={() => setTab("forecast")}>
+                    {t("forecast")}
+                  </button>
+                </Show>
+                <button class="wx-tab" role="tab" aria-selected={shown() === "agenda"} onClick={() => setTab("agenda")}>
+                  {t("agenda")}
+                  <span class="wx-tab-count">{props.eventCount()}</span>
+                </button>
+              </div>
+            </Show>
+            <Show when={shown() === "forecast" && days().length > 1} fallback={<div class="wx-agenda">{props.events}</div>}>
+              <div class="wx-days">
+                <For each={days()}>
+                  {(d, i) => (
+                    <div class="wx-day" style={{ "--i": i() }}>
+                      <span class="wx-day-name">{dayLabel(d, i())}</span>
+                      <span class="wx-day-icon">
+                        <WeatherIcon code={d.code} day={true} />
+                        <span class="wx-day-rain">{d.rain !== null && d.rain >= 20 ? c.percent(d.rain) : ""}</span>
+                      </span>
+                      <span class="wx-day-low">{deg(d.low)}</span>
+                      <span class="wx-day-track">
+                        <span class="wx-day-fill" style={bar(d)} />
+                        <Show when={i() === 0}>
+                          <span class="wx-day-now" style={{ left: nowDot() }} />
+                        </Show>
+                      </span>
+                      <span class="wx-day-high">{deg(d.high)}</span>
+                    </div>
+                  )}
+                </For>
+              </div>
+            </Show>
           </section>
         </Show>
-
-        {/* After the days: today and the next three always show whole, the events scroll. */}
-        {props.events}
       </div>
     </div>
   );

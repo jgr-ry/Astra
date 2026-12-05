@@ -785,3 +785,80 @@
 .ev-join:hover {
   background: #4ade74;
 }
+
+/* The days and the events share one card: two tabs, the page fits whole. */
+.wx-tabs {
+  display: flex;
+  gap: 14px;
+  margin: 0 0 6px;
+}
+
+.wx-tab {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--softer);
+  transition: color 160ms ease;
+}
+
+.wx-tab[aria-selected="true"] {
+  color: #fff;
+}
+
+.wx-tab:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.7);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.wx-tab-count {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.22);
+  font-size: 10px;
+  letter-spacing: 0;
+  display: inline-grid;
+  place-items: center;
+}
+
+.wx-agenda .ev-list {
+  gap: 0;
+}
+
+.wx-agenda .ev {
+  grid-template-columns: 100px 1fr auto;
+  grid-template-rows: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  align-items: center;
+}
+
+.wx-agenda .ev + .ev {
+  box-shadow: inset 0 1px 0 var(--card-line);
+}
+
+.wx-agenda .ev-when {
+  grid-row: auto;
+}
+
+.wx-agenda .ev-place {
+  max-width: 120px;
+}
+
+/* As tall as the four days: switching tabs keeps the page still. */
+.wx-agenda {
+  min-height: 112px;
+}
