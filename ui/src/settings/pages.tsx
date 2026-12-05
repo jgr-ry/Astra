@@ -123,6 +123,8 @@ const FEATURE_HOME: Partial<Record<FeatureId, SettingsPageId>> = {
   inUse: "drop",
   notifications: "notifications",
   phone: "phone",
+  airpods: "apple",
+  shortcuts: "apple",
   clipboard: "shortcuts",
   palette: "shortcuts",
   automations: "automations",
@@ -1794,6 +1796,9 @@ export function PhonePage(props: P): JSX.Element {
             onKeyDown={(e) => e.key === "Enter" && saveName()}
           />
         </Row>
+      </Group>
+      <Group title={t("phone.send")}>
+        <Row label={t("phone.dropSend")} description={t("phone.dropSendHint")} info={t("phone.dropSendInfo")} />
       </Group>
       <Group title={t("phone.receive")} note={t("phone.receiveNote")}>
         <Row label={t("phone.folder")} description={status()?.folder ?? t("phone.folderHint")}>

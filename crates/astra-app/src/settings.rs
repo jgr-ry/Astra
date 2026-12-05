@@ -48,6 +48,7 @@ const PAGES: &[&str] = &[
     "claude",
     "integrations",
     "phone",
+    "apple",
     "dictation",
     "ai",
     "automations",

@@ -1,0 +1,191 @@
+// Settings › iPhone and AirPods: the AirPods card, the iPhone's notifications
+// and files (what already works through Phone Link and LocalSend), iPhone
+// Shortcuts → the island (off until asked for: a listener on the home
+// network, with a token), and locking the PC when the iPhone goes away
+// (Windows' own Dynamic Lock). Each says plainly what it can and cannot do.
+
+import { createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
+import {
+  appleBridge,
+  IS_TAURI,
+  NOT_IN_ASTRA,
+  on,
+  shortcutsBridge,
+  type AppleStatus,
+  type FeaturesConfig,
+  type ShortcutsSetup,
+  type ShortcutsStatus,
+} from "../shared/bridge";
+import type { Args } from "../shared/i18n";
+import { Button, Group, HowTo, Page, Row, Segmented, Toggle } from "./controls";
+import { goToPage } from "./nav";
+import { maskToken } from "../state/shortcut";
+import type { SettingsStore } from "./store";
+
+type P = { store: SettingsStore };
+
+/** The browser preview: a PC with an iPhone and AirPods paired. */
+const PREVIEW_STATUS: AppleStatus = {
+  dynamicLock: { supported: true, enabled: false, managed: false },
+  phones: ["iPhone de Jose"],
+  audio: ["AirPods Pro de Jose"],
+};
+const PREVIEW_QR = { size: 29, path: "M0 0h7v1h-7zM8 0h1v1h-1zM10 0h6v1h-6zM19 0h1v1h-1zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h2v1h-2zM11 1h1v1h-1zM13 1h1v1h-1zM16 1h2v1h-2zM20 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM9 2h4v1h-4zM16 2h1v1h-1zM18 2h2v1h-2zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h2v1h-2zM12 3h1v1h-1zM14 3h2v1h-2zM17 3h2v1h-2zM20 3h1v1h-1zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM10 4h1v1h-1zM14 4h1v1h-1zM16 4h5v1h-5zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM11 5h1v1h-1zM13 5h1v1h-1zM15 5h3v1h-3zM19 5h2v1h-2zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM8 7h2v1h-2zM15 7h3v1h-3zM0 8h1v1h-1zM2 8h2v1h-2zM5 8h3v1h-3zM12 8h2v1h-2zM15 8h1v1h-1zM17 8h1v1h-1zM19 8h2v1h-2zM22 8h1v1h-1zM25 8h1v1h-1zM27 8h2v1h-2zM0 9h1v1h-1zM2 9h1v1h-1zM4 9h1v1h-1zM7 9h2v1h-2zM11 9h1v1h-1zM13 9h3v1h-3zM19 9h1v1h-1zM22 9h1v1h-1zM24 9h1v1h-1zM28 9h1v1h-1zM0 10h1v1h-1zM5 10h4v1h-4zM10 10h1v1h-1zM12 10h2v1h-2zM16 10h1v1h-1zM20 10h2v1h-2zM26 10h2v1h-2zM0 11h1v1h-1zM7 11h1v1h-1zM11 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM25 11h1v1h-1zM28 11h1v1h-1zM0 12h7v1h-7zM10 12h1v1h-1zM12 12h1v1h-1zM14 12h2v1h-2zM17 12h5v1h-5zM23 12h1v1h-1zM25 12h2v1h-2zM2 13h2v1h-2zM8 13h2v1h-2zM11 13h2v1h-2zM14 13h1v1h-1zM16 13h1v1h-1zM19 13h5v1h-5zM27 13h2v1h-2zM0 14h8v1h-8zM9 14h2v1h-2zM13 14h1v1h-1zM15 14h5v1h-5zM24 14h5v1h-5zM0 15h1v1h-1zM2 15h1v1h-1zM10 15h3v1h-3zM14 15h1v1h-1zM16 15h1v1h-1zM21 15h1v1h-1zM23 15h1v1h-1zM27 15h1v1h-1zM1 16h2v1h-2zM4 16h6v1h-6zM14 16h3v1h-3zM18 16h1v1h-1zM23 16h2v1h-2zM27 16h1v1h-1zM1 17h2v1h-2zM7 17h1v1h-1zM9 17h1v1h-1zM12 17h1v1h-1zM14 17h1v1h-1zM16 17h1v1h-1zM18 17h1v1h-1zM26 17h2v1h-2zM0 18h1v1h-1zM4 18h4v1h-4zM9 18h1v1h-1zM11 18h1v1h-1zM13 18h4v1h-4zM18 18h1v1h-1zM22 18h1v1h-1zM25 18h2v1h-2zM3 19h1v1h-1zM5 19h1v1h-1zM11 19h4v1h-4zM17 19h1v1h-1zM19 19h2v1h-2zM22 19h2v1h-2zM26 19h1v1h-1zM1 20h3v1h-3zM5 20h2v1h-2zM8 20h3v1h-3zM13 20h2v1h-2zM16 20h11v1h-11zM8 21h1v1h-1zM10 21h2v1h-2zM15 21h2v1h-2zM19 21h2v1h-2zM24 21h5v1h-5zM0 22h7v1h-7zM8 22h1v1h-1zM14 22h2v1h-2zM17 22h4v1h-4zM22 22h1v1h-1zM24 22h2v1h-2zM27 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM11 23h5v1h-5zM18 23h3v1h-3zM24 23h2v1h-2zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM9 24h2v1h-2zM12 24h1v1h-1zM17 24h1v1h-1zM20 24h7v1h-7zM28 24h1v1h-1zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM8 25h1v1h-1zM11 25h2v1h-2zM17 25h2v1h-2zM24 25h1v1h-1zM26 25h2v1h-2zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM8 26h2v1h-2zM13 26h2v1h-2zM16 26h2v1h-2zM20 26h2v1h-2zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM10 27h1v1h-1zM14 27h2v1h-2zM20 27h2v1h-2zM23 27h2v1h-2zM27 27h1v1h-1zM0 28h7v1h-7zM8 28h1v1h-1zM10 28h1v1h-1zM12 28h4v1h-4zM18 28h1v1h-1zM20 28h2v1h-2zM23 28h3v1h-3zM27 28h1v1h-1z" };
+const PREVIEW_SETUP: ShortcutsSetup = {
+  url: "http://192.168.1.20:50123/push",
+  token: "q8V3nZ0rT1xYk6Pw2Lm9AsD4fG7hJ5cB0eR3uI8oW1y",
+  urlQr: PREVIEW_QR,
+  tokenQr: PREVIEW_QR,
+};
+const PREVIEW_SHORTCUTS: ShortcutsStatus = { on: true, port: 50123, urls: ["http://192.168.1.20:50123/push"], error: null };
+
+export function ApplePage(props: P): JSX.Element {
+  const t = (k: string, a?: Args) => props.store.catalog().t(`settings.apple.${k}`, a);
+  const s = () => props.store.snap()!;
+  const windows = () => s().platform?.os !== "linux";
+  const setFeature = (id: "airpods" | "shortcuts", v: boolean) => void props.store.update("features", { [id]: v } as Partial<FeaturesConfig>);
+
+  const [apple, setApple] = createSignal<AppleStatus | null>(IS_TAURI ? null : PREVIEW_STATUS);
+  const [lockNote, setLockNote] = createSignal<string | null>(null);
+  const [sc, setSc] = createSignal<ShortcutsStatus | null>(IS_TAURI ? null : PREVIEW_SHORTCUTS);
+  const [setup, setSetup] = createSignal<ShortcutsSetup | null>(IS_TAURI ? null : PREVIEW_SETUP);
+  const [qrOf, setQrOf] = createSignal<"url" | "token">("url");
+  const [scNote, setScNote] = createSignal<string | null>(null);
+  const refreshSetup = () => void shortcutsBridge.setup().then((v) => v && setSetup(v));
+  onMount(() => {
+    void appleBridge.status().then((v) => v && setApple(v));
+    void shortcutsBridge.status().then((v) => v && setSc(v));
+    refreshSetup();
+    const off = on<ShortcutsStatus>("astra://shortcuts", (v) => {
+      setSc(v);
+      refreshSetup();
+    });
+    onCleanup(() => void off.then((f) => f()));
+  });
+
+  const setLock = async (v: boolean) => {
+    const r = await appleBridge.setDynamicLock(v);
+    if (r.ok) {
+      setApple(r.value);
+      setLockNote(v ? t("lockOnNote") : null);
+    } else if (r.error !== NOT_IN_ASTRA) setLockNote(r.error === "managed" ? t("lockManaged") : t("lockFailed"));
+    else setApple((a) => (a ? { ...a, dynamicLock: { ...a.dynamicLock, enabled: v } } : a));
+  };
+  const copy = async (what: "url" | "token") => {
+    const r = await shortcutsBridge.copySetup(what);
+    setScNote(r.ok || r.error === NOT_IN_ASTRA ? t(what === "url" ? "urlCopied" : "tokenCopied") : t("copyFailed"));
+  };
+  const newToken = async () => {
+    const r = await shortcutsBridge.newToken();
+    if (r.ok) {
+      refreshSetup();
+      setScNote(t("tokenNew"));
+    } else if (r.error !== NOT_IN_ASTRA) setScNote(t("copyFailed"));
+  };
+  const scState = () => {
+    const v = sc();
+    if (!s().features.shortcuts) return { state: "off", text: t("scOff") };
+    if (!v) return { state: "off", text: t("scStarting") };
+    if (v.on) return { state: "on", text: t("scOn", { port: String(v.port) }) };
+    return { state: "problem", text: t(`scError.${["network", "port", "keyStore"].includes(v.error ?? "") ? v.error : "network"}`) };
+  };
+  const qr = () => (qrOf() === "url" ? setup()?.urlQr : setup()?.tokenQr) ?? null;
+  const names = (list: string[] | undefined) => (list && list.length > 0 ? list.join(", ") : null);
+
+  return (
+    <Page title={t("title")} subtitle={t("subtitle")}>
+      <Group title={t("airpodsTitle")}>
+        <Row label={t("airpods")} description={windows() ? t("airpodsHint") : t("windowsOnly")} info={t("airpodsInfo")} disabled={!windows()}>
+          <Toggle label={t("airpods")} checked={s().features.airpods && windows()} disabled={!windows()} onChange={(v) => setFeature("airpods", v)} />
+        </Row>
+        <Show when={windows()}>
+          <Row label={t("pairedAudio")} description={names(apple()?.audio) ?? t("pairedAudioNone")} />
+        </Show>
+      </Group>
+
+      <Group title={t("iphoneTitle")}>
+        <Row label={t("notifications")} description={t("notificationsHint")} info={t("notificationsInfo")}>
+          <Button onClick={() => goToPage("notifications")}>{t("open")}</Button>
+        </Row>
+        <Row label={t("files")} description={t("filesHint")} info={t("filesInfo")}>
+          <Button onClick={() => goToPage("phone")}>{t("open")}</Button>
+        </Row>
+      </Group>
+
+      <Group title={t("scTitle")} note={t("scNote")}>
+        <Row label={t("shortcuts")} description={t("shortcutsHint")} info={t("shortcutsInfo")}>
+          <Toggle label={t("shortcuts")} checked={s().features.shortcuts} onChange={(v) => setFeature("shortcuts", v)} />
+        </Row>
+        <Show when={s().features.shortcuts}>
+          <Row label={t("scState")} description={scState().text}>
+            <span class="status" data-state={scState().state}>
+              {scState().state === "on" ? t("scListening") : scState().state === "problem" ? t("scProblem") : t("scStopped")}
+            </span>
+          </Row>
+          <Show when={sc()?.on}>
+            <Row label={t("url")} description={setup()?.url ?? "—"}>
+              <Button onClick={() => void copy("url")}>{t("copy")}</Button>
+            </Row>
+            <Row label={t("token")} description={maskToken(setup()?.token ?? null)} info={t("tokenInfo")}>
+              <Button onClick={() => void copy("token")}>{t("copy")}</Button>
+              <Button onClick={() => void newToken()}>{t("tokenRenew")}</Button>
+            </Row>
+            <Show when={scNote()}>
+              <Row label={scNote()!} />
+            </Show>
+            <div class="row apple-qr-row">
+              <div class="row-text">
+                <div class="row-label">{t("qr")}</div>
+                <div class="row-description">{t("qrHint")}</div>
+                <Segmented
+                  label={t("qr")}
+                  value={qrOf()}
+                  options={[
+                    { value: "url", label: t("url") },
+                    { value: "token", label: t("token") },
+                  ]}
+                  onChange={setQrOf}
+                />
+              </div>
+              <Show when={qr()} fallback={<span class="apple-qr apple-qr-none">{t("qrNone")}</span>}>
+                {(q) => (
+                  <svg class="apple-qr" viewBox={`-3 -3 ${q().size + 6} ${q().size + 6}`} role="img" aria-label={t(qrOf() === "url" ? "qrUrl" : "qrToken")} shape-rendering="crispEdges">
+                    <rect x="-3" y="-3" width={q().size + 6} height={q().size + 6} fill="#fff" />
+                    <path d={q().path} fill="#000" />
+                  </svg>
+                )}
+              </Show>
+            </div>
+          </Show>
+        </Show>
+      </Group>
+      <HowTo title={t("howTitle")}>
+        <For each={[1, 2, 3, 4, 5, 6]}>{(n) => <Row label={t(`how${n}`)} description={t(`how${n}Hint`)} />}</For>
+      </HowTo>
+
+      <Group title={t("lockTitle")} note={t("lockNote")}>
+        <Row
+          label={t("lock")}
+          description={!windows() ? t("windowsOnly") : apple()?.dynamicLock.managed ? t("lockManaged") : t("lockHint")}
+          info={t("lockInfo")}
+          disabled={!windows() || !apple()?.dynamicLock.supported || apple()?.dynamicLock.managed}
+        >
+          <Toggle
+            label={t("lock")}
+            checked={apple()?.dynamicLock.enabled ?? false}
+            disabled={!windows() || !apple()?.dynamicLock.supported || apple()?.dynamicLock.managed}
+            onChange={(v) => void setLock(v)}
+          />
+        </Row>
+        <Show when={windows()}>
+          <Row label={t("pairedPhone")} description={names(apple()?.phones) ?? t("pairedPhoneNone")}>
+            <Button onClick={() => void appleBridge.openWindows("bluetooth")}>{t("bluetooth")}</Button>
+          </Row>
+          <Row label={t("lockWindows")} description={lockNote() ?? t("lockWindowsHint")}>
+            <Button onClick={() => void appleBridge.openWindows("dynamicLock")}>{t("open")}</Button>
+          </Row>
+        </Show>
+      </Group>
+    </Page>
+  );
+}

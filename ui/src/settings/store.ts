@@ -178,6 +178,9 @@ export function demoSnapshot(): SettingsSnapshot {
       away: true,
       steam: true,
       morning: true,
+      airpods: true,
+      // `?shortcut` (Settings preview): on, to see the iPhone page whole.
+      shortcuts: new URLSearchParams(location.search).has("shortcut"),
     },
     notifications: { hideWindowsBanners: false, muted: [], keepWindowsBanner: [], arrival: "one", otp: true, otpClear: true },
     regionLocale: navigator.language,

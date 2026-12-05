@@ -1336,6 +1336,13 @@ pub struct FeaturesConfig {
     /// The first time back each morning: the weather, today's events and
     /// reminders, and what arrived overnight.
     pub morning: bool,
+    /// AirPods and Beats as on the iPhone: a card with each bud's and the
+    /// case's battery when the case opens nearby (listens to Bluetooth LE,
+    /// passively; nothing is sent or kept).
+    pub airpods: bool,
+    /// iPhone Shortcuts → the island: a listener on the home network for a
+    /// Shortcut to send a note, a link or the clipboard. Off until asked for.
+    pub shortcuts: bool,
 }
 
 impl Default for FeaturesConfig {
@@ -1360,6 +1367,8 @@ impl Default for FeaturesConfig {
             steam: true,
             away: true,
             morning: true,
+            airpods: true,
+            shortcuts: false,
         }
     }
 }

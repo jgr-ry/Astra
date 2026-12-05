@@ -474,6 +474,10 @@ export interface FeaturesConfig {
   morning: boolean;
   /** Steam: downloads, games ready to play, time played. */
   steam: boolean;
+  /** AirPods and Beats: a card with each bud's and the case's battery when the case opens. */
+  airpods: boolean;
+  /** iPhone Shortcuts → the island (a listener on the home network). Off until asked for. */
+  shortcuts: boolean;
 }
 export type FeatureId = keyof FeaturesConfig;
 
@@ -1518,6 +1522,96 @@ export const phoneBridge = {
   send: (device: string, paths: string[]) => attempt<void>("phone_send", { device, paths }),
   /** The PIN phones must give (empty: none). Settings only. */
   setPin: (pin: string) => attempt<void>("phone_set_pin", { pin }),
+  /** Where a file dropped on the island would go now (null: the user picks). */
+  dropTarget: () => call<PhoneDevice | null>("phone_drop_target"),
+};
+
+// ── AirPods (crates/astra-app/src/airpods.rs, astra-core airpods.rs) ──────────
+
+export type AirPodsShape = "airPods" | "airPodsPro" | "headphones" | "beats" | "neckband";
+export interface AirPodsLevel {
+  /** 0–100, in tens. */
+  percent: number;
+  charging: boolean;
+}
+export interface AirPodsBud {
+  level: AirPodsLevel | null;
+  inEar: boolean;
+}
+/** A card (`astra://airpods`): a new one, or an update of the one on show. */
+export interface AirPodsCard {
+  id: number;
+  update: boolean;
+  /** Its name ("" for a model not known yet). */
+  model: { id: number; name: string; shape: AirPodsShape };
+  left: AirPodsBud | null;
+  right: AirPodsBud | null;
+  case: AirPodsLevel | null;
+  /** Headphones and neckbands: their one battery. */
+  single: AirPodsLevel | null;
+  lidOpen: boolean;
+  bothInCase: boolean;
+  color: number;
+}
+
+// ── iPhone Shortcuts (crates/astra-app/src/shortcuts.rs) ───────────────────────
+
+/** What a Shortcut sent (`astra://shortcut`). */
+export interface ShortcutPush {
+  id: string;
+  kind: "text" | "link" | "clipboard";
+  value: string;
+}
+export interface ShortcutsStatus {
+  on: boolean;
+  port: number;
+  urls: string[];
+  /** "network", "port", "keyStore". */
+  error: string | null;
+}
+export interface QrView {
+  size: number;
+  path: string;
+}
+export interface ShortcutsSetup {
+  url: string | null;
+  token: string | null;
+  urlQr: QrView | null;
+  tokenQr: QrView | null;
+}
+
+export const shortcutsBridge = {
+  status: () => call<ShortcutsStatus>("shortcuts_status"),
+  /** The URL and the token with their QR codes (Settings). */
+  setup: () => call<ShortcutsSetup>("shortcuts_setup"),
+  newToken: () => attempt<void>("shortcuts_new_token"),
+  copySetup: (what: "url" | "token") => attempt<void>("shortcuts_copy_setup", { what }),
+  /** Copies the text on show in the island. */
+  copy: (id: string) => attempt<void>("shortcuts_copy", { id }),
+  /** Opens the link on show (after a click). */
+  open: (id: string) => attempt<void>("shortcuts_open", { id }),
+};
+
+// ── iPhone, AirPods and Windows' Dynamic Lock (crates/astra-app/src/apple.rs) ─
+
+export interface DynamicLockState {
+  supported: boolean;
+  enabled: boolean;
+  /** An administrator's policy decides. */
+  managed: boolean;
+}
+export interface AppleStatus {
+  dynamicLock: DynamicLockState;
+  /** iPhones paired over Bluetooth. */
+  phones: string[];
+  /** AirPods and Beats paired over Bluetooth. */
+  audio: string[];
+}
+
+export const appleBridge = {
+  status: () => call<AppleStatus>("apple_status"),
+  setDynamicLock: (on: boolean) => attempt<AppleStatus>("dynamic_lock_set", { on }),
+  openWindows: (page: "dynamicLock" | "bluetooth") => attempt<void>("apple_open_windows", { page }),
 };
 
 // ── Sound page (crates/astra-app/src/sound.rs) ─────────────────────────────────
@@ -1613,6 +1707,9 @@ export type EventName =
   | "astra://downloading"
   | "astra://steam"
   | "astra://steam-news"
+  | "astra://airpods"
+  | "astra://shortcut"
+  | "astra://shortcuts"
   | "astra://low-battery"
   | "astra://reminders"
   | "astra://files"

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dynamic-lock-set"
+description = "Enables the dynamic_lock_set command without any pre-configured scope."
+commands.allow = ["dynamic_lock_set"]
+
+[[permission]]
+identifier = "deny-dynamic-lock-set"
+description = "Denies the dynamic_lock_set command without any pre-configured scope."
+commands.deny = ["dynamic_lock_set"]

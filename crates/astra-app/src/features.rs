@@ -79,5 +79,11 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
     if previous.phone != next.phone {
         crate::phone::apply(app, core);
     }
+    if previous.airpods != next.airpods {
+        crate::airpods::apply(app, core);
+    }
+    if previous.shortcuts != next.shortcuts {
+        crate::shortcuts::apply(app, core);
+    }
     tracing::info!(target: "core", ?next, "features");
 }

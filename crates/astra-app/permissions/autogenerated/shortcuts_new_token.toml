@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-shortcuts-new-token"
+description = "Enables the shortcuts_new_token command without any pre-configured scope."
+commands.allow = ["shortcuts_new_token"]
+
+[[permission]]
+identifier = "deny-shortcuts-new-token"
+description = "Denies the shortcuts_new_token command without any pre-configured scope."
+commands.deny = ["shortcuts_new_token"]

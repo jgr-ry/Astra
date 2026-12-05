@@ -104,7 +104,10 @@
       "inUse": "Càmera i micròfon",
       "back": "Mentre no hi eres",
       "incoming": "Trucada",
-      "game": "Joc"
+      "game": "Joc",
+      "airpods": "AirPods",
+      "shortcut": "Des de l'iPhone",
+      "dropTarget": "Deixar anar fitxers"
     }
   },
   "agent": {
@@ -1199,7 +1202,7 @@
     "phone": {
       "title": "Mòbil",
       "keywords": "mòbil mobil telèfon telefon iphone android localsend enviar rebre fitxers fotos wifi airdrop pin compartir",
-      "subtitle": "Fotos i fitxers entre el mòbil i el PC, per la wifi.",
+      "subtitle": "Fotos i fitxers entre el mòbil (iPhone o Android) i el PC, per la teva wifi.",
       "thisPc": "Aquest PC",
       "state": "Estat",
       "on": "Visible",
@@ -1224,7 +1227,7 @@
       "pinInvalid": "El PIN ha de tenir de 4 a 12 xifres.",
       "howTitle": "Com començar",
       "how1": "1. Instal·la el LocalSend al mòbil",
-      "how1Hint": "És gratuït i de codi obert, a l'App Store i al Google Play.",
+      "how1Hint": "És gratuïta i de codi obert, a l'App Store (iPhone) i a Google Play.",
       "how2": "2. A la mateixa wifi",
       "how2Hint": "El mòbil i el PC a la mateixa xarxa. A l'iPhone, tingues el LocalSend obert mentre envies o reps.",
       "how3": "3. Deixa passar l'ASTRA",
@@ -1235,7 +1238,11 @@
         "port": "El port 53317 està en ús. Tens el LocalSend obert en aquest PC? Tanca'l i torna a engegar Mòbil a Funcions.",
         "certificate": "No s'ha pogut crear el certificat d'aquest PC. Els detalls són al registre (Configuració › Desenvolupador).",
         "network": "No s'ha pogut fer servir la xarxa."
-      }
+      },
+      "send": "Enviar",
+      "dropSend": "Deixar anar a l'illa",
+      "dropSendHint": "Arrossega un fitxer a l'illa i deixa'l anar sobre el mòbil.",
+      "dropSendInfo": "Va a l'últim mòbil a què vas enviar alguna cosa, o a l'únic que hi hagi a prop; si no, tries quin. Funciona amb LocalSend a l'iPhone i a Android. Amb el xat activat, al costat surt «Pregunta a la IA»."
     },
     "close": "Tanca",
     "readOnly": "Alguns ajustos ({list}) no es poden canviar en aquesta sessió: els va desar una versió més nova de l'ASTRA o no s'han pogut llegir en arrencar.",
@@ -1316,7 +1323,13 @@
       "morningInfo": "La primera vegada que tornes cada matí (des de les 5:00) o encens el PC, amb els recordatoris d'avui. Un cop al dia.",
       "steam": "Steam",
       "steamHint": "Baixades i actualitzacions, jocs a punt i el temps jugat.",
-      "steamInfo": "Llegeix els fitxers de Steam al teu PC (sense compte ni internet): el que baixa o actualitza amb la velocitat, un avís amb «Juga» quan un joc és a punt i, en tancar un joc, quant hi has jugat. El temps de joc de la setmana queda a Configuració, només al teu PC."
+      "steamInfo": "Llegeix els fitxers de Steam al teu PC (sense compte ni internet): el que baixa o actualitza amb la velocitat, un avís amb «Juga» quan un joc és a punt i, en tancar un joc, quant hi has jugat. El temps de joc de la setmana queda a Configuració, només al teu PC.",
+      "airpods": "AirPods",
+      "airpodsHint": "En obrir l'estoig a prop: la bateria de cada auricular i de l'estoig.",
+      "airpodsInfo": "Escolta per Bluetooth els anuncis que emeten els AirPods i els Beats (només escolta: no envia res ni s'hi connecta). Només mostra els que són a un metre o dos i prefereix el model aparellat amb aquest PC. No desa res.",
+      "shortcuts": "Dreceres de l'iPhone",
+      "shortcutsHint": "Una drecera de l'iPhone envia una nota, un enllaç o text al porta-retalls.",
+      "shortcutsInfo": "Obre un port només a la xarxa de casa i demana un testimoni llarg. Només text: mai no executa res i els enllaços només s'obren si prems Obre."
     },
     "platform": {
       "unavailable": "Encara no està disponible al Linux (beta).",
@@ -1475,6 +1488,83 @@
         "dictation": "Dictat",
         "clipboard": "Porta-retalls"
       }
+    },
+    "apple": {
+      "title": "iPhone i AirPods",
+      "keywords": "iphone airpods beats apple watch rellotge bateria estoig dreceres shortcuts bloqueig dinamic dinàmic bloquejar allunyar enllaç mobil mòbil phone link localsend",
+      "subtitle": "Els teus AirPods, el teu iPhone i aquest PC. Cada cosa amb el seu interruptor.",
+      "windowsOnly": "De moment, només a Windows.",
+      "open": "Obre",
+      "copy": "Copia",
+      "airpodsTitle": "AirPods",
+      "airpods": "Targeta dels AirPods",
+      "airpodsHint": "En obrir l'estoig a prop del PC, o en connectar-los: model i bateria, com a l'iPhone.",
+      "airpodsInfo": "Escolta per Bluetooth els anuncis que emeten els AirPods i els Beats (només escolta: no envia res ni s'hi connecta). Només els que són a un metre o dos (senyal de −60 dBm o més), una targeta per obertura, i prefereix el model aparellat amb aquest PC. Substitueix l'avís «Connectat» d'aquests auriculars. No desa res.",
+      "pairedAudio": "Aparellats amb aquest PC",
+      "pairedAudioNone": "Cap. Sense aparellar, la targeta també surt si són a prop.",
+      "iphoneTitle": "Avisos i fitxers de l'iPhone",
+      "notifications": "Notificacions de l'iPhone",
+      "notificationsHint": "Arriben amb Enllaç Mòbil de Windows i l'illa les mostra (Notificacions activades).",
+      "notificationsInfo": "Windows només dona a ASTRA el text de cada avís: la icona que es veu és la d'Enllaç Mòbil i el nom de l'app de l'iPhone sol anar al títol.",
+      "files": "Enviar fitxers a l'iPhone",
+      "filesHint": "Amb LocalSend a l'iPhone: arrossega un fitxer a l'illa i deixa'l anar sobre el teu iPhone.",
+      "filesInfo": "A l'iPhone, tingues LocalSend obert mentre envies o reps: iOS no el deixa escoltant en segon pla.",
+      "scTitle": "Dreceres de l'iPhone",
+      "scNote": "Va per HTTP a la teva wifi (les dreceres no accepten certificats propis): algú de la mateixa xarxa podria veure el testimoni. Amb ell només es pot mostrar una nota a l'illa. Si en sospites, demana'n un de nou.",
+      "shortcuts": "Rebre des de Dreceres",
+      "shortcutsHint": "Una drecera de l'iPhone envia a l'illa una nota, un enllaç o text per al porta-retalls del PC.",
+      "shortcutsInfo": "Desactivat, no hi ha cap port obert. Activat, escolta només a les adreces de la xarxa de casa, en un port a l'atzar, i demana el testimoni a cada enviament. Només text (64 KB com a màxim), mai fitxers, mai no executa res; els enllaços (només http i https) s'obren quan prems Obre. Massa intents o testimonis erronis i aquella adreça s'espera.",
+      "scState": "Estat",
+      "scOff": "Desactivat.",
+      "scStarting": "Arrencant…",
+      "scOn": "Escoltant a la teva xarxa, port {port}.",
+      "scListening": "Actiu",
+      "scProblem": "Problema",
+      "scStopped": "Apagat",
+      "scError": {
+        "network": "Aquest PC no té xarxa de casa (wifi o cable).",
+        "port": "No s'ha pogut obrir el port. Desactiva-ho i torna-ho a activar.",
+        "keyStore": "No s'ha pogut desar el testimoni al magatzem segur de Windows."
+      },
+      "url": "URL",
+      "token": "Testimoni",
+      "tokenInfo": "És la contrasenya de la drecera, desada al magatzem segur de Windows. «Nou» invalida l'anterior: hauràs d'enganxar el nou a la drecera.",
+      "tokenRenew": "Nou",
+      "tokenNew": "Testimoni nou: canvia'l també a la drecera.",
+      "urlCopied": "URL copiada.",
+      "tokenCopied": "Testimoni copiat.",
+      "copyFailed": "No s'ha pogut.",
+      "qr": "Codi QR",
+      "qrHint": "Escaneja'l amb la càmera de l'iPhone per passar la URL o el testimoni sense escriure'ls.",
+      "qrUrl": "Codi QR de la URL",
+      "qrToken": "Codi QR del testimoni",
+      "qrNone": "Sense codi",
+      "howTitle": "Com crear la drecera",
+      "how1": "1. Una drecera nova",
+      "how1Hint": "A l'app Dreceres, toca + i afegeix l'acció «Obtenir el contingut de l'URL».",
+      "how2": "2. La URL",
+      "how2Hint": "Enganxa la URL d'aquí dalt (la del teu PC a la teva wifi).",
+      "how3": "3. Mètode POST",
+      "how3Hint": "Toca la fletxa de l'acció i, a Mètode, tria POST.",
+      "how4": "4. El testimoni",
+      "how4Hint": "A Capçaleres, afegeix «Authorization» amb el valor «Bearer », un espai i el testimoni.",
+      "how5": "5. El que envia",
+      "how5Hint": "Cos: JSON, amb «type» (text, link o clipboard) i «value» (el text; per exemple, l'Entrada de la drecera per fer-la servir des de Compartir).",
+      "how6": "6. Prova-la",
+      "how6Hint": "Amb l'iPhone a la mateixa wifi. Una nota surt a l'illa amb Copia; un enllaç, amb Obre.",
+      "lockTitle": "Bloquejar en allunyar-te",
+      "lock": "Bloqueja el PC en allunyar-te",
+      "lockHint": "Fa servir el Bloqueig dinàmic de Windows amb l'iPhone aparellat per Bluetooth.",
+      "lockInfo": "ASTRA no bloqueja res pel seu compte: activa el Bloqueig dinàmic de Windows, que bloqueja el PC poc després que l'iPhone aparellat deixi d'estar a l'abast. Un iPhone sense aparellar no serveix: el que anuncia per Bluetooth canvia cada pocs minuts i no permet saber que és el teu.",
+      "lockNote": "Desbloquejar amb l'Apple Watch no és possible a Windows: el rellotge només s'aparella amb l'iPhone i caldria un proveïdor de credencials a la pantalla d'inici. ASTRA no ho intenta.",
+      "lockOnNote": "Activat. Si Windows no ho aplica fins que reinicies, activa-ho també a la seva pàgina.",
+      "lockManaged": "Ho decideix una directiva de la teva organització.",
+      "lockFailed": "Windows no ha deixat canviar-ho.",
+      "pairedPhone": "iPhone aparellat",
+      "pairedPhoneNone": "Cap. Aparella l'iPhone al Bluetooth de Windows (o amb Enllaç Mòbil).",
+      "bluetooth": "Bluetooth",
+      "lockWindows": "Bloqueig dinàmic de Windows",
+      "lockWindowsHint": "La seva pàgina a la Configuració de Windows."
     }
   },
   "connect": {
@@ -2639,5 +2729,38 @@
     "weekTitle": "Temps de joc aquesta setmana",
     "weekNone": "Encara no has jugat aquesta setmana.",
     "weekTotal": "Total: {time}"
+  },
+  "airpods": {
+    "left": "Esquerre",
+    "right": "Dret",
+    "case": "Estoig",
+    "single": "Bateria",
+    "generic": "Auriculars",
+    "caseOpen": "Estoig obert",
+    "connected": "Connectats",
+    "inEar": "A les orelles",
+    "charging": "Carregant"
+  },
+  "shortcut": {
+    "titleText": "Des de l'iPhone",
+    "titleLink": "Enllaç des de l'iPhone",
+    "titleClipboard": "Copiat al porta-retalls del PC",
+    "copy": "Copia",
+    "copied": "Copiat",
+    "copyFailed": "No s'ha pogut copiar",
+    "open": "Obre",
+    "openFailed": "No s'ha pogut obrir l'enllaç",
+    "close": "Tanca"
+  },
+  "dropSend": {
+    "files": {
+      "one": "1 fitxer · LocalSend",
+      "other": "{count} fitxers · LocalSend"
+    },
+    "pickAfter": "Tries el mòbil després",
+    "chatHint": "S'adjunta al xat",
+    "sendTo": "Deixa-ho anar per enviar-ho a",
+    "yourPhone": "el teu mòbil",
+    "askTo": "Deixa-ho anar per preguntar a"
   }
 }

@@ -244,6 +244,15 @@ fn repeats_bluetooth(last: Option<&(String, Instant)>, output: &str, now: Instan
 
 /// Shows `hud` for a moment, when it may.
 pub fn show(app: &AppHandle, core: &AppCore, hud: Hud) {
+    // AirPods that connect get their card (battery of each bud and the
+    // case) instead of the plain "Connected", which would say it twice; the
+    // sound moving to them is not said either (`repeats_bluetooth`).
+    if let Hud::Bluetooth { name, connected: true } = &hud {
+        if crate::airpods::instead_of_connected(core, name) {
+            *LAST_BLUETOOTH.lock() = Some((name.clone(), Instant::now()));
+            return;
+        }
+    }
     if !would_show(core, &hud) {
         return;
     }

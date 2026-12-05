@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mode-apply"
+description = "Enables the mode_apply command without any pre-configured scope."
+commands.allow = ["mode_apply"]
+
+[[permission]]
+identifier = "deny-mode-apply"
+description = "Denies the mode_apply command without any pre-configured scope."
+commands.deny = ["mode_apply"]
