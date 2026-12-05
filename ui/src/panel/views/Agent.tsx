@@ -311,10 +311,10 @@ function ApprovalCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
       if ((!now || now.requestId === answered) && !other) props.close();
     }, 220);
   };
-  const decide = (d: "allow" | "deny") => {
+  const decide = (d: "allow" | "deny" | "always") => {
     const shown = a();
-    // Never allow what is not shown in full.
-    if (settled || !shown || (d === "allow" && shown.truncated)) return;
+    // Never allow what is not shown in full; "always" only where offered.
+    if (settled || !shown || (d !== "deny" && shown.truncated) || (d === "always" && !shown.always)) return;
     props.agents.decide(shown.requestId, d);
     done();
   };
@@ -338,6 +338,7 @@ function ApprovalCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
     if (!keys() || settled) return;
     const k = e.key.toLowerCase();
     if (k === "y" && !a()?.truncated) decide("allow");
+    else if (k === "a" && a()?.always) decide("always");
     else if (k === "n") decide("deny");
     else if (k === "escape") inTerminal();
     else return;
@@ -375,6 +376,14 @@ function ApprovalCard(props: { catalog: Catalog; agents: AgentsStore; close: () 
               <kbd>N</kbd>
             </Show>
           </button>
+          <Show when={a()?.always}>
+            <button class="pill" onClick={() => decide("always")} title={t("agent.approval.alwaysHint")} aria-keyshortcuts={keys() ? "A" : undefined}>
+              {t("agent.approval.always")}
+              <Show when={keys()}>
+                <kbd>A</kbd>
+              </Show>
+            </button>
+          </Show>
           <button class="pill primary" onClick={() => decide("allow")} aria-keyshortcuts={keys() ? "Y" : undefined}>
             {t("agent.approval.allow")}
             <Show when={keys()}>

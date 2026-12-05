@@ -192,7 +192,9 @@
       "target": "What it asks to do",
       "truncated": "It's too long to show in full here: answer it in the terminal.",
       "inTerminal": "Answer in the terminal",
-      "needsFrom": "{agent} asks for permission"
+      "needsFrom": "{agent} asks for permission",
+      "always": "Always",
+      "alwaysHint": "Always allow this exact command, in this project only (saved in .claude/settings.local.json)"
     },
     "openEditor": "Open the project in VS Code",
     "name": {

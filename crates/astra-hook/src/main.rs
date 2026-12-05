@@ -119,7 +119,7 @@ fn main() {
         let json = if ev.ask {
             answers_json(&ev.tool_input, &reply)
         } else {
-            decision_json(&reply)
+            decision_json(&reply, &ev.tool_name, &ev.tool_input)
         };
         if let Some(json) = json {
             print(&json);
@@ -140,6 +140,8 @@ struct Event {
     /// The question's input as the agent sent it, uncut: the answer must name
     /// the questions and labels exactly.
     tool_input: serde_json::Value,
+    /// The tool asked about ("Bash"…), for an "always" rule.
+    tool_name: String,
 }
 
 /// The documented PreToolUse output that answers an AskUserQuestion: the
@@ -199,15 +201,40 @@ fn answers_json(input: &serde_json::Value, reply: &str) -> Option<String> {
 /// The documented PermissionRequest output. Anything we do not recognise prints
 /// nothing at all rather than guessing — silence is the safe answer.
 /// See https://code.claude.com/docs/en/hooks
-fn decision_json(decision: &str) -> Option<String> {
+///
+/// "always": allowed, and the exact command added as an allow rule to the
+/// project's own `.claude/settings.local.json` (`localSettings`) — taken from
+/// the agent's uncut input, never from what came back. Only a one-line Bash
+/// command; anything else is allowed once.
+fn decision_json(decision: &str, tool: &str, input: &serde_json::Value) -> Option<String> {
     let behavior = match decision.trim() {
         "allow" => r#"{"behavior":"allow"}"#.to_string(),
+        "always" => match always_rule(tool, input) {
+            Some(command) => serde_json::json!({
+                "behavior": "allow",
+                "updatedPermissions": [{
+                    "type": "addRules",
+                    "rules": [{ "toolName": "Bash", "ruleContent": command }],
+                    "behavior": "allow",
+                    "destination": "localSettings",
+                }],
+            })
+            .to_string(),
+            None => r#"{"behavior":"allow"}"#.to_string(),
+        },
         "deny" => r#"{"behavior":"deny","message":"Denied from ASTRA"}"#.to_string(),
         _ => return None,
     };
     Some(format!(
         r#"{{"hookSpecificOutput":{{"hookEventName":"PermissionRequest","decision":{behavior}}}}}"#
     ))
+}
+
+/// The command an "always" rule may name: Bash's whole command, one line.
+fn always_rule(tool: &str, input: &serde_json::Value) -> Option<String> {
+    let command = input.get("command")?.as_str()?.trim();
+    (tool == "Bash" && !command.is_empty() && command.len() <= 500 && !command.contains(['\n', '\r', '\0']))
+        .then(|| command.to_string())
 }
 
 /// Longest answer read back from ASTRA (a decision, or a question's picks).
@@ -276,6 +303,7 @@ fn read_event(mut raw: Vec<u8>, args: &Args) -> Option<Event> {
         map.insert("astra_kind".into(), serde_json::Value::String("question".into()));
     }
     let tool_input = map.get("tool_input").cloned().unwrap_or(serde_json::Value::Null);
+    let tool_name = map.get("tool_name").and_then(|v| v.as_str()).unwrap_or_default().to_string();
     if !agent.is_empty() {
         map.insert("astra_agent".into(), serde_json::Value::String(agent.clone()));
     }
@@ -353,6 +381,7 @@ fn read_event(mut raw: Vec<u8>, args: &Args) -> Option<Event> {
         agent,
         ask,
         tool_input,
+        tool_name,
     })
 }
 
@@ -463,13 +492,38 @@ mod tests {
     use super::*;
 
     #[test]
+    fn always_adds_the_exact_command_to_the_projects_local_rules() {
+        let input = serde_json::json!({ "command": "npm test", "description": "Run tests" });
+        let out: serde_json::Value = serde_json::from_str(&decision_json("always", "Bash", &input).unwrap()).unwrap();
+        let d = &out["hookSpecificOutput"]["decision"];
+        assert_eq!(d["behavior"], "allow");
+        let p = &d["updatedPermissions"][0];
+        assert_eq!(p["type"], "addRules");
+        assert_eq!(p["destination"], "localSettings");
+        assert_eq!(p["behavior"], "allow");
+        assert_eq!(p["rules"][0]["toolName"], "Bash");
+        assert_eq!(p["rules"][0]["ruleContent"], "npm test");
+        // Anything but one whole Bash line: allowed once, no rule.
+        for (tool, input) in [
+            ("Write", serde_json::json!({ "file_path": "a.rs" })),
+            ("Bash", serde_json::json!({ "command": "echo a\nrm -rf b" })),
+            ("Bash", serde_json::json!({})),
+        ] {
+            assert_eq!(
+                decision_json("always", tool, &input).unwrap(),
+                r#"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}"#
+            );
+        }
+    }
+
+    #[test]
     fn decision_json_matches_the_documented_shape() {
         assert_eq!(
-            decision_json("allow").unwrap(),
+            decision_json("allow", "Bash", &serde_json::Value::Null).unwrap(),
             r#"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}"#
         );
         assert_eq!(
-            decision_json("deny").unwrap(),
+            decision_json("deny", "Bash", &serde_json::Value::Null).unwrap(),
             r#"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied from ASTRA"}}}"#
         );
     }
@@ -504,9 +558,9 @@ mod tests {
 
     #[test]
     fn anything_unrecognised_prints_nothing() {
-        assert!(decision_json("").is_none());
-        assert!(decision_json("maybe").is_none());
-        assert!(decision_json(r#"{"permissionDecision":"allow"}"#).is_none());
+        assert!(decision_json("", "Bash", &serde_json::Value::Null).is_none());
+        assert!(decision_json("maybe", "Bash", &serde_json::Value::Null).is_none());
+        assert!(decision_json(r#"{"permissionDecision":"allow"}"#, "Bash", &serde_json::Value::Null).is_none());
     }
 
     fn questions() -> serde_json::Value {

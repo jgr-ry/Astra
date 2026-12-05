@@ -306,6 +306,7 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 276 | Grabar pantalla | Alta | No existía; el grabador de Windows nunca se ha ejecutado. | Graphics Capture + Media Foundation H.264/AAC con loopback; punto rojo en la isla; la isla fuera del vídeo | en Windows: grabar 30 s con sonido y comprobar el MP4 |
 | 277 | Integraciones | Media | No había CI, despliegues, pagos ni reservas en vivo. | GitHub (login por código), Vercel, Stripe (clave rk_), Cal.com con su interruptor cada uno | `live` tests; cuentas reales en Windows |
 | 278 | Hoy | Baja | Sin cuenta atrás ni aviso al empezar una videollamada. | Cuenta atrás en Ajustes › Hoy con pastilla y aviso el día; «Empieza ahora · Unirse» | `countdown.test.ts`, test de `days_left` |
+| 279 | Agentes | Baja | Un comando que Claude Code pide siempre (npm test) había que permitirlo cada vez. | «Siempre» (tecla A): la regla Bash con ese comando exacto va a `.claude/settings.local.json` del proyecto (`updatedPermissions`, `localSettings`), tomada de la entrada sin cortar del hook; solo una línea entera de Claude Code | `astra-hook` y `agents` tests; en el PC con Claude Code |
 
 Mejoras de la misma revisión (ronda I): la página del aviso dice por qué no se guardó la aceptación; una vista `stay` se cierra como mucho a los 3 min sin el puntero (`even a panel that asks to stay closes…`); la consulta a la ventana bajo el puntero se repite a los 4 px (no a 1) o 150 ms.
 

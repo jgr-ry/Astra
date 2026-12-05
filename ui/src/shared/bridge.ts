@@ -224,6 +224,9 @@ export interface AgentApproval {
   target: string;
   /** Too long to be forwarded in full: answer it in the terminal. */
   truncated: boolean;
+  /** "Allow always" can be offered (Claude Code, one whole Bash line): the
+   *  exact command goes to the project's `.claude/settings.local.json`. */
+  always?: boolean;
   /** What the agent says it is for ("Reinstalar dependencias"), when it says. */
   purpose?: string;
   receivedAtMs: number;
@@ -286,7 +289,7 @@ export const bridge = {
   aiBillingOpen: (provider: AiProviderId) => call<void>("ai_billing_open", { provider }),
   agentsSnapshot: () => call<AgentsPayload>("agents_snapshot"),
   agentAck: (requestId: string) => call<void>("agent_ack", { requestId }),
-  agentDecide: (requestId: string, decision: "allow" | "deny") => call<void>("agent_decide", { requestId, decision }),
+  agentDecide: (requestId: string, decision: "allow" | "deny" | "always") => call<void>("agent_decide", { requestId, decision }),
   /** Hand the request back to the terminal without answering it. */
   agentDecline: (requestId: string) => call<void>("agent_decline", { requestId }),
   /** For each question: the chosen option numbers, or the user's own words. */

@@ -192,7 +192,9 @@
       "target": "El que demana fer",
       "truncated": "És massa llarg per veure'l sencer aquí: respon-lo al terminal.",
       "inTerminal": "Respon al terminal",
-      "needsFrom": "{agent} demana permís"
+      "needsFrom": "{agent} demana permís",
+      "always": "Sempre",
+      "alwaysHint": "Permet sempre aquesta ordre exacta, només en aquest projecte (es desa a .claude/settings.local.json)"
     },
     "openEditor": "Obre el projecte al VS Code",
     "name": {

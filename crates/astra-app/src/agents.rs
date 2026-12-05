@@ -620,10 +620,26 @@ pub fn acknowledge(request_id: &str) {
     }
 }
 
-/// Allow / Deny from the panel. Only ever a bare word.
+/// Allow / Allow always / Deny from the panel. Only ever a bare word;
+/// "always" only for the request on screen that offers it (else nothing).
 pub fn decide(request_id: &str, decision: &str) {
     let Some(s) = service() else { return };
-    let word = if decision == "allow" { "allow" } else { "deny" };
+    let word = match decision {
+        "allow" => "allow",
+        "always" => {
+            let offered = s
+                .agents
+                .lock()
+                .approval
+                .as_ref()
+                .is_some_and(|a| a.request_id == request_id && a.always);
+            if !offered {
+                return;
+            }
+            "always"
+        }
+        _ => "deny",
+    };
     tracing::info!(target: "agents", request_id, decision = word, "decision from the panel");
     s.send(request_id, Reply::Decision(word.to_string()), false);
     s.settle(request_id);

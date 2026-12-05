@@ -20,7 +20,7 @@ export interface AgentsStore {
    * Decides the request the user saw (`requestId`); a different one — it
    * arrived while the answered card was leaving — is left alone.
    */
-  decide(requestId: string, decision: "allow" | "deny"): void;
+  decide(requestId: string, decision: "allow" | "deny" | "always"): void;
   /** Answer it in the terminal instead. */
   decline(requestId: string): void;
   /** The permission (or question) card is on screen. */
@@ -154,6 +154,8 @@ function demo(set: (p: AgentsPayload) => void): void {
           project: "astra",
           tool: "Bash",
           truncated: false,
+          always: true,
+          purpose: "Subir los cambios",
           target: "git push --force-with-lease origin main",
           receivedAtMs: now,
           agent: "claude",

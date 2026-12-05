@@ -286,7 +286,23 @@ pub struct Approval {
     /// of the target.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub purpose: Option<String>,
+    /// "Allow always" can be offered: Claude Code asking to run one whole,
+    /// single-line command (`allows_always`).
+    pub always: bool,
     pub received_at_ms: i64,
+}
+
+/// Whether "Allow always" fits: Claude Code (its hook can add the rule to
+/// the project's `.claude/settings.local.json`), a Bash command shown whole,
+/// on one line, of a sane length — the rule is that exact command, nothing
+/// wider. Anything else is answered once.
+pub fn allows_always(agent: &str, tool: &str, target: &str, truncated: bool) -> bool {
+    agent == CLAUDE
+        && tool == "Bash"
+        && !truncated
+        && !target.trim().is_empty()
+        && target.len() <= 500
+        && !target.contains(['\n', '\r', '\0'])
 }
 
 /// One of an AskUserQuestion's questions.
@@ -748,13 +764,16 @@ impl Agents {
                 let s = self.upsert(ev, now);
                 s.state = AgentState::Approval;
                 let (session_id, project) = (s.id.clone(), s.project.clone());
+                let agent = ev.agent.clone().unwrap_or_else(|| CLAUDE.into());
+                let target = approval_target(&ev.tool_input);
                 self.approval = Some(Approval {
                     request_id,
                     session_id,
-                    agent: ev.agent.clone().unwrap_or_else(|| CLAUDE.into()),
+                    always: allows_always(&agent, &tool, &target, ev.truncated),
+                    agent,
                     project,
-                    purpose: approval_purpose(&ev.tool_input, &approval_target(&ev.tool_input)),
-                    target: approval_target(&ev.tool_input),
+                    purpose: approval_purpose(&ev.tool_input, &target),
+                    target,
                     truncated: ev.truncated,
                     tool,
                     received_at_ms: now,
@@ -988,6 +1007,17 @@ mod tests {
         t["tool_input"] = json!({ "file_path": "C:\\dev\\astra\\ui\\src\\main.tsx" });
         a.apply(&ev(t), 0, false);
         assert_eq!(a.sessions[0].steps[0].detail, "main.tsx");
+    }
+
+    #[test]
+    fn allow_always_only_for_one_whole_command_of_claude_code() {
+        assert!(allows_always(CLAUDE, "Bash", "npm test", false));
+        assert!(!allows_always(CLAUDE, "Bash", "npm test", true));
+        assert!(!allows_always(CLAUDE, "Write", "src/main.rs", false));
+        assert!(!allows_always("cursor", "Bash", "npm test", false));
+        assert!(!allows_always(CLAUDE, "Bash", "echo a\nrm -rf x", false));
+        assert!(!allows_always(CLAUDE, "Bash", "  ", false));
+        assert!(!allows_always(CLAUDE, "Bash", &"x".repeat(600), false));
     }
 
     #[test]
