@@ -454,6 +454,8 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             live::live_cancel,
             live::live_device_open,
             live::live_advanced_set,
+            live::live_key_open,
+            live::live_key_connect,
             live::live_repos,
             live::live_workflows,
             live::live_snapshot,

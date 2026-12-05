@@ -7,7 +7,7 @@ import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES, type ViewId } from "../panel/router";
 import { SELECTION_ACTIONS } from "../panel/selectionActions";
 import { RECORD_ERRORS } from "../state/recording";
-import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURES, LIVE_ERRORS, PAGES, PHONE_ERRORS, TODAY_ERRORS, UPDATE_ERRORS } from "./meta";
+import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURES, LIVE_ERRORS, LIVE_STEPS, PAGES, PHONE_ERRORS, TODAY_ERRORS, UPDATE_ERRORS } from "./meta";
 
 type T = { [k: string]: string | T };
 const flat = (t: T, p = "", out: Set<string> = new Set()) => {
@@ -62,6 +62,12 @@ describe.each([
     // Why a dictation wrote nothing, or the model did not come (crates/astra-app/src/dictation.rs).
     for (const e of ["nothing", "noMic", "denied", "noModel", "model", "system", "busy", "disabled", "network", "disk", "corrupt", "cancelled"]) {
       expect(has(`dictation.error.${e}`), e).toBe(true);
+    }
+    // "Conectar" (settings/live.tsx): each platform's steps, what its key must read, its field.
+    for (const [id, steps] of Object.entries(LIVE_STEPS)) {
+      for (let n = 1; n <= steps; n++) expect(has(`settings.integrations.live.steps.${id}.${n}`), `${id}.${n}`).toBe(true);
+      expect(has(`settings.integrations.live.steps.${id}.${steps + 1}`), `${id} has no extra step`).toBe(false);
+      for (const k of ["need", "paste", "name", "about", "show"]) expect(has(`settings.integrations.live.${k}.${id}`), `${k}.${id}`).toBe(true);
     }
     // This version's news (shown after updating to it).
     const version = (pkg as { version: string }).version.replace(/[^0-9A-Za-z]/g, "_");

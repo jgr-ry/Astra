@@ -45,6 +45,8 @@
     "allow-live-cancel",
     "allow-live-device-open",
     "allow-live-advanced-set",
+    "allow-live-key-open",
+    "allow-live-key-connect",
     "allow-live-repos",
     "allow-live-workflows",
     "allow-connect-open",

@@ -1,10 +1,13 @@
 //! "Integraciones en vivo": GitHub Actions, Vercel, Stripe and Cal.com on the
-//! island, signed in from Settings (ADR: no server of ASTRA's own).
+//! island, connected from Settings (ADR: no server of ASTRA's own).
 //!
-//! - Sign-in: GitHub's device flow; Vercel, Stripe and Cal.com through the
-//!   browser and a one-shot loopback listener (`live::oauth`). Tokens go to
-//!   the system's credential store under the same names a pasted key uses,
-//!   so "Usar una clave" works the same; nothing here logs a token.
+//! - "Conectar" (the main way): the page where the key is made opens, the
+//!   user pastes the key, and it is checked with the platform before it is
+//!   stored (`live::keys`, [`live_key_connect`]).
+//! - Sign-in, optional (only with a client ID): GitHub's device flow; Vercel,
+//!   Stripe and Cal.com through the browser and a one-shot loopback listener
+//!   (`live::oauth`). Tokens go to the system's credential store under the
+//!   same names a key uses, so both work the same; nothing here logs either.
 //! - Polling: one loop per source, only while its switch is on, the
 //!   Integrations feature is on and there is a token; ETags (GitHub, Vercel),
 //!   back-off on errors and rate limits, four times slower when saving
@@ -17,6 +20,7 @@ use std::sync::{Arc, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use astra_core::integrations::Provider;
+use astra_core::live::keys;
 use astra_core::live::oauth::{self, DeviceFlow, DeviceStep, Flow, Grant, Pkce, Tokens};
 use astra_core::live::{self as core_live, CalTracker, CiTracker, DeployTracker, LiveItem, Source, Update};
 use base64::Engine;
@@ -110,6 +114,32 @@ impl Failure {
     }
 }
 
+/// A GET with the platform's auth and headers. The same for a pasted key and
+/// a signed-in token: GitHub (classic, fine-grained or OAuth), Vercel and
+/// Cal.com take `Bearer`; Stripe takes the key as HTTP Basic's user.
+fn authed(http: &reqwest::Client, p: Provider, token: &str, url: &str) -> reqwest::RequestBuilder {
+    let req = http.get(url);
+    let req = match p {
+        Provider::Stripe => req.header(
+            "Authorization",
+            format!(
+                "Basic {}",
+                base64::engine::general_purpose::STANDARD.encode(format!("{token}:"))
+            ),
+        ),
+        _ => req.bearer_auth(token),
+    };
+    match p {
+        Provider::Github => req
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28"),
+        Provider::Calcom => req
+            .header("Accept", "application/json")
+            .header("cal-api-version", "2024-08-13"),
+        _ => req.header("Accept", "application/json"),
+    }
+}
+
 fn header_u64(r: &reqwest::Response, name: &str) -> Option<u64> {
     r.headers().get(name)?.to_str().ok()?.trim().parse().ok()
 }
@@ -168,24 +198,7 @@ impl Service {
     /// GET with the platform's auth, an ETag where it has one. A 304 gives
     /// back the body seen before.
     async fn get(&self, p: Provider, token: &str, url: &str) -> Result<Value, Failure> {
-        let mut req = self.http.get(url);
-        req = match p {
-            Provider::Stripe => req.header(
-                "Authorization",
-                format!(
-                    "Basic {}",
-                    base64::engine::general_purpose::STANDARD.encode(format!("{token}:"))
-                ),
-            ),
-            _ => req.bearer_auth(token),
-        };
-        req = match p {
-            Provider::Github => req
-                .header("Accept", "application/vnd.github+json")
-                .header("X-GitHub-Api-Version", "2022-11-28"),
-            Provider::Calcom => req.header("cal-api-version", "2024-08-13"),
-            _ => req.header("Accept", "application/json"),
-        };
+        let mut req = authed(&self.http, p, token, url);
         let cached = self.etags.lock().get(url).cloned();
         if let Some((etag, _)) = &cached {
             req = req.header("If-None-Match", etag);
@@ -498,9 +511,10 @@ fn wake(p: Provider) {
     }
 }
 
-/// A key was pasted (or removed) in place of a sign-in ("Usar una clave",
-/// commands::integration_key_set): the old sign-in's refresh token and
-/// account no longer go with it.
+/// A key was stored (or removed) in place of a sign-in (commands::
+/// integration_key_set, also behind "Conectar"): the old sign-in's refresh
+/// token and account no longer go with it. With a key now stored, who it
+/// belongs to is looked up again (best effort) so Settings can show it.
 pub fn key_replaced(p: Provider) {
     if oauth::app(p).is_none() {
         return;
@@ -509,6 +523,25 @@ pub fn key_replaced(p: Provider) {
     if let Some(svc) = SERVICE.get() {
         let _ = crate::settings::modify(&svc.core, &svc.core.integrations, |c| {
             c.live.accounts.remove(p.id()).is_some()
+        });
+        let svc = svc.clone();
+        tauri::async_runtime::spawn(async move {
+            let Some(key) = read_secret(p.secret().to_string()).await else {
+                return;
+            };
+            let Some(who) = whoami(&svc.http, p, &key).await else {
+                return;
+            };
+            // Still the same key (not removed or replaced meanwhile).
+            if read_secret(p.secret().to_string()).await.as_deref() != Some(key.as_str()) {
+                return;
+            }
+            let changed = crate::settings::modify(&svc.core, &svc.core.integrations, |c| {
+                c.live.accounts.insert(p.id().to_string(), who.clone()).as_deref() != Some(who.as_str())
+            });
+            if matches!(changed, Ok(Some(_))) {
+                crate::settings::broadcast(&svc.app, &svc.core);
+            }
         });
     }
     wake(p);
@@ -525,14 +558,17 @@ fn live_provider(id: &str) -> Result<(Provider, oauth::OAuthApp), String> {
 #[serde(rename_all = "camelCase")]
 pub struct LiveStatus {
     pub provider: &'static str,
-    /// A token (signed in or a key) is stored.
+    /// A key or a signed-in token is stored: connected.
     pub signed_in: bool,
-    /// Signed in through OAuth (else a pasted key, or nothing).
-    pub oauth: bool,
+    /// Who it belongs to ("jgr-ry"), once known.
     pub account: Option<String>,
+    /// What the page may show of the stored key ("ghp_…a1b2").
+    pub key_hint: Option<String>,
+    /// A Stripe key of test mode (its payments are not real).
+    pub test_mode: bool,
     /// "device" or "browser".
     pub flow: &'static str,
-    /// A client ID is available (built in or typed).
+    /// A client ID is available (built in or typed): "Iniciar sesión" works.
     pub has_client_id: bool,
     pub built_in_client_id: bool,
     /// The platform needs a secret for its token exchange (Stripe).
@@ -550,11 +586,13 @@ pub fn live_status(app: AppHandle) -> Vec<LiveStatus> {
         .filter_map(|p| {
             let a = oauth::app(p)?;
             let read = |n: &str| astra_platform::secrets::read_secret(n).is_some();
+            let key = astra_platform::secrets::read_secret(p.secret());
             Some(LiveStatus {
                 provider: p.id(),
-                signed_in: read(p.secret()),
-                oauth: read(&extra_name(p)) || live.accounts.contains_key(p.id()),
-                account: live.accounts.get(p.id()).cloned(),
+                signed_in: key.is_some(),
+                account: live.accounts.get(p.id()).filter(|a| !a.is_empty()).cloned(),
+                key_hint: key.as_deref().map(astra_core::connect::mask),
+                test_mode: p == Provider::Stripe && key.as_deref().is_some_and(keys::stripe_test_key),
                 flow: if a.flow == Flow::Device { "device" } else { "browser" },
                 has_client_id: oauth::client_id(&a, live.client_ids.get(p.id()).map(String::as_str)).is_some(),
                 built_in_client_id: !a.client_id.is_empty(),
@@ -563,6 +601,96 @@ pub fn live_status(app: AppHandle) -> Vec<LiveStatus> {
             })
         })
         .collect()
+}
+
+/// "Conectar": opens the page where the key is made (GitHub's pre-filled;
+/// `alternative`: its read-only, fine-grained one).
+#[tauri::command]
+pub fn live_key_open(provider: String, alternative: bool) -> Result<(), String> {
+    crate::setup::not_gated()?;
+    let (p, _) = live_provider(&provider)?;
+    let page = keys::key_page(p, alternative).ok_or("invalid")?;
+    astra_platform::open::open_url(page)
+        .then_some(())
+        .ok_or_else(|| "open".to_string())
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KeyConnected {
+    /// Who the key belongs to, when the platform says.
+    pub account: Option<String>,
+    /// What the page may show of it ("ghp_…a1b2").
+    pub hint: String,
+}
+
+/// Asks the platform whether the key works for what ASTRA reads: who it is,
+/// and the CI, deployments, balance and events, or bookings.
+async fn verify_key(http: &reqwest::Client, p: Provider, key: &str) -> Result<Option<String>, &'static str> {
+    let mut account = None;
+    for url in keys::probes(p) {
+        let r = authed(http, p, key, url).send().await.map_err(|_| "network")?;
+        let status = r.status().as_u16();
+        let scopes = r
+            .headers()
+            .get("x-oauth-scopes")
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_string);
+        let body: Value = r.json().await.unwrap_or(Value::Null);
+        if !(200..300).contains(&status) {
+            return Err(keys::failure(p, status, &body));
+        }
+        if p == Provider::Github && !keys::github_scopes_ok(scopes.as_deref()) {
+            return Err("missingScope");
+        }
+        if keys::whoami_urls(p).contains(url) {
+            account = account.or_else(|| keys::account_name(p, &body));
+        }
+    }
+    if account.is_none() {
+        account = whoami(http, p, key).await;
+    }
+    Ok(account)
+}
+
+/// "Conectar" › Guardar: checks the pasted key (or, `clipboard`, the one
+/// copied) with the platform and, if it works, stores it exactly as any key
+/// (commands::integration_key_set: the credential store). The key never
+/// comes back to the page or the log: only who it is and a masked hint.
+#[tauri::command]
+pub async fn live_key_connect(app: AppHandle, provider: String, key: String, clipboard: bool) -> Result<KeyConnected, String> {
+    crate::setup::not_gated()?;
+    let (p, _) = live_provider(&provider)?;
+    let key = if clipboard {
+        blocking(astra_platform::clipboard_text).await.flatten().unwrap_or_default()
+    } else {
+        key
+    };
+    let key = key.trim().to_string();
+    keys::check_shape(p, &key)?;
+    let http = reqwest::Client::builder()
+        .timeout(TIMEOUT)
+        .user_agent(concat!("ASTRA/", env!("CARGO_PKG_VERSION")))
+        .build()
+        .map_err(|_| "network".to_string())?;
+    let account = verify_key(&http, p, &key).await.inspect_err(|reason| {
+        tracing::info!(target: "integrations", provider = p.id(), reason = *reason, "key turned down");
+    })?;
+    let hint = astra_core::connect::mask(&key);
+    let id = p.id().to_string();
+    blocking(move || crate::commands::integration_key_set(id, key))
+        .await
+        .ok_or("keyStore")??;
+    let core: Arc<AppCore> = app.state::<Arc<AppCore>>().inner().clone();
+    let _ = crate::settings::modify(&core, &core.integrations, |c| {
+        c.live
+            .accounts
+            .insert(p.id().to_string(), account.clone().unwrap_or_default());
+        true
+    });
+    crate::settings::broadcast(&app, &core);
+    tracing::info!(target: "integrations", provider = p.id(), named = account.is_some(), "connected with a key");
+    Ok(KeyConnected { account, hint })
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -827,40 +955,18 @@ async fn signed_in(core: &AppCore, http: &reqwest::Client, p: Provider, t: Token
 
 /// Who signed in, to show it ("jgr-ry"). Best effort.
 async fn whoami(http: &reqwest::Client, p: Provider, token: &str) -> Option<String> {
-    let (url, pick): (&str, &[&str]) = match p {
-        Provider::Github => ("https://api.github.com/user", &["/login"]),
-        Provider::Vercel => (
-            "https://api.vercel.com/login/oauth/userinfo",
-            &["/preferred_username", "/name", "/email"],
-        ),
-        Provider::Stripe => (
-            "https://api.stripe.com/v1/account",
-            &["/settings/dashboard/display_name", "/business_profile/name", "/email"],
-        ),
-        Provider::Calcom => ("https://api.cal.com/v2/me", &["/data/username", "/data/name", "/data/email"]),
-        _ => return None,
-    };
-    let req = match p {
-        Provider::Stripe => http.get(url).header(
-            "Authorization",
-            format!(
-                "Basic {}",
-                base64::engine::general_purpose::STANDARD.encode(format!("{token}:"))
-            ),
-        ),
-        _ => http.get(url).bearer_auth(token),
-    };
-    let v: Value = req
-        .header("Accept", "application/json")
-        .send()
-        .await
-        .ok()?
-        .json()
-        .await
-        .ok()?;
-    pick.iter()
-        .find_map(|k| v.pointer(k).and_then(Value::as_str).filter(|s| !s.is_empty()))
-        .map(|s| s.chars().take(60).collect())
+    for url in keys::whoami_urls(p) {
+        let Ok(r) = authed(http, p, token, url).send().await else {
+            return None;
+        };
+        if !r.status().is_success() {
+            continue;
+        }
+        if let Some(name) = r.json::<Value>().await.ok().and_then(|v| keys::account_name(p, &v)) {
+            return Some(name);
+        }
+    }
+    None
 }
 
 /// Copies GitHub's code and opens github.com/login/device.

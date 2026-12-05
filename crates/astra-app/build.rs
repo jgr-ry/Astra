@@ -199,6 +199,8 @@ const COMMANDS: &[&str] = &[
     "live_cancel",
     "live_device_open",
     "live_advanced_set",
+    "live_key_open",
+    "live_key_connect",
     "live_repos",
     "live_workflows",
     "connect_open",

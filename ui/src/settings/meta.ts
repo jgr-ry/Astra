@@ -156,8 +156,8 @@ export function homeSwitches(platform: Partial<PlatformInfo> | null | undefined)
 
 /** Codes Rust answers Settings with (crates/astra-app/src/settings.rs and friends). */
 /** Errors from connecting an account (connect.rs) with words of their own; the rest are ERROR_CODES. */
-/** What a live sign-in can end with (crates/astra-app/src/live.rs,
- *  astra-core live::oauth): `settings.integrations.live.error.<code>`. */
+/** What a live sign-in or "Conectar" can end with (crates/astra-app/src/live.rs,
+ *  astra-core live::oauth and live::keys): `settings.integrations.live.error.<code>`. */
 export const LIVE_ERRORS = [
   "noClientId",
   "noClientSecret",
@@ -179,7 +179,19 @@ export const LIVE_ERRORS = [
   "signedOut",
   "invalid",
   "other",
+  // "Conectar" with a key (crates/astra-core/src/live/keys.rs).
+  "badKey",
+  "noPermission",
+  "missingScope",
+  "keyShape",
+  "keyPublishable",
+  "keyOtherService",
+  "rateLimited",
 ] as const;
+
+/** The four live integrations and how many steps "Conectar" shows for each
+ *  (`settings.integrations.live.steps.<id>.<n>`). */
+export const LIVE_STEPS = { github: 2, vercel: 2, stripe: 3, calcom: 2 } as const;
 
 export const CONNECT_ERRORS = ["notFound", "ghSignedOut", "timeout", "denied", "network", "api", "open"] as const;
 
