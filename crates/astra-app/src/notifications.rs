@@ -902,6 +902,19 @@ pub fn restore_banners(_app: &AppHandle, core: &Arc<AppCore>) {
     unsilence(core, None);
 }
 
+/// The newest notification from `who` (messaging apps put the sender in the
+/// title): its id and its app's name. «Oye ASTRA, responde a Marta…».
+pub fn latest_from(who: &str) -> Option<(u32, String)> {
+    let guard = STATE.lock();
+    guard
+        .as_ref()?
+        .items
+        .iter()
+        .filter(|n| astra_core::voice::names_person(&n.title, who))
+        .max_by_key(|n| n.created_at_ms)
+        .map(|n| (n.id, n.app.clone()))
+}
+
 /// Off the main thread: the access check asks a Windows service.
 #[tauri::command(async)]
 pub fn notifications_snapshot(core: State<'_, Arc<AppCore>>) -> NotificationsPayload {

@@ -55,6 +55,7 @@ mod today;
 mod tray;
 mod uninstall;
 mod updates;
+mod voice;
 mod whatsnew;
 
 use std::path::Path;
@@ -496,6 +497,15 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             dictation::dictation_start,
             dictation::dictation_stop,
             dictation::dictation_discard,
+            voice::voice_status,
+            voice::voice_speak,
+            voice::voice_stop_speaking,
+            voice::voice_done,
+            voice::voice_cancel,
+            voice::voice_listen_now,
+            voice::voice_voices,
+            voice::voice_try,
+            chat::screen_look,
             snip::snip_start,
             snip::snip_done,
             snip::snip_info,
@@ -594,6 +604,8 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             timer::init(&handle, &setup_core);
             reminders::init(&handle, &setup_core);
             in_use::start(&handle, &setup_core);
+            // «Oye ASTRA», when it is on and the model is there.
+            voice::apply(&handle, &setup_core);
             quick::apply(&handle, &setup_core);
             away::start(&handle, &setup_core);
             steam::start(&handle, &setup_core);

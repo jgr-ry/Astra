@@ -132,6 +132,16 @@ pub fn init(app: &AppHandle, core: &Arc<AppCore>) {
     });
 }
 
+/// Starts a countdown from Rust (by voice).
+pub fn start(app: &AppHandle, core: &Arc<AppCore>, seconds: u64) -> View {
+    changed(app, core, Timer::countdown(seconds.saturating_mul(1000), now_ms()), None)
+}
+
+/// Stops the countdown from Rust (by voice).
+pub fn stop(app: &AppHandle, core: &Arc<AppCore>) -> View {
+    changed(app, core, Timer::Idle, None)
+}
+
 #[tauri::command]
 pub fn timer_get() -> View {
     view()

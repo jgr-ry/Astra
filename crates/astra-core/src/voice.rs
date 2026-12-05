@@ -532,7 +532,7 @@ pub fn parse(text: &str) -> Intent {
         let mode = w.iter().find_map(|x| {
             Some(match x.norm.as_str() {
                 "juego" | "game" | "gaming" | "joc" | "jugar" => "game",
-                "trabajo" | "work" | "treball" | "trabajar" | "focus" | "concentracion" => "work",
+                "trabajo" | "work" | "treball" | "feina" | "trabajar" | "focus" | "concentracion" => "work",
                 "noche" | "night" | "nit" | "nocturno" => "night",
                 "normal" => "normal",
                 _ => return None,
@@ -661,6 +661,61 @@ pub fn parse(text: &str) -> Intent {
     }
 
     Intent::Ask { question: clean(text) }
+}
+
+/// Whether a notification's title names `who` ("Marta" in "Marta García",
+/// "la Marta" in "Marta"): every word said, articles aside, is a word of the
+/// title, accents and case aside.
+pub fn names_person(title: &str, who: &str) -> bool {
+    let said: Vec<String> = words(who)
+        .into_iter()
+        .map(|w| w.norm)
+        .filter(|w| !["el", "la", "l", "en", "na", "the", "a"].contains(&w.as_str()))
+        .collect();
+    let title: Vec<String> = words(title).into_iter().map(|w| w.norm).collect();
+    !said.is_empty() && said.iter().all(|w| title.contains(w))
+}
+
+/// An answer as it is read aloud: Markdown's marks, code blocks and links
+/// addresses left out ("**Sí**, mira [esto](https://…)" → "Sí, mira esto").
+pub fn plain(markdown: &str) -> String {
+    let mut out = String::new();
+    let mut code = false;
+    for line in markdown.lines() {
+        if line.trim_start().starts_with("```") {
+            code = !code;
+            continue;
+        }
+        if code {
+            continue;
+        }
+        let line = line.trim_start_matches(['#', '>', ' ']);
+        let line = line.strip_prefix("- ").or_else(|| line.strip_prefix("* ")).unwrap_or(line);
+        // [text](address) → text.
+        let mut rest = line;
+        let mut kept = String::new();
+        while let Some(open) = rest.find('[') {
+            let Some(close) = rest[open..].find("](").map(|c| open + c) else {
+                break;
+            };
+            let Some(end) = rest[close..].find(')').map(|e| close + e) else {
+                break;
+            };
+            kept.push_str(&rest[..open]);
+            kept.push_str(&rest[open + 1..close]);
+            rest = &rest[end + 1..];
+        }
+        kept.push_str(rest);
+        let kept: String = kept.chars().filter(|c| !matches!(c, '*' | '_' | '`' | '~' | '|')).collect();
+        let kept = kept.trim();
+        if !kept.is_empty() {
+            if !out.is_empty() {
+                out.push(' ');
+            }
+            out.push_str(kept);
+        }
+    }
+    out
 }
 
 // --- The screen ---------------------------------------------------------------
@@ -1006,6 +1061,25 @@ mod tests {
                 message: "ja vinc".into()
             }
         );
+    }
+
+    #[test]
+    fn answers_are_read_without_their_marks() {
+        assert_eq!(plain("**Sí**, mira [esto](https://example.com)."), "Sí, mira esto.");
+        assert_eq!(plain("# Título\n- uno\n- dos"), "Título uno dos");
+        assert_eq!(plain("Así:\n```rust\nfn main() {}\n```\nListo."), "Así: Listo.");
+        assert_eq!(plain("`código` y _cursiva_"), "código y cursiva");
+    }
+
+    #[test]
+    fn who_a_notification_is_from() {
+        assert!(names_person("Marta García", "Marta"));
+        assert!(names_person("Marta", "la Marta"));
+        assert!(names_person("JOSÉ LUIS", "jose luis"));
+        assert!(names_person("Familia: Marta", "Marta"));
+        assert!(!names_person("Martina", "Marta"));
+        assert!(!names_person("Marta", "Ana"));
+        assert!(!names_person("Marta", "la"));
     }
 
     #[test]

@@ -1065,10 +1065,11 @@ impl Default for ShortcutsConfig {
     }
 }
 
-/// The default «¿Qué hay en pantalla?» shortcut: free on common layouts
-/// (Ctrl+Alt is AltGr, and AltGr+P types nothing in Spanish, Catalan or US
-/// English), and not taken by Windows.
-pub const SCREEN_SHORTCUT: &str = "Ctrl+Alt+P";
+/// The default «¿Qué hay en pantalla?» shortcut: with Shift too it types
+/// nothing on any common layout (Ctrl+Alt alone is AltGr), and neither
+/// Windows nor the usual editors take it (Ctrl+Alt+S is JetBrains' Settings,
+/// Ctrl+Alt+P one of the media key's choices).
+pub const SCREEN_SHORTCUT: &str = "Ctrl+Alt+Shift+S";
 
 impl ConfigDomain for ShortcutsConfig {
     const FILE: &'static str = "shortcuts.json";

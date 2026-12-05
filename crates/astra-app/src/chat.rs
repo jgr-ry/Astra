@@ -874,15 +874,23 @@ pub async fn chat_pick_files(app: AppHandle) -> Result<Vec<Attached>, String> {
         .map_err(|_| "unreadable".to_string())
 }
 
-/// A picture of the monitor the drop is on, without ASTRA, as PNG (scaled
-/// for the AI), and a small one. Only when the user asked (the capture
-/// button, or an action they allowed).
-async fn capture_screen(app: &AppHandle) -> Result<(Vec<u8>, Vec<u8>), String> {
+/// A picture of a monitor without ASTRA, as PNG (scaled for the AI), and a
+/// small one: the one the drop is on, or (`at_cursor`) the one under the
+/// pointer. Only when the user asked (the capture button, «¿Qué hay en
+/// pantalla?», or an action they allowed).
+async fn capture_screen(app: &AppHandle, at_cursor: bool) -> Result<(Vec<u8>, Vec<u8>), String> {
     if astra_platform::capture::method().is_none() {
         return Err("capture".into());
     }
     let win = app.get_webview_window(surface::LABEL).ok_or("capture")?;
-    let monitor = win.current_monitor().ok().flatten().ok_or("capture")?;
+    let under = at_cursor
+        .then(astra_platform::cursor)
+        .flatten()
+        .and_then(|p| app.monitor_from_point(p.x, p.y).ok().flatten());
+    let monitor = match under {
+        Some(m) => m,
+        None => win.current_monitor().ok().flatten().ok_or("capture")?,
+    };
     let (pos, size) = (*monitor.position(), *monitor.size());
     let exclude = crate::host::raw_of(&win).unwrap_or(0);
     tauri::async_runtime::spawn_blocking(move || {
@@ -897,18 +905,13 @@ async fn capture_screen(app: &AppHandle) -> Result<(Vec<u8>, Vec<u8>), String> {
 
 /// The screen for an action the user allowed (ASTRA left out by the system).
 pub async fn screen_png(app: &AppHandle) -> Result<Vec<u8>, String> {
-    capture_screen(app).await.map(|(image, _)| image)
+    capture_screen(app, false).await.map(|(image, _)| image)
 }
 
-/// A picture of the monitor the drop is on, without ASTRA, made only now that
-/// the user asked. It waits in ASTRA's folder until it is sent or discarded.
-#[tauri::command]
-pub async fn chat_capture(app: AppHandle) -> Result<Attached, String> {
-    let core = app.state::<Arc<AppCore>>().inner().clone();
-    if !core.features.lock().chat {
-        return Err("disabled".into());
-    }
-    let (image, small) = capture_screen(&app).await?;
+/// A capture kept in ASTRA's folder until it is sent or discarded, and
+/// allowed to go with a question.
+async fn capture_file(app: &AppHandle, at_cursor: bool) -> Result<Attached, String> {
+    let (image, small) = capture_screen(app, at_cursor).await?;
     let dir = captures_dir().ok_or("capture")?.to_path_buf();
     let path = tauri::async_runtime::spawn_blocking(move || {
         std::fs::create_dir_all(&dir).map_err(|_| "capture".to_string())?;
@@ -931,6 +934,53 @@ pub async fn chat_capture(app: AppHandle) -> Result<Attached, String> {
         problem: None,
         preview: Some(png_url(&small)),
     })
+}
+
+/// A picture of the monitor the drop is on, without ASTRA, made only now that
+/// the user asked. It waits in ASTRA's folder until it is sent or discarded.
+#[tauri::command]
+pub async fn chat_capture(app: AppHandle) -> Result<Attached, String> {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    if !core.features.lock().chat {
+        return Err("disabled".into());
+    }
+    capture_file(&app, false).await
+}
+
+/// «¿Qué hay en pantalla?»: the capture, and what is in front to pick the
+/// question by.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScreenLook {
+    file: Attached,
+    context: astra_core::voice::ScreenContext,
+}
+
+/// «¿Qué hay en pantalla?» (its shortcut, the palette, or by voice): the
+/// monitor under the pointer, without ASTRA, for the chat's field. Never
+/// sent from here: it goes to the AI the user chose only with a question
+/// (sent by the user, or the one they just said aloud).
+#[tauri::command]
+pub async fn screen_look(app: AppHandle) -> Result<ScreenLook, String> {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    {
+        let f = core.features.lock();
+        if !(f.chat && f.screen_look) {
+            return Err("disabled".into());
+        }
+    }
+    let front = tauri::async_runtime::spawn_blocking(astra_platform::speech::front_window)
+        .await
+        .ok()
+        .flatten();
+    let context = front
+        .filter(|f| !f.own)
+        .map_or(astra_core::voice::ScreenContext::General, |f| {
+            astra_core::voice::screen_context(&f.exe, &f.title, &f.class)
+        });
+    let file = capture_file(&app, true).await?;
+    tracing::info!(target: "ai", ?context, "screen captured for the chat");
+    Ok(ScreenLook { file, context })
 }
 
 /// A file taken out of the field before sending: a capture is deleted.

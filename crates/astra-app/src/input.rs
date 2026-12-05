@@ -19,6 +19,7 @@ use crate::{surface, AppCore};
 const PALETTE: i32 = 1;
 const MEDIA: i32 = 2;
 const NOTE: i32 = 3;
+const SCREEN: i32 = 4;
 const MAX_ITEMS: usize = 30;
 const MAX_ITEM_BYTES: usize = 100_000;
 /// When the default palette shortcut is taken by another app, these are tried
@@ -40,6 +41,7 @@ pub struct ShortcutsStatus {
     pub palette: HotkeyStatus,
     pub media: HotkeyStatus,
     pub note: HotkeyStatus,
+    pub screen: HotkeyStatus,
 }
 
 static STATUS: Mutex<Option<ShortcutsStatus>> = Mutex::new(None);
@@ -100,6 +102,11 @@ fn on_hotkey(id: i32) {
                 s.reveal();
             }
         }
+        SCREEN => {
+            tracing::debug!(target: "ui", "screen shortcut");
+            // The page takes the picture (it may have to hide itself first).
+            let _ = app.emit_to(surface::LABEL, "astra://hotkey", json!({ "action": "screen" }));
+        }
         _ => {}
     }
 }
@@ -137,9 +144,9 @@ fn on_clipboard(text: String) {
 pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
     let _ = APP.set(app.clone());
     let shortcuts = core.shortcuts.lock().clone();
-    let (clipboard, palette, selection) = {
+    let (clipboard, palette, selection, screen) = {
         let f = core.features.lock();
-        (f.clipboard, f.palette, f.selection && f.chat)
+        (f.clipboard, f.palette, f.selection && f.chat, f.screen_look && f.chat)
     };
     // Screenshots on the clipboard (Win+Shift+S): their thumbnail and actions.
     let shots = crate::shots::wants_clipboard(core);
@@ -159,10 +166,12 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
             (PALETTE, &shortcuts.palette),
             (MEDIA, &shortcuts.media),
             (NOTE, &shortcuts.note),
+            (SCREEN, &shortcuts.screen),
         ] {
             astra_platform::unregister_hotkey(w, id);
-            // The palette's shortcut goes with the palette feature.
-            if (id == PALETTE && !palette) || !hotkeys {
+            // The palette's shortcut goes with the palette feature, the
+            // screen's with «¿Qué hay en pantalla?».
+            if (id == PALETTE && !palette) || (id == SCREEN && !screen) || !hotkeys {
                 continue;
             }
             let Some(c) = combo else { continue };
@@ -184,6 +193,7 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
             match id {
                 PALETTE => status.palette = s,
                 MEDIA => status.media = s,
+                SCREEN => status.screen = s,
                 _ => status.note = s,
             }
         }
