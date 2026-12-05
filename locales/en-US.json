@@ -1575,7 +1575,10 @@
       "screenLookInfo": "With its shortcut, from the palette or by voice. The image goes only to the AI you chose, and only when you send the question (by voice, when you say it). ASTRA isn’t in it.",
       "remote": "The island on your phone",
       "remoteHint": "See and control ASTRA from your phone: music, agents, notifications and clipboard.",
-      "remoteInfo": "A page on your home network, with its own secret link. Off, no port is open. From the phone you can only: music and volume, allow or deny the permission on screen, and pass text between clipboards when you ask. Verification codes never leave the PC."
+      "remoteInfo": "A page on your home network, with its own secret link. Off, no port is open. From the phone you can only: music and volume, allow or deny the permission on screen, and pass text between clipboards when you ask. Verification codes never leave the PC.",
+      "presentation": "Presentation mode",
+      "presentationHint": "When you present or share your screen, ASTRA hides and turns on Do not disturb.",
+      "presentationInfo": "During a PowerPoint slide show, while you share your screen in Teams, Zoom or Google Meet, or with Windows in presentation mode, ASTRA hides and turns on Do not disturb. When it ends, everything goes back to how it was; Do not disturb only turns off if ASTRA turned it on. To tell, it looks at the open windows every 2 seconds (their class and title, on your PC), never at what is in them."
     },
     "platform": {
       "unavailable": "Not available on Linux yet (beta).",
@@ -3197,7 +3200,8 @@
         "14": "Windows' print queue (the document's name, its pages and the printer's state), to show what is printing on the island.",
         "15": "Only if you turn on screen time: which app is in front every 10 seconds (its name, never its title or what is in it).",
         "16": "Steam's files on your PC (what it downloads, whether a game is ready and how long you play), for the island and the week's play time. No account, no internet.",
-        "17": "In your notifications' text it looks, on your PC, for calls, verification codes and parcel deliveries, to show them better. A copied code stays out of the clipboard history and is cleared after 2 minutes."
+        "17": "In your notifications' text it looks, on your PC, for calls, verification codes and parcel deliveries, to show them better. A copied code stays out of the clipboard history and is cleared after 2 minutes.",
+        "18": "Only if presentation mode is on: the open windows (their class and title, on your PC) to tell whether you are sharing your screen or presenting; never what is in them."
       },
       "keepsTitle": "What it keeps, and where",
       "keeps": {

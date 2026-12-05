@@ -162,7 +162,8 @@ export function FeaturesPage(props: P): JSX.Element {
   return (
     <Page title={t("features.title")} subtitle={t("features.subtitle")}>
       <Group note={t("features.note")}>
-        <For each={FEATURES.filter((id) => id !== "notifications" || can(s(), "notifications"))}>
+        {/* Presentation mode reads Windows' own windows: not offered elsewhere. */}
+        <For each={FEATURES.filter((id) => (id !== "notifications" || can(s(), "notifications")) && (id !== "presentation" || s().platform?.os !== "linux"))}>
           {(id) => {
             // Clipboard history needs what this system cannot give yet; the
             // song's words need Music on.

@@ -30,6 +30,7 @@ pub mod ocr;
 pub mod open;
 pub mod os;
 pub mod power;
+pub mod presentation;
 pub mod printer;
 pub mod probe;
 pub mod record;

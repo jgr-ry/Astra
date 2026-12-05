@@ -1660,6 +1660,7 @@ mod tests {
         assert!(!odd.voice.speak && odd.voice.tts_voice.is_empty() && odd.voice.pause_in_fullscreen);
         let f: FeaturesConfig = serde_json::from_str("{}").unwrap();
         assert!(!f.wake_word && f.screen_look, "the wake word stays off until asked for");
+        assert!(f.presentation, "presentation mode is on for old files");
         let s: ShortcutsConfig = serde_json::from_str(r#"{"palette":"Ctrl+Space"}"#).unwrap();
         assert_eq!(s.screen.as_deref(), Some(SCREEN_SHORTCUT));
     }
@@ -1752,6 +1753,11 @@ pub struct FeaturesConfig {
     /// (the music, the agents and their requests, the latest notifications,
     /// the clipboards when asked). Off until asked for.
     pub remote: bool,
+    /// Presentation mode: while the user presents or shares the screen (a
+    /// PowerPoint slide show, a call sharing it), the drop hides and Do not
+    /// disturb goes on; both come back after. Reads the windows on screen
+    /// (their class and title, on the PC) every couple of seconds (Windows).
+    pub presentation: bool,
 }
 
 impl Default for FeaturesConfig {
@@ -1785,6 +1791,7 @@ impl Default for FeaturesConfig {
             wake_word: false,
             screen_look: true,
             remote: false,
+            presentation: true,
         }
     }
 }

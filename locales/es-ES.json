@@ -1575,7 +1575,10 @@
       "screenLookInfo": "Con su atajo, desde la paleta o por voz. La imagen va solo a la IA que elegiste y solo al enviar la pregunta (por voz, al decirla). ASTRA no sale en ella.",
       "remote": "La isla en el móvil",
       "remoteHint": "Mira y controla ASTRA desde el móvil: música, agentes, avisos y portapapeles.",
-      "remoteInfo": "Una página en tu red de casa, con su propio enlace secreto. Apagado no hay ningún puerto abierto. Desde el móvil solo se puede: música y volumen, permitir o denegar el permiso que esté en pantalla y pasar texto entre portapapeles cuando lo pides. Los códigos de verificación nunca salen del PC."
+      "remoteInfo": "Una página en tu red de casa, con su propio enlace secreto. Apagado no hay ningún puerto abierto. Desde el móvil solo se puede: música y volumen, permitir o denegar el permiso que esté en pantalla y pasar texto entre portapapeles cuando lo pides. Los códigos de verificación nunca salen del PC.",
+      "presentation": "Modo presentación",
+      "presentationHint": "Al presentar o compartir pantalla, ASTRA se oculta y activa No molestar.",
+      "presentationInfo": "Con una presentación de PowerPoint, al compartir pantalla en Teams, Zoom o Google Meet, o con Windows en modo presentación, ASTRA se oculta y activa No molestar. Al terminar, todo vuelve a estar como antes; No molestar solo se apaga si lo encendió ASTRA. Para saberlo mira cada 2 segundos las ventanas abiertas (su clase y título, en tu PC), nunca su contenido."
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
@@ -3197,7 +3200,8 @@
         "14": "La cola de impresión de Windows (el nombre del documento, sus páginas y el estado de la impresora), para enseñar lo que se imprime en la isla.",
         "15": "Solo si enciendes el tiempo de pantalla: qué app está delante cada 10 segundos (su nombre, nunca el título ni lo que hay en ella).",
         "16": "Los archivos de Steam en tu PC (qué descarga, si un juego está listo y cuánto juegas), para la isla y el tiempo de juego de la semana. Sin tu cuenta ni internet.",
-        "17": "En el texto de tus notificaciones busca, en tu PC, llamadas, códigos de verificación y envíos de paquetes, para enseñarlos mejor. Un código copiado no entra en el historial y se borra a los 2 minutos."
+        "17": "En el texto de tus notificaciones busca, en tu PC, llamadas, códigos de verificación y envíos de paquetes, para enseñarlos mejor. Un código copiado no entra en el historial y se borra a los 2 minutos.",
+        "18": "Solo si está encendido el modo presentación: las ventanas abiertas (su clase y título, en tu PC) para saber si compartes pantalla o presentas; nunca su contenido."
       },
       "keepsTitle": "Qué guarda y dónde",
       "keeps": {
