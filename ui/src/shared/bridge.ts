@@ -388,6 +388,8 @@ export interface GeneralConfig {
   /** How many things the island shows at once (1–3): the first in the pill,
    *  the others in bubbles beside it. */
   notchMax: number;
+  /** The most recently started thing in the middle (Settings › Top). */
+  notchRecentFirst?: boolean;
   /** Quick alerts in the closed notch or island (M-6), each on its own switch. */
   quick?: QuickAlerts;
   /** Space between the top of the screen and the drop, in px (drop mode). */

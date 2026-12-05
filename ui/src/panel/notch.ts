@@ -256,6 +256,74 @@ export function notchActivity(s: NotchState, items: NotchItemSetting[] = DEFAULT
   return notchActivities(s, items, 1).primary;
 }
 
+/** The items that are always there when shown (a time, the weather, a level,
+ *  days left): nothing "starts" for them. With the most recent in the middle
+ *  they only fill in when nothing else is going on. */
+export const AMBIENT: ReadonlySet<Activity["kind"]> = new Set(["clock", "weather", "battery", "countdown"]);
+
+/** What cannot wait and takes the middle whatever started last: an agent
+ *  waiting for an answer, a call ringing, a reminder or an event about to
+ *  begin (an alert). */
+export function urgentActivity(a: Activity): boolean {
+  if (a.kind === "agent") return a.state === "attention";
+  if (a.kind === "call") return a.state === "ringing";
+  if (a.kind === "notice") return a.of === "reminder" || a.of === "event";
+  return false;
+}
+
+/** How long something that went away keeps its start: a song changing (the
+ *  music pauses a moment) or a download finishing and the next one starting
+ *  is the same thing going on, not a new one jumping to the middle. */
+export const START_GRACE_MS = 3000;
+
+/** When each thing on show started (by `activityKey`), kept across updates. */
+export interface StartTracker {
+  /** What is going on now: what is new starts `now`; what stays keeps its
+   *  time; what is gone (longer than START_GRACE_MS) is forgotten. Calling
+   *  it again with the same keys changes nothing. */
+  seen(keys: readonly string[], now: number): ReadonlyMap<string, number>;
+}
+
+export interface StartTimes {
+  start: number;
+  last: number;
+}
+
+/** One step of the tracker, pure: `prev` (start and last seen per key) and
+ *  what is there `now` → the next times. */
+export function trackStarts(prev: ReadonlyMap<string, StartTimes>, keys: readonly string[], now: number): Map<string, StartTimes> {
+  const next = new Map<string, StartTimes>();
+  for (const k of keys) {
+    const was = prev.get(k);
+    next.set(k, { start: was ? was.start : now, last: now });
+  }
+  for (const [k, t] of prev) if (!next.has(k) && now - t.last < START_GRACE_MS) next.set(k, t);
+  return next;
+}
+
+export function createStartTracker(): StartTracker {
+  let times = new Map<string, StartTimes>();
+  return {
+    seen(keys, now) {
+      times = trackStarts(times, keys, now);
+      return new Map([...times].filter(([k]) => keys.includes(k)).map(([k, t]) => [k, t.start]));
+    },
+  };
+}
+
+/** Which thing an activity is, for its start time: the item it comes from;
+ *  a live integration by its run or deploy too (a new run is a new start). */
+export function activityKey(item: NotchItemId | "attention", a: Activity): string {
+  return a.kind === "live" ? `${item}:${a.id}` : item;
+}
+
+/** The most recent in the middle (Settings › Top, on by default): what the
+ *  tracker remembers and the time now. */
+export interface RecentFirst {
+  tracker: StartTracker;
+  now: number;
+}
+
 /**
  * What the notch or island shows: the first thing going on in the middle
  * and, up to `max` at once (Settings › Drop, 1–3), the next ones beside it —
@@ -263,17 +331,39 @@ export function notchActivity(s: NotchState, items: NotchItemSetting[] = DEFAULT
  * the left). An agent waiting for an answer is always first. The clock is
  * never beside: a time does not fit a bubble, and the middle says it when
  * nothing else is on. Never two of a kind.
+ *
+ * With `recent` (Settings › Top › "Lo más reciente en el centro") the middle
+ * is what started last instead of the first in the user's order: what cannot
+ * wait (urgentActivity) still comes first, the items that are always there
+ * (AMBIENT) only when nothing else is; two that start together go in the
+ * user's order. The sides stay in the user's order (the always-there ones
+ * after the rest).
  */
 export function notchActivities(
   s: NotchState,
   items: NotchItemSetting[] = DEFAULT_NOTCH,
   max: number = NOTCH_MAX.default,
+  recent: RecentFirst | null = null,
 ): { primary: Activity | null; others: Activity[] } {
-  const all = activities(s, items);
-  const primary = all[0] ?? null;
+  const all = entries(s, items);
+  let ordered = all;
+  if (recent) {
+    const starts = recent.tracker.seen(
+      all.filter((e) => !AMBIENT.has(e.a.kind)).map((e) => e.key),
+      recent.now,
+    );
+    const urgent = all.filter((e) => urgentActivity(e.a));
+    const started = all
+      .filter((e) => !urgentActivity(e.a) && !AMBIENT.has(e.a.kind))
+      .sort((x, y) => (starts.get(y.key) ?? 0) - (starts.get(x.key) ?? 0) || x.order - y.order);
+    const first = urgent[0] ?? started[0] ?? all[0];
+    const rest = all.filter((e) => e !== first);
+    ordered = first ? [first, ...rest.filter((e) => !AMBIENT.has(e.a.kind)), ...rest.filter((e) => AMBIENT.has(e.a.kind))] : [];
+  }
+  const primary = ordered[0]?.a ?? null;
   const n = Number.isFinite(max) ? Math.min(NOTCH_MAX.max, Math.max(NOTCH_MAX.min, Math.round(max))) : NOTCH_MAX.default;
   const others: Activity[] = [];
-  for (const a of all.slice(1)) {
+  for (const { a } of ordered.slice(1)) {
     if (others.length >= n - 1) break;
     if (a.kind === "clock" || a.kind === primary?.kind || others.some((o) => o.kind === a.kind)) continue;
     others.push(a);
@@ -281,21 +371,32 @@ export function notchActivities(
   return { primary, others };
 }
 
+/** One thing going on: what it shows, which thing it is (activityKey) and
+ *  its place in the user's order (the agent waiting for an answer: -1). */
+interface Entry {
+  a: Activity;
+  key: string;
+  order: number;
+}
+
 /** Everything going on, in the user's order, one per item. The meeting and
  *  the event soon are the same thing told two ways: the first of them in the
  *  user's order stands for both. */
-function activities(s: NotchState, items: NotchItemSetting[]): Activity[] {
-  const out: Activity[] = [];
-  if (s.attention || s.agents.some((a) => a === "question" || a === "approval")) out.push({ kind: "agent", state: "attention" });
-  for (const item of items) {
-    if (!item.visible) continue;
-    const a = activityOf(item.id, s);
-    if (!a) continue;
-    // The agent waiting for an answer already stands for the agents.
-    if (a.kind === "agent" && out[0]?.kind === "agent") continue;
-    if ((a.kind === "event" || a.kind === "meeting") && out.some((o) => o.kind === "event" || o.kind === "meeting")) continue;
-    out.push(a);
+function entries(s: NotchState, items: NotchItemSetting[]): Entry[] {
+  const out: Entry[] = [];
+  if (s.attention || s.agents.some((a) => a === "question" || a === "approval")) {
+    const a: Activity = { kind: "agent", state: "attention" };
+    out.push({ a, key: activityKey("attention", a), order: -1 });
   }
+  items.forEach((item, order) => {
+    if (!item.visible) return;
+    const a = activityOf(item.id, s);
+    if (!a) return;
+    // The agent waiting for an answer already stands for the agents.
+    if (a.kind === "agent" && out[0]?.a.kind === "agent") return;
+    if ((a.kind === "event" || a.kind === "meeting") && out.some((o) => o.a.kind === "event" || o.a.kind === "meeting")) return;
+    out.push({ a, key: activityKey(item.id, a), order });
+  });
   return out;
 }
 

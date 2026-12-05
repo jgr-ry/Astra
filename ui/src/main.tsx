@@ -8,7 +8,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { Activity } from "./bodies/bubble/Activity";
 import { Bubble } from "./bodies/bubble/Bubble";
 import type { Presence } from "./bodies/bubble/presence";
-import { agentLabelOf, callOf, countUp, DEFAULT_NOTCH, meetingOf, NOTCH_MAX, notchActivities, noticeLogoOf, phoneProgressOf } from "./panel/notch";
+import { agentLabelOf, callOf, countUp, createStartTracker, DEFAULT_NOTCH, meetingOf, NOTCH_MAX, notchActivities, noticeLogoOf, phoneProgressOf } from "./panel/notch";
 import { availableViews, chooseView, tapChoice, viewOfActivity, type ViewId } from "./panel/router";
 import { agentView, approvalView } from "./panel/views/Agent";
 import { chatView } from "./panel/views/Chat";
@@ -828,6 +828,10 @@ async function main() {
     });
     // How many things the notch or island shows at once (Settings › Drop); `?max=3` in a plain browser.
     const notchMax = () => snap()?.general.notchMax ?? (Number(query.get("max")) || NOTCH_MAX.default);
+    // The most recently started thing in the middle (Settings › Top, on by
+    // default; `?recent=0` in a plain browser): when each one started.
+    const recentFirst = () => snap()?.general.notchRecentFirst ?? query.get("recent") !== "0";
+    const starts = createStartTracker();
     const activities = createMemo<{ primary: Activity | null; others: Activity[] }>(() => {
       const f = features();
       const m = media.info();
@@ -918,6 +922,7 @@ async function main() {
         },
         notchItems(),
         notchMax(),
+        recentFirst() ? { tracker: starts, now: Date.now() } : null,
       );
     });
     // Swipes on the closed drop while the music is what it shows: sideways

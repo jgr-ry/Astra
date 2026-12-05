@@ -543,6 +543,13 @@ export function DropPage(props: P): JSX.Element {
           }}
           onChange={(notchItems) => void props.store.update("general", { notchItems })}
         />
+        <Row label={t("drop.notchRecent")} description={t("drop.notchRecentHint")} info={info("drop.notchRecentInfo")}>
+          <Toggle
+            label={t("drop.notchRecent")}
+            checked={s().general.notchRecentFirst ?? true}
+            onChange={(v) => void props.store.update("general", { notchRecentFirst: v })}
+          />
+        </Row>
       </Group>
       <Group title={t("drop.shotsTitle")}>
         <Row

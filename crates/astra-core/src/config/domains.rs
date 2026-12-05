@@ -351,6 +351,10 @@ pub struct GeneralConfig {
     /// How many things the island shows at once (M-4): the first in the pill,
     /// the others in bubbles beside it.
     pub notch_max: u8,
+    /// The most recently started thing goes in the middle (the rest beside
+    /// it in the user's order) instead of the first in the user's order.
+    /// What cannot wait (an agent asking, a call ringing) still goes first.
+    pub notch_recent_first: bool,
     /// Space between the top of the screen and the drop, in px (drop mode only).
     pub drop_gap: u8,
     /// How far below the top edge a click still opens the closed drop, in px
@@ -545,6 +549,7 @@ impl Default for GeneralConfig {
                 })
                 .collect(),
             notch_max: 2,
+            notch_recent_first: true,
             drop_gap: 3,
             grab_depth: 14,
             check_updates: true,
@@ -1437,6 +1442,15 @@ mod tests {
         let off: NotificationsConfig = serde_json::from_str(r#"{"otp":false}"#).unwrap();
         assert!(!off.otp && off.otp_clear);
         assert_eq!(serde_json::to_value(&off).unwrap()["otpClear"], true);
+    }
+
+    #[test]
+    fn the_most_recent_goes_in_the_middle_unless_turned_off() {
+        assert!(GeneralConfig::default().notch_recent_first);
+        let old: GeneralConfig = serde_json::from_str(r#"{"notchMax":3}"#).unwrap();
+        assert!(old.notch_recent_first);
+        let off: GeneralConfig = serde_json::from_str(r#"{"notchRecentFirst":false}"#).unwrap();
+        assert!(!off.sanitized().notch_recent_first);
     }
 
     #[test]
