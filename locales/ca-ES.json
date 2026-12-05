@@ -548,17 +548,12 @@
       "otpClearHint": "Si després no has copiat res més, el porta-retalls es buida.",
       "aiTitle": "IA i respostes",
       "aiNote": "El que demanis s'envia a {ai}, la IA activa a Configuració › IA: només el nom de l'app, el títol, el text i l'hora de cada avís, mai d'apps silenciades.",
-      "aiNoChat": "Activa «Xat amb IA» a Funcions per resumir i suggerir respostes.",
+      "aiNoChat": "Encén «Xat amb IA» a Funcions per resumir els avisos.",
       "aiSummary": "Resumir avisos amb la IA",
       "aiSummaryHint": "Botó «✦ Resumir» amb 4 avisos o més. Només s'envia en prémer-lo.",
       "aiSummaryInfo": "S'envien com a màxim els 30 avisos més recents que veus a ASTRA (app, títol, text i hora), cada text retallat. Mai els d'apps silenciades. El resum no es desa enlloc.",
       "summaryOnBack": "Resumir en tornar",
       "summaryOnBackHint": "A «Mentre no hi eres», el resum es demana sol, sense prémer res.",
-      "quickReply": "Respondre des de l'illa",
-      "quickReplyHint": "WhatsApp i Discord: escriu la resposta a l'avís que acaba d'arribar.",
-      "quickReplyInfo": "Windows deixa llegir les notificacions però no prémer-ne els botons ni escriure al quadre de resposta. Per això ASTRA copia la resposta i obre l'app: a WhatsApp, si qui escriu és un número de telèfon (contacte no desat), s'obre aquell xat amb el text ja escrit i només prems Retorn; si no, enganxa-la amb Ctrl+V. Discord no té enllaç a un missatge directe des d'un avís. ASTRA mai no envia res per tu.",
-      "replySuggestions": "Suggerir respostes amb la IA",
-      "replySuggestionsHint": "Botó «✦ Suggerir»: tres respostes curtes en l'idioma del missatge. Només en prémer-lo.",
       "parcelsTitle": "Paquets i enviaments",
       "parcelsNote": "ASTRA no llegeix el teu correu ni consulta serveis de seguiment: només els avisos que ja veus.",
       "parcels": "Detectar enviaments als avisos",
@@ -1127,7 +1122,7 @@
           "when": "Només quan ho demanes i prems enviar"
         },
         "16": {
-          "what": "Resumir avisos i suggerir resposta",
+          "what": "Resumir avisos",
           "to": "La IA del xat",
           "sent": "L'app, el títol i el text d'aquests avisos",
           "when": "Només en prémer-ho (mai d'apps silenciades)"
@@ -1803,7 +1798,7 @@
       "pauseFullscreen": "Pausar a pantalla completa",
       "pauseFullscreenHint": "Jocs, vídeos i presentacions.",
       "privacy": "Privadesa",
-      "privacyInfo": "La veu es processa al teu PC i no es desa. Només el que preguntes a la IA (i la pantalla, si la demanes) va a la IA que has triat. Els llums de casa i els missatges es queden al teu PC.",
+      "privacyInfo": "La veu es processa al teu PC i no es desa. Només el que preguntes a la IA (i la pantalla, si la demanes) va a la IA que has triat. Les ordres (música, temporitzador, la casa…) es fan al teu PC.",
       "screenTitle": "Què hi ha a la pantalla?",
       "screenLook": "Veure la pantalla quan ho demanes",
       "screenLookHint": "La drecera és a Teclat. La imatge va a la teva IA només en enviar."
@@ -2715,20 +2710,6 @@
         "overloaded": "La IA està saturada: prova-ho d'aquí a un moment.",
         "other": "Aquesta vegada no s'ha pogut resumir."
       }
-    },
-    "reply": {
-      "button": "Respondre",
-      "placeholder": "Respondre a {who}",
-      "suggest": "Suggerir",
-      "suggestHint": "La IA proposa tres respostes curtes",
-      "send": "Enviar",
-      "sendHint": "Copiar i obrir {app}",
-      "linked": "Xat obert a {app} amb la resposta: prem Retorn",
-      "opened": "Copiat · Enganxa-ho amb Ctrl+V a {app}",
-      "copied": "Copiat · Enganxa-ho amb Ctrl+V",
-      "failed": "No s'ha pogut copiar la resposta.",
-      "suggestFailed": "No s'han pogut suggerir respostes.",
-      "note": "Es copia i s'obre {app}: Windows no deixa escriure a l'avís."
     }
   },
   "linux": {
@@ -3290,7 +3271,7 @@
         "9": "Accions amb la selecció → la IA del xat: el text que tenies seleccionat, només quan tries a la paleta què fer-ne (Resumir, Traduir…).",
         "10": "Casa → només l'adreça del teu Home Assistant que escriguis, amb el teu token. Apagat de sèrie.",
         "11": "Dreceres de l'iPhone i l'illa al mòbil → no surt res de casa: l'ASTRA escolta a la teva xarxa, amb una clau secreta per a cadascuna, només si les encens. Els codis de verificació mai van al mòbil.",
-        "12": "Resumir avisos i suggerir respostes → la IA del xat: l'app, el títol i el text dels avisos, només en prémer-ho (mai d'apps silenciades).",
+        "12": "Resumir avisos → la IA del xat: l'app, el títol i el text dels avisos, només en prémer-ho (mai d'apps silenciades).",
         "13": "«Ei ASTRA» → la IA del xat rep el que dius després de la frase només si és una pregunta; les ordres (música, temporitzador, modes…) es fan al teu PC."
       },
       "neverTitle": "El que l'ASTRA no fa mai",
@@ -3685,10 +3666,7 @@
       "volume": "Volum al {detail} %",
       "muted": "So silenciat",
       "open": "Obrint {detail}",
-      "home": "Fet · {detail}",
-      "replyOpened": "Text copiat: enganxa’l a {detail}",
-      "replyCopied": "Text copiat: no hi ha avisos de {detail}, enganxa’l on vulguis",
-      "replyLinked": "Resposta escrita a {detail}: prem Retorn per enviar-la"
+      "home": "Fet · {detail}"
     },
     "error": {
       "nothing": "No t’he sentit",

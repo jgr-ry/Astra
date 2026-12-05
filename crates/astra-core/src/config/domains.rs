@@ -1607,9 +1607,9 @@ mod tests {
         let off: NotificationsConfig = serde_json::from_str(r#"{"otp":false}"#).unwrap();
         assert!(!off.otp && off.otp_clear);
         assert_eq!(serde_json::to_value(&off).unwrap()["otpClear"], true);
-        // Saved before the AI summary, replies and parcels: on, but the
-        // summary by itself when back (it sends without a click).
-        assert!(n.ai_summary && n.quick_reply && n.reply_suggestions && n.parcels);
+        // Saved before the AI summary and parcels: on, but the summary by
+        // itself when back (it sends without a click).
+        assert!(n.ai_summary && n.parcels);
         assert!(!n.summary_on_back);
         assert_eq!(serde_json::to_value(&off).unwrap()["summaryOnBack"], false);
     }
@@ -1847,13 +1847,6 @@ pub struct NotificationsConfig {
     /// a while away (it sends the notifications without a click). Off unless
     /// the user turns it on.
     pub summary_on_back: bool,
-    /// «Responder» on a WhatsApp or Discord notification that just arrived:
-    /// the reply goes to the clipboard and the app opens (Windows lets no
-    /// app type in another's notification). On unless switched off.
-    pub quick_reply: bool,
-    /// «✦ Sugerir» beside it: the AI writes three short replies (only on a
-    /// click). On unless switched off.
-    pub reply_suggestions: bool,
     /// Parcels: "llega hoy", "en reparto", "entregado" read in the
     /// notifications of shops, couriers and mail, shown in the island.
     /// On unless switched off.
@@ -1871,8 +1864,6 @@ impl Default for NotificationsConfig {
             otp_clear: true,
             ai_summary: true,
             summary_on_back: false,
-            quick_reply: true,
-            reply_suggestions: true,
             parcels: true,
         }
     }

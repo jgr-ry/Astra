@@ -1,4 +1,4 @@
-//! The AI on Windows notifications, replying from the island, and parcels
+//! The AI on Windows notifications (a summary) and parcels
 //! (astra-core `notif_ai`, `parcels`).
 //!
 //! - «Resumir» (Settings › Notifications, on unless switched off): what the
@@ -8,20 +8,13 @@
 //!   a muted app's; at most 30. The answer streams into the page
 //!   (`astra://digest`) and is kept nowhere; the log says how many went, never
 //!   what.
-//! - «Responder» on a WhatsApp or Discord notification: Windows lets ASTRA
-//!   read notifications but not press their buttons nor type in their reply
-//!   box (UserNotificationListener has no such call), so the reply goes to
-//!   the clipboard and the app opens: WhatsApp at the chat with the reply
-//!   written in, when the sender is a phone number (its `whatsapp://send`
-//!   link); otherwise the user pastes it (Ctrl+V). Nothing is ever sent for
-//!   the user. «✦ Sugerir» asks the AI for three short replies (on a click).
 //! - A tracking number (palette, Settings) opens its carrier's own page, and
 //!   the number is copied (a page that ignores it still has it to paste).
 
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use astra_core::notif_ai::{self, Note, ReplyApp};
+use astra_core::notif_ai::{self, Note};
 use astra_core::parcels::{self, Carrier};
 use parking_lot::Mutex;
 use serde::Serialize;
@@ -40,9 +33,6 @@ pub enum DigestEvent {
 
 /// The summary being written (one at a time: a new one stops it).
 static DIGEST: Mutex<Option<tauri::async_runtime::JoinHandle<()>>> = Mutex::new(None);
-
-/// The longest reply taken (characters).
-const MAX_REPLY: usize = 2000;
 
 fn now_ms() -> i64 {
     SystemTime::now()
@@ -131,94 +121,6 @@ pub fn notifications_summary_cancel() {
     if let Some(task) = DIGEST.lock().take() {
         task.abort();
     }
-}
-
-/// A WhatsApp or Discord notification the drop shows, with replying on.
-fn reply_target(core: &AppCore, id: u32) -> Result<(astra_platform::notifications::WinNotification, ReplyApp), String> {
-    let on = core.features.lock().notifications && core.notifications.lock().quick_reply;
-    if !on {
-        return Err("disabled".into());
-    }
-    let n = crate::notifications::shown_one(id).ok_or("gone")?;
-    let kind = notif_ai::reply_app(&n.app_id, &n.app).ok_or("unsupported")?;
-    Ok((n, kind))
-}
-
-/// Three short replies to notification `id` (a WhatsApp or Discord message),
-/// written by the chat's AI: only on a click, in the message's language.
-#[tauri::command]
-pub async fn notifications_suggest(app: AppHandle, id: u32) -> Result<Vec<String>, String> {
-    let core = app.state::<Arc<AppCore>>().inner().clone();
-    let (n, kind) = reply_target(&core, id)?;
-    let wanted = core.features.lock().chat && core.notifications.lock().reply_suggestions;
-    if !wanted {
-        return Err("disabled".into());
-    }
-    let (system, user) = notif_ai::reply_prompt(&n.app, &n.title, &n.body, &language(&core));
-    tracing::info!(target: "ai", app = ?kind, "reply suggestions asked");
-    let answer = crate::chat::ask_once(&app, &system, &user, |_| {}).await?;
-    let list = notif_ai::parse_suggestions(&answer.text);
-    if list.is_empty() {
-        return Err("empty".into());
-    }
-    Ok(list)
-}
-
-/// Replies to notification `id`: the text goes to the clipboard and the app
-/// opens — WhatsApp at the chat with the reply already written in when the
-/// sender is a phone number (`"linked"`: the user presses Enter); else the
-/// app (`"opened"`: the user pastes it), or nothing more when the app cannot
-/// be opened (`"copied"`). ASTRA never sends it.
-#[tauri::command]
-pub async fn notifications_reply(app: AppHandle, id: u32, text: String) -> Result<String, String> {
-    let core = app.state::<Arc<AppCore>>().inner().clone();
-    let (n, kind) = reply_target(&core, id)?;
-    let text = text.trim().to_string();
-    if text.is_empty() {
-        return Err("empty".into());
-    }
-    if text.chars().count() > MAX_REPLY {
-        return Err("tooLong".into());
-    }
-    let link = match kind {
-        ReplyApp::Whatsapp => notif_ai::whatsapp_link(&n.title, &text),
-        ReplyApp::Discord => None,
-    };
-    if !crate::input::write_text(&app, text).await? {
-        return Err("clipboard".into());
-    }
-    let outcome = if let Some(link) = link {
-        let opened = tauri::async_runtime::spawn_blocking(move || astra_platform::open::open_url(&link))
-            .await
-            .unwrap_or(false);
-        if opened {
-            "linked"
-        } else {
-            "copied"
-        }
-    } else {
-        let list = crate::actions::apps().await;
-        match list.iter().find(|a| a.id.eq_ignore_ascii_case(&n.app_id)).cloned() {
-            Some(target) => {
-                let launched = tauri::async_runtime::spawn_blocking(move || astra_platform::desktop::launch(&target))
-                    .await
-                    .map(|r| r.is_ok())
-                    .unwrap_or(false);
-                if launched {
-                    "opened"
-                } else {
-                    "copied"
-                }
-            }
-            None => "copied",
-        }
-    };
-    tracing::info!(target: "notification", app = ?kind, outcome, "reply handed to the app");
-    if outcome != "copied" {
-        // Answered: gone, as a notification clicked in Windows.
-        crate::notifications::notifications_dismiss(app, vec![id]);
-    }
-    Ok(outcome.into())
 }
 
 /// A tracking number and the carriers it may be from.

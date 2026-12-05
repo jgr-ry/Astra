@@ -57,8 +57,6 @@
     "allow-notifications-copy-code",
     "allow-notifications-summarize",
     "allow-notifications-summary-cancel",
-    "allow-notifications-suggest",
-    "allow-notifications-reply",
     "allow-parcels-detect",
     "allow-parcels-track",
     "allow-notifications-open",

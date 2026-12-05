@@ -59,8 +59,6 @@ export const ROWS: Record<PageId | "about", string[]> = {
     "notifications.otpClear",
     "notifications.aiSummary",
     "notifications.summaryOnBack",
-    "notifications.quickReply",
-    "notifications.replySuggestions",
     "notifications.parcels",
     "notifications.parcelsTrack",
     "notifications.hideBanners",

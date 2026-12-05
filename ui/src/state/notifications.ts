@@ -1,7 +1,7 @@
 // Windows notifications shown in the drop, fed by Rust (`astra://notifications`).
 // `?notifications` in a plain browser fakes a few; `?ring` a WhatsApp call;
 // `?otp` an SMS with a verification code (`?otp=alnum`: letters and digits);
-// `?reply` a WhatsApp message just arrived (to answer from the island);
+// `?reply` a WhatsApp message just arrived;
 // `?package=out|delivered|today|pickup` a parcel's news from Amazon or Correos.
 
 import { createMemo, createSignal, type Accessor } from "solid-js";

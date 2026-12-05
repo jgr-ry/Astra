@@ -878,9 +878,8 @@ async function main() {
     // Back after ten minutes or more: what arrived meanwhile, from what the
     // drop already holds; the first time back each morning, the day ahead too.
     const startedAt = performance.now();
-    // The AI on notifications (Settings › Notifications): the summary, and
-    // replying to WhatsApp and Discord from the island. Each needs its switch
-    // and, for the AI, the chat on.
+    // The AI on notifications (Settings › Notifications): the summary. It
+    // needs its switch and the chat on.
     const digest = createDigestStore();
     onCleanup(() => digest.dispose());
     const nc = () => snap()?.notifications;
@@ -890,8 +889,6 @@ async function main() {
         features().notifications &&
         features().chat &&
         (nc()?.aiSummary ?? true),
-      reply: () => features().notifications && (nc()?.quickReply ?? true),
-      suggest: () => features().chat && (nc()?.replySuggestions ?? true),
     };
     // `?summary` in a plain browser: a summary written at once (in the page
     // back after being away with `?back`, else in the list).
@@ -1521,7 +1518,6 @@ async function main() {
         () =>
           snap()?.platform?.os !== "linux" &&
           (snap()?.notifications.otpClear ?? true),
-        notifAi,
       ),
       incoming: incomingView(catalog, notifications, () => closePanel()),
       game: gameView(catalog, steam, () => closePanel()),

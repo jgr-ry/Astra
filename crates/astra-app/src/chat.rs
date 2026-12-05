@@ -1371,19 +1371,18 @@ async fn attempt(
 
 /// An answer to one question asked outside the conversation (`ask_once`).
 pub struct OnceAnswer {
-    pub text: String,
     /// The AI that answered (its id: "anthropic", "openai"…).
     pub provider: String,
     /// Cut short by the model's length limit.
     pub cut: bool,
 }
 
-/// The most an answer to `ask_once` may be (tokens): a summary, a few replies.
+/// The most an answer to `ask_once` may be (tokens): a summary.
 const ONCE_MAX_TOKENS: u32 = 700;
 
-/// One question outside the chat (a summary of the notifications, replies
-/// to suggest): with the chat's AIs in the user's order (the next one when
-/// one is out of credit or unreachable before writing anything), its own
+/// One question outside the chat (a summary of the notifications): with the
+/// chat's AIs in the user's order (the next one when one is out of credit or
+/// unreachable before writing anything), its own
 /// system prompt, no actions and no web search. Nothing is kept: not in the
 /// conversation, not on disk. `on_text`: each piece as it streams in.
 pub async fn ask_once(
@@ -1421,7 +1420,6 @@ pub async fn ask_once(
             Ok(r) if r.text.trim().is_empty() => return Err("empty".into()),
             Ok(r) => {
                 return Ok(OnceAnswer {
-                    text: r.text,
                     provider: p.id.id().to_string(),
                     cut: r.cut,
                 })

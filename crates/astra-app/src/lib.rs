@@ -464,8 +464,6 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             notifications::notifications_copy_code,
             notif_ai::notifications_summarize,
             notif_ai::notifications_summary_cancel,
-            notif_ai::notifications_suggest,
-            notif_ai::notifications_reply,
             notif_ai::parcels_detect,
             notif_ai::parcels_track,
             notifications::notifications_open,

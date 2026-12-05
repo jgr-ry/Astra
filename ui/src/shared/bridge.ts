@@ -624,10 +624,6 @@ export interface NotificationsConfig {
   aiSummary?: boolean;
   /** The summary comes by itself in «Mientras no estabas» (off by default). */
   summaryOnBack?: boolean;
-  /** «Responder» on WhatsApp and Discord notifications. */
-  quickReply?: boolean;
-  /** «✦ Sugerir»: three replies by the AI (only on a click). */
-  replySuggestions?: boolean;
   /** Parcels read from shops' and couriers' notifications. */
   parcels?: boolean;
 }
@@ -1278,11 +1274,6 @@ export const notificationsBridge = {
    *  `astra://digest` events for `req`; resolves how many went. */
   summarize: (req: number, sinceMs: number | null, auto: boolean) => attempt<number>("notifications_summarize", { req, sinceMs, auto }),
   summaryCancel: () => call<void>("notifications_summary_cancel"),
-  /** Three short replies to a WhatsApp or Discord message, by the AI. */
-  suggest: (id: number) => attempt<string[]>("notifications_suggest", { id }),
-  /** The reply goes to the clipboard and the app opens: "linked" (WhatsApp
-   *  at the chat, written in), "opened" (paste it) or "copied". */
-  reply: (id: number, text: string) => attempt<"linked" | "opened" | "copied">("notifications_reply", { id, text }),
 };
 
 export const parcelsBridge = {

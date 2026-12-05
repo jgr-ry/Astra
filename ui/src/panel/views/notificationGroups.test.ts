@@ -48,14 +48,9 @@ describe("one-time codes", () => {
   });
 });
 
-import { plainSummary, replyAppOf } from "./notificationGroups";
+import { plainSummary } from "./notificationGroups";
 
 describe("the AI on notifications", () => {
-  it("answers WhatsApp and Discord only", () => {
-    expect(replyAppOf({ appId: "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App", app: "WhatsApp" })).toBe("whatsapp");
-    expect(replyAppOf({ appId: "com.squirrel.Discord.Discord", app: "Discord" })).toBe("discord");
-    expect(replyAppOf({ appId: "Outlook", app: "Outlook" })).toBeNull();
-  });
   it("shows the summary as plain lines", () => {
     expect(plainSummary("**Marta** pregunta algo\n- 3 correos\n## CI")).toBe("Marta pregunta algo\n· 3 correos\nCI");
   });

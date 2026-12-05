@@ -944,25 +944,6 @@ export function NotificationsPage(props: P): JSX.Element {
               onChange={(v) => void props.store.update("notifications", { summaryOnBack: v })}
             />
           </Row>
-          <Row label={t("notifications.quickReply")} description={t("notifications.quickReplyHint")} info={info("notifications.quickReplyInfo")}>
-            <Toggle
-              label={t("notifications.quickReply")}
-              checked={s().notifications.quickReply ?? true}
-              onChange={(v) => void props.store.update("notifications", { quickReply: v })}
-            />
-          </Row>
-          <Row
-            label={t("notifications.replySuggestions")}
-            description={t("notifications.replySuggestionsHint")}
-            disabled={!s().features.chat || !(s().notifications.quickReply ?? true)}
-          >
-            <Toggle
-              label={t("notifications.replySuggestions")}
-              checked={(s().notifications.replySuggestions ?? true) && (s().notifications.quickReply ?? true) && s().features.chat}
-              disabled={!s().features.chat || !(s().notifications.quickReply ?? true)}
-              onChange={(v) => void props.store.update("notifications", { replySuggestions: v })}
-            />
-          </Row>
         </Group>
         <Group title={t("notifications.parcelsTitle")} note={t("notifications.parcelsNote")}>
           <Row label={t("notifications.parcels")} description={t("notifications.parcelsHint")} info={info("notifications.parcelsInfo")}>

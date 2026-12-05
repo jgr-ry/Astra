@@ -7,7 +7,7 @@
 //!   what was said after it in the same breath.
 //! - [`parse`]: what a command asks for, in Spanish, English or Catalan —
 //!   music, a timer, a reminder, a mode, an app, Do not disturb, the volume,
-//!   the home (lights), a reply to someone, the screen, or else a question
+//!   the home (lights), the screen, or else a question
 //!   for the AI.
 //! - [`screen_context`]: which question fits what is on screen ("¿Cómo
 //!   arreglo este error?", "Explícame este código"…), from the window in front.
@@ -258,11 +258,6 @@ pub enum Intent {
         change: VolumeChange,
     },
     Home(HomeCommand),
-    /// Write `message` to `to` (the latest notification from them).
-    Reply {
-        to: String,
-        message: String,
-    },
     /// Look at the screen and ask the AI `question`.
     Screen {
         question: String,
@@ -469,35 +464,6 @@ pub fn parse(text: &str) -> Intent {
         return Intent::Screen { question: clean(text) };
     }
 
-    // A reply: "responde a Marta que ya voy", "dile a Marta que…", "reply to Marta that…".
-    if [
-        "responde",
-        "contesta",
-        "responder",
-        "contestar",
-        "dile",
-        "escribe",
-        "escribele",
-        "reply",
-        "answer",
-        "tell",
-        "text",
-        "respon",
-        "digues",
-        "escriu",
-    ]
-    .contains(&first)
-    {
-        let i = skip(&w, 1, &["a", "to", "al", "le"]);
-        if let Some(k) = (i + 1..w.len()).find(|&k| ["que", "that", "diciendo", "saying"].contains(&w[k].norm.as_str())) {
-            let to = span(text, &w, i, k);
-            let message = tail(text, &w, k + 1);
-            if !to.is_empty() && !message.is_empty() {
-                return Intent::Reply { to, message };
-            }
-        }
-    }
-
     // A reminder: the reminders' own reader finds the time.
     if [
         "recuerdame",
@@ -661,19 +627,6 @@ pub fn parse(text: &str) -> Intent {
     }
 
     Intent::Ask { question: clean(text) }
-}
-
-/// Whether a notification's title names `who` ("Marta" in "Marta García",
-/// "la Marta" in "Marta"): every word said, articles aside, is a word of the
-/// title, accents and case aside.
-pub fn names_person(title: &str, who: &str) -> bool {
-    let said: Vec<String> = words(who)
-        .into_iter()
-        .map(|w| w.norm)
-        .filter(|w| !["el", "la", "l", "en", "na", "the", "a"].contains(&w.as_str()))
-        .collect();
-    let title: Vec<String> = words(title).into_iter().map(|w| w.norm).collect();
-    !said.is_empty() && said.iter().all(|w| title.contains(w))
 }
 
 /// An answer as it is read aloud: Markdown's marks, code blocks and links
@@ -1032,54 +985,11 @@ mod tests {
     }
 
     #[test]
-    fn replies() {
-        assert_eq!(
-            parse("Responde a Marta que ya voy."),
-            Intent::Reply {
-                to: "Marta".into(),
-                message: "ya voy".into()
-            }
-        );
-        assert_eq!(
-            parse("dile a Ana García que llego en 5 minutos"),
-            Intent::Reply {
-                to: "Ana García".into(),
-                message: "llego en 5 minutos".into()
-            }
-        );
-        assert_eq!(
-            parse("reply to Tom that I'm on my way"),
-            Intent::Reply {
-                to: "Tom".into(),
-                message: "I'm on my way".into()
-            }
-        );
-        assert_eq!(
-            parse("digues a la Marta que ja vinc"),
-            Intent::Reply {
-                to: "la Marta".into(),
-                message: "ja vinc".into()
-            }
-        );
-    }
-
-    #[test]
     fn answers_are_read_without_their_marks() {
         assert_eq!(plain("**Sí**, mira [esto](https://example.com)."), "Sí, mira esto.");
         assert_eq!(plain("# Título\n- uno\n- dos"), "Título uno dos");
         assert_eq!(plain("Así:\n```rust\nfn main() {}\n```\nListo."), "Así: Listo.");
         assert_eq!(plain("`código` y _cursiva_"), "código y cursiva");
-    }
-
-    #[test]
-    fn who_a_notification_is_from() {
-        assert!(names_person("Marta García", "Marta"));
-        assert!(names_person("Marta", "la Marta"));
-        assert!(names_person("JOSÉ LUIS", "jose luis"));
-        assert!(names_person("Familia: Marta", "Marta"));
-        assert!(!names_person("Martina", "Marta"));
-        assert!(!names_person("Marta", "Ana"));
-        assert!(!names_person("Marta", "la"));
     }
 
     #[test]

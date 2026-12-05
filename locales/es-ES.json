@@ -548,17 +548,12 @@
       "otpClearHint": "Si no has copiado nada después, el portapapeles se vacía.",
       "aiTitle": "IA y respuestas",
       "aiNote": "Lo que pidas se envía a {ai}, la IA activa en Ajustes › IA: solo el nombre de la app, el título, el texto y la hora de cada aviso, nunca de apps silenciadas.",
-      "aiNoChat": "Enciende «Chat con IA» en Funciones para resumir y sugerir respuestas.",
+      "aiNoChat": "Enciende «Chat con IA» en Funciones para resumir los avisos.",
       "aiSummary": "Resumir avisos con la IA",
       "aiSummaryHint": "Botón «✦ Resumir» con 4 avisos o más. Solo se envía al pulsarlo.",
       "aiSummaryInfo": "Se envían como mucho los 30 avisos más recientes que ves en ASTRA (app, título, texto y hora), cada texto recortado. Nunca los de apps silenciadas. El resumen no se guarda en ningún sitio.",
       "summaryOnBack": "Resumir al volver",
       "summaryOnBackHint": "En «Mientras no estabas», el resumen se pide solo, sin pulsar nada.",
-      "quickReply": "Responder desde la isla",
-      "quickReplyHint": "WhatsApp y Discord: escribe la respuesta en el aviso que acaba de llegar.",
-      "quickReplyInfo": "Windows deja leer las notificaciones pero no pulsar sus botones ni escribir en su cuadro de respuesta. Por eso ASTRA copia tu respuesta y abre la app: en WhatsApp, si quien escribe es un número de teléfono (contacto sin guardar), se abre ese chat con el texto ya escrito y solo pulsas Intro; si no, pégalo con Ctrl+V. Discord no tiene enlace a un mensaje directo desde un aviso. ASTRA nunca envía nada por ti.",
-      "replySuggestions": "Sugerir respuestas con la IA",
-      "replySuggestionsHint": "Botón «✦ Sugerir»: tres respuestas cortas en el idioma del mensaje. Solo al pulsarlo.",
       "parcelsTitle": "Paquetes y envíos",
       "parcelsNote": "ASTRA no lee tu correo ni consulta servicios de seguimiento: solo los avisos que ya ves.",
       "parcels": "Detectar envíos en los avisos",
@@ -1127,7 +1122,7 @@
           "when": "Solo cuando lo pides y pulsas enviar"
         },
         "16": {
-          "what": "Resumir avisos y sugerir respuesta",
+          "what": "Resumir avisos",
           "to": "La IA del chat",
           "sent": "La app, el título y el texto de esos avisos",
           "when": "Solo al pulsarlo (nunca de apps silenciadas)"
@@ -1803,7 +1798,7 @@
       "pauseFullscreen": "Pausar en pantalla completa",
       "pauseFullscreenHint": "Juegos, vídeos y presentaciones.",
       "privacy": "Privacidad",
-      "privacyInfo": "La voz se procesa en tu PC y no se guarda. Solo lo que preguntas a la IA (y la pantalla, si la pides) va a la IA que elegiste. La luz de la casa y los mensajes se quedan en tu PC.",
+      "privacyInfo": "La voz se procesa en tu PC y no se guarda. Solo lo que preguntas a la IA (y la pantalla, si la pides) va a la IA que elegiste. Las órdenes (música, temporizador, la casa…) se hacen en tu PC.",
       "screenTitle": "¿Qué hay en pantalla?",
       "screenLook": "Ver la pantalla al pedirlo",
       "screenLookHint": "Su atajo está en Teclado. La imagen va a tu IA solo al enviar."
@@ -2715,20 +2710,6 @@
         "overloaded": "La IA está saturada: prueba en un momento.",
         "other": "No se pudo resumir esta vez."
       }
-    },
-    "reply": {
-      "button": "Responder",
-      "placeholder": "Responder a {who}",
-      "suggest": "Sugerir",
-      "suggestHint": "La IA propone tres respuestas cortas",
-      "send": "Enviar",
-      "sendHint": "Copiar y abrir {app}",
-      "linked": "Abierto el chat en {app} con tu respuesta: pulsa Intro",
-      "opened": "Copiado · Pégalo con Ctrl+V en {app}",
-      "copied": "Copiado · Pégalo con Ctrl+V",
-      "failed": "No se pudo copiar la respuesta.",
-      "suggestFailed": "No se pudieron sugerir respuestas.",
-      "note": "Se copia y se abre {app}: Windows no deja escribir en el aviso."
     }
   },
   "linux": {
@@ -3290,7 +3271,7 @@
         "9": "Acciones con la selección → la IA del chat: el texto que tenías seleccionado, solo cuando eliges en la paleta qué hacer con él (Resumir, Traducir…).",
         "10": "Casa → solo la dirección de tu Home Assistant que escribas, con tu token. Apagado de serie.",
         "11": "Atajos del iPhone y la isla en el móvil → nada sale de tu casa: ASTRA escucha en tu red, con una clave secreta para cada uno, solo si los enciendes. Los códigos de verificación nunca van al móvil.",
-        "12": "Resumir avisos y sugerir respuestas → la IA del chat: la app, el título y el texto de los avisos, solo al pulsarlo (nunca de apps silenciadas).",
+        "12": "Resumir avisos → la IA del chat: la app, el título y el texto de los avisos, solo al pulsarlo (nunca de apps silenciadas).",
         "13": "«Oye ASTRA» → la IA del chat recibe lo que dices después de la frase solo si es una pregunta; las órdenes (música, temporizador, modos…) se hacen en tu PC."
       },
       "neverTitle": "Lo que ASTRA no hace nunca",
@@ -3685,10 +3666,7 @@
       "volume": "Volumen al {detail} %",
       "muted": "Sonido silenciado",
       "open": "Abriendo {detail}",
-      "home": "Hecho · {detail}",
-      "replyOpened": "Texto copiado: pégalo en {detail}",
-      "replyCopied": "Texto copiado: no hay avisos de {detail}, pégalo donde quieras",
-      "replyLinked": "Respuesta escrita en {detail}: pulsa Intro para enviarla"
+      "home": "Hecho · {detail}"
     },
     "error": {
       "nothing": "No te he oído",

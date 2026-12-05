@@ -548,17 +548,12 @@
       "otpClearHint": "If you haven’t copied anything since, the clipboard is emptied.",
       "aiTitle": "AI and replies",
       "aiNote": "What you ask for goes to {ai}, the active AI in Settings › AI: only each notification's app name, title, text and time, never from muted apps.",
-      "aiNoChat": "Turn on “AI chat” in Features to summarise and suggest replies.",
+      "aiNoChat": "Turn on “AI chat” in Features to summarise notifications.",
       "aiSummary": "Summarise notifications with AI",
       "aiSummaryHint": "“✦ Summarise” button with 4 or more. Sent only when you press it.",
       "aiSummaryInfo": "At most the 30 newest notifications you see in ASTRA are sent (app, title, text and time), each text trimmed. Never those of muted apps. The summary is not stored anywhere.",
       "summaryOnBack": "Summarise when you’re back",
       "summaryOnBackHint": "In “While you were away”, the summary is asked for by itself, without a click.",
-      "quickReply": "Reply from the island",
-      "quickReplyHint": "WhatsApp and Discord: write the reply on the notification that just arrived.",
-      "quickReplyInfo": "Windows lets apps read notifications but not press their buttons or type in their reply box. So ASTRA copies your reply and opens the app: in WhatsApp, if the sender is a phone number (an unsaved contact), that chat opens with the text already written and you just press Enter; otherwise paste it with Ctrl+V. Discord has no link to a direct message from a notification. ASTRA never sends anything for you.",
-      "replySuggestions": "Suggest replies with AI",
-      "replySuggestionsHint": "“✦ Suggest” button: three short replies in the message’s language. Only when pressed.",
       "parcelsTitle": "Parcels and deliveries",
       "parcelsNote": "ASTRA doesn’t read your email or ask tracking services: only the notifications you already see.",
       "parcels": "Spot deliveries in notifications",
@@ -1127,7 +1122,7 @@
           "when": "Only when you ask and press send"
         },
         "16": {
-          "what": "Summarise notifications and suggest replies",
+          "what": "Summarise notifications",
           "to": "The chat's AI",
           "sent": "The app, title and text of those notifications",
           "when": "Only when you press it (never from muted apps)"
@@ -1803,7 +1798,7 @@
       "pauseFullscreen": "Pause in full screen",
       "pauseFullscreenHint": "Games, videos and presentations.",
       "privacy": "Privacy",
-      "privacyInfo": "Your voice is processed on your PC and never kept. Only what you ask the AI (and the screen, if you ask about it) goes to the AI you chose. Home lights and messages stay on your PC.",
+      "privacyInfo": "Your voice is processed on your PC and never kept. Only what you ask the AI (and the screen, if you ask about it) goes to the AI you chose. Commands (music, timer, your home…) run on your PC.",
       "screenTitle": "What’s on screen?",
       "screenLook": "See the screen when asked",
       "screenLookHint": "Its shortcut is in Keyboard. The image goes to your AI only when you send."
@@ -2715,20 +2710,6 @@
         "overloaded": "The AI is busy: try again in a moment.",
         "other": "Couldn’t summarise this time."
       }
-    },
-    "reply": {
-      "button": "Reply",
-      "placeholder": "Reply to {who}",
-      "suggest": "Suggest",
-      "suggestHint": "AI offers three short replies",
-      "send": "Send",
-      "sendHint": "Copy and open {app}",
-      "linked": "Chat opened in {app} with your reply: press Enter",
-      "opened": "Copied · Paste it with Ctrl+V in {app}",
-      "copied": "Copied · Paste it with Ctrl+V",
-      "failed": "Couldn’t copy the reply.",
-      "suggestFailed": "Couldn’t suggest replies.",
-      "note": "It’s copied and {app} opens: Windows doesn’t allow typing into the notification."
     }
   },
   "linux": {
@@ -3290,7 +3271,7 @@
         "9": "Actions on the selection → the chat's AI: the text you had selected, only when you choose in the palette what to do with it (Summarise, Translate…).",
         "10": "Home → only the Home Assistant address you type, with your token. Off by default.",
         "11": "iPhone Shortcuts and the island on your phone → nothing leaves your home: ASTRA listens on your network, with a secret key for each, only if you turn them on. Verification codes never go to the phone.",
-        "12": "Summarise notifications and suggest replies → the chat's AI: the app, title and text of the notifications, only when you press it (never from muted apps).",
+        "12": "Summarise notifications → the chat's AI: the app, title and text of the notifications, only when you press it (never from muted apps).",
         "13": "“Hey ASTRA” → the chat's AI gets what you say after the phrase only if it is a question; commands (music, timer, modes…) run on your PC."
       },
       "neverTitle": "What ASTRA never does",
@@ -3685,10 +3666,7 @@
       "volume": "Volume at {detail}%",
       "muted": "Sound muted",
       "open": "Opening {detail}",
-      "home": "Done · {detail}",
-      "replyOpened": "Text copied: paste it in {detail}",
-      "replyCopied": "Text copied: no notifications from {detail}, paste it anywhere",
-      "replyLinked": "Reply written in {detail}: press Enter to send it"
+      "home": "Done · {detail}"
     },
     "error": {
       "nothing": "I didn’t hear you",

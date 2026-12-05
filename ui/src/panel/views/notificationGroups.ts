@@ -63,15 +63,6 @@ export function codeGroups(code: string): string[] {
   return [code];
 }
 
-/** The chat apps a reply can be written to (Rust decides for real: notif_ai.rs). */
-export function replyAppOf(n: { appId: string; app: string }): "whatsapp" | "discord" | null {
-  const id = n.appId.toLowerCase();
-  const name = n.app.toLowerCase();
-  if (id.includes("whatsapp") || name === "whatsapp" || name.startsWith("whatsapp ")) return "whatsapp";
-  if (id.includes("discord") || name === "discord") return "discord";
-  return null;
-}
-
 /** The summary's text as shown: plain lines (any Markdown marks dropped). */
 export function plainSummary(text: string): string {
   return text

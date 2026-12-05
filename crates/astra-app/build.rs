@@ -56,8 +56,6 @@ const COMMANDS: &[&str] = &[
     "notifications_copy_code",
     "notifications_summarize",
     "notifications_summary_cancel",
-    "notifications_suggest",
-    "notifications_reply",
     "parcels_detect",
     "parcels_track",
     "notifications_open",

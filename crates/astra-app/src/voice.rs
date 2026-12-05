@@ -16,7 +16,7 @@
 //! voice (and the microphone dot), what is said is heard until a pause (10 s
 //! at most), written down, and done (`astra_core::voice::parse`): the music,
 //! a timer, a reminder, a mode, an app, Do not disturb, the volume, the home
-//! (`set_home_handler`), a reply, the screen, or else a question for the
+//! (`set_home_handler`), the screen, or else a question for the
 //! chat, whose answer is read aloud (only for questions asked by voice).
 
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
@@ -605,32 +605,6 @@ async fn route(app: &AppHandle, core: &Arc<AppCore>, text: String) {
                 None => fail(app, "noHome", Some(command.target)),
             }
         }
-        Intent::Reply { to, message } => {
-            // A notification from them that the island can answer (WhatsApp,
-            // Discord): its own reply — written in for WhatsApp, on the
-            // clipboard with the app open otherwise. Never sent by ASTRA.
-            if let Some((id, app_name)) = crate::notifications::latest_from(&to) {
-                match crate::notif_ai::notifications_reply(app.clone(), id, message.clone()).await {
-                    Ok(o) if o == "linked" => return done(app, "replyLinked", Some(app_name)),
-                    Ok(o) if o == "opened" => return done(app, "replyOpened", Some(app_name)),
-                    Ok(_) => return done(app, "replyCopied", Some(to)),
-                    Err(_) => {}
-                }
-            }
-            // Otherwise the words go to the clipboard and the app opens, for
-            // the user to paste them.
-            let copied = crate::input::write_text(app, message.clone()).await.unwrap_or(false);
-            if !copied {
-                return fail(app, "clipboard", None);
-            }
-            match crate::notifications::latest_from(&to) {
-                Some((id, app_name)) => {
-                    let _ = crate::notifications::notifications_open(app.clone(), id).await;
-                    done(app, "replyOpened", Some(app_name));
-                }
-                None => done(app, "replyCopied", Some(to)),
-            }
-        }
     }
 }
 
@@ -645,7 +619,6 @@ fn intent_name(i: &Intent) -> &'static str {
         Intent::DoNotDisturb { .. } => "dnd",
         Intent::Volume { .. } => "volume",
         Intent::Home(_) => "home",
-        Intent::Reply { .. } => "reply",
         Intent::Screen { .. } => "screen",
         Intent::Ask { .. } => "ask",
         Intent::Nothing => "nothing",
