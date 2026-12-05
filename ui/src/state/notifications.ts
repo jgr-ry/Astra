@@ -97,6 +97,18 @@ export function parcelNow(items: WinNotification[], parcels: Record<string, Parc
   return null;
 }
 
+/** The apps' logos after a reading: new ones replace the old (a better logo
+ *  that came later), and an empty one takes the app's logo back (it was
+ *  Windows' generic picture): the app shows its initial. */
+export function mergeIcons(known: Record<string, string>, incoming: Record<string, string>): Record<string, string> {
+  const out = { ...known };
+  for (const [app, url] of Object.entries(incoming)) {
+    if (url) out[app] = url;
+    else delete out[app];
+  }
+  return out;
+}
+
 /** A logo for the fake notifications of a plain browser: a rounded tile with a drawing. */
 function fakeLogo(bg: string, inner: string): string {
   return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${bg}"/>${inner}</svg>`)}`;
@@ -125,7 +137,7 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
     setCalls(p.calls ?? {});
     setOtps(p.otps ?? {});
     setParcels(p.parcels ?? {});
-    if (Object.keys(p.icons).length) setIcons((m) => ({ ...m, ...p.icons }));
+    if (Object.keys(p.icons).length) setIcons((m) => mergeIcons(m, p.icons));
     setOpenable(new Set((p.openable ?? []).map((a) => a.toLowerCase())));
     const ring = p.ring ?? null;
     // A call ringing is not "what just arrived": it has a page of its own.
@@ -276,7 +288,7 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
   return {
     access,
     items,
-    icon: (appId) => icons()[appId] ?? null,
+    icon: (appId) => icons()[appId] || null,
     openable: (appId) => openable().has(appId.toLowerCase()),
     unread,
     markRead: () => setUnread(0),

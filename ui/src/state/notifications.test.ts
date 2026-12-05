@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CallNote, WinNotification } from "../shared/bridge";
-import { callIn } from "./notifications";
+import { callIn, mergeIcons } from "./notifications";
 
 const n = (id: number, title: string, body: string): WinNotification => ({ id, appId: "WA", app: "WhatsApp", title, body, createdAtMs: id });
 const note = (ringing: boolean, who: string, news = true): CallNote => ({ ringing, who, video: false, news });
@@ -35,5 +35,15 @@ describe("parcels in the island", () => {
     // Out for delivery yesterday: over.
     expect(parcelNow([p(1, 13 * 60)], { "1": { carrier: "seur", status: "out" } }, at)).toBeNull();
     expect(parcelNow([p(1, 5)], {}, at)).toBeNull();
+  });
+});
+
+describe("apps' logos", () => {
+  it("takes a better logo that came later and drops one taken back", () => {
+    const known = { Discord: "data:image/png;base64,generic", Chrome: "data:image/png;base64,generic", WA: "data:image/png;base64,wa" };
+    const next = mergeIcons(known, { Discord: "data:image/png;base64,discord", Chrome: "" });
+    expect(next).toEqual({ Discord: "data:image/png;base64,discord", WA: "data:image/png;base64,wa" });
+    // The old map is left as it was (a signal's value).
+    expect(known.Chrome).toBe("data:image/png;base64,generic");
   });
 });

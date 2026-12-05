@@ -1208,7 +1208,8 @@ export interface WinNotification {
 export interface NotificationsPayload {
   access: NotificationAccess;
   items: WinNotification[];
-  /** App id → logo (`data:` URL); only new ones (all in a snapshot). */
+  /** App id → logo (`data:` URL); only new ones (all in a snapshot). An
+   *  empty one takes the app's logo back. */
   icons: Record<string, string>;
   /** Ids that just arrived. */
   fresh: number[];

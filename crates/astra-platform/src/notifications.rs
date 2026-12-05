@@ -43,7 +43,8 @@ pub struct WinNotification {
     pub created_at_ms: i64,
 }
 
-/// An app's logo for its notifications.
+/// An app's logo for its notifications. No `bytes`: the logo sent for this
+/// app before is taken back (it was Windows' generic picture).
 #[derive(Debug, Clone)]
 pub struct AppIcon {
     pub app_id: String,
@@ -142,23 +143,30 @@ pub use imp::{access, banner, current, registered_apps, request_access, set_bann
 
 #[cfg(windows)]
 mod imp {
+    use std::collections::hash_map::DefaultHasher;
     use std::collections::HashMap;
+    use std::hash::{Hash, Hasher};
+    use std::io::Read;
+    use std::path::{Path, PathBuf};
     use std::sync::mpsc::{Receiver, RecvTimeoutError};
     use std::time::{Duration, Instant};
 
+    use astra_core::app_logo::{self, ExeId, GenericLogos, Got, LogoAsks, StandIn};
     use astra_core::media::ticks_to_unix_ms;
-    use windows::core::{Interface, HSTRING, PWSTR};
+    use windows::core::{Interface, GUID, HSTRING, PWSTR};
     use windows_future::IAsyncOperation;
 
     use crate::winrt::join_within;
     use windows::Foundation::Size;
     use windows::Storage::Streams::DataReader;
     use windows::Win32::Foundation::ERROR_SUCCESS;
-    use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
+    use windows::Win32::System::Com::{CoInitializeEx, CoTaskMemFree, COINIT_MULTITHREADED};
     use windows::Win32::System::Registry::{
         RegCloseKey, RegCreateKeyExW, RegDeleteKeyValueW, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW, RegSetValueExW, HKEY,
-        HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_READ, KEY_SET_VALUE, REG_DWORD, REG_OPTION_NON_VOLATILE, RRF_RT_REG_DWORD,
+        HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_QUERY_VALUE, KEY_READ, KEY_SET_VALUE, REG_DWORD, REG_OPTION_NON_VOLATILE,
+        RRF_RT_REG_DWORD, RRF_RT_REG_SZ,
     };
+    use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DEFAULT};
     use windows::UI::Notifications::Management::{UserNotificationListener, UserNotificationListenerAccessStatus};
     use windows::UI::Notifications::{KnownNotificationBindings, NotificationKinds, UserNotification};
 
@@ -167,14 +175,13 @@ mod imp {
     const POLL: Duration = Duration::from_millis(1500);
     /// While Windows' banners are being taken away (`Msg::Fast`).
     const FAST_POLL: Duration = Duration::from_millis(250);
-    /// An app's logo that did not come is asked again this long after.
-    const ICON_RETRY: Duration = Duration::from_secs(60);
     /// Checked this often while access is not allowed (the user may grant it).
     const IDLE: Duration = Duration::from_secs(10);
     const MAX_ICON: u64 = 256 * 1024;
-    /// An app's logo is asked for this many times before giving up on it (the
-    /// first try can time out while the shell is busy, right after logging in).
-    const ICON_TRIES: u8 = 3;
+    /// A Store package's manifest is read up to this size.
+    const MAX_MANIFEST: u64 = 2 * 1024 * 1024;
+    /// The logo's side in pixels: sharp at 200 % where the panel shows it at 32 px.
+    const LOGO_PX: u32 = 64;
     /// Longest wait on Windows for the list or an app's logo.
     const WINDOWS_LIMIT: Duration = Duration::from_secs(5);
 
@@ -259,16 +266,40 @@ mod imp {
         })
     }
 
-    /// The best logo for an app's notifications. A Store app (its id has a
-    /// "!") has a proper logo of its own in Windows; a desktop program usually
-    /// gets a generic placeholder there (Discord, WhatsApp desktop, Chrome's
-    /// web notifications), so its Start menu icon — the one the person knows —
-    /// goes first.
-    fn logo_of(n: &UserNotification, app: &str) -> Option<AppIcon> {
+    /// The best logo for an app's notifications, and whether it is the app's
+    /// own (`astra_core::app_logo`). A Store app (its id has a "!"): the
+    /// unplated logo its package has (as the taskbar draws it), else the one
+    /// Windows gives. A desktop program usually gets a generic placeholder
+    /// from Windows (Discord, WhatsApp desktop, Chrome's web notifications), so
+    /// its Start menu icon goes first, then the icon it registered for its
+    /// notifications, then its program's own; Windows' logo is only a stand-in
+    /// — and none when another app got the very same picture (then theirs,
+    /// in `taken_back`, is no logo either).
+    fn logo_of(
+        n: &UserNotification,
+        app: &str,
+        generic: &mut GenericLogos,
+        taken_back: &mut Vec<String>,
+    ) -> Option<(AppIcon, Got)> {
         if app.contains('!') {
-            icon(n).or_else(|| start_menu_icon(app))
-        } else {
-            start_menu_icon(app).or_else(|| icon(n))
+            return package_icon(n, app)
+                .or_else(|| icon(n))
+                .or_else(|| start_menu_icon(app))
+                .map(|i| (i, Got::Own));
+        }
+        if let Some(i) = start_menu_icon(app)
+            .or_else(|| registered_icon(app))
+            .or_else(|| exe_icon(app))
+        {
+            return Some((i, Got::Own));
+        }
+        let i = icon(n)?;
+        match generic.note(app, &i.bytes) {
+            StandIn::Unique => Some((i, Got::StandIn)),
+            StandIn::Generic { others } => {
+                taken_back.extend(others);
+                None
+            }
         }
     }
 
@@ -297,10 +328,9 @@ mod imp {
         let logo = info
             .DisplayInfo()
             .ok()?
-            // 64 px: sharp at 150 % scaling where the panel shows it at ~32 px.
             .GetLogo(Size {
-                Width: 64.0,
-                Height: 64.0,
+                Width: LOGO_PX as f32,
+                Height: LOGO_PX as f32,
             })
             .ok()?;
         let stream = join_within(logo.OpenReadAsync().ok()?, WINDOWS_LIMIT).ok()?;
@@ -332,7 +362,7 @@ mod imp {
             name: String::new(),
             id: app_id.to_string(),
         };
-        let bytes = crate::desktop::app_icon(&app, 64)?;
+        let bytes = crate::desktop::app_icon(&app, LOGO_PX)?;
         if bytes.is_empty() || bytes.len() as u64 > MAX_ICON {
             return None;
         }
@@ -341,6 +371,133 @@ mod imp {
             mime: "image/png".into(),
             bytes,
         })
+    }
+
+    /// A small local file's bytes (none when empty, unreadable or over `max`).
+    fn read_small(path: &Path, max: u64) -> Option<Vec<u8>> {
+        let mut bytes = Vec::new();
+        std::fs::File::open(path).ok()?.take(max + 1).read_to_end(&mut bytes).ok()?;
+        (!bytes.is_empty() && bytes.len() as u64 <= max).then_some(bytes)
+    }
+
+    /// A Store app's logo from its package: the file its manifest names for
+    /// this app, in the variant the taskbar draws (no coloured plate, sharp at
+    /// `LOGO_PX`) — `GetLogo` often gives the plated or a tiny one. Only files
+    /// inside the package folder are read.
+    fn package_icon(n: &UserNotification, app: &str) -> Option<AppIcon> {
+        let (_, entry) = app.split_once('!')?;
+        let root = PathBuf::from(n.AppInfo().ok()?.Package().ok()?.InstalledPath().ok()?.to_os_string());
+        let manifest = read_small(&root.join("AppxManifest.xml"), MAX_MANIFEST)?;
+        let logo = app_logo::manifest_logo(&String::from_utf8_lossy(&manifest), entry)?;
+        let parts = app_logo::safe_relative(&logo)?;
+        let (file, dirs) = parts.split_last()?;
+        let dir = dirs.iter().fold(root, |p, d| p.join(d));
+        let names: Vec<String> = std::fs::read_dir(&dir)
+            .ok()?
+            .filter_map(|e| e.ok()?.file_name().into_string().ok())
+            .take(4000)
+            .collect();
+        let best = app_logo::best_asset(file, &names, LOGO_PX)?;
+        let bytes = read_small(&dir.join(best), MAX_ICON)?;
+        let mime = image_mime(&bytes)?;
+        Some(AppIcon {
+            app_id: app.to_string(),
+            mime: mime.into(),
+            bytes,
+        })
+    }
+
+    /// A string value under HKCU or HKLM (environment variables expanded).
+    fn reg_string(root: HKEY, key: &str, value: &str) -> Option<String> {
+        let (key, value) = (HSTRING::from(key), HSTRING::from(value));
+        let mut buf = vec![0u16; 1024];
+        let mut size = (buf.len() * 2) as u32;
+        // SAFETY: the buffer is ours and its size in bytes is passed; a longer
+        // value fails (ERROR_MORE_DATA) and reads as none.
+        let r = unsafe {
+            RegGetValueW(
+                root,
+                &key,
+                &value,
+                RRF_RT_REG_SZ,
+                None,
+                Some(buf.as_mut_ptr().cast()),
+                Some(&mut size),
+            )
+        };
+        if r != ERROR_SUCCESS {
+            return None;
+        }
+        let len = (size as usize / 2).saturating_sub(1).min(buf.len());
+        Some(String::from_utf16_lossy(&buf[..len]))
+    }
+
+    /// The picture in a local file: an image as it is; an icon, a program or
+    /// a library drawn by the shell (the icon it holds).
+    fn file_logo(app: &str, path: &Path) -> Option<AppIcon> {
+        if !path.is_file() {
+            return None;
+        }
+        let ext = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(str::to_ascii_lowercase)
+            .unwrap_or_default();
+        let (mime, bytes) = if matches!(ext.as_str(), "exe" | "dll" | "ico") {
+            ("image/png", crate::desktop::file_icon(path, LOGO_PX)?)
+        } else {
+            let bytes = read_small(path, MAX_ICON)?;
+            (image_mime(&bytes)?, bytes)
+        };
+        if bytes.is_empty() || bytes.len() as u64 > MAX_ICON {
+            return None;
+        }
+        Some(AppIcon {
+            app_id: app.to_string(),
+            mime: mime.into(),
+            bytes,
+        })
+    }
+
+    /// The icon a desktop app registered for its notifications
+    /// (`Software\Classes\AppUserModelId\<id>`, `IconUri`: what Windows draws
+    /// on its banners when the app has no Start menu entry). A local file only.
+    fn registered_icon(app: &str) -> Option<AppIcon> {
+        settings_key(app)?;
+        let key = format!(r"Software\Classes\AppUserModelId\{app}");
+        let uri = [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE]
+            .into_iter()
+            .find_map(|root| reg_string(root, &key, "IconUri"))?;
+        file_logo(app, Path::new(&app_logo::local_icon_path(&uri)?))
+    }
+
+    /// A known folder's path from its GUID (without braces).
+    fn known_folder(guid: &str) -> Option<PathBuf> {
+        let id = GUID::try_from(guid).ok()?;
+        // SAFETY: the string Windows allocates is read, then freed once.
+        unsafe {
+            let p = SHGetKnownFolderPath(&id, KF_FLAG_DEFAULT, None).ok()?;
+            let s = p.to_string().ok();
+            CoTaskMemFree(Some(p.0 as *const _));
+            s.map(PathBuf::from)
+        }
+    }
+
+    /// The icon of the program an app id that is a path names
+    /// (`{known folder}\Steam\steam.exe`, `C:\…\app.exe`), when it is not in
+    /// the Start menu.
+    fn exe_icon(app: &str) -> Option<AppIcon> {
+        let path = match app_logo::exe_of_app_id(app)? {
+            ExeId::Path(p) => PathBuf::from(p),
+            ExeId::InKnownFolder { folder, rest } => known_folder(&folder)?.join(rest),
+        };
+        file_logo(app, &path)
+    }
+
+    fn image_hash(bytes: &[u8]) -> u64 {
+        let mut h = DefaultHasher::new();
+        bytes.hash(&mut h);
+        h.finish()
     }
 
     /// The notifications in Windows' list right now (one read, for the probe).
@@ -368,9 +525,12 @@ mod imp {
         };
         tracing::info!(target: "notification", "reading Windows notifications");
         let mut last: Vec<WinNotification> = Vec::new();
-        // App id → how many times its logo was asked for (ICON_TRIES = done).
-        // Per app: how many times its logo was asked for, and when last.
-        let mut icon_tries: HashMap<String, (u8, Instant)> = HashMap::new();
+        // Per app: when its logo was asked for and what came
+        // (`astra_core::app_logo::LogoAsks`), and the picture sent for it.
+        let started = Instant::now();
+        let mut asks: HashMap<String, LogoAsks> = HashMap::new();
+        let mut sent: HashMap<String, u64> = HashMap::new();
+        let mut generic = GenericLogos::default();
         let mut fast = false;
         let mut first = true;
         let mut was_allowed = false;
@@ -395,21 +555,43 @@ mod imp {
                         let mut items: Vec<WinNotification> = raw.iter().filter_map(read).collect();
                         items.sort_by(|a, b| b.created_at_ms.cmp(&a.created_at_ms).then(b.id.cmp(&a.id)));
                         let mut icons = Vec::new();
+                        let now_ms = started.elapsed().as_millis() as i64;
                         for n in &raw {
                             let app = n.AppInfo().and_then(|i| i.AppUserModelId()).map(|h| h.to_string());
-                            if let Ok(app) = app {
-                                let (tries, at) = icon_tries.entry(app.clone()).or_insert((0, Instant::now()));
-                                // Asked once per app; while none comes, again a
-                                // minute later (right after signing in the shell
-                                // is busy and every try in a row failed), up to
-                                // ICON_TRIES times.
-                                if *tries < ICON_TRIES && (*tries == 0 || at.elapsed() >= ICON_RETRY) {
-                                    *tries += 1;
-                                    *at = Instant::now();
-                                    if let Some(i) = logo_of(n, &app) {
-                                        *tries = ICON_TRIES;
+                            let Ok(app) = app else { continue };
+                            if app.is_empty() {
+                                continue;
+                            }
+                            // Asked once per app; while its own logo has not
+                            // come (right after signing in the shell is busy;
+                            // a Start menu entry can come later), again later
+                            // and less often (`LogoAsks`). A stand-in shown
+                            // meanwhile is replaced when the real one comes.
+                            let a = asks.entry(app.clone()).or_default();
+                            if !a.due(now_ms) {
+                                continue;
+                            }
+                            let mut taken_back = Vec::new();
+                            match logo_of(n, &app, &mut generic, &mut taken_back) {
+                                Some((i, got)) => {
+                                    a.asked(now_ms, got);
+                                    let h = image_hash(&i.bytes);
+                                    if sent.get(&app) != Some(&h) {
+                                        sent.insert(app.clone(), h);
                                         icons.push(i);
                                     }
+                                }
+                                None => a.asked(now_ms, Got::Nothing),
+                            }
+                            // Windows' generic picture, shown for another app
+                            // while it was the only one with it: taken back.
+                            for other in taken_back {
+                                if asks.get(&other).is_some_and(|a| a.best() == Got::StandIn) && sent.remove(&other).is_some() {
+                                    icons.push(AppIcon {
+                                        app_id: other,
+                                        mime: String::new(),
+                                        bytes: Vec::new(),
+                                    });
                                 }
                             }
                         }
