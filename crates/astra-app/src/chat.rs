@@ -1204,54 +1204,42 @@ impl<'a> Use<'a> {
     }
 }
 
-/// One AI, one try.
-async fn attempt(
-    app: &AppHandle,
-    chat: &Chat,
-    turn: u64,
-    p: &AiProviderSetting,
-    model: &str,
-    with: Use<'_>,
-) -> Result<Reply, Failure> {
-    let Use {
-        web_search,
-        tools,
-        no_calls,
-    } = with;
-    let key = match p.id.key_name() {
+/// The provider's key, read from the secret store just before the request
+/// (None for the local ones that need none).
+async fn key_for(p: &AiProviderSetting) -> Result<Option<String>, Failure> {
+    match p.id.key_name() {
         // The secret store can be slow (a locked keyring): off the async workers.
-        Some(name) => Some(
+        Some(name) => Ok(Some(
             tauri::async_runtime::spawn_blocking(move || astra_platform::secrets::read_secret(name))
                 .await
                 .ok()
                 .flatten()
                 .ok_or_else(|| "noKey".to_string())?,
-        ),
-        None => None,
-    };
-    if model.is_empty() {
-        return Err(String::from("noModel").into());
+        )),
+        None => Ok(None),
     }
+}
+
+/// Sends `body` (in the provider's own format) to `p`, and reads its
+/// answer as it streams in (`on`: each piece of text, a web search).
+async fn post<F: FnMut(Piece<'_>) + Send>(
+    p: &AiProviderSetting,
+    key: Option<String>,
+    body: &Value,
+    on: F,
+) -> Result<Reply, Failure> {
     let http = client(Duration::from_secs(90))?;
     let request = if p.id == AiProvider::Anthropic {
-        let mut body = chat.conversation.lock().request(model, web_search, tools);
-        if no_calls && body.get("tools").is_some() {
-            body["tool_choice"] = serde_json::json!({ "type": "none" });
-        }
         http.post(ai::ANTHROPIC_ENDPOINT)
             .header("x-api-key", key.unwrap_or_default())
             .header("anthropic-version", ai::ANTHROPIC_VERSION)
             .header("content-type", "application/json")
-            .json(&body)
+            .json(body)
     } else {
-        let mut body = providers::chat_request(&chat.conversation.lock(), model, p.id, tools)?;
-        if no_calls && !tools.is_empty() {
-            body["tool_choice"] = serde_json::json!("none");
-        }
         let mut req = http
             .post(format!("{}/chat/completions", p.id.base_url(&p.url)))
             .header("content-type", "application/json")
-            .json(&body);
+            .json(body);
         if let Some(k) = key {
             req = req.bearer_auth(k);
         }
@@ -1281,10 +1269,162 @@ async fn attempt(
         });
     }
     if p.id == AiProvider::Anthropic {
-        stream(app, turn, response, SseParser::default()).await
+        stream(response, SseParser::default(), on).await
     } else {
-        stream(app, turn, response, ChatSseParser::default()).await
+        stream(response, ChatSseParser::default(), on).await
     }
+}
+
+/// One AI, one try.
+async fn attempt(
+    app: &AppHandle,
+    chat: &Chat,
+    turn: u64,
+    p: &AiProviderSetting,
+    model: &str,
+    with: Use<'_>,
+) -> Result<Reply, Failure> {
+    let Use {
+        web_search,
+        tools,
+        no_calls,
+    } = with;
+    let key = key_for(p).await?;
+    if model.is_empty() {
+        return Err(String::from("noModel").into());
+    }
+    let body = if p.id == AiProvider::Anthropic {
+        let mut body = chat.conversation.lock().request(model, web_search, tools);
+        if no_calls && body.get("tools").is_some() {
+            body["tool_choice"] = serde_json::json!({ "type": "none" });
+        }
+        body
+    } else {
+        let mut body = providers::chat_request(&chat.conversation.lock(), model, p.id, tools)?;
+        if no_calls && !tools.is_empty() {
+            body["tool_choice"] = serde_json::json!("none");
+        }
+        body
+    };
+    post(p, key, &body, |piece| match piece {
+        Piece::Text(text) => emit(
+            app,
+            ChatEvent::Delta {
+                turn,
+                text: text.to_string(),
+            },
+        ),
+        Piece::Searching => emit(app, ChatEvent::Searching { turn }),
+    })
+    .await
+}
+
+/// An answer to one question asked outside the conversation (`ask_once`).
+pub struct OnceAnswer {
+    pub text: String,
+    /// The AI that answered (its id: "anthropic", "openai"…).
+    pub provider: String,
+    /// Cut short by the model's length limit.
+    pub cut: bool,
+}
+
+/// The most an answer to `ask_once` may be (tokens): a summary, a few replies.
+const ONCE_MAX_TOKENS: u32 = 700;
+
+/// One question outside the chat (a summary of the notifications, replies
+/// to suggest): with the chat's AIs in the user's order (the next one when
+/// one is out of credit or unreachable before writing anything), its own
+/// system prompt, no actions and no web search. Nothing is kept: not in the
+/// conversation, not on disk. `on_text`: each piece as it streams in.
+pub async fn ask_once(
+    app: &AppHandle,
+    system: &str,
+    question: &str,
+    mut on_text: impl FnMut(&str) + Send,
+) -> Result<OnceAnswer, String> {
+    let core = app.state::<Arc<AppCore>>().inner().clone();
+    if !core.features.lock().chat {
+        return Err("disabled".into());
+    }
+    let (order, claude_model, _) = plan(&core, None).await?;
+    let mut conv = Conversation::default();
+    conv.push_user_message(serde_json::json!({ "role": "user", "content": question }));
+    let mut last = String::from("no-key");
+    for (i, p) in order.iter().enumerate() {
+        let model = if p.id == AiProvider::Anthropic {
+            claude_model.clone()
+        } else {
+            p.model.clone()
+        };
+        let mut tries = 0;
+        let result = loop {
+            tries += 1;
+            let r = once_attempt(p, &model, &conv, system, &mut on_text).await;
+            // Busy for a moment: once more after a breath.
+            if tries == 1 && matches!(&r, Err(f) if !f.streamed && f.code == "overloaded") {
+                tokio::time::sleep(OVERLOADED_WAIT).await;
+                continue;
+            }
+            break r;
+        };
+        match result {
+            Ok(r) if r.text.trim().is_empty() => return Err("empty".into()),
+            Ok(r) => {
+                return Ok(OnceAnswer {
+                    text: r.text,
+                    provider: p.id.id().to_string(),
+                    cut: r.cut,
+                })
+            }
+            Err(f) => {
+                tracing::info!(target: "ai", provider = p.id.id(), code = %f.code, streamed = f.streamed, "one-off question failed");
+                if i + 1 < order.len() && !f.streamed && providers::can_fall_back(&f.code) {
+                    last = f.code;
+                    continue;
+                }
+                return Err(f.code);
+            }
+        }
+    }
+    Err(last)
+}
+
+async fn once_attempt(
+    p: &AiProviderSetting,
+    model: &str,
+    conv: &Conversation,
+    system: &str,
+    on_text: &mut (impl FnMut(&str) + Send),
+) -> Result<Reply, Failure> {
+    let key = key_for(p).await?;
+    if model.is_empty() {
+        return Err(String::from("model").into());
+    }
+    let body = if p.id == AiProvider::Anthropic {
+        let mut body = conv.request(model, false, &[]);
+        body["system"] = Value::String(system.to_string());
+        body["max_tokens"] = ONCE_MAX_TOKENS.into();
+        body
+    } else {
+        let mut body = providers::chat_request(conv, model, p.id, &[])?;
+        // The chat's system prompt is the first message: this question's own instead.
+        if let Some(first) = body.get_mut("messages").and_then(|m| m.get_mut(0)) {
+            first["content"] = Value::String(system.to_string());
+        }
+        body
+    };
+    post(p, key, &body, |piece| {
+        if let Piece::Text(t) = piece {
+            on_text(t);
+        }
+    })
+    .await
+}
+
+/// What streams in: a piece of the answer's text, or a web search starting.
+enum Piece<'a> {
+    Text(&'a str),
+    Searching,
 }
 
 /// Either stream format.
@@ -1318,8 +1458,12 @@ impl Parser for ChatSseParser {
     }
 }
 
-/// Streams the reply, emitting text as it arrives. Returns the whole round.
-async fn stream<P: Parser>(app: &AppHandle, turn: u64, mut response: reqwest::Response, mut parser: P) -> Result<Reply, Failure> {
+/// Streams the reply, telling `on` each piece as it arrives. Returns the whole round.
+async fn stream<P: Parser, F: FnMut(Piece<'_>)>(
+    mut response: reqwest::Response,
+    mut parser: P,
+    mut on: F,
+) -> Result<Reply, Failure> {
     let mut pending: Vec<u8> = Vec::new();
     let mut reply = String::new();
     let mut ended = false;
@@ -1352,9 +1496,9 @@ async fn stream<P: Parser>(app: &AppHandle, turn: u64, mut response: reqwest::Re
             match event {
                 StreamEvent::Text(t) => {
                     reply.push_str(&t);
-                    emit(app, ChatEvent::Delta { turn, text: t });
+                    on(Piece::Text(&t));
                 }
-                StreamEvent::Searching => emit(app, ChatEvent::Searching { turn }),
+                StreamEvent::Searching => on(Piece::Searching),
                 StreamEvent::Error { code, message } => {
                     tracing::warn!(target: "ai", code, "stream error: {message}");
                     return Err(Failure {

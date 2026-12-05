@@ -26,6 +26,7 @@ mod logging;
 mod lyrics;
 mod media;
 mod note;
+mod notif_ai;
 mod notifications;
 mod palette;
 mod paths;
@@ -455,6 +456,12 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             notifications::notifications_open_privacy,
             notifications::notifications_dismiss,
             notifications::notifications_copy_code,
+            notif_ai::notifications_summarize,
+            notif_ai::notifications_summary_cancel,
+            notif_ai::notifications_suggest,
+            notif_ai::notifications_reply,
+            notif_ai::parcels_detect,
+            notif_ai::parcels_track,
             notifications::notifications_open,
             notifications::notifications_mute,
             timer::timer_get,
