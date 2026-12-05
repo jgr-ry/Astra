@@ -3110,7 +3110,17 @@
     },
     "features": {
       "title": "Què vols a l'ASTRA?",
-      "subtitle": "El que apaguis no gasta res: ni xarxa ni memòria. Tot això i més, a Configuració › Funcions."
+      "subtitle": "El que apaguis no gasta res: ni xarxa ni memòria. Tot això i més, a Configuració › Funcions.",
+      "group": {
+        "basics": "El bàsic",
+        "ai": "IA i veu",
+        "pc": "El teu PC i jocs",
+        "connections": "Mòbil, casa i serveis",
+        "personality": "Personalitat"
+      },
+      "orbHint": "Una esfera de llum a l'illa en repòs.",
+      "modesHint": "Feina, Joc i Nit amb un toc.",
+      "achievementsHint": "Petits assoliments, només al teu PC."
     },
     "start": {
       "title": "Arrencada i aspecte",
@@ -3132,7 +3142,7 @@
     "done": {
       "title": "Fet!",
       "subtitle": "Així es fa servir:",
-      "note": "Tota la resta (dreceres, integracions, automatitzacions, el mòbil…) és a la Configuració.",
+      "note": "Tota la resta (dreceres, integracions, la casa, l'iPhone, els modes, la veu…) és a Configuració.",
       "settings": "Obre la Configuració",
       "start": "Comença",
       "how": {
@@ -3150,16 +3160,18 @@
         "3": "El que copies, per a l'historial del porta-retalls: només en memòria, s'esborra en tancar l'ASTRA i no va mai a la IA. El que les apps marquen com a privat (contrasenyes) no hi entra.",
         "4": "Les captures i baixades noves (el nom, la mida i una miniatura), per tenir-les a mà. No obre mai programes.",
         "5": "Les sessions del Claude Code, el Codex o el Cursor, només si en connectes els ganxos a la Configuració: què fan i el que et pregunten.",
-        "6": "La teva pantalla, només quan prems «Mira la pantalla» al xat, permets que la IA la miri o fas un retall a Fitxers (es desa amb les teves captures).",
+        "6": "La teva pantalla, només quan la demanes: «Mira la pantalla» al xat, «Què hi ha a la pantalla?» (drecera, paleta o veu), si permets que la IA la miri o en fer un retall a Fitxers. La imatge va a la IA només en prémer enviar.",
         "7": "Els teus fitxers, només els que hi deixes anar o tries, o els que permets que la IA cerqui o llegeixi (a Escriptori, Documents, Baixades, Imatges, Música i Vídeos).",
-        "8": "No grava àudio llevat de mentre dictes (amb el micro del xat o de la paleta), no llegeix el que escrius (només les seves dreceres de teclat) i no fa servir la càmera, la ubicació ni el Bluetooth.",
+        "8": "No grava àudio llevat de mentre dictes o si encens «Ei ASTRA» (apagat de sèrie: llavors escolta al teu PC només aquesta frase, sense desar res). No llegeix el que escrius (només les seves dreceres) ni fa servir la càmera o la ubicació. Del Bluetooth només llegeix la bateria dels teus aparells i els avisos de bateria dels AirPods propers; mai s'hi connecta ni envia res.",
         "9": "Quines apps fan servir la càmera o el micròfon, del que Windows anota per al seu propi indicador (només els seus noms), per al punt verd o groc del notch i l'illa.",
         "10": "La teva veu, només mentre dictes: es passa a text al teu PC, no es desa i no en surt mai.",
         "11": "El text que tens seleccionat a l'app de davant, només en prémer la drecera de la paleta i mai en un camp de contrasenya, per oferir-te què fer-ne; es queda a la memòria un quart d'hora com a màxim.",
         "12": "Quanta estona fa que no toques el teclat ni el ratolí (només aquest temps, mai quines tecles ni on), per a «Mentre no hi eres» i «Bon dia».",
         "13": "Només si tries l’avís de volum de l’ASTRA en lloc del del Windows: les tecles d’apujar, abaixar i silenciar el volum, per canviar-lo ell. Cap altra tecla: les altres passen sense que l’ASTRA les miri.",
         "14": "La cua d'impressió del Windows (el nom del document, les pàgines i l'estat de la impressora), per mostrar el que s'imprimeix a l'illa.",
-        "15": "Només si actives el temps de pantalla: quina app és al davant cada 10 segons (el nom, mai el títol ni el que hi ha)."
+        "15": "Només si actives el temps de pantalla: quina app és al davant cada 10 segons (el nom, mai el títol ni el que hi ha).",
+        "16": "Els fitxers de Steam al teu PC (què baixa, si un joc és a punt i quant hi jugues), per a l'illa i el temps de joc de la setmana. Sense compte ni internet.",
+        "17": "Al text de les teves notificacions busca, al teu PC, trucades, codis de verificació i enviaments de paquets, per mostrar-los millor. Un codi copiat no entra a l'historial i s'esborra als 2 minuts."
       },
       "keepsTitle": "Què desa i on",
       "keeps": {
@@ -3169,14 +3181,18 @@
       "leavesTitle": "Què surt del teu PC (només quan fas servir aquella funció)",
       "leaves": {
         "1": "Xat → la IA que triïs (Anthropic, OpenAI, Google, OpenRouter, o una al teu PC com l'Ollama): la pregunta, la conversa recent i el que hi adjuntis, amb la teva clau. Si aquella IA falla, la següent que tinguis activada.",
-        "2": "Integracions (GitHub, Stripe, Vercel…) → cada servei que connectis, amb la teva clau, cada pocs minuts mentre estiguin engegades.",
+        "2": "Integracions en directe (GitHub, Vercel, Stripe, Cal.com) → per iniciar sessió, les seves pàgines al teu navegador; després, cada servei amb el teu permís, només mentre estiguin enceses.",
         "3": "Temps → Open-Meteo: només les coordenades de la ciutat que triïs, mai on ets.",
         "4": "Calendaris → els enllaços que afegeixis, cada 15 minuts.",
         "5": "Actualitzacions → github.com/jgr-ry/ASTRA-UPDATES, en arrencar i cada 6 hores, per veure si hi ha versió nova (ho apagues a Configuració › Actualitzacions).",
         "6": "Mòbil (LocalSend) → només dins de la teva xarxa de casa, apagat de sèrie, i no entra cap fitxer sense el teu «Accepta».",
         "7": "Lletra de la cançó → LRCLIB (lrclib.net): el títol, l'artista, l'àlbum i la durada del que sona, en començar cada cançó (ho apagues a Configuració › Funcions).",
         "8": "Dictat → huggingface.co (la pàgina d'OpenAI): només la primera vegada que el fas servir, la baixada del model de veu. La teva veu es passa a text al teu PC i no en surt mai.",
-        "9": "Accions amb la selecció → la IA del xat: el text que tenies seleccionat, només quan tries a la paleta què fer-ne (Resumir, Traduir…)."
+        "9": "Accions amb la selecció → la IA del xat: el text que tenies seleccionat, només quan tries a la paleta què fer-ne (Resumir, Traduir…).",
+        "10": "Casa → només l'adreça del teu Home Assistant que escriguis, amb el teu token. Apagat de sèrie.",
+        "11": "Dreceres de l'iPhone → no surt res: l'ASTRA escolta a la xarxa de casa, amb una clau secreta, només si ho encens.",
+        "12": "Resumir avisos i suggerir respostes → la IA del xat: l'app, el títol i el text dels avisos, només en prémer-ho (mai d'apps silenciades).",
+        "13": "«Ei ASTRA» → la IA del xat rep el que dius després de la frase només si és una pregunta; les ordres (música, temporitzador, modes…) es fan al teu PC."
       },
       "neverTitle": "El que l'ASTRA no fa mai",
       "never": {

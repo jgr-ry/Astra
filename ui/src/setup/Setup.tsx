@@ -42,7 +42,15 @@ export function stepsFor(state: { consentNeeded: boolean; done: boolean } | null
 
 
 /** What the setup offers to switch (the rest is in Settings › Features). */
-const OFFERED: FeatureId[] = ["media", "agents", "chat", "notifications", "screenshots", "downloads", "integrations", "phone", "clipboard"];
+/** What the setup offers, in groups (the rest is in Settings › Features). */
+const OFFERED: { group: string; ids: FeatureId[] }[] = [
+  { group: "basics", ids: ["media", "notifications", "screenshots", "downloads", "clipboard", "palette"] },
+  { group: "ai", ids: ["chat", "agents", "dictation", "wakeWord", "screenLook"] },
+  { group: "pc", ids: ["steam", "printer", "record", "screenTime"] },
+  { group: "connections", ids: ["integrations", "phone", "airpods", "shortcuts", "smartHome"] },
+];
+/** Only on Windows (no Linux path yet): kept out of the setup elsewhere. */
+const WINDOWS_ONLY: FeatureId[] = ["printer", "screenTime", "airpods", "record"];
 const AIS: AiProviderId[] = ["anthropic", "openai", "gemini", "openrouter", "ollama", "lmstudio"];
 
 type P = { store: SettingsStore };
@@ -316,30 +324,61 @@ function ShapeStep(props: P): JSX.Element {
 function FeaturesStep(props: P): JSX.Element {
   const { t, st } = words(props.store);
   const s = () => props.store.snap()!;
-  const offered = () =>
-    OFFERED.filter((id) => (id !== "notifications" || can(s(), "notifications")) && (id !== "clipboard" || can(s(), "clipboard")));
+  const windows = () => (s().platform?.os ?? "windows") === "windows";
+  const offeredIn = (ids: FeatureId[]) =>
+    ids.filter(
+      (id) =>
+        (id !== "notifications" || can(s(), "notifications")) &&
+        (id !== "clipboard" || can(s(), "clipboard")) &&
+        (id !== "record" || s().platform?.record !== false) &&
+        (windows() || !WINDOWS_ONLY.includes(id)),
+    );
   const set = (id: FeatureId, on: boolean) => {
     void props.store.update("features", { [id]: on } as Partial<FeaturesConfig>);
     // Windows asks the user once before ASTRA may read notifications.
     if (id === "notifications" && on) void notificationsBridge.requestAccess();
   };
+  const p = () => s().personality;
   return (
     <>
       <Title title={t("features.title")} subtitle={t("features.subtitle")} />
       <div class="setup-scroll">
-        <Group>
-          <For each={offered()}>
-            {(id) => (
-              <Row
-                label={st(`features.${id}`)}
-                description={st(`features.${id}Hint`)}
-                info={props.store.catalog().has(`settings.features.${id}Info`) ? st(`features.${id}Info`) : undefined}
-              >
-                <Toggle label={st(`features.${id}`)} checked={s().features[id]} onChange={(v) => set(id, v)} />
-              </Row>
-            )}
-          </For>
-        </Group>
+        <For each={OFFERED}>
+          {(g) => (
+            <Show when={offeredIn(g.ids).length}>
+              <Group title={t(`features.group.${g.group}`)}>
+                <For each={offeredIn(g.ids)}>
+                  {(id) => (
+                    <Row
+                      label={st(`features.${id}`)}
+                      description={st(`features.${id}Hint`)}
+                      info={props.store.catalog().has(`settings.features.${id}Info`) ? st(`features.${id}Info`) : undefined}
+                    >
+                      <Toggle label={st(`features.${id}`)} checked={s().features[id]} onChange={(v) => set(id, v)} />
+                    </Row>
+                  )}
+                </For>
+              </Group>
+            </Show>
+          )}
+        </For>
+        <Show when={p()}>
+          <Group title={t("features.group.personality")}>
+            <Row label={st("personality.mascot")} description={t("features.orbHint")}>
+              <Toggle label={st("personality.mascot")} checked={p()!.mascot} onChange={(v) => void props.store.update("personality", { mascot: v })} />
+            </Row>
+            <Row label={st("personality.modes")} description={t("features.modesHint")}>
+              <Toggle label={st("personality.modes")} checked={p()!.modes} onChange={(v) => void props.store.update("personality", { modes: v })} />
+            </Row>
+            <Row label={st("personality.achievements")} description={t("features.achievementsHint")}>
+              <Toggle
+                label={st("personality.achievements")}
+                checked={p()!.achievements}
+                onChange={(v) => void props.store.update("personality", { achievements: v })}
+              />
+            </Row>
+          </Group>
+        </Show>
       </div>
     </>
   );

@@ -3110,7 +3110,17 @@
     },
     "features": {
       "title": "What do you want in ASTRA?",
-      "subtitle": "What you switch off costs nothing: no network, no memory. All this and more in Settings › Features."
+      "subtitle": "What you switch off costs nothing: no network, no memory. All this and more in Settings › Features.",
+      "group": {
+        "basics": "The basics",
+        "ai": "AI and voice",
+        "pc": "Your PC and games",
+        "connections": "Phone, home and services",
+        "personality": "Personality"
+      },
+      "orbHint": "A sphere of light on the resting island.",
+      "modesHint": "Work, Game and Night in one touch.",
+      "achievementsHint": "Small achievements, only on your PC."
     },
     "start": {
       "title": "Start and look",
@@ -3132,7 +3142,7 @@
     "done": {
       "title": "All set!",
       "subtitle": "This is how it works:",
-      "note": "Everything else (shortcuts, integrations, automations, your phone…) is in Settings.",
+      "note": "Everything else (shortcuts, integrations, your home, the iPhone, modes, voice…) is in Settings.",
       "settings": "Open Settings",
       "start": "Start",
       "how": {
@@ -3150,16 +3160,18 @@
         "3": "What you copy, for the clipboard history: in memory only, gone when ASTRA closes, and never sent to the AI. What apps mark as private (passwords) is left out.",
         "4": "New screenshots and downloads (their name, size and a thumbnail), to keep them at hand. It never opens programs.",
         "5": "Your Claude Code, Codex or Cursor sessions, only if you connect their hooks in Settings: what they are doing and what they ask you.",
-        "6": "Your screen, only when you press “Look at the screen” in the chat, allow the AI to look or snip in Files (it is saved with your screenshots).",
+        "6": "Your screen, only when you ask: “Look at the screen” in the chat, “What's on screen?” (shortcut, palette or voice), if you let the AI look at it, or when you snip in Files. The picture goes to the AI only when you press send.",
         "7": "Your files, only the ones you drop or pick, or the ones you allow the AI to search for or read (in Desktop, Documents, Downloads, Pictures, Music and Videos).",
-        "8": "It doesn't record audio except while you dictate (with the chat's or the palette's microphone), doesn't read what you type (only its keyboard shortcuts) and doesn't use the camera, your location or Bluetooth.",
+        "8": "It doesn't record audio except while you dictate or if you turn on “Hey ASTRA” (off by default: then it listens on your PC for that phrase only, saving nothing). It doesn't read what you type (only its shortcuts) or use the camera or your location. From Bluetooth it only reads your devices' battery and nearby AirPods' battery announcements; it never connects or sends anything.",
         "9": "Which apps are using the camera or the microphone, from what Windows records for its own indicator (only their names), for the green or yellow dot in the notch and the island.",
         "10": "Your voice, only while you dictate: it is turned into text on your PC, not kept, and never leaves it.",
         "11": "The text selected in the app in front, only when you press the palette’s shortcut and never in a password field, to offer what to do with it; it stays in memory for a quarter of an hour at most.",
         "12": "How long since you last touched the keyboard or the mouse (only that time, never which keys or where), for “While you were away” and “Good morning”.",
         "13": "Only if you choose ASTRA’s volume alert instead of Windows’: the volume up, down and mute keys, to change the volume itself. No other key: the rest go by without ASTRA looking at them.",
         "14": "Windows' print queue (the document's name, its pages and the printer's state), to show what is printing on the island.",
-        "15": "Only if you turn on screen time: which app is in front every 10 seconds (its name, never its title or what is in it)."
+        "15": "Only if you turn on screen time: which app is in front every 10 seconds (its name, never its title or what is in it).",
+        "16": "Steam's files on your PC (what it downloads, whether a game is ready and how long you play), for the island and the week's play time. No account, no internet.",
+        "17": "In your notifications' text it looks, on your PC, for calls, verification codes and parcel deliveries, to show them better. A copied code stays out of the clipboard history and is cleared after 2 minutes."
       },
       "keepsTitle": "What it keeps, and where",
       "keeps": {
@@ -3169,14 +3181,18 @@
       "leavesTitle": "What leaves your PC (only when you use that feature)",
       "leaves": {
         "1": "Chat → the AI you choose (Anthropic, OpenAI, Google, OpenRouter, or one on your PC such as Ollama): your question, the recent conversation and what you attach, with your key. If that AI fails, the next one you have switched on.",
-        "2": "Integrations (GitHub, Stripe, Vercel…) → each service you connect, with your key, every few minutes while they are on.",
+        "2": "Live integrations (GitHub, Vercel, Stripe, Cal.com) → to sign in, their pages in your browser; then each service with your permission, only while they are on.",
         "3": "Weather → Open-Meteo: only the coordinates of the city you choose, never where you are.",
         "4": "Calendars → the links you add, every 15 minutes.",
         "5": "Updates → github.com/jgr-ry/ASTRA-UPDATES, at start and every 6 hours, to see whether there is a new version (switch it off in Settings › Updates).",
         "6": "Phone (LocalSend) → only within your home network, off by default, and no file comes in without your “Accept”.",
         "7": "Lyrics → LRCLIB (lrclib.net): the title, artist, album and length of what's playing, when each song starts (turn it off in Settings › Features).",
         "8": "Dictation → huggingface.co (OpenAI's page): only the first time you use it, the download of the voice model. Your voice is turned into text on your PC and never leaves it.",
-        "9": "Actions on the selection → the chat's AI: the text you had selected, only when you choose in the palette what to do with it (Summarise, Translate…)."
+        "9": "Actions on the selection → the chat's AI: the text you had selected, only when you choose in the palette what to do with it (Summarise, Translate…).",
+        "10": "Home → only the Home Assistant address you type, with your token. Off by default.",
+        "11": "iPhone Shortcuts → nothing leaves: ASTRA listens on your home network, with a secret key, only if you turn it on.",
+        "12": "Summarise notifications and suggest replies → the chat's AI: the app, title and text of the notifications, only when you press it (never from muted apps).",
+        "13": "“Hey ASTRA” → the chat's AI gets what you say after the phrase only if it is a question; commands (music, timer, modes…) run on your PC."
       },
       "neverTitle": "What ASTRA never does",
       "never": {

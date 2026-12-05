@@ -3110,7 +3110,17 @@
     },
     "features": {
       "title": "¿Qué quieres en ASTRA?",
-      "subtitle": "Lo que apagues no gasta nada: ni red ni memoria. Todo esto y más, en Ajustes › Funciones."
+      "subtitle": "Lo que apagues no gasta nada: ni red ni memoria. Todo esto y más, en Ajustes › Funciones.",
+      "group": {
+        "basics": "Lo básico",
+        "ai": "IA y voz",
+        "pc": "Tu PC y juegos",
+        "connections": "Móvil, casa y servicios",
+        "personality": "Personalidad"
+      },
+      "orbHint": "Una esfera de luz en la isla en reposo.",
+      "modesHint": "Trabajo, Juego y Noche con un toque.",
+      "achievementsHint": "Pequeños logros, solo en tu PC."
     },
     "start": {
       "title": "Arranque y aspecto",
@@ -3132,7 +3142,7 @@
     "done": {
       "title": "¡Listo!",
       "subtitle": "Así se usa:",
-      "note": "Todo lo demás (atajos, integraciones, automatizaciones, el móvil…) está en Ajustes.",
+      "note": "Todo lo demás (atajos, integraciones, la casa, el iPhone, los modos, la voz…) está en Ajustes.",
       "settings": "Abrir Ajustes",
       "start": "Empezar",
       "how": {
@@ -3150,16 +3160,18 @@
         "3": "Lo que copias, para el historial del portapapeles: solo en memoria, se borra al cerrar ASTRA y nunca va a la IA. Lo que las apps marcan como privado (contraseñas) no entra.",
         "4": "Las capturas y descargas nuevas (su nombre, tamaño y una miniatura), para tenerlas a mano. Nunca abre programas.",
         "5": "Las sesiones de Claude Code, Codex o Cursor, solo si conectas sus hooks en Ajustes: qué hacen y lo que te preguntan.",
-        "6": "Tu pantalla, solo cuando pulsas «Mirar la pantalla» en el chat, permites que la IA la mire o haces un recorte en Archivos (se guarda con tus capturas).",
+        "6": "Tu pantalla, solo cuando la pides: «Mirar la pantalla» en el chat, «¿Qué hay en pantalla?» (atajo, paleta o voz), si permites que la IA la mire o al hacer un recorte en Archivos. La imagen va a la IA solo al pulsar enviar.",
         "7": "Tus archivos, solo los que sueltas o eliges, o los que permites que la IA busque o lea (en Escritorio, Documentos, Descargas, Imágenes, Música y Vídeos).",
-        "8": "No graba audio salvo mientras dictas (con el micro del chat o la paleta), no lee lo que escribes (solo sus atajos de teclado) y no usa la cámara, la ubicación ni el Bluetooth.",
+        "8": "No graba audio salvo mientras dictas o si enciendes «Oye ASTRA» (apagado de serie: entonces escucha en tu PC solo esa frase, sin guardar nada). No lee lo que escribes (solo sus atajos) ni usa la cámara o la ubicación. Del Bluetooth solo lee la batería de tus aparatos y los avisos de batería de los AirPods cercanos; nunca se conecta ni envía nada.",
         "9": "Qué apps usan la cámara o el micrófono, de lo que Windows apunta para su propio indicador (solo sus nombres), para el punto verde o amarillo del notch y la isla.",
         "10": "Tu voz, solo mientras dictas: se pasa a texto en tu PC, no se guarda y nunca sale de él.",
         "11": "El texto que tienes seleccionado en la app de delante, solo al pulsar el atajo de la paleta y nunca en un campo de contraseña, para ofrecerte qué hacer con él; se queda en memoria un cuarto de hora como mucho.",
         "12": "Cuánto rato llevas sin tocar el teclado ni el ratón (solo ese tiempo, nunca qué teclas ni dónde), para «Mientras no estabas» y «Buenos días».",
         "13": "Solo si eliges el aviso de volumen de ASTRA en lugar del de Windows: las teclas de subir, bajar y silenciar el volumen, para cambiarlo él. Ninguna otra tecla: las demás pasan sin que ASTRA las mire.",
         "14": "La cola de impresión de Windows (el nombre del documento, sus páginas y el estado de la impresora), para enseñar lo que se imprime en la isla.",
-        "15": "Solo si enciendes el tiempo de pantalla: qué app está delante cada 10 segundos (su nombre, nunca el título ni lo que hay en ella)."
+        "15": "Solo si enciendes el tiempo de pantalla: qué app está delante cada 10 segundos (su nombre, nunca el título ni lo que hay en ella).",
+        "16": "Los archivos de Steam en tu PC (qué descarga, si un juego está listo y cuánto juegas), para la isla y el tiempo de juego de la semana. Sin tu cuenta ni internet.",
+        "17": "En el texto de tus notificaciones busca, en tu PC, llamadas, códigos de verificación y envíos de paquetes, para enseñarlos mejor. Un código copiado no entra en el historial y se borra a los 2 minutos."
       },
       "keepsTitle": "Qué guarda y dónde",
       "keeps": {
@@ -3169,14 +3181,18 @@
       "leavesTitle": "Qué sale de tu PC (solo cuando usas esa función)",
       "leaves": {
         "1": "Chat → la IA que elijas (Anthropic, OpenAI, Google, OpenRouter, o una en tu PC como Ollama): tu pregunta, la conversación reciente y lo que adjuntes, con tu clave. Si esa IA falla, la siguiente que tengas activada.",
-        "2": "Integraciones (GitHub, Stripe, Vercel…) → cada servicio que conectes, con tu clave, cada pocos minutos mientras estén encendidas.",
+        "2": "Integraciones en vivo (GitHub, Vercel, Stripe, Cal.com) → para iniciar sesión, sus páginas en tu navegador; luego, cada servicio con tu permiso, solo mientras estén encendidas.",
         "3": "Tiempo → Open-Meteo: solo las coordenadas de la ciudad que elijas, nunca dónde estás.",
         "4": "Calendarios → los enlaces que añadas, cada 15 minutos.",
         "5": "Actualizaciones → github.com/jgr-ry/ASTRA-UPDATES, al arrancar y cada 6 horas, para ver si hay versión nueva (lo apagas en Ajustes › Actualizaciones).",
         "6": "Móvil (LocalSend) → solo dentro de tu red de casa, apagado de serie, y no entra ningún archivo sin tu «Aceptar».",
         "7": "Letra de la canción → LRCLIB (lrclib.net): el título, el artista, el álbum y la duración de lo que suena, al empezar cada canción (lo apagas en Ajustes › Funciones).",
         "8": "Dictado → huggingface.co (la página de OpenAI): solo la primera vez que lo usas, la descarga del modelo de voz. Tu voz se pasa a texto en tu PC y nunca sale de él.",
-        "9": "Acciones con la selección → la IA del chat: el texto que tenías seleccionado, solo cuando eliges en la paleta qué hacer con él (Resumir, Traducir…)."
+        "9": "Acciones con la selección → la IA del chat: el texto que tenías seleccionado, solo cuando eliges en la paleta qué hacer con él (Resumir, Traducir…).",
+        "10": "Casa → solo la dirección de tu Home Assistant que escribas, con tu token. Apagado de serie.",
+        "11": "Atajos del iPhone → nada sale: ASTRA escucha en tu red de casa, con una clave secreta, solo si lo enciendes.",
+        "12": "Resumir avisos y sugerir respuestas → la IA del chat: la app, el título y el texto de los avisos, solo al pulsarlo (nunca de apps silenciadas).",
+        "13": "«Oye ASTRA» → la IA del chat recibe lo que dices después de la frase solo si es una pregunta; las órdenes (música, temporizador, modos…) se hacen en tu PC."
       },
       "neverTitle": "Lo que ASTRA no hace nunca",
       "never": {
