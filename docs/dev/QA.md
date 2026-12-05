@@ -307,6 +307,12 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 277 | Integraciones | Media | No había CI, despliegues, pagos ni reservas en vivo. | GitHub (login por código), Vercel, Stripe (clave rk_), Cal.com con su interruptor cada uno | `live` tests; cuentas reales en Windows |
 | 278 | Hoy | Baja | Sin cuenta atrás ni aviso al empezar una videollamada. | Cuenta atrás en Ajustes › Hoy con pastilla y aviso el día; «Empieza ahora · Unirse» | `countdown.test.ts`, test de `days_left` |
 | 279 | Agentes | Baja | Un comando que Claude Code pide siempre (npm test) había que permitirlo cada vez. | «Siempre» (tecla A): la regla Bash con ese comando exacto va a `.claude/settings.local.json` del proyecto (`updatedPermissions`, `localSettings`), tomada de la entrada sin cortar del hook; solo una línea entera de Claude Code | `astra-hook` y `agents` tests; en el PC con Claude Code |
+| 280 | Personalidad | Media | No había mascota, modos ni logros. | Astro (CSS ligero, se duerme, celebra, baila), modos Trabajo/Juego/Noche con vuelta exacta a Normal, 16 logros locales | `mascot.ts`, tests de modos y logros; CPU en Windows |
+| 281 | AirPods | Media | Sin batería de los AirPods al abrir el estuche. | Decodificador de Proximity Pairing (BLE pasivo), solo los emparejados y con señal fuerte; sustituye al aviso «Conectado» | `airpods.rs` (15 tests); con AirPods reales |
+| 282 | Atajos iPhone | Media | No había forma de mandar algo del iPhone a la isla. | Servidor en la red de casa, apagado por defecto, token en el llavero, límites por IP, solo texto/enlace/portapapeles; QR propio | `shortcuts.rs`, `qr.rs`; desde un iPhone |
+| 283 | Móvil | Baja | Soltar un archivo en la isla solo iba al chat. | Dos mitades: el móvil (LocalSend) o la IA | vista `?island&drop=phone`; arrastrar en Windows |
+| 284 | Música | Baja | No se podía cambiar de canción desde la isla cerrada. | Deslizar a un lado (≥36 px) con la música en la isla; Rust espera a soltar para distinguirlo del toque | test `swipe_of`; en Windows |
+| 285 | Ajustes | Baja | Tras juntar ramas, una regla CSS de Personalidad quedaba sin cerrar (rompía los estilos de iPhone y AirPods). | Cerrada; comprobado el equilibrio de llaves | build y capturas |
 
 Mejoras de la misma revisión (ronda I): la página del aviso dice por qué no se guardó la aceptación; una vista `stay` se cierra como mucho a los 3 min sin el puntero (`even a panel that asks to stay closes…`); la consulta a la ventana bajo el puntero se repite a los 4 px (no a 1) o 150 ms.
 
