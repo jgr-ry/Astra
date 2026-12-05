@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FeaturesConfig } from "../shared/bridge";
+import type { FeaturesConfig, SoundOutput } from "../shared/bridge";
 import { Catalog } from "../shared/i18n";
 import { buildActions } from "./actions";
 import { rank } from "./palette";
@@ -33,6 +33,7 @@ const ALL: FeaturesConfig = {
   wakeWord: false,
   screenLook: true,
   remote: false,
+  output: true,
 };
 const c = new Catalog("en-US");
 const ids = (over: Partial<Parameters<typeof buildActions>[1]> = {}) =>
@@ -146,5 +147,52 @@ describe("timer actions", () => {
     expect(ids({ timer: timer("running") })).toEqual(expect.arrayContaining(["timer-pause", "timer-stop"]));
     expect(ids({ timer: timer("running") })).not.toContain("timer-5");
     expect(ids({ timer: timer("paused") })).toEqual(expect.arrayContaining(["timer-resume", "timer-stop"]));
+  });
+});
+
+describe("sound output actions", () => {
+  const outs: SoundOutput[] = [
+    { id: "a", name: "Altavoces (Realtek(R) Audio)", kind: "speakers", current: true },
+    { id: "b", name: "AirPods Pro", kind: "headphones", current: false },
+    { id: "c", name: "LG ULTRAGEAR (NVIDIA High Definition Audio)", kind: "display", current: false },
+  ];
+  const build = (over: Partial<Parameters<typeof buildActions>[1]>, catalog = c) =>
+    buildActions(catalog, {
+      features: ALL,
+      hasMedia: false,
+      playing: false,
+      media: () => {},
+      dnd: false,
+      setDnd: () => {},
+      newChat: () => {},
+      agentSession: null,
+      quit: () => {},
+      close: () => {},
+      ...over,
+    });
+
+  it("one per output but the one in use, and choosing one closes the palette", () => {
+    const chosen: string[] = [];
+    let closed = 0;
+    const list = build({ outputs: { list: outs, choose: (id) => chosen.push(id) }, close: () => closed++ });
+    const mine = list.filter((a) => a.id.startsWith("output:"));
+    expect(mine.map((a) => a.label)).toEqual(["Sound through AirPods Pro", "Sound through LG ULTRAGEAR (NVIDIA High Definition Audio)"]);
+    mine[0].run();
+    expect(chosen).toEqual(["b"]);
+    expect(closed).toBe(1);
+    // Found by its name and by the words, in any language.
+    const top = (q: string) => rank(q, list, (a) => `${a.label} ${a.keywords ?? ""}`)[0]?.id;
+    expect(top("airpods")).toBe("output:b");
+    expect(top("auriculares")).toMatch(/^output:/);
+    expect(new Catalog("es-ES").t("palette.actions.output", { name: "AirPods Pro" })).toBe("Sonido por AirPods Pro");
+    expect(new Catalog("ca-ES").t("palette.actions.output", { name: "AirPods Pro" })).toBe("So per AirPods Pro");
+  });
+
+  it("nothing with the feature off, or nothing to switch to", () => {
+    const has = (over: Partial<Parameters<typeof buildActions>[1]>) => build(over).some((a) => a.id.startsWith("output:"));
+    expect(has({ features: { ...ALL, output: false }, outputs: { list: outs, choose: () => {} } })).toBe(false);
+    expect(has({ outputs: { list: outs.slice(0, 1), choose: () => {} } })).toBe(false);
+    expect(has({ outputs: { list: [], choose: () => {} } })).toBe(false);
+    expect(has({})).toBe(false);
   });
 });

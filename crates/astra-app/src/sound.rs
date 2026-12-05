@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use astra_platform::audio::{self, Mixer};
+use astra_platform::audio::{self, Mixer, SoundOutput};
 use base64::Engine;
 use parking_lot::Mutex;
 use serde::Serialize;
@@ -77,6 +77,50 @@ pub async fn sound_set_main(volume: Option<u8>, muted: Option<bool>) -> Result<(
 #[tauri::command]
 pub async fn sound_set_mic(muted: bool) -> Result<bool, String> {
     blocking(move || audio::set_mic_muted(muted)).await
+}
+
+// ── Where the sound goes out (Settings › Features › Sound output) ───────────
+//
+// The active outputs for the Sound page's "Salida" and the palette's "Sonido
+// por …", read when asked; choosing one makes it the system's default. The
+// quick alert "Ahora suena por …" follows from the switch itself
+// (audio_watch → quick.rs), so nothing is told from here.
+
+fn output_on(core: &crate::AppCore) -> Result<(), String> {
+    if core.features.lock().output {
+        Ok(())
+    } else {
+        Err("off".into())
+    }
+}
+
+/// Only an output the system lists now can be chosen.
+fn listed(list: &[SoundOutput], id: &str) -> bool {
+    !id.is_empty() && list.iter().any(|o| o.id == id)
+}
+
+#[tauri::command]
+pub async fn sound_outputs(core: tauri::State<'_, std::sync::Arc<crate::AppCore>>) -> Result<Vec<SoundOutput>, String> {
+    output_on(&core)?;
+    blocking(audio::outputs).await
+}
+
+/// Makes `id` the default output; the outputs as they are after.
+#[tauri::command]
+pub async fn sound_set_output(
+    core: tauri::State<'_, std::sync::Arc<crate::AppCore>>,
+    id: String,
+) -> Result<Vec<SoundOutput>, String> {
+    output_on(&core)?;
+    blocking(move || {
+        if !listed(&audio::outputs()?, &id) {
+            return Err("gone".into());
+        }
+        audio::set_output(&id)?;
+        tracing::info!(target: "core", "sound output chosen");
+        audio::outputs()
+    })
+    .await
 }
 
 // ── The user's own sounds (Settings › Sounds) ───────────────────────────────
@@ -252,6 +296,21 @@ mod tests {
         v.extend_from_slice(&data.to_le_bytes());
         v.resize(v.len() + data as usize, 128);
         v
+    }
+
+    #[test]
+    fn only_a_listed_output_can_be_chosen() {
+        let out = |id: &str| SoundOutput {
+            id: id.into(),
+            name: id.into(),
+            kind: audio::OutputKind::Speakers,
+            current: false,
+        };
+        let list = [out("{0.0.0.00000000}.{a}"), out("{0.0.0.00000000}.{b}")];
+        assert!(listed(&list, "{0.0.0.00000000}.{b}"));
+        assert!(!listed(&list, "{0.0.0.00000000}.{c}"));
+        assert!(!listed(&list, ""));
+        assert!(!listed(&[], "{0.0.0.00000000}.{a}"));
     }
 
     #[test]

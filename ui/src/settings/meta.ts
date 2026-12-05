@@ -87,7 +87,7 @@ export function pagePick(page: string | null | undefined): PageId | "about" {
 }
 
 /** What can be switched off entirely, in the order Features lists it. */
-export const FEATURES: FeatureId[] = ["media", "lyrics", "agents", "chat", "dictation", "wakeWord", "screenLook", "integrations", "inUse", "away", "morning", "steam", "printer", "screenTime", "notifications", "screenshots", "record", "downloads", "phone", "airpods", "shortcuts", "remote", "smartHome", "clipboard", "palette", "selection", "system", "automations"];
+export const FEATURES: FeatureId[] = ["media", "lyrics", "agents", "chat", "dictation", "wakeWord", "screenLook", "integrations", "inUse", "away", "morning", "steam", "printer", "output", "screenTime", "notifications", "screenshots", "record", "downloads", "phone", "airpods", "shortcuts", "remote", "smartHome", "clipboard", "palette", "selection", "system", "automations"];
 
 /** What can make a sound, with the sound it makes (Settings › Sounds). */
 export const SOUND_EVENTS: { id: SoundEvent; cue: Cue }[] = [

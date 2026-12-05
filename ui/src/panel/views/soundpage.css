@@ -215,3 +215,98 @@
 .snd-range:focus-visible::-webkit-slider-thumb {
   box-shadow: 0 0 0 3px rgba(124, 196, 255, 0.6);
 }
+
+/* "Salida": where the sound goes out, one chip per output; the one in use lit. */
+.snd-chips {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  flex: none;
+  padding: 0 4px;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  scroll-padding: 0 18px;
+}
+
+.snd-chips::-webkit-scrollbar {
+  display: none;
+}
+
+/* Chips that do not fit fade out at the edge they hide past (scrolled with a swipe or the wheel). */
+.snd-chips[data-more-right] {
+  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 22px);
+  mask-image: linear-gradient(to left, transparent 0, #000 22px);
+}
+
+.snd-chips[data-more-left] {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px);
+  mask-image: linear-gradient(to right, transparent 0, #000 22px);
+}
+
+.snd-chips[data-more-left][data-more-right] {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+}
+
+.snd-chip {
+  flex: none;
+  max-width: 190px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 0 9px;
+  border: none;
+  border-radius: 999px;
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
+  color: rgb(var(--fg) / 0.86);
+  font: 600 11.5px/1 var(--astra-font);
+  transition:
+    background 200ms ease,
+    color 200ms ease,
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.snd-chip:hover {
+  background: rgb(var(--fg) / calc(0.15 * var(--cl)));
+}
+
+.snd-chip:active {
+  transform: scale(0.94);
+}
+
+.snd-chip:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(124, 196, 255, 0.7);
+}
+
+.snd-chip span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.snd-chip svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.snd-chip.snd-now {
+  background: rgb(var(--fg) / 0.92);
+  color: rgb(var(--bg, 0 0 0));
+}
+
+.snd-chip.snd-now:hover {
+  background: rgb(var(--fg));
+}
+
+:root[data-reduced] .snd-chip {
+  transition: none;
+}
+
+:root[data-reduced] .snd-chip:active {
+  transform: none;
+}

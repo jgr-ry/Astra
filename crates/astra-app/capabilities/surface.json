@@ -91,6 +91,8 @@
     "allow-sound-set-app",
     "allow-sound-set-main",
     "allow-sound-set-mic",
+    "allow-sound-outputs",
+    "allow-sound-set-output",
     "allow-files-list",
     "allow-files-open",
     "allow-steam-now",

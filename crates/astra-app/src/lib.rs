@@ -517,6 +517,8 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             sound::sound_set_app,
             sound::sound_set_main,
             sound::sound_set_mic,
+            sound::sound_outputs,
+            sound::sound_set_output,
             recent::files_list,
             recent::files_open,
             steam::steam_now,

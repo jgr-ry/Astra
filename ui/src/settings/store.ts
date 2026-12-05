@@ -200,6 +200,7 @@ export function demoSnapshot(): SettingsSnapshot {
       wakeWord: new URLSearchParams(location.search).has("voice"),
       screenLook: true,
       remote: new URLSearchParams(location.search).has("shortcut"),
+      output: true,
     },
     notifications: { hideWindowsBanners: false, muted: [], keepWindowsBanner: [], arrival: "one", otp: true, otpClear: true },
     // `?mode=game` shows a mode on.

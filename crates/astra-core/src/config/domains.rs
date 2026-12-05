@@ -1660,6 +1660,7 @@ mod tests {
         assert!(!odd.voice.speak && odd.voice.tts_voice.is_empty() && odd.voice.pause_in_fullscreen);
         let f: FeaturesConfig = serde_json::from_str("{}").unwrap();
         assert!(!f.wake_word && f.screen_look, "the wake word stays off until asked for");
+        assert!(f.output, "an old features file gets the sound output switch on");
         let s: ShortcutsConfig = serde_json::from_str(r#"{"palette":"Ctrl+Space"}"#).unwrap();
         assert_eq!(s.screen.as_deref(), Some(SCREEN_SHORTCUT));
     }
@@ -1752,6 +1753,10 @@ pub struct FeaturesConfig {
     /// (the music, the agents and their requests, the latest notifications,
     /// the clipboards when asked). Off until asked for.
     pub remote: bool,
+    /// "Salida de sonido": the outputs (speakers, headphones, AirPods) on
+    /// the island's Sound page and in the palette, to switch in one touch.
+    /// Read only when asked; nothing runs in the background.
+    pub output: bool,
 }
 
 impl Default for FeaturesConfig {
@@ -1785,6 +1790,7 @@ impl Default for FeaturesConfig {
             wake_word: false,
             screen_look: true,
             remote: false,
+            output: true,
         }
     }
 }

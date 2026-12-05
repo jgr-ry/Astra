@@ -1,29 +1,49 @@
-// The sound page (ADR 0015): the main volume, the microphone, and each app
-// that makes sound with its own volume and mute — read from the system once a
-// second while the page is open, and nothing while it is closed.
+// The sound page (ADR 0015): the main volume, the microphone, where the
+// sound goes out ("Salida": speakers, headphones, AirPods, in one tap) and
+// each app that makes sound with its own volume and mute — read from the
+// system once a second while the page is open, and nothing while it is closed.
 
 import { createEffect, createSignal, Index, onCleanup, Show, type Accessor, type JSX } from "solid-js";
-import { soundBridge, type AppSound, type MixerView } from "../../shared/bridge";
+import { IS_TAURI, soundBridge, type AppSound, type MixerView } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
+import { shortName, type OutputStore } from "../../state/output";
+import { OUTPUT_GLYPH } from "../actions";
 import type { ViewSpec } from "../Panel";
 import "./soundpage.css";
 
 const ROW = 42;
+/** "Salida" and its row of chips, with the gaps above them. */
+const OUTPUT_ROW = 62;
 const MAX_HEIGHT = 420;
+/** The outputs are read again this often while the page shows (AirPods connecting). */
+const OUTPUTS_EVERY = 3000;
 
-/** The page's height for this many apps. */
-export function soundHeight(apps: number): number {
-  return Math.min(MAX_HEIGHT, 132 + Math.max(1, apps) * ROW + 14);
+/** The page's height for this many apps (and the outputs' row, when shown). */
+export function soundHeight(apps: number, outputs = false): number {
+  return Math.min(MAX_HEIGHT + (outputs ? OUTPUT_ROW : 0), 132 + (outputs ? OUTPUT_ROW : 0) + Math.max(1, apps) * ROW + 14);
 }
 
-export function soundView(catalog: Catalog, open: Accessor<boolean>, showing: Accessor<boolean>): ViewSpec {
-  const [mixer, setMixer] = createSignal<MixerView | null>(null);
+/** What the browser preview shows (`?sound`): a few apps making sound. */
+function sampleMixer(): MixerView {
+  const app = (id: string, name: string, volume: number, active = true, muted = false): AppSound => ({ id, pid: 0, name, exe: null, system: false, volume, muted, active });
+  return {
+    volume: 46,
+    muted: false,
+    micMuted: false,
+    apps: [app("spotify", "Spotify", 80), app("chrome", "Google Chrome", 64, false), { ...app("system", "", 100, false), system: true }],
+    icons: {},
+  };
+}
+
+export function soundView(catalog: Catalog, open: Accessor<boolean>, showing: Accessor<boolean>, outputs: OutputStore): ViewSpec {
+  const preview = !IS_TAURI && new URLSearchParams(location.search).has("sound");
+  const [mixer, setMixer] = createSignal<MixerView | null>(preview ? sampleMixer() : null);
   return {
     id: "sound",
     get size() {
-      return { width: 420, height: soundHeight(mixer()?.apps.length ?? 0) };
+      return { width: 420, height: soundHeight(mixer()?.apps.length ?? 0, outputs.list().length > 0) };
     },
-    render: () => <SoundPanel catalog={catalog} live={() => open() && showing()} mixer={mixer} setMixer={setMixer} />,
+    render: () => <SoundPanel catalog={catalog} live={() => open() && showing()} mixer={mixer} setMixer={setMixer} outputs={outputs} />,
   };
 }
 
@@ -55,21 +75,27 @@ function SoundPanel(props: {
   live: Accessor<boolean>;
   mixer: Accessor<MixerView | null>;
   setMixer: (m: MixerView | null) => void;
+  outputs: OutputStore;
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(`sound.${k}`, a);
   // A moment after a change the system is read again (not before: the slider would jump back).
   let quietUntil = 0;
   const touched = () => (quietUntil = Date.now() + 1500);
   const read = async () => {
-    if (Date.now() < quietUntil) return;
+    if (Date.now() < quietUntil || !IS_TAURI) return;
     const m = await soundBridge.mixer();
     if (m && Date.now() >= quietUntil) props.setMixer(m);
   };
   createEffect(() => {
     if (!props.live()) return;
     void read();
+    void props.outputs.refresh();
     const timer = window.setInterval(() => void read(), 1000);
-    onCleanup(() => window.clearInterval(timer));
+    const outs = window.setInterval(() => void props.outputs.refresh(), OUTPUTS_EVERY);
+    onCleanup(() => {
+      window.clearInterval(timer);
+      window.clearInterval(outs);
+    });
   });
   const patch = (f: (m: MixerView) => MixerView) => {
     const m = props.mixer();
@@ -142,6 +168,54 @@ function SoundPanel(props: {
                 </button>
               </Show>
             </div>
+            <Show when={props.outputs.list().length > 0}>
+              <div class="snd-title" id="snd-out-label">
+                {t("output")}
+              </div>
+              <div
+                class="snd-chips"
+                role="radiogroup"
+                aria-labelledby="snd-out-label"
+                ref={(el) => {
+                  // Faded at an edge only where more chips hide past it.
+                  const edges = () => {
+                    el.toggleAttribute("data-more-left", el.scrollLeft > 1);
+                    el.toggleAttribute("data-more-right", el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+                  };
+                  el.addEventListener("scroll", edges, { passive: true });
+                  createEffect(() => {
+                    props.outputs.list();
+                    requestAnimationFrame(edges);
+                  });
+                }}
+              >
+                <Index each={props.outputs.list()}>
+                  {(o) => (
+                    <button
+                      ref={(el) =>
+                        createEffect(() => {
+                          // The one in use is always in sight (the row scrolls sideways).
+                          if (o().current) requestAnimationFrame(() => el.scrollIntoView({ block: "nearest", inline: "nearest" }));
+                        })
+                      }
+                      class="snd-chip"
+                      classList={{ "snd-now": o().current }}
+                      role="radio"
+                      aria-checked={o().current}
+                      title={o().current ? t("outputNow", { name: o().name }) : t("outputTo", { name: o().name })}
+                      onClick={() => {
+                        if (!o().current) void props.outputs.choose(o().id);
+                      }}
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path class="snd-stroke" d={OUTPUT_GLYPH[o().kind]} />
+                      </svg>
+                      <span>{shortName(props.outputs.list(), o())}</span>
+                    </button>
+                  )}
+                </Index>
+              </div>
+            </Show>
             <div class="snd-title">{t("apps")}</div>
             <div class="snd-list scrolls" role="list">
               <Show when={m().apps.length > 0} fallback={<div class="snd-empty">{t("none")}</div>}>
