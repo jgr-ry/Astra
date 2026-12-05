@@ -3155,7 +3155,7 @@
     },
     "ai": {
       "title": "Connecta una IA",
-      "subtitle": "Opcional: per preguntar des de la gota. La clau es desa a l'Administrador de credencials del Windows, mai en un fitxer.",
+      "subtitle": "Opcional: per preguntar-li a l'ASTRA. La clau es desa a l'Administrador de credencials del Windows, mai en un fitxer.",
       "connected": "Connectada",
       "use": "Fes servir {name}",
       "active": "És la que farà servir el xat",
@@ -3181,7 +3181,7 @@
       "subtitle": "Què fa l'ASTRA al teu PC i què passa amb les teves dades. Llegeix-ho amb calma: per fer servir l'ASTRA cal acceptar-ho.",
       "doesTitle": "Què mira l'ASTRA al teu PC",
       "does": {
-        "1": "La música que sona (títol, artista i portada), per ensenyar-la a la gota.",
+        "1": "La música que sona (títol, artista i portada), per ensenyar-la a l'ASTRA.",
         "2": "Les teves notificacions del Windows, només si ho actives i el Windows t'hi dona permís.",
         "3": "El que copies, per a l'historial del porta-retalls: només en memòria, s'esborra en tancar l'ASTRA i no va mai a la IA. El que les apps marquen com a privat (contrasenyes) no hi entra.",
         "4": "Les captures i baixades noves (el nom, la mida i una miniatura), per tenir-les a mà. No obre mai programes.",

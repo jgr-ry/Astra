@@ -3155,7 +3155,7 @@
     },
     "ai": {
       "title": "Conecta una IA",
-      "subtitle": "Opcional: para preguntar desde la gota. La clave se guarda en el Administrador de credenciales de Windows, nunca en un archivo.",
+      "subtitle": "Opcional: para preguntarle a ASTRA. La clave se guarda en el Administrador de credenciales de Windows, nunca en un archivo.",
       "connected": "Conectada",
       "use": "Usar {name}",
       "active": "Es la que usará el chat",
@@ -3181,7 +3181,7 @@
       "subtitle": "Qué hace ASTRA en tu PC y qué pasa con tus datos. Léelo con calma: para usar ASTRA hay que aceptarlo.",
       "doesTitle": "Qué mira ASTRA en tu PC",
       "does": {
-        "1": "La música que suena (título, artista y portada), para enseñarla en la gota.",
+        "1": "La música que suena (título, artista y portada), para enseñarla en ASTRA.",
         "2": "Tus notificaciones de Windows, solo si lo activas y Windows te da permiso.",
         "3": "Lo que copias, para el historial del portapapeles: solo en memoria, se borra al cerrar ASTRA y nunca va a la IA. Lo que las apps marcan como privado (contraseñas) no entra.",
         "4": "Las capturas y descargas nuevas (su nombre, tamaño y una miniatura), para tenerlas a mano. Nunca abre programas.",

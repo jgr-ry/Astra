@@ -3155,7 +3155,7 @@
     },
     "ai": {
       "title": "Connect an AI",
-      "subtitle": "Optional: to ask from the drop. The key is kept in Windows' Credential Manager, never in a file.",
+      "subtitle": "Optional: to ask ASTRA. The key is kept in Windows' Credential Manager, never in a file.",
       "connected": "Connected",
       "use": "Use {name}",
       "active": "The chat will use it",
@@ -3181,7 +3181,7 @@
       "subtitle": "What ASTRA does on your PC and what happens to your data. Take your time: you need to accept it to use ASTRA.",
       "doesTitle": "What ASTRA looks at on your PC",
       "does": {
-        "1": "The music that is playing (title, artist and cover), to show it in the drop.",
+        "1": "The music that is playing (title, artist and cover), to show it in ASTRA.",
         "2": "Your Windows notifications, only if you turn them on and Windows gives permission.",
         "3": "What you copy, for the clipboard history: in memory only, gone when ASTRA closes, and never sent to the AI. What apps mark as private (passwords) is left out.",
         "4": "New screenshots and downloads (their name, size and a thumbnail), to keep them at hand. It never opens programs.",
