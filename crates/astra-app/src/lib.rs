@@ -33,6 +33,7 @@ mod paths;
 mod personality;
 mod phone;
 mod power;
+mod presentation;
 mod printer;
 mod probe;
 mod quick;
@@ -626,6 +627,9 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             timer::init(&handle, &setup_core);
             reminders::init(&handle, &setup_core);
             in_use::start(&handle, &setup_core);
+            // Do not disturb a presentation left on (ASTRA closed meanwhile) goes off first.
+            presentation::init(&handle, &setup_core);
+            presentation::start(&handle, &setup_core);
             // «Oye ASTRA», when it is on and the model is there.
             voice::apply(&handle, &setup_core);
             quick::apply(&handle, &setup_core);
@@ -684,6 +688,8 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
                     tracing::info!(target: "core", "ASTRA stopping");
                     // Windows' banners that ASTRA hid come back while it is not running.
                     notifications::restore_banners(app, &core);
+                    // Do not disturb that a presentation turned on does not outlive ASTRA.
+                    presentation::at_exit(&core);
                 }
             }
             tauri::RunEvent::Exit => {

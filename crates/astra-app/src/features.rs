@@ -120,5 +120,12 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
     if previous.smart_home != next.smart_home {
         crate::smart_home::refresh();
     }
+    if previous.presentation != next.presentation {
+        if next.presentation {
+            crate::presentation::start(app, core);
+        } else {
+            crate::presentation::stop();
+        }
+    }
     tracing::info!(target: "core", ?next, "features");
 }

@@ -536,6 +536,9 @@ export interface FeaturesConfig {
   screenLook: boolean;
   /** The island on the phone (a page on the home network). Off until asked for. */
   remote: boolean;
+  /** Presentation mode (Windows): presenting or sharing the screen hides ASTRA
+   *  and turns Do not disturb on until it ends. */
+  presentation: boolean;
 }
 export type FeatureId = keyof FeaturesConfig;
 

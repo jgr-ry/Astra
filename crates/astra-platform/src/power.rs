@@ -47,7 +47,7 @@ pub enum Quiet {
 
 #[cfg(target_os = "linux")]
 pub use imp::refresh_saver;
-pub use imp::{device_kind, power_state, quiet};
+pub use imp::{device_kind, power_state, presentation_mode, quiet};
 
 #[cfg(windows)]
 mod imp {
@@ -107,6 +107,14 @@ mod imp {
         let manager = ToastNotificationManager::GetDefault().ok()?;
         let mode = manager.NotificationMode().ok()?;
         Some(mode != ToastNotificationMode::Unrestricted)
+    }
+
+    /// Windows' own presentation mode alone (Mobility Center's "I am giving
+    /// a presentation", or an app that asked the shell for it): not a
+    /// full-screen game or video (see `quiet`).
+    pub fn presentation_mode() -> bool {
+        // SAFETY: returns a value; no pointers of ours are kept.
+        matches!(unsafe { SHQueryUserNotificationState() }, Ok(QUNS_PRESENTATION_MODE))
     }
 
     pub fn quiet() -> Option<Quiet> {
@@ -239,6 +247,10 @@ mod imp {
     pub fn quiet() -> Option<Quiet> {
         None
     }
+
+    pub fn presentation_mode() -> bool {
+        false
+    }
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
@@ -253,5 +265,8 @@ mod imp {
     }
     pub fn quiet() -> Option<Quiet> {
         None
+    }
+    pub fn presentation_mode() -> bool {
+        false
     }
 }

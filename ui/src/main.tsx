@@ -192,6 +192,7 @@ const ALL_ON: FeaturesConfig = {
   wakeWord: !IS_TAURI,
   screenLook: true,
   remote: !IS_TAURI,
+  presentation: true,
 };
 
 let revealOnStart: (() => void) | null = null;

@@ -534,7 +534,7 @@ pub fn set_do_not_disturb(app: &AppHandle, core: &AppCore, on: bool) -> Result<(
     crate::quick::refresh(app);
     apply_language(app, core, &next);
     broadcast(app, core);
-    tracing::info!(target: "core", on, "do not disturb set from the chat");
+    tracing::info!(target: "core", on, "do not disturb set (chat, voice or presentation)");
     Ok(())
 }
 

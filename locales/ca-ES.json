@@ -1575,7 +1575,10 @@
       "screenLookInfo": "Amb la seva drecera, des de la paleta o per veu. La imatge només va a la IA que has triat i només quan envies la pregunta (per veu, quan la dius). ASTRA no hi surt.",
       "remote": "L'illa al mòbil",
       "remoteHint": "Mira i controla l'ASTRA des del mòbil: música, agents, avisos i porta-retalls.",
-      "remoteInfo": "Una pàgina a la xarxa de casa, amb el seu propi enllaç secret. Apagat no hi ha cap port obert. Des del mòbil només es pot: música i volum, permetre o denegar el permís que hi hagi a la pantalla i passar text entre porta-retalls quan ho demanes. Els codis de verificació mai surten del PC."
+      "remoteInfo": "Una pàgina a la xarxa de casa, amb el seu propi enllaç secret. Apagat no hi ha cap port obert. Des del mòbil només es pot: música i volum, permetre o denegar el permís que hi hagi a la pantalla i passar text entre porta-retalls quan ho demanes. Els codis de verificació mai surten del PC.",
+      "presentation": "Mode presentació",
+      "presentationHint": "En presentar o compartir la pantalla, l'ASTRA s'amaga i activa No molestis.",
+      "presentationInfo": "Amb una presentació de PowerPoint, en compartir la pantalla al Teams, al Zoom o al Google Meet, o amb el Windows en mode presentació, l'ASTRA s'amaga i activa No molestis. En acabar, tot torna a estar com abans; No molestis només s'apaga si l'havia encès l'ASTRA. Per saber-ho mira cada 2 segons les finestres obertes (la classe i el títol, a l'ordinador), mai el que hi ha."
     },
     "platform": {
       "unavailable": "Encara no està disponible al Linux (beta).",
@@ -3197,7 +3200,8 @@
         "14": "La cua d'impressió del Windows (el nom del document, les pàgines i l'estat de la impressora), per mostrar el que s'imprimeix a l'illa.",
         "15": "Només si actives el temps de pantalla: quina app és al davant cada 10 segons (el nom, mai el títol ni el que hi ha).",
         "16": "Els fitxers de Steam al teu PC (què baixa, si un joc és a punt i quant hi jugues), per a l'illa i el temps de joc de la setmana. Sense compte ni internet.",
-        "17": "Al text de les teves notificacions busca, al teu PC, trucades, codis de verificació i enviaments de paquets, per mostrar-los millor. Un codi copiat no entra a l'historial i s'esborra als 2 minuts."
+        "17": "Al text de les teves notificacions busca, al teu PC, trucades, codis de verificació i enviaments de paquets, per mostrar-los millor. Un codi copiat no entra a l'historial i s'esborra als 2 minuts.",
+        "18": "Només si el mode presentació està activat: les finestres obertes (la classe i el títol, a l'ordinador) per saber si comparteixes la pantalla o presentes; mai el que hi ha."
       },
       "keepsTitle": "Què desa i on",
       "keeps": {

@@ -29,6 +29,11 @@
 //! app (and hides, when the user hides the drop for full screen). A game in
 //! *exclusive* full screen (not borderless) owns the display: no window can
 //! be drawn over it, Windows' pop-up included.
+//!
+//! While the user presents or shares the screen (presentation.rs,
+//! `set_presenting`) the drop hides as it does under a full-screen app,
+//! whatever the full-screen setting says, and nothing shows over it: news
+//! waits, the volume alert stays away, the notch leaves the other screens.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -202,6 +207,24 @@ pub fn fullscreen_in_front() -> bool {
         (Some(i), Some(host)) => host.fullscreen_on(monitors[i].bounds),
         _ => false,
     }
+}
+
+/// The user presents or shares the screen (presentation.rs): the drop hides
+/// as under a full-screen app.
+static PRESENTING: AtomicBool = AtomicBool::new(false);
+
+/// Presentation mode started (`true`) or ended: the driver hides the drop, or
+/// brings it back, on its next tick.
+pub fn set_presenting(on: bool) {
+    if PRESENTING.swap(on, Ordering::Relaxed) != on {
+        if let Some(s) = SURFACE.get() {
+            s.notify();
+        }
+    }
+}
+
+fn presenting() -> bool {
+    PRESENTING.load(Ordering::Relaxed)
 }
 
 /// Monitors changed (or the PC woke up): the driver lays itself out again.
@@ -509,6 +532,8 @@ struct Driver {
     empty_since: Option<Instant>,
     fullscreen: bool,
     last_fullscreen_check: Instant,
+    /// Presentation mode as the driver last saw it (`set_presenting`).
+    presenting: bool,
     /// Set when the panel was opened by itself: until the UI reports it open,
     /// a full-screen app in front must not hide it again.
     revealed_at: Option<Instant>,
@@ -599,6 +624,7 @@ impl Driver {
             empty_since: None,
             fullscreen: false,
             last_fullscreen_check: Instant::now() - FULLSCREEN_EVERY,
+            presenting: false,
             revealed_at: None,
             notch: false,
             held: false,
@@ -616,7 +642,8 @@ impl Driver {
     /// `OVER_CHECK_EVERY` while an alert asks, and not at all otherwise.
     fn over_fullscreen(&mut self, now: Instant) -> bool {
         let asked = self.surface.req.lock().over_until.is_some_and(|t| now < t);
-        if !asked || !self.notch {
+        // Nothing over what is being presented or shared.
+        if !asked || !self.notch || presenting() {
             self.over_front = None;
             return false;
         }
@@ -675,7 +702,7 @@ impl Driver {
     /// The resting notch on each chosen screen that does not hold the drop
     /// (none behind a full-screen app, when the user hides it for those).
     fn wanted_mirrors(&self) -> Vec<astra_platform::mirror::Mirror> {
-        if !self.notch || !self.global || !astra_platform::mirror::available() {
+        if !self.notch || !self.global || presenting() || !astra_platform::mirror::available() {
             return Vec::new();
         }
         let (screen, keys, hide) = (
@@ -889,8 +916,8 @@ impl Driver {
                 .or_else(|| self.home())
         };
         let Some(i) = target else { return };
-        if !urgent && self.knobs.hide_in_fullscreen && self.host.fullscreen_on(self.monitors[i].bounds) {
-            // News waits: it opens when the game or the video is over.
+        if !urgent && (presenting() || (self.knobs.hide_in_fullscreen && self.host.fullscreen_on(self.monitors[i].bounds))) {
+            // News waits: it opens when the game, the video or the presentation is over.
             tracing::debug!(target: "ui", "alert held: full-screen app in front");
             self.held = true;
             return;
@@ -954,26 +981,36 @@ impl Driver {
         );
     }
 
+    /// Whether the drop hides as under a full-screen app on monitor `i`: one
+    /// is in front (looked at once every `FULLSCREEN_EVERY`, when the user
+    /// hides the drop for those), or the user presents (`set_presenting`, at
+    /// once).
     fn fullscreen_on(&mut self, i: usize, now: Instant) -> bool {
-        if now.duration_since(self.last_fullscreen_check) < FULLSCREEN_EVERY {
-            return self.fullscreen;
+        let presenting = presenting();
+        if presenting == self.presenting && now.duration_since(self.last_fullscreen_check) < FULLSCREEN_EVERY {
+            return self.fullscreen || self.presenting;
         }
         self.last_fullscreen_check = now;
         let hide = self.knobs.hide_in_fullscreen;
         let full = hide && self.monitors.get(i).is_some_and(|m| self.host.fullscreen_on(m.bounds));
         if full != self.fullscreen {
             tracing::info!(target: "windows", full, "full-screen app in front");
-            if !full && self.held {
-                // The game is over: the news that waited opens now.
-                self.held = false;
-                self.surface.req.lock().reveal.get_or_insert(false);
-            }
             self.core
                 .bus
                 .publish(topics::FULLSCREEN_CHANGED, Source::Platform, json!({ "fullscreen": full }));
         }
+        if presenting != self.presenting {
+            tracing::info!(target: "ui", presenting, "presentation mode on the drop");
+        }
+        let (was, now_hidden) = (self.fullscreen || self.presenting, full || presenting);
+        if was && !now_hidden && self.held {
+            // The game or the presentation is over: the news that waited opens now.
+            self.held = false;
+            self.surface.req.lock().reveal.get_or_insert(false);
+        }
         self.fullscreen = full;
-        full
+        self.presenting = presenting;
+        now_hidden
     }
 
     /// What is under the pointer at the edge of monitor `i`: a window's
@@ -1125,7 +1162,7 @@ impl Driver {
         if self.held && now.duration_since(self.last_fullscreen_check) >= FULLSCREEN_EVERY {
             self.last_fullscreen_check = now;
             let i = bubble::monitor_for(&self.monitors, cursor).or_else(|| self.home());
-            let still = i.is_some_and(|i| self.host.fullscreen_on(self.monitors[i].bounds));
+            let still = presenting() || i.is_some_and(|i| self.host.fullscreen_on(self.monitors[i].bounds));
             if !still {
                 self.held = false;
                 self.surface.req.lock().reveal.get_or_insert(false);
