@@ -2,7 +2,7 @@
 // page writes it back a moment after typing stops, never on every keystroke.
 
 import { createSignal, type Accessor } from "solid-js";
-import { IS_TAURI, noteBridge } from "../shared/bridge";
+import { IS_TAURI, noteBridge, personalityBridge } from "../shared/bridge";
 
 /** Typing stops this long before the note is written. */
 export const SAVE_AFTER_MS = 500;
@@ -30,6 +30,7 @@ export function createNoteStore(): NoteStore {
   const [failed, setFailed] = createSignal(false);
   let timer = 0;
   let dirty = false;
+  let counted = false;
   void noteBridge.get().then((n) => {
     if (n && !dirty) {
       setText(n.text);
@@ -51,6 +52,11 @@ export function createNoteStore(): NoteStore {
     if (r.ok) setUpdatedAt(r.value.updatedAtMs);
     // Not written (a full disk, a guarded folder): still to save, not lost.
     else dirty = true;
+    // An achievement: the first note written (once per start; Rust counts it).
+    if (r.ok && t.trim() && !counted) {
+      counted = true;
+      void personalityBridge.bump("note");
+    }
   };
   return {
     text,

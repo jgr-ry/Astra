@@ -15,6 +15,7 @@ export const PAGES = [
   "panel",
   "today",
   "appearance",
+  "personality",
   "notifications",
   "sounds",
   "ai",
@@ -44,6 +45,7 @@ export const SECTION_OF: Record<(typeof PAGES)[number], string | null> = {
   panel: "look",
   today: "look",
   appearance: "look",
+  personality: "look",
   notifications: "alerts",
   sounds: "alerts",
   ai: "ai",
@@ -121,7 +123,7 @@ export const ACTION_KINDS: ActionKind[] = [
  *  closer. `needs` is what the system must be able to do for it to work. */
 export interface HomeSwitch {
   id: string;
-  domain: "general" | "features";
+  domain: "general" | "features" | "personality";
   key: string;
   page: (typeof PAGES)[number];
   needs?: keyof Omit<PlatformInfo, "os" | "capture">;
@@ -130,6 +132,7 @@ export interface HomeSwitch {
 /** Home's quick switches, in order: the most used ones. */
 export const HOME_SWITCHES: HomeSwitch[] = [
   { id: "dnd", domain: "general", key: "doNotDisturb", page: "notifications" },
+  { id: "mascot", domain: "personality", key: "mascot", page: "personality" },
   { id: "sounds", domain: "general", key: "sounds", page: "sounds" },
   { id: "gameMode", domain: "general", key: "gameMode", page: "notifications", needs: "fullscreen" },
   { id: "media", domain: "features", key: "media", page: "features" },

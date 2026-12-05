@@ -14,6 +14,7 @@ import { PAGE_LOOK } from "./icons";
 import { ControlWords, PageLookContext, Tile } from "./controls";
 import type { SettingsStore } from "./store";
 import { HomePage } from "./home";
+import { PersonalityPage } from "./personality";
 import {
   AboutPage,
   AccessibilityPage,
@@ -311,6 +312,9 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
                 </Match>
                 <Match when={current() === "appearance"}>
                   <AppearancePage store={props.store} />
+                </Match>
+                <Match when={current() === "personality"}>
+                  <PersonalityPage store={props.store} />
                 </Match>
                 <Match when={current() === "drop"}>
                   <DropPage store={props.store} />

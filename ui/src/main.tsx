@@ -53,13 +53,16 @@ import { createRemindersStore } from "./state/reminders";
 import { createNotificationsStore } from "./state/notifications";
 import { clock as timerClock, createTimerStore } from "./state/timer";
 import { createStopwatchStore } from "./state/stopwatch";
-import { createHudStore, sampleHud } from "./state/hud";
+import { createHudStore, sampleHud, type Hud } from "./state/hud";
+import { createMascotStore, previewPose } from "./state/mascot";
 import { createDownloadingStore } from "./state/downloading";
 import { createDeviceBatteryStore } from "./state/deviceBattery";
 import physics from "./shared/tokens/physics.json";
 import {
   bridge,
+  DEFAULT_PERSONALITY,
   effectiveLook,
+  personalityBridge,
   IS_TAURI,
   isFixedMode,
   on,
@@ -69,6 +72,8 @@ import {
   whatsNewBridge,
   systemBridge,
   type AgentState,
+  type AstraMode,
+  type AchievementCounter,
   type BootInfo,
   type DisplayMode,
   type FeaturesConfig,
@@ -177,6 +182,19 @@ async function main() {
 
     const features = () => snap()?.features ?? ALL_ON;
     const dnd = () => snap()?.general.doNotDisturb ?? false;
+    // The mascot, the modes and the achievements (Settings › Personality).
+    const personality = () => snap()?.personality ?? DEFAULT_PERSONALITY;
+    /** Something worth counting for an achievement (Rust counts it, with them on). */
+    const count = (c: AchievementCounter) => {
+      if (personality().achievements) void personalityBridge.bump(c);
+    };
+    /** Counted once per start (a note saved, the words of a song): the first time is what counts. */
+    const counted = new Set<AchievementCounter>();
+    const countOnce = (c: AchievementCounter) => {
+      if (counted.has(c)) return;
+      counted.add(c);
+      count(c);
+    };
     const saving = () => snap()?.device.saving ?? false;
     const reduced = () => {
       const s = snap();
@@ -260,6 +278,17 @@ async function main() {
 
     const media = createMediaStore();
     const lyrics = createLyricsStore(media);
+    // Astro: asleep when nothing happens (and at night), bobbing to the music,
+    // cheering and worrying with what happens. `?island&mascot=sleep` (idle,
+    // cheer, music, worried, stretch) keeps one pose in a plain browser.
+    const mascot = createMascotStore(
+      () => ({
+        music: features().media && (media.info()?.playing ?? false),
+        sleepAtNight: personality().mascotNight,
+        nightMode: personality().mode === "night",
+      }),
+      IS_TAURI ? null : previewPose(query.get("mascot")),
+    );
     const dictation = createDictationStore();
     const inUse = createInUseStore();
     // Text selected in the app in front when the palette's shortcut was
@@ -274,6 +303,7 @@ async function main() {
     let replyAt: number | null = null;
     const chat = createChatStore({
       onEvent: (e) => {
+        if (e.kind === "done" && e.turn !== 0) count("chat");
         if (e.kind === "done" && e.turn !== 0 && !chatInView()) {
           replyAt = Date.now();
           suggest("chat");
@@ -328,6 +358,8 @@ async function main() {
     const timer = createTimerStore(() => {
       suggest("timer");
       void cue("timerDone", "timer");
+      mascot.cheer();
+      count("timer");
     });
     // Reminders (listed under the timer; one typed in the palette lands there
     // half-written when it could not be read) and the quick note (opened to
@@ -391,9 +423,13 @@ async function main() {
       onCleanup(() => window.clearTimeout(timer));
     });
     // A screenshot or a download arrived: the drop opens on it (Rust opens it).
-    const files = createFilesStore(() => {
+    const files = createFilesStore((f) => {
       suggest("fileArrived");
       void cue("fileArrived", "drop");
+      // A download done: Astro jumps for joy; a screenshot counts.
+      if (f.source === "download") mascot.cheer();
+      else mascot.poke();
+      if (f.source === "screenshot") count("screenshot");
     });
     // Quick alerts (M-6): a moment in the closed notch or island (Rust picks
     // what may show); never over the open panel, gone as it opens.
@@ -407,6 +443,24 @@ async function main() {
     // Browser preview: `?island&hud=volume` (or mute, mic, bt, output, caps, num, dnd, shot, copied) keeps one on show.
     const previewHud = sampleHud(query.get("hud"), PREVIEW_SHOT);
     if (previewHud) hud.pin(previewHud);
+    // A mode switched (`astra://mode`) or an achievement earned (`astra://achievement`):
+    // a bouncy moment in the island, and Astro cheers for the achievement.
+    void on<{ mode: AstraMode }>("astra://mode", (e) => {
+      mascot.poke();
+      hud.show({ kind: "mode", mode: e.mode });
+    });
+    void on<{ id: string }>("astra://achievement", (e) => {
+      if (!personality().achievements) return;
+      mascot.cheer();
+      hud.show({ kind: "achievement", id: e.id });
+    });
+    // Browser preview: `?island&mode=juego` (or game, work, night…) and `?island&achievement` (`=firstAgent`…).
+    if (!IS_TAURI) {
+      const modeName = query.get("mode");
+      const alias: Record<string, AstraMode> = { juego: "game", trabajo: "work", noche: "night", game: "game", work: "work", night: "night", normal: "normal" };
+      const sample: Hud | null = modeName && alias[modeName] ? { kind: "mode", mode: alias[modeName] } : query.has("achievement") ? { kind: "achievement", id: query.get("achievement") || "firstAgent" } : null;
+      if (sample) hud.pin(sample);
+    }
     // The phone (LocalSend): an offer or a message opens the drop on it (Rust opens it).
     const phone = createPhoneStore(() => {
       suggest("phone");
@@ -436,8 +490,14 @@ async function main() {
         const before = seen.get(s.id);
         if (before !== undefined && before !== s.state) {
           if (s.state === "question") void cue("agentNeeds", "attention");
-          else if (s.state === "finished") void cue("agentFinished", "finished");
-          else if (s.state === "error" || s.state === "rateLimited") void cue("agentError", "error");
+          else if (s.state === "finished") {
+            void cue("agentFinished", "finished");
+            mascot.cheer();
+            count("agent");
+          } else if (s.state === "error" || s.state === "rateLimited") {
+            void cue("agentError", "error");
+            mascot.worried();
+          }
         }
         seen.set(s.id, s.state);
       }
@@ -463,6 +523,7 @@ async function main() {
     hearNotice = (n) => {
       noticeTimes.set(n.id, Date.now());
       setNotices((l) => [n, ...l].slice(0, 5));
+      mascot.poke();
       suggest("notice");
       void cue(noticeSound(n.id), "notice");
     };
@@ -559,6 +620,25 @@ async function main() {
       ),
     );
     const current = createMemo(() => chooseView(available(), chosen(), notifications.latest() !== null, files.arrived() !== null, notifications.rung() !== null, steam.told() !== null));
+    // Achievements counted from what the drop already knows.
+    createEffect(
+      onChange(
+        () => open() && current() === "palette",
+        (on, before) => on && !before && count("palette"),
+      ),
+    );
+    createEffect(
+      onChange(
+        () => open() && (current() === "notifications" || current() === "arrived"),
+        (on, before) => on && !before && count("notice"),
+      ),
+    );
+    createEffect(
+      onChange(dnd, (on, before) => on && before === false && count("dnd")),
+    );
+    createEffect(() => {
+      if (features().lyrics && media.info()?.playing && lyrics.current()) countOnce("lyrics");
+    });
     // The news, once on show in an open panel, count as read when the panel
     // closes (however it closes): not shown again at the next start. Watched
     // as an effect, not only on presence changes: the news page may become
@@ -807,6 +887,7 @@ async function main() {
               setChosen("timer");
               setReminderDraft({ text: "", error: null });
             },
+            modes: personality().modes ? { current: personality().mode, set: (m) => void personalityBridge.apply(m) } : undefined,
           }),
         ),
         (text) => {
@@ -859,6 +940,7 @@ async function main() {
         activity={activity()}
         others={others()}
         hud={hud.current()}
+        mascot={personality().mascot ? { pose: mascot.pose(), size: personality().mascotSize } : null}
         dot={features().inUse && isFixedMode(mode()) ? inUse.dot() : null}
         autoCloseSecs={snap()?.general.autoCloseSecs ?? 5}
         gap={snap()?.general.dropGap ?? 3}
@@ -920,6 +1002,8 @@ async function main() {
         }}
         onPresence={(p) => {
           setPresence(p);
+          // The pointer near, the panel open: a sign of life (asleep, Astro wakes).
+          if (p !== "hidden") mascot.poke();
           const isOpen = p === "expanded" || p === "interactive";
           if (isOpen && (current() === "notifications" || current() === "arrived")) notifications.markRead();
           // What just arrived is shown alone once; afterwards it is in the list.

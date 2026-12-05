@@ -8,7 +8,14 @@
     "showBubble": "Mostra l'ASTRA",
     "quit": "Surt de l'ASTRA",
     "pause": "No molestis",
-    "settings": "Configuració…"
+    "settings": "Configuració…",
+    "modes": "Mode",
+    "mode": {
+      "normal": "Normal",
+      "work": "Feina",
+      "game": "Joc",
+      "night": "Nit"
+    }
   },
   "bubble": {
     "a11y": {
@@ -55,7 +62,16 @@
       "offline": "Sense connexió a internet",
       "online": "Torna a haver-hi internet",
       "vpnOn": "VPN activada",
-      "vpnOff": "VPN desactivada"
+      "vpnOff": "VPN desactivada",
+      "mode": {
+        "normal": "Mode normal",
+        "work": "Mode Feina",
+        "game": "Mode Joc",
+        "night": "Mode Nit"
+      },
+      "modeOn": "Activat",
+      "modeBack": "Tot com abans",
+      "achievement": "Assoliment!"
     }
   },
   "notice": {
@@ -1473,8 +1489,68 @@
         "agents": "Agents de codi",
         "notifications": "Notificacions",
         "dictation": "Dictat",
-        "clipboard": "Porta-retalls"
-      }
+        "clipboard": "Porta-retalls",
+        "mascot": "Astro"
+      },
+      "mode": "Mode"
+    },
+    "personality": {
+      "title": "Personalitat",
+      "subtitle": "L'Astro, els modes d'un toc i els teus assoliments.",
+      "keywords": "personalitat mascota astro criatura illa modes feina joc nit assoliments trofeus diversió",
+      "mascotTitle": "L'Astro, la mascota",
+      "previewTap": "Toca per veure què més fa",
+      "mascotOffShort": "L'Astro està apagat",
+      "pose": {
+        "idle": "Tranquil",
+        "cheer": "Celebrant-ho!",
+        "music": "Ballant",
+        "sleep": "Adormit",
+        "stretch": "Despertant-se",
+        "worried": "Preocupat"
+      },
+      "mascotName": "Hola, soc l'Astro",
+      "mascotAbout": "Visc a l'illa quan no hi ha res més. M'adormo si no passa res, celebro el que s'acaba i ballo amb la teva música.",
+      "mascot": "Mostrar l'Astro",
+      "mascotHint": "Al notch i a l'illa tancats.",
+      "mascotInfo": "Només animacions CSS molt lleugeres: s'atura amb el tauler obert, en estalviar bateria i amb moviment reduït, i queda del tot quiet quan s'adorm. Amb alguna cosa a l'illa, es fa petit en un racó.",
+      "mascotSize": "Mida",
+      "sizeSmall": "Petit",
+      "sizeNormal": "Normal",
+      "mascotNight": "Dormir de nit",
+      "mascotNightHint": "De 23:00 a 7:00 fa la migdiada de seguida.",
+      "modesTitle": "Modes d'un toc",
+      "modes": "Modes",
+      "modesHint": "A la paleta, la icona de la safata i Inici.",
+      "modesInfo": "Cada mode canvia diversos ajustos alhora. En tornar a Normal, tot queda exactament com abans.",
+      "modeNow": "Mode ara",
+      "modeNowNormal": "Els teus ajustos de sempre.",
+      "modeNowOn": "«Normal» ho deixa tot com estava.",
+      "mode": {
+        "normal": "Normal",
+        "work": "Feina",
+        "game": "Joc",
+        "night": "Nit"
+      },
+      "knobsTitle": "Què canvia cada mode",
+      "knob": {
+        "doNotDisturb": "No molestis",
+        "notificationsOpen": "Les notificacions obren l'illa",
+        "announceAgents": "Avisar quan un agent acaba",
+        "noLyrics": "Sense lletres de cançons",
+        "mute": "Sense sons",
+        "softSounds": "Sons fluixets",
+        "gameMode": "Mode joc",
+        "hideInFullscreen": "Amagar a pantalla completa",
+        "darkTheme": "Tema fosc"
+      },
+      "knobsNote": "Els canvis valen la propera vegada que entris al mode.",
+      "achievementsTitle": "Assoliments",
+      "achievements": "Mostrar assoliments",
+      "achievementsHint": "Una petita celebració a l'illa.",
+      "achievementsInfo": "Es compten només en aquest PC (state/achievements.json) i mai no s'envien enlloc. Apagat, no es compta res.",
+      "earned": "{count} de {total} aconseguits",
+      "progress": "{count} de {goal}"
     }
   },
   "connect": {
@@ -1825,7 +1901,13 @@
       "timerStop": "Atura el temporitzador",
       "note": "Obre la nota ràpida",
       "reminder": "Recordatori nou",
-      "snip": "Retalla la pantalla"
+      "snip": "Retalla la pantalla",
+      "mode": {
+        "normal": "Tornar al mode normal",
+        "work": "Mode feina",
+        "game": "Mode joc",
+        "night": "Mode nit"
+      }
     },
     "keywords": {
       "media": "música cançó reprodueix pausa següent anterior spotify",
@@ -1840,7 +1922,8 @@
       "timer": "temporitzador compte enrere alarma minuts",
       "note": "nota apuntar escriure bloc text",
       "reminder": "recordatori recordar avisar alarma hora",
-      "snip": "retallar retall captura pantalla zona imatge"
+      "snip": "retallar retall captura pantalla zona imatge",
+      "mode": "mode feina joc nit normal concentració partida dormir"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth i dispositius",
@@ -2639,5 +2722,71 @@
     "weekTitle": "Temps de joc aquesta setmana",
     "weekNone": "Encara no has jugat aquesta setmana.",
     "weekTotal": "Total: {time}"
+  },
+  "achievements": {
+    "firstQuestion": {
+      "title": "Primera pregunta",
+      "text": "La IA et va respondre per primera vegada."
+    },
+    "chatty": {
+      "title": "Xerraire",
+      "text": "25 respostes de la IA."
+    },
+    "firstAgent": {
+      "title": "Primer agent",
+      "text": "Un agent de codi va acabar la feina."
+    },
+    "agentSquad": {
+      "title": "Esquadró d'agents",
+      "text": "10 agents acabats."
+    },
+    "firstPalette": {
+      "title": "Abracadabra",
+      "text": "Vas obrir la paleta d'ordres."
+    },
+    "palette50": {
+      "title": "Mag del teclat",
+      "text": "Has fet servir la paleta 50 vegades."
+    },
+    "noticesTen": {
+      "title": "Sense perdre't res",
+      "text": "Vas mirar els avisos a l'illa 10 vegades."
+    },
+    "firstCode": {
+      "title": "Codi copiat",
+      "text": "Vas copiar el teu primer codi de verificació."
+    },
+    "firstTimer": {
+      "title": "Contra rellotge",
+      "text": "El teu primer temporitzador va arribar a zero."
+    },
+    "firstNote": {
+      "title": "Apuntat",
+      "text": "Vas escriure la teva primera nota ràpida."
+    },
+    "firstShot": {
+      "title": "Clic!",
+      "text": "La teva primera captura va arribar a Fitxers."
+    },
+    "karaoke": {
+      "title": "Karaoke",
+      "text": "Vas veure la lletra d'una cançó a l'illa."
+    },
+    "quiet": {
+      "title": "Xxxt…",
+      "text": "Vas activar No molestis."
+    },
+    "firstMode": {
+      "title": "Un toc",
+      "text": "Vas canviar de mode per primera vegada."
+    },
+    "nightOwl": {
+      "title": "Mussol nocturn",
+      "text": "Vas provar el mode Nit."
+    },
+    "week": {
+      "title": "Una setmana junts",
+      "text": "Set dies amb ASTRA."
+    }
   }
 }

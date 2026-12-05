@@ -17,6 +17,7 @@ export const PAGE_LOOK: Record<PageId | "about", PageLook> = {
   panel: { color: "#0a84ff", icon: "M5 5.5h14v13H5ZM5 9.5h14M8.5 13h7M8.5 15.5h4" },
   today: { color: "#ff9f0a", icon: "M5 6.5h14v13H5ZM5 10.5h14M9 4v4M15 4v4M8.5 14h2M13.5 14h2M8.5 17h2" },
   appearance: { color: "#bf5af2", icon: "M12 3a9 9 0 1 0 0 18V3Z M12 3a9 9 0 0 1 0 18" },
+  personality: { color: "#40a8f5", icon: "M12 7c4.2 0 7.3 2.8 7.3 6.6 0 3.7-3.1 6.4-7.3 6.4s-7.3-2.7-7.3-6.4C4.7 9.8 7.8 7 12 7ZM12 7c0-1.8.6-3.1 1.9-4.1M9.6 12.6v1.2M14.4 12.6v1.2M10.6 16.3a2 2 0 0 0 2.8 0" },
   notifications: { color: "#ff453a", icon: "M12 4a5 5 0 0 0-5 5v3.5L5.5 15h13L17 12.5V9a5 5 0 0 0-5-5Zm-2 13a2 2 0 0 0 4 0" },
   sounds: { color: "#ff2d6f", icon: "M5 9.5h3l4-3.5v12l-4-3.5H5ZM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" },
   ai: { color: "#7a5af8", icon: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8ZM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z" },

@@ -8,7 +8,14 @@
     "showBubble": "Show ASTRA",
     "quit": "Quit ASTRA",
     "pause": "Do not disturb",
-    "settings": "Settings…"
+    "settings": "Settings…",
+    "modes": "Mode",
+    "mode": {
+      "normal": "Normal",
+      "work": "Work",
+      "game": "Game",
+      "night": "Night"
+    }
   },
   "bubble": {
     "a11y": {
@@ -55,7 +62,16 @@
       "offline": "No internet connection",
       "online": "Internet is back",
       "vpnOn": "VPN on",
-      "vpnOff": "VPN off"
+      "vpnOff": "VPN off",
+      "mode": {
+        "normal": "Normal mode",
+        "work": "Work mode",
+        "game": "Game mode",
+        "night": "Night mode"
+      },
+      "modeOn": "On",
+      "modeBack": "All as before",
+      "achievement": "Achievement!"
     }
   },
   "notice": {
@@ -1473,8 +1489,68 @@
         "agents": "Coding agents",
         "notifications": "Notifications",
         "dictation": "Dictation",
-        "clipboard": "Clipboard"
-      }
+        "clipboard": "Clipboard",
+        "mascot": "Astro"
+      },
+      "mode": "Mode"
+    },
+    "personality": {
+      "title": "Personality",
+      "subtitle": "Astro, one-touch modes and your achievements.",
+      "keywords": "personality mascot astro creature island modes work game night achievements trophies fun",
+      "mascotTitle": "Astro, the mascot",
+      "previewTap": "Tap to see what else it does",
+      "mascotOffShort": "Astro is off",
+      "pose": {
+        "idle": "Relaxed",
+        "cheer": "Celebrating!",
+        "music": "Dancing",
+        "sleep": "Asleep",
+        "stretch": "Waking up",
+        "worried": "Worried"
+      },
+      "mascotName": "Hi, I'm Astro",
+      "mascotAbout": "I live in the island when nothing else is there. I nap when nothing happens, cheer when things finish and dance to your music.",
+      "mascot": "Show Astro",
+      "mascotHint": "In the closed notch and island.",
+      "mascotInfo": "Only very light CSS animations: it holds still with the panel open, while saving battery and with reduced motion, and stops completely once asleep. With something in the island it shrinks into a corner.",
+      "mascotSize": "Size",
+      "sizeSmall": "Small",
+      "sizeNormal": "Normal",
+      "mascotNight": "Sleep at night",
+      "mascotNightHint": "From 23:00 to 7:00 it dozes off right away.",
+      "modesTitle": "One-touch modes",
+      "modes": "Modes",
+      "modesHint": "In the palette, the tray icon and Home.",
+      "modesInfo": "Each mode changes several settings at once. Back to Normal, everything is exactly as it was before.",
+      "modeNow": "Mode now",
+      "modeNowNormal": "Your usual settings.",
+      "modeNowOn": "\"Normal\" puts everything back.",
+      "mode": {
+        "normal": "Normal",
+        "work": "Work",
+        "game": "Game",
+        "night": "Night"
+      },
+      "knobsTitle": "What each mode changes",
+      "knob": {
+        "doNotDisturb": "Do not disturb",
+        "notificationsOpen": "Notifications open the island",
+        "announceAgents": "Tell me when an agent finishes",
+        "noLyrics": "No song lyrics",
+        "mute": "No sounds",
+        "softSounds": "Quiet sounds",
+        "gameMode": "Game mode",
+        "hideInFullscreen": "Hide in full screen",
+        "darkTheme": "Dark theme"
+      },
+      "knobsNote": "Changes apply the next time you enter the mode.",
+      "achievementsTitle": "Achievements",
+      "achievements": "Show achievements",
+      "achievementsHint": "A small celebration in the island.",
+      "achievementsInfo": "Counted only on this PC (state/achievements.json) and never sent anywhere. Off, nothing is counted.",
+      "earned": "{count} of {total} earned",
+      "progress": "{count} of {goal}"
     }
   },
   "connect": {
@@ -1825,7 +1901,13 @@
       "timerStop": "Stop the timer",
       "note": "Open the quick note",
       "reminder": "New reminder",
-      "snip": "Snip the screen"
+      "snip": "Snip the screen",
+      "mode": {
+        "normal": "Back to normal mode",
+        "work": "Work mode",
+        "game": "Game mode",
+        "night": "Night mode"
+      }
     },
     "keywords": {
       "media": "music song play pause next previous spotify",
@@ -1840,7 +1922,8 @@
       "timer": "timer countdown alarm minutes",
       "note": "note jot write notepad text",
       "reminder": "reminder remind alert alarm time",
-      "snip": "snip screenshot capture screen area region image"
+      "snip": "snip screenshot capture screen area region image",
+      "mode": "mode work game night normal focus play sleep"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth & devices",
@@ -2639,5 +2722,71 @@
     "weekTitle": "Play time this week",
     "weekNone": "You haven’t played this week yet.",
     "weekTotal": "Total: {time}"
+  },
+  "achievements": {
+    "firstQuestion": {
+      "title": "First question",
+      "text": "The AI answered you for the first time."
+    },
+    "chatty": {
+      "title": "Chatterbox",
+      "text": "25 answers from the AI."
+    },
+    "firstAgent": {
+      "title": "First agent",
+      "text": "A coding agent finished its work."
+    },
+    "agentSquad": {
+      "title": "Agent squad",
+      "text": "10 agents finished."
+    },
+    "firstPalette": {
+      "title": "Abracadabra",
+      "text": "You opened the command palette."
+    },
+    "palette50": {
+      "title": "Keyboard wizard",
+      "text": "You used the palette 50 times."
+    },
+    "noticesTen": {
+      "title": "Never miss a thing",
+      "text": "You checked your alerts in the island 10 times."
+    },
+    "firstCode": {
+      "title": "Code copied",
+      "text": "You copied your first verification code."
+    },
+    "firstTimer": {
+      "title": "Against the clock",
+      "text": "Your first timer reached zero."
+    },
+    "firstNote": {
+      "title": "Noted",
+      "text": "You wrote your first quick note."
+    },
+    "firstShot": {
+      "title": "Click!",
+      "text": "Your first screenshot landed in Files."
+    },
+    "karaoke": {
+      "title": "Karaoke",
+      "text": "You saw a song's lyrics in the island."
+    },
+    "quiet": {
+      "title": "Shhh…",
+      "text": "You turned on Do not disturb."
+    },
+    "firstMode": {
+      "title": "One touch",
+      "text": "You switched modes for the first time."
+    },
+    "nightOwl": {
+      "title": "Night owl",
+      "text": "You tried Night mode."
+    },
+    "week": {
+      "title": "A week together",
+      "text": "Seven days with ASTRA."
+    }
   }
 }

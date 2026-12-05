@@ -9,6 +9,8 @@ import { QuickAlert } from "./QuickAlert";
 import { hudWidth, type ShownHud } from "../../state/hud";
 import type { Presence } from "./presence";
 import { onAccent } from "../../shared/look";
+import { Mascot } from "./Mascot";
+import { lookAt, type MascotPose } from "../../state/mascot";
 import "./bubble.css";
 
 interface Props {
@@ -32,6 +34,8 @@ interface Props {
   dot?: "camera" | "mic" | null;
   /** Notch and island: a quick alert (M-6) takes the pill for a moment. */
   hud?: ShownHud | null;
+  /** Notch and island: Astro, the mascot (Settings › Personality), and what it does. */
+  mascot?: { pose: MascotPose; size: "small" | "normal" } | null;
   /** Drop mode: px between the top of the screen and the drop. */
   gap?: number;
   /** Drop mode: how far below the edge a click opens the closed drop. */
@@ -72,10 +76,23 @@ export function Bubble(props: Props): JSX.Element {
   let ripple!: SVGCircleElement;
   let content!: HTMLDivElement;
   let compact!: HTMLDivElement;
+  let mascotSlot: HTMLDivElement | undefined;
   const compactSides: HTMLDivElement[] = [];
   let debug: HTMLDivElement | undefined;
   let ctl!: BubbleController;
   const [expanded, setExpanded] = createSignal(false);
+  // The mascot looks towards the pointer while it is near (peek, hover), and
+  // holds still while the panel is open or the page hidden.
+  const [presence, setPresence] = createSignal<Presence>("hidden");
+  const [look, setLook] = createSignal(0);
+  const [pageHidden, setPageHidden] = createSignal(document.hidden);
+  const watchPage = () => setPageHidden(document.hidden);
+  document.addEventListener("visibilitychange", watchPage);
+  onCleanup(() => document.removeEventListener("visibilitychange", watchPage));
+  const near = () => presence() === "peek" || presence() === "hover";
+  const follow = (x: number) => {
+    if (near()) setLook(lookAt(x, props.placement.windowWidth / 2));
+  };
   // Reduced motion comes resolved from Settings (the user's preset, and
   // Windows' animations only when "follow the system" is on): the system
   // setting is never added here on its own.
@@ -83,12 +100,14 @@ export function Bubble(props: Props): JSX.Element {
 
   onMount(() => {
     ctl = new BubbleController(
-      { stage, drop, liquid, film, drip, ripple, content, compact, compactSides, debug: debug ?? null },
+      { stage, drop, liquid, film, drip, ripple, content, compact, compactSides, mascot: mascotSlot ?? null, debug: debug ?? null },
       props.placement,
       props.reducedMotion,
     );
     ctl.onPresence = (p) => {
       setExpanded(p === "expanded" || p === "interactive");
+      setPresence(p);
+      if (p !== "peek" && p !== "hover") setLook(0);
       props.onPresence?.(p);
     };
     props.bindClose?.(() => ctl.close());
@@ -103,7 +122,10 @@ export function Bubble(props: Props): JSX.Element {
     props.bindReveal?.((x) => ctl.reveal(x ?? ctl.cursorX()));
 
     const unlisten: Array<Promise<() => void>> = [
-      on<CursorEvent>("astra://cursor", (c) => ctl.setCursor(c.x, c.y, c.far)),
+      on<CursorEvent>("astra://cursor", (c) => {
+        ctl.setCursor(c.x, c.y, c.far);
+        follow(c.x);
+      }),
       on<AtX>("astra://tap", (t) => tap(t.x)),
       on<null>("astra://outside-press", () => ctl.outsidePress()),
       on<AtX>("astra://reveal", (r) => ctl.reveal(r.x)),
@@ -117,7 +139,10 @@ export function Bubble(props: Props): JSX.Element {
     // is a tap.
     let cleanupDev = () => {};
     if (!IS_TAURI || props.pagePointer) {
-      const move = (e: MouseEvent) => ctl.setCursor(e.clientX, e.clientY, false);
+      const move = (e: MouseEvent) => {
+        ctl.setCursor(e.clientX, e.clientY, false);
+        follow(e.clientX);
+      };
       const leave = () => ctl.setCursor(0, 400, true);
       const click = (e: MouseEvent) => {
         // Same rule as Rust, on the press (as Rust does): a press on the drawn
@@ -261,6 +286,20 @@ export function Bubble(props: Props): JSX.Element {
           </Show>
         </div>
       ))}
+
+      <div class="mascot-slot" ref={mascotSlot} aria-hidden="true">
+        <Show when={isFixedMode(props.mode ?? "bubble") && props.mascot}>
+          {(m) => (
+            <Mascot
+              pose={m().pose}
+              size={m().size}
+              look={look()}
+              place={props.activity || props.hud ? "edge" : "rest"}
+              paused={expanded() || pageHidden()}
+            />
+          )}
+        </Show>
+      </div>
 
       <div class="content" ref={content}>
         <Panel view={props.view} pager={props.pager} />
