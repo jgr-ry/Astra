@@ -23,8 +23,14 @@ import {
   todayBridge,
   phoneBridge,
   dictationBridge,
+  voiceBridge,
+  DEFAULT_VOICE,
   on,
   type DictationStatus,
+  type SystemVoice,
+  type VoiceSensitivity,
+  type VoiceSettings,
+  type VoiceStatus,
   type PhonePayload,
   type BackupFile,
   type BackupSummary,
@@ -125,6 +131,8 @@ const FEATURE_HOME: Partial<Record<FeatureId, SettingsPageId>> = {
   agents: "claude",
   chat: "ai",
   dictation: "dictation",
+  wakeWord: "dictation",
+  screenLook: "dictation",
   integrations: "integrations",
   inUse: "drop",
   record: "drop",
@@ -2015,6 +2023,7 @@ function ClipboardGroup(props: P): JSX.Element {
 const PALETTE_KEYS = ["Ctrl+Alt+Space", "Ctrl+Shift+Space", "Alt+Shift+Space", "Ctrl+Alt+K"];
 const MEDIA_KEYS = ["Ctrl+Alt+P", "Ctrl+Alt+M", "Ctrl+Shift+F9"];
 const NOTE_KEYS = ["Ctrl+Alt+N", "Ctrl+Shift+N", "Ctrl+Alt+J"];
+const SCREEN_KEYS = ["Ctrl+Alt+Shift+S", "Ctrl+Alt+Shift+Q", "Alt+Shift+Q"];
 
 export function ShortcutsPage(props: P): JSX.Element {
   const t = tr(props);
@@ -2026,7 +2035,7 @@ export function ShortcutsPage(props: P): JSX.Element {
     ...withCurrent(keys, current).map((k) => ({ value: k, label: key(k) })),
   ];
   // Another app may have the shortcut: say so, and which one ASTRA uses instead.
-  const hotkeyNote = (which: "palette" | "media" | "note") => {
+  const hotkeyNote = (which: "palette" | "media" | "note" | "screen") => {
     const st = s().shortcutStatus?.[which];
     if (!st?.requested) return null;
     if (!st.active) return t("shortcuts.taken", { combo: key(st.requested) });
@@ -2065,6 +2074,14 @@ export function ShortcutsPage(props: P): JSX.Element {
             onChange={(v) => void props.store.update("shortcuts", { note: v === "off" ? null : v })}
           />
         </Row>
+        <Row label={t("shortcuts.screen")} description={hotkeyNote("screen") ?? t("shortcuts.screenHint")} disabled={!s().features.screenLook || !s().features.chat}>
+          <Select
+            label={t("shortcuts.screen")}
+            value={s().shortcuts.screen ?? "off"}
+            options={options(SCREEN_KEYS, s().shortcuts.screen)}
+            onChange={(v) => void props.store.update("shortcuts", { screen: v === "off" ? null : v })}
+          />
+        </Row>
       </Group>
       <ClipboardGroup store={props.store} />
     </Page>
@@ -2079,7 +2096,88 @@ export function DictationPage(props: P): JSX.Element {
     <Page title={t("dictation.title")} subtitle={t("dictation.subtitle")}>
       <FeatureOff store={props.store} feature="dictation" />
       <DictationGroup store={props.store} />
+      <VoiceGroup store={props.store} />
+      <ScreenGroup store={props.store} />
     </Page>
+  );
+}
+
+/** «Oye ASTRA» (crates/astra-app/src/voice.rs): its switch (the same as in
+ *  Features), whether it is listening now and why not, the sensitivity, the
+ *  answers read aloud and with which voice, and when it pauses. */
+function VoiceGroup(props: P): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  const v = (): VoiceSettings => ({ ...DEFAULT_VOICE, ...(s().general.voice ?? {}) });
+  const set = (patch: Partial<VoiceSettings>) => void props.store.update("general", { voice: { ...v(), ...patch } });
+  const [status, setStatus] = createSignal<VoiceStatus | null>(null);
+  void voiceBridge.status().then((x) => x && setStatus(x));
+  const unlisten = on<VoiceStatus>("astra://voice-status", setStatus);
+  onCleanup(() => void unlisten.then((f) => f()));
+  const [voices] = createResource(async () => (await voiceBridge.voices()) ?? []);
+  const enabled = () => s().features.wakeWord;
+  const state = () => {
+    if (!enabled()) return t("dictation.status.off");
+    const st = status();
+    if (st?.reason) return t(`dictation.status.${st.reason}`);
+    return st?.listening ? t("dictation.status.listening") : t("dictation.wakeHint");
+  };
+  const voiceOptions = () => [
+    { value: "", label: t("dictation.ttsVoiceAuto") },
+    ...((voices() ?? []) as SystemVoice[]).map((x) => ({ value: x.id, label: `${x.name} (${x.language})` })),
+  ];
+  return (
+    <Group title={t("dictation.voiceTitle")}>
+      <Row label={t("dictation.wake")} description={state()} info={t("dictation.wakeInfo")}>
+        <Show when={enabled() && status()?.listening && !status()?.reason}>
+          <Button onClick={() => void voiceBridge.listenNow()}>{t("dictation.try")}</Button>
+        </Show>
+        <Toggle label={t("dictation.wake")} checked={enabled()} onChange={(x) => void props.store.update("features", { wakeWord: x })} />
+      </Row>
+      <Row label={t("dictation.sensitivity")} description={t("dictation.sensitivityHint")} disabled={!enabled()}>
+        <Segmented<VoiceSensitivity>
+          label={t("dictation.sensitivity")}
+          value={v().sensitivity}
+          options={[
+            { value: "low", label: t("dictation.sensitivityLow") },
+            { value: "normal", label: t("dictation.sensitivityNormal") },
+            { value: "high", label: t("dictation.sensitivityHigh") },
+          ]}
+          onChange={(x) => set({ sensitivity: x })}
+        />
+      </Row>
+      <Row label={t("dictation.speak")} description={t("dictation.speakHint")} disabled={!enabled()}>
+        <Toggle label={t("dictation.speak")} checked={v().speak} disabled={!enabled()} onChange={(x) => set({ speak: x })} />
+      </Row>
+      <Show when={status()?.canSpeak !== false}>
+        <Row label={t("dictation.ttsVoice")} disabled={!enabled() || !v().speak}>
+          <Show when={(voices() ?? []).length > 0}>
+            <Select label={t("dictation.ttsVoice")} value={v().ttsVoice} options={voiceOptions()} onChange={(x) => set({ ttsVoice: x })} />
+          </Show>
+          <Button onClick={() => void voiceBridge.tryVoice()}>{t("dictation.tryVoice")}</Button>
+        </Row>
+      </Show>
+      <Row label={t("dictation.pauseBattery")} disabled={!enabled()}>
+        <Toggle label={t("dictation.pauseBattery")} checked={v().pauseOnBatterySaver} disabled={!enabled()} onChange={(x) => set({ pauseOnBatterySaver: x })} />
+      </Row>
+      <Row label={t("dictation.pauseFullscreen")} description={t("dictation.pauseFullscreenHint")} disabled={!enabled()}>
+        <Toggle label={t("dictation.pauseFullscreen")} checked={v().pauseInFullscreen} disabled={!enabled()} onChange={(x) => set({ pauseInFullscreen: x })} />
+      </Row>
+      <Row label={t("dictation.privacy")} description={t("dictation.privacyInfo")} />
+    </Group>
+  );
+}
+
+/** «¿Qué hay en pantalla?»: its switch (also in Features); its shortcut is in Keyboard. */
+function ScreenGroup(props: P): JSX.Element {
+  const t = tr(props);
+  const s = () => props.store.snap()!;
+  return (
+    <Group title={t("dictation.screenTitle")}>
+      <Row label={t("dictation.screenLook")} description={t("dictation.screenLookHint")} info={t("features.screenLookInfo")}>
+        <Toggle label={t("dictation.screenLook")} checked={s().features.screenLook} onChange={(x) => void props.store.update("features", { screenLook: x })} />
+      </Row>
+    </Group>
   );
 }
 

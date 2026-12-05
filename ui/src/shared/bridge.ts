@@ -406,7 +406,22 @@ export interface GeneralConfig {
   phoneName: string;
   /** What a new screenshot does: its thumbnail with actions, or only into Files. */
   shotAfter?: ShotAfter;
+  /** «Oye ASTRA»'s options (its switch is `features.wakeWord`). */
+  voice?: VoiceSettings;
 }
+
+/** How readily ASTRA takes what it hears for its name. */
+export type VoiceSensitivity = "low" | "normal" | "high";
+export interface VoiceSettings {
+  sensitivity: VoiceSensitivity;
+  /** Answers to spoken questions are read aloud. */
+  speak: boolean;
+  /** The system voice's id; empty: one in ASTRA's language. */
+  ttsVoice: string;
+  pauseOnBatterySaver: boolean;
+  pauseInFullscreen: boolean;
+}
+export const DEFAULT_VOICE: VoiceSettings = { sensitivity: "normal", speak: true, ttsVoice: "", pauseOnBatterySaver: true, pauseInFullscreen: true };
 
 /** What a new screenshot does (Settings › Top). */
 export type ShotAfter = "actions" | "files";
@@ -501,6 +516,10 @@ export interface FeaturesConfig {
   airpods: boolean;
   /** iPhone Shortcuts → the island (a listener on the home network). Off until asked for. */
   shortcuts: boolean;
+  /** «Oye ASTRA»: the microphone open, heard only on the PC. Off until asked for. */
+  wakeWord: boolean;
+  /** «¿Qué hay en pantalla?»: the screen into the chat, only when asked. */
+  screenLook: boolean;
 }
 export type FeatureId = keyof FeaturesConfig;
 
@@ -815,9 +834,9 @@ export interface SettingsSnapshot {
   /** Which cloud AIs have a key stored. */
   aiKeys: Record<string, boolean>;
   integrations: { enabled: ProviderId[]; announce: boolean; live: LiveConfig };
-  shortcuts: { palette: string | null; media: string | null; note: string | null };
+  shortcuts: { palette: string | null; media: string | null; note: string | null; screen?: string | null };
   /** What Windows registered: `active` null while `requested` is set means another app has it. */
-  shortcutStatus: Record<"palette" | "media" | "note", { requested: string | null; active: string | null }>;
+  shortcutStatus: Record<"palette" | "media" | "note", { requested: string | null; active: string | null }> & { screen?: { requested: string | null; active: string | null } };
   integrationKeys: Record<ProviderId, boolean>;
   n8nUrlPresent: boolean;
   models: { tag: string; name: string }[];
@@ -1498,6 +1517,56 @@ export const dictationBridge = {
   discard: () => call<void>("dictation_discard"),
 };
 
+// ── «Oye ASTRA» and «¿Qué hay en pantalla?» (crates/astra-app/src/voice.rs, chat.rs) ─
+
+/** What the island is told (`astra://voice`). */
+export type VoiceEvent =
+  | { kind: "listening" }
+  | { kind: "level"; level: number }
+  | { kind: "thinking"; heard: string | null }
+  | { kind: "done"; what: string; detail: string | null }
+  | { kind: "ask"; question: string }
+  | { kind: "screen"; question: string }
+  | { kind: "error"; code: string; detail: string | null }
+  | { kind: "speaking"; on: boolean };
+
+/** `astra://voice-status`. */
+export interface VoiceStatus {
+  listening: boolean;
+  /** "noModel", "dictationOff", "noMic", "denied", "model", "paused". */
+  reason: string | null;
+  speaking: boolean;
+  canSpeak: boolean;
+}
+export interface SystemVoice {
+  id: string;
+  name: string;
+  language: string;
+}
+/** Which question suits what is in front. */
+export type ScreenContext = "error" | "code" | "general";
+export interface ScreenLook {
+  file: Attached;
+  context: ScreenContext;
+}
+
+export const voiceBridge = {
+  status: () => call<VoiceStatus>("voice_status"),
+  /** Reads an answer aloud (only one asked by voice; Rust checks the setting). */
+  speak: (text: string) => call<boolean>("voice_speak", { text }),
+  stopSpeaking: () => call<void>("voice_stop_speaking"),
+  /** The island closed: the phrase may be heard again. */
+  done: () => call<void>("voice_done"),
+  cancel: () => call<void>("voice_cancel"),
+  /** Settings' "Probar": listen for a command now. */
+  listenNow: () => call<boolean>("voice_listen_now"),
+  voices: () => call<SystemVoice[]>("voice_voices"),
+  /** A sample sentence in the chosen voice. */
+  tryVoice: () => call<boolean>("voice_try"),
+  /** The screen under the pointer for the chat, with what is in front. */
+  screenLook: () => attempt<ScreenLook>("screen_look"),
+};
+
 // ── Camera and microphone in use (crates/astra-app/src/in_use.rs) ──────────────
 
 export interface UsedBy {
@@ -2012,6 +2081,8 @@ export type EventName =
   | "astra://dictation"
   | "astra://dictation-level"
   | "astra://dictation-result"
+  | "astra://voice"
+  | "astra://voice-status"
   | "astra://in-use"
   | "astra://hud"
   | "astra://mode"

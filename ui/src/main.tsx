@@ -38,6 +38,8 @@ import { incomingView } from "./panel/views/Call";
 import { gameView } from "./panel/views/Game";
 import { airpodsView } from "./panel/views/AirPods";
 import { shortcutView } from "./panel/views/Shortcut";
+import { voiceView } from "./panel/views/Voice";
+import { createVoiceStore } from "./state/voice";
 import { dropTargetView } from "./panel/views/DropTarget";
 import { createAirPodsStore } from "./state/airpods";
 import { createShortcutStore } from "./state/shortcut";
@@ -87,6 +89,7 @@ import {
   steamBridge,
   whatsNewBridge,
   systemBridge,
+  voiceBridge,
   type AgentState,
   type AstraMode,
   type AchievementCounter,
@@ -144,6 +147,8 @@ const ALL_ON: FeaturesConfig = {
   record: true,
   airpods: true,
   shortcuts: !IS_TAURI,
+  wakeWord: !IS_TAURI,
+  screenLook: true,
 };
 
 let revealOnStart: (() => void) | null = null;
@@ -341,6 +346,73 @@ async function main() {
       },
       onFiles: () => void cue("chatFiles", "drop"),
     });
+    // «Oye ASTRA» (state/voice.ts): the island opens on the voice; a question
+    // goes to the chat (its answer is shown there and read aloud), the screen
+    // too when that is what was asked.
+    const voice = createVoiceStore({
+      open: () => {
+        setChosen("voice");
+        revealPanel();
+      },
+      close: () => {
+        if (open() && current() === "voice") closePanel();
+      },
+      ask: (q) => void chat.send(q, false),
+      screen: (q) => void lookAtScreen(q),
+      chime: () => {
+        if (!dnd() && sounds.enabled) sounds.play("notice");
+      },
+    });
+    // The chat's answer to the question said aloud, as it is written.
+    createEffect(() => {
+      if (voice.state().phase !== "answer") return;
+      const ms = chat.messages();
+      const last = ms[ms.length - 1];
+      if (!last || last.role !== "assistant") return;
+      if (last.status === "error") voice.setAnswer(catalog.t("voice.error.ai"), false, true);
+      else voice.setAnswer(last.text, last.status === "streaming");
+    });
+    // «¿Qué hay en pantalla?» (its shortcut, the palette, or by voice): the
+    // screen under the pointer, without ASTRA, into the chat's field with a
+    // question that suits it — sent only when the user sends it, or at once
+    // with the question just said aloud.
+    let looking = false;
+    const lookAtScreen = async (spoken?: string) => {
+      if (looking || !features().chat || !features().screenLook) return;
+      looking = true;
+      const hide = snap()?.platform?.capture === "hide";
+      const root = document.documentElement;
+      try {
+        if (!spoken && open() && current() === "palette") {
+          closePanel();
+          await new Promise((r) => window.setTimeout(r, 260));
+        }
+        if (hide) {
+          root.style.visibility = "hidden";
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => window.setTimeout(r, 30))));
+        }
+        const r = await voiceBridge.screenLook();
+        if (hide) root.style.visibility = "";
+        if (!r.ok) {
+          setNotices((l) => [{ id: `screen-${Date.now()}`, title: catalog.t("voice.screen.failedTitle"), text: catalog.t("voice.screen.failed") }, ...l].slice(0, 5));
+          suggest("notice");
+          if (!dnd()) revealPanel();
+          return;
+        }
+        chat.attach(r.value.file);
+        if (spoken) {
+          await chat.send(spoken, true);
+          return;
+        }
+        chat.setDraft(catalog.t(`voice.screen.question.${r.value.context}`));
+        chat.requestFocus();
+        setChosen("chat");
+        revealPanel();
+      } finally {
+        root.style.visibility = "";
+        looking = false;
+      }
+    };
     // A notification arrived: the drop opens on it alone (or on the list, or
     // stays closed with the notch's dot: Settings › Alerts and quiet).
     const notifications = createNotificationsStore(
@@ -667,7 +739,16 @@ async function main() {
         setChosen("palette");
       }
       if (e.action === "note") openNote();
+      if (e.action === "screen") void lookAtScreen();
     });
+    // Browser preview: `?screen` (or `?screen=code|general`) shows the chat with a capture and its question.
+    if (!IS_TAURI && query.has("screen")) {
+      const ctx = query.get("screen") || "error";
+      chat.attach({ path: "/preview/screenshot.png", name: "screenshot 2026-12-05 10.42.07.png", kind: "screen", size: 412_000, preview: PREVIEW_SHOT });
+      chat.setDraft(catalog.t(`voice.screen.question.${["error", "code", "general"].includes(ctx) ? ctx : "error"}`));
+      setChosen("chat");
+      window.setTimeout(() => revealPanel(window.innerWidth / 2), 300);
+    }
     let closePanel = () => {};
     let revealPanel: (x?: number) => void = () => {};
     revealOnStart = () => revealPanel();
@@ -781,6 +862,7 @@ async function main() {
         shots.current() !== null || recording.status().state === "saving",
         airpods.card() !== null,
         shortcut.pushed() !== null,
+        voice.state().phase !== "idle",
       ),
     );
     /** The capture whose thumbnail was on show in this opening: it goes when the drop closes. */
@@ -1031,6 +1113,7 @@ async function main() {
       game: gameView(catalog, steam, () => closePanel()),
       airpods: airpodsView(catalog, airpods),
       shortcut: shortcutView(catalog, shortcut, () => closePanel()),
+      voice: voiceView(catalog, voice),
       dropTarget: dropTargetView(catalog, {
         device: dropDevice,
         zone: dropZone,
@@ -1117,6 +1200,7 @@ async function main() {
             },
             note: openNote,
             snip: canSnip() ? () => void snip() : undefined,
+            screen: features().chat && features().screenLook && snap()?.platform?.capture !== null ? () => void lookAtScreen() : undefined,
             record: canRecord() ? { recording: recording.busy(), toggle: toggleRecord } : undefined,
             reminder: () => {
               setChosen("timer");
@@ -1187,7 +1271,7 @@ async function main() {
         outline={outline}
         view={views[current()]}
         pager={{
-          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" || current() === "shot" || current() === "inUse" || current() === "incoming" || current() === "game" || current() === "airpods" || current() === "shortcut" || current() === "dropTarget" ? 0 : available().length,
+          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" || current() === "shot" || current() === "inUse" || current() === "incoming" || current() === "game" || current() === "airpods" || current() === "shortcut" || current() === "dropTarget" || current() === "voice" ? 0 : available().length,
           index: available().indexOf(current()),
           select: (i) => setChosen(available()[i] ?? null),
           label: (i) => catalog.t(`panel.view.${available()[i] ?? "clock"}`),
@@ -1274,6 +1358,8 @@ async function main() {
             shotShown = null;
             // Told once: the AirPods card, and a Shortcut's note once seen.
             airpods.clear();
+            // The voice goes with the island (its reading stops).
+            if (voice.state().phase !== "idle") voice.dismiss();
             if (shortcutShown) {
               shortcutShown = false;
               shortcut.clear();

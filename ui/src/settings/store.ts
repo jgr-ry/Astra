@@ -120,7 +120,7 @@ export function demoSnapshot(): SettingsSnapshot {
     integrations: { enabled: ["github", "vercel"], announce: true, live: { ...DEFAULT_LIVE, ci: true, follow: ["jgr-ry/Astra"], accounts: { github: "jgr-ry" } } },
     integrationKeys: { stripe: false, github: true, vercel: false, resend: false, notion: false, calcom: false, n8n: false },
     n8nUrlPresent: false,
-    shortcuts: { palette: "Ctrl+Alt+Space", media: null, note: null },
+    shortcuts: { palette: "Ctrl+Alt+Space", media: null, note: null, screen: "Ctrl+Alt+Shift+S" },
     shortcutStatus: {
       palette: { requested: "Ctrl+Alt+Space", active: "Alt+Shift+Space" },
       media: { requested: null, active: null },
@@ -183,6 +183,8 @@ export function demoSnapshot(): SettingsSnapshot {
       airpods: true,
       // `?shortcut` (Settings preview): on, to see the iPhone page whole.
       shortcuts: new URLSearchParams(location.search).has("shortcut"),
+      wakeWord: new URLSearchParams(location.search).has("voice"),
+      screenLook: true,
     },
     notifications: { hideWindowsBanners: false, muted: [], keepWindowsBanner: [], arrival: "one", otp: true, otpClear: true },
     // `?mode=game` shows a mode on.

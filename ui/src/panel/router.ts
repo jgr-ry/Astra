@@ -39,7 +39,9 @@ export type ViewId =
   /** Something an iPhone Shortcut sent: a note (Copy) or a link (Open). */
   | "shortcut"
   /** Files dragged onto the island with the phone on: send to the phone, or ask the AI. */
-  | "dropTarget";
+  | "dropTarget"
+  /** «Oye ASTRA»: listening, thinking, what was done, or the AI's answer. */
+  | "voice";
 
 export interface Availability {
   /** A coding agent is waiting for a yes or a no. */
@@ -139,6 +141,7 @@ export function chooseView(
   shot = false,
   airpods = false,
   shortcut = false,
+  voice = false,
 ): ViewId {
   // A call ringing comes first, even before an agent waiting: it cannot wait.
   if (chosen === "incoming" && ringing) return "incoming";
@@ -149,6 +152,8 @@ export function chooseView(
   // Files being dragged in: where they can go (not over a permission request).
   if (chosen === "dropTarget" && available[0] !== "approval" && available[0] !== "question") return "dropTarget";
   if (available[0] === "approval" || available[0] === "question") return available[0];
+  // Spoken to: the voice, while it is going on (never over a permission request).
+  if (chosen === "voice" && voice) return "voice";
   if (chosen === "palette" || chosen === "inUse") return chosen;
   if (chosen === "arrived") return arrived ? "arrived" : available.includes("notifications") ? "notifications" : available[0];
   // The file that just arrived, while there is one to show; the list after

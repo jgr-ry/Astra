@@ -144,7 +144,8 @@
       "shot": "Captura nueva",
       "airpods": "AirPods",
       "shortcut": "Desde el iPhone",
-      "dropTarget": "Soltar archivos"
+      "dropTarget": "Soltar archivos",
+      "voice": "Voz"
     }
   },
   "agent": {
@@ -937,7 +938,9 @@
       "taken": "{combo} lo está usando otra app: elige otro.",
       "fallback": "{combo} lo está usando otra app, así que ASTRA usa {active}.",
       "keywords": "atajos teclado combinación tecla paleta portapapeles copiar pegar historial nota",
-      "keysTitle": "Atajos"
+      "keysTitle": "Atajos",
+      "screen": "¿Qué hay en pantalla?",
+      "screenHint": "Captura la pantalla bajo el puntero y la pone en el chat con una pregunta."
     },
     "clipboard": {
       "title": "Portapapeles",
@@ -1502,7 +1505,13 @@
       "airpodsInfo": "Escucha por Bluetooth los anuncios que emiten los AirPods y Beats (solo escucha: no envía nada ni se conecta). Solo muestra los que están a un metro o dos, y prefiere el modelo emparejado con este PC. No guarda nada.",
       "shortcuts": "Atajos del iPhone",
       "shortcutsHint": "Un atajo del iPhone envía una nota, un enlace o texto al portapapeles.",
-      "shortcutsInfo": "Abre un puerto solo en tu red de casa y pide un token largo. Solo texto: nunca ejecuta nada y los enlaces se abren solo si pulsas Abrir."
+      "shortcutsInfo": "Abre un puerto solo en tu red de casa y pide un token largo. Solo texto: nunca ejecuta nada y los enlaces se abren solo si pulsas Abrir.",
+      "wakeWord": "«Oye ASTRA»",
+      "wakeWordHint": "Habla con ASTRA sin tocar nada. Apagado hasta que lo actives.",
+      "wakeWordInfo": "El micrófono queda abierto y lo que oye se analiza solo en tu PC, con el modelo del dictado: nada sale de él hasta después de «Oye ASTRA». Windows muestra su icono de micrófono mientras tanto.",
+      "screenLook": "¿Qué hay en pantalla?",
+      "screenLookHint": "Una captura de la pantalla al chat, solo cuando la pides.",
+      "screenLookInfo": "Con su atajo, desde la paleta o por voz. La imagen va solo a la IA que elegiste y solo al enviar la pregunta (por voz, al decirla). ASTRA no sale en ella."
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
@@ -1617,7 +1626,7 @@
       "visionNote": "La gota conserva sus colores también con un tema de contraste; el estado de los agentes se muestra con forma además de color."
     },
     "dictation": {
-      "title": "Dictado",
+      "title": "Dictado y voz",
       "note": "Habla y el texto aparece en el chat o en la paleta. Se pasa a texto en tu PC con Whisper, de OpenAI: tu voz nunca sale de él.",
       "model": "Modelo de voz",
       "none": "Ninguno todavía: se descarga la primera vez que pulses el micro",
@@ -1631,8 +1640,42 @@
       "downloading": "Descargando… {percent} %",
       "cancel": "Cancelar",
       "off": "El dictado está apagado en Funciones.",
-      "subtitle": "Hablas y aparece el texto, en el chat y en la paleta. Todo en tu PC.",
-      "keywords": "dictado voz hablar micro micrófono whisper modelo descargar"
+      "subtitle": "Dicta texto y habla con ASTRA. Lo que dices se pasa a texto en tu PC.",
+      "keywords": "dictado voz hablar micro micrófono whisper modelo descargar oye astra hey asistente hablar despertar responder en voz alta pantalla",
+      "voiceTitle": "«Oye ASTRA»",
+      "wake": "Escuchar «Oye ASTRA»",
+      "wakeHint": "También «Hey ASTRA» y «Ei ASTRA».",
+      "wakeInfo": "Mientras está activado el micrófono queda abierto. Un filtro de voz deja pasar solo frases cortas, y el modelo del dictado las lee en tu PC unas pocas veces por minuto como mucho. Nada sale de tu PC hasta después de «Oye ASTRA»; luego solo las preguntas van a tu IA.",
+      "status": {
+        "listening": "Escuchando: di «Oye ASTRA»",
+        "off": "Apagado",
+        "noModel": "Necesita el modelo de voz: descárgalo arriba",
+        "dictationOff": "Necesita el dictado activado en Funciones",
+        "noMic": "No hay micrófono",
+        "denied": "Windows no deja usar el micrófono a las apps",
+        "model": "No se ha podido cargar el modelo de voz",
+        "paused": "En pausa (ahorro de batería o pantalla completa)"
+      },
+      "try": "Probar",
+      "sensitivity": "Sensibilidad",
+      "sensitivityHint": "Más alta: te oye mejor, pero se activa más por error y usa algo más de CPU.",
+      "sensitivityLow": "Baja",
+      "sensitivityNormal": "Normal",
+      "sensitivityHigh": "Alta",
+      "speak": "Responder en voz alta",
+      "speakHint": "Solo cuando preguntas por voz.",
+      "ttsVoice": "Voz",
+      "ttsVoiceAuto": "Automática (la del idioma)",
+      "tryVoice": "Escuchar",
+      "voiceSample": "Hola, soy ASTRA. Así sonarán mis respuestas.",
+      "pauseBattery": "Pausar con ahorro de batería",
+      "pauseFullscreen": "Pausar en pantalla completa",
+      "pauseFullscreenHint": "Juegos, vídeos y presentaciones.",
+      "privacy": "Privacidad",
+      "privacyInfo": "La voz se procesa en tu PC y no se guarda. Solo lo que preguntas a la IA (y la pantalla, si la pides) va a la IA que elegiste. La luz de la casa y los mensajes se quedan en tu PC.",
+      "screenTitle": "¿Qué hay en pantalla?",
+      "screenLook": "Ver la pantalla al pedirlo",
+      "screenLookHint": "Su atajo está en Teclado. La imagen va a tu IA solo al enviar."
     },
     "searchPages": "Páginas",
     "searchSettings": "Ajustes",
@@ -2160,7 +2203,8 @@
         "work": "Modo trabajo",
         "game": "Modo juego",
         "night": "Modo noche"
-      }
+      },
+      "screen": "¿Qué hay en pantalla?"
     },
     "keywords": {
       "media": "música canción reproducir pausa siguiente anterior spotify",
@@ -2177,7 +2221,8 @@
       "reminder": "recordatorio recordar avisar alarma hora",
       "snip": "recortar recorte captura pantalla zona imagen",
       "record": "grabar grabación vídeo video pantalla capturar screencast",
-      "mode": "modo trabajo juego noche normal concentración partida dormir"
+      "mode": "modo trabajo juego noche normal concentración partida dormir",
+      "screen": "pantalla ver captura explicar error ayuda qué es esto"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth y dispositivos",
@@ -3209,5 +3254,75 @@
     },
     "trackWith": "Seguir envío {number} en {carrier}",
     "kind": "Envío"
+  },
+  "voice": {
+    "listening": "Te escucho…",
+    "listeningHint": "Di lo que quieras: «pon música», «temporizador 10 minutos»…",
+    "thinking": "Un momento…",
+    "asking": "Preguntando a la IA…",
+    "speaking": "Respondiendo",
+    "answered": "Respuesta",
+    "micOn": "ASTRA está usando el micrófono",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "stop": "Parar",
+    "done": {
+      "ok": "Hecho",
+      "play": "Reproduciendo {detail}",
+      "pause": "En pausa",
+      "next": "Siguiente canción",
+      "previous": "Canción anterior",
+      "timer": {
+        "one": "Temporizador de {count} minuto",
+        "other": "Temporizador de {count} minutos"
+      },
+      "timerSeconds": {
+        "one": "Temporizador de {count} segundo",
+        "other": "Temporizador de {count} segundos"
+      },
+      "timerStop": "Temporizador parado",
+      "remind": "Te lo recuerdo a las {detail}",
+      "mode": {
+        "work": "Modo trabajo activado",
+        "game": "Modo juego activado",
+        "night": "Modo noche activado",
+        "normal": "Vuelta al modo normal"
+      },
+      "dndOn": "No molestar activado",
+      "dndOff": "No molestar desactivado",
+      "volume": "Volumen al {detail} %",
+      "muted": "Sonido silenciado",
+      "open": "Abriendo {detail}",
+      "home": "{detail}",
+      "replyOpened": "Texto copiado: pégalo en {detail}",
+      "replyCopied": "Texto copiado: no hay avisos de {detail}, pégalo donde quieras"
+    },
+    "error": {
+      "nothing": "No te he oído",
+      "noChat": "El chat con la IA está apagado en Funciones",
+      "noScreen": "«¿Qué hay en pantalla?» está apagado en Funciones",
+      "noMedia": "No hay nada sonando",
+      "noTime": "¿A qué hora? Prueba «recuérdame… a las 5»",
+      "modesOff": "Los modos están apagados en Personalidad",
+      "system": "No he podido hacerlo",
+      "noVolume": "No puedo cambiar el volumen aquí",
+      "ambiguous": "¿Cuál? {detail}",
+      "noApp": "No encuentro la app «{detail}»",
+      "noHome": "La casa aún no está conectada",
+      "clipboard": "No he podido copiar el texto",
+      "ai": "La IA no ha podido responder",
+      "noMic": "No hay micrófono",
+      "denied": "Windows no deja usar el micrófono",
+      "model": "No se ha podido cargar el modelo de voz"
+    },
+    "screen": {
+      "question": {
+        "error": "¿Cómo arreglo este error?",
+        "code": "Explícame este código",
+        "general": "¿Qué hay en pantalla y cómo me ayudas?"
+      },
+      "failedTitle": "Pantalla",
+      "failed": "No he podido ver la pantalla."
+    }
   }
 }

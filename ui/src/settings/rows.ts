@@ -69,7 +69,17 @@ export const ROWS: Record<PageId | "about", string[]> = {
   sounds: ["notifications.sounds", "notifications.volume", ...SOUND_EVENTS.map((e) => `notifications.what.${e.id}`)],
   ai: ["ai.active", "ai.fallback", "ai.keep", "ai.actions", ...ACTION_KINDS.map((k) => `ai.action.${k}`), "ai.model", "ai.webSearch", "ai.sentTitle"],
   claude: ["claude.tool.claude", "claude.tool.codex", "claude.tool.cursor", "claude.connection", "notifications.agentFinished"],
-  dictation: ["dictation.model"],
+  dictation: [
+    "dictation.model",
+    "dictation.wake",
+    "dictation.sensitivity",
+    "dictation.speak",
+    "dictation.ttsVoice",
+    "dictation.pauseBattery",
+    "dictation.pauseFullscreen",
+    "dictation.privacy",
+    "dictation.screenLook",
+  ],
   automations: ["automations.new", "automations.startFrom"],
   integrations: [
     "integrations.announce",
@@ -92,7 +102,7 @@ export const ROWS: Record<PageId | "about", string[]> = {
     "apple.pairedPhone",
     "apple.lockWindows",
   ],
-  shortcuts: ["shortcuts.palette", "shortcuts.media", "shortcuts.quickNote", "clipboard.history"],
+  shortcuts: ["shortcuts.palette", "shortcuts.media", "shortcuts.quickNote", "shortcuts.screen", "clipboard.history"],
   accessibility: [
     "accessibility.textSize",
     "accessibility.contrast",

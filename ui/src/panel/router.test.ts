@@ -151,4 +151,10 @@ describe("what just arrived and what a click opens", () => {
     // A permission request still comes first.
     expect(chooseView(availableViews({ approval: true, agent: false, media: false }), "shot", false, false, false, false, true)).toBe("approval");
   });
+  it("the voice shows while it is going on, never over a permission request", () => {
+    const v = availableViews({ approval: false, agent: false, media: true });
+    expect(chooseView(v, "voice", false, false, false, false, false, false, false, true)).toBe("voice");
+    expect(chooseView(v, "voice", false, false, false, false, false, false, false, false)).toBe(v[0]);
+    expect(chooseView(availableViews({ approval: true, agent: false, media: false }), "voice", false, false, false, false, false, false, false, true)).toBe("approval");
+  });
 });
