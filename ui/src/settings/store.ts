@@ -152,6 +152,8 @@ export function demoSnapshot(): SettingsSnapshot {
       today: { place: null, fahrenheit: false, calendars: [], remindMinutes: 10, countdowns: [] },
       phoneName: "",
       remoteHttps: new URLSearchParams(location.search).has("shortcut"),
+      lockAway: true,
+      lockPhone: "D0D2B0123456",
       autoCloseSecs: 5,
       notchScreen: "primary",
       notchMonitors: [],

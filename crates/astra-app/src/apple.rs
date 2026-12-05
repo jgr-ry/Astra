@@ -1,28 +1,42 @@
 //! Settings › iPhone and AirPods: what Windows knows of the user's Apple
-//! devices (paired over Bluetooth), and Windows' Dynamic Lock — locking the
-//! PC when the paired iPhone goes away (astra-platform `dynamic_lock`).
-//! ASTRA locks nothing itself and never unlocks: it switches Windows' own
-//! setting and says how it stands.
+//! devices (paired over Bluetooth), and locking the PC when the paired
+//! iPhone goes away. That is ASTRA's own «Bloquear al alejarte»
+//! (`proximity`: it locks the PC itself, never unlocks); Windows' Dynamic
+//! Lock (astra-platform `dynamic_lock`) is only reported here, with a link to
+//! its page — both on is harmless (either locks).
 
 use astra_platform::dynamic_lock::{self, DynamicLock};
 use serde::Serialize;
+
+/// A paired iPhone «Bloquear al alejarte» can follow.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PairedPhone {
+    /// What `general.lockPhone` keeps (its Bluetooth address, 12 hex digits).
+    pub id: String,
+    pub name: String,
+}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppleStatus {
     pub dynamic_lock: DynamicLock,
-    /// iPhones paired with this PC over Bluetooth (what Dynamic Lock follows).
-    pub phones: Vec<String>,
+    /// iPhones paired with this PC over classic Bluetooth (what «Bloquear al
+    /// alejarte» follows).
+    pub phones: Vec<PairedPhone>,
     /// AirPods and Beats paired with this PC.
     pub audio: Vec<String>,
 }
 
 fn status() -> AppleStatus {
     let names = astra_platform::bluetooth::paired_names();
-    let phones = names
-        .iter()
-        .filter(|n| n.to_lowercase().contains("iphone"))
-        .cloned()
+    let phones = astra_platform::bluetooth::paired_classic()
+        .into_iter()
+        .filter(|d| d.name.to_lowercase().contains("iphone"))
+        .map(|d| PairedPhone {
+            id: astra_core::proximity::format_address(d.address),
+            name: d.name,
+        })
         .collect();
     let audio = names
         .iter()
@@ -49,7 +63,9 @@ pub async fn apple_status() -> AppleStatus {
     })
 }
 
-/// Turns Windows' Dynamic Lock on or off; answers how it stands then.
+/// Turns Windows' Dynamic Lock on or off; answers how it stands then. Settings
+/// no longer offers it (ASTRA's own «Bloquear al alejarte» does the job, and
+/// Windows' page is linked instead); kept registered, granted to no window.
 #[tauri::command]
 pub async fn dynamic_lock_set(on: bool) -> Result<AppleStatus, String> {
     tauri::async_runtime::spawn_blocking(move || dynamic_lock::set(on).map(|_| status()))

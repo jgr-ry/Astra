@@ -41,6 +41,7 @@ pub mod personality;
 pub mod phone;
 pub mod presentation;
 pub mod printer;
+pub mod proximity;
 pub mod qr;
 pub mod recent;
 pub mod recording;

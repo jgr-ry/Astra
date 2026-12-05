@@ -35,6 +35,35 @@ pub fn paired_names() -> Vec<String> {
     names
 }
 
+/// A paired classic (BR/EDR) Bluetooth device: what «Bloquear al alejarte»
+/// can look for (a phone paired in Settings › Bluetooth).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PairedDevice {
+    pub name: String,
+    /// Its Bluetooth address (stable for a paired device).
+    pub address: u64,
+}
+
+/// The classic Bluetooth devices paired with this PC (connected or not), by
+/// name. Read-only, like `paired_names`.
+pub fn paired_classic() -> Vec<PairedDevice> {
+    let mut out: Vec<PairedDevice> = imp::paired_nodes()
+        .into_iter()
+        .filter_map(|(id, name)| classic_address(&id).map(|address| PairedDevice { name, address }))
+        .collect();
+    out.sort_by(|a, b| a.name.cmp(&b.name).then(a.address.cmp(&b.address)));
+    out.dedup_by_key(|d| d.address);
+    out
+}
+
+/// The address of a classic device node (`BTHENUM\DEV_D0D2B0123456\…`).
+pub fn classic_address(instance_id: &str) -> Option<u64> {
+    let id = instance_id.to_ascii_uppercase();
+    let rest = id.strip_prefix("BTHENUM\\DEV_")?;
+    let hex = rest.split('\\').next()?;
+    astra_core::proximity::parse_address(hex)
+}
+
 /// Whether a device instance id is a paired Bluetooth device itself (not one
 /// of its services, not the adapter).
 pub fn is_device_node(instance_id: &str) -> bool {
@@ -97,7 +126,12 @@ mod imp {
     }
 
     pub fn paired_names() -> Vec<String> {
-        devices(false, super::is_device_node).into_iter().map(|(_, n)| n).collect()
+        paired_nodes().into_iter().map(|(_, n)| n).collect()
+    }
+
+    /// (instance id, name) of every paired device node.
+    pub fn paired_nodes() -> Vec<(String, String)> {
+        devices(false, super::is_device_node)
     }
 
     pub fn batteries() -> Vec<DeviceBattery> {
@@ -162,11 +196,31 @@ mod imp {
     pub fn paired_names() -> Vec<String> {
         Vec::new()
     }
+
+    pub fn paired_nodes() -> Vec<(String, String)> {
+        Vec::new()
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::is_device_node;
+    use super::{classic_address, is_device_node};
+
+    #[test]
+    fn classic_addresses_from_device_nodes() {
+        assert_eq!(
+            classic_address("BTHENUM\\DEV_D0D2B0123456\\7&2B3C&0&BLUETOOTHDEVICE_D0D2B0123456"),
+            Some(0xD0D2_B012_3456)
+        );
+        assert_eq!(classic_address("bthenum\\dev_d0d2b0123456\\7&1"), Some(0xD0D2_B012_3456));
+        // Bluetooth LE nodes and services are not what is paged.
+        assert_eq!(classic_address("BTHLE\\DEV_D0D2B0123456\\8&1a2b&0&d0d2b0123456"), None);
+        assert_eq!(
+            classic_address("BTHENUM\\{0000110B-0000-1000-8000-00805F9B34FB}_LOCALMFG&004C\\7&1&0&D0D2B0123456_C00000000"),
+            None
+        );
+        assert_eq!(classic_address("BTHENUM\\DEV_XYZ\\1"), None);
+    }
 
     #[test]
     fn device_nodes_not_their_services() {

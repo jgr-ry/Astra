@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-apple-lock-state"
+description = "Enables the apple_lock_state command without any pre-configured scope."
+commands.allow = ["apple_lock_state"]
+
+[[permission]]
+identifier = "deny-apple-lock-state"
+description = "Denies the apple_lock_state command without any pre-configured scope."
+commands.deny = ["apple_lock_state"]

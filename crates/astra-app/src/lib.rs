@@ -36,6 +36,7 @@ mod power;
 mod presentation;
 mod printer;
 mod probe;
+mod proximity;
 mod quick;
 mod recent;
 mod record;
@@ -579,6 +580,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             apple::apple_status,
             apple::dynamic_lock_set,
             apple::apple_open_windows,
+            proximity::apple_lock_state,
             whatsnew::whats_new,
             whatsnew::whats_new_seen,
             automations::automations_get,
@@ -642,6 +644,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             today::init(&handle, &setup_core);
             phone::apply(&handle, &setup_core);
             airpods::apply(&handle, &setup_core);
+            proximity::apply(&setup_core);
             shortcuts::apply(&handle, &setup_core);
             smart_home::start(&handle, setup_core.clone());
             {
@@ -697,6 +700,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
                 record::stop_at_exit(app);
                 quick::stop();
                 airpods::stop();
+                proximity::stop();
                 logging::flush();
             }
             _ => {}

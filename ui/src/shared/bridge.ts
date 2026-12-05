@@ -408,6 +408,10 @@ export interface GeneralConfig {
   phoneName: string;
   /** The island on the phone over HTTPS (an authority the phone trusts once). */
   remoteHttps?: boolean;
+  /** «Bloquear al alejarte»: ASTRA locks the PC when `lockPhone` goes out of range. */
+  lockAway?: boolean;
+  /** The paired iPhone it follows (its Bluetooth address, `AppleStatus.phones[].id`); empty: none. */
+  lockPhone?: string;
   /** What a new screenshot does: its thumbnail with actions, or only into Files. */
   shotAfter?: ShotAfter;
   /** The user's own sounds: event → the file kept in ASTRA's `sounds` folder. */
@@ -2113,7 +2117,7 @@ export const homeBridge = {
   snapshot: (entity: string) => attempt<string>("home_snapshot", { entity }),
 };
 
-// ── iPhone, AirPods and Windows' Dynamic Lock (crates/astra-app/src/apple.rs) ─
+// ── iPhone, AirPods and locking when away (crates/astra-app/src/apple.rs, proximity.rs)
 
 export interface DynamicLockState {
   supported: boolean;
@@ -2121,17 +2125,25 @@ export interface DynamicLockState {
   /** An administrator's policy decides. */
   managed: boolean;
 }
+export interface PairedPhone {
+  /** What `general.lockPhone` keeps. */
+  id: string;
+  name: string;
+}
 export interface AppleStatus {
+  /** Windows' own Dynamic Lock (only shown: ASTRA's «Bloquear al alejarte» locks by itself). */
   dynamicLock: DynamicLockState;
   /** iPhones paired over Bluetooth. */
-  phones: string[];
+  phones: PairedPhone[];
   /** AirPods and Beats paired over Bluetooth. */
   audio: string[];
 }
+/** «Bloquear al alejarte» now. */
+export type LockState = "off" | "unsupported" | "noPhone" | "checking" | "near" | "away" | "notSeen" | "unavailable";
 
 export const appleBridge = {
   status: () => call<AppleStatus>("apple_status"),
-  setDynamicLock: (on: boolean) => attempt<AppleStatus>("dynamic_lock_set", { on }),
+  lockState: () => call<{ state: LockState }>("apple_lock_state"),
   openWindows: (page: "dynamicLock" | "bluetooth") => attempt<void>("apple_open_windows", { page }),
 };
 
