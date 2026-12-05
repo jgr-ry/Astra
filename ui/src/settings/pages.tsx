@@ -518,7 +518,13 @@ export function DropPage(props: P): JSX.Element {
           </Row>
         </Show>
       </Group>
-      <Group title={t("drop.notchTitle")} note={isFixedMode(mode()) ? t("drop.notchNote") : `${t("drop.notchNote")} ${t("drop.notchOnly")}`}>
+      <Group
+        title={t("drop.notchTitle")}
+        note={(() => {
+          const n = t((s().general.notchRecentFirst ?? true) ? "drop.notchNoteRecent" : "drop.notchNote");
+          return isFixedMode(mode()) ? n : `${n} ${t("drop.notchOnly")}`;
+        })()}
+      >
         <Row label={t("drop.notchMax")} description={t(mode() === "island" ? "drop.notchMaxHint" : mode() === "notch" ? "drop.notchMaxNotch" : "drop.notchMaxBoth")}>
           <Segmented<"1" | "2" | "3">
             label={t("drop.notchMax")}

@@ -25,6 +25,7 @@ const ALL: FeaturesConfig = {
   steam: true,
   airpods: true,
   shortcuts: false,
+  smartHome: false,
   morning: true,
   record: true,
 };

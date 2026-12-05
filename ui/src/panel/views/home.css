@@ -1,0 +1,505 @@
+/* The smart home: tiles like the iPhone's Home app, lit when on. */
+
+.home {
+  position: absolute;
+  inset: 0;
+  padding: 16px 18px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.home-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 20px;
+  padding: 0 2px;
+}
+
+.home-title {
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
+}
+
+.home-link i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(var(--fg) / 0.35);
+}
+
+.home-link[data-link="live"] i {
+  background: #39d377;
+  box-shadow: 0 0 6px #39d37799;
+}
+
+.home-link[data-link="polling"] i,
+.home-link[data-link="connecting"] i {
+  background: #ffb340;
+}
+
+.home-link[data-link="error"] i {
+  background: #ff5a68;
+}
+
+.home-failed {
+  margin-left: auto;
+  font-size: 11px;
+  color: #ff7a85;
+  animation: home-in 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 92px;
+  gap: 8px;
+}
+
+.home-tile {
+  --tint: 255 255 255;
+  position: relative;
+  min-width: 0;
+  border-radius: 18px;
+  background: rgb(var(--fg) / calc(0.075 * var(--cl)));
+  overflow: hidden;
+  transition:
+    background 260ms ease,
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: home-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--k) * 35ms);
+}
+
+.home-tile[data-kind="light"] {
+  --tint: 255 196 61;
+}
+.home-tile[data-kind="switch"],
+.home-tile[data-kind="fan"] {
+  --tint: 57 211 119;
+}
+.home-tile[data-kind="cover"] {
+  --tint: 100 170 255;
+}
+.home-tile[data-kind="climate"] {
+  --tint: 255 140 66;
+}
+.home-tile[data-kind="scene"] {
+  --tint: 191 132 255;
+}
+.home-tile[data-kind="script"] {
+  --tint: 64 200 224;
+}
+
+/* On: the tile lights up in its colour (a light, warm; a plug, green). */
+.home-tile[data-on] {
+  background: rgb(var(--tint) / 0.2);
+}
+
+.home-tile[data-off] {
+  opacity: 0.45;
+}
+
+.home-tile:has(.home-tap:not(:disabled):active) {
+  transform: scale(0.95);
+}
+
+@keyframes home-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82) translateY(6px);
+  }
+}
+
+.home-tap {
+  appearance: none;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  position: absolute;
+  inset: 0;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  cursor: default;
+}
+
+.home-tap:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 18px;
+}
+
+.home-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+  color: rgb(var(--fg) / calc(0.75 * var(--ct)));
+  transition:
+    background 260ms ease,
+    color 260ms ease,
+    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  margin-bottom: auto;
+}
+
+.home-tile[data-on] .home-icon {
+  background: rgb(var(--tint));
+  color: #1a1206;
+  transform: scale(1.06);
+}
+
+.home-tile[data-kind="scene"] .home-icon,
+.home-tile[data-kind="script"] .home-icon {
+  color: rgb(var(--tint));
+}
+
+.home-icon svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.home-name {
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-state {
+  max-width: 100%;
+  font-size: 11px;
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A light that dims: its brightness along the tile's foot, to drag. */
+.home-tile:has(.home-dim) .home-tap {
+  padding-bottom: 20px;
+}
+
+.home-dim {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 7px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(var(--fg) / calc(0.14 * var(--cl)));
+  touch-action: none;
+  transition: height 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* A bigger target than it looks. */
+.home-dim::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+
+.home-dim:hover,
+.home-dim[data-dragging],
+.home-dim:focus-visible {
+  height: 8px;
+  outline: none;
+}
+
+.home-dim i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: inherit;
+  background: rgb(var(--tint));
+  transition: width 220ms ease;
+}
+
+.home-dim[data-dragging] i {
+  transition: none;
+}
+
+/* The thermostat's − and +. */
+.home-temp {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-step {
+  appearance: none;
+  border: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgb(var(--fg) / calc(0.12 * var(--cl)));
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: default;
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.home-step:active {
+  transform: scale(0.85);
+}
+
+/* A camera: its picture fills the tile, its name over it. */
+.home-camera {
+  padding: 0;
+  justify-content: flex-end;
+}
+
+.home-camera img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.home-camera .home-icon {
+  position: absolute;
+  top: 10px;
+  left: 11px;
+}
+
+.home-camera-name {
+  position: relative;
+  width: 100%;
+  padding: 14px 10px 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.65));
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-camera-name i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff453a;
+  animation: home-rec 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes home-rec {
+  to {
+    opacity: 0.3;
+  }
+}
+
+/* The alert: a door opened, the doorbell. */
+.home-alert {
+  position: absolute;
+  inset: 0;
+  padding: 16px 18px 16px 16px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.home-alert-pic {
+  flex: none;
+  width: 196px;
+  height: 148px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
+  display: grid;
+  place-items: center;
+  animation: home-pop 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.home-alert-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: home-fade 400ms ease both;
+}
+
+.home-alert-glyph svg {
+  width: 56px;
+  height: 56px;
+  fill: none;
+  stroke: #ffb340;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.home-alert-side {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.home-alert-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ffb340;
+  color: #2a1700;
+  margin-bottom: 6px;
+  animation: home-ring 900ms 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.home-alert[data-kind="smoke"] .home-alert-badge,
+.home-alert[data-kind="leak"] .home-alert-badge {
+  background: #ff5a68;
+}
+
+.home-alert[data-kind="motion"] .home-alert-badge {
+  background: #64aaff;
+}
+
+.home-alert-badge svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.home-alert-title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  animation: home-in 520ms 120ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.home-alert-name {
+  font-size: 12px;
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: home-in 520ms 170ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.home-alert-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  animation: home-in 520ms 230ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.home-alert-button {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: inherit;
+  background: rgb(var(--fg) / calc(0.12 * var(--cl)));
+  cursor: default;
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.home-alert-button[data-primary] {
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+}
+
+.home-alert-button:active {
+  transform: scale(0.94);
+}
+
+@keyframes home-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes home-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The badge rings like a bell. */
+@keyframes home-ring {
+  0% {
+    transform: scale(0.4) rotate(0);
+    opacity: 0;
+  }
+  40% {
+    transform: scale(1.1) rotate(-14deg);
+    opacity: 1;
+  }
+  60% {
+    transform: rotate(10deg);
+  }
+  80% {
+    transform: rotate(-5deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+:root[data-reduced] .home-tile,
+:root[data-reduced] .home-failed,
+:root[data-reduced] .home-alert-pic,
+:root[data-reduced] .home-alert-pic img,
+:root[data-reduced] .home-alert-badge,
+:root[data-reduced] .home-alert-title,
+:root[data-reduced] .home-alert-name,
+:root[data-reduced] .home-alert-actions,
+:root[data-reduced] .home-camera-name i {
+  animation: none;
+}
+
+:root[data-reduced] .home-tile,
+:root[data-reduced] .home-icon,
+:root[data-reduced] .home-dim,
+:root[data-reduced] .home-dim i {
+  transition: none;
+}

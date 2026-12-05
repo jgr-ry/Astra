@@ -1,6 +1,7 @@
 // The command palette's actions: pure (no JSX), so which ones show is tested.
 
-import { clipboardBridge, settingsBridge, type AstraMode, type FeaturesConfig } from "../shared/bridge";
+import { clipboardBridge, settingsBridge, type AstraMode, type FeaturesConfig, type HomeAction, type HomeTile } from "../shared/bridge";
+import { homePaletteItems } from "../state/home";
 import { inEveryLanguage, type Catalog } from "../shared/i18n";
 
 export interface PaletteAction {
@@ -54,6 +55,8 @@ export function buildActions(
     record?: { recording: boolean; toggle: () => void };
     /** The one-touch modes (when they are on): the one on now, and switching. */
     modes?: { current: AstraMode; set: (m: AstraMode) => void };
+    /** The smart home's tiles (when on and set up), and doing something to one. */
+    home?: { tiles: HomeTile[]; act: (t: HomeTile, a: HomeAction) => void };
   },
 ): PaletteAction[] {
   const t = (k: string) => catalog.t(`palette.actions.${k}`);
@@ -108,6 +111,28 @@ export function buildActions(
     for (const m of ["work", "game", "night", "normal"] as AstraMode[]) {
       if (m === modes.current) continue;
       list.push({ id: `mode-${m}`, label: t(`mode.${m}`), keywords: words("mode"), icon: glyph[m], run: after(() => modes.set(m)) });
+    }
+  }
+  // The smart home: "Encender Luz salón", "Activar Noche", "Cerrar Persiana".
+  const home = ctx.home;
+  if (home) {
+    const icon: Record<string, string> = {
+      light: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z",
+      switch: "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0ZM12 17v4",
+      fan: "M12 12c-1-4 0-8 3-8s3 4-3 8Zm0 0c4-1 8 0 8 3s-4 3-8-3Zm0 0c1 4 0 8-3 8s-3-4 3-8Zm0 0c-4 1-8 0-8-3s4-3 8 3Z",
+      cover: "M4.5 4h15M5.5 4v16M18.5 4v16M5.5 8h13M5.5 12h13M5.5 16h13",
+      climate: "M10 4a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0ZM12 10v6",
+      scene: "M12 3.5l1.9 4.6 4.6 1.9-4.6 1.9L12 16.5l-1.9-4.6L5.5 10l4.6-1.9Z",
+      script: "M8 5.5v13l10-6.5Z",
+    };
+    for (const item of homePaletteItems(home.tiles, (k, a) => catalog.t(`palette.actions.home.${k}`, a))) {
+      list.push({
+        id: item.id,
+        label: item.label,
+        keywords: `${words("home")} ${item.tile.name}`,
+        icon: icon[item.tile.kind] ?? icon.switch,
+        run: after(() => home.act(item.tile, item.action)),
+      });
     }
   }
   if (f.chat) list.push({ id: "new-chat", label: t("newChat"), keywords: words("chat"), icon: "M12 5v14M5 12h14", run: ctx.newChat });

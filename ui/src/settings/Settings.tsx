@@ -2,6 +2,7 @@
 // single settings) and the chosen page. Home opens first.
 
 import { ApplePage } from "./apple";
+import { SmartHomePage } from "./smartHome";
 import { createMemo, createSignal, For, Match, onCleanup, onMount, Show, Switch, type JSX } from "solid-js";
 import { on } from "../shared/bridge";
 import logoUrl from "../assets/astra-logo.svg";
@@ -352,6 +353,9 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
                 </Match>
                 <Match when={current() === "apple"}>
                   <ApplePage store={props.store} />
+                </Match>
+                <Match when={current() === "smartHome"}>
+                  <SmartHomePage store={props.store} />
                 </Match>
                 <Match when={current() === "ai"}>
                   <AiPage store={props.store} />

@@ -181,6 +181,8 @@ pub enum PanelPage {
     Agent,
     Media,
     Integrations,
+    /// The smart home's tiles (Home Assistant).
+    SmartHome,
     Clock,
     Timer,
     /// The quick note.
@@ -193,11 +195,12 @@ pub enum PanelPage {
 
 impl PanelPage {
     /// Every page, in the order they come by default.
-    pub const ALL: [PanelPage; 11] = [
+    pub const ALL: [PanelPage; 12] = [
         PanelPage::Notifications,
         PanelPage::Agent,
         PanelPage::Media,
         PanelPage::Integrations,
+        PanelPage::SmartHome,
         PanelPage::Clock,
         PanelPage::Timer,
         PanelPage::Note,
@@ -936,6 +939,33 @@ pub struct IntegrationsConfig {
     pub announce: bool,
     /// Live on the island (GitHub Actions, Vercel, Stripe, Cal.com).
     pub live: LiveConfig,
+    /// The smart home (Home Assistant): the address and what the island shows.
+    pub home: HomeConfig,
+}
+
+/// Settings › Casa: a Home Assistant instance. Its access token lives in the
+/// system's credential store (`smart_home::TOKEN_SECRET`), never here.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct HomeConfig {
+    /// The address as checked (`HomeUrl::base`), or empty: not set up.
+    pub url: String,
+    /// The tiles on the island's Casa page, in order (at most 8).
+    pub entities: Vec<String>,
+    /// The sensors that alert on the island (a door opened, the doorbell).
+    pub alerts: Vec<String>,
+}
+
+impl HomeConfig {
+    /// A hand-edited file brought back in line: a valid address or none,
+    /// valid entity ids, once each, within the limits.
+    pub fn sanitized(mut self) -> Self {
+        use crate::smart_home::{clean_ids, HomeUrl, MAX_ALERTS, MAX_ENTITIES};
+        self.url = HomeUrl::parse(&self.url).map(|u| u.base()).unwrap_or_default();
+        self.entities = clean_ids(&self.entities, MAX_ENTITIES);
+        self.alerts = clean_ids(&self.alerts, MAX_ALERTS);
+        self
+    }
 }
 
 impl Default for IntegrationsConfig {
@@ -944,6 +974,7 @@ impl Default for IntegrationsConfig {
             enabled: Vec::new(),
             announce: true,
             live: LiveConfig::default(),
+            home: HomeConfig::default(),
         }
     }
 }
@@ -1445,6 +1476,34 @@ mod tests {
     }
 
     #[test]
+    fn the_smart_home_keeps_only_a_checked_address_and_valid_entities() {
+        let old: IntegrationsConfig = serde_json::from_str(r#"{"enabled":[]}"#).unwrap();
+        assert_eq!(old.home, HomeConfig::default());
+        assert!(!FeaturesConfig::default().smart_home);
+        let h = HomeConfig {
+            url: "HTTP://HomeAssistant.local:8123/".into(),
+            entities: (0..12)
+                .map(|i| format!("light.l{i}"))
+                .chain(["light.l0".into(), "bad".into()])
+                .collect(),
+            alerts: vec!["binary_sensor.puerta".into(), "../x".into()],
+        }
+        .sanitized();
+        assert_eq!(h.url, "http://homeassistant.local:8123");
+        assert_eq!(h.entities.len(), crate::smart_home::MAX_ENTITIES);
+        assert_eq!(h.alerts, vec!["binary_sensor.puerta".to_string()]);
+        assert_eq!(
+            HomeConfig {
+                url: "ftp://x".into(),
+                ..HomeConfig::default()
+            }
+            .sanitized()
+            .url,
+            ""
+        );
+    }
+
+    #[test]
     fn the_most_recent_goes_in_the_middle_unless_turned_off() {
         assert!(GeneralConfig::default().notch_recent_first);
         let old: GeneralConfig = serde_json::from_str(r#"{"notchMax":3}"#).unwrap();
@@ -1521,6 +1580,10 @@ pub struct FeaturesConfig {
     /// iPhone Shortcuts → the island: a listener on the home network for a
     /// Shortcut to send a note, a link or the clipboard. Off until asked for.
     pub shortcuts: bool,
+    /// The smart home (Home Assistant): tiles on the island, alerts from
+    /// sensors, palette actions. Off until asked for; with it on, nothing is
+    /// asked of the network until an address and a token are saved.
+    pub smart_home: bool,
 }
 
 impl Default for FeaturesConfig {
@@ -1548,6 +1611,7 @@ impl Default for FeaturesConfig {
             record: true,
             airpods: true,
             shortcuts: false,
+            smart_home: false,
         }
     }
 }

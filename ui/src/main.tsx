@@ -37,9 +37,11 @@ import { arrivedView, notificationsView } from "./panel/views/Notifications";
 import { incomingView } from "./panel/views/Call";
 import { gameView } from "./panel/views/Game";
 import { airpodsView } from "./panel/views/AirPods";
+import { homeAlertView, smartHomeView } from "./panel/views/Home";
 import { shortcutView } from "./panel/views/Shortcut";
 import { dropTargetView } from "./panel/views/DropTarget";
 import { createAirPodsStore } from "./state/airpods";
+import { createHomeStore } from "./state/home";
 import { createShortcutStore } from "./state/shortcut";
 import { dropDestination, zoneAt, type DropZone } from "./state/dropSend";
 import { createSteamStore } from "./state/steam";
@@ -142,6 +144,7 @@ const ALL_ON: FeaturesConfig = {
   record: true,
   airpods: true,
   shortcuts: !IS_TAURI,
+  smartHome: !IS_TAURI,
 };
 
 let revealOnStart: (() => void) | null = null;
@@ -376,6 +379,20 @@ async function main() {
       void cue("notice", "notice");
       previewOpen();
     });
+    // The smart home (Home Assistant): a watched sensor alerted (a door, the
+    // doorbell): its card (Rust opens the drop, unless quiet).
+    const home = createHomeStore(() => {
+      suggest("homeAlert");
+      void cue("notice", "notice");
+      previewOpen();
+    });
+    // Browser preview of the Casa page (`?home`, no alert): the drop opens on it.
+    if (!IS_TAURI && query.has("home") && !home.alert()) {
+      queueMicrotask(() => {
+        setChosen("smartHome");
+        previewOpen();
+      });
+    }
     // The call stopped ringing (answered, declined, gone): its page goes, and
     // the drop it opened closes.
     createEffect(
@@ -731,6 +748,7 @@ async function main() {
         agent: features().agents && agents.active(),
         media: features().media && media.info() !== null,
         integrations: features().integrations && integrations.any(),
+        smartHome: features().smartHome && home.tiles().length > 0,
         notice: notices().length > 0,
         notifications: features().notifications && notifications.items().length > 0,
           system: features().system,
@@ -756,6 +774,7 @@ async function main() {
         shots.current() !== null || recording.status().state === "saving",
         airpods.card() !== null,
         shortcut.pushed() !== null,
+        features().smartHome && home.alert() !== null,
       ),
     );
     /** The capture whose thumbnail was on show in this opening: it goes when the drop closes. */
@@ -999,6 +1018,19 @@ async function main() {
       game: gameView(catalog, steam, () => closePanel()),
       airpods: airpodsView(catalog, airpods),
       shortcut: shortcutView(catalog, shortcut, () => closePanel()),
+      smartHome: smartHomeView(catalog, home),
+      homeAlert: homeAlertView(
+        catalog,
+        home,
+        () => {
+          home.clearAlert();
+          setChosen("smartHome");
+        },
+        () => {
+          home.clearAlert();
+          closePanel();
+        },
+      ),
       dropTarget: dropTargetView(catalog, {
         device: dropDevice,
         zone: dropZone,
@@ -1090,6 +1122,7 @@ async function main() {
               setReminderDraft({ text: "", error: null });
             },
             modes: personality().modes ? { current: personality().mode, set: (m) => void personalityBridge.apply(m) } : undefined,
+            home: features().smartHome && home.tiles().length > 0 ? { tiles: home.tiles(), act: (t, a) => home.act(t, a) } : undefined,
           }),
         ),
         (text) => {
@@ -1154,7 +1187,7 @@ async function main() {
         outline={outline}
         view={views[current()]}
         pager={{
-          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" || current() === "shot" || current() === "inUse" || current() === "incoming" || current() === "game" || current() === "airpods" || current() === "shortcut" || current() === "dropTarget" ? 0 : available().length,
+          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" || current() === "shot" || current() === "inUse" || current() === "incoming" || current() === "game" || current() === "airpods" || current() === "shortcut" || current() === "homeAlert" || current() === "dropTarget" ? 0 : available().length,
           index: available().indexOf(current()),
           select: (i) => setChosen(available()[i] ?? null),
           label: (i) => catalog.t(`panel.view.${available()[i] ?? "clock"}`),
@@ -1233,6 +1266,7 @@ async function main() {
             shotShown = null;
             // Told once: the AirPods card, and a Shortcut's note once seen.
             airpods.clear();
+            home.clearAlert();
             if (shortcutShown) {
               shortcutShown = false;
               shortcut.clear();

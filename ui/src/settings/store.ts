@@ -4,7 +4,7 @@
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES } from "../panel/router";
 import { createSignal, type Accessor } from "solid-js";
-import { DEFAULT_LIVE, DEFAULT_PERSONALITY, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
+import { DEFAULT_HOME, DEFAULT_LIVE, DEFAULT_PERSONALITY, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
 import { Catalog } from "../shared/i18n";
 
 export interface SettingsStore {
@@ -117,7 +117,12 @@ export function demoSnapshot(): SettingsSnapshot {
     },
     aiKeyPresent: false,
     aiKeys: { anthropic: false, openai: true, gemini: false, openrouter: false },
-    integrations: { enabled: ["github", "vercel"], announce: true, live: { ...DEFAULT_LIVE, ci: true, follow: ["jgr-ry/Astra"], accounts: { github: "jgr-ry" } } },
+    integrations: { enabled: ["github", "vercel"], announce: true, live: { ...DEFAULT_LIVE, ci: true, follow: ["jgr-ry/Astra"], accounts: { github: "jgr-ry" } },
+      // `?home` (Settings preview): a Home Assistant set up, with tiles and alerts chosen.
+      home: new URLSearchParams(location.search).has("home")
+        ? { url: "http://homeassistant.local:8123", entities: ["light.salon", "light.cocina", "switch.enchufe_tele", "climate.termostato", "camera.puerta"], alerts: ["binary_sensor.puerta_entrada", "event.timbre"] }
+        : { ...DEFAULT_HOME },
+    },
     integrationKeys: { stripe: false, github: true, vercel: false, resend: false, notion: false, calcom: false, n8n: false },
     n8nUrlPresent: false,
     shortcuts: { palette: "Ctrl+Alt+Space", media: null, note: null },
@@ -184,6 +189,8 @@ export function demoSnapshot(): SettingsSnapshot {
       airpods: true,
       // `?shortcut` (Settings preview): on, to see the iPhone page whole.
       shortcuts: new URLSearchParams(location.search).has("shortcut"),
+      // `?home` (Settings preview): on and connected, to see the Casa page whole.
+      smartHome: new URLSearchParams(location.search).has("home"),
     },
     notifications: { hideWindowsBanners: false, muted: [], keepWindowsBanner: [], arrival: "one", otp: true, otpClear: true },
     // `?mode=game` shows a mode on.

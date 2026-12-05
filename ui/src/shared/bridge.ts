@@ -503,6 +503,8 @@ export interface FeaturesConfig {
   airpods: boolean;
   /** iPhone Shortcuts → the island (a listener on the home network). Off until asked for. */
   shortcuts: boolean;
+  /** The smart home (Home Assistant): Settings › Casa. Off until asked for. */
+  smartHome: boolean;
 }
 export type FeatureId = keyof FeaturesConfig;
 
@@ -806,7 +808,7 @@ export interface SettingsSnapshot {
   aiKeyPresent: boolean;
   /** Which cloud AIs have a key stored. */
   aiKeys: Record<string, boolean>;
-  integrations: { enabled: ProviderId[]; announce: boolean; live: LiveConfig };
+  integrations: { enabled: ProviderId[]; announce: boolean; live: LiveConfig; home?: HomeConfig };
   shortcuts: { palette: string | null; media: string | null; note: string | null };
   /** What Windows registered: `active` null while `requested` is set means another app has it. */
   shortcutStatus: Record<"palette" | "media" | "note", { requested: string | null; active: string | null }>;
@@ -1833,6 +1835,91 @@ export const shortcutsBridge = {
   open: (id: string) => attempt<void>("shortcuts_open", { id }),
 };
 
+// ── Smart home: Home Assistant (crates/astra-app/src/smart_home.rs) ────────────
+
+/** Settings › Casa (the token lives in the system's credential store). */
+export interface HomeConfig {
+  /** The saved address, or "" (not set up). */
+  url: string;
+  /** The island's tiles, in order (at most 8). */
+  entities: string[];
+  /** The sensors that alert on the island. */
+  alerts: string[];
+}
+
+export const DEFAULT_HOME: HomeConfig = { url: "", entities: [], alerts: [] };
+
+export type HomeTileKind = "light" | "switch" | "fan" | "scene" | "script" | "cover" | "climate" | "camera";
+export type HomeAlertKind = "door" | "window" | "garage" | "doorbell" | "motion" | "smoke" | "leak" | "other";
+export type HomeLink = "off" | "connecting" | "live" | "polling" | "error";
+
+/** One tile on the island's Casa page (astra-core smart_home::Tile). */
+export interface HomeTile {
+  id: string;
+  kind: HomeTileKind;
+  name: string;
+  state: string;
+  /** On (or open, or heating); null for scenes, scripts and cameras. */
+  on: boolean | null;
+  available: boolean;
+  dimmable: boolean;
+  /** 1–100 while a light is on. */
+  brightness: number | null;
+  position: number | null;
+  currentTemp: number | null;
+  targetTemp: number | null;
+  plug: boolean;
+}
+
+export interface HomeStatus {
+  on: boolean;
+  configured: boolean;
+  url: string;
+  link: HomeLink;
+  error: string | null;
+  version: string | null;
+  tiles: HomeTile[];
+}
+
+/** What the Settings picker lists. */
+export interface HomeEntity {
+  id: string;
+  name: string;
+  domain: string;
+  state: string;
+  tile: HomeTileKind | null;
+  alert: HomeAlertKind | null;
+}
+
+/** A sensor that alerted (a door opened, the doorbell): its card on the island. */
+export interface HomeAlert {
+  id: number;
+  /** The same card with the camera's picture. */
+  update: boolean;
+  entity: string;
+  name: string;
+  kind: HomeAlertKind;
+  snapshot: string | null;
+}
+
+export interface HomeTest {
+  name: string;
+  version: string;
+}
+
+export type HomeAction = "toggle" | "on" | "off" | "brightness" | "run" | "open" | "close" | "stop" | "warmer" | "cooler";
+
+export const homeBridge = {
+  status: () => call<HomeStatus>("home_status"),
+  /** Is there a Home Assistant at that address, taking that token (empty: the saved one)? */
+  test: (url: string, token: string | null) => attempt<HomeTest>("home_test", { url, token }),
+  save: (url: string, token: string | null) => attempt<HomeTest>("home_save", { url, token }),
+  forget: () => attempt<void>("home_forget"),
+  entities: () => attempt<HomeEntity[]>("home_entities"),
+  act: (entity: string, action: HomeAction, value?: number) => attempt<void>("home_act", { entity, action, value: value ?? null }),
+  snapshot: (entity: string) => attempt<string>("home_snapshot", { entity }),
+};
+
 // ── iPhone, AirPods and Windows' Dynamic Lock (crates/astra-app/src/apple.rs) ─
 
 export interface DynamicLockState {
@@ -1952,6 +2039,8 @@ export type EventName =
   | "astra://swipe"
   | "astra://steam-news"
   | "astra://airpods"
+  | "astra://home"
+  | "astra://home-alert"
   | "astra://shortcut"
   | "astra://shortcuts"
   | "astra://low-battery"

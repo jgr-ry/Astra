@@ -25,6 +25,7 @@ export const PAGES = [
   "integrations",
   "phone",
   "apple",
+  "smartHome",
   "shortcuts",
   "accessibility",
   "system",
@@ -56,6 +57,7 @@ export const SECTION_OF: Record<(typeof PAGES)[number], string | null> = {
   integrations: "connect",
   phone: "connect",
   apple: "connect",
+  smartHome: "connect",
   shortcuts: "input",
   accessibility: "input",
   system: "pc",
@@ -85,7 +87,7 @@ export function pagePick(page: string | null | undefined): PageId | "about" {
 }
 
 /** What can be switched off entirely, in the order Features lists it. */
-export const FEATURES: FeatureId[] = ["media", "lyrics", "agents", "chat", "dictation", "integrations", "inUse", "away", "morning", "steam", "notifications", "screenshots", "record", "downloads", "phone", "airpods", "shortcuts", "clipboard", "palette", "selection", "system", "automations"];
+export const FEATURES: FeatureId[] = ["media", "lyrics", "agents", "chat", "dictation", "integrations", "inUse", "away", "morning", "steam", "notifications", "screenshots", "record", "downloads", "phone", "airpods", "shortcuts", "smartHome", "clipboard", "palette", "selection", "system", "automations"];
 
 /** What can make a sound, with the sound it makes (Settings › Sounds). */
 export const SOUND_EVENTS: { id: SoundEvent; cue: Cue }[] = [

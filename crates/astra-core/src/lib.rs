@@ -44,6 +44,7 @@ pub mod reminders;
 pub mod screenshot;
 pub mod shortcuts;
 pub mod shots;
+pub mod smart_home;
 pub mod state;
 pub mod steam;
 pub mod timer;

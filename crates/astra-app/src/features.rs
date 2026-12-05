@@ -93,5 +93,8 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
     if previous.shortcuts != next.shortcuts {
         crate::shortcuts::apply(app, core);
     }
+    if previous.smart_home != next.smart_home {
+        crate::smart_home::refresh();
+    }
     tracing::info!(target: "core", ?next, "features");
 }

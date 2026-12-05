@@ -50,6 +50,7 @@ const PAGES: &[&str] = &[
     "integrations",
     "phone",
     "apple",
+    "smartHome",
     "dictation",
     "ai",
     "automations",
@@ -652,9 +653,14 @@ pub fn settings_set(
             crate::input::apply(&app, &core);
         }
         "integrations" => {
-            store(&core, &core.integrations, parse::<IntegrationsConfig>(value)?)?;
+            let mut next = parse::<IntegrationsConfig>(value)?;
+            next.home = next.home.sanitized();
+            let previous = store(&core, &core.integrations, next.clone())?;
             crate::integrations::refresh_all();
             crate::live::refresh_all();
+            if previous.home != next.home {
+                crate::smart_home::refresh();
+            }
         }
         "ai" => {
             let next: AiConfig = parse::<AiConfig>(value)?.sanitized();
