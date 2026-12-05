@@ -5,6 +5,8 @@
 
 mod actions;
 mod agents;
+mod airpods;
+mod apple;
 mod automations;
 mod away;
 mod backup;
@@ -40,6 +42,7 @@ mod reminders;
 mod selection;
 mod settings;
 mod setup;
+mod shortcuts;
 mod shots;
 mod snip;
 mod sound;
@@ -526,6 +529,16 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             phone::phone_devices,
             phone::phone_send,
             phone::phone_set_pin,
+            phone::phone_drop_target,
+            shortcuts::shortcuts_status,
+            shortcuts::shortcuts_setup,
+            shortcuts::shortcuts_new_token,
+            shortcuts::shortcuts_copy_setup,
+            shortcuts::shortcuts_copy,
+            shortcuts::shortcuts_open,
+            apple::apple_status,
+            apple::dynamic_lock_set,
+            apple::apple_open_windows,
             whatsnew::whats_new,
             whatsnew::whats_new_seen,
             automations::automations_get,
@@ -581,6 +594,8 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             device_battery::apply(&handle, &setup_core);
             today::init(&handle, &setup_core);
             phone::apply(&handle, &setup_core);
+            airpods::apply(&handle, &setup_core);
+            shortcuts::apply(&handle, &setup_core);
             whatsnew::init(&setup_core, already_set_up);
             personality::init(&handle, &setup_core);
             setup::init(&handle, &setup_core, already_set_up);
@@ -627,6 +642,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
                 // A recording going on is finished, its file kept.
                 record::stop_at_exit(app);
                 quick::stop();
+                airpods::stop();
                 logging::flush();
             }
             _ => {}

@@ -26,6 +26,8 @@ windows-core = "0.62"
 windows = { version = "0.62", features = [
   "ApplicationModel",
   "ApplicationModel_DataTransfer",
+  "Devices_Bluetooth",
+  "Devices_Bluetooth_Advertisement",
   "Foundation",
   "Foundation_Collections",
   "Globalization",

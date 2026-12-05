@@ -141,7 +141,10 @@
       "back": "Mientras no estabas",
       "incoming": "Llamada",
       "game": "Juego",
-      "shot": "Captura nueva"
+      "shot": "Captura nueva",
+      "airpods": "AirPods",
+      "shortcut": "Desde el iPhone",
+      "dropTarget": "Soltar archivos"
     }
   },
   "agent": {
@@ -1344,7 +1347,7 @@
     "phone": {
       "title": "Móvil",
       "keywords": "móvil movil teléfono telefono iphone android localsend enviar recibir archivos fotos wifi airdrop pin compartir",
-      "subtitle": "Fotos y archivos entre el móvil y el PC, por tu wifi.",
+      "subtitle": "Fotos y archivos entre el móvil (iPhone o Android) y el PC, por tu wifi.",
       "thisPc": "Este PC",
       "state": "Estado",
       "on": "Visible",
@@ -1369,7 +1372,7 @@
       "pinInvalid": "El PIN tiene que tener de 4 a 12 cifras.",
       "howTitle": "Cómo empezar",
       "how1": "1. Instala LocalSend en el móvil",
-      "how1Hint": "Es gratis y de código abierto, en la App Store y en Google Play.",
+      "how1Hint": "Es gratis y de código abierto, en la App Store (iPhone) y en Google Play.",
       "how2": "2. En la misma wifi",
       "how2Hint": "El móvil y el PC en la misma red. En el iPhone, ten LocalSend abierto mientras envías o recibes.",
       "how3": "3. Deja pasar a ASTRA",
@@ -1380,7 +1383,11 @@
         "port": "El puerto 53317 está en uso. ¿Tienes LocalSend abierto en este PC? Ciérralo y vuelve a encender Móvil en Funciones.",
         "certificate": "No se pudo crear el certificado de este PC. Los detalles están en el registro (Ajustes › Desarrollador).",
         "network": "No se pudo usar la red."
-      }
+      },
+      "send": "Enviar",
+      "dropSend": "Soltar en la isla",
+      "dropSendHint": "Arrastra un archivo a la isla y suéltalo sobre el móvil.",
+      "dropSendInfo": "Va al último móvil al que enviaste algo, o al único que haya cerca; si no, eliges cuál. Funciona con LocalSend en iPhone y en Android. Con el chat activado, al lado aparece «Preguntar a la IA»."
     },
     "close": "Cerrar",
     "readOnly": "Algunos ajustes ({list}) no se pueden cambiar en esta sesión: los guardó una versión más nueva de ASTRA o no se pudieron leer al arrancar.",
@@ -1464,7 +1471,13 @@
       "steamInfo": "Lee los archivos de Steam en tu PC (sin cuenta ni internet): lo que descarga o actualiza con su velocidad, un aviso con «Jugar» cuando un juego está listo y, al cerrar un juego, cuánto has jugado. El tiempo de juego de la semana queda en Ajustes, solo en tu PC.",
       "record": "Grabar pantalla",
       "recordHint": "Un vídeo de tu pantalla, desde la paleta o Archivos.",
-      "recordInfo": "Graba la pantalla donde está ASTRA a su resolución, a 30 fotogramas por segundo, con el sonido del PC. Mientras graba, un punto rojo arriba dice cuánto lleva; púlsalo para parar. ASTRA no sale en el vídeo. Se guarda en Vídeos › ASTRA (MP4) y nunca sale de tu PC. Se para sola a las 2 horas o si el disco se llena."
+      "recordInfo": "Graba la pantalla donde está ASTRA a su resolución, a 30 fotogramas por segundo, con el sonido del PC. Mientras graba, un punto rojo arriba dice cuánto lleva; púlsalo para parar. ASTRA no sale en el vídeo. Se guarda en Vídeos › ASTRA (MP4) y nunca sale de tu PC. Se para sola a las 2 horas o si el disco se llena.",
+      "airpods": "AirPods",
+      "airpodsHint": "Al abrir el estuche cerca: la batería de cada auricular y del estuche.",
+      "airpodsInfo": "Escucha por Bluetooth los anuncios que emiten los AirPods y Beats (solo escucha: no envía nada ni se conecta). Solo muestra los que están a un metro o dos, y prefiere el modelo emparejado con este PC. No guarda nada.",
+      "shortcuts": "Atajos del iPhone",
+      "shortcutsHint": "Un atajo del iPhone envía una nota, un enlace o texto al portapapeles.",
+      "shortcutsInfo": "Abre un puerto solo en tu red de casa y pide un token largo. Solo texto: nunca ejecuta nada y los enlaces se abren solo si pulsas Abrir."
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
@@ -1683,6 +1696,83 @@
       "achievementsInfo": "Se cuentan solo en este PC (state/achievements.json) y nunca se envían a ningún sitio. Apagado, no se cuenta nada.",
       "earned": "{count} de {total} conseguidos",
       "progress": "{count} de {goal}"
+    },
+    "apple": {
+      "title": "iPhone y AirPods",
+      "keywords": "iphone airpods beats apple watch reloj bateria batería estuche atajos shortcuts bloqueo dinamico dinámico bloquear alejarte enlace movil móvil phone link localsend",
+      "subtitle": "Tus AirPods, tu iPhone y este PC. Cada cosa con su interruptor.",
+      "windowsOnly": "Por ahora solo en Windows.",
+      "open": "Abrir",
+      "copy": "Copiar",
+      "airpodsTitle": "AirPods",
+      "airpods": "Tarjeta de los AirPods",
+      "airpodsHint": "Al abrir el estuche cerca del PC, o al conectarlos: modelo y batería, como en el iPhone.",
+      "airpodsInfo": "Escucha por Bluetooth los anuncios que emiten los AirPods y Beats (solo escucha: no envía nada ni se conecta). Solo los que están a un metro o dos (señal de −60 dBm o más), una tarjeta por apertura, y prefiere el modelo emparejado con este PC. Sustituye al aviso «Conectado» de esos auriculares. No guarda nada.",
+      "pairedAudio": "Emparejados con este PC",
+      "pairedAudioNone": "Ninguno. Sin emparejar también se ve la tarjeta si están cerca.",
+      "iphoneTitle": "Avisos y archivos del iPhone",
+      "notifications": "Notificaciones del iPhone",
+      "notificationsHint": "Llegan con Enlace Móvil de Windows y la isla las muestra (Notificaciones activadas).",
+      "notificationsInfo": "Windows solo le da a ASTRA el texto de cada aviso: el icono que se ve es el de Enlace Móvil y el nombre de la app del iPhone suele ir en el título.",
+      "files": "Enviar archivos al iPhone",
+      "filesHint": "Con LocalSend en el iPhone: arrastra un archivo a la isla y suéltalo sobre tu iPhone.",
+      "filesInfo": "En el iPhone, ten LocalSend abierto mientras envías o recibes: iOS no lo deja escuchando en segundo plano.",
+      "scTitle": "Atajos del iPhone",
+      "scNote": "Va por HTTP en tu wifi (los atajos no aceptan certificados propios): alguien en tu misma red podría ver el token. Con él solo se puede mostrar una nota en la isla. Si lo sospechas, pide uno nuevo.",
+      "shortcuts": "Recibir desde Atajos",
+      "shortcutsHint": "Un atajo del iPhone envía a la isla una nota, un enlace o texto para el portapapeles del PC.",
+      "shortcutsInfo": "Desactivado, no hay ningún puerto abierto. Activado, escucha solo en las direcciones de tu red de casa, en un puerto al azar, y pide el token en cada envío. Solo texto (64 KB como mucho), nunca archivos, nunca ejecuta nada; los enlaces (solo http y https) se abren cuando pulsas Abrir. Demasiados intentos o tokens erróneos y esa dirección espera.",
+      "scState": "Estado",
+      "scOff": "Desactivado.",
+      "scStarting": "Arrancando…",
+      "scOn": "Escuchando en tu red, puerto {port}.",
+      "scListening": "Activo",
+      "scProblem": "Problema",
+      "scStopped": "Apagado",
+      "scError": {
+        "network": "No hay red de casa (wifi o cable) en este PC.",
+        "port": "No se pudo abrir el puerto. Desactívalo y vuelve a activarlo.",
+        "keyStore": "No se pudo guardar el token en el almacén seguro de Windows."
+      },
+      "url": "URL",
+      "token": "Token",
+      "tokenInfo": "Es la contraseña del atajo, guardada en el almacén seguro de Windows. «Nuevo» invalida el anterior: tendrás que pegar el nuevo en el atajo.",
+      "tokenRenew": "Nuevo",
+      "tokenNew": "Token nuevo: cámbialo también en el atajo.",
+      "urlCopied": "URL copiada.",
+      "tokenCopied": "Token copiado.",
+      "copyFailed": "No se pudo.",
+      "qr": "Código QR",
+      "qrHint": "Escanéalo con la cámara del iPhone para pasar la URL o el token sin escribirlos.",
+      "qrUrl": "Código QR de la URL",
+      "qrToken": "Código QR del token",
+      "qrNone": "Sin código",
+      "howTitle": "Cómo crear el atajo",
+      "how1": "1. Un atajo nuevo",
+      "how1Hint": "En la app Atajos, toca + y añade la acción «Obtener contenido de URL».",
+      "how2": "2. La URL",
+      "how2Hint": "Pega la URL de arriba (la de tu PC en tu wifi).",
+      "how3": "3. Método POST",
+      "how3Hint": "Toca la flecha de la acción y, en Método, elige POST.",
+      "how4": "4. El token",
+      "how4Hint": "En Encabezados, añade «Authorization» con el valor «Bearer », un espacio y el token.",
+      "how5": "5. Lo que envía",
+      "how5Hint": "Cuerpo: JSON, con «type» (text, link o clipboard) y «value» (el texto; por ejemplo, la Entrada del atajo para usarlo desde Compartir).",
+      "how6": "6. Pruébalo",
+      "how6Hint": "Con el iPhone en la misma wifi. Una nota sale en la isla con Copiar; un enlace, con Abrir.",
+      "lockTitle": "Bloquear al alejarte",
+      "lock": "Bloquear el PC al alejarte",
+      "lockHint": "Usa el Bloqueo dinámico de Windows con tu iPhone emparejado por Bluetooth.",
+      "lockInfo": "ASTRA no bloquea nada por su cuenta: activa el Bloqueo dinámico de Windows, que bloquea el PC poco después de que el iPhone emparejado deje de estar al alcance. Un iPhone sin emparejar no sirve: lo que anuncia por Bluetooth cambia cada pocos minutos y no permite saber que es el tuyo.",
+      "lockNote": "Desbloquear con el Apple Watch no es posible en Windows: el reloj solo se empareja con el iPhone y haría falta un proveedor de credenciales en la pantalla de inicio. ASTRA no lo intenta.",
+      "lockOnNote": "Activado. Si Windows no lo aplica hasta reiniciar, actívalo también en su página.",
+      "lockManaged": "Lo decide una directiva de tu organización.",
+      "lockFailed": "Windows no ha dejado cambiarlo.",
+      "pairedPhone": "iPhone emparejado",
+      "pairedPhoneNone": "Ninguno. Empareja el iPhone en Bluetooth de Windows (o con Enlace Móvil).",
+      "bluetooth": "Bluetooth",
+      "lockWindows": "Bloqueo dinámico de Windows",
+      "lockWindowsHint": "Su página en Configuración de Windows."
     }
   },
   "connect": {
@@ -2994,5 +3084,38 @@
       "title": "Una semana juntos",
       "text": "Siete días con ASTRA."
     }
+  },
+  "airpods": {
+    "left": "Izquierdo",
+    "right": "Derecho",
+    "case": "Estuche",
+    "single": "Batería",
+    "generic": "Auriculares",
+    "caseOpen": "Estuche abierto",
+    "connected": "Conectados",
+    "inEar": "En los oídos",
+    "charging": "Cargando"
+  },
+  "shortcut": {
+    "titleText": "Desde el iPhone",
+    "titleLink": "Enlace desde el iPhone",
+    "titleClipboard": "Copiado en el portapapeles del PC",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyFailed": "No se pudo copiar",
+    "open": "Abrir",
+    "openFailed": "No se pudo abrir el enlace",
+    "close": "Cerrar"
+  },
+  "dropSend": {
+    "files": {
+      "one": "1 archivo · LocalSend",
+      "other": "{count} archivos · LocalSend"
+    },
+    "pickAfter": "Eliges el móvil después",
+    "chatHint": "Se adjunta al chat",
+    "sendTo": "Suelta para enviar a",
+    "yourPhone": "tu móvil",
+    "askTo": "Suelta para preguntar a"
   }
 }

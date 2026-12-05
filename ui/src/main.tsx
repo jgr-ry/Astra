@@ -36,6 +36,12 @@ import { noticeKind, noticeView, type Notice } from "./panel/views/Notice";
 import { arrivedView, notificationsView } from "./panel/views/Notifications";
 import { incomingView } from "./panel/views/Call";
 import { gameView } from "./panel/views/Game";
+import { airpodsView } from "./panel/views/AirPods";
+import { shortcutView } from "./panel/views/Shortcut";
+import { dropTargetView } from "./panel/views/DropTarget";
+import { createAirPodsStore } from "./state/airpods";
+import { createShortcutStore } from "./state/shortcut";
+import { dropDestination, zoneAt, type DropZone } from "./state/dropSend";
 import { createSteamStore } from "./state/steam";
 import { nearest } from "./shared/countdown";
 import { questionView } from "./panel/views/Question";
@@ -66,6 +72,8 @@ import physics from "./shared/tokens/physics.json";
 import {
   bridge,
   DEFAULT_PERSONALITY,
+  phoneBridge,
+  type PhoneDevice,
   effectiveLook,
   personalityBridge,
   IS_TAURI,
@@ -132,6 +140,8 @@ const ALL_ON: FeaturesConfig = {
   away: true,
   morning: true,
   record: true,
+  airpods: true,
+  shortcuts: !IS_TAURI,
 };
 
 let revealOnStart: (() => void) | null = null;
@@ -278,6 +288,8 @@ async function main() {
     let newsShown = false;
     /** The same for «Mientras no estabas». */
     let backShown = false;
+    /** A Shortcut's note was on show in this opening: closing clears it. */
+    let shortcutShown = false;
     const suggest = (view: ViewId) => {
       if (open()) pendingView = view;
       else setChosen(view);
@@ -349,6 +361,21 @@ async function main() {
     );
     // Steam told something (a game ready, a session over): its page, like an arrival.
     const steam = createSteamStore(() => suggest("game"));
+    // Browser preview of a card told once (`?airpods`, `?shortcut`): the drop opens on it.
+    const previewOpen = () => {
+      if (!IS_TAURI) window.setTimeout(() => revealPanel(window.innerWidth / 2), 300);
+    };
+    // AirPods: their case opened nearby (or they connected): the battery card (Rust opens the drop).
+    const airpods = createAirPodsStore(() => {
+      suggest("airpods");
+      previewOpen();
+    });
+    // An iPhone Shortcut sent a note, a link or the clipboard (Rust opens the drop).
+    const shortcut = createShortcutStore(() => {
+      suggest("shortcut");
+      void cue("notice", "notice");
+      previewOpen();
+    });
     // The call stopped ringing (answered, declined, gone): its page goes, and
     // the drop it opened closes.
     createEffect(
@@ -619,12 +646,65 @@ async function main() {
     let closePanel = () => {};
     let revealPanel: (x?: number) => void = () => {};
     revealOnStart = () => revealPanel();
-    // A file dragged up to the drop opens the chat, ready to ask about it.
+    // A file dragged up to the drop opens the chat, ready to ask about it;
+    // with the phone on, the drop first offers to send it to the phone
+    // ("Suelta para enviar a iPhone de Jose") beside asking the AI.
     const [dragging, setDragging] = createSignal(false);
+    const phoneReady = () => features().phone && phone.payload().on;
+    const [dropDevice, setDropDevice] = createSignal<PhoneDevice | null | undefined>(undefined);
+    const [dropZone, setDropZone] = createSignal<DropZone | null>(null);
+    const [dropCount, setDropCount] = createSignal(0);
+    /** Files dropped for the phone: straight to the device shown, or the picker. */
+    const sendDropped = async (paths: string[]) => {
+      const device = dropDevice();
+      if (device) {
+        const r = await phoneBridge.send(device.id, paths);
+        if (r.ok) {
+          setChosen("phone");
+          return;
+        }
+      }
+      phone.pick(paths);
+      setChosen("phone");
+    };
+    // Browser preview: `?drop` (or `?drop=phone|chat`) shows the targets of files dragged in.
+    if (!IS_TAURI && query.has("drop")) {
+      setDropDevice({ id: "A", name: "iPhone de Jose", model: "iPhone", kind: "mobile" });
+      setDropCount(2);
+      const z = query.get("drop");
+      setDropZone(z === "phone" || z === "chat" ? z : null);
+      setChosen("dropTarget");
+      previewOpen();
+    }
     if (IS_TAURI) {
       void getCurrentWebview().onDragDropEvent((e) => {
-        if (!features().chat) return;
         const p = e.payload;
+        if (phoneReady() && (p.type === "enter" || chosen() === "dropTarget")) {
+          const scale = window.devicePixelRatio || 1;
+          if (p.type === "enter") {
+            setDropCount(p.paths.length);
+            setDropZone(null);
+            setDropDevice(undefined);
+            void phoneBridge.dropTarget().then((d) => setDropDevice(d ?? null));
+            if (features().chat) chat.setDragging(p.paths);
+            setChosen("dropTarget");
+            revealPanel();
+          } else if (p.type === "over") {
+            setDropZone(zoneAt(p.position.x, p.position.y, scale) ?? dropZone());
+          } else if (p.type === "drop") {
+            const to = dropDestination(zoneAt(p.position.x, p.position.y, scale), dropZone(), features().chat, true);
+            chat.setDragging(null);
+            if (to === "chat") {
+              void chat.attachDropped(p.paths);
+              setChosen("chat");
+            } else void sendDropped(p.paths);
+          } else if (p.type === "leave") {
+            chat.setDragging(null);
+            setChosen(null);
+          }
+          return;
+        }
+        if (!features().chat) return;
         if (p.type === "enter") {
           // What is coming: names now, kind and pictures as Rust reads them.
           chat.setDragging(p.paths);
@@ -674,6 +754,8 @@ async function main() {
         notifications.rung() !== null,
         steam.told() !== null,
         shots.current() !== null || recording.status().state === "saving",
+        airpods.card() !== null,
+        shortcut.pushed() !== null,
       ),
     );
     /** The capture whose thumbnail was on show in this opening: it goes when the drop closes. */
@@ -702,6 +784,7 @@ async function main() {
     // as an effect, not only on presence changes: the news page may become
     // the current one a moment after the panel opened (its data arriving).
     createEffect(() => {
+      if (open() && current() === "shortcut") shortcutShown = true;
       if (open() && current() === "whatsNew") newsShown = true;
       if (open() && current() === "back") backShown = true;
       if (open() && current() === "shot") shotShown = shots.current()?.id ?? null;
@@ -909,6 +992,15 @@ async function main() {
       ),
       incoming: incomingView(catalog, notifications, () => closePanel()),
       game: gameView(catalog, steam, () => closePanel()),
+      airpods: airpodsView(catalog, airpods),
+      shortcut: shortcutView(catalog, shortcut, () => closePanel()),
+      dropTarget: dropTargetView(catalog, {
+        device: dropDevice,
+        zone: dropZone,
+        chat: () => features().chat,
+        ai: () => AI_NAMES[snap()?.ai?.active ?? "anthropic"],
+        count: dropCount,
+      }),
       agent: agentView(catalog, agents, open),
       media: mediaView(catalog, media, lyrics, open, {
         on: () => snap()?.features.lyrics ?? true,
@@ -1057,7 +1149,7 @@ async function main() {
         outline={outline}
         view={views[current()]}
         pager={{
-          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" || current() === "shot" || current() === "inUse" || current() === "incoming" || current() === "game" ? 0 : available().length,
+          count: current() === "palette" || current() === "arrived" || current() === "fileArrived" || current() === "shot" || current() === "inUse" || current() === "incoming" || current() === "game" || current() === "airpods" || current() === "shortcut" || current() === "dropTarget" ? 0 : available().length,
           index: available().indexOf(current()),
           select: (i) => setChosen(available()[i] ?? null),
           label: (i) => catalog.t(`panel.view.${available()[i] ?? "clock"}`),
@@ -1134,6 +1226,12 @@ async function main() {
             // A capture's thumbnail, once seen, goes with the drop.
             if (shotShown !== null && shots.current()?.id === shotShown) shots.dismiss();
             shotShown = null;
+            // Told once: the AirPods card, and a Shortcut's note once seen.
+            airpods.clear();
+            if (shortcutShown) {
+              shortcutShown = false;
+              shortcut.clear();
+            }
             // A selection not acted on is not offered again by surprise.
             selection.clear();
             // A request to type in the note is for this opening only.

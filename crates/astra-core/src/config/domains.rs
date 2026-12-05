@@ -1500,6 +1500,13 @@ pub struct FeaturesConfig {
     /// "Record the screen": the monitor the drop is on, to an MP4 in Videos
     /// (only while asked; Windows only).
     pub record: bool,
+    /// AirPods and Beats as on the iPhone: a card with each bud's and the
+    /// case's battery when the case opens nearby (listens to Bluetooth LE,
+    /// passively; nothing is sent or kept).
+    pub airpods: bool,
+    /// iPhone Shortcuts → the island: a listener on the home network for a
+    /// Shortcut to send a note, a link or the clipboard. Off until asked for.
+    pub shortcuts: bool,
 }
 
 impl Default for FeaturesConfig {
@@ -1525,6 +1532,8 @@ impl Default for FeaturesConfig {
             away: true,
             morning: true,
             record: true,
+            airpods: true,
+            shortcuts: false,
         }
     }
 }

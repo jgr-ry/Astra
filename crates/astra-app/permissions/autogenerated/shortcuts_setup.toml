@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-shortcuts-setup"
+description = "Enables the shortcuts_setup command without any pre-configured scope."
+commands.allow = ["shortcuts_setup"]
+
+[[permission]]
+identifier = "deny-shortcuts-setup"
+description = "Denies the shortcuts_setup command without any pre-configured scope."
+commands.deny = ["shortcuts_setup"]

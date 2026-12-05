@@ -299,6 +299,22 @@ pub fn totals(offer: &Offer) -> (usize, u64) {
     )
 }
 
+/// Which device around gets a file dropped on the island: the one files went
+/// to last, while it is around; else the only phone around; else none (the
+/// user picks one). `devices`: (fingerprint, device type) of those around.
+pub fn drop_target<'a>(devices: &'a [(String, Option<String>)], last: Option<&str>) -> Option<&'a str> {
+    if let Some(last) = last {
+        if let Some((id, _)) = devices.iter().find(|(id, _)| id == last) {
+            return Some(id);
+        }
+    }
+    let mut phones = devices.iter().filter(|(_, kind)| kind.as_deref() == Some("mobile"));
+    match (phones.next(), phones.next()) {
+        (Some((id, _)), None) => Some(id),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -456,5 +472,21 @@ mod tests {
         // "+" is a space, as anywhere else in a query.
         assert_eq!(query_param("a=%+1x", "a").as_deref(), Some("% 1x"));
         assert_eq!(query_param("a=%-1", "a").as_deref(), Some("%-1"));
+    }
+
+    #[test]
+    fn a_dropped_file_goes_to_the_last_device_or_the_only_phone() {
+        let d = |id: &str, kind: Option<&str>| (id.to_string(), kind.map(str::to_string));
+        let around = vec![d("A", Some("mobile")), d("B", Some("desktop"))];
+        assert_eq!(drop_target(&around, None), Some("A"));
+        assert_eq!(drop_target(&around, Some("B")), Some("B"));
+        // The last one is gone: the only phone.
+        assert_eq!(drop_target(&around, Some("Z")), Some("A"));
+        // Two phones and none sent to before: the user picks.
+        let two = vec![d("A", Some("mobile")), d("C", Some("mobile"))];
+        assert_eq!(drop_target(&two, None), None);
+        assert_eq!(drop_target(&two, Some("C")), Some("C"));
+        assert_eq!(drop_target(&[], None), None);
+        assert_eq!(drop_target(&[d("B", None)], None), None);
     }
 }

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-shortcuts-copy-setup"
+description = "Enables the shortcuts_copy_setup command without any pre-configured scope."
+commands.allow = ["shortcuts_copy_setup"]
+
+[[permission]]
+identifier = "deny-shortcuts-copy-setup"
+description = "Denies the shortcuts_copy_setup command without any pre-configured scope."
+commands.deny = ["shortcuts_copy_setup"]

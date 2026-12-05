@@ -33,7 +33,13 @@ export type ViewId =
   /** A call ringing: who, from which app, and a button to open it. */
   | "incoming"
   /** Steam: a game ready to play (Jugar), or how long one was played. */
-  | "game";
+  | "game"
+  /** AirPods: the case opened (or they connected): each bud's and the case's battery. */
+  | "airpods"
+  /** Something an iPhone Shortcut sent: a note (Copy) or a link (Open). */
+  | "shortcut"
+  /** Files dragged onto the island with the phone on: send to the phone, or ask the AI. */
+  | "dropTarget";
 
 export interface Availability {
   /** A coding agent is waiting for a yes or a no. */
@@ -123,10 +129,25 @@ export function availableViews(a: Availability, pages: PageSetting[] = DEFAULT_P
  * (`arrived`, shown alone while it is still there; then the list), nor a
  * call ringing (`incoming`, while it rings).
  */
-export function chooseView(available: ViewId[], chosen: ViewId | null, arrived = false, fileArrived = false, ringing = false, game = false, shot = false): ViewId {
+export function chooseView(
+  available: ViewId[],
+  chosen: ViewId | null,
+  arrived = false,
+  fileArrived = false,
+  ringing = false,
+  game = false,
+  shot = false,
+  airpods = false,
+  shortcut = false,
+): ViewId {
   // A call ringing comes first, even before an agent waiting: it cannot wait.
   if (chosen === "incoming" && ringing) return "incoming";
   if (chosen === "game" && game) return "game";
+  // A card told once (AirPods, a Shortcut's note): while it is there.
+  if (chosen === "airpods" && airpods) return "airpods";
+  if (chosen === "shortcut" && shortcut) return "shortcut";
+  // Files being dragged in: where they can go (not over a permission request).
+  if (chosen === "dropTarget" && available[0] !== "approval" && available[0] !== "question") return "dropTarget";
   if (available[0] === "approval" || available[0] === "question") return available[0];
   if (chosen === "palette" || chosen === "inUse") return chosen;
   if (chosen === "arrived") return arrived ? "arrived" : available.includes("notifications") ? "notifications" : available[0];

@@ -407,6 +407,7 @@ pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>) {
         tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => {
             tracing::info!(target: "ui", files = paths.len(), "files dropped on the drop");
             crate::chat::allow_files(paths);
+            crate::phone::allow_dropped(paths);
         }
         _ => {}
     });

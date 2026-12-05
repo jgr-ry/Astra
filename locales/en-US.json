@@ -141,7 +141,10 @@
       "back": "While you were away",
       "incoming": "Call",
       "game": "Game",
-      "shot": "New capture"
+      "shot": "New capture",
+      "airpods": "AirPods",
+      "shortcut": "From your iPhone",
+      "dropTarget": "Drop files"
     }
   },
   "agent": {
@@ -1344,7 +1347,7 @@
     "phone": {
       "title": "Phone",
       "keywords": "phone mobile iphone android localsend send receive files photos wifi airdrop pin share",
-      "subtitle": "Photos and files between your phone and PC, over Wi-Fi.",
+      "subtitle": "Photos and files between your phone (iPhone or Android) and the PC, over your Wi-Fi.",
       "thisPc": "This PC",
       "state": "Status",
       "on": "Visible",
@@ -1369,7 +1372,7 @@
       "pinInvalid": "The PIN must have 4 to 12 digits.",
       "howTitle": "Getting started",
       "how1": "1. Install LocalSend on the phone",
-      "how1Hint": "It's free and open source, on the App Store and Google Play.",
+      "how1Hint": "It's free and open source, on the App Store (iPhone) and Google Play.",
       "how2": "2. On the same Wi-Fi",
       "how2Hint": "The phone and the PC on the same network. On an iPhone, keep LocalSend open while sending or receiving.",
       "how3": "3. Let ASTRA through",
@@ -1380,7 +1383,11 @@
         "port": "Port 53317 is in use. Is LocalSend open on this PC? Close it and turn Phone back on in Features.",
         "certificate": "Couldn't make this PC's certificate. The details are in the log (Settings › Developer).",
         "network": "Couldn't use the network."
-      }
+      },
+      "send": "Send",
+      "dropSend": "Drop on the island",
+      "dropSendHint": "Drag a file onto the island and drop it on the phone.",
+      "dropSendInfo": "It goes to the phone you last sent something to, or the only one nearby; otherwise you pick. Works with LocalSend on iPhone and Android. With the chat on, “Ask the AI” appears beside it."
     },
     "close": "Close",
     "readOnly": "Some settings ({list}) can't be changed this session: a newer ASTRA saved them, or they couldn't be read at start.",
@@ -1464,7 +1471,13 @@
       "steamInfo": "Reads Steam’s files on your PC (no account, no internet): what it downloads or updates with its speed, a notice with “Play” when a game is ready and, when you close a game, how long you played. The week’s play time stays in Settings, only on your PC.",
       "record": "Screen recording",
       "recordHint": "A video of your screen, from the palette or Files.",
-      "recordInfo": "Records the screen ASTRA is on at its own resolution, 30 frames per second, with the PC's sound. While it records, a red dot at the top says how long; tap it to stop. ASTRA itself isn't in the video. It's saved in Videos › ASTRA (MP4) and never leaves your PC. It stops by itself after 2 hours or if the disk fills up."
+      "recordInfo": "Records the screen ASTRA is on at its own resolution, 30 frames per second, with the PC's sound. While it records, a red dot at the top says how long; tap it to stop. ASTRA itself isn't in the video. It's saved in Videos › ASTRA (MP4) and never leaves your PC. It stops by itself after 2 hours or if the disk fills up.",
+      "airpods": "AirPods",
+      "airpodsHint": "Open the case nearby: each earbud's and the case's battery.",
+      "airpodsInfo": "Listens over Bluetooth to what AirPods and Beats broadcast (listening only: nothing is sent, nothing connects). Shows only those a metre or two away and prefers the model paired with this PC. Nothing is kept.",
+      "shortcuts": "iPhone Shortcuts",
+      "shortcutsHint": "An iPhone shortcut sends a note, a link or text for the clipboard.",
+      "shortcutsInfo": "Opens a port on your home network only and asks for a long token. Text only: it never runs anything, and links open only when you click Open."
     },
     "platform": {
       "unavailable": "Not available on Linux yet (beta).",
@@ -1683,6 +1696,83 @@
       "achievementsInfo": "Counted only on this PC (state/achievements.json) and never sent anywhere. Off, nothing is counted.",
       "earned": "{count} of {total} earned",
       "progress": "{count} of {goal}"
+    },
+    "apple": {
+      "title": "iPhone and AirPods",
+      "keywords": "iphone airpods beats apple watch battery case shortcuts dynamic lock lock away phone link localsend",
+      "subtitle": "Your AirPods, your iPhone and this PC. Each with its own switch.",
+      "windowsOnly": "Windows only for now.",
+      "open": "Open",
+      "copy": "Copy",
+      "airpodsTitle": "AirPods",
+      "airpods": "AirPods card",
+      "airpodsHint": "When the case opens near the PC, or they connect: model and battery, as on the iPhone.",
+      "airpodsInfo": "Listens over Bluetooth to what AirPods and Beats broadcast (listening only: nothing is sent, nothing connects). Only those a metre or two away (−60 dBm or stronger), one card per opening, preferring the model paired with this PC. Replaces the “Connected” alert for them. Nothing is kept.",
+      "pairedAudio": "Paired with this PC",
+      "pairedAudioNone": "None. The card shows for nearby ones even when not paired.",
+      "iphoneTitle": "iPhone notifications and files",
+      "notifications": "iPhone notifications",
+      "notificationsHint": "They arrive through Windows' Phone Link and the island shows them (Notifications on).",
+      "notificationsInfo": "Windows only gives ASTRA each notification's text: the icon shown is Phone Link's, and the iPhone app's name is usually in the title.",
+      "files": "Send files to the iPhone",
+      "filesHint": "With LocalSend on the iPhone: drag a file onto the island and drop it on your iPhone.",
+      "filesInfo": "On the iPhone, keep LocalSend open while sending or receiving: iOS doesn't let it listen in the background.",
+      "scTitle": "iPhone Shortcuts",
+      "scNote": "It uses HTTP on your Wi-Fi (shortcuts don't accept self-made certificates): someone on your network could see the token. With it they can only show a note on the island. If in doubt, make a new one.",
+      "shortcuts": "Receive from Shortcuts",
+      "shortcutsHint": "An iPhone shortcut sends the island a note, a link or text for the PC's clipboard.",
+      "shortcutsInfo": "Off, no port is open. On, it listens only on your home network's addresses, on a random port, and asks for the token every time. Text only (64 KB at most), never files, never runs anything; links (http and https only) open when you click Open. Too many tries or wrong tokens and that address waits.",
+      "scState": "Status",
+      "scOff": "Off.",
+      "scStarting": "Starting…",
+      "scOn": "Listening on your network, port {port}.",
+      "scListening": "On",
+      "scProblem": "Problem",
+      "scStopped": "Off",
+      "scError": {
+        "network": "This PC has no home network (Wi-Fi or cable).",
+        "port": "The port couldn't be opened. Turn it off and on again.",
+        "keyStore": "The token couldn't be saved in Windows' secure store."
+      },
+      "url": "URL",
+      "token": "Token",
+      "tokenInfo": "It's the shortcut's password, kept in Windows' secure store. “New” makes the old one stop working: paste the new one into the shortcut.",
+      "tokenRenew": "New",
+      "tokenNew": "New token: change it in the shortcut too.",
+      "urlCopied": "URL copied.",
+      "tokenCopied": "Token copied.",
+      "copyFailed": "Couldn't.",
+      "qr": "QR code",
+      "qrHint": "Scan it with the iPhone's camera to get the URL or the token without typing.",
+      "qrUrl": "QR code of the URL",
+      "qrToken": "QR code of the token",
+      "qrNone": "No code",
+      "howTitle": "How to make the shortcut",
+      "how1": "1. A new shortcut",
+      "how1Hint": "In the Shortcuts app, tap + and add the “Get Contents of URL” action.",
+      "how2": "2. The URL",
+      "how2Hint": "Paste the URL above (your PC's on your Wi-Fi).",
+      "how3": "3. Method POST",
+      "how3Hint": "Tap the action's arrow and set Method to POST.",
+      "how4": "4. The token",
+      "how4Hint": "Under Headers, add “Authorization” with the value “Bearer ”, a space and the token.",
+      "how5": "5. What it sends",
+      "how5Hint": "Request Body: JSON, with “type” (text, link or clipboard) and “value” (the text; for example the Shortcut Input, to use it from Share).",
+      "how6": "6. Try it",
+      "how6Hint": "With the iPhone on the same Wi-Fi. A note shows on the island with Copy; a link, with Open.",
+      "lockTitle": "Lock when you walk away",
+      "lock": "Lock the PC when you walk away",
+      "lockHint": "Uses Windows' Dynamic Lock with your iPhone paired over Bluetooth.",
+      "lockInfo": "ASTRA doesn't lock anything itself: it turns on Windows' Dynamic Lock, which locks the PC shortly after the paired iPhone goes out of range. An unpaired iPhone won't do: what it broadcasts over Bluetooth changes every few minutes and can't tell it's yours.",
+      "lockNote": "Unlocking with an Apple Watch isn't possible on Windows: the watch only pairs with the iPhone, and it would need a credential provider on the sign-in screen. ASTRA doesn't try.",
+      "lockOnNote": "On. If Windows doesn't apply it until a restart, turn it on in its page too.",
+      "lockManaged": "Your organisation's policy decides this.",
+      "lockFailed": "Windows didn't allow the change.",
+      "pairedPhone": "Paired iPhone",
+      "pairedPhoneNone": "None. Pair the iPhone in Windows' Bluetooth settings (or with Phone Link).",
+      "bluetooth": "Bluetooth",
+      "lockWindows": "Windows Dynamic Lock",
+      "lockWindowsHint": "Its page in Windows Settings."
     }
   },
   "connect": {
@@ -2994,5 +3084,38 @@
       "title": "A week together",
       "text": "Seven days with ASTRA."
     }
+  },
+  "airpods": {
+    "left": "Left",
+    "right": "Right",
+    "case": "Case",
+    "single": "Battery",
+    "generic": "Headphones",
+    "caseOpen": "Case open",
+    "connected": "Connected",
+    "inEar": "In your ears",
+    "charging": "Charging"
+  },
+  "shortcut": {
+    "titleText": "From your iPhone",
+    "titleLink": "Link from your iPhone",
+    "titleClipboard": "Copied to the PC's clipboard",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Couldn't copy",
+    "open": "Open",
+    "openFailed": "Couldn't open the link",
+    "close": "Close"
+  },
+  "dropSend": {
+    "files": {
+      "one": "1 file · LocalSend",
+      "other": "{count} files · LocalSend"
+    },
+    "pickAfter": "You pick the phone next",
+    "chatHint": "Attached to the chat",
+    "sendTo": "Drop to send to",
+    "yourPhone": "your phone",
+    "askTo": "Drop to ask"
   }
 }

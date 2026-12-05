@@ -220,6 +220,12 @@ static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::
 static STARTING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 /// Wakes the announcer (an announcement burst now).
 static ANNOUNCE: tokio::sync::Notify = tokio::sync::Notify::const_new();
+/// Files dropped on the island (the surface window's own drag-and-drop):
+/// with the Files page's, the only ones that may be sent.
+static DROPPED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+/// The device files were last sent to (its fingerprint): a file dropped on
+/// the island goes there while it is around.
+static LAST_SENT: Mutex<Option<String>> = Mutex::new(None);
 
 fn emit(app: &AppHandle) {
     let p = payload();
@@ -1685,10 +1691,15 @@ pub fn phone_send(app: AppHandle, device: String, paths: Vec<String>) -> Result<
         .find(|p| p.info.fingerprint == device)
         .cloned()
         .ok_or("gone")?;
-    // Files' own, or a capture handed over from its thumbnail (shots.rs).
+    // Files' own, a capture handed over from its thumbnail (shots.rs), or
+    // what was dropped on the island.
     let files: Vec<RecentFile> = paths
         .iter()
-        .filter_map(|p| crate::recent::listed_file(p).or_else(|| crate::shots::listed_file(p)))
+        .filter_map(|p| {
+            crate::recent::listed_file(p)
+                .or_else(|| crate::shots::listed_file(p))
+                .or_else(|| dropped_file(p))
+        })
         .collect();
     if files.is_empty() || files.len() > phone::MAX_FILES {
         return Err("invalid".into());
@@ -1698,6 +1709,7 @@ pub fn phone_send(app: AppHandle, device: String, paths: Vec<String>) -> Result<
     }
     let cancelled = Arc::new(AtomicBool::new(false));
     *SENDING.lock() = Some(cancelled.clone());
+    *LAST_SENT.lock() = Some(peer.info.fingerprint.clone());
     tauri::async_runtime::spawn(async move {
         let to = peer.info.name();
         let result = send(&app, &me, peer, files, cancelled).await;
@@ -1715,6 +1727,58 @@ pub fn phone_send(app: AppHandle, device: String, paths: Vec<String>) -> Result<
         set_activity(&app, Some(activity));
     });
     Ok(())
+}
+
+/// Files dropped on the island may be sent (as the chat may read them).
+pub fn allow_dropped(paths: &[PathBuf]) {
+    let mut d = DROPPED.lock();
+    d.extend(paths.iter().cloned());
+    let extra = d.len().saturating_sub(32);
+    d.drain(..extra);
+}
+
+/// A file dropped on the island, as the sending code takes it: a regular
+/// file that is still there (never a folder).
+fn dropped_file(path: &str) -> Option<RecentFile> {
+    let p = PathBuf::from(path);
+    if !DROPPED.lock().iter().any(|d| d.as_os_str() == p.as_os_str()) {
+        return None;
+    }
+    let meta = std::fs::metadata(&p).ok().filter(|m| m.is_file())?;
+    let name = p.file_name()?.to_string_lossy().into_owned();
+    Some(RecentFile {
+        path: path.to_string(),
+        name,
+        size: meta.len(),
+        source: astra_core::recent::Source::Download,
+        at: 0,
+        image: false,
+        program: false,
+    })
+}
+
+/// Where a file dropped on the island would go now: the device files went
+/// to last, or the only phone around (None: the user picks). Asks the
+/// devices around to say themselves again, for next time.
+#[tauri::command]
+pub fn phone_drop_target() -> Option<PeerView> {
+    RUN.lock().as_ref()?;
+    ANNOUNCE.notify_one();
+    let mut peers = PEERS.lock().clone();
+    peers.retain(|p| p.seen.elapsed() < PEER_TTL && p.info.https());
+    let around: Vec<(String, Option<String>)> = peers
+        .iter()
+        .map(|p| (p.info.fingerprint.clone(), p.info.device_type.clone()))
+        .collect();
+    let last = LAST_SENT.lock().clone();
+    let id = phone::drop_target(&around, last.as_deref())?.to_string();
+    let p = peers.into_iter().find(|p| p.info.fingerprint == id)?;
+    Some(PeerView {
+        id: p.info.fingerprint.clone(),
+        name: p.info.name(),
+        model: p.info.device_model.clone(),
+        kind: p.info.device_type.clone(),
+    })
 }
 
 /// Sets the PIN phones must give (empty: none). Settings only.

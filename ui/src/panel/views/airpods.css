@@ -1,0 +1,293 @@
+/* AirPods as on the iPhone: the model drawn, the rings of each battery. */
+
+.pods {
+  position: absolute;
+  inset: 0;
+  padding: 14px 20px 14px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pods-figure {
+  flex: none;
+  width: 138px;
+  height: 128px;
+  display: grid;
+  place-items: center;
+}
+
+.pods-art {
+  width: 132px;
+  height: 121px;
+  overflow: visible;
+}
+
+.pods-art .pods-body {
+  fill: url(#pods-white);
+  stroke: rgb(0 0 0 / 0.14);
+  stroke-width: 0.8;
+}
+
+.pods-art[data-dark] .pods-body {
+  fill: url(#pods-dark);
+  stroke: rgb(255 255 255 / 0.12);
+}
+
+.pods-art .pods-tip {
+  fill: #c9c9cf;
+}
+
+.pods-art[data-dark] .pods-tip {
+  fill: #3a3a3f;
+}
+
+.pods-art .pods-mesh {
+  fill: #2c2c30;
+  opacity: 0.75;
+}
+
+.pods-art .pods-seam {
+  stroke: rgb(0 0 0 / 0.16);
+  stroke-width: 1;
+  fill: none;
+}
+
+.pods-art .pods-band {
+  fill: none;
+  stroke: #e2e2e6;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.pods-art[data-dark] .pods-band {
+  stroke: #3a3a3f;
+  stroke-width: 4;
+}
+
+.pods-art .pods-led {
+  fill: #30d158;
+  filter: drop-shadow(0 0 2px #30d158);
+  animation: pods-led 1.6s 700ms ease-in-out infinite alternate;
+}
+
+@keyframes pods-led {
+  to {
+    opacity: 0.35;
+  }
+}
+
+/* The entrance: the case pops up, the buds drop in and bounce. */
+.pods-piece {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.pods-case,
+.pods-head {
+  animation: pods-pop 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes pods-pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.82);
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* The buds' own entrance is on an inner group: the right one is mirrored. */
+.pods-bud > * {
+  animation: pods-drop 760ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.pods-left > * {
+  animation-delay: 120ms;
+}
+
+.pods-right > * {
+  animation-delay: 200ms;
+}
+
+@keyframes pods-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+.pods-side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pods-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: pods-text 520ms 80ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes pods-text {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+.pods-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: rgb(var(--fg));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pods-line {
+  font-size: 12.5px;
+  color: rgb(var(--fg) / 0.58);
+}
+
+.pods-rings {
+  display: flex;
+  gap: 14px;
+}
+
+.pods-ring {
+  position: relative;
+  width: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  animation: pods-ring-in 560ms calc(240ms + var(--k) * 90ms) cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes pods-ring-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.pods-ring > svg {
+  width: 48px;
+  height: 48px;
+  transform: rotate(-90deg);
+}
+
+.pods-track {
+  fill: none;
+  stroke: rgb(var(--fg) / 0.14);
+  stroke-width: 4.5;
+}
+
+.pods-ring[data-unknown] .pods-track {
+  stroke-dasharray: 3 4;
+}
+
+.pods-value {
+  fill: none;
+  stroke: rgb(var(--fg) / 0.92);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-dashoffset: var(--off);
+  transition: stroke-dashoffset 700ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: pods-fill 1100ms calc(320ms + var(--k) * 90ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pods-fill {
+  from {
+    stroke-dashoffset: var(--full);
+  }
+}
+
+.pods-ring[data-charging] .pods-value {
+  stroke: #30d158;
+}
+
+.pods-ring[data-low] .pods-value {
+  stroke: #ff453a;
+}
+
+.pods-pct {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--fg));
+}
+
+.pods-pct small {
+  font-size: 8.5px;
+  font-weight: 600;
+  margin-left: 0.5px;
+  opacity: 0.7;
+}
+
+.pods-ring[data-unknown] .pods-pct {
+  color: rgb(var(--fg) / 0.4);
+}
+
+.pods-bolt {
+  position: absolute;
+  top: -3px;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #30d158;
+  border: 2px solid rgb(var(--bg));
+  display: grid;
+  place-items: center;
+  animation: pods-bolt 520ms calc(700ms + var(--k) * 90ms) cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.pods-bolt svg {
+  width: 11px;
+  height: 11px;
+  fill: #fff;
+}
+
+@keyframes pods-bolt {
+  from {
+    transform: scale(0) rotate(-30deg);
+  }
+}
+
+.pods-label {
+  font-size: 11px;
+  color: rgb(var(--fg) / 0.6);
+  white-space: nowrap;
+}
+
+:root[data-reduced] .pods-case,
+:root[data-reduced] .pods-head,
+:root[data-reduced] .pods-bud > *,
+:root[data-reduced] .pods-head-text,
+:root[data-reduced] .pods-ring,
+:root[data-reduced] .pods-value,
+:root[data-reduced] .pods-bolt,
+:root[data-reduced] .pods-art .pods-led {
+  animation: none;
+}
+
+:root[data-reduced] .pods-value {
+  transition: none;
+}

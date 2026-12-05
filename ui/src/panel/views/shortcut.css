@@ -1,0 +1,115 @@
+/* Something an iPhone Shortcut sent: a note, a link, or the clipboard. */
+
+.sc {
+  position: absolute;
+  inset: 0;
+  padding: 16px 18px 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  animation: sc-in 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes sc-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(-8px);
+  }
+  55% {
+    opacity: 1;
+  }
+}
+
+.sc-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #0a84ff;
+  animation: sc-icon 600ms 120ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.sc[data-kind="link"] .sc-icon {
+  background: #5e5ce6;
+}
+
+.sc[data-kind="clipboard"] .sc-icon {
+  background: #30d158;
+}
+
+@keyframes sc-icon {
+  from {
+    transform: scale(0.4) rotate(-12deg);
+  }
+}
+
+.sc-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sc-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sc-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(var(--fg) / 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-text {
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: rgb(var(--fg));
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.sc-host {
+  font-size: 16px;
+  font-weight: 600;
+  color: rgb(var(--fg));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-url {
+  font-size: 11.5px;
+  color: rgb(var(--fg) / 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+:root[data-reduced] .sc,
+:root[data-reduced] .sc-icon {
+  animation: none;
+}

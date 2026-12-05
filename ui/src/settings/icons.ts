@@ -26,6 +26,7 @@ export const PAGE_LOOK: Record<PageId | "about", PageLook> = {
   automations: { color: "#e0a000", icon: "M13 3 5 13.5h6L10 21l8-10.5h-6Z" },
   integrations: { color: "#30b0c7", icon: "M9.5 14.5l5-5M8 11l-2 2a3.2 3.2 0 0 0 4.5 4.5l2-2M16 13l2-2a3.2 3.2 0 0 0-4.5-4.5l-2 2" },
   phone: { color: "#34c759", icon: "M8 3.5h8a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 19V5A1.5 1.5 0 0 1 8 3.5ZM10.5 17.5h3" },
+  apple: { color: "#5e5ce6", icon: "M4.5 15v-2.5a7.5 7.5 0 0 1 15 0V15M4.5 14.5h2.2a.8.8 0 0 1 .8.8v3.4a.8.8 0 0 1-.8.8H5.5a1 1 0 0 1-1-1ZM19.5 14.5h-2.2a.8.8 0 0 0-.8.8v3.4a.8.8 0 0 0 .8.8h1.2a1 1 0 0 0 1-1Z" },
   shortcuts: { color: "#8e8e93", icon: "M4 7h16v10H4ZM7 10h1M10 10h1M13 10h1M16 10h1M8 14h8" },
   accessibility: { color: "#0a84ff", icon: "M12 3.5a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2ZM5 8.5l5 1v4l-2 6M19 8.5l-5 1v4l2 6M10 9.5h4" },
   system: { color: "#30d158", icon: "M5 8h11.5a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 5 8ZM20.5 10.5v3M6.5 11v2M9.5 11v2" },

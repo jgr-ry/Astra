@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-apple-status"
+description = "Enables the apple_status command without any pre-configured scope."
+commands.allow = ["apple_status"]
+
+[[permission]]
+identifier = "deny-apple-status"
+description = "Denies the apple_status command without any pre-configured scope."
+commands.deny = ["apple_status"]

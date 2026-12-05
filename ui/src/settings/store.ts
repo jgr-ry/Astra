@@ -180,6 +180,9 @@ export function demoSnapshot(): SettingsSnapshot {
       steam: true,
       morning: true,
       record: true,
+      airpods: true,
+      // `?shortcut` (Settings preview): on, to see the iPhone page whole.
+      shortcuts: new URLSearchParams(location.search).has("shortcut"),
     },
     notifications: { hideWindowsBanners: false, muted: [], keepWindowsBanner: [], arrival: "one", otp: true, otpClear: true },
     // `?mode=game` shows a mode on.

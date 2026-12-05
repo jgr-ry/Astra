@@ -23,6 +23,8 @@ const ALL: FeaturesConfig = {
   selection: true,
   away: true,
   steam: true,
+  airpods: true,
+  shortcuts: false,
   morning: true,
   record: true,
 };
