@@ -363,6 +363,13 @@ async function main() {
         if (!dnd() && sounds.enabled) sounds.play("notice");
       },
     });
+    // The orb listens and speaks with the voice.
+    const voicePose = (): "listening" | "speaking" | null => {
+      const v = voice.state();
+      if (v.phase === "listening") return "listening";
+      if (v.speaking || (v.phase === "answer" && v.writing)) return "speaking";
+      return null;
+    };
     // The chat's answer to the question said aloud, as it is written.
     createEffect(() => {
       if (voice.state().phase !== "answer") return;
@@ -1259,7 +1266,7 @@ async function main() {
         activity={activity()}
         others={others()}
         hud={hud.current()}
-        mascot={personality().mascot ? { pose: mascot.pose(), size: personality().mascotSize } : null}
+        mascot={personality().mascot ? { pose: voicePose() ?? mascot.pose(), size: personality().mascotSize } : null}
         dot={features().inUse && isFixedMode(mode()) ? inUse.dot() : null}
         autoCloseSecs={snap()?.general.autoCloseSecs ?? 5}
         gap={snap()?.general.dropGap ?? 3}

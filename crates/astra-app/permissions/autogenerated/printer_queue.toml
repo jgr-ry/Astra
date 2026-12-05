@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-printer-queue"
+description = "Enables the printer_queue command without any pre-configured scope."
+commands.allow = ["printer_queue"]
+
+[[permission]]
+identifier = "deny-printer-queue"
+description = "Denies the printer_queue command without any pre-configured scope."
+commands.deny = ["printer_queue"]

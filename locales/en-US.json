@@ -3295,7 +3295,8 @@
       "open": "Opening {detail}",
       "home": "{detail}",
       "replyOpened": "Text copied: paste it in {detail}",
-      "replyCopied": "Text copied: no notifications from {detail}, paste it anywhere"
+      "replyCopied": "Text copied: no notifications from {detail}, paste it anywhere",
+      "replyLinked": "Reply written in {detail}: press Enter to send it"
     },
     "error": {
       "nothing": "I didn’t hear you",

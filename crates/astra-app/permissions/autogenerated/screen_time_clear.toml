@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-screen-time-clear"
+description = "Enables the screen_time_clear command without any pre-configured scope."
+commands.allow = ["screen_time_clear"]
+
+[[permission]]
+identifier = "deny-screen-time-clear"
+description = "Denies the screen_time_clear command without any pre-configured scope."
+commands.deny = ["screen_time_clear"]

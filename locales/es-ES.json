@@ -3295,7 +3295,8 @@
       "open": "Abriendo {detail}",
       "home": "{detail}",
       "replyOpened": "Texto copiado: pégalo en {detail}",
-      "replyCopied": "Texto copiado: no hay avisos de {detail}, pégalo donde quieras"
+      "replyCopied": "Texto copiado: no hay avisos de {detail}, pégalo donde quieras",
+      "replyLinked": "Respuesta escrita en {detail}: pulsa Intro para enviarla"
     },
     "error": {
       "nothing": "No te he oído",

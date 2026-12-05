@@ -607,8 +607,19 @@ async fn route(app: &AppHandle, core: &Arc<AppCore>, text: String) {
             }
         }
         Intent::Reply { to, message } => {
-            // No notification can be answered from ASTRA yet: the words go to
-            // the clipboard and the app opens, for the user to paste them.
+            // A notification from them that the island can answer (WhatsApp,
+            // Discord): its own reply — written in for WhatsApp, on the
+            // clipboard with the app open otherwise. Never sent by ASTRA.
+            if let Some((id, app_name)) = crate::notifications::latest_from(&to) {
+                match crate::notif_ai::notifications_reply(app.clone(), id, message.clone()).await {
+                    Ok(o) if o == "linked" => return done(app, "replyLinked", Some(app_name)),
+                    Ok(o) if o == "opened" => return done(app, "replyOpened", Some(app_name)),
+                    Ok(_) => return done(app, "replyCopied", Some(to)),
+                    Err(_) => {}
+                }
+            }
+            // Otherwise the words go to the clipboard and the app opens, for
+            // the user to paste them.
             let copied = crate::input::write_text(app, message.clone()).await.unwrap_or(false);
             if !copied {
                 return fail(app, "clipboard", None);

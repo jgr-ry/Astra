@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-home-snapshot"
+description = "Enables the home_snapshot command without any pre-configured scope."
+commands.allow = ["home_snapshot"]
+
+[[permission]]
+identifier = "deny-home-snapshot"
+description = "Denies the home_snapshot command without any pre-configured scope."
+commands.deny = ["home_snapshot"]

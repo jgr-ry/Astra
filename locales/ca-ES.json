@@ -3295,7 +3295,8 @@
       "open": "Obrint {detail}",
       "home": "{detail}",
       "replyOpened": "Text copiat: enganxa’l a {detail}",
-      "replyCopied": "Text copiat: no hi ha avisos de {detail}, enganxa’l on vulguis"
+      "replyCopied": "Text copiat: no hi ha avisos de {detail}, enganxa’l on vulguis",
+      "replyLinked": "Resposta escrita a {detail}: prem Retorn per enviar-la"
     },
     "error": {
       "nothing": "No t’he sentit",

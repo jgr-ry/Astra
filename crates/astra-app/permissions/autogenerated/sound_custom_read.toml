@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-sound-custom-read"
+description = "Enables the sound_custom_read command without any pre-configured scope."
+commands.allow = ["sound_custom_read"]
+
+[[permission]]
+identifier = "deny-sound-custom-read"
+description = "Denies the sound_custom_read command without any pre-configured scope."
+commands.deny = ["sound_custom_read"]
