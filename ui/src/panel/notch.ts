@@ -23,6 +23,7 @@ export type NotchItemId =
   | "event"
   | "phone"
   | "download"
+  | "packages"
   | "steam"
   | "integrations"
   | "media"
@@ -53,6 +54,7 @@ export const DEFAULT_NOTCH: NotchItemSetting[] = [
   { id: "event", visible: true },
   { id: "phone", visible: true },
   { id: "download", visible: true },
+  { id: "packages", visible: true },
   { id: "steam", visible: true },
   { id: "integrations", visible: true },
   { id: "media", visible: true },
@@ -123,6 +125,9 @@ export interface NotchState {
   /** The screen being recorded: how long as the user reads it ("00:42"),
    *  or (`saving`) the file being finished. */
   recording?: { elapsed: string; saving?: boolean } | null;
+  /** A parcel's news (a shop's or courier's notification): which, the
+   *  carrier's name and the status as worded ("En reparto"). */
+  parcel?: Omit<Extract<Activity, { kind: "parcel" }>, "kind"> | null;
   /** A live integration (state/live.ts), as worded (liveWords). */
   live?: Omit<Extract<Activity, { kind: "live" }>, "kind"> | null;
 }
@@ -144,7 +149,7 @@ export function phoneProgressOf(
 export function pillWidthOf(a: Activity | null): PillWidth {
   if (!a) return "rest";
   if (a.kind === "media" && a.lyric) return "lyric";
-  if (a.kind === "call" || a.kind === "meeting" || a.kind === "download" || a.kind === "phone" || a.kind === "device" || a.kind === "steam" || a.kind === "countdown" || a.kind === "live") return "label";
+  if (a.kind === "call" || a.kind === "meeting" || a.kind === "download" || a.kind === "phone" || a.kind === "device" || a.kind === "steam" || a.kind === "countdown" || a.kind === "live" || a.kind === "parcel") return "label";
   if (a.kind === "agent" && a.label) return "label";
   return "activity";
 }
@@ -346,6 +351,8 @@ function activityOf(id: NotchItemId, s: NotchState): Activity | null {
       return s.recording ? { kind: "recording", elapsed: s.recording.elapsed, saving: !!s.recording.saving } : null;
     case "integrations":
       return s.live ? { kind: "live", ...s.live } : null;
+    case "packages":
+      return s.parcel ? { kind: "parcel", ...s.parcel } : null;
     case "deviceBattery":
       return s.deviceBattery ? { kind: "device", name: s.deviceBattery.name, percent: s.deviceBattery.percent, text: s.deviceBattery.text } : null;
     case "clock":

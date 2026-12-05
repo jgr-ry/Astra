@@ -1,7 +1,7 @@
 // Matching for the command palette: every word typed must appear (ignoring
 // case and accents); words that start a word in the target rank higher.
 
-import type { CalcAnswer, ClipItem, FileSource, PaletteApp, RecentFile } from "../shared/bridge";
+import type { CalcAnswer, Carrier, ClipItem, FileSource, PaletteApp, RecentFile, Tracking } from "../shared/bridge";
 import { inEveryLanguage, type Catalog } from "../shared/i18n";
 import { PAGES } from "../settings/meta";
 import type { PaletteAction } from "./actions";
@@ -112,6 +112,9 @@ export type PaletteRow =
   | { kind: "remind"; text: string }
   /** What was typed is a sum or a conversion: its result (Enter copies it). */
   | { kind: "calc"; text: string; answer: CalcAnswer }
+  /** What was typed is a tracking number: its carrier's page (one row per
+   *  carrier it may be from). */
+  | { kind: "track"; number: string; carrier: Carrier }
   /** An installed app (Enter starts it). */
   | { kind: "app"; app: PaletteApp }
   /** A file of the Files page (Enter opens it). */
@@ -207,6 +210,8 @@ export function paletteRows(o: {
   calc?: CalcAnswer | null;
   /** Apps, recent files and Settings pages to find, without an AI. */
   finds?: PaletteFinds | null;
+  /** What the query is as a tracking number (Rust reads it). */
+  track?: Tracking | null;
 }): { rows: PaletteRow[]; total: number } {
   const q = o.query;
   const sel = o.canAsk ? o.selection : null;
@@ -227,11 +232,13 @@ export function paletteRows(o: {
   // What is on the PC (apps, Settings pages, recent files) after what was
   // named, before copied texts and before asking the AI.
   const found = findRows(q, o.finds, o.actions);
-  const out: PaletteRow[] = [...calc, ...head, ...found, ...cl.map((clip) => ({ kind: "clip" as const, clip }))];
+  // A tracking number: its carrier's page (at most three it may be from).
+  const track: PaletteRow[] = o.track && q.trim() ? o.track.carriers.slice(0, 3).map((carrier) => ({ kind: "track" as const, number: o.track!.number, carrier })) : [];
+  const out: PaletteRow[] = [...calc, ...track, ...head, ...found, ...cl.map((clip) => ({ kind: "clip" as const, clip }))];
   if (looksLikeReminder(q)) out.push({ kind: "remind", text: q.trim() });
   if (q.trim() && o.canAsk) out.push({ kind: "ask", text: q.trim() });
   // What was typed (a question, about the selection or not, or a reminder)
   // always has its row; matches give way to it.
-  const rows = fitRows(out, (r) => r.kind === "calc" || r.kind === "ask" || r.kind === "selAsk" || r.kind === "remind", MAX_LISTED);
+  const rows = fitRows(out, (r) => r.kind === "calc" || r.kind === "track" || r.kind === "ask" || r.kind === "selAsk" || r.kind === "remind", MAX_LISTED);
   return { rows, total: rows.length };
 }

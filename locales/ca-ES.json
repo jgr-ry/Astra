@@ -361,7 +361,8 @@
         "steam": "Steam: baixada o actualització (joc, progrés i velocitat)",
         "countdown": "Compte enrere (el més proper i els dies que falten)",
         "recording": "Enregistrament de pantalla (punt vermell i quant fa; prem-lo per aturar-lo)",
-        "integrations": "Integracions en directe (CI, desplegaments, pagaments i reserves)"
+        "integrations": "Integracions en directe (CI, desplegaments, pagaments i reserves)",
+        "packages": "Paquets (arriba avui, en repartiment, lliurat)"
       },
       "moveUp": "Puja",
       "moveDown": "Baixa",
@@ -533,7 +534,31 @@
       "otpHint": "Si una notificació porta un codi (SMS, WhatsApp, banc…), l’illa el mostra en gran amb un botó per copiar-lo.",
       "otpInfo": "ASTRA busca el codi al text de la notificació, sense sortir de l’ordinador. Un cop copiat no entra a l’historial del porta-retalls d’ASTRA ni al de Windows (Win+V), no es sincronitza amb altres dispositius i mai no s’escriu al registre.",
       "otpClear": "Esborra el codi copiat al cap de 2 min",
-      "otpClearHint": "Si després no has copiat res més, el porta-retalls es buida."
+      "otpClearHint": "Si després no has copiat res més, el porta-retalls es buida.",
+      "aiTitle": "IA i respostes",
+      "aiNote": "El que demanis s'envia a {ai}, la IA activa a Configuració › IA: només el nom de l'app, el títol, el text i l'hora de cada avís, mai d'apps silenciades.",
+      "aiNoChat": "Activa «Xat amb IA» a Funcions per resumir i suggerir respostes.",
+      "aiSummary": "Resumir avisos amb la IA",
+      "aiSummaryHint": "Botó «✦ Resumir» amb 4 avisos o més. Només s'envia en prémer-lo.",
+      "aiSummaryInfo": "S'envien com a màxim els 30 avisos més recents que veus a ASTRA (app, títol, text i hora), cada text retallat. Mai els d'apps silenciades. El resum no es desa enlloc.",
+      "summaryOnBack": "Resumir en tornar",
+      "summaryOnBackHint": "A «Mentre no hi eres», el resum es demana sol, sense prémer res.",
+      "quickReply": "Respondre des de l'illa",
+      "quickReplyHint": "WhatsApp i Discord: escriu la resposta a l'avís que acaba d'arribar.",
+      "quickReplyInfo": "Windows deixa llegir les notificacions però no prémer-ne els botons ni escriure al quadre de resposta. Per això ASTRA copia la resposta i obre l'app: a WhatsApp, si qui escriu és un número de telèfon (contacte no desat), s'obre aquell xat amb el text ja escrit i només prems Retorn; si no, enganxa-la amb Ctrl+V. Discord no té enllaç a un missatge directe des d'un avís. ASTRA mai no envia res per tu.",
+      "replySuggestions": "Suggerir respostes amb la IA",
+      "replySuggestionsHint": "Botó «✦ Suggerir»: tres respostes curtes en l'idioma del missatge. Només en prémer-lo.",
+      "parcelsTitle": "Paquets i enviaments",
+      "parcelsNote": "ASTRA no llegeix el teu correu ni consulta serveis de seguiment: només els avisos que ja veus.",
+      "parcels": "Detectar enviaments als avisos",
+      "parcelsHint": "«Arriba avui», «En repartiment», «Lliurat» a l'illa, des d'avisos de botigues, missatgeries i correu.",
+      "parcelsInfo": "Reconeix Amazon, Correos, SEUR, MRW, GLS, DHL, UPS, InPost, AliExpress, SHEIN, Vinted i Wallapop, en castellà, anglès i català. Al correu o als SMS cal que hi surti el nom de la missatgeria; mai als xats. En tocar la píndola s'obre l'avís.",
+      "parcelsTrack": "Seguir un enviament",
+      "parcelsTrackHint": "Enganxa el número de seguiment: s'obre la pàgina de la missatgeria i es copia el número.",
+      "parcelsTrackPlaceholder": "P. ex.: 1Z999AA10123456784",
+      "parcelsTrackUnknown": "No reconec aquest número. Prova al web de la teva missatgeria.",
+      "parcelsTrackOpen": "Obrir a {carrier}",
+      "parcelsTrackFailed": "No s'ha pogut obrir el navegador."
     },
     "sounds": {
       "title": "Sons",
@@ -2341,7 +2366,46 @@
     "copy": "Copia",
     "copied": "Copiat",
     "copyFailed": "No s’ha pogut copiar",
-    "copiedClears": "Copiat · s’esborra d’aquí a 2 min"
+    "copiedClears": "Copiat · s’esborra d’aquí a 2 min",
+    "digest": {
+      "ask": "Resumir",
+      "askBack": "Resumir avisos",
+      "hint": "La IA resumeix el que veus aquí (només en prémer)",
+      "title": "Resum",
+      "count": {
+        "one": "{count} avís",
+        "other": "{count} avisos"
+      },
+      "close": "Tancar el resum",
+      "asking": "Resumint…",
+      "retry": "Tornar-ho a provar",
+      "by": "Escrit per {ai} · no es desa",
+      "error": {
+        "no-key": "Configura una IA a Configuració › IA per resumir.",
+        "disabled": "El resum està desactivat a Configuració.",
+        "network": "Ara mateix no hi ha connexió.",
+        "offline": "La teva IA local no respon.",
+        "empty": "No hi ha res a resumir.",
+        "credit": "La teva IA s'ha quedat sense crèdit.",
+        "rateLimited": "Massa peticions: espera un moment.",
+        "overloaded": "La IA està saturada: prova-ho d'aquí a un moment.",
+        "other": "Aquesta vegada no s'ha pogut resumir."
+      }
+    },
+    "reply": {
+      "button": "Respondre",
+      "placeholder": "Respondre a {who}",
+      "suggest": "Suggerir",
+      "suggestHint": "La IA proposa tres respostes curtes",
+      "send": "Enviar",
+      "sendHint": "Copiar i obrir {app}",
+      "linked": "Xat obert a {app} amb la resposta: prem Retorn",
+      "opened": "Copiat · Enganxa-ho amb Ctrl+V a {app}",
+      "copied": "Copiat · Enganxa-ho amb Ctrl+V",
+      "failed": "No s'ha pogut copiar la resposta.",
+      "suggestFailed": "No s'han pogut suggerir respostes.",
+      "note": "Es copia i s'obre {app}: Windows no deixa escriure a l'avís."
+    }
   },
   "linux": {
     "settings": {
@@ -3117,5 +3181,31 @@
     "sendTo": "Deixa-ho anar per enviar-ho a",
     "yourPhone": "el teu mòbil",
     "askTo": "Deixa-ho anar per preguntar a"
+  },
+  "parcels": {
+    "carrier": {
+      "amazon": "Amazon",
+      "correos": "Correos",
+      "seur": "SEUR",
+      "mrw": "MRW",
+      "gls": "GLS",
+      "dhl": "DHL",
+      "ups": "UPS",
+      "inpost": "InPost",
+      "aliexpress": "AliExpress",
+      "shein": "SHEIN",
+      "vinted": "Vinted",
+      "wallapop": "Wallapop"
+    },
+    "status": {
+      "shipped": "En camí",
+      "arriving": "Arriba avui",
+      "out": "En repartiment",
+      "pickup": "Per recollir",
+      "delivered": "Lliurat",
+      "failed": "Sense lliurar"
+    },
+    "trackWith": "Seguir l'enviament {number} a {carrier}",
+    "kind": "Enviament"
   }
 }

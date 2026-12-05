@@ -230,3 +230,14 @@ describe("what the palette finds on the PC", () => {
     expect(score("pdf", "factura.pdf")).toBe(3);
   });
 });
+
+describe("tracking numbers in the palette", () => {
+  it("offers each carrier it may be from first, kept when the list is long", () => {
+    const { rows } = paletteRows({ query: "1234567890", actions: [], clips: [], selection: null, canAsk: true, track: { number: "1234567890", carriers: ["dhl", "seur"] } });
+    expect(rows.slice(0, 2)).toEqual([
+      { kind: "track", number: "1234567890", carrier: "dhl" },
+      { kind: "track", number: "1234567890", carrier: "seur" },
+    ]);
+    expect(rows[rows.length - 1].kind).toBe("ask");
+  });
+});

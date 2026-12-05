@@ -148,6 +148,7 @@ describe("closed notch", () => {
       "event",
       "phone",
       "download",
+      "packages",
       "steam",
       "integrations",
       "media",
@@ -381,5 +382,16 @@ describe("what the closed pill says of the agents", () => {
     expect(a).toEqual({ kind: "agent", state: "working", label: "astra · notch.ts" });
     expect(pillWidthOf(a)).toBe("label");
     expect(pillWidthOf({ kind: "agent", state: "working" })).toBe("activity");
+  });
+});
+
+describe("parcels in the notch", () => {
+  it("shows the carrier and the status, with a label's room, only when on", () => {
+    const parcel = { id: 7, carrier: "correos" as const, status: "out" as const, label: "Correos", text: "En reparto" };
+    const s = { attention: false, agents: [], notices: false, media: null, time: "10:00", parcel };
+    const a = notchActivity(s);
+    expect(a).toEqual({ kind: "parcel", ...parcel });
+    expect(pillWidthOf(a)).toBe("label");
+    expect(notchActivity(s, DEFAULT_NOTCH.map((i) => (i.id === "packages" ? { ...i, visible: false } : i)))).toBeNull();
   });
 });

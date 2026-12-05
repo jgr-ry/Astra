@@ -2,11 +2,13 @@
 // or more, what arrived meanwhile (each line opens its page); the first time
 // back each morning, also the weather, today's events and reminders.
 
-import { createMemo, For, Show, type Accessor, type JSX } from "solid-js";
+import { createEffect, createMemo, For, onCleanup, Show, type Accessor, type JSX } from "solid-js";
 import type { DayEvent, Reminder, TodayPayload } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import { WeatherIcon } from "../../shared/WeatherIcon";
 import type { AwayStore, AwaySummary, BackCard } from "../../state/away";
+import type { DigestStore } from "../../state/digest";
+import { DigestCard, SPARK_PATH } from "./DigestCard";
 import type { ViewSpec } from "../Panel";
 import type { ViewId } from "../router";
 import { agentName } from "./Agent";
@@ -32,6 +34,17 @@ export interface BackHooks {
   join?: (e: DayEvent) => (() => void) | null;
   /** A notification app's logo (`data:` URL), as the notifications list shows it. */
   appIcon?: (appId: string) => string | null;
+  /** The AI's summary of what arrived meanwhile: offered with «Resumir» on;
+   *  asked by itself only with «Resumir al volver» on (`auto`). */
+  digest?: { store: DigestStore; can: () => boolean; auto: () => boolean };
+}
+
+/** The summary card's room in the page. */
+const DIGEST_ROOM = 150;
+
+/** The summary is offered (or asked by itself): notifications came meanwhile and «Resumir» is on. */
+export function digestOffered(card: BackCard | null, can: boolean): boolean {
+  return can && (card?.summary?.notifications.count ?? 0) > 0;
 }
 
 interface Line {
@@ -144,7 +157,9 @@ export function backView(catalog: Catalog, away: AwayStore, today: Accessor<Toda
       // away, the title says what the lines are.
       const heads = morning ? sections.length * HEAD : 0;
       const lines = sections.reduce((n, l) => n + l.length, 0);
-      return { width: WIDTH, height: Math.min(MAX_HEIGHT, 54 + (p.weather ? 44 : 0) + heads + lines * ROW + 52) };
+      const d = hooks.digest;
+      const card = d && d.store.where() === "back" && d.store.state() !== "idle" ? DIGEST_ROOM : 0;
+      return { width: WIDTH, height: Math.min(MAX_HEIGHT + (card ? 30 : 0), 54 + (p.weather ? 44 : 0) + heads + lines * ROW + 52 + card) };
     },
     // Read at leisure, like the news; a click elsewhere closes it.
     stay: true,
@@ -165,6 +180,24 @@ function Back(props: { catalog: Catalog; card: Accessor<BackCard | null>; parts:
     return t("since", { time: c.date(card.since, { hour: "numeric", minute: "2-digit" }), long });
   };
   const deg = (n: number) => `${Math.round(n)}°`;
+  const d = props.hooks.digest;
+  const offered = () => !!d && digestOffered(props.card(), d.can());
+  const ask = (auto: boolean) => {
+    const card = props.card();
+    if (d && card) d.store.ask("back", card.since, auto);
+  };
+  // «Resumir al volver»: asked once per return, by itself.
+  let askedFor = 0;
+  createEffect(() => {
+    const card = props.card();
+    if (!d || !card || !offered() || !d.auto() || askedFor === card.until) return;
+    askedFor = card.until;
+    ask(true);
+  });
+  const showDigest = () => !!d && d.store.where() === "back" && d.store.state() !== "idle";
+  onCleanup(() => {
+    if (d?.store.where() === "back") d.store.close();
+  });
   // The texts of a part start at one column: a longer time ("Todo el día",
   // "10:42 PM") widens it for every line of that part.
   const section = (title: string | null, lines: Line[]) => (
@@ -225,12 +258,23 @@ function Back(props: { catalog: Catalog; card: Accessor<BackCard | null>; parts:
           </div>
         )}
       </Show>
+      <Show when={showDigest() && d}>
+        {(dd) => <DigestCard catalog={c} store={dd().store} retry={() => ask(false)} />}
+      </Show>
       <div class="back-lines scrolls" tabIndex={0}>
         {section(morning() ? t("today") : null, props.parts().events)}
         {section(morning() ? t("reminders") : null, props.parts().reminders)}
         {section(morning() ? t("meanwhile") : null, props.parts().meanwhile)}
       </div>
       <div class="back-actions">
+        <Show when={offered() && !showDigest()}>
+          <button class="back-act back-ai" onClick={() => ask(false)} title={c.t("notifications.digest.hint")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={SPARK_PATH} />
+            </svg>
+            {c.t("notifications.digest.askBack")}
+          </button>
+        </Show>
         <button class="back-ok" onClick={() => props.hooks.done()}>
           {t("ok")}
         </button>

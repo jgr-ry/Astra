@@ -361,7 +361,8 @@
         "steam": "Steam: descarga o actualización (juego, progreso y velocidad)",
         "countdown": "Cuenta atrás (la más cercana y los días que faltan)",
         "recording": "Grabación de pantalla (punto rojo y cuánto lleva; púlsala para pararla)",
-        "integrations": "Integraciones en vivo (CI, despliegues, pagos y reservas)"
+        "integrations": "Integraciones en vivo (CI, despliegues, pagos y reservas)",
+        "packages": "Paquetes (llega hoy, en reparto, entregado)"
       },
       "moveUp": "Subir",
       "moveDown": "Bajar",
@@ -533,7 +534,31 @@
       "otpHint": "Si una notificación trae un código (SMS, WhatsApp, banco…), la isla lo muestra en grande con un botón para copiarlo.",
       "otpInfo": "ASTRA busca el código en el texto de la notificación, sin salir del PC. Al copiarlo no entra en el historial del portapapeles de ASTRA ni en el de Windows (Win+V), ni se sincroniza con otros dispositivos, y nunca se escribe en el registro.",
       "otpClear": "Borrar el código copiado a los 2 min",
-      "otpClearHint": "Si no has copiado nada después, el portapapeles se vacía."
+      "otpClearHint": "Si no has copiado nada después, el portapapeles se vacía.",
+      "aiTitle": "IA y respuestas",
+      "aiNote": "Lo que pidas se envía a {ai}, la IA activa en Ajustes › IA: solo el nombre de la app, el título, el texto y la hora de cada aviso, nunca de apps silenciadas.",
+      "aiNoChat": "Enciende «Chat con IA» en Funciones para resumir y sugerir respuestas.",
+      "aiSummary": "Resumir avisos con la IA",
+      "aiSummaryHint": "Botón «✦ Resumir» con 4 avisos o más. Solo se envía al pulsarlo.",
+      "aiSummaryInfo": "Se envían como mucho los 30 avisos más recientes que ves en ASTRA (app, título, texto y hora), cada texto recortado. Nunca los de apps silenciadas. El resumen no se guarda en ningún sitio.",
+      "summaryOnBack": "Resumir al volver",
+      "summaryOnBackHint": "En «Mientras no estabas», el resumen se pide solo, sin pulsar nada.",
+      "quickReply": "Responder desde la isla",
+      "quickReplyHint": "WhatsApp y Discord: escribe la respuesta en el aviso que acaba de llegar.",
+      "quickReplyInfo": "Windows deja leer las notificaciones pero no pulsar sus botones ni escribir en su cuadro de respuesta. Por eso ASTRA copia tu respuesta y abre la app: en WhatsApp, si quien escribe es un número de teléfono (contacto sin guardar), se abre ese chat con el texto ya escrito y solo pulsas Intro; si no, pégalo con Ctrl+V. Discord no tiene enlace a un mensaje directo desde un aviso. ASTRA nunca envía nada por ti.",
+      "replySuggestions": "Sugerir respuestas con la IA",
+      "replySuggestionsHint": "Botón «✦ Sugerir»: tres respuestas cortas en el idioma del mensaje. Solo al pulsarlo.",
+      "parcelsTitle": "Paquetes y envíos",
+      "parcelsNote": "ASTRA no lee tu correo ni consulta servicios de seguimiento: solo los avisos que ya ves.",
+      "parcels": "Detectar envíos en los avisos",
+      "parcelsHint": "«Llega hoy», «En reparto», «Entregado» en la isla, desde avisos de tiendas, mensajerías y correo.",
+      "parcelsInfo": "Reconoce Amazon, Correos, SEUR, MRW, GLS, DHL, UPS, InPost, AliExpress, SHEIN, Vinted y Wallapop, en español, inglés y catalán. En el correo o los SMS hace falta que aparezca el nombre de la mensajería; nunca en chats. Al tocar la píldora se abre el aviso.",
+      "parcelsTrack": "Seguir un envío",
+      "parcelsTrackHint": "Pega el número de seguimiento: se abre la página de la mensajería y se copia el número.",
+      "parcelsTrackPlaceholder": "Ej.: 1Z999AA10123456784",
+      "parcelsTrackUnknown": "No reconozco este número. Prueba en la web de tu mensajería.",
+      "parcelsTrackOpen": "Abrir en {carrier}",
+      "parcelsTrackFailed": "No se pudo abrir el navegador."
     },
     "sounds": {
       "title": "Sonidos",
@@ -2341,7 +2366,46 @@
     "copy": "Copiar",
     "copied": "Copiado",
     "copyFailed": "No se pudo copiar",
-    "copiedClears": "Copiado · se borra en 2 min"
+    "copiedClears": "Copiado · se borra en 2 min",
+    "digest": {
+      "ask": "Resumir",
+      "askBack": "Resumir avisos",
+      "hint": "La IA resume lo que ves aquí (solo al pulsar)",
+      "title": "Resumen",
+      "count": {
+        "one": "{count} aviso",
+        "other": "{count} avisos"
+      },
+      "close": "Cerrar resumen",
+      "asking": "Resumiendo…",
+      "retry": "Reintentar",
+      "by": "Escrito por {ai} · no se guarda",
+      "error": {
+        "no-key": "Configura una IA en Ajustes › IA para resumir.",
+        "disabled": "El resumen está apagado en Ajustes.",
+        "network": "Sin conexión ahora mismo.",
+        "offline": "Tu IA local no responde.",
+        "empty": "No hay nada que resumir.",
+        "credit": "Tu IA se ha quedado sin crédito.",
+        "rateLimited": "Demasiadas peticiones: espera un momento.",
+        "overloaded": "La IA está saturada: prueba en un momento.",
+        "other": "No se pudo resumir esta vez."
+      }
+    },
+    "reply": {
+      "button": "Responder",
+      "placeholder": "Responder a {who}",
+      "suggest": "Sugerir",
+      "suggestHint": "La IA propone tres respuestas cortas",
+      "send": "Enviar",
+      "sendHint": "Copiar y abrir {app}",
+      "linked": "Abierto el chat en {app} con tu respuesta: pulsa Intro",
+      "opened": "Copiado · Pégalo con Ctrl+V en {app}",
+      "copied": "Copiado · Pégalo con Ctrl+V",
+      "failed": "No se pudo copiar la respuesta.",
+      "suggestFailed": "No se pudieron sugerir respuestas.",
+      "note": "Se copia y se abre {app}: Windows no deja escribir en el aviso."
+    }
   },
   "linux": {
     "settings": {
@@ -3117,5 +3181,31 @@
     "sendTo": "Suelta para enviar a",
     "yourPhone": "tu móvil",
     "askTo": "Suelta para preguntar a"
+  },
+  "parcels": {
+    "carrier": {
+      "amazon": "Amazon",
+      "correos": "Correos",
+      "seur": "SEUR",
+      "mrw": "MRW",
+      "gls": "GLS",
+      "dhl": "DHL",
+      "ups": "UPS",
+      "inpost": "InPost",
+      "aliexpress": "AliExpress",
+      "shein": "SHEIN",
+      "vinted": "Vinted",
+      "wallapop": "Wallapop"
+    },
+    "status": {
+      "shipped": "En camino",
+      "arriving": "Llega hoy",
+      "out": "En reparto",
+      "pickup": "Para recoger",
+      "delivered": "Entregado",
+      "failed": "Sin entregar"
+    },
+    "trackWith": "Seguir envío {number} en {carrier}",
+    "kind": "Envío"
   }
 }
