@@ -24,17 +24,24 @@ if (-not $bundle) { Fail 'no bundle' }
 if (-not (Test-Path (Join-Path $root '.git'))) {
   if ((Run 'git init' { git init -b main }) -ne 0) { Fail 'git init' }
   Run 'remote add' { git remote add origin $remoteUrl } | Out-Null
-} else {
+}
+if ((Run 'bundle verify' { git bundle verify $bundle }) -ne 0) { Fail 'bad bundle' }
+# Fetching only adds the bundle's commits; the working files are untouched.
+if ((Run 'fetch bundle' { git fetch $bundle '+main:refs/astra/incoming' }) -ne 0) { Fail 'fetch bundle' }
+if (git rev-parse -q --verify HEAD) {
   # An earlier sync stopped half-way through a merge: start that merge over.
   git rev-parse -q --verify MERGE_HEAD *> $null
   if ($LASTEXITCODE -eq 0) { Run 'merge abort' { git merge --abort } | Out-Null }
   # tools\dev is refreshed from outside the repo before a sync; anything else
-  # modified locally must never be thrown away.
-  $dirty = git status --porcelain --untracked-files=no | Where-Object { $_ -notmatch 'tools/dev/' }
+  # modified locally must never be thrown away - unless the bundle already
+  # has it exactly as it is here (then resetting to the bundle loses nothing).
+  $dirty = git status --porcelain --untracked-files=no | Where-Object { $_ -notmatch 'tools/dev/' } | Where-Object {
+    $file = $_.Substring(3).Trim('"')
+    git diff --quiet refs/astra/incoming -- $file
+    $LASTEXITCODE -ne 0
+  }
   if ($dirty) { Fail "local changes present: $dirty" }
 }
-if ((Run 'bundle verify' { git bundle verify $bundle }) -ne 0) { Fail 'bad bundle' }
-if ((Run 'fetch bundle' { git fetch $bundle '+main:refs/astra/incoming' }) -ne 0) { Fail 'fetch bundle' }
 if ((Run 'reset to bundle' { git reset --hard refs/astra/incoming }) -ne 0) { Fail 'reset' }
 
 if ((Run 'fetch origin' { git fetch origin }) -ne 0) { Fail 'cannot reach GitHub (sign-in needed?) - commits are applied locally, nothing pushed' }
