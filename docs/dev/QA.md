@@ -313,6 +313,13 @@ Severidad: **Alta** = pérdida de datos o de la función; **Media** = funciona m
 | 283 | Móvil | Baja | Soltar un archivo en la isla solo iba al chat. | Dos mitades: el móvil (LocalSend) o la IA | vista `?island&drop=phone`; arrastrar en Windows |
 | 284 | Música | Baja | No se podía cambiar de canción desde la isla cerrada. | Deslizar a un lado (≥36 px) con la música en la isla; Rust espera a soltar para distinguirlo del toque | test `swipe_of`; en Windows |
 | 285 | Ajustes | Baja | Tras juntar ramas, una regla CSS de Personalidad quedaba sin cerrar (rompía los estilos de iPhone y AirPods). | Cerrada; comprobado el equilibrio de llaves | build y capturas |
+| 286 | Avisos IA | Media | Muchos avisos juntos eran difíciles de leer, y responder obligaba a abrir la app. | «Resumir» y «Sugerir respuesta» con la IA del chat, solo al pulsarlos y nunca de apps silenciadas | panel de avisos con IA conectada |
+| 287 | Tu PC | Baja | El tiempo de pantalla y el de juego no se veían en ningún sitio. | Ajustes › Sistema: tiempo por app (cada 10 s, solo el nombre) y la semana de Steam; apagado de serie | en Windows, un día de uso |
+| 288 | Casa | Media | La voz no podía tocar la casa. | «Oye ASTRA, enciende la luz del salón» busca la ficha por nombre y la usa; error claro si no la encuentra | test `a_spoken_target_finds_its_tile`; con Home Assistant |
+| 289 | Voz | Media | `voice_command` hacía `block_on` dentro del runtime de tokio (habría petado). | Se ejecuta en un hilo aparte | en Windows, una orden de casa por voz |
+| 290 | Orbe | Alta | La mascota se veía pequeña en la esquina y «cutre». | Orbe tipo Siri: solo en la isla en reposo, se esconde cuando hay actividad; poses reposo, dormir, música, escuchar, hablar, celebrar y aviso | vistas `?island&mascot`; en Windows |
+| 291 | Isla | Media | `chooseView` recibía banderas por posición y alguna se cruzaba (voz, avisos de casa). | Banderas con nombre (`ViewFlags`) | tests del router |
+| 292 | Setup | Media | El setup inicial no hablaba de las funciones nuevas ni de sus datos. | Funciones en grupos (básico, IA y voz, PC y juegos, móvil/casa/servicios, personalidad); el consentimiento cuenta «Oye ASTRA», Bluetooth, Steam, códigos, paquetes, integraciones en vivo, casa, atajos e IA de avisos | `setup.html` y `setup.html?consent` |
 
 Mejoras de la misma revisión (ronda I): la página del aviso dice por qué no se guardó la aceptación; una vista `stay` se cierra como mucho a los 3 min sin el puntero (`even a panel that asks to stay closes…`); la consulta a la ventana bajo el puntero se repite a los 4 px (no a 1) o 150 ms.
 
