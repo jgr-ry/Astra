@@ -729,8 +729,9 @@ function Answer(props: {
   );
 }
 
-/** The card's title: what the action does, in the user's words. */
-function actionTitle(t: (k: string, a?: Record<string, string | number>) => string, v: ActionView): string {
+/** The card's title: what the action does, in the user's words (the
+ *  island's «Oye ASTRA» says the same when it asks). */
+export function actionTitle(t: (k: string, a?: Record<string, string | number>) => string, v: ActionView): string {
   switch (v.kind) {
     case "openFile":
       return t(v.variant === "reveal" ? "chat.act.reveal" : "chat.act.openFile", { label: v.label });

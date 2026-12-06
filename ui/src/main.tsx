@@ -117,6 +117,7 @@ import {
   isFixedMode,
   liveBridge,
   on,
+  paletteBridge,
   settingsBridge,
   snipBridge,
   steamBridge,
@@ -418,7 +419,10 @@ async function main() {
           void cue("chatReply", "message");
         } else if (e.kind === "action" && e.action.status === "ask") {
           void cue("chatAsk", "attention");
-          if (!chatInView()) {
+          // Asked by voice: the island asks it there (Voice.tsx), not in the chat.
+          if (voice.state().phase === "answer") {
+            if (!dnd() && !open()) revealPanel();
+          } else if (!chatInView()) {
             setChosen("chat");
             if (!dnd()) revealPanel();
           }
@@ -428,6 +432,8 @@ async function main() {
       },
       onFiles: () => void cue("chatFiles", "drop"),
     });
+    /** Words for the palette to open with («Oye ASTRA, búscame…»). */
+    let paletteSeed: string | null = null;
     // «Oye ASTRA» (state/voice.ts): the island opens on the voice; a question
     // goes to the chat (its answer is shown there and read aloud), the screen
     // too when that is what was asked.
@@ -439,8 +445,42 @@ async function main() {
       close: () => {
         if (open() && current() === "voice") closePanel();
       },
-      ask: (q) => void chat.send(q, false),
+      ask: (q) => void chat.send(q, false, true),
       screen: (q) => void lookAtScreen(q),
+      // The offline commands the island does itself.
+      show: (target, detail) => {
+        switch (target) {
+          case "palette":
+            paletteSeed = detail ?? "";
+            setChosen("palette");
+            return "left";
+          case "settings":
+            void settingsBridge.open();
+            return { done: "astraSettings" };
+          case "snip":
+            if (!canSnip()) return { error: "noSnip" };
+            void snip();
+            return "left";
+          case "record":
+            if (!canRecord()) return { error: "noRecord" };
+            if (!recording.busy()) toggleRecord();
+            return "left";
+          case "recordStop":
+            if (!recording.busy()) return { error: "notRecording" };
+            recording.stop();
+            return { done: "recordStop" };
+          default: {
+            const view = target as ViewId;
+            if (!available().includes(view))
+              return { error: "noView", detail: catalog.t(`panel.view.${target}`) };
+            if (view === "chat") chat.requestFocus();
+            setChosen(view);
+            return "left";
+          }
+        }
+      },
+      launch: async (app) => (await paletteBridge.launch(app.id)).ok,
+      answer: (id, a) => void chat.answer(id, a),
       chime: () => {
         if (!dnd() && sounds.enabled) sounds.play("notice");
       },
@@ -461,6 +501,8 @@ async function main() {
       if (last.status === "error")
         voice.setAnswer(catalog.t("voice.error.ai"), false, true);
       else voice.setAnswer(last.text, last.status === "streaming");
+      // An action the AI asks for on the way: allowed (or not) in the island.
+      voice.setConfirm(last.actions?.find((a) => a.status === "ask") ?? null);
     });
     // «¿Qué hay en pantalla?» (its shortcut, the palette, or by voice): the
     // screen under the pointer, without ASTRA, into the chat's field with a
@@ -1728,6 +1770,12 @@ async function main() {
         () => features().chat,
         // ASTRA's Settings pages it can open, as Settings lists them.
         createMemo(() => astraPages(snap()?.device.kind)),
+        // «Oye ASTRA, búscame…»: the words said, once.
+        () => {
+          const q = paletteSeed;
+          paletteSeed = null;
+          return q;
+        },
       ),
     };
     return (

@@ -1,14 +1,18 @@
 // «Oye ASTRA» in the island (state/voice.ts): «Te escucho…» with the voice's
 // live waveform and the microphone's dot, «Un momento…» with what was heard,
 // then what was done — or the AI's answer, written here and read aloud with
-// a button to stop it. Esc, a click on it or «Cerrar» stops and closes.
+// a button to stop it. Several apps that fit are shown to tap; an action the
+// AI asks for while answering is allowed (or not) here, as on the chat's
+// card. Esc, a click on it or «Cerrar» stops and closes.
 
-import { For, onCleanup, Show, type JSX } from "solid-js";
+import { createEffect, For, onCleanup, Show, type JSX } from "solid-js";
+import { IS_TAURI, voiceBridge } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import { Mascot } from "../../bodies/bubble/Mascot";
 import type { MascotPose } from "../../state/mascot";
 import type { VoiceStore } from "../../state/voice";
 import type { ViewSpec } from "../Panel";
+import { actionTitle } from "./Chat";
 import "./voice.css";
 
 const WIDTH = 440;
@@ -18,12 +22,15 @@ export function voiceView(catalog: Catalog, store: VoiceStore): ViewSpec {
     id: "voice",
     get size() {
       const s = store.state();
-      if (s.phase === "answer") return { width: WIDTH, height: s.answer.length > 140 ? 236 : 188 };
-      return { width: WIDTH, height: s.heard && s.phase !== "listening" ? 132 : 112 };
+      if (s.phase === "answer") return { width: WIDTH, height: (s.answer.length > 140 ? 236 : 188) + (s.confirm ? 52 : 0) };
+      // The apps to choose from, or what can be said instead: a row more.
+      const more = s.phase === "choose" || (s.phase === "error" && s.code === "notUnderstood") ? 46 : 0;
+      return { width: WIDTH, height: (s.heard && s.phase !== "listening" ? 132 : 112) + more };
     },
-    // The answer is being read: no closing by itself under the reader.
+    // The answer is being read, or a choice waits: no closing by itself under it.
     get pinned() {
-      return store.state().speaking;
+      const s = store.state();
+      return s.speaking || s.phase === "choose" || s.confirm !== null;
     },
     render: () => <Voice catalog={catalog} store={store} />,
   };
@@ -67,6 +74,8 @@ function Voice(props: { catalog: Catalog; store: VoiceStore }): JSX.Element {
         return v.writing && !v.answer ? t("asking") : v.speaking ? t("speaking") : t("answered");
       case "done":
         return doneText();
+      case "choose":
+        return t("choose");
       case "error":
         return props.catalog.t(`voice.error.${v.code ?? "system"}`, { detail: v.detail ?? "" });
       default:
@@ -81,11 +90,35 @@ function Voice(props: { catalog: Catalog; store: VoiceStore }): JSX.Element {
       return sec >= 60 && sec % 60 === 0 ? t("done.timer", { count: sec / 60 }) : t("done.timerSeconds", { count: sec });
     }
     if (v.what === "mode") return t(`done.mode.${["work", "game", "night"].includes(d) ? d : "normal"}`);
+    // A Windows Settings page by its name in the palette.
+    if (v.what === "winSettings") return t("done.winSettings", { detail: props.catalog.t(`palette.windowsSettings.${d}`) });
+    // "17:30" the user's way (12- or 24-hour); "2026-12-06" → "domingo, 6 de diciembre".
+    if (v.what === "time") return t("done.time", { detail: props.catalog.clock(d) });
+    if (v.what === "date") {
+      const [y, m, day] = d.split("-").map(Number);
+      const when = new Date(y || 2000, (m || 1) - 1, day || 1);
+      return t("done.date", { detail: props.catalog.date(when, { weekday: "long", day: "numeric", month: "long" }) });
+    }
     return props.catalog.t(`voice.done.${v.what ?? "ok"}`, { detail: d });
   };
+  // The time and the date are said aloud as well, once each (Rust reads only
+  // with "Responder en voz alta" on).
+  let said: unknown = null;
+  createEffect(() => {
+    const v = s();
+    if (!IS_TAURI || v.phase !== "done" || (v.what !== "time" && v.what !== "date") || said === v) return;
+    said = v;
+    void voiceBridge.speak(doneText());
+  });
 
   return (
-    <div class="vo" data-phase={s().phase} data-speaking={s().speaking ? "" : undefined} onClick={() => s().speaking && props.store.stopSpeaking()}>
+    <div
+      class="vo"
+      data-phase={s().phase}
+      data-code={s().code ?? undefined}
+      data-speaking={s().speaking ? "" : undefined}
+      data-leaving={props.store.leaving() ? "" : undefined}
+      onClick={() => s().speaking && props.store.stopSpeaking()}>
       <div class="vo-row">
         {/* The orb itself, large: it listens, thinks, speaks, cheers or worries. */}
         <span class="vo-orb" aria-hidden="true" style={{ "--level": String(s().phase === "listening" ? props.store.level() : 0) }}>
@@ -93,7 +126,11 @@ function Voice(props: { catalog: Catalog; store: VoiceStore }): JSX.Element {
         </span>
         <div class="vo-text">
           <span class="vo-title" role="status" aria-live="polite">
-            {title()}
+            {/* New words come in with the indicators' spring (and blur); a
+                failure gives a small shake (voice.css). */}
+            <Show when={title()} keyed>
+              {(text) => <span class="vo-words">{text}</span>}
+            </Show>
           </span>
           <Show when={s().heard && s().phase !== "listening"}>
             <span class="vo-heard">«{s().heard}»</span>
@@ -139,6 +176,57 @@ function Voice(props: { catalog: Catalog; store: VoiceStore }): JSX.Element {
           </button>
         </Show>
       </div>
+      {/* What can be said instead (no AI to ask, or it is not asked). */}
+      <Show when={s().phase === "error" && s().code === "notUnderstood"}>
+        <p class="vo-more">{t("examples")}</p>
+      </Show>
+      {/* Several apps fit: the one tapped opens. */}
+      <Show when={s().phase === "choose"}>
+        <div class="vo-choices" role="group" aria-label={t("choose")}>
+          <For each={s().choices}>
+            {(app) => (
+              <button
+                class="pill vo-choice"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  props.store.choose(app);
+                }}
+              >
+                {app.name}
+              </button>
+            )}
+          </For>
+        </div>
+      </Show>
+      {/* The AI asks to do something that is not harmless: allowed here, or not. */}
+      <Show when={s().confirm}>
+        {(c) => (
+          <div class="vo-confirm" role="group" aria-label={t("confirm")}>
+            <span class="vo-confirm-text">
+              <span class="vo-confirm-title">{actionTitle((k, a) => props.catalog.t(k, a), c())}</span>
+              <span class="vo-confirm-sub">{t("confirm")}</span>
+            </span>
+            <button
+              class="pill primary"
+              onClick={(e) => {
+                e.stopPropagation();
+                props.store.answerConfirm("once");
+              }}
+            >
+              {props.catalog.t("chat.allow")}
+            </button>
+            <button
+              class="pill"
+              onClick={(e) => {
+                e.stopPropagation();
+                props.store.answerConfirm("no");
+              }}
+            >
+              {props.catalog.t("chat.deny")}
+            </button>
+          </div>
+        )}
+      </Show>
       <Show when={s().phase === "answer" && s().answer}>
         <p class="vo-answer">
           <Answer text={s().answer} />

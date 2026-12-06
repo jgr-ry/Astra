@@ -100,6 +100,23 @@ impl ActionKind {
     pub fn shares(self) -> bool {
         matches!(self, ActionKind::SearchFiles | ActionKind::ReadFile | ActionKind::Screenshot)
     }
+
+    /// Done at once when the question was said to «Oye ASTRA» (the user
+    /// asked aloud for it, and nothing of theirs is shared, opened or
+    /// written): an app, a Settings page, the music, the volume, Do not
+    /// disturb, a reminder. Links, files, the screen and the clipboard
+    /// still ask (in the island).
+    pub fn quiet_by_voice(self) -> bool {
+        matches!(
+            self,
+            ActionKind::OpenApp
+                | ActionKind::OpenSettings
+                | ActionKind::Media
+                | ActionKind::Volume
+                | ActionKind::DoNotDisturb
+                | ActionKind::Remind
+        )
+    }
 }
 
 /// What ASTRA does when the AI asks for a kind of action.
@@ -141,6 +158,13 @@ impl ActionsConfig {
             return Policy::Never;
         }
         self.policies.get(&kind).copied().unwrap_or_default()
+    }
+
+    /// Whether the user is asked before `kind` runs: its policy says so,
+    /// except for what [`ActionKind::quiet_by_voice`] lets go at once when
+    /// the question was `spoken`. A kind turned off stays off.
+    pub fn asks(&self, kind: ActionKind, spoken: bool) -> bool {
+        self.policy(kind) == Policy::Ask && !(spoken && kind.quiet_by_voice())
     }
 }
 
@@ -781,6 +805,7 @@ pub struct App {
 const ALIASES: &[(&str, &str)] = &[
     ("calculator", "calculadora"),
     ("settings", "configuracion"),
+    ("settings", "configuracio"),
     ("notepad", "bloc de notas"),
     ("file explorer", "explorador de archivos"),
     ("explorer", "explorador de archivos"),
@@ -894,10 +919,24 @@ mod tests {
             o.contains(&ActionKind::OpenApp) && !o.contains(&ActionKind::OpenSettings) && !o.contains(&ActionKind::Screenshot)
         );
         assert_eq!(c.policy(ActionKind::OpenApp), Policy::Ask);
+        // Said aloud: an app opens at once; a file, a link or the screen still ask.
+        assert!(c.asks(ActionKind::OpenApp, false) && !c.asks(ActionKind::OpenApp, true));
+        assert!(!c.asks(ActionKind::OpenSettings, true) && !c.asks(ActionKind::Volume, true));
+        for k in [
+            ActionKind::OpenLink,
+            ActionKind::OpenFile,
+            ActionKind::ReadFile,
+            ActionKind::SearchFiles,
+            ActionKind::Screenshot,
+            ActionKind::Clipboard,
+        ] {
+            assert!(c.asks(k, true), "{k:?}");
+        }
         c.policies.insert(ActionKind::Volume, Policy::Never);
         c.policies.insert(ActionKind::OpenApp, Policy::Always);
         assert!(!offered(&c, &can).contains(&ActionKind::Volume));
         assert_eq!(c.policy(ActionKind::OpenApp), Policy::Always);
+        assert!(!c.asks(ActionKind::Volume, true), "off is not asked: it is not done");
         c.enabled = false;
         assert!(offered(&c, &can).is_empty());
         // Kinds a newer ASTRA wrote are skipped; the rest is kept.

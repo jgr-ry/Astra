@@ -1854,7 +1854,22 @@
       "privacyInfo": "Your voice is processed on your PC and never kept. Only what you ask the AI (and the screen, if you ask about it) goes to the AI you chose. Commands (music, timer, your home…) run on your PC.",
       "screenTitle": "What’s on screen?",
       "screenLook": "See the screen when asked",
-      "screenLookHint": "Its shortcut is in Keyboard. The image goes to your AI only when you send."
+      "screenLookHint": "Its shortcut is in Keyboard. The image goes to your AI only when you send.",
+      "askAi": "Ask the AI what I don’t understand",
+      "askAiHint": "When off, ASTRA only does the commands below, without AI.",
+      "say": {
+        "title": "What you can say",
+        "intro": "They work instantly and without AI, even with the chat off.",
+        "apps": "Apps: “Open Spotify” · “Open Discord”",
+        "find": "Search: “Find Photoshop” · “Find the budget file”",
+        "settings": "Settings: “Open Bluetooth settings” · “Open Wi‑Fi” · “Display settings”",
+        "astra": "ASTRA: “Open the music” · “Show me the notifications” · “Open ASTRA settings”",
+        "sound": "Sound: “Turn it up” · “Set the volume to 30” · “Mute”",
+        "music": "Music: “Play some music” · “Next song” · “Pause”",
+        "time": "Time: “What time is it?” · “What day is it today?” · “Set a timer for 10 minutes” · “Remind me to call Ana at 5”",
+        "pc": "PC: “Do not disturb” · “Lock the computer” · “Take a screenshot” · “Record the screen” · “Stop recording”",
+        "modes": "Modes: “Game mode” · “Work mode”"
+      }
     },
     "searchPages": "Pages",
     "searchSettings": "Settings",
@@ -3749,7 +3764,14 @@
       "volume": "Volume at {detail}%",
       "muted": "Sound muted",
       "open": "Opening {detail}",
-      "home": "Done · {detail}"
+      "home": "Done · {detail}",
+      "winSettings": "Opening {detail}",
+      "astraSettings": "Opening ASTRA settings",
+      "lock": "Locking the PC",
+      "time": "It’s {detail}",
+      "date": "Today is {detail}",
+      "record": "Recording the screen",
+      "recordStop": "Recording saved"
     },
     "error": {
       "nothing": "I didn’t hear you",
@@ -3768,7 +3790,14 @@
       "noMic": "No microphone",
       "denied": "Windows won’t let apps use the microphone",
       "model": "The voice model couldn’t be loaded",
-      "homeUnknown": "I can't find “{detail}” among your Home tiles"
+      "homeUnknown": "I can't find “{detail}” among your Home tiles",
+      "notUnderstood": "I didn’t get that",
+      "noSettings": "I can’t open Windows settings here",
+      "noLock": "I can’t lock the PC here",
+      "noSnip": "Screenshots are off in Features",
+      "noRecord": "I can’t record the screen here",
+      "notRecording": "You’re not recording the screen",
+      "noView": "Nothing in {detail} right now"
     },
     "screen": {
       "question": {
@@ -3778,7 +3807,10 @@
       },
       "failedTitle": "Screen",
       "failed": "I couldn’t see the screen."
-    }
+    },
+    "examples": "Try “Open Spotify”, “Turn it up” or “What time is it?”",
+    "choose": "Which one?",
+    "confirm": "Should I?"
   },
   "remote": {
     "page": {

@@ -441,6 +441,9 @@ pub struct VoiceSettings {
     pub pause_on_battery_saver: bool,
     /// Not listening while a full-screen app (a game, a video) is in front.
     pub pause_in_fullscreen: bool,
+    /// What the offline commands do not cover goes to the AI (when the chat
+    /// is on); off, it is "No te he entendido".
+    pub ask_ai: bool,
 }
 
 impl Default for VoiceSettings {
@@ -451,6 +454,7 @@ impl Default for VoiceSettings {
             tts_voice: String::new(),
             pause_on_battery_saver: true,
             pause_in_fullscreen: true,
+            ask_ai: true,
         }
     }
 }
@@ -931,6 +935,7 @@ mod lenient {
             v.pause_in_fullscreen = get("pauseInFullscreen")
                 .and_then(|x| x.as_bool())
                 .unwrap_or(v.pause_in_fullscreen);
+            v.ask_ai = get("askAi").and_then(|x| x.as_bool()).unwrap_or(v.ask_ai);
         }
         Ok(v)
     }
@@ -1688,6 +1693,12 @@ mod tests {
         let odd: GeneralConfig = serde_json::from_str(r#"{"voice":{"sensitivity":"loud","speak":false,"ttsVoice":7}}"#).unwrap();
         assert_eq!(odd.voice.sensitivity, crate::voice::Sensitivity::Normal);
         assert!(!odd.voice.speak && odd.voice.tts_voice.is_empty() && odd.voice.pause_in_fullscreen);
+        assert!(
+            old.voice.ask_ai && odd.voice.ask_ai,
+            "the AI answers what is not a command, until turned off"
+        );
+        let off: GeneralConfig = serde_json::from_str(r#"{"voice":{"askAi":false}}"#).unwrap();
+        assert!(!off.voice.ask_ai);
         let f: FeaturesConfig = serde_json::from_str("{}").unwrap();
         assert!(!f.wake_word && f.screen_look, "the wake word stays off until asked for");
         assert!(f.presentation, "presentation mode is on for old files");

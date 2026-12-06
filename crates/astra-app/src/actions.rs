@@ -229,6 +229,9 @@ pub struct For<'a> {
     pub app: &'a AppHandle,
     pub turn: u64,
     pub provider: AiProvider,
+    /// The question was said to «Oye ASTRA»: what is harmless runs without
+    /// a card; the rest asks in the island (`ActionsConfig::asks`).
+    pub spoken: bool,
 }
 
 fn failure(id: &str, code: &str, message: &str) -> Outcome {
@@ -277,7 +280,10 @@ pub async fn run(to: &For<'_>, call: &Value) -> Outcome {
         failure(&id, code, message)
     };
 
-    let policy = core.ai.lock().actions.policy(kind);
+    let (policy, asks) = {
+        let ai = core.ai.lock();
+        (ai.actions.policy(kind), ai.actions.asks(kind, to.spoken))
+    };
     if policy == Policy::Never || !abilities(&core).has(kind) {
         return fail(&mut view, "off", "This action is turned off in ASTRA's settings.");
     }
@@ -359,8 +365,9 @@ pub async fn run(to: &For<'_>, call: &Value) -> Outcome {
         _ => {}
     }
 
-    // Ask, unless the user said "always" for this kind.
-    if policy == Policy::Ask {
+    // Ask, unless the user said "always" for this kind (or asked aloud for
+    // something harmless: «Oye ASTRA, ábreme Spotify»).
+    if asks {
         let (tx, rx) = tokio::sync::oneshot::channel();
         PENDING.lock().push(Pending {
             id: id.clone(),

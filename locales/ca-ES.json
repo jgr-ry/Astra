@@ -1854,7 +1854,22 @@
       "privacyInfo": "La veu es processa al teu PC i no es desa. Només el que preguntes a la IA (i la pantalla, si la demanes) va a la IA que has triat. Les ordres (música, temporitzador, la casa…) es fan al teu PC.",
       "screenTitle": "Què hi ha a la pantalla?",
       "screenLook": "Veure la pantalla quan ho demanes",
-      "screenLookHint": "La drecera és a Teclat. La imatge va a la teva IA només en enviar."
+      "screenLookHint": "La drecera és a Teclat. La imatge va a la teva IA només en enviar.",
+      "askAi": "Preguntar a la IA el que no entengui",
+      "askAiHint": "Desactivat, ASTRA només fa les ordres de sota, sense IA.",
+      "say": {
+        "title": "Què pots dir",
+        "intro": "Funcionen a l’instant i sense IA, encara que el xat estigui desactivat.",
+        "apps": "Apps: «Obre Spotify» · «Obre el Discord»",
+        "find": "Cercar: «Cerca Photoshop» · «Cerca l’arxiu pressupost»",
+        "settings": "Configuració: «Obre la configuració del Bluetooth» · «Obre el wifi» · «Configuració de pantalla»",
+        "astra": "ASTRA: «Obre la música» · «Ensenya’m les notificacions» · «Obre la configuració d’ASTRA»",
+        "sound": "So: «Puja el volum» · «Posa el volum al 30» · «Silencia»",
+        "music": "Música: «Posa música» · «La següent cançó» · «Pausa»",
+        "time": "Hora: «Quina hora és?» · «Quin dia és avui?» · «Posa un temporitzador de deu minuts» · «Recorda’m trucar a l’Anna a les cinc»",
+        "pc": "PC: «No molestis» · «Bloqueja l’ordinador» · «Fes una captura» · «Grava la pantalla» · «Atura la gravació»",
+        "modes": "Modes: «Mode joc» · «Mode treball»"
+      }
     },
     "searchPages": "Pàgines",
     "searchSettings": "Ajustos",
@@ -3749,7 +3764,14 @@
       "volume": "Volum al {detail} %",
       "muted": "So silenciat",
       "open": "Obrint {detail}",
-      "home": "Fet · {detail}"
+      "home": "Fet · {detail}",
+      "winSettings": "Obrint {detail}",
+      "astraSettings": "Obrint la configuració d’ASTRA",
+      "lock": "Bloquejant el PC",
+      "time": "Són les {detail}",
+      "date": "Avui és {detail}",
+      "record": "Gravant la pantalla",
+      "recordStop": "Gravació desada"
     },
     "error": {
       "nothing": "No t’he sentit",
@@ -3768,7 +3790,14 @@
       "noMic": "No hi ha micròfon",
       "denied": "Windows no deixa fer servir el micròfon",
       "model": "No s’ha pogut carregar el model de veu",
-      "homeUnknown": "No trobo «{detail}» entre les rajoles de Casa"
+      "homeUnknown": "No trobo «{detail}» entre les rajoles de Casa",
+      "notUnderstood": "No t’he entès",
+      "noSettings": "Aquí no puc obrir la configuració de Windows",
+      "noLock": "Aquí no puc bloquejar el PC",
+      "noSnip": "Les captures estan desactivades a Funcions",
+      "noRecord": "Aquí no puc gravar la pantalla",
+      "notRecording": "No estàs gravant la pantalla",
+      "noView": "Ara no hi ha res a {detail}"
     },
     "screen": {
       "question": {
@@ -3778,7 +3807,10 @@
       },
       "failedTitle": "Pantalla",
       "failed": "No he pogut veure la pantalla."
-    }
+    },
+    "examples": "Prova «Obre Spotify», «Puja el volum» o «Quina hora és?»",
+    "choose": "Quina obro?",
+    "confirm": "Ho faig?"
   },
   "remote": {
     "page": {

@@ -120,6 +120,9 @@ struct Chat {
 }
 
 static CHAT: OnceLock<Arc<Chat>> = OnceLock::new();
+/// The turn of the last question said to «Oye ASTRA» (0: none): its harmless
+/// actions run without a card (`ActionsConfig::asks`).
+static SPOKEN: AtomicU64 = AtomicU64::new(0);
 /// Files the user really gave the chat: dropped on the drop, picked in the
 /// Open dialog, or a capture ASTRA made at their request. The UI names files
 /// to attach; only these may be read, so the UI can never pick an arbitrary path.
@@ -536,13 +539,16 @@ fn start(app: AppHandle, c: Arc<Chat>, turn: u64, order: Vec<AiProviderSetting>,
 /// Sends one message with the files attached to it; the reply arrives as
 /// `astra://chat` events for `turn`, which the UI chooses (so no event can
 /// arrive before it knows its turn). Async: reading and encoding the files
-/// never blocks the UI thread.
+/// never blocks the UI thread. `spoken`: said to «Oye ASTRA» (the island
+/// asks, with no file).
 #[tauri::command]
-pub async fn chat_send(app: AppHandle, text: String, files: Vec<String>, turn: u64) -> Result<u64, String> {
+pub async fn chat_send(app: AppHandle, text: String, files: Vec<String>, turn: u64, spoken: Option<bool>) -> Result<u64, String> {
     let core = app.state::<Arc<AppCore>>().inner().clone();
     if !core.features.lock().chat {
         return Err("disabled".into());
     }
+    let spoken = spoken == Some(true) && files.is_empty();
+    SPOKEN.store(if spoken { turn } else { 0 }, Ordering::SeqCst);
     let text = text.trim().to_string();
     if text.is_empty() {
         return Err("empty".into());
@@ -1146,6 +1152,7 @@ async fn answer(
                 app,
                 turn,
                 provider: p.id,
+                spoken: turn != 0 && SPOKEN.load(Ordering::SeqCst) == turn,
             };
             let mut results: Vec<Value> = Vec::new();
             let mut extra: Vec<Value> = Vec::new();
