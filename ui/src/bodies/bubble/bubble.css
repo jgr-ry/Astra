@@ -284,6 +284,29 @@
   animation: none;
 }
 
+/* The way out: what was in the notch shrinks and fades while it closes. */
+.act-presence {
+  display: contents;
+}
+
+.act-presence[data-leaving] > *,
+.in-use-dot[data-leaving] {
+  animation: act-out 240ms cubic-bezier(0.4, 0, 0.7, 0.2) both;
+}
+
+@keyframes act-out {
+  from {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.55);
+    filter: blur(2px);
+  }
+}
+
 .act-cover {
   width: 18px;
   height: 18px;

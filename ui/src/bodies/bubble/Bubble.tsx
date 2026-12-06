@@ -3,6 +3,7 @@ import { bridge, IS_TAURI, isFixedMode, on, type AtX, type CursorEvent, type Dis
 import type { Catalog } from "../../shared/i18n";
 import { Panel, type Pager, type ViewSpec } from "../../panel/Panel";
 import { ActivityGlyph, ActivityGlyphs, ActivitySegment, type Activity } from "./Activity";
+import { linger } from "../../shared/linger";
 import { notchSideOf, pillWidthOf } from "../../panel/notch";
 import { BubbleController } from "./controller";
 import { QuickAlert } from "./QuickAlert";
@@ -238,6 +239,12 @@ export function Bubble(props: Props): JSX.Element {
     }
   });
 
+  // What was in the closed shape animates out as it closes (the reverse of
+  // act-in), instead of vanishing; with reduced motion it goes at once.
+  const exitMs = () => (props.reducedMotion ? 0 : 240);
+  const leavingActivity = linger(() => (isFixedMode(props.mode ?? "bubble") ? (props.activity ?? null) : null), exitMs);
+  const leavingDot = linger(() => (isFixedMode(props.mode ?? "bubble") && props.dot ? props.dot : null), exitMs);
+
   return (
     <div class="stage" ref={stage} data-outline={props.outline ? "" : undefined} data-presence="hidden">
       <svg class="liquid">
@@ -270,11 +277,15 @@ export function Bubble(props: Props): JSX.Element {
         <Show
           keyed
           when={isFixedMode(props.mode ?? "bubble") ? props.hud?.seq : undefined}
-          fallback={<ActivityGlyphs activity={isFixedMode(props.mode ?? "bubble") ? (props.activity ?? null) : null} />}
+          fallback={
+            <div class="act-presence" data-leaving={leavingActivity.leaving() ? "" : undefined}>
+              <ActivityGlyphs activity={leavingActivity.shown()} />
+            </div>
+          }
         >
           {(_seq) => <Show when={props.hud?.hud}>{(h) => <QuickAlert hud={h()} catalog={props.catalog} />}</Show>}
         </Show>
-        <Show when={isFixedMode(props.mode ?? "bubble") && props.dot}>{(kind) => <span class="in-use-dot" data-kind={kind()} />}</Show>
+        <Show when={leavingDot.shown()}>{(kind) => <span class="in-use-dot" data-kind={kind()} data-leaving={leavingDot.leaving() ? "" : undefined} />}</Show>
       </div>
       {([0, 1] as const).map((slot) => (
         <div class="compact compact-side" ref={(el) => (compactSides[slot] = el)} aria-hidden="true" data-slot={slot}>

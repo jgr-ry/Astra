@@ -61,6 +61,9 @@ export function createMediaStore(): MediaStore {
   // (to watch what a track's arrival does to the notch or the island).
   const fake = IS_TAURI ? null : new URLSearchParams(location.search).get("media");
   if (fake !== null) window.setTimeout(() => void demo().then(apply), Number(fake) || 0);
+  // `&mediaend=4000`: the session ends then (to watch the notch close).
+  const end = IS_TAURI ? null : new URLSearchParams(location.search).get("mediaend");
+  if (fake !== null && end !== null) window.setTimeout(() => apply({ info: null, artwork: null } as MediaPayload), Number(end) || 0);
 
   return {
     info,
