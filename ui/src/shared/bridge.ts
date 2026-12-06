@@ -2309,6 +2309,7 @@ export type EventName =
   | "astra://tap"
   | "astra://outside-press"
   | "astra://reveal"
+  | "astra://fade"
   | "astra://media"
   | "astra://lyrics"
   | "astra://agents"

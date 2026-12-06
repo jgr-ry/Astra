@@ -1210,3 +1210,29 @@
 .stage[data-reduced] .act-parcel .act-parcel-box {
   animation: none;
 }
+
+/* A full-screen app came to the front: the drop shrinks into the top edge,
+   blurs and fades before the window hides (surface.rs FADE_OUT, 280 ms), and
+   comes back the same way when it is gone. */
+.stage {
+  transition:
+    opacity 260ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 260ms cubic-bezier(0.4, 0, 0.2, 1),
+    filter 260ms ease;
+  transform-origin: 50% 0;
+}
+
+.stage[data-fading] {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.92);
+  filter: blur(4px);
+}
+
+.stage[data-reduced] {
+  transition: opacity 120ms linear;
+}
+
+.stage[data-reduced][data-fading] {
+  transform: none;
+  filter: none;
+}

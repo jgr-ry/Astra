@@ -221,7 +221,7 @@ pub fn would_show(core: &AppCore, hud: &Hud) -> bool {
         let g = core.general.lock();
         (g.display_mode.is_fixed(), g.do_not_disturb, hud.wanted(g.quick))
     };
-    fixed && wanted && passes(hud.weight(), own_dnd, || windows_quiet(core), fullscreen)
+    fixed && wanted && !surface::presenting() && passes(hud.weight(), own_dnd, || windows_quiet(core), fullscreen)
 }
 
 /// The Bluetooth device last said connected, and when: the sound moving to
@@ -284,7 +284,9 @@ pub fn copied() {
 /// and its pop-up, so a volume change is never without any sign. A
 /// full-screen app in front no longer hands them back: ASTRA's alert shows
 /// over it (see the module's notes; an exclusive full-screen game shows
-/// neither ASTRA's nor Windows' pop-up).
+/// neither ASTRA's nor Windows' pop-up). While presenting, ASTRA draws
+/// nothing, so `would_show` says no and the watch hands them on: Windows'
+/// pop-up shows then.
 fn wants_volume_keys(g: &GeneralConfig) -> bool {
     cfg!(windows) && g.display_mode.is_fixed() && !g.do_not_disturb && g.quick.takes_volume_keys()
 }

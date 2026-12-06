@@ -223,7 +223,9 @@ pub fn set_presenting(on: bool) {
     }
 }
 
-fn presenting() -> bool {
+/// Whether presentation mode has the drop hidden now: no alert is drawn,
+/// so the volume keys go back to Windows (quick.rs `would_show`).
+pub fn presenting() -> bool {
     PRESENTING.load(Ordering::Relaxed)
 }
 
@@ -360,6 +362,15 @@ fn over_wanted(asked: bool, fixed: bool, front: bool) -> bool {
 /// open, opened by itself a moment ago, or an alert shown over the app.
 fn hides_for_fullscreen(full: bool, expanded: bool, just_revealed: bool, over: bool) -> bool {
     full && !expanded && !just_revealed && !over
+}
+
+/// How long the drop takes to fade out before a full-screen app (the page's
+/// `stage[data-fading]`, bubble.css): the window hides after it.
+const FADE_OUT: Duration = Duration::from_millis(280);
+
+/// Whether a fade that began at `since` is over by `now`.
+fn fade_done(since: Instant, now: Instant) -> bool {
+    now.duration_since(since) >= FADE_OUT
 }
 
 /// What the window's place among the always-on-top windows needs this tick,
@@ -537,6 +548,11 @@ struct Driver {
     /// Set when the panel was opened by itself: until the UI reports it open,
     /// a full-screen app in front must not hide it again.
     revealed_at: Option<Instant>,
+    /// A full-screen app came to the front: the drop was asked to fade out
+    /// (`astra://fade`) at this moment, and the window hides once it has.
+    fading_since: Option<Instant>,
+    /// The page was told to fade out and not yet to come back.
+    faded: bool,
     /// Notch mode: the window stays on the main monitor, always shown.
     notch: bool,
     /// A non-urgent alert arrived over a full-screen app: it opens when that ends.
@@ -628,6 +644,8 @@ impl Driver {
             last_fullscreen_check: Instant::now() - FULLSCREEN_EVERY,
             presenting: false,
             revealed_at: None,
+            fading_since: None,
+            faded: false,
             notch: false,
             held: false,
             mirrors: Vec::new(),
@@ -812,10 +830,39 @@ impl Driver {
     }
 
     fn show(&mut self) {
+        // Back from full screen (or a fade cut short): the drop comes in again.
+        self.fading_since = None;
+        if self.faded {
+            self.faded = false;
+            let _ = self.win.emit("astra://fade", false);
+        }
         if !self.visible {
             self.visible = true;
             self.shown_at = Some(Instant::now());
             self.host.show();
+        }
+    }
+
+    /// A full-screen app in front: the drop fades out (`astra://fade`, the
+    /// page animates it for [`FADE_OUT`]) and only then does the window hide,
+    /// instead of vanishing from one frame to the next. Clicks already go to
+    /// the app.
+    fn hide_for_fullscreen(&mut self, now: Instant) {
+        if !self.visible {
+            return;
+        }
+        match self.fading_since {
+            None => {
+                self.fading_since = Some(now);
+                self.faded = true;
+                let _ = self.win.emit("astra://fade", true);
+                self.set_click_through(true);
+            }
+            Some(t) if fade_done(t, now) => {
+                self.fading_since = None;
+                self.hide();
+            }
+            Some(_) => self.set_click_through(true),
         }
     }
 
@@ -1117,7 +1164,7 @@ impl Driver {
             .is_some_and(|t| now.duration_since(t) < Duration::from_secs(1));
         let over = self.over_fullscreen(now);
         if hides_for_fullscreen(full, expanded, just_revealed, over) {
-            self.hide();
+            self.hide_for_fullscreen(now);
         } else {
             self.show();
         }
@@ -1378,7 +1425,7 @@ impl Driver {
                 .revealed_at
                 .is_some_and(|t| now.duration_since(t) < Duration::from_secs(1));
             if hides_for_fullscreen(full, expanded, just_revealed, over) {
-                self.hide();
+                self.hide_for_fullscreen(now);
             } else if !notch && !near && shape_empty {
                 let since = *self.empty_since.get_or_insert(now);
                 if now.duration_since(since).as_secs_f64() >= t.hide_after {
@@ -1722,6 +1769,14 @@ mod tests {
             ..closed()
         };
         assert!(!verdict(&empty).takes_mouse);
+    }
+
+    #[test]
+    fn a_full_screen_app_fades_the_drop_out_before_the_window_hides() {
+        let t = Instant::now();
+        assert!(!fade_done(t, t));
+        assert!(!fade_done(t, t + Duration::from_millis(200)));
+        assert!(fade_done(t, t + FADE_OUT));
     }
 
     #[test]

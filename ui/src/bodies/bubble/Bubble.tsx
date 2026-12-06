@@ -130,6 +130,9 @@ export function Bubble(props: Props): JSX.Element {
       on<AtX>("astra://tap", (t) => tap(t.x)),
       on<null>("astra://outside-press", () => ctl.outsidePress()),
       on<AtX>("astra://reveal", (r) => ctl.reveal(r.x)),
+      // A full-screen app came to the front: fade out (the window hides
+      // after, surface.rs FADE_OUT); `false`: back, fading in.
+      on<boolean>("astra://fade", (out) => stage.toggleAttribute("data-fading", out)),
     ];
 
     applyReduced();
