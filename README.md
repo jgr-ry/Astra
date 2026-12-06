@@ -10,7 +10,7 @@
 
 ASTRA is a small, always-there layer for the desktop. It lives on the top edge of the screen as a black **drop** that follows the pointer (or as a fixed **notch** at the top centre) and opens into a panel when something needs you or when you ask for it: the music that is playing, what your coding agents are doing and asking, your services, a chat with the AI you prefer, a command palette, your system's load. When nothing is going on, it stays out of the way and lets clicks through.
 
-Made by **JoseGR**. It runs on **Windows 10 and 11** (version **0.5.0**) and, as a **beta, on Linux**. It is built with [Tauri 2](https://tauri.app), Rust and SolidJS. No account, no cloud, no telemetry. Download: [github.com/jgr-ry/ASTRA-UPDATES](https://github.com/jgr-ry/ASTRA-UPDATES).
+Made by **JoseGR**. It runs on **Windows 10 and 11** (version **0.5.1**) and, as a **beta, on Linux**. It is built with [Tauri 2](https://tauri.app), Rust and SolidJS. No account, no cloud, no telemetry. Download: [github.com/jgr-ry/ASTRA-UPDATES](https://github.com/jgr-ry/ASTRA-UPDATES).
 
 > Status: **M2**. What was measured and how: [`docs/dev/M2.md`](docs/dev/M2.md). Latest full review and tests: [`docs/dev/QA.md`](docs/dev/QA.md). Architecture: [`ASTRA_ARCHITECTURE.md`](ASTRA_ARCHITECTURE.md). Decisions: [`docs/adr/`](docs/adr/).
 
@@ -213,7 +213,7 @@ tools/release/          update signing key (made on your PC) and the update mani
 
 ASTRA es una capa pequeña y siempre presente en el escritorio. Vive en el borde superior de la pantalla como una **gota** negra que sigue al puntero (o como un **notch** fijo arriba en el centro) y se abre en un panel cuando algo te necesita o cuando tú lo pides: la música que suena, lo que hacen y preguntan tus agentes de código, tus servicios, un chat con la IA que prefieras, una paleta de comandos, la carga del sistema. Cuando no pasa nada, no estorba y deja pasar los clics.
 
-Hecho por **JoseGR**. Funciona en **Windows 10 y 11** (versión **0.5.0**) y, en **beta, en Linux**. Está hecho con [Tauri 2](https://tauri.app), Rust y SolidJS. Sin cuenta, sin nube, sin telemetría. Descarga: [github.com/jgr-ry/ASTRA-UPDATES](https://github.com/jgr-ry/ASTRA-UPDATES).
+Hecho por **JoseGR**. Funciona en **Windows 10 y 11** (versión **0.5.1**) y, en **beta, en Linux**. Está hecho con [Tauri 2](https://tauri.app), Rust y SolidJS. Sin cuenta, sin nube, sin telemetría. Descarga: [github.com/jgr-ry/ASTRA-UPDATES](https://github.com/jgr-ry/ASTRA-UPDATES).
 
 > Estado: **M2**. Qué se midió y cómo: [`docs/dev/M2.md`](docs/dev/M2.md). Última revisión completa y pruebas: [`docs/dev/QA.md`](docs/dev/QA.md). Arquitectura: [`ASTRA_ARCHITECTURE.md`](ASTRA_ARCHITECTURE.md). Decisiones: [`docs/adr/`](docs/adr/).
 

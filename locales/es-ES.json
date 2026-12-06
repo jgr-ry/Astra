@@ -3288,6 +3288,18 @@
       "12": "Paleta sin IA: apps, archivos, las páginas de Configuración de Windows y de Ajustes de ASTRA, calculadora y conversor. «Permitir siempre» para un comando exacto de Claude Code. Desliza en la isla para cambiar de canción.",
       "13": "Ajustes rediseñados al estilo de macOS, con una página de Inicio con vista previa en vivo y un buscador que te lleva a la fila exacta. La configuración inicial y la página de Privacidad cuentan todo lo nuevo.",
       "14": "Arreglos: el tiempo ya cabe entero sin scroll (Previsión y Agenda en pestañas), las letras largas se deslizan para leerse enteras, los logos de las notificaciones salen bien, el volumen se ve encima de las apps a pantalla completa y las tablas del chat se ven como tablas."
+    },
+    "v0_5_1": {
+      "1": "Llamadas estilo iPhone: durante una llamada la isla muestra la app y el tiempo, con Silenciar (el micro de esa app), Abrir y Colgar (Teams y Zoom). Y ya no te quedas atrapado: es una página más y puedes pasar a las demás.",
+      "2": "«Oye ASTRA» sin IA, estilo Siri: «ábreme Spotify», «búscame el presupuesto», «abre los ajustes de Bluetooth», «bloquea el PC», «haz una captura», «¿qué hora es?»… en español, inglés y catalán. Si hay varias apps, te deja elegir.",
+      "3": "La IA por voz ya abre apps al momento; lo delicado (enlaces, archivos, la pantalla) te pide Permitir / No en la propia isla.",
+      "4": "Las grabaciones de pantalla guardan tu micrófono junto al sonido del PC, y puedes elegir qué micro (Ajustes › Arriba).",
+      "5": "Letras de las canciones apagadas hasta que las enciendes, y ahora las encuentra mucho mejor (Remastered, feat., vídeos de YouTube) y vuelve a probar si falla la conexión.",
+      "6": "Animaciones en todo: la isla se desvanece al poner algo a pantalla completa, lo que quitas se pliega y las opciones se despliegan. Nada se mueve con «Reducir movimiento».",
+      "7": "El orbe, a la izquierda del todo del notch y la isla, y se quita desde Arriba, Inicio o Personalidad.",
+      "8": "Ajustes: botón «‹ Atrás» (también Alt+← y el botón atrás del ratón), Funciones en 5 grupos y todo se maneja con el teclado.",
+      "9": "Menos memoria: la isla en reposo gasta menos, un solo Whisper para dictado y «Oye ASTRA», y un proceso de WebView2 menos.",
+      "10": "Arreglos: el volumen ya sale mientras presentas o compartes pantalla (con el aviso de Windows), y más pequeños detalles."
     }
   },
   "setup": {

@@ -3288,6 +3288,18 @@
       "12": "A palette without AI: apps, files, Windows Settings pages and ASTRA's own, a calculator and converter. “Always allow” for an exact Claude Code command. Swipe on the island to change songs.",
       "13": "Settings redesigned in the style of macOS, with a Home page with a live preview and a search that takes you to the exact row. The first-run setup and the Privacy page tell everything new.",
       "14": "Fixes: the weather now fits whole without scrolling (Forecast and Up next in tabs), long lyrics glide to be read whole, notification logos show right, the volume shows over full-screen apps, and tables in the chat look like tables."
+    },
+    "v0_5_1": {
+      "1": "iPhone-style calls: during a call the island shows the app and how long, with Mute (that app's microphone), Open and Hang up (Teams and Zoom). And you are no longer stuck: it is one more page and you can move to the others.",
+      "2": "“Hey ASTRA” without AI, Siri-style: “open Spotify”, “find the budget”, “open the Bluetooth settings”, “lock the PC”, “take a screenshot”, “what time is it?”… in English, Spanish and Catalan. With several apps, you pick one.",
+      "3": "The AI by voice now opens apps at once; sensitive things (links, files, the screen) ask Allow / No on the island itself.",
+      "4": "Screen recordings keep your microphone along with the PC's sound, and you can choose which microphone (Settings › Top).",
+      "5": "Song lyrics stay off until you turn them on, and are now found much more often (Remastered, feat., YouTube videos) and tried again if the connection fails.",
+      "6": "Animations everywhere: the island fades away when something goes full screen, what you dismiss folds away and options unfold. Nothing moves with “Reduce motion”.",
+      "7": "The orb at the far left of the notch and the island, switched off from Top, Home or Personality.",
+      "8": "Settings: a “‹ Back” button (also Alt+← and the mouse's back button), Features in 5 groups and everything works with the keyboard.",
+      "9": "Less memory: the resting island uses less, one Whisper for dictation and “Hey ASTRA”, and one WebView2 process fewer.",
+      "10": "Fixes: the volume now shows while you present or share the screen (with Windows' pop-up), and more small details."
     }
   },
   "setup": {

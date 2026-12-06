@@ -3288,6 +3288,18 @@
       "12": "Paleta sense IA: apps, fitxers, les pàgines de Configuració del Windows i de l'ASTRA, calculadora i conversor. «Permet sempre» per a una ordre exacta de Claude Code. Llisca a l'illa per canviar de cançó.",
       "13": "Configuració redissenyada a l'estil de macOS, amb una pàgina d'Inici amb vista prèvia en directe i un cercador que et porta a la fila exacta. La configuració inicial i la pàgina de Privacitat expliquen tot el que és nou.",
       "14": "Arranjaments: el temps ja hi cap sencer sense desplaçar (Previsió i Agenda en pestanyes), les lletres llargues llisquen per llegir-se senceres, els logos de les notificacions surten bé, el volum es veu a sobre de les apps a pantalla completa i les taules del xat es veuen com a taules."
+    },
+    "v0_5_1": {
+      "1": "Trucades a l'estil iPhone: durant una trucada l'illa mostra l'app i el temps, amb Silencia (el micro d'aquella app), Obre i Penja (Teams i Zoom). I ja no et quedes atrapat: és una pàgina més i pots passar a les altres.",
+      "2": "«Ei ASTRA» sense IA, a l'estil Siri: «obre'm Spotify», «busca'm el pressupost», «obre la configuració del Bluetooth», «bloqueja el PC», «fes una captura», «quina hora és?»… en català, castellà i anglès. Si hi ha diverses apps, et deixa triar.",
+      "3": "La IA per veu ja obre apps al moment; el que és delicat (enllaços, fitxers, la pantalla) et demana Permet / No a la mateixa illa.",
+      "4": "Els enregistraments de pantalla desen el teu micròfon juntament amb el so del PC, i pots triar quin micro (Configuració › A dalt).",
+      "5": "Lletres de les cançons apagades fins que les encens, i ara les troba molt millor (Remastered, feat., vídeos de YouTube) i torna a provar si falla la connexió.",
+      "6": "Animacions a tot arreu: l'illa s'esvaeix quan poses alguna cosa a pantalla completa, el que treus es plega i les opcions es despleguen. Res no es mou amb «Redueix el moviment».",
+      "7": "L'orbe, a l'esquerra de tot del notch i l'illa, i es treu des d'A dalt, Inici o Personalitat.",
+      "8": "Configuració: botó «‹ Enrere» (també Alt+← i el botó enrere del ratolí), Funcions en 5 grups i tot es fa amb el teclat.",
+      "9": "Menys memòria: l'illa en repòs gasta menys, un sol Whisper per al dictat i «Ei ASTRA», i un procés de WebView2 menys.",
+      "10": "Arranjaments: el volum ja surt mentre presentes o comparteixes pantalla (amb l'avís de Windows), i més petits detalls."
     }
   },
   "setup": {
