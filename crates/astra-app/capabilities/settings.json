@@ -91,6 +91,7 @@
     "allow-sound-custom-pick",
     "allow-sound-custom-reset",
     "allow-sound-custom-read",
+    "allow-record-mics",
     "allow-mode-apply",
     "allow-achievements-get"
   ]

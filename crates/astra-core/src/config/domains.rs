@@ -413,6 +413,12 @@ pub struct GeneralConfig {
     /// The call page's buttons (Settings › Top): mute the app's microphone,
     /// hang up where the app has a shortcut for it, open the app.
     pub call_controls: bool,
+    /// Screen recordings take the microphone too, mixed with the PC's sound
+    /// (only while recording; Windows shows the microphone in use then).
+    pub record_mic: bool,
+    /// The microphone they take: Windows' endpoint id, or empty for the
+    /// default one (which follows Windows' choice).
+    pub record_mic_id: String,
 }
 
 /// A custom sound's file as kept in ASTRA's `sounds` folder:
@@ -605,6 +611,10 @@ impl GeneralConfig {
         self.lock_phone = crate::proximity::parse_address(&self.lock_phone)
             .map(crate::proximity::format_address)
             .unwrap_or_default();
+        // An endpoint id is a few dozen characters, all printable.
+        if self.record_mic_id.len() > 512 || self.record_mic_id.chars().any(char::is_control) {
+            self.record_mic_id.clear();
+        }
         self
     }
 }
@@ -654,6 +664,8 @@ impl Default for GeneralConfig {
             custom_sounds_on: true,
             voice: VoiceSettings::default(),
             call_controls: true,
+            record_mic: true,
+            record_mic_id: String::new(),
         }
     }
 }
@@ -1682,6 +1694,52 @@ mod tests {
     }
 
     #[test]
+    fn the_lyrics_start_off_once_for_everyone_then_the_choice_is_kept() {
+        use crate::config::{load, save, LoadOutcome};
+        assert!(!FeaturesConfig::default().lyrics, "a new install starts without them");
+        let dir = tempfile::tempdir().unwrap();
+        // A file from before (schema 1) with the lyrics on: off after the update.
+        std::fs::write(
+            dir.path().join("features.json"),
+            r#"{"schemaVersion":1,"lyrics":true,"media":true,"record":false}"#,
+        )
+        .unwrap();
+        let l = load::<FeaturesConfig>(dir.path());
+        assert_eq!(l.outcome, LoadOutcome::Migrated { from: 1 });
+        assert!(!l.value.lyrics && l.value.media && !l.value.record, "only the lyrics change");
+        // Turned on again after the update: kept (no second migration).
+        let on = FeaturesConfig { lyrics: true, ..l.value };
+        save(dir.path(), &on).unwrap();
+        let again = load::<FeaturesConfig>(dir.path());
+        assert_eq!(again.outcome, LoadOutcome::Loaded);
+        assert!(again.value.lyrics);
+        // A mode on during the update no longer brings them back when it ends.
+        std::fs::write(
+            dir.path().join("personality.json"),
+            r#"{"schemaVersion":1,"mode":"work","saved":{"lyrics":true,"announceAgentFinished":false}}"#,
+        )
+        .unwrap();
+        let p = load::<PersonalityConfig>(dir.path());
+        assert_eq!(p.outcome, LoadOutcome::Migrated { from: 1 });
+        assert_eq!(p.value.saved.lyrics, None);
+        assert_eq!(p.value.saved.announce_agent_finished, Some(false));
+    }
+
+    #[test]
+    fn recordings_take_the_microphone_unless_turned_off() {
+        let g = GeneralConfig::default();
+        assert!(g.record_mic && g.record_mic_id.is_empty());
+        let old: GeneralConfig = serde_json::from_str(r#"{"soundVolume":10}"#).unwrap();
+        assert!(old.record_mic, "files from before: on");
+        let off: GeneralConfig = serde_json::from_str(r#"{"recordMic":false,"recordMicId":"{0.0.1.00000000}.{abc}"}"#).unwrap();
+        let off = off.sanitized();
+        assert!(!off.record_mic);
+        assert_eq!(off.record_mic_id, "{0.0.1.00000000}.{abc}");
+        let odd: GeneralConfig = serde_json::from_str(r#"{"recordMicId":"a\nb"}"#).unwrap();
+        assert!(odd.sanitized().record_mic_id.is_empty());
+    }
+
+    #[test]
     fn the_most_recent_goes_in_the_middle_unless_turned_off() {
         assert!(GeneralConfig::default().notch_recent_first);
         let old: GeneralConfig = serde_json::from_str(r#"{"notchMax":3}"#).unwrap();
@@ -1729,7 +1787,9 @@ mod tests {
 pub struct FeaturesConfig {
     /// Now Playing (Windows media sessions).
     pub media: bool,
-    /// The words of the song that plays, from LRCLIB (needs Media).
+    /// The words of the song that plays, from LRCLIB (needs Media): the
+    /// button in Music. Off until the user turns it on (schema 2 turned it
+    /// off once for everyone: it used to start on).
     pub lyrics: bool,
     /// Claude Code (the relay and its permission cards).
     pub agents: bool,
@@ -1814,7 +1874,7 @@ impl Default for FeaturesConfig {
     fn default() -> Self {
         Self {
             media: true,
-            lyrics: true,
+            lyrics: false,
             agents: true,
             chat: true,
             integrations: true,
@@ -1849,7 +1909,23 @@ impl Default for FeaturesConfig {
 
 impl ConfigDomain for FeaturesConfig {
     const FILE: &'static str = "features.json";
-    const VERSION: u32 = 1;
+    const VERSION: u32 = 2;
+
+    /// 1 → 2: the lyrics start off. They used to be on for everyone, and
+    /// came up on by themselves; whoever wants them turns them on again (in
+    /// Music or Features), and that choice is kept from then on.
+    fn migrate(from: u32, mut value: serde_json::Value) -> Result<serde_json::Value, super::store::MigrationError> {
+        match from {
+            1 => {
+                let map = value
+                    .as_object_mut()
+                    .ok_or_else(|| super::store::MigrationError::Invalid("not an object".into()))?;
+                map.insert("lyrics".into(), serde_json::Value::Bool(false));
+                Ok(value)
+            }
+            other => Err(super::store::MigrationError::Unsupported(other)),
+        }
+    }
 }
 
 /// What the drop does when a notification arrives.
@@ -2011,7 +2087,21 @@ impl PersonalityConfig {
 
 impl ConfigDomain for PersonalityConfig {
     const FILE: &'static str = "personality.json";
-    const VERSION: u32 = 1;
+    const VERSION: u32 = 2;
+
+    /// 1 → 2: a mode on now no longer puts the lyrics back on when it ends
+    /// (they start off from this version: features.json 2).
+    fn migrate(from: u32, mut value: serde_json::Value) -> Result<serde_json::Value, super::store::MigrationError> {
+        match from {
+            1 => {
+                if let Some(saved) = value.get_mut("saved").and_then(serde_json::Value::as_object_mut) {
+                    saved.remove("lyrics");
+                }
+                Ok(value)
+            }
+            other => Err(super::store::MigrationError::Unsupported(other)),
+        }
+    }
 }
 
 #[cfg(test)]

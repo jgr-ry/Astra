@@ -4,12 +4,13 @@
 // lets the level meter settle instead of stopping dead. When the song's words
 // are known (state/lyrics.ts) they roll by under the title, the line being
 // sung lit, the one before and the one after dimmed; a click on a line goes
-// there.
+// there. With the lyrics on and no words to show, one short line says why
+// ("Buscando la letra…", "Sin letra para esta canción") instead of nothing.
 
 import { createEffect, createSignal, For, on, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
 import type { Catalog } from "../../shared/i18n";
 import type { LyricsStore } from "../../state/lyrics";
-import { shownText } from "../../state/lyrics";
+import { lyricsNote, shownText } from "../../state/lyrics";
 import { Slide } from "../../shared/Slide";
 import type { MediaStore } from "../../state/media";
 import { formatTime, seekFraction } from "../../state/mediaTime";
@@ -23,6 +24,8 @@ export const LINE_H = 22;
 const ROWS = 3;
 /** What the block of words adds to the view: the rows and the gap above it. */
 export const LYRICS_H = ROWS * LINE_H + 12;
+/** What the one-line note ("Sin letra para esta canción") adds instead. */
+export const NOTE_H = LINE_H + 12;
 
 /** How long a cover takes to leave (media.css, `np-cover-out`). */
 const COVER_LEAVE_MS = 420;
@@ -36,10 +39,14 @@ export interface LyricsSwitch {
 }
 
 export function mediaView(catalog: Catalog, media: MediaStore, lyrics: LyricsStore, open: Accessor<boolean>, lyricsSwitch?: LyricsSwitch): ViewSpec {
+  const on = () => lyricsSwitch?.on() ?? true;
   return {
     id: "media",
     get size() {
-      return lyrics.block() ? { width: MEDIA_SIZE.width, height: MEDIA_SIZE.height + LYRICS_H } : MEDIA_SIZE;
+      if (!on()) return MEDIA_SIZE;
+      if (lyrics.block()) return { width: MEDIA_SIZE.width, height: MEDIA_SIZE.height + LYRICS_H };
+      if (lyricsNote(lyrics.status(), false)) return { width: MEDIA_SIZE.width, height: MEDIA_SIZE.height + NOTE_H };
+      return MEDIA_SIZE;
     },
     render: () => <NowPlaying catalog={catalog} media={media} lyrics={lyrics} open={open} lyricsSwitch={lyricsSwitch} />,
   };
@@ -79,6 +86,9 @@ function NowPlaying(props: { catalog: Catalog; media: MediaStore; lyrics: Lyrics
   const t = (k: string) => props.catalog.t(k);
   const info = () => props.media.info();
   const [now, setNow] = createSignal(Date.now());
+  // The lyrics on (no switch: always), and what to say when there are no words.
+  const lyricsOn = () => props.lyricsSwitch?.on() ?? true;
+  const note = () => (lyricsOn() ? lyricsNote(props.lyrics.status(), props.lyrics.block()) : null);
 
   // The clock only runs while the panel is open and the track plays.
   createEffect(() => {
@@ -215,7 +225,14 @@ function NowPlaying(props: { catalog: Catalog; media: MediaStore; lyrics: Lyrics
         </div>
       </div>
 
-      <Show when={props.lyrics.block()}>
+      <Show when={note()}>
+        {(key) => (
+          <div class="np-lyrics np-note" role="status" data-status={props.lyrics.status()}>
+            {t(key())}
+          </div>
+        )}
+      </Show>
+      <Show when={lyricsOn() && props.lyrics.block()}>
         <Show
           when={props.lyrics.lines().length > 0}
           fallback={
@@ -301,9 +318,16 @@ function NowPlaying(props: { catalog: Catalog; media: MediaStore; lyrics: Lyrics
             <button
               class="icon-button np-lyrics-toggle"
               aria-label={sw().on() ? t("media.lyricsHide") : t("media.lyricsShow")}
-              title={sw().on() ? t("media.lyricsHide") : t("media.lyricsShow")}
+              title={
+                sw().on() && (props.lyrics.status() === "missing" || props.lyrics.status() === "failed")
+                  ? `${t(note() ?? "media.lyricsNone")} · ${t("media.lyricsHide")}`
+                  : sw().on()
+                    ? t("media.lyricsHide")
+                    : t("media.lyricsShow")
+              }
               aria-pressed={sw().on()}
               data-on={sw().on() ? "" : undefined}
+              data-none={sw().on() && (props.lyrics.status() === "missing" || props.lyrics.status() === "failed") ? "" : undefined}
               onClick={() => sw().set(!sw().on())}
             >
               <svg viewBox="0 0 24 24">

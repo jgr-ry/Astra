@@ -3,7 +3,13 @@
 // progress bar does (state/mediaTime.ts). No polling: a timer is set for the
 // moment the line changes, and set again when the player reports a change.
 //
-// In a plain browser (`npm run dev`), `?media` fakes a synced song too.
+// Every payload carries Rust's sequence number: the snapshot asked for at load
+// and an event on its way can arrive in either order, and the newer one wins
+// (an older snapshot would otherwise put back the previous song's words, or
+// leave "looking" on for good).
+//
+// In a plain browser (`npm run dev`), `?media` fakes a synced song too;
+// `&lyrics=none` a song without words instead.
 
 import { createEffect, createMemo, createSignal, onCleanup, type Accessor } from "solid-js";
 import { bridge, IS_TAURI, on, type LyricLine, type LyricsPayload } from "../shared/bridge";
@@ -46,8 +52,53 @@ export function shownText(line: LyricLine | undefined, note = "♪"): string {
   return text || note;
 }
 
+/** Where the words of the track playing stand. */
+export type LyricsStatus =
+  /** Nothing to say: nothing plays, or the lyrics are off. */
+  | "idle"
+  /** Being looked up (or tried again after a failure). */
+  | "pending"
+  | "found"
+  /** Looked up: this song has none in the catalogue. */
+  | "missing"
+  /** The lookup failed (no network, the service busy) and rests for now. */
+  | "failed";
+
+/** What a payload says, as a status. */
+export function statusOf(p: LyricsPayload): LyricsStatus {
+  if (!p.key) return "idle";
+  if (p.pending) return "pending";
+  if (p.lyrics && p.lyrics.lines.length > 0) return "found";
+  return p.failed ? "failed" : "missing";
+}
+
+/** The note shown, with the lyrics on, where the words would be (its
+ *  catalogue key); null when the words show, or there is nothing to say. */
+export function lyricsNote(status: LyricsStatus, block: boolean): string | null {
+  if (block) return null;
+  switch (status) {
+    case "pending":
+      return "media.lyricsSearching";
+    case "missing":
+      return "media.lyricsNone";
+    case "failed":
+      return "media.lyricsFailed";
+    default:
+      return null;
+  }
+}
+
+/** Whether `next` may replace `current`: not when it is older (a snapshot
+ *  that left Rust before an event already applied). Payloads without a
+ *  number (the browser preview) always do. */
+export function newer(next: LyricsPayload, current: LyricsPayload): boolean {
+  return next.seq === undefined || current.seq === undefined || next.seq >= current.seq;
+}
+
 export interface LyricsStore {
   payload: Accessor<LyricsPayload>;
+  /** Where the words stand (for the button and its note in Music). */
+  status: Accessor<LyricsStatus>;
   /** The lines of the track playing (empty when there are none, or none yet). */
   lines: Accessor<LyricLine[]>;
   /** The lines are timed: the roll follows the song. */
@@ -72,6 +123,7 @@ export function createLyricsStore(media: MediaStore): LyricsStore {
   const pending = () => payload().pending;
   const [hadLines, setHadLines] = createSignal(false);
   const apply = (p: LyricsPayload) => {
+    if (!newer(p, payload())) return;
     setPayload(p);
     if (!p.pending) setHadLines(!!p.lyrics && p.lyrics.lines.length > 0);
   };
@@ -115,10 +167,13 @@ export function createLyricsStore(media: MediaStore): LyricsStore {
 
   const unlisten = on<LyricsPayload>("astra://lyrics", apply);
   void bridge.lyricsSnapshot().then((p) => p && apply(p));
-  if (!IS_TAURI && new URLSearchParams(location.search).has("media")) apply(demo());
+  const preview = new URLSearchParams(location.search);
+  if (!IS_TAURI && preview.has("media"))
+    apply(preview.get("lyrics") === "none" ? { key: "demo", lyrics: null, pending: false } : demo());
 
   return {
     payload,
+    status: createMemo(() => statusOf(payload())),
     lines,
     synced,
     pending,

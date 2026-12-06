@@ -25,6 +25,8 @@ export const ROWS: Record<PageId | "about", string[]> = {
     "drop.notchRecent",
     "drop.shotsTitle",
     "drop.shotAfter",
+    "drop.recordMic",
+    "drop.recordMicDevice",
     "drop.quickTitle",
     "drop.quickSound",
     "drop.quickReplaceOsd",

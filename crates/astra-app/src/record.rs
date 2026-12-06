@@ -5,6 +5,11 @@
 //! in Files. It stops by itself after two hours or with the disk nearly
 //! full, and when ASTRA closes (the file is finished, never lost).
 //!
+//! The sound is what the PC plays and, unless switched off in Settings › Top
+//! (`general.record_mic`), what the microphone hears (the default one or the
+//! one chosen there), mixed in one track. Windows shows the microphone in use
+//! while it records.
+//!
 //! Only while asked: nothing is captured otherwise, and nothing leaves the PC.
 
 use std::path::{Path, PathBuf};
@@ -12,7 +17,8 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use astra_core::recording::{self, Machine, State, StopWhy};
-use astra_platform::record::{Finished, Recording};
+use astra_platform::audio::SoundInput;
+use astra_platform::record::{Finished, Recording, Sound};
 use parking_lot::Mutex;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -86,7 +92,15 @@ fn finished(app: &AppHandle, result: Result<Finished, String>, shown: bool) {
     hold_out(app, false);
     match result {
         Ok(fin) => {
-            tracing::info!(target: "core", ms = fin.duration_ms, audio = fin.audio, why = ?fin.why, "screen recording saved");
+            tracing::info!(
+                target: "core",
+                ms = fin.duration_ms,
+                audio = fin.audio,
+                mic = fin.mic,
+                mic_error = fin.mic_error.as_deref().unwrap_or(""),
+                why = ?fin.why,
+                "screen recording saved"
+            );
             crate::recent::add_recording(app, &core, &fin.path);
             let why = (fin.why != StopWhy::Asked).then_some(fin.why);
             tell(app, None, why);
@@ -150,6 +164,25 @@ fn path_in(core: &AppCore, dir: &Path) -> PathBuf {
     astra_core::shots::unique_path(dir, &base, "mp4", Path::exists)
 }
 
+/// The sound a new recording takes: the PC's, and the microphone unless
+/// switched off (the one chosen, or the default).
+fn sound_of(core: &AppCore) -> Sound {
+    let g = core.general.lock();
+    Sound {
+        system: true,
+        mic: g.record_mic.then(|| g.record_mic_id.clone()),
+    }
+}
+
+/// The microphones a recording can take (Settings › Top): the active inputs,
+/// the default one marked.
+#[tauri::command]
+pub async fn record_mics() -> Result<Vec<SoundInput>, String> {
+    tauri::async_runtime::spawn_blocking(astra_platform::audio::inputs)
+        .await
+        .map_err(|_| "system".to_string())?
+}
+
 #[tauri::command]
 pub fn record_status(app: AppHandle) -> RecordStatus {
     let core = app.state::<Arc<AppCore>>();
@@ -178,7 +211,7 @@ pub async fn record_start(app: AppHandle) -> Result<(), String> {
             return Err("disk".into());
         }
         let path = path_in(&core, &dir);
-        let rec = astra_platform::record::start(window, &path, true)?;
+        let rec = astra_platform::record::start(window, &path, sound_of(&core))?;
         let mut m = MACHINE.lock();
         if m.state() == State::Starting {
             m.started(now_ms());

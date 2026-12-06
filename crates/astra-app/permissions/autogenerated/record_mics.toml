@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-record-mics"
+description = "Enables the record_mics command without any pre-configured scope."
+commands.allow = ["record_mics"]
+
+[[permission]]
+identifier = "deny-record-mics"
+description = "Denies the record_mics command without any pre-configured scope."
+commands.deny = ["record_mics"]

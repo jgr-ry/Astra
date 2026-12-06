@@ -1,9 +1,12 @@
 //! Recording the screen (the monitor the drop is on) to an MP4: what is
 //! platform-independent — the state it is in, when it must stop by itself,
-//! the bit rate, the frame clock and the sound's conversion to what the AAC
-//! encoder takes. The platform (astra-platform `record`) captures and encodes.
+//! the bit rate, the frame clock and the sound track's rate; the sound's
+//! conversion and mixing (the PC's sound with the microphone) are in [`mix`].
+//! The platform (astra-platform `record`) captures and encodes.
 
 use serde::Serialize;
+
+pub mod mix;
 
 /// Frames a second written (a frame repeats when the screen did not change).
 pub const FPS: u32 = 30;
@@ -154,38 +157,18 @@ impl Machine {
     }
 }
 
-/// The sound as the AAC encoder takes it: 16-bit stereo. `frames` of
-/// `channels` 32-bit floats (what Windows mixes in) are cut to the first two
-/// channels (a mono one is doubled), clipped and scaled.
-pub fn float_to_stereo_i16(samples: &[f32], channels: usize) -> Vec<i16> {
-    if channels == 0 {
-        return Vec::new();
-    }
-    let conv = |v: f32| (v.clamp(-1.0, 1.0) * 32767.0).round() as i16;
-    samples
-        .chunks_exact(channels)
-        .flat_map(|f| {
-            let l = f[0];
-            let r = if channels > 1 { f[1] } else { f[0] };
-            [conv(l), conv(r)]
-        })
-        .collect()
-}
-
-/// The same for 16-bit sound (already the right kind of sample).
-pub fn i16_to_stereo(samples: &[i16], channels: usize) -> Vec<i16> {
-    if channels == 0 {
-        return Vec::new();
-    }
-    samples
-        .chunks_exact(channels)
-        .flat_map(|f| [f[0], if channels > 1 { f[1] } else { f[0] }])
-        .collect()
-}
-
 /// The sample rates the AAC encoder takes.
 pub fn aac_rate(rate: u32) -> bool {
     rate == 44_100 || rate == 48_000
+}
+
+/// The sound track's rate: the PC's output's when the AAC encoder takes it
+/// (nothing to convert for the louder part), else the microphone's, else 48 kHz.
+pub fn track_rate(output: Option<u32>, mic: Option<u32>) -> u32 {
+    output
+        .filter(|r| aac_rate(*r))
+        .or(mic.filter(|r| aac_rate(*r)))
+        .unwrap_or(48_000)
 }
 
 #[cfg(test)]
@@ -245,14 +228,13 @@ mod tests {
     }
 
     #[test]
-    fn sound_becomes_16_bit_stereo() {
-        assert_eq!(float_to_stereo_i16(&[0.0, 1.0, -1.0, 2.0], 2), vec![0, 32767, -32767, 32767]);
-        // Mono: both sides. Six channels: the front two.
-        assert_eq!(float_to_stereo_i16(&[0.5], 1), vec![16384, 16384]);
-        assert_eq!(float_to_stereo_i16(&[0.0, 0.5, 1.0, 1.0, 1.0, 1.0], 6), vec![0, 16384]);
-        assert_eq!(i16_to_stereo(&[1, 2, 3, 4, 5, 6], 3), vec![1, 2, 4, 5]);
-        assert!(float_to_stereo_i16(&[1.0], 0).is_empty());
+    fn the_sound_track_takes_a_rate_the_encoder_knows() {
         assert!(aac_rate(48_000) && aac_rate(44_100) && !aac_rate(96_000));
+        assert_eq!(track_rate(Some(44_100), Some(48_000)), 44_100);
+        assert_eq!(track_rate(Some(96_000), Some(44_100)), 44_100);
+        assert_eq!(track_rate(Some(96_000), None), 48_000);
+        assert_eq!(track_rate(None, Some(16_000)), 48_000);
+        assert_eq!(track_rate(None, None), 48_000);
     }
 
     #[test]

@@ -361,6 +361,26 @@
   stroke: var(--accent, currentColor);
 }
 
+/* On, but this song has no words (or they could not be looked up): the
+   bubble dimmed and struck through; its note says so above. */
+.np-controls .np-lyrics-toggle[data-none] svg {
+  opacity: 0.6;
+}
+
+.np-controls .np-lyrics-toggle[data-none]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 1.7px;
+  border-radius: 1px;
+  background: var(--accent, currentColor);
+  opacity: 0.8;
+  transform: translate(-50%, -50%) rotate(-40deg);
+  pointer-events: none;
+}
+
 .np-play {
   position: relative;
 }
@@ -489,6 +509,35 @@
   animation: none;
 }
 
+/* With the lyrics on and no words: one quiet line saying why. */
+.np-lyrics.np-note {
+  flex: none;
+  align-self: stretch;
+  width: 100%;
+  height: 22px;
+  margin: 4px 0 -2px;
+  display: block;
+  text-align: center;
+  mask-image: none;
+  -webkit-mask-image: none;
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
+  font: 500 12.5px/22px var(--astra-font);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.np-note[data-status="pending"] {
+  animation: np-wait 1.1s ease-in-out infinite alternate;
+}
+
+.stage:not([data-presence="expanded"]):not([data-presence="interactive"]) .np-note {
+  animation-play-state: paused;
+}
+
+:root[data-reduced] .np-note {
+  animation: none;
+}
+
 /* Plain words (no times): a short list to scroll by hand. */
 .np-lyrics[data-plain] {
   overflow-y: auto;
@@ -526,7 +575,8 @@
   .np-line {
     transition: none;
   }
-  .np-wait {
+  .np-wait,
+  .np-note {
     animation: none;
   }
   .np-eq i,
