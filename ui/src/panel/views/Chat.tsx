@@ -5,6 +5,7 @@
 // stepped in. The AI may ask to act on the computer: each action is a card
 // the user allows (once or always) or not (ADR 0014).
 
+import { leave } from "../../shared/leave";
 import { createEffect, createMemo, createSignal, For, Index, on, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
 import {
   bridge,
@@ -990,7 +991,7 @@ function FileChip(props: { catalog: Catalog; file: Attached; remove: () => void 
           <span class="chat-file-size">{props.catalog.bytes(props.file.size!)}</span>
         </Show>
       </span>
-      <button aria-label={t("chat.removeFile")} onClick={() => props.remove()}>
+      <button aria-label={t("chat.removeFile")} onClick={(e) => leave([e.currentTarget.closest(".chat-file")], () => props.remove())}>
         ×
       </button>
     </div>

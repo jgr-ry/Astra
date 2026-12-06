@@ -12,6 +12,7 @@
 //   (state/digest.ts); nothing goes to the AI before the click.
 // Dismissing here dismisses in Windows' notification centre too.
 
+import { leave } from "../../shared/leave";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, type Accessor, type JSX } from "solid-js";
 import type { WinNotification } from "../../shared/bridge";
 import type { DigestStore } from "../../state/digest";
@@ -144,7 +145,7 @@ function NotificationsPanel(props: {
           </button>
         </Show>
         <Show when={props.store.items().length > 1}>
-          <button class="nf-clear" onClick={() => props.store.clear()}>
+          <button class="nf-clear" onClick={(e) => leave([...(e.currentTarget.closest(".nf") ?? document).querySelectorAll(".nf-group")], () => props.store.clear())}>
             {t("clearAll")}
           </button>
         </Show>
@@ -175,7 +176,7 @@ function NotificationsPanel(props: {
                       <path d={MUTE_PATH} />
                     </svg>
                   </button>
-                  <button class="nf-tool" aria-label={t("clearApp")} title={t("clearApp")} onClick={() => props.store.dismissMany(g.items.map((n) => n.id))}>
+                  <button class="nf-tool" aria-label={t("clearApp")} title={t("clearApp")} onClick={(e) => leave([e.currentTarget.closest(".nf-group")], () => props.store.dismissMany(g.items.map((n) => n.id)))}>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d={X_PATH} />
                     </svg>
@@ -212,7 +213,9 @@ function NotificationsPanel(props: {
                           title={t("dismiss")}
                           onClick={(e) => {
                             e.stopPropagation();
-                            props.store.dismiss(n.id);
+                            const card = e.currentTarget.closest(".nf-card");
+                            // The app's last one: its whole group goes.
+                            leave([g.items.length === 1 ? card?.closest(".nf-group") : card], () => props.store.dismiss(n.id));
                           }}
                         >
                           <svg viewBox="0 0 24 24" aria-hidden="true">

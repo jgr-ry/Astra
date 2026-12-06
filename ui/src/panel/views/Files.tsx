@@ -4,6 +4,7 @@
 // another app; programs are only shown in their folder, never opened from here.
 // When one arrives, the drop opens on it alone (`fileArrivedView`).
 
+import { leave } from "../../shared/leave";
 import { createSignal, For, Show, type JSX } from "solid-js";
 import type { RecentFile } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
@@ -207,7 +208,7 @@ function FilesPanel(props: { catalog: Catalog; store: FilesStore; hooks: FileHoo
                 </div>
                 <div class="fl-actions">
                   <Buttons catalog={props.catalog} store={props.store} hooks={props.hooks} f={f} a={a} />
-                  <button class="fl-icon" aria-label={t("forget")} title={t("forget")} onClick={() => props.store.forget(f)}>
+                  <button class="fl-icon" aria-label={t("forget")} title={t("forget")} onClick={(e) => leave([e.currentTarget.closest(".fl-row")], () => props.store.forget(f))}>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M7.4 6 6 7.4 10.6 12 6 16.6 7.4 18l4.6-4.6 4.6 4.6 1.4-1.4-4.6-4.6L18 7.4 16.6 6 12 10.6Z" />
                     </svg>

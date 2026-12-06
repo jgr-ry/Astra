@@ -3,6 +3,7 @@
 // reset. Under it, the reminders (ADR 0021): a line to type one with its
 // time inside ("llamar a Ana a las 17:00") and the ones waiting.
 
+import { leave } from "../../shared/leave";
 import { createEffect, createSignal, For, Match, on, onCleanup, Show, Switch, type Accessor, type JSX } from "solid-js";
 import type { Catalog } from "../../shared/i18n";
 import { keyboard } from "../../shared/keyboard";
@@ -188,7 +189,7 @@ function RemindersBlock(props: {
             <li class="rm-row" style={{ "--i": String(i()) }}>
               <span class="rm-text">{r.text}</span>
               <span class="rm-when">{when(r.at)}</span>
-              <button class="rm-remove" aria-label={t("remove", { text: r.text })} onClick={() => props.reminders.remove(r.id)}>
+              <button class="rm-remove" aria-label={t("remove", { text: r.text })} onClick={(e) => leave([e.currentTarget.closest(".rm-row")], () => props.reminders.remove(r.id))}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M7 7l10 10M17 7 7 17" />
                 </svg>
