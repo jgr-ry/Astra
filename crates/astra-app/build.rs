@@ -183,6 +183,7 @@ const COMMANDS: &[&str] = &[
     "notifications_snapshot",
     // Settings.
     "settings_get",
+    "record_mics",
     "autostart_set",
     "open_folder",
     "third_party_notices",

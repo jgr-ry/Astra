@@ -548,6 +548,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             record::record_status,
             record::record_start,
             record::record_stop,
+            record::record_mics,
             today::today_snapshot,
             today::today_join,
             today::today_search_place,

@@ -168,10 +168,12 @@ export function demoSnapshot(): SettingsSnapshot {
       grabDepth: 14,
       checkUpdates: true,
       shotAfter: "actions",
+      recordMic: true,
+      recordMicId: "",
     },
     features: {
       media: true,
-      lyrics: true,
+      lyrics: false,
       agents: true,
       chat: true,
       integrations: true,

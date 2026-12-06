@@ -3,6 +3,8 @@
 
 import { createResource, createSignal, For, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
 import {
+  recordBridge,
+  type SoundInput,
   steamBridge,
   customSoundBridge,
   screenTimeBridge,
@@ -444,6 +446,20 @@ export function DropPage(props: P): JSX.Element {
   const t = tr(props);
   const info = maybe(props);
   const s = () => props.store.snap()!;
+  // Screen recordings: the microphone too (on unless turned off), and which one.
+  const recordMic = () => s().general.recordMic ?? true;
+  const [mics] = createResource(async () => (can(s(), "record") ? ((await recordBridge.mics()) ?? []) : []));
+  const micOptions = () => {
+    const list = (mics() ?? []) as SoundInput[];
+    const chosen = s().general.recordMicId ?? "";
+    const def = list.find((m) => m.current);
+    return [
+      { value: "", label: def ? t("drop.recordMicDefaultNamed", { name: def.name }) : t("drop.recordMicDefault") },
+      ...list.map((m) => ({ value: m.id, label: m.name })),
+      // The one chosen, unplugged now: kept (the default records meanwhile).
+      ...(chosen && !list.some((m) => m.id === chosen) ? [{ value: chosen, label: t("drop.recordMicGone") }] : []),
+    ];
+  };
   // Where the drop cannot follow the pointer (Wayland) the notch is what shows.
   const mode = () => (can(s(), "drop") ? s().general.displayMode : "notch");
   // The notch on several screens: where the system can draw it, with more than one.
@@ -604,6 +620,29 @@ export function DropPage(props: P): JSX.Element {
             onChange={(v) => void props.store.update("features", { record: v })}
           />
         </Row>
+        <Show when={can(s(), "record")}>
+          <Row
+            label={t("drop.recordMic")}
+            description={s().features.record ? t("drop.recordMicHint") : t("drop.recordOff")}
+            info={info("drop.recordMicInfo")}
+            disabled={!s().features.record}
+          >
+            <Toggle
+              label={t("drop.recordMic")}
+              checked={recordMic() && s().features.record}
+              disabled={!s().features.record}
+              onChange={(v) => void props.store.update("general", { recordMic: v })}
+            />
+          </Row>
+          <Row label={t("drop.recordMicDevice")} description={t("drop.recordMicDeviceHint")} disabled={!s().features.record || !recordMic()}>
+            <Select
+              label={t("drop.recordMicDevice")}
+              value={s().general.recordMicId ?? ""}
+              options={micOptions()}
+              onChange={(v) => void props.store.update("general", { recordMicId: v })}
+            />
+          </Row>
+        </Show>
       </Group>
       <Group title={t("drop.quickTitle")} note={isFixedMode(mode()) ? t("drop.quickNote") : `${t("drop.quickNote")} ${t("drop.quickOnlyFixed")}`}>
         {(() => {

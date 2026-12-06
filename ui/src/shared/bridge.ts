@@ -170,8 +170,12 @@ export interface LyricsPayload {
   /** The track these belong to; empty when there is none. */
   key: string;
   lyrics: Lyrics | null;
-  /** Still being looked up. */
+  /** Still being looked up (tries again after a failure included). */
   pending: boolean;
+  /** The lookup failed (no network, LRCLIB busy) and is resting: not "no lyrics". */
+  failed?: boolean;
+  /** Grows with every payload Rust sends: the newest wins. */
+  seq?: number;
 }
 
 /** Agent sessions (crates/astra-core/src/agents.rs). */
@@ -420,6 +424,10 @@ export interface GeneralConfig {
   customSoundsOn?: boolean;
   /** «Oye ASTRA»'s options (its switch is `features.wakeWord`). */
   voice?: VoiceSettings;
+  /** Screen recordings take the microphone too (mixed with the PC's sound). */
+  recordMic?: boolean;
+  /** Which microphone (Windows' endpoint id); empty: the default one. */
+  recordMicId?: string;
 }
 
 /** How readily ASTRA takes what it hears for its name. */
@@ -1884,10 +1892,22 @@ export type RecordStatus = (
   why: RecordStop | null;
 };
 
+/** A microphone a recording can take (Settings › Top). */
+export interface SoundInput {
+  /** Windows' endpoint id: what `general.recordMicId` keeps. */
+  id: string;
+  /** As Windows' sound settings name it. */
+  name: string;
+  /** It is Windows' default microphone now. */
+  current: boolean;
+}
+
 export const recordBridge = {
   status: () => call<RecordStatus>("record_status"),
   start: () => attempt<void>("record_start"),
   stop: () => attempt<void>("record_stop"),
+  /** The active microphones (null outside the app). */
+  mics: () => call<SoundInput[]>("record_mics"),
 };
 
 // ── What's new (crates/astra-app/src/whatsnew.rs) ─────────────────────────────

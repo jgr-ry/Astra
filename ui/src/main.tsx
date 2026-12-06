@@ -165,7 +165,7 @@ function browserPlacement(): Placement {
 
 const ALL_ON: FeaturesConfig = {
   media: true,
-  lyrics: true,
+  lyrics: !IS_TAURI,
   agents: true,
   chat: true,
   integrations: true,
@@ -196,6 +196,12 @@ const ALL_ON: FeaturesConfig = {
   presentation: true,
   output: true,
 };
+
+/** The lyrics switch in the browser preview (no settings there): `?lyrics=on`
+ *  or `?lyrics=none` (on, for a song without words) start it on. */
+const [previewLyrics, setPreviewLyrics] = createSignal(
+  !IS_TAURI && ["on", "none"].includes(new URLSearchParams(location.search).get("lyrics") ?? ""),
+);
 
 let revealOnStart: (() => void) | null = null;
 
@@ -1555,8 +1561,12 @@ async function main() {
       }),
       agent: agentView(catalog, agents, open),
       media: mediaView(catalog, media, lyrics, open, {
-        on: () => snap()?.features.lyrics ?? true,
+        // Off until the settings say otherwise (never "on" while they load).
+        // The browser preview keeps its own (`?lyrics=on`, `?lyrics=none`).
+        on: () =>
+          IS_TAURI ? (snap()?.features.lyrics ?? false) : previewLyrics(),
         set: (on) => {
+          if (!IS_TAURI) return setPreviewLyrics(on);
           const s = snap();
           if (s)
             void settingsBridge.set("features", { ...s.features, lyrics: on });

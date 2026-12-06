@@ -84,6 +84,31 @@ pub fn outputs() -> Result<Vec<SoundOutput>, String> {
     imp::outputs()
 }
 
+/// One microphone (an active input), for the one a screen recording takes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SoundInput {
+    /// Windows' endpoint id.
+    pub id: String,
+    /// The name Windows' sound settings show ("Micrófono (Realtek(R) Audio)").
+    pub name: String,
+    /// It is Windows' default microphone now.
+    pub current: bool,
+}
+
+/// The active microphones, in the order the system lists them (Windows;
+/// elsewhere none: screen recording is Windows only).
+pub fn inputs() -> Result<Vec<SoundInput>, String> {
+    #[cfg(windows)]
+    {
+        imp::inputs()
+    }
+    #[cfg(not(windows))]
+    {
+        Ok(Vec::new())
+    }
+}
+
 /// Makes `id` (one of `outputs`) the default output: the sound goes out
 /// through it from now on.
 pub fn set_output(id: &str) -> Result<(), String> {
@@ -532,6 +557,29 @@ mod imp {
                     id,
                     name,
                     kind,
+                });
+            }
+            Ok(out)
+        })
+    }
+
+    pub fn inputs() -> Result<Vec<super::SoundInput>, String> {
+        com(|| unsafe {
+            let e = enumerator()?;
+            let current = e.GetDefaultAudioEndpoint(eCapture, eConsole).ok().and_then(|d| device_id(&d));
+            let list = e.EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE).map_err(no_audio)?;
+            let mut out = Vec::new();
+            for i in 0..list.GetCount().map_err(no_audio)? {
+                let Ok(device) = list.Item(i) else { continue };
+                let Some(id) = device_id(&device) else { continue };
+                let (name, _) = describe(&device);
+                if name.is_empty() {
+                    continue;
+                }
+                out.push(super::SoundInput {
+                    current: current.as_deref() == Some(id.as_str()),
+                    id,
+                    name,
                 });
             }
             Ok(out)

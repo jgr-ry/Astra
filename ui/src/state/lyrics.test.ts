@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { LyricLine } from "../shared/bridge";
-import { LEAD_MS, lineAt, nextChange, shownText } from "./lyrics";
+import type { LyricLine, LyricsPayload } from "../shared/bridge";
+import { LEAD_MS, lineAt, lyricsNote, newer, nextChange, shownText, statusOf } from "./lyrics";
 
 const lines: LyricLine[] = [
   { t: 17_000, text: "Look up at the lights" },
@@ -37,5 +37,35 @@ describe("the line being sung", () => {
     expect(shownText(lines[1])).toBe("♪");
     expect(shownText(undefined)).toBe("♪");
     expect(shownText({ t: 0, text: "  " }, "…")).toBe("…");
+  });
+});
+
+describe("where the words stand", () => {
+  const p = (x: Partial<LyricsPayload>): LyricsPayload => ({ key: "k", lyrics: null, pending: false, ...x });
+
+  it("tells looking, found, none and a failure apart", () => {
+    expect(statusOf(p({ key: "" }))).toBe("idle");
+    expect(statusOf(p({ pending: true }))).toBe("pending");
+    expect(statusOf(p({ lyrics: { synced: true, lines } }))).toBe("found");
+    expect(statusOf(p({ lyrics: { synced: false, lines: [] } }))).toBe("missing");
+    expect(statusOf(p({}))).toBe("missing");
+    expect(statusOf(p({ failed: true }))).toBe("failed");
+  });
+
+  it("says why there are no words instead of showing nothing", () => {
+    expect(lyricsNote("missing", false)).toBe("media.lyricsNone");
+    expect(lyricsNote("failed", false)).toBe("media.lyricsFailed");
+    expect(lyricsNote("pending", false)).toBe("media.lyricsSearching");
+    // The previous song's block is still up while the next is looked up: no note.
+    expect(lyricsNote("pending", true)).toBeNull();
+    expect(lyricsNote("found", true)).toBeNull();
+    expect(lyricsNote("idle", false)).toBeNull();
+  });
+
+  it("keeps the newest payload when the snapshot and an event cross", () => {
+    expect(newer(p({ seq: 5 }), p({ seq: 4 }))).toBe(true);
+    expect(newer(p({ seq: 4 }), p({ seq: 5 })), "an older snapshot is dropped").toBe(false);
+    expect(newer(p({ seq: 5 }), p({ seq: 5 }))).toBe(true);
+    expect(newer(p({}), p({ seq: 5 })), "the browser preview has no numbers").toBe(true);
   });
 });

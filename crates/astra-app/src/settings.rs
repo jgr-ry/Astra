@@ -674,6 +674,11 @@ pub fn settings_set(
         "features" => {
             let next: FeaturesConfig = parse(value)?;
             let previous = store(&core, &core.features, next.clone())?;
+            if previous.lyrics != next.lyrics {
+                // The user's own choice of lyrics stands: a mode on now (Work
+                // turns them off) does not put the old value back when it ends.
+                let _ = modify(&core, &core.personality, |p| p.saved.lyrics.take().is_some());
+            }
             crate::features::apply(&app, &core, &previous, &next);
         }
         "notifications" => {
