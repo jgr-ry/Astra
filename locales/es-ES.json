@@ -452,7 +452,9 @@
       "notchNoteRecent": "Enseña lo último que ha empezado de la lista; lo demás, a los lados. Un agente que espera tu respuesta sale siempre.",
       "notchRecent": "Lo más reciente en el centro",
       "notchRecentHint": "Lo último que empieza va en el centro; lo demás, a sus lados en el orden de la lista.",
-      "notchRecentInfo": "Una llamada que suena, un agente que espera tu respuesta o un recordatorio siguen pasando delante. La hora, el tiempo, la batería y las cuentas atrás no cuentan como algo que empieza: solo salen cuando no hay nada más. Desactivado, manda el orden de la lista."
+      "notchRecentInfo": "Una llamada que suena, un agente que espera tu respuesta o un recordatorio siguen pasando delante. La hora, el tiempo, la batería y las cuentas atrás no cuentan como algo que empieza: solo salen cuando no hay nada más. Desactivado, manda el orden de la lista.",
+      "callControls": "Controles de llamada",
+      "callControlsHint": "Durante una llamada, la isla te deja silenciarte, colgar y abrir la app."
     },
     "panel": {
       "title": "Panel",
@@ -3416,7 +3418,24 @@
     "videoFrom": "Videollamada de {who} por {app}",
     "open": "Abrir {app}",
     "openShort": "Abrir",
-    "answerThere": "Contesta en el aviso de Windows"
+    "answerThere": "Contesta en el aviso de Windows",
+    "mute": "Silenciar",
+    "unmute": "Activar micro",
+    "hangUp": "Colgar",
+    "muteTitle": "Silenciar tu micro en {app}",
+    "unmuteTitle": "Activar tu micro en {app}",
+    "hangUpTitle": "Colgar en {app}",
+    "muted": "Micro silenciado",
+    "mutedMic": "Micro del PC silenciado",
+    "note": {
+      "confirm": "Confirma en {app} para colgar",
+      "hangUpThere": "Cuelga desde {app}",
+      "notFound": "No encuentro la ventana de {app}",
+      "failed": "No se ha podido. Prueba desde {app}"
+    },
+    "ongoing": "En llamada",
+    "ongoingVideo": "En videollamada",
+    "ending": "Colgando…"
   },
   "steam": {
     "speed": "{size}/s",

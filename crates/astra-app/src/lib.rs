@@ -11,6 +11,7 @@ mod automations;
 mod away;
 mod backup;
 mod calc;
+mod call_controls;
 mod chat;
 mod commands;
 mod connect;
@@ -496,6 +497,10 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             note::note_copy,
             dictation::dictation_status,
             in_use::in_use_snapshot,
+            call_controls::call_info,
+            call_controls::call_mute,
+            call_controls::call_hang_up,
+            call_controls::call_focus,
             away::away_boot,
             dictation::dictation_download,
             dictation::dictation_cancel_download,

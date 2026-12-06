@@ -10,6 +10,7 @@ pub mod audio_watch;
 pub mod autostart;
 pub mod ble;
 pub mod bluetooth;
+pub mod call;
 pub mod capture;
 pub mod certificate;
 pub mod desktop;

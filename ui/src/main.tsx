@@ -29,6 +29,7 @@ import {
 import {
   availableViews,
   chooseView,
+  dotsUnder,
   tapChoice,
   viewOfActivity,
   type ViewId,
@@ -1094,6 +1095,13 @@ async function main() {
           phone: features().phone && phone.busy(),
           whatsNew: news() !== null,
           back: backReady(),
+          // A call going on (its page first) and the dot's apps (a page too).
+          call:
+            features().inUse &&
+            callOf(inUse.now(), inUse.firstSeen, Date.now()) !== null,
+          inUse:
+            features().inUse &&
+            inUse.now().camera.length + inUse.now().microphone.length > 0,
         },
         snap()?.general.pages,
         chosen(),
@@ -1611,7 +1619,10 @@ async function main() {
           auto: () => notifAi.summary() && (nc()?.summaryOnBack ?? false),
         },
       }),
-      inUse: inUseView(catalog, inUse),
+      inUse: inUseView(catalog, inUse, {
+        controls: () => snap()?.general.callControls !== false,
+        close: () => closePanel(),
+      }),
       chat: chatView(
         catalog,
         chat,
@@ -1760,22 +1771,7 @@ async function main() {
         outline={outline}
         view={views[current()]}
         pager={{
-          count:
-            current() === "palette" ||
-            current() === "arrived" ||
-            current() === "fileArrived" ||
-            current() === "shot" ||
-            current() === "inUse" ||
-            current() === "incoming" ||
-            current() === "game" ||
-            current() === "airpods" ||
-            current() === "shortcut" ||
-            current() === "dropTarget" ||
-            current() === "printer" ||
-            current() === "homeAlert" ||
-            current() === "voice"
-              ? 0
-              : available().length,
+          count: dotsUnder(current(), available()),
           index: available().indexOf(current()),
           select: (i) => setChosen(available()[i] ?? null),
           label: (i) => catalog.t(`panel.view.${available()[i] ?? "clock"}`),

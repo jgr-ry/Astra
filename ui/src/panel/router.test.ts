@@ -3,6 +3,7 @@ import {
   availableViews,
   chooseView,
   DEFAULT_PAGES,
+  dotsUnder,
   pageDirection,
   stepView,
   tapChoice,
@@ -72,15 +73,47 @@ describe("view router", () => {
     ).toBe("approval");
   });
   it("shows who uses the camera and the microphone when the dot is clicked, never over a permission request", () => {
-    const v = availableViews({ ...none, media: true });
-    expect(v).not.toContain("inUse");
+    const v = availableViews({ ...none, media: true, inUse: true });
+    // A page of its own, last, while something uses them.
+    expect(v[v.length - 1]).toBe("inUse");
     expect(chooseView(v, "inUse")).toBe("inUse");
     expect(
-      chooseView(availableViews({ ...none, approval: true }), "inUse"),
+      chooseView(availableViews({ ...none, approval: true, inUse: true }), "inUse"),
     ).toBe("approval");
     expect(
-      chooseView(availableViews({ ...none, question: true }), "inUse"),
+      chooseView(availableViews({ ...none, question: true, inUse: true }), "inUse"),
     ).toBe("question");
+    // Nothing in use any more: not an empty page, the first one.
+    expect(availableViews({ ...none, media: true })).not.toContain("inUse");
+    expect(chooseView(availableViews({ ...none, media: true }), "inUse")).toBe("media");
+  });
+  it("puts a call going on first, as a page among the others (never stuck on it)", () => {
+    const v = availableViews({ ...none, media: true, call: true, inUse: true });
+    expect(v).toEqual(["inUse", "media", "clock", "timer", "note", "system", "chat"]);
+    // A click on the call opens its page…
+    expect(chooseView(v, "inUse")).toBe("inUse");
+    expect(chooseView(v, null)).toBe("inUse");
+    // …with its dots under it, and every other page still reachable.
+    expect(dotsUnder("inUse", v)).toBe(v.length);
+    expect(stepView(v, "inUse", 1)).toBe("media");
+    expect(chooseView(v, stepView(v, "inUse", 1))).toBe("media");
+    expect(chooseView(v, "clock")).toBe("clock");
+    expect(chooseView(v, "palette")).toBe("palette");
+    // Paging back reaches the call again.
+    expect(stepView(v, "media", -1)).toBe("inUse");
+    // The phone waiting for an answer still comes before it.
+    expect(availableViews({ ...none, call: true, phone: true }).slice(0, 2)).toEqual(["phone", "inUse"]);
+    // With the user's pages hidden, the call stays.
+    expect(
+      availableViews({ ...none, call: true }, DEFAULT_PAGES.map((p) => ({ ...p, visible: false }))),
+    ).toEqual(["inUse"]);
+  });
+  it("shows no dots only under views shown alone", () => {
+    const v = availableViews({ ...none, media: true, inUse: true });
+    expect(dotsUnder("media", v)).toBe(v.length);
+    expect(dotsUnder("inUse", v)).toBe(v.length);
+    for (const alone of ["palette", "arrived", "incoming", "shot", "voice"] as const)
+      expect(dotsUnder(alone, v)).toBe(0);
   });
   it("shows a call ringing first, over everything, only while it rings", () => {
     const v = availableViews({ ...none, media: true });

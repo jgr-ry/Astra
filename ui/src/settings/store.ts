@@ -168,6 +168,7 @@ export function demoSnapshot(): SettingsSnapshot {
       grabDepth: 14,
       checkUpdates: true,
       shotAfter: "actions",
+      callControls: true,
     },
     features: {
       media: true,

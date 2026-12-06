@@ -112,6 +112,24 @@ pub fn set_mic_muted(muted: bool) -> Result<bool, String> {
     imp::set_mic_muted(muted)
 }
 
+/// Mutes or unmutes (`set`) the microphone for one program only: its own
+/// capture sessions, on every active input device (a call app may use the
+/// communications device rather than the default one). Returns whether they
+/// are muted after (with `set: None`, only reads it); `None` when the program
+/// has no capture session that can be found (Linux: never looked for), so the
+/// caller can fall back to the whole microphone.
+pub fn app_capture_muted(target: &astra_core::call_controls::Target, set: Option<bool>) -> Result<Option<bool>, String> {
+    if !target.is_known() {
+        return Ok(None);
+    }
+    imp::app_capture_muted(target.clone(), set)
+}
+
+/// Whether the default microphone is muted (`None`: no microphone).
+pub fn mic_muted() -> Option<bool> {
+    imp::mic_muted()
+}
+
 /// What to call a program from its file: its own description ("Discord"),
 /// else its file name.
 #[cfg(windows)]
@@ -297,6 +315,13 @@ mod imp {
         unsafe {
             let flow = if capture { eCapture } else { eRender };
             let device = enumerator()?.GetDefaultAudioEndpoint(flow, eConsole).map_err(no_audio)?;
+            sessions_on(&device)
+        }
+    }
+
+    /// The live sessions of one device.
+    unsafe fn sessions_on(device: &IMMDevice) -> Result<Vec<Session>, String> {
+        unsafe {
             let manager: IAudioSessionManager2 = device.Activate(CLSCTX_ALL, None).map_err(no_audio)?;
             let list = manager.GetSessionEnumerator().map_err(no_audio)?;
             let mut out = Vec::new();
@@ -432,6 +457,39 @@ mod imp {
             let mic = endpoint(true).map_err(|_| "noMic".to_string())?;
             mic.SetMute(muted, std::ptr::null()).map_err(no_audio)?;
             Ok(mic.GetMute().map(|b| b.as_bool()).unwrap_or(muted))
+        })
+    }
+
+    pub fn mic_muted() -> Option<bool> {
+        com(|| unsafe { Ok(endpoint(true).ok().and_then(|m| m.GetMute().ok()).map(|b| b.as_bool())) })
+            .ok()
+            .flatten()
+    }
+
+    /// The program's capture sessions on every active input device: muted
+    /// (`set`) or only read. `None`: it has none.
+    pub fn app_capture_muted(target: astra_core::call_controls::Target, set: Option<bool>) -> Result<Option<bool>, String> {
+        com(move || unsafe {
+            let list = enumerator()?
+                .EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE)
+                .map_err(no_audio)?;
+            let mut found = false;
+            let mut all_muted = true;
+            for i in 0..list.GetCount().map_err(no_audio)? {
+                let Ok(device) = list.Item(i) else { continue };
+                let Ok(sessions) = sessions_on(&device) else { continue };
+                for s in sessions {
+                    if s.system || !s.exe.as_deref().is_some_and(|e| target.matches(e)) {
+                        continue;
+                    }
+                    found = true;
+                    if let Some(m) = set {
+                        s.volume.SetMute(m, std::ptr::null()).map_err(no_audio)?;
+                    }
+                    all_muted &= s.volume.GetMute().map(|b| b.as_bool()).unwrap_or(false);
+                }
+            }
+            Ok(found.then_some(all_muted))
         })
     }
 
@@ -667,6 +725,15 @@ mod imp {
             .unwrap_or(muted))
     }
 
+    pub fn mic_muted() -> Option<bool> {
+        mixer().ok()?.mic_muted
+    }
+
+    /// Not looked for here: the caller mutes the whole microphone.
+    pub fn app_capture_muted(_target: astra_core::call_controls::Target, _set: Option<bool>) -> Result<Option<bool>, String> {
+        Ok(None)
+    }
+
     /// `pactl info` (C locale) → the default sink's name.
     pub(super) fn parse_default_sink(info: &str) -> Option<String> {
         info.lines()
@@ -775,6 +842,12 @@ mod imp {
     }
     pub fn set_mic_muted(_muted: bool) -> Result<bool, String> {
         Err("unsupported".into())
+    }
+    pub fn mic_muted() -> Option<bool> {
+        None
+    }
+    pub fn app_capture_muted(_target: astra_core::call_controls::Target, _set: Option<bool>) -> Result<Option<bool>, String> {
+        Ok(None)
     }
 }
 

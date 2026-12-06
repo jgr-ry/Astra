@@ -663,6 +663,19 @@ export function DropPage(props: P): JSX.Element {
                   onChange={(v) => void props.store.update("features", { inUse: v })}
                 />
               </Row>
+              {/* During a call, the island's call page: Silenciar, Colgar, Abrir. */}
+              <Row
+                label={t("drop.callControls")}
+                description={t("drop.callControlsHint")}
+                disabled={!s().features.inUse}
+              >
+                <Toggle
+                  label={t("drop.callControls")}
+                  checked={s().general.callControls !== false}
+                  disabled={!s().features.inUse}
+                  onChange={(v) => void props.store.update("general", { callControls: v })}
+                />
+              </Row>
             </>
           );
         })()}
