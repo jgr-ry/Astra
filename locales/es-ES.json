@@ -2168,7 +2168,9 @@
       "google": "¿Y Google Home?",
       "googleHint": "Google Home no tiene una API local ni pública para controlar tus dispositivos desde el PC.",
       "googleInfo": "Si tus luces están en Google Home, añádelas a Home Assistant (casi todas tienen integración propia) y conecta Home Assistant aquí. Si además quieres seguir usando la voz, la integración Google Assistant de Home Assistant (o Home Assistant Cloud) comparte esos dispositivos con Google Home."
-    }
+    },
+    "backTo": "Volver a {page}",
+    "backKeys": "Atrás: Alt+← o el botón «atrás» del ratón"
   },
   "connect": {
     "pageTitle": "ASTRA",

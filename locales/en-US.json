@@ -2168,7 +2168,9 @@
       "google": "What about Google Home?",
       "googleHint": "Google Home has no local or public API to control your devices from a PC.",
       "googleInfo": "If your lights are in Google Home, add them to Home Assistant (nearly all have their own integration) and connect Home Assistant here. To keep using your voice, Home Assistant's Google Assistant integration (or Home Assistant Cloud) shares those devices with Google Home."
-    }
+    },
+    "backTo": "Back to {page}",
+    "backKeys": "Back: Alt+← or the mouse's back button"
   },
   "connect": {
     "pageTitle": "ASTRA",

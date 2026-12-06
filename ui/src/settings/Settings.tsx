@@ -57,15 +57,32 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
   let content!: HTMLElement;
   let search!: HTMLInputElement;
   let list!: HTMLDivElement;
-  const setCurrent = (page: string) => {
+  // Where you came from (and how far down it was), for «‹ Atrás»: every
+  // move between pages, from the sidebar, a search result or a row that
+  // sends you elsewhere. The newest last; twenty at most.
+  const [trail, setTrail] = createSignal<{ page: Id; scroll: number }[]>([]);
+  const setCurrent = (page: string, back?: { scroll: number }) => {
     props.store.clearError();
     const next = pagePick(page);
     if (next !== current()) {
+      if (!back) setTrail((t) => [...t, { page: current(), scroll: content?.scrollTop ?? 0 }].slice(-20));
       setDir(ORDER.indexOf(next) < ORDER.indexOf(current()) ? "up" : "down");
       setCurrentRaw(next);
-      // A page opens at its top, not where the last one was scrolled to.
+      // A page opens at its top, not where the last one was scrolled to;
+      // going back, where it was left.
       if (content) content.scrollTop = 0;
+      if (back) requestAnimationFrame(() => content && (content.scrollTop = back.scroll));
     }
+  };
+  const goBack = () => {
+    const last = trail().at(-1);
+    if (!last) return;
+    setTrail((t) => t.slice(0, -1));
+    setCurrent(last.page, { scroll: last.scroll });
+  };
+  const backTitle = () => {
+    const last = trail().at(-1);
+    return last ? t(`${last.page}.title`) : "";
   };
   const [query, setQuery] = createSignal("");
   const [picked, setPicked] = createSignal<string | null>(null);
@@ -73,17 +90,31 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
   void on<string>("astra://settings-page", (page) => setCurrent(page));
   onCleanup(onGoToPage(setCurrent));
 
-  // Ctrl+F: to the search, as in an app's own settings.
+  // Ctrl+F: to the search, as in an app's own settings. Alt+← and the
+  // mouse's back button: back to the page you came from.
   onMount(() => {
     const key = (e: KeyboardEvent) => {
       if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === "f") {
         e.preventDefault();
         search.focus();
         search.select();
+      } else if (e.altKey && !e.ctrlKey && e.key === "ArrowLeft" && trail().length) {
+        e.preventDefault();
+        goBack();
+      }
+    };
+    const mouse = (e: MouseEvent) => {
+      if (e.button === 3 && trail().length) {
+        e.preventDefault();
+        goBack();
       }
     };
     window.addEventListener("keydown", key);
-    onCleanup(() => window.removeEventListener("keydown", key));
+    window.addEventListener("mouseup", mouse);
+    onCleanup(() => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("mouseup", mouse);
+    });
   });
 
   // Pages this PC has: every PC has Usage and battery (screen time, play
@@ -278,6 +309,14 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
         </nav>
 
         <main class="content" ref={content} data-dir={dir()}>
+          <Show when={trail().length > 0}>
+            <button class="back" onClick={goBack} aria-label={t("backTo", { page: backTitle() })} title={t("backKeys")}>
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>{backTitle()}</span>
+            </button>
+          </Show>
           <Show when={(props.store.snap()?.readOnly.length ?? 0) > 0}>
             <div class="banner" data-kind="info" role="status">
               {t("readOnly", {

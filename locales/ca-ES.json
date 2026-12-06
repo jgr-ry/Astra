@@ -2168,7 +2168,9 @@
       "google": "I Google Home?",
       "googleHint": "Google Home no té cap API local ni pública per controlar els teus dispositius des de l'ordinador.",
       "googleInfo": "Si els teus llums són a Google Home, afegeix-los a Home Assistant (gairebé tots tenen integració pròpia) i connecta Home Assistant aquí. Si vols continuar fent servir la veu, la integració Google Assistant de Home Assistant (o Home Assistant Cloud) comparteix aquests dispositius amb Google Home."
-    }
+    },
+    "backTo": "Torna a {page}",
+    "backKeys": "Enrere: Alt+← o el botó «enrere» del ratolí"
   },
   "connect": {
     "pageTitle": "ASTRA",
