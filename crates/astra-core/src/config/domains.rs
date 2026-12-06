@@ -410,6 +410,9 @@ pub struct GeneralConfig {
     /// «Oye ASTRA» (on and off is in Features): how it listens and answers.
     #[serde(deserialize_with = "lenient::voice")]
     pub voice: VoiceSettings,
+    /// The call page's buttons (Settings › Top): mute the app's microphone,
+    /// hang up where the app has a shortcut for it, open the app.
+    pub call_controls: bool,
 }
 
 /// A custom sound's file as kept in ASTRA's `sounds` folder:
@@ -650,6 +653,7 @@ impl Default for GeneralConfig {
             custom_sounds: std::collections::BTreeMap::new(),
             custom_sounds_on: true,
             voice: VoiceSettings::default(),
+            call_controls: true,
         }
     }
 }

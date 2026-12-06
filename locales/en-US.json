@@ -455,7 +455,9 @@
       "notchRecentInfo": "A ringing call, an agent waiting for your answer or a reminder still come first. The time, the weather, the battery and countdowns don't count as something starting: they only show when nothing else is on. Off: the list's order decides.",
       "mascot": "Mascot (the orb)",
       "mascotHint": "The little orb at the left of the island. It reacts to what happens.",
-      "mascotMore": "More mascot options"
+      "mascotMore": "More mascot options",
+      "callControls": "Call controls",
+      "callControlsHint": "During a call, the island lets you mute, end the call and open the app."
     },
     "panel": {
       "title": "Panel",
@@ -3444,7 +3446,24 @@
     "videoFrom": "Video call from {who} on {app}",
     "open": "Open {app}",
     "openShort": "Open",
-    "answerThere": "Answer in Windows’ banner"
+    "answerThere": "Answer in Windows’ banner",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "hangUp": "End",
+    "muteTitle": "Mute your mic in {app}",
+    "unmuteTitle": "Unmute your mic in {app}",
+    "hangUpTitle": "End the call in {app}",
+    "muted": "Mic muted",
+    "mutedMic": "PC mic muted",
+    "note": {
+      "confirm": "Confirm in {app} to end the call",
+      "hangUpThere": "End the call in {app}",
+      "notFound": "Can’t find the {app} window",
+      "failed": "That didn’t work. Try in {app}"
+    },
+    "ongoing": "On a call",
+    "ongoingVideo": "On a video call",
+    "ending": "Ending…"
   },
   "steam": {
     "speed": "{size}/s",

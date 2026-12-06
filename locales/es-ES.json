@@ -455,7 +455,9 @@
       "notchRecentInfo": "Una llamada que suena, un agente que espera tu respuesta o un recordatorio siguen pasando delante. La hora, el tiempo, la batería y las cuentas atrás no cuentan como algo que empieza: solo salen cuando no hay nada más. Desactivado, manda el orden de la lista.",
       "mascot": "Mascota (el orbe)",
       "mascotHint": "La bolita a la izquierda de la isla. Reacciona a lo que pasa.",
-      "mascotMore": "Más opciones de la mascota"
+      "mascotMore": "Más opciones de la mascota",
+      "callControls": "Controles de llamada",
+      "callControlsHint": "Durante una llamada, la isla te deja silenciarte, colgar y abrir la app."
     },
     "panel": {
       "title": "Panel",
@@ -3444,7 +3446,24 @@
     "videoFrom": "Videollamada de {who} por {app}",
     "open": "Abrir {app}",
     "openShort": "Abrir",
-    "answerThere": "Contesta en el aviso de Windows"
+    "answerThere": "Contesta en el aviso de Windows",
+    "mute": "Silenciar",
+    "unmute": "Activar micro",
+    "hangUp": "Colgar",
+    "muteTitle": "Silenciar tu micro en {app}",
+    "unmuteTitle": "Activar tu micro en {app}",
+    "hangUpTitle": "Colgar en {app}",
+    "muted": "Micro silenciado",
+    "mutedMic": "Micro del PC silenciado",
+    "note": {
+      "confirm": "Confirma en {app} para colgar",
+      "hangUpThere": "Cuelga desde {app}",
+      "notFound": "No encuentro la ventana de {app}",
+      "failed": "No se ha podido. Prueba desde {app}"
+    },
+    "ongoing": "En llamada",
+    "ongoingVideo": "En videollamada",
+    "ending": "Colgando…"
   },
   "steam": {
     "speed": "{size}/s",

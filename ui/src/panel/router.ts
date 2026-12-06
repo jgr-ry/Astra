@@ -32,7 +32,8 @@ export type ViewId =
   | "system"
   | "chat"
   | "palette"
-  /** Which apps use the camera and the microphone (a click on the dot). */
+  /** The call going on (its app, how long, Silenciar / Colgar / Abrir), and
+   *  which apps use the camera and the microphone (a click on the dot). */
   | "inUse"
   /** A call ringing: who, from which app, and a button to open it. */
   | "incoming"
@@ -79,6 +80,12 @@ export interface Availability {
   /** Features switched off leave the drop (both on unless said otherwise). */
   system?: boolean;
   chat?: boolean;
+  /** A call is going on (an app holding the microphone or the camera): its
+   *  page comes first, like the phone's. */
+  call?: boolean;
+  /** Some app uses the camera or the microphone (the dot): its page is there,
+   *  last, while it does. */
+  inUse?: boolean;
 }
 
 /** The panel's pages the user can show, hide and order (Settings › Drop). */
@@ -151,6 +158,9 @@ export function availableViews(
   const views: ViewId[] = [];
   // The phone waits for an answer (or shows a transfer): first.
   if (a.phone) views.push("phone");
+  // A call going on: its page (hang up, mute), before the rest — a page among
+  // the others, never the only one (QA: stuck on it during a Discord call).
+  if (a.call) views.push("inUse");
   if (a.whatsNew) views.push("whatsNew");
   if (a.back) views.push("back");
   if (a.notice) views.push("notice");
@@ -158,6 +168,8 @@ export function availableViews(
     if ((p.visible || p.id === asked) && has[p.id] && !views.includes(p.id))
       views.push(p.id);
   }
+  // The camera and the microphone in use, no call: the dot's page, last.
+  if ((a.inUse || a.call) && !views.includes("inUse")) views.push("inUse");
   if (views.length === 0) views.push("clock");
   return views;
 }
@@ -165,8 +177,9 @@ export function availableViews(
 /**
  * The user's pick while it is still available; otherwise the first. The
  * command palette is not a page: it shows whenever asked for, except over a
- * permission request; nor is the list of apps using the camera and the
- * microphone (a click on the dot). Nor is a notification that just arrived
+ * permission request. The call and the camera and microphone (`inUse`) are a
+ * page while something uses them: the dots page away from them like from any
+ * other. Nor is a notification that just arrived
  * (`arrived`, shown alone while it is still there; then the list), nor a
  * call ringing (`incoming`, while it rings).
  */
@@ -209,7 +222,7 @@ export function chooseView(
     return available[0];
   // Spoken to: the voice, while it is going on (never over a permission request).
   if (chosen === "voice" && flags.voice) return "voice";
-  if (chosen === "palette" || chosen === "inUse") return chosen;
+  if (chosen === "palette") return chosen;
   if (chosen === "arrived")
     return flags.arrived
       ? "arrived"
@@ -302,6 +315,30 @@ export function viewOfActivity(
     case "weather":
       return "clock";
   }
+}
+
+/** Views shown alone, over the pages (no dots under them): the palette, an
+ *  alert or a card told once, the call ringing. The call going on and the
+ *  camera and microphone (`inUse`) are not among them: they are pages. */
+const ALONE: ReadonlySet<ViewId> = new Set<ViewId>([
+  "palette",
+  "arrived",
+  "fileArrived",
+  "shot",
+  "incoming",
+  "game",
+  "airpods",
+  "shortcut",
+  "dropTarget",
+  "printer",
+  "homeAlert",
+  "voice",
+]);
+
+/** How many page dots go under `current`: none under a view shown alone,
+ *  else one per available view. */
+export function dotsUnder(current: ViewId, available: ViewId[]): number {
+  return ALONE.has(current) ? 0 : available.length;
 }
 
 /** The view `step` pages away from `current`, clamped to the ends. */

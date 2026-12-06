@@ -420,6 +420,8 @@ export interface GeneralConfig {
   customSoundsOn?: boolean;
   /** «Oye ASTRA»'s options (its switch is `features.wakeWord`). */
   voice?: VoiceSettings;
+  /** The call page's buttons: mute the app's microphone, hang up (Teams, Zoom), open the app. */
+  callControls?: boolean;
 }
 
 /** How readily ASTRA takes what it hears for its name. */
@@ -1667,6 +1669,40 @@ export interface InUse {
 
 export const inUseBridge = {
   snapshot: () => call<InUse>("in_use_snapshot"),
+};
+
+// ── The call going on: its buttons (crates/astra-app/src/call_controls.rs) ────
+
+/** The call's program, as the camera and microphone record gives it. */
+export interface CallTarget {
+  exe: string | null;
+  package: string | null;
+  name: string;
+}
+export type CallApp = "teams" | "zoom" | "discord" | "whatsApp" | "skype" | "slack" | "telegram" | "signal" | "webex" | "browser" | "other";
+/** The microphone for the call: muted or not, and what "Silenciar" mutes
+ *  (the app alone, or the whole microphone when its capture is not found). */
+export interface CallMute {
+  muted: boolean;
+  scope: "app" | "mic";
+}
+export interface CallInfo {
+  app: CallApp;
+  /** "Colgar" is offered (Teams: at once; Zoom: it asks to confirm); null: no button. */
+  hangUp: "direct" | "confirm" | null;
+  /** "Abrir" can bring the app forward. */
+  canOpen: boolean;
+  mute: CallMute;
+  icon: string | null;
+}
+/** What "Colgar" did: the shortcut pressed, the app brought forward instead, or no window. */
+export type HangUpOutcome = "sent" | "opened" | "notFound";
+
+export const callBridge = {
+  info: (target: CallTarget) => attempt<CallInfo>("call_info", { target }),
+  mute: (target: CallTarget, muted: boolean) => attempt<CallMute>("call_mute", { target, muted }),
+  hangUp: (target: CallTarget) => attempt<HangUpOutcome>("call_hang_up", { target }),
+  focus: (target: CallTarget) => attempt<boolean>("call_focus", { target }),
 };
 
 /** Back after ten minutes or more without a key or the mouse

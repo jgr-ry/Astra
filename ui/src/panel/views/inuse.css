@@ -77,3 +77,453 @@
     animation: none;
   }
 }
+
+/* ── The call going on (an iPhone's island in a call): the app, how long in
+   green, and round buttons — Silenciar, Abrir, Colgar in red. Everything
+   moves on the island's spring, as the quick alerts (Caps Lock) do: things
+   arrive from a touch smaller and blurred and settle with a slight
+   overshoot; with reduced motion, a short fade only. ────────────────────── */
+
+.iu-call {
+  padding: 16px 18px 24px;
+  gap: 8px;
+}
+
+.oc {
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: oc-spring 460ms var(--spring) backwards;
+}
+
+@keyframes oc-spring {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.86);
+    filter: blur(2px);
+  }
+  55% {
+    opacity: 1;
+    filter: none;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.oc-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.oc-logo {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tile) 82%, #fff), var(--tile));
+  animation: oc-pop 520ms var(--spring) 60ms backwards;
+  transition: filter 320ms var(--settle), transform 420ms var(--spring);
+}
+
+@keyframes oc-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.oc-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: rgb(var(--bg));
+  animation: oc-fade 240ms var(--settle) backwards;
+}
+
+@keyframes oc-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.oc-initial {
+  font-size: 19px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.oc-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.oc-kind {
+  font-size: 12px;
+  color: rgb(var(--fg) / calc(0.6 * var(--ct, 1)));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oc-app {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: rgb(var(--fg));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* How long, in the green of a call, with a small live wave before it; red
+   and still while it hangs up. */
+.oc-time {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #30d158;
+  transition: color 260ms var(--settle);
+}
+
+.oc[data-ending] .oc-time {
+  color: #ff453a;
+}
+
+.oc-clock {
+  display: grid;
+}
+
+/* "12:36" giving way to "Colgando…": the new one rises in, unblurring. */
+.oc-swap {
+  grid-area: 1 / 1;
+  animation: oc-rise 360ms var(--spring) backwards;
+}
+
+@keyframes oc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+    filter: blur(2px);
+  }
+}
+
+.oc-wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+}
+
+.oc-wave i {
+  width: 2.5px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: center;
+  animation: oc-wave 1.1s ease-in-out infinite;
+  transition: transform 300ms var(--settle);
+}
+
+.oc-wave i:nth-child(2) {
+  animation-delay: -0.35s;
+}
+
+.oc-wave i:nth-child(3) {
+  animation-delay: -0.7s;
+}
+
+.oc-wave i:nth-child(4) {
+  animation-delay: -0.2s;
+}
+
+/* Muted, the wave goes flat; hanging up, it stops. */
+.oc[data-muted] .oc-wave i,
+.oc[data-ending] .oc-wave i {
+  animation: none;
+  transform: scaleY(0.22);
+}
+
+@keyframes oc-wave {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.oc-buttons {
+  display: flex;
+  justify-content: center;
+}
+
+/* A button that is not offered (yet): folded away to nothing, so the others
+   close up; when it is offered, it springs open in its place. */
+.oc-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 92px;
+  max-width: 92px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 11.5px;
+  color: rgb(var(--fg) / calc(0.8 * var(--ct, 1)));
+  cursor: pointer;
+  overflow: visible;
+  white-space: nowrap;
+  transition:
+    max-width 420ms var(--spring),
+    opacity 260ms var(--settle) calc(var(--i, 0) * 40ms),
+    filter 260ms var(--settle) calc(var(--i, 0) * 40ms),
+    transform 460ms var(--spring) calc(var(--i, 0) * 40ms);
+}
+
+/* On arrival, each button springs in a beat after the one before it. */
+.oc-button > svg,
+.oc-button > .oc-label {
+  animation: oc-spring 460ms var(--spring) calc(80ms + var(--i, 0) * 55ms) backwards;
+}
+
+.oc-button[data-gone] {
+  max-width: 0;
+  opacity: 0;
+  filter: blur(3px);
+  transform: scale(0.6);
+  pointer-events: none;
+  transition-delay: 0ms;
+}
+
+.oc-button svg {
+  box-sizing: border-box;
+  width: 52px;
+  height: 52px;
+  padding: 14px;
+  border-radius: 50%;
+  fill: rgb(var(--fg));
+  color: rgb(var(--fg));
+  background: rgb(var(--fg) / calc(0.14 * var(--cl, 1)));
+  transition:
+    transform 260ms var(--spring),
+    background 220ms var(--settle),
+    fill 220ms var(--settle),
+    color 220ms var(--settle),
+    box-shadow 220ms var(--settle);
+}
+
+.oc-stroke,
+.oc-slash {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Muted: the button lights up white with the icon dark, as on the iPhone,
+   and a slash is drawn across the microphone (wiped back on unmute). The
+   microphone gives a small nod as it switches. */
+.oc-mute[aria-pressed="true"] svg {
+  background: rgb(var(--fg));
+  fill: rgb(var(--bg));
+  color: rgb(var(--bg));
+}
+
+.oc-mic {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 380ms var(--spring);
+}
+
+.oc-mute[aria-pressed="true"] .oc-mic {
+  transform: scale(0.9);
+}
+
+.oc-slash {
+  stroke-width: 2.2;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 340ms var(--settle);
+}
+
+.oc-mute[aria-pressed="true"] .oc-slash {
+  stroke-dashoffset: 0;
+}
+
+/* Two words in one place: one leaves (down, blurred) as the other arrives. */
+.oc-label {
+  display: grid;
+  justify-items: center;
+}
+
+.oc-label > span {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(4px);
+  filter: blur(2px);
+  transition:
+    opacity 220ms var(--settle),
+    transform 320ms var(--spring),
+    filter 220ms var(--settle);
+}
+
+.oc-label > span[data-on] {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.oc-end svg {
+  fill: #fff;
+  background: #ff3b30;
+  box-shadow: 0 6px 18px -6px rgb(255 59 48 / 0.8);
+}
+
+.oc-handset {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  transform: rotate(135deg);
+  transition: transform 420ms var(--spring);
+}
+
+/* Hanging up: the handset tips down into its cradle and the red button
+   breathes until the drop closes. */
+.oc-end[data-ending] .oc-handset {
+  transform: rotate(135deg) translate(1.5px, 1.5px) scale(0.86);
+}
+
+.oc-end[data-ending] svg {
+  animation: oc-breathe 700ms ease-in-out infinite;
+}
+
+@keyframes oc-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgb(255 59 48 / 0.55);
+  }
+  50% {
+    transform: scale(0.94);
+    box-shadow: 0 0 0 9px rgb(255 59 48 / 0);
+  }
+}
+
+/* The rest of the card steps back while it hangs up. */
+.oc[data-ending] .oc-mute,
+.oc[data-ending] .oc-open {
+  opacity: 0.35;
+  filter: blur(1px);
+  transform: scale(0.94);
+}
+
+.oc[data-ending] .oc-logo {
+  filter: grayscale(0.7);
+  transform: scale(0.94);
+}
+
+.oc-button:hover:not(:disabled) svg,
+.oc-button:focus-visible svg {
+  transform: scale(1.07);
+}
+
+.oc-button:active:not(:disabled) svg {
+  transform: scale(0.93);
+}
+
+.oc-button:disabled {
+  cursor: default;
+}
+
+.oc-button:disabled:not([data-ending]) svg {
+  opacity: 0.6;
+}
+
+.oc-button:focus-visible {
+  outline: none;
+}
+
+.oc-button:focus-visible svg {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* What just happened (confirm in Zoom, muted…): one quiet line, kept in
+   place; each new one springs in. */
+.oc-note {
+  margin: 0;
+  min-height: 15px;
+  font-size: 11.5px;
+  text-align: center;
+  color: rgb(var(--fg) / calc(0.6 * var(--ct, 1)));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oc-note-text {
+  display: inline-block;
+  animation: oc-spring 420ms var(--spring) backwards;
+}
+
+/* Reduced motion (ASTRA's setting or Windows'): no springs, no blur, no
+   movement — things only fade, briefly. */
+:root[data-reduced] .oc,
+:root[data-reduced] .oc *,
+:root[data-reduced] .oc *::before {
+  animation-duration: 140ms !important;
+  animation-iteration-count: 1 !important;
+  animation-name: oc-fade !important;
+  animation-delay: 0ms !important;
+  transition-duration: 140ms !important;
+  transition-delay: 0ms !important;
+  transition-property: opacity, background, color, fill, stroke-dashoffset !important;
+}
+
+:root[data-reduced] .oc-wave i,
+:root[data-reduced] .oc-end[data-ending] svg {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc,
+  .oc *,
+  .oc *::before {
+    animation-duration: 140ms !important;
+    animation-iteration-count: 1 !important;
+    animation-name: oc-fade !important;
+    animation-delay: 0ms !important;
+    transition-duration: 140ms !important;
+    transition-delay: 0ms !important;
+    transition-property: opacity, background, color, fill, stroke-dashoffset !important;
+  }
+
+  .oc-wave i,
+  .oc-end[data-ending] svg {
+    animation: none !important;
+  }
+}

@@ -455,7 +455,9 @@
       "notchRecentInfo": "Una trucada que sona, un agent que espera la teva resposta o un recordatori continuen passant al davant. L'hora, el temps, la bateria i els comptes enrere no compten com una cosa que comença: només surten quan no hi ha res més. Desactivat, mana l'ordre de la llista.",
       "mascot": "Mascota (l'orbe)",
       "mascotHint": "La boleta a l'esquerra de l'illa. Reacciona al que passa.",
-      "mascotMore": "Més opcions de la mascota"
+      "mascotMore": "Més opcions de la mascota",
+      "callControls": "Controls de trucada",
+      "callControlsHint": "Durant una trucada, l’illa et deixa silenciar-te, penjar i obrir l’app."
     },
     "panel": {
       "title": "Panell",
@@ -3444,7 +3446,24 @@
     "videoFrom": "Videotrucada de {who} per {app}",
     "open": "Obre {app}",
     "openShort": "Obre",
-    "answerThere": "Contesta a l’avís del Windows"
+    "answerThere": "Contesta a l’avís del Windows",
+    "mute": "Silenciar",
+    "unmute": "Activar micro",
+    "hangUp": "Penjar",
+    "muteTitle": "Silenciar el teu micro a {app}",
+    "unmuteTitle": "Activar el teu micro a {app}",
+    "hangUpTitle": "Penjar a {app}",
+    "muted": "Micro silenciat",
+    "mutedMic": "Micro del PC silenciat",
+    "note": {
+      "confirm": "Confirma a {app} per penjar",
+      "hangUpThere": "Penja des de {app}",
+      "notFound": "No trobo la finestra de {app}",
+      "failed": "No s’ha pogut. Prova-ho des de {app}"
+    },
+    "ongoing": "En trucada",
+    "ongoingVideo": "En videotrucada",
+    "ending": "Penjant…"
   },
   "steam": {
     "speed": "{size}/s",

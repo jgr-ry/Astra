@@ -3,7 +3,7 @@
 // on it shows.
 //
 // In a plain browser (`npm run dev`), `?inuse=camera` or `?inuse=mic` fakes
-// one; `?call` fakes a call started 12 minutes ago.
+// one; `?call` fakes a call started 12 minutes ago (`?call=Teams`: in Teams).
 
 import { createSignal, type Accessor } from "solid-js";
 import { inUseBridge, IS_TAURI, on, type InUse } from "../shared/bridge";
@@ -34,8 +34,11 @@ export function createInUseStore(): InUseStore {
     const q = new URLSearchParams(location.search).get("inuse");
     if (q === "camera") setNow({ camera: [{ name: "Discord", exe: null, package: null }], microphone: [{ name: "Discord", exe: null, package: null }] });
     if (q === "mic") setNow({ camera: [], microphone: [{ name: "Google Chrome", exe: null, package: null }, { name: "Discord", exe: null, package: null }] });
-    if (new URLSearchParams(location.search).has("call")) {
-      setNow({ camera: [], microphone: [{ name: "Discord", exe: null, package: null, sinceMs: Date.now() - (12 * 60 + 34) * 1000 }] });
+    const call = new URLSearchParams(location.search).get("call");
+    if (call !== null) {
+      // `?call=Teams`, `?call=Zoom`: that app (Discord by default).
+      const name = call || "Discord";
+      setNow({ camera: [], microphone: [{ name, exe: null, package: null, sinceMs: Date.now() - (12 * 60 + 34) * 1000 }] });
     }
   }
   const dot = () => (now().camera.length > 0 ? "camera" : now().microphone.length > 0 ? "mic" : null);

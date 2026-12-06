@@ -144,6 +144,10 @@
     "allow-voice-cancel",
     "allow-screen-look",
     "allow-in-use-snapshot",
+    "allow-call-info",
+    "allow-call-mute",
+    "allow-call-hang-up",
+    "allow-call-focus",
     "allow-away-boot",
     "allow-mode-apply",
     "allow-achievement-bump"
