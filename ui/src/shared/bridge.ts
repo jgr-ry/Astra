@@ -432,8 +432,10 @@ export interface VoiceSettings {
   ttsVoice: string;
   pauseOnBatterySaver: boolean;
   pauseInFullscreen: boolean;
+  /** What is not an offline command goes to the AI (with the chat on). */
+  askAi: boolean;
 }
-export const DEFAULT_VOICE: VoiceSettings = { sensitivity: "normal", speak: true, ttsVoice: "", pauseOnBatterySaver: true, pauseInFullscreen: true };
+export const DEFAULT_VOICE: VoiceSettings = { sensitivity: "normal", speak: true, ttsVoice: "", pauseOnBatterySaver: true, pauseInFullscreen: true, askAi: true };
 
 /** What a new screenshot does (Settings › Top). */
 export type ShotAfter = "actions" | "files";
@@ -1599,6 +1601,11 @@ export type VoiceEvent =
   | { kind: "level"; level: number }
   | { kind: "thinking"; heard: string | null }
   | { kind: "done"; what: string; detail: string | null }
+  /** Several apps fit: shown to tap (`paletteBridge.launch`). */
+  | { kind: "choose"; apps: PaletteApp[] }
+  /** For the island to do: the palette (`detail`: its words), one of its
+   *  pages, ASTRA's settings, a snip, recording (crates/astra-app/src/voice.rs). */
+  | { kind: "show"; target: string; detail: string | null }
   | { kind: "ask"; question: string }
   | { kind: "screen"; question: string }
   | { kind: "error"; code: string; detail: string | null }
@@ -2205,8 +2212,9 @@ export const soundBridge = {
 
 export const chatBridge = {
   keyPresent: () => call<boolean>("ai_key_present"),
-  /** `turn` is chosen here, so no reply event can arrive before the UI knows it. */
-  send: (text: string, files: string[], turn: number) => attempt<number>("chat_send", { text, files, turn }),
+  /** `turn` is chosen here, so no reply event can arrive before the UI knows it.
+   *  `spoken`: said to «Oye ASTRA» (its harmless actions run without a card). */
+  send: (text: string, files: string[], turn: number, spoken = false) => attempt<number>("chat_send", { text, files, turn, spoken }),
   /** About text selected in another app (its id): what to do with it, or a question. */
   askSelection: (id: number, instruction: string, turn: number) => attempt<number>("chat_ask_selection", { id, instruction, turn }),
   cancel: () => call<void>("chat_cancel"),

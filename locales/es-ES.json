@@ -1864,7 +1864,22 @@
       "privacyInfo": "La voz se procesa en tu PC y no se guarda. Solo lo que preguntas a la IA (y la pantalla, si la pides) va a la IA que elegiste. Las órdenes (música, temporizador, la casa…) se hacen en tu PC.",
       "screenTitle": "¿Qué hay en pantalla?",
       "screenLook": "Ver la pantalla al pedirlo",
-      "screenLookHint": "Su atajo está en Teclado. La imagen va a tu IA solo al enviar."
+      "screenLookHint": "Su atajo está en Teclado. La imagen va a tu IA solo al enviar.",
+      "askAi": "Preguntar a la IA lo que no entienda",
+      "askAiHint": "Apagado, ASTRA solo hace las órdenes de abajo, sin IA.",
+      "say": {
+        "title": "Qué puedes decir",
+        "intro": "Funcionan al momento y sin IA, aunque el chat esté apagado.",
+        "apps": "Apps: «Ábreme Spotify» · «Abre el Discord»",
+        "find": "Buscar: «Búscame Photoshop» · «Busca el archivo presupuesto»",
+        "settings": "Ajustes: «Abre los ajustes de Bluetooth» · «Abre el wifi» · «Ajustes de pantalla»",
+        "astra": "ASTRA: «Abre la música» · «Enséñame las notificaciones» · «Abre los ajustes de ASTRA»",
+        "sound": "Sonido: «Sube el volumen» · «Pon el volumen al 30» · «Silencia»",
+        "music": "Música: «Pon música» · «Siguiente canción» · «Pausa»",
+        "time": "Hora: «¿Qué hora es?» · «¿Qué día es hoy?» · «Pon un temporizador de 10 minutos» · «Recuérdame llamar a Ana a las 5»",
+        "pc": "PC: «No molestar» · «Bloquea el PC» · «Haz una captura» · «Graba la pantalla» · «Para de grabar»",
+        "modes": "Modos: «Modo juego» · «Modo trabajo»"
+      }
     },
     "searchPages": "Páginas",
     "searchSettings": "Ajustes",
@@ -3762,7 +3777,14 @@
       "volume": "Volumen al {detail} %",
       "muted": "Sonido silenciado",
       "open": "Abriendo {detail}",
-      "home": "Hecho · {detail}"
+      "home": "Hecho · {detail}",
+      "winSettings": "Abriendo {detail}",
+      "astraSettings": "Abriendo los ajustes de ASTRA",
+      "lock": "Bloqueando el PC",
+      "time": "Son las {detail}",
+      "date": "Hoy es {detail}",
+      "record": "Grabando la pantalla",
+      "recordStop": "Grabación guardada"
     },
     "error": {
       "nothing": "No te he oído",
@@ -3781,7 +3803,14 @@
       "noMic": "No hay micrófono",
       "denied": "Windows no deja usar el micrófono",
       "model": "No se ha podido cargar el modelo de voz",
-      "homeUnknown": "No encuentro «{detail}» entre los mosaicos de Casa"
+      "homeUnknown": "No encuentro «{detail}» entre los mosaicos de Casa",
+      "notUnderstood": "No te he entendido",
+      "noSettings": "Aquí no puedo abrir los ajustes de Windows",
+      "noLock": "No puedo bloquear el PC aquí",
+      "noSnip": "Las capturas están apagadas en Funciones",
+      "noRecord": "No puedo grabar la pantalla aquí",
+      "notRecording": "No estás grabando la pantalla",
+      "noView": "Ahora no hay nada en {detail}"
     },
     "screen": {
       "question": {
@@ -3791,7 +3820,10 @@
       },
       "failedTitle": "Pantalla",
       "failed": "No he podido ver la pantalla."
-    }
+    },
+    "examples": "Prueba «Ábreme Spotify», «Sube el volumen» o «¿Qué hora es?»",
+    "choose": "¿Cuál abro?",
+    "confirm": "¿Lo hago?"
   },
   "remote": {
     "page": {

@@ -101,8 +101,11 @@ export interface ChatStore {
    * Sends a question. The attached files go with it only when
    * `withAttachments` (the chat's own field, where they are shown); a question
    * from the palette never carries a file the user did not see there.
+   * `spoken`: said to «Oye ASTRA» — it never waits behind an answer still
+   * coming (that one stops, as Rust stops it), and its harmless actions run
+   * without a card.
    */
-  send(text: string, withAttachments?: boolean): Promise<void>;
+  send(text: string, withAttachments?: boolean, spoken?: boolean): Promise<void>;
   /**
    * About text selected in another app (its id, from the palette): what to do
    * with it ("Summarise this text.") or the user's question; `quote` is its
@@ -390,9 +393,13 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
     focusRequested,
     requestFocus: () => setFocusRequested(true),
     focusHandled: () => setFocusRequested(false),
-    async send(text, withAttachments = true) {
+    async send(text, withAttachments = true, spoken = false) {
       const q = text.trim();
-      if (!q || busy()) return;
+      if (!q) return;
+      // Said aloud: the answer still coming (or a card still waiting) stops,
+      // rather than the question being lost while the island says «Preguntando…».
+      if (spoken && busy() && !editing()) settleLast();
+      if (busy()) return;
       if (editing() && withAttachments) {
         setEditing(false);
         setMessages((ms) => {
@@ -440,7 +447,7 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
       // The turn is set before asking, so even an error that comes back
       // before the reply to this call is recognised as ours.
       const mine = (turn = nextTurn());
-      const r = await chatBridge.send(q, files.map((f) => f.path), turn);
+      const r = await chatBridge.send(q, files.map((f) => f.path), turn, spoken);
       // Stopped while the files were being read (the answer had not started
       // yet, so there was nothing to stop): stop it now that it has.
       if (r.ok && turn !== mine) void chatBridge.cancel();

@@ -141,3 +141,164 @@
   }
 }
 
+
+/* What can be said instead, the apps to choose from, an action to allow:
+   under the orb's line, lined up with the text. */
+.vo-more {
+  margin: 0;
+  padding: 0 4px 0 66px;
+  font: 500 12.5px/1.4 var(--astra-font);
+  color: rgb(var(--fg) / 0.7);
+  animation: vo-rise 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.vo-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 66px;
+  animation: vo-rise 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.vo-choice {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vo-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 66px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 14px;
+  background: rgb(var(--fg) / 0.07);
+  animation: vo-rise 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.vo-confirm-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.vo-confirm-title {
+  font: 600 13px/1.25 var(--astra-font);
+  color: rgb(var(--fg) / 0.94);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vo-confirm-sub {
+  font: 500 11.5px/1.3 var(--astra-font);
+  color: rgb(var(--fg) / 0.56);
+}
+
+/* Every change of words animates in, like the quick alerts (Caps Lock on/off):
+   a spring with a little blur; what was done cheers in, a failure shakes. */
+.vo-words {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  animation: vo-words-in 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.vo[data-phase="error"] .vo-words {
+  animation:
+    vo-words-in 360ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both,
+    vo-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) 120ms both;
+}
+
+@keyframes vo-words-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.86);
+    filter: blur(2px);
+  }
+  55% {
+    opacity: 1;
+    filter: none;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes vo-shake {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Leaving by itself: the words sink and blur away before the island closes. */
+.vo[data-leaving] > * {
+  animation: vo-out 240ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes vo-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.94);
+    filter: blur(3px);
+  }
+}
+
+/* Reduce motion: a short fade instead of springs, shakes and blur. */
+[data-reduced] .vo,
+[data-reduced] .vo-words,
+[data-reduced] .vo[data-phase="error"] .vo-words,
+[data-reduced] .vo-more,
+[data-reduced] .vo-choices,
+[data-reduced] .vo-confirm,
+[data-reduced] .vo-answer {
+  animation: vo-fade 160ms ease-out both;
+}
+
+[data-reduced] .vo[data-leaving] > * {
+  animation: vo-fade-out 160ms ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vo,
+  .vo-words,
+  .vo[data-phase="error"] .vo-words,
+  .vo-more,
+  .vo-choices,
+  .vo-confirm,
+  .vo-answer {
+    animation: vo-fade 160ms ease-out both;
+  }
+
+  .vo[data-leaving] > * {
+    animation: vo-fade-out 160ms ease-in both;
+  }
+}
+
+@keyframes vo-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vo-fade-out {
+  to {
+    opacity: 0;
+  }
+}

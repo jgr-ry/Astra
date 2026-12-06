@@ -6,9 +6,13 @@
 //!   ASTRA", "Hey ASTRA", "Ei ASTRA" and the ways Whisper writes them), and
 //!   what was said after it in the same breath.
 //! - [`parse`]: what a command asks for, in Spanish, English or Catalan —
-//!   music, a timer, a reminder, a mode, an app, Do not disturb, the volume,
-//!   the home (lights), the screen, or else a question
-//!   for the AI.
+//!   music, a timer, a reminder, a mode, an app, a search, a page of Windows
+//!   Settings or of ASTRA, Do not disturb, the volume, locking the PC, a
+//!   capture or a recording of the screen, the time and the date, the home
+//!   (lights), the screen, or else a question for the AI. Everything but the
+//!   screen and the question is done on the PC without any AI; the words for
+//!   each are in the tables under «Phrases», one place to add a new way of
+//!   saying something.
 //! - [`screen_context`]: which question fits what is on screen ("¿Cómo
 //!   arreglo este error?", "Explícame este código"…), from the window in front.
 
@@ -251,6 +255,34 @@ pub enum Intent {
     OpenApp {
         name: String,
     },
+    /// "Búscame …", "find …": the palette with these words (apps, files,
+    /// Settings pages); empty when nothing was named.
+    Find {
+        query: String,
+    },
+    /// A page of Windows Settings: its id in `palette::WINDOWS_SETTINGS`.
+    WindowsSettings {
+        page: String,
+    },
+    /// ASTRA's own Settings window.
+    AstraSettings,
+    /// One of ASTRA's own pages in the island: `media`, `notifications`,
+    /// `chat`, `timer`, `note`, `files`.
+    Show {
+        view: String,
+    },
+    /// Lock the PC (Win+L).
+    Lock,
+    /// A capture of the screen (ASTRA's own snip).
+    Screenshot,
+    /// Start (`on`) or stop recording the screen.
+    Record {
+        on: bool,
+    },
+    /// "¿Qué hora es?"
+    Time,
+    /// "¿Qué día es hoy?"
+    Date,
     DoNotDisturb {
         on: bool,
     },
@@ -410,6 +442,412 @@ const OFF: &[&str] = &[
     "dejar",
 ];
 
+// --- Phrases ------------------------------------------------------------------
+//
+// The offline commands' words, as matched: lower case, without accents, split
+// at spaces and apostrophes ("obre'm" is "obre m"). Each list holds Spanish,
+// then English, then Catalan. A new way of saying something goes here.
+
+/// Said before a command and meaning nothing for it: "¿puedes abrir…?",
+/// "can you open…", "pots obrir…".
+#[rustfmt::skip]
+const POLITE: &[&str] = &[
+    "puedes", "podrias", "puede", "podria", "quiero", "quisiera", "me", "porfa", //
+    "can", "could", "would", "will", "you", "please", "i", "want", "to", "d", "like", //
+    "pots", "podries", "vull", "voldria", "em",
+];
+
+/// "Open …" (an app, a page, a view).
+#[rustfmt::skip]
+const OPEN: &[&str] = &[
+    "abre", "abreme", "abrir", "abrime", "abres", "ejecuta", "lanza", "inicia", "arranca", //
+    "open", "launch", "start", "run", //
+    "obre", "obrir", "obrim", "executa",
+];
+
+/// "Show me …" (a view of ASTRA's).
+#[rustfmt::skip]
+const SHOW: &[&str] = &[
+    "ensename", "muestrame", "ensena", "muestra", "ver", "mira", //
+    "show", "see", //
+    "ensenya", "ensenyam", "mostra", "mostram", "veure",
+];
+
+/// "Find …".
+#[rustfmt::skip]
+const FIND: &[&str] = &[
+    "busca", "buscame", "buscar", "encuentra", "encuentrame", "localiza", //
+    "find", "search", "look", "locate", //
+    "cerca", "cercam", "troba", "trobam", "buscam",
+];
+
+/// Words between the verb and what is named: "abre **la app de** Spotify",
+/// "busca **el archivo** factura", "find **me the file** …".
+#[rustfmt::skip]
+const FILLER: &[&str] = &[
+    "me", "m", "te", "for", "up", "de", "del", "d", "en", "mis", "my", "in", "on", "els", "meus", "meves", //
+    "app", "apps", "aplicacion", "aplicaciones", "programa", "archivo", "archivos", "fichero", "ficheros", //
+    "application", "program", "file", "files", "aplicacio", "arxiu", "arxius", "fitxer", "fitxers",
+];
+
+/// What a name may end with and is not part of it: "the Discord **app**",
+/// "the budget **file**".
+#[rustfmt::skip]
+const KINDS: &[&str] = &[
+    "app", "aplicacion", "programa", "archivo", "fichero", //
+    "application", "program", "file", //
+    "aplicacio", "arxiu", "fitxer",
+];
+
+/// Small words after a verb: "enséñame **mis** notificaciones", "show **me the**…".
+#[rustfmt::skip]
+const SMALL: &[&str] = &[
+    "me", "m", "te", "el", "la", "los", "las", "lo", "mi", "mis", "tus", "the", "my", "your", "els", "les", "l",
+    "meus", "meves",
+];
+
+/// A search on the web is a question for the AI, not for the palette.
+const WEB: &[&str] = &["internet", "google", "web", "bing", "online", "linea", "xarxa"];
+
+/// Windows Settings ("los ajustes de Bluetooth", "bluetooth settings").
+#[rustfmt::skip]
+const SETTINGS: &[&str] = &[
+    "ajustes", "ajuste", "configuracion", "opciones", "preferencias", //
+    "settings", "setting", "options", "preferences", //
+    "configuracio", "opcions", "preferencies", "ajustos",
+];
+
+/// Small words between "ajustes" and what they are of.
+#[rustfmt::skip]
+const OF: &[&str] = &[
+    "de", "del", "dels", "d", "of", "for", "the", "el", "la", "los", "las", "l", "les", "els", "mi", "my", "a",
+    "al",
+];
+
+/// What each Windows Settings page (`palette::WINDOWS_SETTINGS`' ids) is
+/// called when spoken of, in order: the first that fits wins, so the more
+/// precise come first ("luz nocturna" before "pantalla").
+#[rustfmt::skip]
+const SETTINGS_SUBJECTS: &[(&str, &[&str])] = &[
+    ("nightLight", &["luz nocturna", "night light", "llum nocturna"]),
+    ("airplane", &["modo avion", "avion", "airplane mode", "airplane", "flight mode", "mode avio", "avio"]),
+    ("background", &["fondo de pantalla", "fondo", "wallpaper", "background", "fons de pantalla", "fons"]),
+    ("taskbar", &["barra de tareas", "taskbar", "barra de tasques"]),
+    ("focus", &["no molestar", "concentracion", "do not disturb", "focus", "no molestis", "concentracio"]),
+    ("defaultApps", &["predeterminadas", "default apps", "default browser", "predeterminades"]),
+    ("signIn", &["inicio de sesion", "contrasena", "pin", "huella", "sign in", "password", "inici de sessio", "contrasenya"]),
+    ("startupApps", &["inicio", "arranque", "startup", "inici", "arrencada"]),
+    ("bluetooth", &["bluetooth", "dispositivos", "devices", "dispositius"]),
+    ("wifi", &["wifi", "wi fi", "wireless", "red inalambrica", "xarxa sense fil"]),
+    ("vpn", &["vpn"]),
+    ("proxy", &["proxy"]),
+    ("microphone", &["microfono", "micro", "microphone", "mic", "microfon"]),
+    ("camera", &["camara", "webcam", "camera"]),
+    ("display", &["pantalla", "brillo", "resolucion", "monitor", "display", "screen", "brightness", "resolution", "brillantor", "resolucio"]),
+    ("sound", &["sonido", "audio", "volumen", "altavoces", "sound", "volume", "speakers", "so", "volum", "altaveus"]),
+    ("notifications", &["notificaciones", "notifications", "notificacions"]),
+    ("power", &["energia", "bateria", "suspension", "power", "battery", "sleep", "suspensio"]),
+    ("storage", &["almacenamiento", "disco", "storage", "disk", "emmagatzematge", "disc"]),
+    ("multitasking", &["multitarea", "multitasking", "multitasca"]),
+    ("clipboard", &["portapapeles", "clipboard", "porta retalls", "portaretalls"]),
+    ("update", &["windows update", "actualizaciones", "actualizacion", "updates", "update", "actualitzacions"]),
+    ("apps", &["aplicaciones", "apps", "programas", "applications", "aplicacions", "programes"]),
+    ("mouse", &["raton", "puntero", "touchpad", "mouse", "ratoli"]),
+    ("typing", &["teclado", "escritura", "keyboard", "typing", "teclat"]),
+    ("printers", &["impresoras", "impresora", "escaner", "printers", "printer", "scanner", "impressores", "impressora"]),
+    ("privacy", &["privacidad", "permisos", "privacy", "permissions", "privadesa"]),
+    ("colors", &["colores", "modo oscuro", "tema", "colors", "colours", "dark mode", "theme", "mode fosc"]),
+    ("personalization", &["personalizacion", "personalization", "personalisation", "personalitzacio"]),
+    ("dateTime", &["fecha", "hora", "date", "time", "data"]),
+    ("language", &["idioma", "region", "language", "regio"]),
+    ("accessibility", &["accesibilidad", "accessibility", "accessibilitat"]),
+    ("accounts", &["cuenta", "cuentas", "account", "accounts", "compte", "comptes"]),
+    ("gaming", &["juegos", "modo juego", "gaming", "game mode", "game bar", "jocs"]),
+    ("security", &["seguridad", "antivirus", "defender", "firewall", "cortafuegos", "security", "seguretat", "tallafoc"]),
+    ("network", &["red", "internet", "ethernet", "network", "xarxa"]),
+    ("about", &["acerca", "informacion del sistema", "sistema", "about", "system", "quant a"]),
+];
+
+/// Settings pages opened with "abre …" alone ("abre el wifi"): names no app has.
+#[rustfmt::skip]
+const SETTINGS_ALONE: &[&str] = &[
+    "wifi", "wi fi", "bluetooth", "vpn", "modo avion", "airplane mode", "mode avio", "luz nocturna", "night
+    light", "llum nocturna", "windows update",
+];
+
+/// ASTRA's own pages in the island, by what they are called: "abre **la
+/// música**", "enséñame **las notificaciones**".
+#[rustfmt::skip]
+const VIEWS: &[(&str, &[&str])] = &[
+    ("media", &["musica", "music", "reproductor"]),
+    ("notifications", &["notificaciones", "avisos", "notifications", "notificacions"]),
+    ("chat", &["chat", "xat"]),
+    ("timer", &["temporizador", "timer", "temporitzador"]),
+    ("note", &["nota", "notas", "note", "notes"]),
+    ("files", &["archivos", "files", "arxius", "fitxers"]),
+];
+
+/// Lock the PC: "bloquea el PC", "lock the computer", "bloqueja l'ordinador".
+const LOCK: &[&str] = &["bloquea", "bloquear", "bloqueame", "lock", "bloqueja", "bloquejar"];
+/// What may follow "bloquea".
+#[rustfmt::skip]
+const LOCK_WHAT: &[&str] = &[
+    "pc", "ordenador", "equipo", "pantalla", "sesion", "portatil", "windows", //
+    "computer", "screen", "laptop", "session", //
+    "ordinador", "sessio",
+];
+
+/// A capture of the screen.
+const CAPTURE: &[&str] = &["captura", "pantallazo", "screenshot", "capture", "screengrab"];
+/// A recording of the screen.
+#[rustfmt::skip]
+const RECORDING: &[&str] = &[
+    "graba", "grabar", "grabacion", "grabando", "grabame", //
+    "record", "recording", //
+    "grava", "gravar", "gravacio", "gravant",
+];
+/// Stopping it: "para de grabar", "stop recording", "atura la gravació".
+#[rustfmt::skip]
+const STOP: &[&str] = &[
+    "para", "parar", "deja", "dejar", "deten", "detener", "termina", "acaba", "quita", //
+    "stop", "end", "finish", //
+    "atura", "aturar", "deixa", "deixar", "acaba",
+];
+/// Starting it, when the screen is not named: "empieza a grabar".
+const BEGIN: &[&str] = &["empieza", "comienza", "inicia", "start", "begin", "comenca", "comencar"];
+const SCREEN: &[&str] = &["pantalla", "screen", "escritorio", "desktop", "escriptori"];
+
+/// "¿Qué hora es?" and the ways of asking it.
+const TIME: &[&[&str]] = &[
+    &["que", "hora", "es"],
+    &["que", "horas", "son"],
+    &["dime", "la", "hora"],
+    &["la", "hora"],
+    &["what", "time", "is", "it"],
+    &["what", "s", "the", "time"],
+    &["whats", "the", "time"],
+    &["what", "is", "the", "time"],
+    &["tell", "me", "the", "time"],
+    &["the", "time"],
+    &["quina", "hora", "es"],
+    &["digues", "me", "l", "hora"],
+    &["l", "hora"],
+];
+/// "¿Qué día es hoy?"
+const DATE: &[&[&str]] = &[
+    &["que", "dia", "es"],
+    &["que", "fecha", "es"],
+    &["a", "que", "dia", "estamos"],
+    &["a", "cuanto", "estamos"],
+    &["dime", "la", "fecha"],
+    &["what", "day", "is", "it"],
+    &["what", "s", "the", "date"],
+    &["whats", "the", "date"],
+    &["what", "is", "the", "date"],
+    &["todays", "date"],
+    &["today", "s", "date"],
+    &["quin", "dia", "es"],
+    &["a", "quin", "dia", "som"],
+    &["quina", "data", "es"],
+];
+/// What may come after the time or the date ("¿qué día es hoy?").
+const NOW: &[&str] = &["hoy", "ahora", "today", "now", "avui", "ara"];
+
+/// The words `i..j`, joined by single spaces.
+fn joined(w: &[Word], i: usize, j: usize) -> String {
+    w.get(i.min(w.len())..j.min(w.len()))
+        .unwrap_or_default()
+        .iter()
+        .map(|x| x.norm.as_str())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Whether `phrase` (words joined by spaces) is in `said` as whole words.
+fn contains_words(said: &str, phrase: &str) -> bool {
+    format!(" {said} ").contains(&format!(" {phrase} "))
+}
+
+/// The Windows Settings page a subject names ("bluetooth", "la pantalla").
+pub fn settings_page(subject: &str) -> Option<&'static str> {
+    let said = joined(&words(subject), 0, usize::MAX);
+    settings_page_of(&said)
+}
+
+fn settings_page_of(said: &str) -> Option<&'static str> {
+    if said.is_empty() {
+        return None;
+    }
+    SETTINGS_SUBJECTS
+        .iter()
+        .find(|(_, names)| names.iter().any(|n| contains_words(said, n)))
+        .map(|(id, _)| *id)
+}
+
+/// Whether the words from `i` are exactly one of `seqs` (and then only
+/// "today"/"now").
+fn asks(w: &[Word], i: usize, seqs: &[&[&str]]) -> bool {
+    seqs.iter().any(|seq| {
+        let end = i + seq.len();
+        end <= w.len()
+            && seq.iter().enumerate().all(|(k, s)| w[i + k].norm == *s)
+            && w[end..].iter().all(|x| NOW.contains(&x.norm.as_str()))
+    })
+}
+
+/// How many words at the start only ask nicely ("¿puedes…?", "por favor").
+fn polite(w: &[Word]) -> usize {
+    let mut i = 0;
+    loop {
+        if is(w, i, &["por"]) && is(w, i + 1, &["favor"]) {
+            i += 2;
+        } else if is(w, i, POLITE) {
+            i += 1;
+        } else {
+            return i;
+        }
+    }
+}
+
+/// The verb at `i` ("abre", "enséñame"), and where what it names starts.
+fn verb_at(w: &[Word], i: usize) -> (bool, usize) {
+    let verb = is(w, i, OPEN) || is(w, i, SHOW);
+    let start = if verb { i + 1 } else { i };
+    (verb, skip(w, start, SMALL))
+}
+
+/// What is named from `from` on, without "app" or "file" at its end.
+fn named(text: &str, w: &[Word], from: usize) -> String {
+    let mut end = w.len();
+    while end > from + 1 && is(w, end - 1, KINDS) {
+        end -= 1;
+    }
+    span(text, w, from, end)
+}
+
+/// Skips what stands between a verb and the name: "la app de", "el archivo".
+fn past_filler(w: &[Word], mut i: usize) -> usize {
+    loop {
+        let next = skip(w, skip(w, i, FILLER), ARTICLES);
+        if next == i {
+            return i;
+        }
+        i = next;
+    }
+}
+
+/// The PC's own commands, read before the others: the time and the date,
+/// recording, a capture, locking, and Settings pages.
+fn system(text: &str, w: &[Word], i: usize) -> Option<Intent> {
+    let first = w.get(i)?.norm.as_str();
+    if asks(w, i, TIME) {
+        return Some(Intent::Time);
+    }
+    if asks(w, i, DATE) {
+        return Some(Intent::Date);
+    }
+
+    // Recording the screen: "graba la pantalla", "para de grabar".
+    if has(&w[i..], RECORDING) {
+        let stop =
+            STOP.contains(&first) || phrase(&w[i..], &["turn", "off"]).is_some() || (first != "start" && has(&w[i..], &["stop"]));
+        if stop {
+            return Some(Intent::Record { on: false });
+        }
+        if has(&w[i..], SCREEN) || BEGIN.contains(&first) || w.len() - i == 1 || RECORDING.contains(&first) {
+            return Some(Intent::Record { on: true });
+        }
+    }
+
+    // A capture: "haz una captura", "take a screenshot", "fes una captura".
+    if has(&w[i..], CAPTURE) {
+        return Some(Intent::Screenshot);
+    }
+
+    // Lock: "bloquea el PC".
+    if LOCK.contains(&first) {
+        let rest = skip(w, i + 1, OF);
+        if rest >= w.len() || LOCK_WHAT.contains(&w[rest].norm.as_str()) {
+            return Some(Intent::Lock);
+        }
+    }
+
+    let (verb, after) = verb_at(w, i);
+
+    // Settings: "abre los ajustes de Bluetooth", "ajustes de pantalla",
+    // "bluetooth settings", "abre los ajustes de ASTRA".
+    if let Some(s) = (i..w.len()).find(|&k| SETTINGS.contains(&w[k].norm.as_str())) {
+        // "(abre) los ajustes de …" or "(open the) … settings".
+        let (from, to) = if s == after || s == i {
+            (skip(w, s + 1, OF), w.len())
+        } else if s + 1 == w.len() {
+            (after, s)
+        } else {
+            (s, s)
+        };
+        let subject = joined(w, from, to);
+        let page = settings_page_of(&subject);
+        let leads = s == after || s == i;
+        if subject.split(' ').any(|x| x == "astra") && (leads || verb || to - from == 1) {
+            return Some(Intent::AstraSettings);
+        }
+        if leads && from >= w.len() {
+            return Some(Intent::OpenApp { name: "Settings".into() });
+        }
+        if let Some(page) = page.filter(|_| from < to) {
+            return Some(Intent::WindowsSettings { page: page.into() });
+        }
+        if from < to && (leads || verb) {
+            return Some(Intent::Find {
+                query: span(text, w, from, to),
+            });
+        }
+    }
+
+    None
+}
+
+/// "Open …", "show me …", "find …": ASTRA's pages, Settings pages, the
+/// palette, or an app. Read last: "start a timer" is a timer.
+fn open(text: &str, w: &[Word], i: usize) -> Option<Intent> {
+    let first = w.get(i)?.norm.as_str();
+    let (verb, after) = verb_at(w, i);
+    if verb {
+        // What follows, without "de ASTRA" at the end.
+        let mut end = w.len();
+        if end >= 2 && w[end - 1].norm == "astra" && is(w, end - 2, &["de", "d", "of", "in", "en"]) {
+            end -= 2;
+        }
+        let said = joined(w, after, end);
+        // One of ASTRA's own pages: "abre la música", "enséñame las notificaciones".
+        if let Some((view, _)) = VIEWS.iter().find(|(_, names)| names.contains(&said.as_str())) {
+            return Some(Intent::Show { view: (*view).into() });
+        }
+        // A Settings page no app is called: "abre el wifi".
+        if OPEN.contains(&first) && SETTINGS_ALONE.contains(&said.as_str()) {
+            if let Some(page) = settings_page_of(&said) {
+                return Some(Intent::WindowsSettings { page: page.into() });
+            }
+        }
+    }
+
+    // Find: "búscame Spotify", "busca el archivo factura", "find the budget".
+    if FIND.contains(&first) && !has(&w[i..], WEB) {
+        return Some(Intent::Find {
+            query: named(text, w, past_filler(w, i + 1)),
+        });
+    }
+
+    // An app: "ábreme Spotify", "abre la app de Discord", "open Spotify", "obre l'Spotify".
+    if OPEN.contains(&first) {
+        let name = named(text, w, past_filler(w, i + 1));
+        if !name.is_empty() {
+            return Some(Intent::OpenApp { name });
+        }
+    }
+    None
+}
+
 /// Reads a command (what was said after the wake phrase, or a dictation).
 pub fn parse(text: &str) -> Intent {
     // The wake phrase said again at the start goes ("Oye Astra, pon música").
@@ -447,6 +885,11 @@ pub fn parse(text: &str) -> Intent {
         Some(l) => &text[..l.end],
         None => return Intent::Nothing,
     };
+    // "¿Puedes…?", "can you…": what is asked comes after.
+    let lead = polite(&w);
+    if lead < w.len() {
+        w.drain(..lead);
+    }
     let first = w[0].norm.as_str();
 
     // The screen: "¿qué es esto?", "ayúdame con esto", "what's on my screen".
@@ -491,6 +934,11 @@ pub fn parse(text: &str) -> Intent {
         if let Some(seconds) = duration(text) {
             return Intent::Timer { seconds };
         }
+    }
+
+    // The PC: the time, recording, a capture, locking, Settings pages.
+    if let Some(intent) = system(text, &w, 0) {
+        return intent;
     }
 
     // Modes: "modo juego", "game mode", "mode joc", "quita el modo".
@@ -613,17 +1061,9 @@ pub fn parse(text: &str) -> Intent {
         }
     }
 
-    // An app: "abre Discord", "open Spotify", "obre el Discord".
-    if [
-        "abre", "abrir", "ejecuta", "lanza", "inicia", "open", "launch", "start", "obre", "obrir", "executa",
-    ]
-    .contains(&first)
-    {
-        let i = skip(&w, 1, ARTICLES);
-        let name = tail(text, &w, i);
-        if !name.is_empty() {
-            return Intent::OpenApp { name };
-        }
+    // ASTRA's pages, Settings pages, a search, an app.
+    if let Some(intent) = open(text, &w, 0) {
+        return intent;
     }
 
     Intent::Ask { question: clean(text) }
@@ -938,6 +1378,211 @@ mod tests {
             }
         );
         assert_eq!(parse("obre l'Spotify"), Intent::OpenApp { name: "Spotify".into() });
+    }
+
+    fn app(name: &str) -> Intent {
+        Intent::OpenApp { name: name.into() }
+    }
+
+    fn find(query: &str) -> Intent {
+        Intent::Find { query: query.into() }
+    }
+
+    fn page(id: &str) -> Intent {
+        Intent::WindowsSettings { page: id.into() }
+    }
+
+    fn show(view: &str) -> Intent {
+        Intent::Show { view: view.into() }
+    }
+
+    #[test]
+    fn opening_apps_said_every_way() {
+        // Spanish.
+        assert_eq!(parse("Ábreme Spotify"), app("Spotify"));
+        assert_eq!(parse("abre Spotify, por favor"), app("Spotify"));
+        assert_eq!(parse("Abre el Discord."), app("Discord"));
+        assert_eq!(parse("¿Puedes abrir Spotify?"), app("Spotify"));
+        assert_eq!(parse("abre la app de Spotify"), app("Spotify"));
+        assert_eq!(parse("Abre la aplicación de WhatsApp"), app("WhatsApp"));
+        assert_eq!(parse("me abres el Steam"), app("Steam"));
+        // English.
+        assert_eq!(parse("open Spotify"), app("Spotify"));
+        assert_eq!(parse("Can you open Spotify please?"), app("Spotify"));
+        assert_eq!(parse("launch the Discord app"), app("Discord"));
+        // Catalan.
+        assert_eq!(parse("obre Spotify"), app("Spotify"));
+        assert_eq!(parse("Obre'm l'Spotify"), app("Spotify"));
+        assert_eq!(parse("pots obrir el Discord?"), app("Discord"));
+        // "Los ajustes" alone: the Settings app.
+        assert_eq!(parse("abre los ajustes"), app("Settings"));
+        assert_eq!(parse("open settings"), app("Settings"));
+    }
+
+    #[test]
+    fn finding_things() {
+        assert_eq!(parse("búscame Spotify"), find("Spotify"));
+        assert_eq!(parse("busca la app de Photoshop"), find("Photoshop"));
+        assert_eq!(parse("Busca el archivo presupuesto"), find("presupuesto"));
+        assert_eq!(parse("busca en mis archivos la factura de enero"), find("factura de enero"));
+        assert_eq!(parse("find the budget file"), find("budget"));
+        assert_eq!(parse("search for my CV"), find("CV"));
+        assert_eq!(parse("cerca l'arxiu pressupost"), find("pressupost"));
+        assert_eq!(parse("busca'm el Photoshop"), find("Photoshop"));
+        assert_eq!(parse("busca"), find(""));
+        // On the web: a question for the AI.
+        assert!(matches!(parse("busca en internet el tiempo en Roma"), Intent::Ask { .. }));
+        assert!(matches!(parse("search Google for flights"), Intent::Ask { .. }));
+    }
+
+    #[test]
+    fn windows_settings_pages() {
+        assert_eq!(parse("abre los ajustes de Bluetooth"), page("bluetooth"));
+        assert_eq!(parse("Abre el wifi"), page("wifi"));
+        assert_eq!(parse("ajustes de pantalla"), page("display"));
+        assert_eq!(parse("abre la configuración de sonido"), page("sound"));
+        assert_eq!(parse("abre los ajustes de no molestar"), page("focus"));
+        assert_eq!(parse("configuración del fondo de pantalla"), page("background"));
+        assert_eq!(parse("abre el modo avión"), page("airplane"));
+        assert_eq!(parse("open bluetooth settings"), page("bluetooth"));
+        assert_eq!(parse("open the display settings"), page("display"));
+        assert_eq!(parse("night light settings"), page("nightLight"));
+        assert_eq!(parse("obre la configuració del so"), page("sound"));
+        assert_eq!(parse("obre el bluetooth"), page("bluetooth"));
+        // A subject the table does not know: the palette looks for it.
+        assert_eq!(parse("abre los ajustes de fuentes"), find("fuentes"));
+        // Not settings at all.
+        assert!(matches!(parse("dame opciones para cenar"), Intent::Ask { .. }));
+        assert_eq!(settings_page("la luz nocturna"), Some("nightLight"));
+        assert_eq!(settings_page("nada"), None);
+        // Every page named is one the palette can open.
+        for (id, _) in SETTINGS_SUBJECTS {
+            assert!(crate::palette::windows_settings_uri(id).is_some(), "{id}");
+        }
+    }
+
+    #[test]
+    fn astra_itself() {
+        assert_eq!(parse("abre los ajustes de ASTRA"), Intent::AstraSettings);
+        assert_eq!(parse("ajustes de Astra"), Intent::AstraSettings);
+        assert_eq!(parse("open ASTRA settings"), Intent::AstraSettings);
+        assert_eq!(parse("obre la configuració d'ASTRA"), Intent::AstraSettings);
+        assert_eq!(parse("abre la música"), show("media"));
+        assert_eq!(parse("enséñame las notificaciones"), show("notifications"));
+        assert_eq!(parse("muéstrame mis notificaciones"), show("notifications"));
+        assert_eq!(parse("abre el chat"), show("chat"));
+        assert_eq!(parse("abre el temporizador"), show("timer"));
+        assert_eq!(parse("show me the notifications"), show("notifications"));
+        assert_eq!(parse("open the chat"), show("chat"));
+        assert_eq!(parse("ensenya'm les notificacions"), show("notifications"));
+        assert_eq!(parse("obre el xat"), show("chat"));
+        assert_eq!(parse("abre la nota de ASTRA"), show("note"));
+    }
+
+    #[test]
+    fn the_pc() {
+        assert_eq!(parse("bloquea el PC"), Intent::Lock);
+        assert_eq!(parse("Bloquea el ordenador."), Intent::Lock);
+        assert_eq!(parse("lock the computer"), Intent::Lock);
+        assert_eq!(parse("bloqueja l'ordinador"), Intent::Lock);
+        assert_eq!(parse("haz una captura"), Intent::Screenshot);
+        assert_eq!(parse("haz una captura de pantalla"), Intent::Screenshot);
+        assert_eq!(parse("take a screenshot"), Intent::Screenshot);
+        assert_eq!(parse("fes una captura"), Intent::Screenshot);
+        assert_eq!(parse("graba la pantalla"), Intent::Record { on: true });
+        assert_eq!(parse("empieza a grabar"), Intent::Record { on: true });
+        assert_eq!(parse("start recording"), Intent::Record { on: true });
+        assert_eq!(parse("record the screen"), Intent::Record { on: true });
+        assert_eq!(parse("grava la pantalla"), Intent::Record { on: true });
+        assert_eq!(parse("para de grabar"), Intent::Record { on: false });
+        assert_eq!(parse("deja de grabar"), Intent::Record { on: false });
+        assert_eq!(parse("detén la grabación"), Intent::Record { on: false });
+        assert_eq!(parse("stop recording"), Intent::Record { on: false });
+        assert_eq!(parse("atura la gravació"), Intent::Record { on: false });
+        assert_eq!(parse("¿Qué hora es?"), Intent::Time);
+        assert_eq!(parse("dime la hora"), Intent::Time);
+        assert_eq!(parse("What time is it?"), Intent::Time);
+        assert_eq!(parse("what's the time"), Intent::Time);
+        assert_eq!(parse("Quina hora és?"), Intent::Time);
+        assert_eq!(parse("¿Qué día es hoy?"), Intent::Date);
+        assert_eq!(parse("¿A qué día estamos?"), Intent::Date);
+        assert_eq!(parse("what day is it today"), Intent::Date);
+        assert_eq!(parse("quin dia és avui"), Intent::Date);
+        // Questions about other times are for the AI.
+        assert!(matches!(parse("¿Qué hora es en Tokio?"), Intent::Ask { .. }));
+        assert!(matches!(parse("¿qué día es el partido?"), Intent::Ask { .. }));
+        // The volume and the timer, asked nicely.
+        assert_eq!(
+            parse("pon el volumen al 30"),
+            Intent::Volume {
+                change: VolumeChange::Set(30)
+            }
+        );
+        assert_eq!(
+            parse("¿puedes subir el volumen?"),
+            Intent::Volume {
+                change: VolumeChange::Up
+            }
+        );
+        assert_eq!(parse("start a timer for 5 minutes"), Intent::Timer { seconds: 300 });
+        assert_eq!(parse("pon un temporizador de 10 minutos"), Intent::Timer { seconds: 600 });
+    }
+
+    /// The phrases quoted in a line («…» or “…”).
+    fn quoted(line: &str) -> Vec<&str> {
+        let mut out = Vec::new();
+        let mut rest = line;
+        while let Some(i) = rest.find(['«', '“']) {
+            let open = rest[i..].chars().next().unwrap();
+            let close = if open == '«' { '»' } else { '”' };
+            let from = i + open.len_utf8();
+            let Some(j) = rest[from..].find(close) else { break };
+            out.push(&rest[from..from + j]);
+            rest = &rest[from + j + close.len_utf8()..];
+        }
+        out
+    }
+
+    /// The examples Settings shows ("Qué puedes decir") are all understood
+    /// without the AI, in every language.
+    #[test]
+    fn the_examples_in_settings_work() {
+        for (lang, file) in [
+            ("es", include_str!("../../../locales/es-ES.json")),
+            ("en", include_str!("../../../locales/en-US.json")),
+            ("ca", include_str!("../../../locales/ca-ES.json")),
+        ] {
+            let cat: serde_json::Value = serde_json::from_str(file).unwrap();
+            let say = cat["settings"]["dictation"]["say"]
+                .as_object()
+                .expect("settings.dictation.say");
+            let mut n = 0;
+            for (key, line) in say {
+                if key == "title" || key == "intro" {
+                    continue;
+                }
+                let line = line.as_str().unwrap();
+                for example in quoted(line) {
+                    n += 1;
+                    let i = parse(example);
+                    assert!(
+                        !matches!(i, Intent::Ask { .. } | Intent::Nothing | Intent::Screen { .. }),
+                        "{lang} {key}: «{example}» → {i:?}"
+                    );
+                }
+            }
+            assert!(n >= 12, "{lang}: {n} examples");
+            // The examples given when ASTRA does not understand.
+            let hint = cat["voice"]["examples"].as_str().unwrap();
+            let examples = quoted(hint);
+            assert_eq!(examples.len(), 3, "{lang}: {hint}");
+            for example in examples {
+                assert!(
+                    !matches!(parse(example), Intent::Ask { .. } | Intent::Nothing),
+                    "{lang}: «{example}»"
+                );
+            }
+        }
     }
 
     #[test]

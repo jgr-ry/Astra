@@ -3,13 +3,18 @@
 // AI's answer, written in the island and read aloud (only for a question
 // asked by voice). Esc or a click stops the reading and closes it.
 //
-// In a plain browser `?voice=listening` (or thinking, speaking, done, error)
-// keeps one moment on show; `?voice` plays them in turn.
+// The offline commands are done in Rust, or here when they are the island's
+// own (a page, the palette with the words said, a snip, recording: `show`);
+// several apps that fit are shown to tap; an action the AI asks for while
+// answering a spoken question is allowed or not right here (`confirm`).
+//
+// In a plain browser `?voice=listening` (or thinking, speaking, done, open,
+// choose, confirm, error) keeps one moment on show; `?voice` plays them in turn.
 
 import { createSignal, onCleanup, type Accessor } from "solid-js";
-import { IS_TAURI, on, voiceBridge, type VoiceEvent } from "../shared/bridge";
+import { IS_TAURI, on, voiceBridge, type ActionView, type PaletteApp, type VoiceEvent } from "../shared/bridge";
 
-export type VoicePhase = "idle" | "listening" | "thinking" | "answer" | "done" | "error";
+export type VoicePhase = "idle" | "listening" | "thinking" | "answer" | "done" | "choose" | "error";
 
 export interface VoiceState {
   phase: VoicePhase;
@@ -25,9 +30,28 @@ export interface VoiceState {
   /** Could not: `voice.error.<code>`. */
   code: string | null;
   speaking: boolean;
+  /** Apps that fit what was said, to tap (phase "choose"). */
+  choices: PaletteApp[];
+  /** An action the AI asks for while answering, waiting for a yes or a no. */
+  confirm: ActionView | null;
 }
 
-export const IDLE_VOICE: VoiceState = { phase: "idle", heard: null, answer: "", writing: false, what: null, detail: null, code: null, speaking: false };
+export const IDLE_VOICE: VoiceState = {
+  phase: "idle",
+  heard: null,
+  answer: "",
+  writing: false,
+  what: null,
+  detail: null,
+  code: null,
+  speaking: false,
+  choices: [],
+  confirm: null,
+};
+
+/** What the island made of a `show` (main.tsx does it): another page took the
+ *  voice's place, or it is done, or it could not. */
+export type ShowOutcome = "left" | { done: string; detail?: string } | { error: string; detail?: string };
 
 /** What the island shows once `e` arrives (pure). */
 export function nextVoice(s: VoiceState, e: VoiceEvent): VoiceState {
@@ -42,6 +66,11 @@ export function nextVoice(s: VoiceState, e: VoiceEvent): VoiceState {
       return { ...s, phase: "done", what: e.what, detail: e.detail };
     case "error":
       return { ...s, phase: "error", code: e.code, detail: e.detail };
+    case "choose":
+      return { ...s, phase: "choose", choices: e.apps };
+    case "show":
+      // Done by the island (the store asks main.tsx).
+      return s;
     case "ask":
     case "screen":
       return { ...s, phase: "answer", heard: e.question, answer: "", writing: true };
@@ -50,10 +79,17 @@ export function nextVoice(s: VoiceState, e: VoiceEvent): VoiceState {
   }
 }
 
+/** How long the words take to leave before the island closes by itself (ms). */
+export const VOICE_LEAVE_MS = 240;
+
 /** How long a moment stays before the island closes by itself (ms); null: until it is over. */
 export function voiceLinger(s: VoiceState): number | null {
+  // Read aloud (the time, the date): until it has been said.
+  if (s.speaking && s.phase !== "answer") return null;
   if (s.phase === "done") return 2600;
-  if (s.phase === "error") return 3600;
+  // «No te he entendido» comes with three things to say instead: time to read them.
+  if (s.phase === "error") return s.code === "notUnderstood" ? 7000 : 3600;
+  if (s.phase === "choose") return 15000;
   // The answer stays while it is written and read, then a little longer to read it.
   if (s.phase === "answer") return s.writing || s.speaking ? null : 8000;
   return null;
@@ -73,9 +109,17 @@ export function waveBars(level: number, n: number, t: number): number[] {
 export interface VoiceStore {
   state: Accessor<VoiceState>;
   level: Accessor<number>;
+  /** Its words are on their way out (the island closes by itself next). */
+  leaving: Accessor<boolean>;
   /** The chat's answer to the spoken question (from the chat store);
    *  `failed`: it could not be asked (said in the island, not read aloud). */
   setAnswer(text: string, writing: boolean, failed?: boolean): void;
+  /** The action the AI asks for, from the chat's last answer (null: none waiting). */
+  setConfirm(view: ActionView | null): void;
+  /** The user's answer to it, in the island. */
+  answerConfirm(answer: "once" | "no"): void;
+  /** One of the apps shown to choose from was tapped. */
+  choose(app: PaletteApp): void;
   /** Stop reading aloud and close (Esc, a click, the island closing). */
   dismiss(): void;
   stopSpeaking(): void;
@@ -90,23 +134,48 @@ export function createVoiceStore(hooks: {
   ask: (question: string) => void;
   /** The screen, with a question said aloud. */
   screen: (question: string) => void;
+  /** What the island does itself: a page, the palette with words, ASTRA's
+   *  settings, a snip, recording (crates/astra-app/src/voice.rs `Show`). */
+  show?: (target: string, detail: string | null) => ShowOutcome;
+  /** Starts an app tapped among several (true: it started). */
+  launch?: (app: PaletteApp) => Promise<boolean>;
+  /** Allows (or not) the action the AI asks for. */
+  answer?: (id: string, answer: "once" | "no") => void;
   /** A sound when the phrase is heard. */
   chime?: () => void;
 }): VoiceStore {
   const [state, setState] = createSignal<VoiceState>(IDLE_VOICE);
   const [level, setLevel] = createSignal(0);
   let timer = 0;
+  // Before it closes by itself the island's words leave with their own
+  // animation (Voice.tsx `data-leaving`), like the quick alerts.
+  const [leaving, setLeaving] = createSignal(false);
   const linger = (s: VoiceState) => {
     window.clearTimeout(timer);
     const ms = voiceLinger(s);
-    if (ms !== null && IS_TAURI) timer = window.setTimeout(() => dismiss(), ms);
+    if (ms !== null && IS_TAURI)
+      timer = window.setTimeout(() => {
+        setLeaving(true);
+        timer = window.setTimeout(() => dismiss(), VOICE_LEAVE_MS);
+      }, ms);
   };
   const set = (s: VoiceState) => {
+    setLeaving(false);
     setState(s);
     linger(s);
   };
+  /** Another page took the voice's place: it goes quietly, the island stays open. */
+  const leave = () => {
+    window.clearTimeout(timer);
+    setLeaving(false);
+    if (state().speaking) void voiceBridge.stopSpeaking();
+    void voiceBridge.done();
+    setState(IDLE_VOICE);
+    setLevel(0);
+  };
   const dismiss = () => {
     window.clearTimeout(timer);
+    setLeaving(false);
     const was = state().phase;
     if (state().speaking) void voiceBridge.stopSpeaking();
     if (was === "listening") void voiceBridge.cancel();
@@ -131,12 +200,19 @@ export function createVoiceStore(hooks: {
     if (e.kind === "thinking") setLevel(0);
     if (e.kind === "ask") hooks.ask(e.question);
     if (e.kind === "screen") hooks.screen(e.question);
+    if (e.kind === "show") {
+      const out = hooks.show?.(e.target, e.detail) ?? { error: "system" };
+      if (out === "left") leave();
+      else if ("done" in out) set({ ...state(), phase: "done", what: out.done, detail: out.detail ?? null });
+      else set({ ...state(), phase: "error", code: out.error, detail: out.detail ?? null });
+    }
   });
   onCleanup(() => void off.then((f) => f()));
 
   const store: VoiceStore = {
     state,
     level,
+    leaving,
     setAnswer(text, writing, failed = false) {
       const s = state();
       if (s.phase !== "answer" || (s.answer === text && s.writing === writing)) return;
@@ -144,6 +220,26 @@ export function createVoiceStore(hooks: {
       set({ ...s, answer: text, writing });
       // Written: read aloud (Rust reads only with "Responder en voz alta" on).
       if (done && !failed && text.trim() && IS_TAURI) void voiceBridge.speak(text);
+    },
+    setConfirm(view) {
+      const s = state();
+      const now = s.phase === "answer" && view?.status === "ask" ? view : null;
+      if ((s.confirm?.id ?? null) === (now?.id ?? null) && s.confirm?.status === now?.status) return;
+      if (s.phase !== "answer" && !s.confirm) return;
+      set({ ...s, confirm: now });
+    },
+    answerConfirm(answer) {
+      const c = state().confirm;
+      if (!c) return;
+      set({ ...state(), confirm: null });
+      hooks.answer?.(c.id, answer);
+    },
+    choose(app) {
+      const s = state();
+      if (s.phase !== "choose") return;
+      void (hooks.launch?.(app) ?? Promise.resolve(false)).then((ok) =>
+        set(ok ? { ...state(), phase: "done", what: "open", detail: app.name, choices: [] } : { ...state(), phase: "error", code: "system", detail: null, choices: [] }),
+      );
     },
     dismiss,
     stopSpeaking: () => void voiceBridge.stopSpeaking(),
@@ -164,6 +260,25 @@ function preview(setState: (s: VoiceState) => void, setLevel: (l: number) => voi
     thinking: { ...IDLE_VOICE, phase: "thinking", heard },
     speaking: { ...IDLE_VOICE, phase: "answer", heard, answer, speaking: true },
     done: { ...IDLE_VOICE, phase: "done", heard: "Pon un temporizador de diez minutos", what: "timer", detail: "600" },
+    open: { ...IDLE_VOICE, phase: "done", heard: "Ábreme Spotify", what: "open", detail: "Spotify" },
+    choose: {
+      ...IDLE_VOICE,
+      phase: "choose",
+      heard: "Abre Office",
+      choices: [
+        { name: "Word", id: "word" },
+        { name: "Excel", id: "excel" },
+        { name: "PowerPoint", id: "powerpoint" },
+      ],
+    },
+    confirm: {
+      ...IDLE_VOICE,
+      phase: "answer",
+      heard: "Ábreme la web del tiempo",
+      writing: true,
+      confirm: { id: "c1", kind: "openLink", status: "ask", label: "https://www.aemet.es", detail: "https://www.aemet.es", at: 0 },
+    },
+    notUnderstood: { ...IDLE_VOICE, phase: "error", heard: "Ponme algo bonito", code: "notUnderstood" },
     error: { ...IDLE_VOICE, phase: "error", code: "noApp", detail: "Discordia" },
   };
   const order = ["listening", "thinking", "speaking", "done"];

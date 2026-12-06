@@ -2186,6 +2186,7 @@ function VoiceGroup(props: P): JSX.Element {
     ...((voices() ?? []) as SystemVoice[]).map((x) => ({ value: x.id, label: `${x.name} (${x.language})` })),
   ];
   return (
+    <>
     <Group title={t("dictation.voiceTitle")}>
       <Row label={t("dictation.wake")} description={state()} info={t("dictation.wakeInfo")}>
         <Show when={enabled() && status()?.listening && !status()?.reason}>
@@ -2204,6 +2205,9 @@ function VoiceGroup(props: P): JSX.Element {
           ]}
           onChange={(x) => set({ sensitivity: x })}
         />
+      </Row>
+      <Row label={t("dictation.askAi")} description={t("dictation.askAiHint")} disabled={!enabled()}>
+        <Toggle label={t("dictation.askAi")} checked={v().askAi} disabled={!enabled()} onChange={(x) => set({ askAi: x })} />
       </Row>
       <Row label={t("dictation.speak")} description={t("dictation.speakHint")} disabled={!enabled()}>
         <Toggle label={t("dictation.speak")} checked={v().speak} disabled={!enabled()} onChange={(x) => set({ speak: x })} />
@@ -2224,7 +2228,29 @@ function VoiceGroup(props: P): JSX.Element {
       </Row>
       <Row label={t("dictation.privacy")} description={t("dictation.privacyInfo")} />
     </Group>
+    {/* What can be said without any AI (astra-core voice.rs; a test checks every example). */}
+    <HowTo title={t("dictation.say.title")}>
+      <div class="howto">
+        <p>{t("dictation.say.intro")}</p>
+      </div>
+      <For each={VOICE_SAY}>
+        {(k) => {
+          const [label, examples] = splitSay(t(`dictation.say.${k}`));
+          return <Row label={label} description={examples} />;
+        }}
+      </For>
+    </HowTo>
+    </>
   );
+}
+
+/** The groups of «Qué puedes decir», in order (`settings.dictation.say.<k>`). */
+const VOICE_SAY = ["apps", "find", "settings", "astra", "sound", "music", "time", "pc", "modes"] as const;
+
+/** "Apps: «Ábreme Spotify» · …" → its label and its examples. */
+function splitSay(line: string): [string, string] {
+  const i = line.indexOf(": ");
+  return i < 0 ? ["", line] : [line.slice(0, i), line.slice(i + 2)];
 }
 
 /** «¿Qué hay en pantalla?»: its switch (also in Features); its shortcut is in Keyboard. */

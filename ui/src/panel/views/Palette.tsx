@@ -60,6 +60,8 @@ export function paletteView(
   canAsk: () => boolean = () => true,
   /** The pages of ASTRA Settings the palette may open (Battery only on a laptop). */
   pages: () => readonly string[] = () => [],
+  /** Words to open with, once («Oye ASTRA, búscame…»); read as it opens. */
+  seed: () => string | null = () => null,
 ): ViewSpec {
   const [rows, setRows] = createSignal(4);
   // The dictation's first-time choice or note, under the field.
@@ -87,6 +89,7 @@ export function paletteView(
         selection={selection}
         canAsk={canAsk}
         pages={pages}
+        seed={seed}
       />
     ),
   };
@@ -105,6 +108,7 @@ function Palette(props: {
   selection: PaletteSelection;
   canAsk: () => boolean;
   pages: () => readonly string[];
+  seed: () => string | null;
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(k, a);
   const selActs = createMemo(() => selectionActions(props.catalog));
@@ -116,7 +120,7 @@ function Palette(props: {
     micRoom.disconnect();
     props.onExtra(0);
   });
-  const [query, setQuery] = createSignal("");
+  const [query, setQuery] = createSignal(untrack(() => props.seed()) ?? "");
   const [clips, setClips] = createSignal<ClipItem[]>([]);
   const [selected, setSelected] = createSignal(0);
   // The selected text this palette acts on. It is read after the palette

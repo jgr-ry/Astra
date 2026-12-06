@@ -14,16 +14,22 @@
 //!
 //! After the phrase: the island opens on «Te escucho…» with the level of the
 //! voice (and the microphone dot), what is said is heard until a pause (10 s
-//! at most), written down, and done (`astra_core::voice::parse`): the music,
-//! a timer, a reminder, a mode, an app, Do not disturb, the volume, the home
-//! (`set_home_handler`), the screen, or else a question for the
-//! chat, whose answer is read aloud (only for questions asked by voice).
+//! at most), written down, and done (`astra_core::voice::parse`), without
+//! any AI: the music, a timer, a reminder, a mode, an app (the palette's own
+//! list; several that fit are shown to tap), a search (the palette, with the
+//! words), a page of Windows Settings or of ASTRA, Do not disturb, the
+//! volume, locking the PC, a capture or a recording of the screen, the time
+//! and the date, the home (`set_home_handler`). Only the screen and what is
+//! none of these go to the chat (with "Preguntar a la IA" on), whose answer
+//! is read aloud; the actions it asks for on the way that are harmless run
+//! at once, the rest ask in the island (`ActionsConfig::asks`).
 
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::mpsc::{sync_channel, TrySendError};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
+use astra_core::actions::App;
 use astra_core::voice::{self as words, HomeCommand, Intent, MediaVerb, Sensitivity, VolumeChange};
 use astra_voice::{Budget, Listener, Model, Transcriber, WakeGate};
 use parking_lot::Mutex;
@@ -61,6 +67,18 @@ pub enum VoiceEvent {
     /// Done here: `what` names it (`voice.done.<what>`), `detail` fills it in.
     Done {
         what: String,
+        detail: Option<String>,
+    },
+    /// Several apps fit what was said: the island shows them to tap
+    /// (started with `palette_launch`).
+    Choose {
+        apps: Vec<App>,
+    },
+    /// For the island, which does it: `palette` (with `detail` as its
+    /// words), one of its pages (`chat`, `media`, `notifications`, `timer`,
+    /// `note`, `files`), ASTRA's `settings`, a `snip`, `record`, `recordStop`.
+    Show {
+        target: String,
         detail: Option<String>,
     },
     /// For the chat: ask the AI (and read the answer aloud).
@@ -503,10 +521,12 @@ async fn route(app: &AppHandle, core: &Arc<AppCore>, text: String) {
         let f = core.features.lock();
         (f.chat, f.chat && f.screen_look)
     };
+    let ask_ai = core.general.lock().voice.ask_ai;
     match intent {
         Intent::Nothing => fail(app, "nothing", None),
-        Intent::Ask { question } if chat_on => emit(app, VoiceEvent::Ask { question }),
-        Intent::Ask { .. } => fail(app, "noChat", None),
+        Intent::Ask { question } if chat_on && ask_ai => emit(app, VoiceEvent::Ask { question }),
+        // Not a command, and no AI to ask: what can be said instead.
+        Intent::Ask { .. } => fail(app, "notUnderstood", None),
         Intent::Screen { question } if screen_on => emit(app, VoiceEvent::Screen { question }),
         Intent::Screen { .. } => fail(app, "noScreen", None),
         Intent::Media { verb } => {
@@ -589,12 +609,41 @@ async fn route(app: &AppHandle, core: &Arc<AppCore>, text: String) {
                     }
                 }
                 astra_core::actions::AppMatch::Many(list) => {
-                    let names: Vec<String> = list.into_iter().take(4).map(|a| a.name).collect();
-                    fail(app, "ambiguous", Some(names.join(" · ")));
+                    // Only what the palette can start (it starts the one tapped).
+                    let apps: Vec<App> = list.into_iter().filter(astra_core::palette::listed_app).take(4).collect();
+                    if apps.is_empty() {
+                        return fail(app, "noApp", Some(name));
+                    }
+                    hold(false);
+                    emit(app, VoiceEvent::Choose { apps });
                 }
                 astra_core::actions::AppMatch::None => fail(app, "noApp", Some(name)),
             }
         }
+        Intent::Find { query } => show(app, "palette", Some(query)),
+        Intent::Show { view } => show(app, &view, None),
+        Intent::AstraSettings => show(app, "settings", None),
+        Intent::Screenshot => show(app, "snip", None),
+        Intent::Record { on } => show(app, if on { "record" } else { "recordStop" }, None),
+        Intent::WindowsSettings { page } => {
+            let Some(uri) = astra_core::palette::windows_settings_uri(&page) else {
+                return fail(app, "system", None);
+            };
+            if !astra_platform::desktop::settings_pages() {
+                return fail(app, "noSettings", None);
+            }
+            match tauri::async_runtime::spawn_blocking(move || astra_platform::desktop::open_uri(uri)).await {
+                Ok(Ok(())) => done(app, "winSettings", Some(page)),
+                _ => fail(app, "system", None),
+            }
+        }
+        Intent::Lock => match tauri::async_runtime::spawn_blocking(astra_platform::phone_presence::lock_session).await {
+            Ok(Ok(())) => done(app, "lock", None),
+            _ => fail(app, "noLock", None),
+        },
+        // The island writes them in the user's language (and reads them aloud).
+        Intent::Time => done(app, "time", Some(chrono::Local::now().format("%H:%M").to_string())),
+        Intent::Date => done(app, "date", Some(chrono::Local::now().format("%Y-%m-%d").to_string())),
         Intent::Home(command) => {
             let _ = app.emit("astra://home-intent", &command);
             match HOME.get() {
@@ -608,6 +657,18 @@ async fn route(app: &AppHandle, core: &Arc<AppCore>, text: String) {
     }
 }
 
+/// Something the island does itself (a page, the palette, a capture).
+fn show(app: &AppHandle, target: &str, detail: Option<String>) {
+    hold(false);
+    emit(
+        app,
+        VoiceEvent::Show {
+            target: target.into(),
+            detail,
+        },
+    );
+}
+
 fn intent_name(i: &Intent) -> &'static str {
     match i {
         Intent::Media { .. } => "media",
@@ -616,6 +677,15 @@ fn intent_name(i: &Intent) -> &'static str {
         Intent::Remind { .. } => "remind",
         Intent::Mode { .. } => "mode",
         Intent::OpenApp { .. } => "openApp",
+        Intent::Find { .. } => "find",
+        Intent::WindowsSettings { .. } => "windowsSettings",
+        Intent::AstraSettings => "astraSettings",
+        Intent::Show { .. } => "show",
+        Intent::Lock => "lock",
+        Intent::Screenshot => "screenshot",
+        Intent::Record { .. } => "record",
+        Intent::Time => "time",
+        Intent::Date => "date",
         Intent::DoNotDisturb { .. } => "dnd",
         Intent::Volume { .. } => "volume",
         Intent::Home(_) => "home",
