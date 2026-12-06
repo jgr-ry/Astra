@@ -90,8 +90,14 @@ const CUES: Record<Cue, Note[]> = {
   ],
 };
 
+/** The audio device is let go this long after the last sound ends. */
+const REST_AFTER_MS = 4000;
+
 export class Sounds {
   private ctx: AudioContext | null = null;
+  /** Letting the device go after the last sound (see `rest`). */
+  private restTimer: ReturnType<typeof setTimeout> | undefined;
+  private resting = false;
   private noise: AudioBuffer | null = null;
   private last = new Map<Cue | string, number>();
   /** The user's own sounds, decoded once (by the file's kept name). */
@@ -107,9 +113,7 @@ export class Sounds {
     if (now - (this.last.get(cue) ?? -Infinity) < 1000) return;
     this.last.set(cue, now);
     try {
-      this.ctx ??= new AudioContext();
-      const ctx = this.ctx;
-      if (ctx.state === "suspended") void ctx.resume();
+      const ctx = this.wake();
       // A gentle low-pass takes the edge off the highest partials.
       const soften = ctx.createBiquadFilter();
       soften.type = "lowpass";
@@ -121,6 +125,7 @@ export class Sounds {
       master.connect(ctx.destination);
       const t0 = ctx.currentTime + 0.01;
       for (const n of CUES[cue]) this.strike(ctx, soften, t0 + n.at, n);
+      this.rest(Math.max(...CUES[cue].map((n) => n.at + n.len)));
     } catch {
       // No audio device, or audio blocked: silence is fine.
     }
@@ -135,9 +140,7 @@ export class Sounds {
     if (now - (this.last.get(key) ?? -Infinity) < 1000) return true;
     this.last.set(key, now);
     try {
-      this.ctx ??= new AudioContext();
-      const ctx = this.ctx;
-      if (ctx.state === "suspended") void ctx.resume();
+      const ctx = this.wake();
       let buffer = this.files.get(key);
       if (!buffer) {
         buffer = load().then((f) => (f ? ctx.decodeAudioData(bytesOf(f.data).buffer as ArrayBuffer) : null)).catch(() => null);
@@ -159,10 +162,35 @@ export class Sounds {
       const t0 = ctx.currentTime + 0.01;
       src.start(t0);
       src.stop(t0 + Math.min(10, decoded.duration));
+      this.rest(Math.min(10, decoded.duration));
       return true;
     } catch {
       return false;
     }
+  }
+
+  /** The context, running (created the first time). */
+  private wake(): AudioContext {
+    this.ctx ??= new AudioContext();
+    const ctx = this.ctx;
+    clearTimeout(this.restTimer);
+    // Also while a suspend is still on its way: the resume comes after it.
+    if (ctx.state === "suspended" || this.resting) void ctx.resume();
+    this.resting = false;
+    return ctx;
+  }
+
+  /** A running AudioContext keeps the audio output open (WebView2's audio
+   *  process and a thread rendering silence): a few seconds after the last
+   *  sound (`seconds` long) it is suspended; the next sound resumes it. */
+  private rest(seconds: number): void {
+    clearTimeout(this.restTimer);
+    this.restTimer = setTimeout(() => {
+      const ctx = this.ctx;
+      if (!ctx || ctx.state !== "running") return;
+      this.resting = true;
+      void ctx.suspend().catch(() => undefined);
+    }, seconds * 1000 + REST_AFTER_MS);
   }
 
   /** Forgets a decoded file (it was replaced or removed). */

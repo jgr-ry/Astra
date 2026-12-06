@@ -8,7 +8,8 @@
 //! Never the voice, never the text.
 //!
 //! The model is loaded on the first dictation and let go two minutes after
-//! the last one (it takes a few hundred MB while loaded).
+//! the last one (it takes a few hundred MB while loaded). «Oye ASTRA» uses the
+//! same copy (`shared_model`): never two in memory.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -85,11 +86,49 @@ static STOP: AtomicBool = AtomicBool::new(false);
 /// Drop the recording (nothing is written).
 static DISCARD: AtomicBool = AtomicBool::new(false);
 static CANCEL_DOWNLOAD: AtomicBool = AtomicBool::new(false);
-/// The loaded model and when it was last used.
-static LOADED: Mutex<Option<(Model, Transcriber, Instant)>> = Mutex::new(None);
+/// The loaded model, shared by dictation and «Oye ASTRA».
+pub(crate) type SharedModel = Arc<Mutex<Transcriber>>;
+/// The loaded model and when dictation last used it (`None`: only «Oye
+/// ASTRA» has).
+static LOADED: Mutex<Option<(Model, SharedModel, Option<Instant>)>> = Mutex::new(None);
+/// One load at a time: two asking at once get the same copy.
+static LOADING: Mutex<()> = Mutex::new(());
 /// Moves on whenever the models on disk change (downloaded, deleted): a model
 /// loaded before that is not put back.
 static MODELS: AtomicU64 = AtomicU64::new(0);
+
+/// The model in memory, loaded from disk if it has to be (blocking: about a
+/// second), shared with whoever else is using it. It stays loaded while
+/// someone holds it, and for `KEEP_LOADED` after dictation last used it.
+pub(crate) fn shared_model(core: &AppCore, model: Model) -> Result<SharedModel, String> {
+    let _one = LOADING.lock();
+    if let Some((m, t, _)) = LOADED.lock().as_ref() {
+        if *m == model {
+            return Ok(t.clone());
+        }
+    }
+    let generation = MODELS.load(Ordering::SeqCst);
+    let loaded = Arc::new(Mutex::new(Transcriber::load(&models_dir(core).join(model.folder()))?));
+    // Not kept for later if the models on disk changed meanwhile.
+    let mut slot = LOADED.lock();
+    if MODELS.load(Ordering::SeqCst) == generation {
+        *slot = Some((model, loaded.clone(), None));
+    }
+    Ok(loaded)
+}
+
+/// Lets the model go if dictation has not used it for `KEEP_LOADED` and
+/// nobody else («Oye ASTRA») holds it.
+pub(crate) fn let_go_if_idle() {
+    let mut loaded = LOADED.lock();
+    let idle = loaded
+        .as_ref()
+        .is_some_and(|(_, t, used)| Arc::strong_count(t) == 1 && used.is_none_or(|u| u.elapsed() >= KEEP_LOADED));
+    if idle {
+        *loaded = None;
+        tracing::info!(target: "dictation", "model let go");
+    }
+}
 
 pub(crate) fn models_dir(core: &AppCore) -> PathBuf {
     core.paths.root.join("models")
@@ -407,36 +446,26 @@ fn listen_and_write(app: AppHandle, core: Arc<AppCore>, model: Model, id: u64, l
     }
     set_phase(&app, &core, Phase::Transcribing);
     let started = Instant::now();
-    // The model is taken out while it works (loaded from disk if it has to
-    // be): nothing else waits on it meanwhile, and it goes back afterwards
-    // unless the models changed on disk since.
-    let generation = MODELS.load(Ordering::SeqCst);
-    let taken = LOADED.lock().take();
-    let mut transcriber = match taken {
-        Some((m, t, _)) if m == model => t,
-        _ => match Transcriber::load(&models_dir(&core).join(model.folder())) {
-            Ok(t) => t,
-            Err(e) => {
-                tracing::warn!(target: "dictation", error = %e, "cannot load the model");
-                return finish(String::new(), Some("model".into()));
-            }
-        },
+    // The model in memory (loaded from disk if it has to be), the same copy
+    // «Oye ASTRA» listens with.
+    let transcriber = match shared_model(&core, model) {
+        Ok(t) => t,
+        Err(e) => {
+            tracing::warn!(target: "dictation", error = %e, "cannot load the model");
+            return finish(String::new(), Some("model".into()));
+        }
     };
-    let text = transcriber.transcribe(&pcm, &lang);
-    {
-        let mut loaded = LOADED.lock();
-        if loaded.is_none() && MODELS.load(Ordering::SeqCst) == generation {
-            *loaded = Some((model, transcriber, Instant::now()));
+    let text = transcriber.lock().transcribe(&pcm, &lang);
+    drop(transcriber);
+    if let Some((m, _, used)) = LOADED.lock().as_mut() {
+        if *m == model {
+            *used = Some(Instant::now());
         }
     }
     // Let the model go when it has not been used for a while.
     tauri::async_runtime::spawn(async {
         tokio::time::sleep(KEEP_LOADED).await;
-        let mut loaded = LOADED.lock();
-        if loaded.as_ref().is_some_and(|(_, _, used)| used.elapsed() >= KEEP_LOADED) {
-            *loaded = None;
-            tracing::info!(target: "dictation", "model let go");
-        }
+        let_go_if_idle();
     });
     // The recording is gone with this function; only the words go on.
     drop(pcm);

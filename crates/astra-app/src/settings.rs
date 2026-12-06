@@ -25,10 +25,12 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder
 use crate::{agents, tray, AppCore};
 
 pub const LABEL: &str = "settings";
-/// Same as `additionalBrowserArgs` in tauri.conf.json. Autoplay without a
-/// gesture: ASTRA's alert sounds play when something happens, not on a click.
-pub(crate) const BROWSER_ARGS: &str =
-    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
+/// Same as `additionalBrowserArgs` in tauri.conf.json (a test checks). Autoplay
+/// without a gesture: ASTRA's alert sounds play when something happens, not on
+/// a click. No spare renderer: WebView2 otherwise keeps one more renderer
+/// process warm (tens of MB) for a window that may never open; Settings opens
+/// a few ms later instead (docs/dev/performance.md).
+pub(crate) const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,SpareRendererForSitePerProcess --autoplay-policy=no-user-gesture-required";
 const AUTOSTART_NAME: &str = "ASTRA";
 
 /// Pages the panel may open Settings on (with none, Settings opens on Home).
@@ -106,8 +108,10 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
             // arguments as the surface's (tauri.conf.json), or it fails.
             .additional_browser_args(BROWSER_ARGS)
             .build();
-        if let Err(err) = built {
-            tracing::error!(target: "ui", %err, "cannot open Settings");
+        match built {
+            // Left open behind other windows, it keeps less in memory.
+            Ok(w) => crate::memory::low_when_unfocused(&w),
+            Err(err) => tracing::error!(target: "ui", %err, "cannot open Settings"),
         }
     });
 }

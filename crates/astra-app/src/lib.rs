@@ -25,6 +25,7 @@ mod live;
 mod logging;
 mod lyrics;
 mod media;
+mod memory;
 mod note;
 mod notif_ai;
 mod notifications;

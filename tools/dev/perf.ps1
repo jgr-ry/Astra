@@ -3,6 +3,11 @@
 #   perf.cmd            30 s
 #   perf.cmd 60 "con música"
 #
+# Then one line per kind of process (astra, browser, renderer, gpu, network,
+# storage, audio, crashpad…) with its "memoria" as the Task Manager shows it
+# (private working set) and its private bytes: where the memory goes
+# (docs/dev/performance.md).
+#
 # Saved with a UTF-8 BOM: Windows PowerShell 5 reads files without one as ANSI.
 param(
   [int]$Seconds = 30,
@@ -55,4 +60,50 @@ $names = ($ids | ForEach-Object { (Get-Process -Id $_ -ErrorAction SilentlyConti
 $line = "{0:yyyy-MM-dd HH:mm} | {1} | {2} s | CPU {3} % (de todo el PC, {4} núcleos) | memoria (working set) {5} MB, pico {6} MB | privada {7} MB | {8}" -f (Get-Date), $Label, [math]::Round($elapsed), $cpuPct, $cores, $wsAvg, [math]::Round($peak / 1MB, 1), $privAvg, $names
 Add-Content -Path $log -Value $line -Encoding UTF8
 $line
+
+# Where it goes: each process by its kind (WebView2's command line says it).
+function Kind($p) {
+  if ($p.Name -eq 'astra.exe') { return 'astra' }
+  $cmd = [string]$p.CommandLine
+  if ($cmd -match '--utility-sub-type=([\w.]+)') {
+    switch -Wildcard ($Matches[1]) {
+      'network.*' { return 'network' }
+      'storage.*' { return 'storage' }
+      'audio.*' { return 'audio' }
+      default { return "utility ($($Matches[1]))" }
+    }
+  }
+  if ($cmd -match '--type=([\w-]+)') {
+    switch ($Matches[1]) {
+      'gpu-process' { return 'gpu' }
+      'crashpad-handler' { return 'crashpad' }
+      default { return $Matches[1] }
+    }
+  }
+  if ($p.Name -eq 'msedgewebview2.exe') { return 'browser' }
+  return $p.Name
+}
+$ids = Tree
+$procs = Get-CimInstance Win32_Process -Property ProcessId, Name, CommandLine | Where-Object { $ids -contains [int]$_.ProcessId }
+# Private working set: the "Memoria" column of the Task Manager.
+$perf = @{}
+Get-CimInstance Win32_PerfFormattedData_PerfProc_Process -Property IDProcess, WorkingSetPrivate -ErrorAction SilentlyContinue |
+  ForEach-Object { $perf[[int]$_.IDProcess] = [int64]$_.WorkingSetPrivate }
+$rows = foreach ($p in $procs) {
+  $gp = Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue
+  [pscustomobject]@{
+    kind = Kind $p
+    pws = if ($perf.ContainsKey([int]$p.ProcessId)) { $perf[[int]$p.ProcessId] } else { 0 }
+    priv = if ($gp) { $gp.PrivateMemorySize64 } else { 0 }
+  }
+}
+$total = ($rows | Measure-Object pws -Sum).Sum
+$breakdown = @("  memoria (Administrador de tareas) {0} MB en total:" -f [math]::Round($total / 1MB, 1))
+$breakdown += $rows | Group-Object kind | Sort-Object { ($_.Group | Measure-Object pws -Sum).Sum } -Descending | ForEach-Object {
+  "    {0,-12} ×{1}  {2,7} MB  (privada {3} MB)" -f $_.Name, $_.Count,
+    [math]::Round(($_.Group | Measure-Object pws -Sum).Sum / 1MB, 1),
+    [math]::Round(($_.Group | Measure-Object priv -Sum).Sum / 1MB, 1)
+}
+$breakdown | Add-Content -Path $log -Encoding UTF8
+$breakdown
 "RESULT: OK" | Add-Content -Path $log -Encoding UTF8
