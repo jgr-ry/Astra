@@ -151,6 +151,7 @@ export const HOME_SWITCHES: HomeSwitch[] = [
   { id: "sounds", domain: "general", key: "sounds", page: "sounds" },
   { id: "gameMode", domain: "general", key: "gameMode", page: "notifications", needs: "fullscreen" },
   { id: "media", domain: "features", key: "media", page: "features" },
+  { id: "lyrics", domain: "features", key: "lyrics", page: "features" },
   { id: "chat", domain: "features", key: "chat", page: "ai" },
   { id: "agents", domain: "features", key: "agents", page: "claude" },
   { id: "notifications", domain: "features", key: "notifications", page: "notifications", needs: "notifications" },

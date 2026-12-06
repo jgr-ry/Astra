@@ -453,7 +453,7 @@
       "notchRecent": "Lo más reciente en el centro",
       "notchRecentHint": "Lo último que empieza va en el centro; lo demás, a sus lados en el orden de la lista.",
       "notchRecentInfo": "Una llamada que suena, un agente que espera tu respuesta o un recordatorio siguen pasando delante. La hora, el tiempo, la batería y las cuentas atrás no cuentan como algo que empieza: solo salen cuando no hay nada más. Desactivado, manda el orden de la lista.",
-      "mascot": "Mascota (Astro)",
+      "mascot": "Mascota (el orbe)",
       "mascotHint": "La bolita a la izquierda de la isla. Reacciona a lo que pasa.",
       "mascotMore": "Más opciones de la mascota"
     },
@@ -1887,12 +1887,13 @@
         "sounds": "Sonidos",
         "gameMode": "Modo juego",
         "media": "Música",
+        "lyrics": "Letras",
         "chat": "Chat con IA",
         "agents": "Agentes de código",
         "notifications": "Notificaciones",
         "dictation": "Dictado",
         "clipboard": "Portapapeles",
-        "mascot": "Orbe"
+        "mascot": "Mascota"
       },
       "mode": "Modo"
     },
@@ -1915,8 +1916,8 @@
       },
       "mascotName": "Toca para ver cómo reacciona",
       "mascotAbout": "Una esfera de luz en la isla cuando no hay nada más: respira, late con tu música, se anima cuando la llamas, da un destello al acabar algo y se apaga poco a poco si no haces nada.",
-      "mascot": "Mostrar el orbe en la isla en reposo",
-      "mascotHint": "En el notch y la isla cerrados.",
+      "mascot": "Mascota (el orbe)",
+      "mascotHint": "A la izquierda del notch y de la isla cerrados.",
       "mascotInfo": "Solo animaciones CSS muy ligeras: se para con el panel abierto, al ahorrar batería y con movimiento reducido, y queda quieto del todo cuando se duerme. Con algo en la isla, se hace pequeño en una esquina.",
       "mascotSize": "Tamaño",
       "sizeSmall": "Pequeño",

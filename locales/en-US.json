@@ -453,7 +453,7 @@
       "notchRecent": "Most recent in the middle",
       "notchRecentHint": "What started last goes in the middle; the rest beside it, in the list's order.",
       "notchRecentInfo": "A ringing call, an agent waiting for your answer or a reminder still come first. The time, the weather, the battery and countdowns don't count as something starting: they only show when nothing else is on. Off: the list's order decides.",
-      "mascot": "Mascot (Astro)",
+      "mascot": "Mascot (the orb)",
       "mascotHint": "The little orb at the left of the island. It reacts to what happens.",
       "mascotMore": "More mascot options"
     },
@@ -1887,12 +1887,13 @@
         "sounds": "Sounds",
         "gameMode": "Game mode",
         "media": "Music",
+        "lyrics": "Lyrics",
         "chat": "AI chat",
         "agents": "Coding agents",
         "notifications": "Notifications",
         "dictation": "Dictation",
         "clipboard": "Clipboard",
-        "mascot": "Orb"
+        "mascot": "Mascot"
       },
       "mode": "Mode"
     },
@@ -1915,8 +1916,8 @@
       },
       "mascotName": "Tap to see how it reacts",
       "mascotAbout": "A sphere of light on the island when nothing else is there: it breathes, beats with your music, comes alive when you call it, flashes when something finishes and slowly dims when you're away.",
-      "mascot": "Show the orb on the resting island",
-      "mascotHint": "In the closed notch and island.",
+      "mascot": "Mascot (the orb)",
+      "mascotHint": "At the left of the closed notch and island.",
       "mascotInfo": "Only very light CSS animations: it holds still with the panel open, while saving battery and with reduced motion, and stops completely once asleep. With something in the island it shrinks into a corner.",
       "mascotSize": "Size",
       "sizeSmall": "Small",

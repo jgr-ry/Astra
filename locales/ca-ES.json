@@ -453,7 +453,7 @@
       "notchRecent": "El més recent al centre",
       "notchRecentHint": "El darrer que comença va al centre; la resta, als costats en l'ordre de la llista.",
       "notchRecentInfo": "Una trucada que sona, un agent que espera la teva resposta o un recordatori continuen passant al davant. L'hora, el temps, la bateria i els comptes enrere no compten com una cosa que comença: només surten quan no hi ha res més. Desactivat, mana l'ordre de la llista.",
-      "mascot": "Mascota (Astro)",
+      "mascot": "Mascota (l'orbe)",
       "mascotHint": "La boleta a l'esquerra de l'illa. Reacciona al que passa.",
       "mascotMore": "Més opcions de la mascota"
     },
@@ -1887,12 +1887,13 @@
         "sounds": "Sons",
         "gameMode": "Mode joc",
         "media": "Música",
+        "lyrics": "Lletres",
         "chat": "Xat amb IA",
         "agents": "Agents de codi",
         "notifications": "Notificacions",
         "dictation": "Dictat",
         "clipboard": "Porta-retalls",
-        "mascot": "Orbe"
+        "mascot": "Mascota"
       },
       "mode": "Mode"
     },
@@ -1915,8 +1916,8 @@
       },
       "mascotName": "Toca per veure com reacciona",
       "mascotAbout": "Una esfera de llum a l'illa quan no hi ha res més: respira, batega amb la teva música, s'anima quan la crides, fa un esclat en acabar alguna cosa i s'apaga a poc a poc si no fas res.",
-      "mascot": "Mostra l'orbe a l'illa en repòs",
-      "mascotHint": "Al notch i a l'illa tancats.",
+      "mascot": "Mascota (l'orbe)",
+      "mascotHint": "A l'esquerra del notch i de l'illa tancats.",
       "mascotInfo": "Només animacions CSS molt lleugeres: s'atura amb el tauler obert, en estalviar bateria i amb moviment reduït, i queda del tot quiet quan s'adorm. Amb alguna cosa a l'illa, es fa petit en un racó.",
       "mascotSize": "Mida",
       "sizeSmall": "Petit",
