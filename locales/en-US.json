@@ -452,7 +452,10 @@
       "notchNoteRecent": "Shows what started last from the list; the rest beside it. An agent waiting for your answer always shows.",
       "notchRecent": "Most recent in the middle",
       "notchRecentHint": "What started last goes in the middle; the rest beside it, in the list's order.",
-      "notchRecentInfo": "A ringing call, an agent waiting for your answer or a reminder still come first. The time, the weather, the battery and countdowns don't count as something starting: they only show when nothing else is on. Off: the list's order decides."
+      "notchRecentInfo": "A ringing call, an agent waiting for your answer or a reminder still come first. The time, the weather, the battery and countdowns don't count as something starting: they only show when nothing else is on. Off: the list's order decides.",
+      "mascot": "Mascot (Astro)",
+      "mascotHint": "The little orb at the left of the island. It reacts to what happens.",
+      "mascotMore": "More mascot options"
     },
     "panel": {
       "title": "Panel",

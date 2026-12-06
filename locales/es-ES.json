@@ -452,7 +452,10 @@
       "notchNoteRecent": "Enseña lo último que ha empezado de la lista; lo demás, a los lados. Un agente que espera tu respuesta sale siempre.",
       "notchRecent": "Lo más reciente en el centro",
       "notchRecentHint": "Lo último que empieza va en el centro; lo demás, a sus lados en el orden de la lista.",
-      "notchRecentInfo": "Una llamada que suena, un agente que espera tu respuesta o un recordatorio siguen pasando delante. La hora, el tiempo, la batería y las cuentas atrás no cuentan como algo que empieza: solo salen cuando no hay nada más. Desactivado, manda el orden de la lista."
+      "notchRecentInfo": "Una llamada que suena, un agente que espera tu respuesta o un recordatorio siguen pasando delante. La hora, el tiempo, la batería y las cuentas atrás no cuentan como algo que empieza: solo salen cuando no hay nada más. Desactivado, manda el orden de la lista.",
+      "mascot": "Mascota (Astro)",
+      "mascotHint": "La bolita a la izquierda de la isla. Reacciona a lo que pasa.",
+      "mascotMore": "Más opciones de la mascota"
     },
     "panel": {
       "title": "Panel",

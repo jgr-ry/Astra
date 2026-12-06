@@ -40,6 +40,12 @@
   --d: 17px;
 }
 
+/* In the notch and the island it sits at the far left, inside the rounded
+   end (as far in as it is tall, so it is never clipped by the curve). */
+.mascot-slot .orb {
+  left: calc(var(--d) / 2 + 9px);
+}
+
 .orb[data-size="large"] {
   --d: 46px;
 }

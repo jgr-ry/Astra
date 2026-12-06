@@ -507,6 +507,14 @@ export function DropPage(props: P): JSX.Element {
               )}
             </For>
           </Show>
+          <Row label={t("drop.mascot")} description={t("drop.mascotHint")}>
+            <Toggle
+              label={t("drop.mascot")}
+              checked={s().personality.mascot}
+              onChange={(v) => void props.store.update("personality", { mascot: v })}
+            />
+            <Chevron label={t("drop.mascotMore")} onClick={() => goToPage("personality")} />
+          </Row>
         </Show>
         <Show when={mode() === "bubble"}>
           <Row label={t("drop.grab")} description={t("drop.grabHint")} info={info("drop.grabInfo")}>

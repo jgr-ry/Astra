@@ -452,7 +452,10 @@
       "notchNoteRecent": "Mostra el darrer que ha començat de la llista; la resta, als costats. Un agent que espera la teva resposta surt sempre.",
       "notchRecent": "El més recent al centre",
       "notchRecentHint": "El darrer que comença va al centre; la resta, als costats en l'ordre de la llista.",
-      "notchRecentInfo": "Una trucada que sona, un agent que espera la teva resposta o un recordatori continuen passant al davant. L'hora, el temps, la bateria i els comptes enrere no compten com una cosa que comença: només surten quan no hi ha res més. Desactivat, mana l'ordre de la llista."
+      "notchRecentInfo": "Una trucada que sona, un agent que espera la teva resposta o un recordatori continuen passant al davant. L'hora, el temps, la bateria i els comptes enrere no compten com una cosa que comença: només surten quan no hi ha res més. Desactivat, mana l'ordre de la llista.",
+      "mascot": "Mascota (Astro)",
+      "mascotHint": "La boleta a l'esquerra de l'illa. Reacciona al que passa.",
+      "mascotMore": "Més opcions de la mascota"
     },
     "panel": {
       "title": "Panell",
