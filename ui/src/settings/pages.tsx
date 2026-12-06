@@ -75,7 +75,7 @@ import { playedFor } from "../state/steam";
 import { daysLeft } from "../shared/countdown";
 import type { NotchItemId } from "../panel/notch";
 import type { PageId } from "../panel/router";
-import { ACTION_KINDS, FEATURES, PHONE_ERRORS, SOUND_EVENTS, TODAY_ERRORS, type PageId as SettingsPageId } from "./meta";
+import { ACTION_KINDS, FEATURE_GROUPS, PHONE_ERRORS, SOUND_EVENTS, TODAY_ERRORS, type PageId as SettingsPageId } from "./meta";
 import type { SettingsStore } from "./store";
 import logoUrl from "../assets/astra-logo.svg";
 import { Button, Chevron, Group, HowTo, keepingFocus, Page, Row, SecretField, Segmented, Select, Slider, Toggle } from "./controls";
@@ -148,6 +148,9 @@ const FEATURE_HOME: Partial<Record<FeatureId, SettingsPageId>> = {
   clipboard: "shortcuts",
   palette: "shortcuts",
   automations: "automations",
+  remote: "apple",
+  smartHome: "smartHome",
+  steam: "system",
 };
 
 export function FeaturesPage(props: P): JSX.Element {
@@ -161,37 +164,41 @@ export function FeaturesPage(props: P): JSX.Element {
   };
   return (
     <Page title={t("features.title")} subtitle={t("features.subtitle")}>
-      <Group note={t("features.note")}>
-        {/* Presentation mode reads Windows' own windows: not offered elsewhere. */}
-        <For each={FEATURES.filter((id) => (id !== "notifications" || can(s(), "notifications")) && (id !== "presentation" || s().platform?.os !== "linux"))}>
-          {(id) => {
-            // Clipboard history needs what this system cannot give yet; the
-            // song's words need Music on.
-            const unavailable = () => (id === "clipboard" && !can(s(), "clipboard")) || (id === "record" && !can(s(), "record"));
-            const needsMedia = () => id === "lyrics" && !s().features.media;
-            // Acting on the selected text needs the palette (to choose) and the chat (to answer).
-            const needsChat = () => id === "selection" && (!s().features.chat || !s().features.palette);
-            const off = () => unavailable() || needsMedia() || needsChat();
-            const description = () =>
-              unavailable()
-                ? t("platform.unavailable")
-                : needsMedia()
-                  ? t("features.lyricsNeedsMedia")
-                  : needsChat()
-                    ? t("features.selectionNeedsChat")
-                    : t(`features.${id}Hint`);
-            return (
-              <Row label={t(`features.${id}`)} description={description()} info={off() ? undefined : info(`features.${id}Info`)} disabled={off()}>
-                <Toggle label={t(`features.${id}`)} checked={s().features[id] && !off()} disabled={off()} onChange={(v) => set(id, v)} />
-                {/* Without a page of its own, the same room: the switches stay in one column. */}
-                <Show when={FEATURE_HOME[id]} fallback={<span class="chevron-space" aria-hidden="true" />}>
-                  {(home) => <Chevron label={t("features.openLabel", { name: t(`features.${id}`) })} onClick={() => goToPage(home())} />}
-                </Show>
-              </Row>
-            );
-          }}
-        </For>
-      </Group>
+      <For each={FEATURE_GROUPS}>
+        {(group, gi) => (
+          <Group title={t(`features.group.${group.id}`)} note={gi() === FEATURE_GROUPS.length - 1 ? t("features.note") : undefined}>
+            {/* Presentation mode reads Windows' own windows: not offered elsewhere. */}
+            <For each={group.items.filter((id) => (id !== "notifications" || can(s(), "notifications")) && (id !== "presentation" || s().platform?.os !== "linux"))}>
+              {(id) => {
+                // Clipboard history needs what this system cannot give yet; the
+                // song's words need Music on.
+                const unavailable = () => (id === "clipboard" && !can(s(), "clipboard")) || (id === "record" && !can(s(), "record"));
+                const needsMedia = () => id === "lyrics" && !s().features.media;
+                // Acting on the selected text needs the palette (to choose) and the chat (to answer).
+                const needsChat = () => id === "selection" && (!s().features.chat || !s().features.palette);
+                const off = () => unavailable() || needsMedia() || needsChat();
+                const description = () =>
+                  unavailable()
+                    ? t("platform.unavailable")
+                    : needsMedia()
+                      ? t("features.lyricsNeedsMedia")
+                      : needsChat()
+                        ? t("features.selectionNeedsChat")
+                        : t(`features.${id}Hint`);
+                return (
+                  <Row label={t(`features.${id}`)} description={description()} info={off() ? undefined : info(`features.${id}Info`)} disabled={off()}>
+                    <Toggle label={t(`features.${id}`)} checked={s().features[id] && !off()} disabled={off()} onChange={(v) => set(id, v)} />
+                    {/* Without a page of its own, the same room: the switches stay in one column. */}
+                    <Show when={FEATURE_HOME[id]} fallback={<span class="chevron-space" aria-hidden="true" />}>
+                      {(home) => <Chevron label={t("features.openLabel", { name: t(`features.${id}`) })} onClick={() => goToPage(home())} />}
+                    </Show>
+                  </Row>
+                );
+              }}
+            </For>
+          </Group>
+        )}
+      </For>
     </Page>
   );
 }

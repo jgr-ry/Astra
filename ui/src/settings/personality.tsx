@@ -102,7 +102,7 @@ export function PersonalityPage(props: P): JSX.Element {
     <Page title={t("personality.title")} subtitle={t("personality.subtitle")}>
       <Group title={t("personality.mascotTitle")}>
         <div class="mascot-hero">
-          <button type="button" class="mascot-stage" onClick={nextPose} aria-label={t("personality.previewTap")} title={t("personality.previewTap")}>
+          <button type="button" class="mascot-stage" onClick={nextPose} aria-label={`${t(`personality.pose.${pose()}`)}. ${t("personality.previewTap")}`} title={t("personality.previewTap")}>
             <span class="mascot-pill">
               <Show when={p().mascot} fallback={<span class="mascot-off">{t("personality.mascotOffShort")}</span>}>
                 <Mascot pose={pose()} look={0} away={false} size={p().mascotSize} paused={false} />

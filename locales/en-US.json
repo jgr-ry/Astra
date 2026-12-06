@@ -1693,7 +1693,14 @@
       "remoteInfo": "A page on your home network, with its own secret link. Off, no port is open. From the phone you can only: music and volume, allow or deny the permission on screen, and pass text between clipboards when you ask. Verification codes never leave the PC.",
       "presentation": "Presentation mode",
       "presentationHint": "When you present or share your screen, ASTRA hides and turns on Do not disturb.",
-      "presentationInfo": "During a PowerPoint slide show, while you share your screen in Teams, Zoom or Google Meet, or with Windows in presentation mode, ASTRA hides and turns on Do not disturb. When it ends, everything goes back to how it was; Do not disturb only turns off if ASTRA turned it on. To tell, it looks at the open windows every 2 seconds (their class and title, on your PC), never at what is in them."
+      "presentationInfo": "During a PowerPoint slide show, while you share your screen in Teams, Zoom or Google Meet, or with Windows in presentation mode, ASTRA hides and turns on Do not disturb. When it ends, everything goes back to how it was; Do not disturb only turns off if ASTRA turned it on. To tell, it looks at the open windows every 2 seconds (their class and title, on your PC), never at what is in them.",
+      "group": {
+        "media": "Music and screen",
+        "ai": "AI and voice",
+        "alerts": "Alerts",
+        "connect": "Connections",
+        "desk": "Desktop"
+      }
     },
     "platform": {
       "unavailable": "Not available on Linux yet (beta).",

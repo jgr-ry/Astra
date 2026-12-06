@@ -1693,7 +1693,14 @@
       "remoteInfo": "Una página en tu red de casa, con su propio enlace secreto. Apagado no hay ningún puerto abierto. Desde el móvil solo se puede: música y volumen, permitir o denegar el permiso que esté en pantalla y pasar texto entre portapapeles cuando lo pides. Los códigos de verificación nunca salen del PC.",
       "presentation": "Modo presentación",
       "presentationHint": "Al presentar o compartir pantalla, ASTRA se oculta y activa No molestar.",
-      "presentationInfo": "Con una presentación de PowerPoint, al compartir pantalla en Teams, Zoom o Google Meet, o con Windows en modo presentación, ASTRA se oculta y activa No molestar. Al terminar, todo vuelve a estar como antes; No molestar solo se apaga si lo encendió ASTRA. Para saberlo mira cada 2 segundos las ventanas abiertas (su clase y título, en tu PC), nunca su contenido."
+      "presentationInfo": "Con una presentación de PowerPoint, al compartir pantalla en Teams, Zoom o Google Meet, o con Windows en modo presentación, ASTRA se oculta y activa No molestar. Al terminar, todo vuelve a estar como antes; No molestar solo se apaga si lo encendió ASTRA. Para saberlo mira cada 2 segundos las ventanas abiertas (su clase y título, en tu PC), nunca su contenido.",
+      "group": {
+        "media": "Música y pantalla",
+        "ai": "IA y voz",
+        "alerts": "Avisos",
+        "connect": "Conexiones",
+        "desk": "Escritorio"
+      }
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",

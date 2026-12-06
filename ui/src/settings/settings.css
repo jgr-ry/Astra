@@ -585,9 +585,11 @@ select {
   position: relative;
 }
 
+/* Dimmed, but still readable (about 3:1 on both themes): you need to read
+   what a switch would do before turning on the one that unlocks it. */
 .row[data-disabled] > .row-text,
 .row[data-disabled] > .row-control {
-  opacity: 0.45;
+  opacity: 0.6;
 }
 
 /* Found by the search: lit for a moment. */
@@ -2229,7 +2231,7 @@ select {
 
 .live-private {
   font-size: 11px;
-  color: var(--text-3);
+  color: var(--text-2);
   border: 1px solid var(--separator);
   border-radius: 6px;
   padding: 0 5px;

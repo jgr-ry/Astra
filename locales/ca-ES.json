@@ -1693,7 +1693,14 @@
       "remoteInfo": "Una pàgina a la xarxa de casa, amb el seu propi enllaç secret. Apagat no hi ha cap port obert. Des del mòbil només es pot: música i volum, permetre o denegar el permís que hi hagi a la pantalla i passar text entre porta-retalls quan ho demanes. Els codis de verificació mai surten del PC.",
       "presentation": "Mode presentació",
       "presentationHint": "En presentar o compartir la pantalla, l'ASTRA s'amaga i activa No molestis.",
-      "presentationInfo": "Amb una presentació de PowerPoint, en compartir la pantalla al Teams, al Zoom o al Google Meet, o amb el Windows en mode presentació, l'ASTRA s'amaga i activa No molestis. En acabar, tot torna a estar com abans; No molestis només s'apaga si l'havia encès l'ASTRA. Per saber-ho mira cada 2 segons les finestres obertes (la classe i el títol, a l'ordinador), mai el que hi ha."
+      "presentationInfo": "Amb una presentació de PowerPoint, en compartir la pantalla al Teams, al Zoom o al Google Meet, o amb el Windows en mode presentació, l'ASTRA s'amaga i activa No molestis. En acabar, tot torna a estar com abans; No molestis només s'apaga si l'havia encès l'ASTRA. Per saber-ho mira cada 2 segons les finestres obertes (la classe i el títol, a l'ordinador), mai el que hi ha.",
+      "group": {
+        "media": "Música i pantalla",
+        "ai": "IA i veu",
+        "alerts": "Avisos",
+        "connect": "Connexions",
+        "desk": "Escriptori"
+      }
     },
     "platform": {
       "unavailable": "Encara no està disponible al Linux (beta).",

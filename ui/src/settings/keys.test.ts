@@ -7,7 +7,7 @@ import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES, type ViewId } from "../panel/router";
 import { SELECTION_ACTIONS } from "../panel/selectionActions";
 import { RECORD_ERRORS } from "../state/recording";
-import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURES, LIVE_ERRORS, LIVE_STEPS, PAGES, PHONE_ERRORS, TODAY_ERRORS, UPDATE_ERRORS } from "./meta";
+import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURE_GROUPS, FEATURES, LIVE_ERRORS, LIVE_STEPS, PAGES, PHONE_ERRORS, TODAY_ERRORS, UPDATE_ERRORS } from "./meta";
 
 type T = { [k: string]: string | T };
 const flat = (t: T, p = "", out: Set<string> = new Set()) => {
@@ -39,6 +39,13 @@ describe.each([
       expect(has(`settings.features.${f}`), f).toBe(true);
       expect(has(`settings.features.${f}Hint`), f).toBe(true);
     }
+  });
+
+  it("every feature in exactly one group on Funciones, each group named", () => {
+    const grouped = FEATURE_GROUPS.flatMap((g) => g.items);
+    expect([...grouped].sort()).toEqual([...FEATURES].sort());
+    expect(new Set(grouped).size).toBe(grouped.length);
+    for (const g of FEATURE_GROUPS) expect(has(`settings.features.group.${g.id}`), g.id).toBe(true);
   });
 
   it("every error Rust can answer with", () => {

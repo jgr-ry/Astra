@@ -16,6 +16,7 @@ export const ROWS: Record<PageId | "about", string[]> = {
   drop: [
     "drop.mode",
     "drop.screen",
+    "drop.mascot",
     "drop.grab",
     "drop.gap",
     "drop.notchTitle",
