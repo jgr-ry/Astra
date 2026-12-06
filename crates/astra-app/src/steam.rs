@@ -32,6 +32,8 @@ const PLAYED_FILE: &str = "steam-played.json";
 const KEEP_MS: u64 = 56 * 24 * 3_600_000;
 /// Covers larger than this are not sent to the page.
 const MAX_COVER: u64 = 400 * 1024;
+/// Covers kept in memory (the game downloading, the ones just told about).
+const MAX_COVERS: usize = 8;
 
 static RUNNING: Mutex<Option<Arc<AtomicBool>>> = Mutex::new(None);
 /// What the island shows now (for a page that starts late).
@@ -247,7 +249,8 @@ fn cover(root: &Path, app_id: u32) -> Option<String> {
             base64::engine::general_purpose::STANDARD.encode(bytes)
         )
     });
-    if covers.len() > 64 {
+    // A few games at a time at most (each up to ~0.5 MB as a data URL).
+    if covers.len() >= MAX_COVERS {
         covers.clear();
     }
     covers.insert(app_id, found.clone());
@@ -284,9 +287,20 @@ fn watch(app: &AppHandle, core: &Arc<AppCore>, stop: &AtomicBool) {
                 return;
             }
             if *last != now {
+                // The cover (hundreds of KB as a data URL) goes with the first
+                // update of a game only: progress comes every couple of
+                // seconds, and the page keeps the cover it has (state/steam.ts).
+                let same_game = matches!((&*last, &now), (Some(a), Some(b)) if a.download.app_id == b.download.app_id);
                 (*last).clone_from(&now);
                 drop(last);
-                let _ = app.emit_to(surface::LABEL, "astra://steam", &now);
+                let sent = match &now {
+                    Some(n) if same_game => Some(SteamNow {
+                        cover: None,
+                        download: n.download.clone(),
+                    }),
+                    _ => now.clone(),
+                };
+                let _ = app.emit_to(surface::LABEL, "astra://steam", &sent);
             }
         }
         for n in news {

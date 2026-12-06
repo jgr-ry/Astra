@@ -25,10 +25,18 @@ export function playedFor(minutes: number, t: (k: string, a?: Record<string, str
   return m === 0 ? t("steam.hours", { h }) : t("steam.hoursMinutes", { h, m });
 }
 
+/** A download update without its cover keeps the cover of the same game's last one. */
+export function withCover(next: SteamNow | null, prev: SteamNow | null): SteamNow | null {
+  if (next && !next.cover && prev?.cover && prev.appId === next.appId) return { ...next, cover: prev.cover };
+  return next;
+}
+
 export function createSteamStore(onTold: () => void): SteamStore {
   const [now, setNow] = createSignal<SteamNow | null>(null);
   const [told, setTold] = createSignal<SteamTold | null>(null);
-  const offNow = on<SteamNow | null>("astra://steam", (s) => setNow(s));
+  // The cover comes with a game's first update only (steam.rs): later ones,
+  // every couple of seconds, keep the one already here.
+  const offNow = on<SteamNow | null>("astra://steam", (s) => setNow((prev) => withCover(s, prev)));
   const offNews = on<SteamTold>("astra://steam-news", (n) => {
     setTold(n);
     onTold();

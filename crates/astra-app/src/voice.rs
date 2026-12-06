@@ -31,7 +31,7 @@ use std::time::{Duration, Instant};
 
 use astra_core::actions::App;
 use astra_core::voice::{self as words, HomeCommand, Intent, MediaVerb, Sensitivity, VolumeChange};
-use astra_voice::{Budget, Listener, Model, Transcriber, WakeGate};
+use astra_voice::{Budget, Listener, Model, WakeGate};
 use parking_lot::Mutex;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -295,7 +295,8 @@ fn start(app: AppHandle, core: Arc<AppCore>, model: Model, stop: Arc<AtomicBool>
     let sensitivity = settings.sensitivity;
     let worker = std::thread::Builder::new().name("astra-wake-model".into()).spawn(move || {
         let _alive = Alive::new();
-        let mut model = match Transcriber::load(&dictation::models_dir(&c).join(model.folder())) {
+        // The same copy dictation uses (dictation.rs): never two in memory.
+        let model = match dictation::shared_model(&c, model) {
             Ok(t) => t,
             Err(e) => {
                 tracing::warn!(target: "voice", error = %e, "cannot load the model");
@@ -312,7 +313,7 @@ fn start(app: AppHandle, core: Arc<AppCore>, model: Model, stop: Arc<AtomicBool>
             match job {
                 Job::Wake { pcm, cut } => {
                     let started = Instant::now();
-                    let text = model.transcribe(&pcm, &lang).unwrap_or_default();
+                    let text = model.lock().transcribe(&pcm, &lang).unwrap_or_default();
                     let hit = words::find_wake(&text, sensitivity).is_some();
                     tracing::debug!(target: "voice", ms = started.elapsed().as_millis() as u64, hit, "window read");
                     if hit {
@@ -321,7 +322,8 @@ fn start(app: AppHandle, core: Arc<AppCore>, model: Model, stop: Arc<AtomicBool>
                 }
                 Job::Command { pcm } => {
                     emit(&a, VoiceEvent::Thinking { heard: None });
-                    match model.transcribe(&pcm, &lang) {
+                    let written = model.lock().transcribe(&pcm, &lang);
+                    match written {
                         Ok(text) if !text.trim().is_empty() => {
                             let (app, core) = (a.clone(), c.clone());
                             tauri::async_runtime::spawn(async move { route(&app, &core, text).await });
@@ -335,6 +337,9 @@ fn start(app: AppHandle, core: Arc<AppCore>, model: Model, stop: Arc<AtomicBool>
                 }
             }
         }
+        drop(model);
+        // Gone now unless dictation used it in the last minutes.
+        dictation::let_go_if_idle();
         tracing::info!(target: "voice", "model let go");
     });
     if worker.is_err() {

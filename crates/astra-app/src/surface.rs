@@ -582,6 +582,8 @@ struct Driver {
     over: bool,
     raised_at: Option<Instant>,
     over_front: Option<(Instant, bool)>,
+    /// The WebView2's memory target: Low while the drop rests (memory.rs).
+    rest: crate::memory::Rest,
 }
 
 impl Driver {
@@ -634,6 +636,7 @@ impl Driver {
             over: false,
             raised_at: None,
             over_front: None,
+            rest: crate::memory::Rest::new(crate::memory::DROP_IDLE_AFTER, Instant::now()),
         }
     }
 
@@ -1389,6 +1392,15 @@ impl Driver {
             tracing::debug!(target: "ui", near, "top edge");
         }
         self.near = near;
+        // In use: the pointer at the edge, the panel open, an alert on show or
+        // just revealed. Otherwise, after a while, WebView2 keeps less in memory.
+        let alerting = over
+            || self
+                .revealed_at
+                .is_some_and(|t| now.duration_since(t) < Duration::from_secs(5));
+        if let Some(low) = self.rest.update(near || expanded || alerting, now) {
+            crate::memory::set_low(&self.win, low);
+        }
         self.check_page(now);
         self.last_tick = now;
     }

@@ -65,6 +65,11 @@ futures-util = { version = "0.3", default-features = false }
 socket2 = { version = "0.6", features = ["all"] }
 if-addrs = "0.15"
 
+# WebView2's memory target (memory.rs): the same versions Tauri already uses.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"
+
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
