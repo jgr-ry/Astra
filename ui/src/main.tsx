@@ -574,8 +574,13 @@ async function main() {
         if (arrival === "one") suggest("arrived");
         else if (arrival === "list") suggest("notifications");
         void cue("notification", "notification");
-        // Browser preview (`?otp`): the drop opens on it, as Rust opens it.
-        if (!IS_TAURI && (query.has("otp") || query.has("reply")))
+        // Browser preview (`?otp`, `?iphone=otp`): the drop opens on it, as Rust opens it.
+        if (
+          !IS_TAURI &&
+          (query.has("otp") ||
+            query.has("reply") ||
+            query.get("iphone") === "otp")
+        )
           revealPanel(window.innerWidth / 2);
       },
       // A call ringing (Rust opens the drop on it): its page, at once — even

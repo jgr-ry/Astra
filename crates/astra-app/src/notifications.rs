@@ -39,13 +39,23 @@
 //! (Win+V) and its cloud clipboard; two minutes later it is taken off the
 //! clipboard if nothing else was copied meanwhile (Windows, unless switched
 //! off). No code is ever written to the log.
+//!
+//! The iPhone's apps (`astra_core::phone_link`, Settings › iPhone, off unless
+//! switched on): a notification Phone Link mirrors from an iPhone is sent
+//! with the iPhone app it came from (`iphone`: WhatsApp, Mensajes, Teléfono…,
+//! its text without the app's name), so the drop groups it under that app;
+//! its calls and codes are read from that text. The app gets an id of
+//! ASTRA's ("iphone:whatsapp"), which can be muted here like any app but is
+//! never a Windows app: Windows' banner switch is never touched for it.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use astra_core::calls::{self, CallSignal};
 use astra_core::config::NotificationsConfig;
 use astra_core::parcels::{self, Parcel};
+use astra_core::phone_link::{self, PhoneApp};
 use astra_core::{otp, Source};
 use astra_platform::notifications::{self as win, Access, AppIcon, NotificationsWatcher, Reading, WinNotification};
 use base64::Engine;
@@ -95,6 +105,41 @@ pub struct NotificationsPayload {
     /// The notifications that tell of a parcel (id → carrier and status),
     /// while that option is on (`astra_core::parcels`).
     pub parcels: BTreeMap<u32, Parcel>,
+    /// The notifications Phone Link mirrored from an iPhone app it names
+    /// (id → the app and the text without its name), while that option is on.
+    pub iphone: BTreeMap<u32, PhoneApp>,
+}
+
+/// The iPhone app behind a Phone Link notification, with the option on.
+fn phone_app(iphone: bool, n: &WinNotification) -> Option<PhoneApp> {
+    if !iphone {
+        return None;
+    }
+    phone_link::resolve(&n.app_id, &n.app, &n.title, &n.body)
+}
+
+/// What the notification says, for its call or its code: with the option on,
+/// a Phone Link one without the iPhone app's name before it.
+fn texts(iphone: bool, n: &WinNotification) -> (Cow<'_, str>, Cow<'_, str>) {
+    match phone_app(iphone, n) {
+        Some(p) => (Cow::Owned(p.title), Cow::Owned(p.body)),
+        None => (Cow::Borrowed(n.title.as_str()), Cow::Borrowed(n.body.as_str())),
+    }
+}
+
+fn call_signal(iphone: bool, n: &WinNotification) -> Option<CallSignal> {
+    let (title, body) = texts(iphone, n);
+    calls::call_signal(&title, &body)
+}
+
+/// The iPhone apps among `items` (none with the option off).
+fn iphone_of(iphone: bool, items: &[WinNotification]) -> BTreeMap<u32, PhoneApp> {
+    items.iter().filter_map(|n| Some((n.id, phone_app(iphone, n)?))).collect()
+}
+
+/// The id the notification is muted by besides its own: its iPhone app's.
+fn iphone_id(iphone: bool, n: &WinNotification) -> Option<String> {
+    phone_app(iphone, n).map(|p| p.app_id)
 }
 
 /// The parcels' news among `items` (none with the option off).
@@ -112,14 +157,20 @@ fn parcels_of(on: bool, items: &[WinNotification]) -> BTreeMap<u32, Parcel> {
 const OTP_CLEAR_AFTER: std::time::Duration = std::time::Duration::from_secs(120);
 
 /// The one-time codes among `items` (none with the option off; never a call).
-fn otps_of(on: bool, items: &[WinNotification]) -> BTreeMap<u32, String> {
+/// `iphone`: Phone Link's are read without the iPhone app's name.
+fn otps_of(on: bool, iphone: bool, items: &[WinNotification]) -> BTreeMap<u32, String> {
     if !on {
         return BTreeMap::new();
     }
     items
         .iter()
-        .filter(|n| calls::call_signal(&n.title, &n.body).is_none())
-        .filter_map(|n| Some((n.id, otp::find_code(&n.title, &n.body)?)))
+        .filter_map(|n| {
+            let (title, body) = texts(iphone, n);
+            if calls::call_signal(&title, &body).is_some() {
+                return None;
+            }
+            Some((n.id, otp::find_code(&title, &body)?))
+        })
         .collect()
 }
 
@@ -137,8 +188,8 @@ pub struct CallNote {
 }
 
 /// Whether the notification is a call ringing now.
-fn rings(n: &WinNotification) -> bool {
-    calls::call_signal(&n.title, &n.body).is_some_and(|s| s.is_ringing())
+fn rings(n: &WinNotification, iphone: bool) -> bool {
+    call_signal(iphone, n).is_some_and(|s| s.is_ringing())
 }
 
 /// The calls among `items`.
@@ -146,12 +197,12 @@ fn calls_of(ledger: &Ledger, items: &[WinNotification]) -> BTreeMap<u32, CallNot
     items
         .iter()
         .filter_map(|n| {
-            let signal = calls::call_signal(&n.title, &n.body)?;
-            let who =
-                signal
-                    .who()
-                    .map(str::to_string)
-                    .unwrap_or_else(|| if n.app.is_empty() { n.app_id.clone() } else { n.app.clone() });
+            let signal = call_signal(ledger.iphone, n)?;
+            let app = phone_app(ledger.iphone, n).map_or_else(|| n.app.clone(), |p| p.name);
+            let who = signal
+                .who()
+                .map(str::to_string)
+                .unwrap_or_else(|| if app.is_empty() { n.app_id.clone() } else { app });
             let (ringing, video) = match signal {
                 CallSignal::Ringing { video, .. } => (true, video),
                 CallSignal::Missed { .. } => (false, false),
@@ -190,6 +241,8 @@ struct Ledger {
     dismissed: BTreeSet<u32>,
     /// The first reading after starting is what was already there, not news.
     primed: bool,
+    /// The iPhone's apps are read (the option): its calls with them.
+    iphone: bool,
 }
 
 impl Ledger {
@@ -240,7 +293,7 @@ impl Ledger {
             let too_soon = s.fresh && young;
             let expired = now_ms - s.first_ms > KEEP_FOR_MS;
             // A call that stopped ringing is over: nothing to keep.
-            if (s.kept || too_soon) && !expired && !(young && replaced(&n)) && !rings(&n) {
+            if (s.kept || too_soon) && !expired && !(young && replaced(&n)) && !rings(&n, self.iphone) {
                 s.kept = true;
                 next.push(n);
             }
@@ -312,7 +365,7 @@ impl Watching {
         &self,
         icons: BTreeMap<String, String>,
         fresh: Vec<u32>,
-        (otp_on, parcels_on): (bool, bool),
+        (otp_on, parcels_on, iphone): Reads,
     ) -> NotificationsPayload {
         NotificationsPayload {
             access: Access::Allowed,
@@ -323,16 +376,21 @@ impl Watching {
             openable: self.openable(),
             calls: calls_of(&self.ledger, &self.items),
             ring: None,
-            otps: otps_of(otp_on, &self.items),
+            otps: otps_of(otp_on, iphone, &self.items),
             parcels: parcels_of(parcels_on, &self.items),
+            iphone: iphone_of(iphone, &self.items),
         }
     }
 }
 
-/// Whether one-time codes and parcels are read (Settings › Notifications).
-fn reading(core: &AppCore) -> (bool, bool) {
+/// Whether one-time codes, parcels and the iPhone's apps are read.
+type Reads = (bool, bool, bool);
+
+/// Whether one-time codes and parcels are read (Settings › Notifications),
+/// and the iPhone's apps (Settings › iPhone).
+fn reading(core: &AppCore) -> Reads {
     let c = core.notifications.lock();
-    (c.otp, c.parcels)
+    (c.otp, c.parcels, c.iphone_apps)
 }
 
 static STATE: Mutex<Option<Watching>> = Mutex::new(None);
@@ -411,9 +469,12 @@ fn spared(config: &NotificationsConfig, app: &str) -> bool {
 /// The apps of `apps` whose banner may be switched off in Windows: not the
 /// spared ones, and not an app that rings — Windows' switch would take its
 /// calls' banner (and Answer button) too; its other notifications are taken
-/// away as they come instead (`banners_to_take`).
+/// away as they come instead (`banners_to_take`). Never an iPhone app's id of
+/// ASTRA's: it is no Windows app.
 fn to_silence<'a>(config: &NotificationsConfig, apps: &'a [String]) -> Vec<&'a String> {
-    apps.iter().filter(|a| !spared(config, a) && !rings_app(a)).collect()
+    apps.iter()
+        .filter(|a| !spared(config, a) && !rings_app(a) && !phone_link::is_iphone_id(a))
+        .collect()
 }
 
 /// Apps seen ringing, beyond those known to (`calls::is_calling_app`), kept
@@ -567,6 +628,7 @@ fn on_reading(app: &AppHandle, core: &Arc<AppCore>, reading: Reading, icons: Vec
                     ring: None,
                     otps: BTreeMap::new(),
                     parcels: BTreeMap::new(),
+                    iphone: BTreeMap::new(),
                 },
             );
         }
@@ -577,9 +639,13 @@ fn on_reading(app: &AppHandle, core: &Arc<AppCore>, reading: Reading, icons: Vec
 /// apps changed (`None`).
 fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotification>>, icons: Vec<AppIcon>) {
     let muted: HashSet<String> = core.notifications.lock().muted.iter().cloned().collect();
+    let iphone = core.notifications.lock().iphone_apps;
+    // Muted by its own app id, or by its iPhone app's.
+    let is_muted = |n: &WinNotification| muted.contains(&n.app_id) || iphone_id(iphone, n).is_some_and(|i| muted.contains(&i));
     let (items, fresh, new_icons, apps, hide, openable, unchecked, call_notes) = {
         let mut guard = STATE.lock();
         let Some(st) = guard.as_mut() else { return };
+        st.ledger.iphone = iphone;
         // New = arrived while ASTRA was watching; a muted app's never counts.
         let fresh: Vec<u32> = match list {
             Some(list) => st.ledger.merge(list, now_ms()),
@@ -587,19 +653,23 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotificatio
         };
         let fresh: Vec<u32> = fresh
             .into_iter()
-            .filter(|id| st.ledger.all.iter().any(|n| n.id == *id && !muted.contains(&n.app_id)))
+            .filter(|id| st.ledger.all.iter().any(|n| n.id == *id && !is_muted(n)))
             .collect();
         for n in &st.ledger.all {
             if !n.app_id.is_empty() && !st.apps.contains_key(&n.app_id) {
                 let name = if n.app.is_empty() { n.app_id.clone() } else { n.app.clone() };
                 st.apps.insert(n.app_id.clone(), name);
             }
+            // The iPhone's app, to be muted (or shown again in Settings).
+            if let Some(p) = phone_app(iphone, n) {
+                st.apps.entry(p.app_id).or_insert_with(|| format!("{} · iPhone", p.name));
+            }
         }
         let items: Vec<WinNotification> = st
             .ledger
             .all
             .iter()
-            .filter(|n| !muted.contains(&n.app_id))
+            .filter(|n| !is_muted(n))
             .take(MAX_ITEMS)
             .cloned()
             .collect();
@@ -668,9 +738,10 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotificatio
     if let Some(id) = ring {
         tracing::info!(target: "notification", id, "a call is ringing");
     }
-    let (otp_on, parcels_on) = reading(core);
-    let otps = otps_of(otp_on, &items);
+    let (otp_on, parcels_on, _) = reading(core);
+    let otps = otps_of(otp_on, iphone, &items);
     let parcels = parcels_of(parcels_on, &items);
+    let iphone = iphone_of(iphone, &items);
     emit(
         app,
         NotificationsPayload {
@@ -684,6 +755,7 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotificatio
             parcels,
             calls: call_notes,
             ring,
+            iphone,
         },
     );
     // "Stay closed": the notch's dot and the sound only. A call opens anyway.
@@ -761,12 +833,19 @@ fn take_banners(core: &AppCore, items: &[WinNotification], fresh: &[u32]) {
 }
 
 /// Which of the notifications just arrived lose their Windows banner: those
-/// of apps not spared (Windows' own, muted, kept on Windows' banner) — but
-/// never a call ringing: its banner is how it is answered.
+/// of apps not spared (Windows' own, muted, kept on Windows' banner; an
+/// iPhone app muted or kept by its id of ASTRA's too) — but never a call
+/// ringing: its banner is how it is answered.
 fn banners_to_take(config: &NotificationsConfig, items: &[WinNotification], fresh: &[u32]) -> Vec<u32> {
+    let iphone = config.iphone_apps;
     items
         .iter()
-        .filter(|n| fresh.contains(&n.id) && !spared(config, &n.app_id) && !rings(n))
+        .filter(|n| {
+            fresh.contains(&n.id)
+                && !spared(config, &n.app_id)
+                && !iphone_id(iphone, n).is_some_and(|i| spared(config, &i))
+                && !rings(n, iphone)
+        })
         .map(|n| n.id)
         .collect()
 }
@@ -811,6 +890,7 @@ fn stop(app: &AppHandle) {
                 ring: None,
                 otps: BTreeMap::new(),
                 parcels: BTreeMap::new(),
+                iphone: BTreeMap::new(),
             },
         );
     }
@@ -868,8 +948,8 @@ pub fn config_changed(app: &AppHandle, core: &Arc<AppCore>, previous: &Notificat
     if !unkept.is_empty() {
         silence(core, &unkept);
     }
-    if previous.otp != next.otp || previous.parcels != next.parcels {
-        // The codes (or the parcels) show or go at once.
+    if previous.otp != next.otp || previous.parcels != next.parcels || previous.iphone_apps != next.iphone_apps {
+        // The codes (or the parcels, or the iPhone's apps) show or go at once.
         on_list(app, core, None, Vec::new());
     }
     if previous.muted != next.muted {
@@ -915,7 +995,7 @@ pub fn restore_banners(_app: &AppHandle, core: &Arc<AppCore>) {
 #[tauri::command(async)]
 pub fn notifications_snapshot(core: State<'_, Arc<AppCore>>) -> NotificationsPayload {
     let on = core.features.lock().notifications;
-    let (otp_on, parcels_on) = reading(&core);
+    let (otp_on, parcels_on, iphone) = reading(&core);
     let access = if on { win::access() } else { Access::Unspecified };
     let guard = STATE.lock();
     let st = guard.as_ref();
@@ -928,8 +1008,9 @@ pub fn notifications_snapshot(core: State<'_, Arc<AppCore>>) -> NotificationsPay
         openable: st.map(Watching::openable).unwrap_or_default(),
         calls: st.map(|s| calls_of(&s.ledger, &s.items)).unwrap_or_default(),
         ring: None,
-        otps: st.map(|s| otps_of(otp_on, &s.items)).unwrap_or_default(),
+        otps: st.map(|s| otps_of(otp_on, iphone, &s.items)).unwrap_or_default(),
         parcels: st.map(|s| parcels_of(parcels_on, &s.items)).unwrap_or_default(),
+        iphone: st.map(|s| iphone_of(iphone, &s.items)).unwrap_or_default(),
     }
 }
 
@@ -945,13 +1026,13 @@ pub(crate) fn shown() -> Vec<WinNotification> {
 /// False when it has no code (or the option is off). The code is never logged.
 #[tauri::command]
 pub async fn notifications_copy_code(app: AppHandle, core: State<'_, Arc<AppCore>>, id: u32) -> Result<bool, String> {
-    let (on, clear) = {
+    let (on, clear, iphone) = {
         let c = core.notifications.lock();
-        (c.otp, c.otp_clear)
+        (c.otp, c.otp_clear, c.iphone_apps)
     };
     let code = STATE.lock().as_ref().and_then(|s| {
         let n = s.items.iter().find(|n| n.id == id)?;
-        otps_of(on, std::slice::from_ref(n)).remove(&id)
+        otps_of(on, iphone, std::slice::from_ref(n)).remove(&id)
     });
     let Some(code) = code else { return Ok(false) };
     let copied = crate::input::write_secret(&app, code, clear.then_some(OTP_CLEAR_AFTER)).await?;
@@ -1003,7 +1084,13 @@ pub async fn notifications_open(app: AppHandle, id: u32) -> Result<(), String> {
     let (app_id, ringing) = STATE
         .lock()
         .as_ref()
-        .and_then(|s| s.ledger.all.iter().find(|n| n.id == id).map(|n| (n.app_id.clone(), rings(n))))
+        .and_then(|s| {
+            s.ledger
+                .all
+                .iter()
+                .find(|n| n.id == id)
+                .map(|n| (n.app_id.clone(), rings(n, s.ledger.iphone)))
+        })
         .ok_or("gone")?;
     let list = crate::actions::apps().await;
     let target = list
@@ -1100,6 +1187,70 @@ mod tests {
         assert_eq!(banners_to_take(&config, &items, &[1, 2, 3]), vec![3, 1]);
         // And WhatsApp's switch in Windows is never turned off.
         assert!(to_silence(&config, &[WA.to_string()]).is_empty());
+    }
+
+    const PL: &str = "Microsoft.YourPhone_8wekyb3d8bbwe!App";
+
+    fn phone(id: u32, title: &str, body: &str) -> WinNotification {
+        WinNotification {
+            app: "Enlace Móvil".into(),
+            ..said(id, PL, title, body)
+        }
+    }
+
+    #[test]
+    fn iphone_calls_and_codes_are_read_without_the_app_s_name() {
+        let items = vec![
+            phone(3, "Teléfono", "Marta\nLlamada perdida"),
+            phone(2, "Mensajes", "BBVA\nTu código de verificación es 482913"),
+            phone(1, "WhatsApp", "Lucía\n¿Bajas?"),
+        ];
+        // Option off: as before (the three lines read as no call; the code
+        // is found anyway), and no iPhone app.
+        let mut l = Ledger::default();
+        l.merge(items.clone(), 0);
+        assert!(calls_of(&l, &items).is_empty());
+        assert!(iphone_of(false, &items).is_empty());
+        assert_eq!(otps_of(true, false, &items).get(&2).map(String::as_str), Some("482913"));
+        // Option on: the missed call is Marta's, the code is found, each has its app.
+        l.iphone = true;
+        let notes = calls_of(&l, &items);
+        assert_eq!(notes.len(), 1);
+        assert_eq!((notes[&3].ringing, notes[&3].who.as_str()), (false, "Marta"));
+        assert_eq!(otps_of(true, true, &items).get(&2).map(String::as_str), Some("482913"));
+        let apps = iphone_of(true, &items);
+        assert_eq!(apps[&1].app_id, "iphone:whatsapp");
+        assert_eq!((apps[&1].title.as_str(), apps[&1].body.as_str()), ("Lucía", "¿Bajas?"));
+        assert_eq!(apps[&3].app_id, "iphone:phone");
+        // Phone Link ringing: kept on Windows' banner (its Answer button).
+        let ring = phone(4, "Marta", "Llamada entrante");
+        assert!(rings(&ring, true) && rings(&ring, false));
+        let config = NotificationsConfig {
+            hide_windows_banners: true,
+            iphone_apps: true,
+            ..NotificationsConfig::default()
+        };
+        assert_eq!(banners_to_take(&config, &[ring, items[2].clone()], &[4, 1]), vec![1]);
+    }
+
+    #[test]
+    fn an_iphone_app_is_muted_and_kept_by_its_id_but_never_touched_in_windows() {
+        let items = vec![phone(2, "WhatsApp", "Lucía\n¿Bajas?"), phone(1, "Mensajes", "Banco\nHola")];
+        let config = NotificationsConfig {
+            hide_windows_banners: true,
+            iphone_apps: true,
+            keep_windows_banner: vec!["iphone:whatsapp".into()],
+            ..NotificationsConfig::default()
+        };
+        // WhatsApp on the iPhone keeps Windows' banner; Mensajes loses it.
+        assert_eq!(banners_to_take(&config, &items, &[1, 2]), vec![1]);
+        // ASTRA's ids are never Windows' switch.
+        assert!(to_silence(&config, &["iphone:messages".to_string()]).is_empty());
+        let off = NotificationsConfig {
+            iphone_apps: false,
+            ..config
+        };
+        assert_eq!(banners_to_take(&off, &items, &[1, 2]), vec![2, 1]);
     }
 
     #[test]

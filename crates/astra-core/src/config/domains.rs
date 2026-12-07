@@ -1663,6 +1663,9 @@ mod tests {
         assert!(n.ai_summary && n.parcels);
         assert!(!n.summary_on_back);
         assert_eq!(serde_json::to_value(&off).unwrap()["summaryOnBack"], false);
+        // Saved before the iPhone's apps: off until asked for.
+        assert!(!n.iphone_apps);
+        assert_eq!(serde_json::to_value(&off).unwrap()["iphoneApps"], false);
     }
 
     #[test]
@@ -1972,6 +1975,12 @@ pub struct NotificationsConfig {
     /// notifications of shops, couriers and mail, shown in the island.
     /// On unless switched off.
     pub parcels: bool,
+    /// Phone Link's notifications from an iPhone show as the iPhone app
+    /// they come from (WhatsApp, Mensajes, Teléfono…: `astra_core::
+    /// phone_link`), with its logo and an «iPhone» badge; its calls and codes
+    /// are read without the app's name. Off unless the user turns it on
+    /// (Settings › iPhone).
+    pub iphone_apps: bool,
 }
 
 impl Default for NotificationsConfig {
@@ -1986,6 +1995,7 @@ impl Default for NotificationsConfig {
             ai_summary: true,
             summary_on_back: false,
             parcels: true,
+            iphone_apps: false,
         }
     }
 }

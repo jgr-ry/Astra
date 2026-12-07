@@ -1,5 +1,7 @@
 // Settings › iPhone and AirPods: the AirPods card, the iPhone's notifications
-// and files (what already works through Phone Link and LocalSend), iPhone
+// and files (what already works through Phone Link and LocalSend; «Avisos del
+// iPhone con su app» shows each Phone Link notification as its iPhone app's:
+// crates/astra-core/src/phone_link.rs, off by default), iPhone
 // Shortcuts → the island (off until asked for: a listener on the home
 // network, with a token), and «Bloquear al alejarte»: ASTRA locks the PC
 // itself when the paired iPhone goes out of range (crates/astra-app/src/
@@ -163,6 +165,13 @@ export function ApplePage(props: P): JSX.Element {
       <Group title={t("iphoneTitle")}>
         <Row label={t("notifications")} description={t("notificationsHint")} info={t("notificationsInfo")}>
           <Button onClick={() => goToPage("notifications")}>{t("open")}</Button>
+        </Row>
+        <Row label={t("iphoneApps")} description={t("iphoneAppsHint")} info={t("iphoneAppsInfo")}>
+          <Toggle
+            label={t("iphoneApps")}
+            checked={s().notifications.iphoneApps ?? false}
+            onChange={(v) => void props.store.update("notifications", { iphoneApps: v })}
+          />
         </Row>
         <Row label={t("files")} description={t("filesHint")} info={t("filesInfo")}>
           <Button onClick={() => goToPage("phone")}>{t("open")}</Button>

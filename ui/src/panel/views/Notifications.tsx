@@ -11,6 +11,9 @@
 // - «✦ Resumir» (with 4 or more): the AI's summary in a card above the list
 //   (state/digest.ts); nothing goes to the AI before the click.
 // Dismissing here dismisses in Windows' notification centre too.
+// - The iPhone's apps (Settings › iPhone, state/iphoneApps.ts): a Phone Link
+//   notification Rust named an iPhone app for shows as that app's, with an
+//   «iPhone» badge; opening it opens Phone Link.
 
 import { leave } from "../../shared/leave";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, type Accessor, type JSX } from "solid-js";
@@ -83,6 +86,15 @@ export function Icon(props: { store: NotificationsStore; appId: string; app: str
   );
 }
 
+/** The «iPhone» badge beside an iPhone app's name: it came through Phone Link. */
+export function IphoneBadge(props: { catalog: Catalog; via?: string }): JSX.Element {
+  return (
+    <span class="nf-iphone" title={props.catalog.t("notifications.iphoneVia", { app: props.via ?? "Phone Link" })}>
+      {props.catalog.t("notifications.iphoneBadge")}
+    </span>
+  );
+}
+
 const X_PATH = "M7.4 6 6 7.4 10.6 12 6 16.6 7.4 18l4.6-4.6 4.6 4.6 1.4-1.4-4.6-4.6L18 7.4 16.6 6 12 10.6Z";
 const MUTE_PATH =
   "M12 3a5 5 0 0 0-5 5v3.2L5.3 14.6a1 1 0 0 0 .9 1.4h11.6l2.6 2.6 1.4-1.4L4.4 3.8 3 5.2l4.1 4.1M12 21a2.5 2.5 0 0 0 2.4-2H9.6A2.5 2.5 0 0 0 12 21Zm5-10V8a5 5 0 0 0-7.4-4.4L17 11Z";
@@ -123,9 +135,11 @@ function NotificationsPanel(props: {
     window.clearTimeout(noteTimer);
     noteTimer = window.setTimeout(() => setNote(null), 4000);
   };
+  /** The app that opens: an iPhone app's notification opens Phone Link. */
+  const opener = (n: WinNotification) => props.store.via(n.appId)?.app || n.app || t("unknownApp");
   const openOne = async (n: WinNotification) => {
     if (!props.store.openable(n.appId)) return;
-    if (!(await props.store.open(n.id))) say(t("cantOpen", { app: n.app || t("unknownApp") }));
+    if (!(await props.store.open(n.id))) say(t("cantOpen", { app: opener(n) }));
   };
   const mute = async (g: Group) => {
     if (await props.store.mute(g.appId)) say(t("muted", { app: g.app || t("unknownApp") }));
@@ -167,6 +181,9 @@ function NotificationsPanel(props: {
                 <div class="nf-group-head">
                   <Icon store={props.store} appId={g.appId} app={g.app} size="small" />
                   <span class="nf-app">{g.app || t("unknownApp")}</span>
+                  <Show when={props.store.iphone(g.appId)}>
+                    <IphoneBadge catalog={c} via={props.store.via(g.appId)?.app} />
+                  </Show>
                   <Show when={g.items.length > 1}>
                     <span class="nf-group-count">{g.items.length}</span>
                   </Show>
@@ -192,7 +209,7 @@ function NotificationsPanel(props: {
                         style={{ "--i": gi() * 2 + i() }}
                         role="listitem"
                         tabIndex={can() ? 0 : undefined}
-                        title={can() ? t("openHint", { app: n.app || t("unknownApp") }) : undefined}
+                        title={can() ? t("openHint", { app: opener(n) }) : undefined}
                         onClick={() => void openOne(n)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") void openOne(n);
@@ -268,6 +285,9 @@ function CodeCard(props: { catalog: Catalog; store: NotificationsStore; n: WinNo
       <div class="nf-code-meta">
         <Icon store={props.store} appId={props.n.appId} app={props.n.app} size="small" />
         <span class="nf-app">{props.n.app || t("unknownApp")}</span>
+        <Show when={props.store.iphone(props.n.appId)}>
+          <IphoneBadge catalog={c} via={props.store.via(props.n.appId)?.app} />
+        </Show>
         <Show when={sender()}>
           {(who) => (
             <>
@@ -381,6 +401,9 @@ function OneArrived(props: {
         <div class="nf-body">
           <div class="nf-meta">
             <span class="nf-app">{n().app || t("unknownApp")}</span>
+            <Show when={props.store.iphone(n().appId)}>
+              <IphoneBadge catalog={c} via={props.store.via(n().appId)?.app} />
+            </Show>
             <span class="nf-when">{c.ago(n().createdAtMs, now(), "short")}</span>
           </div>
           <div class="nf-one-text">
@@ -393,7 +416,7 @@ function OneArrived(props: {
       </div>
       <div class="nf-one-actions">
         <Show when={failed()}>
-          <span class="nf-one-note">{t("cantOpen", { app: n().app || t("unknownApp") })}</span>
+          <span class="nf-one-note">{t("cantOpen", { app: props.store.via(n().appId)?.app || n().app || t("unknownApp") })}</span>
         </Show>
         <span class="nf-grow" />
         <Show when={others() > 0}>

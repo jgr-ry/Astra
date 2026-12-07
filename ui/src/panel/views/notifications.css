@@ -744,3 +744,41 @@
   color: rgb(var(--fg) / calc(0.45 * var(--ct)));
 }
 
+
+/* «iPhone»: an iPhone app's notification, through Phone Link. It comes in
+   with its card (a small pop); with reduced motion, a short fade. */
+.nf-iphone {
+  flex: none;
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.02em;
+  color: rgb(var(--fg) / calc(0.72 * var(--ct)));
+  background: rgb(var(--fg) / calc(0.11 * var(--cl)));
+  animation: nf-iphone-in 320ms cubic-bezier(0.34, 1.56, 0.64, 1) 80ms both;
+}
+
+.call-kind .nf-iphone {
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+
+@keyframes nf-iphone-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes nf-iphone-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+:root[data-reduced] .nf-iphone {
+  animation: nf-iphone-fade 120ms ease both;
+}
