@@ -642,6 +642,9 @@ export interface NotificationsConfig {
   summaryOnBack?: boolean;
   /** Parcels read from shops' and couriers' notifications. */
   parcels?: boolean;
+  /** Phone Link's notifications from an iPhone show as the iPhone app they
+   *  come from (Settings › iPhone; off by default). */
+  iphoneApps?: boolean;
 }
 
 export interface PowerState {
@@ -1250,6 +1253,21 @@ export interface NotificationsPayload {
   otps?: Record<string, string>;
   /** The notifications telling of a parcel (id → carrier and status). */
   parcels?: Record<string, Parcel>;
+  /** Phone Link's notifications from an iPhone app it names (id → the app
+   *  and the text without its name), with that option on. */
+  iphone?: Record<string, PhoneApp>;
+}
+
+/** The iPhone app behind a Phone Link notification (crates/astra-core/src/phone_link.rs). */
+export interface PhoneApp {
+  /** ASTRA's id for it ("iphone:whatsapp"). */
+  appId: string;
+  /** One of the common apps ("messages", "whatsapp"…), else null. */
+  key: string | null;
+  /** Its name as read (the UI names a known one in its own language). */
+  name: string;
+  title: string;
+  body: string;
 }
 
 /** Who brings a parcel (crates/astra-core/src/parcels.rs `Carrier`). */

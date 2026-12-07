@@ -40,6 +40,7 @@ pub mod palette;
 pub mod parcels;
 pub mod personality;
 pub mod phone;
+pub mod phone_link;
 pub mod presentation;
 pub mod printer;
 pub mod proximity;

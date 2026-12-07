@@ -2,13 +2,15 @@
 // on it, as a phone's does — who, from which app, and a button that opens the
 // app. ASTRA cannot answer a call itself (Windows does not let another app
 // press a notification's buttons): Windows' own banner, with its Answer
-// button, always stays (crates/astra-app/src/notifications.rs).
+// button, always stays (crates/astra-app/src/notifications.rs). A call to the
+// iPhone through Phone Link (Settings › iPhone) shows the iPhone's app with an
+// «iPhone» badge, and its button opens Phone Link.
 
 import { createSignal, Show, type JSX } from "solid-js";
 import type { Catalog } from "../../shared/i18n";
 import type { NotificationsStore } from "../../state/notifications";
 import type { ViewSpec } from "../Panel";
-import { Icon } from "./Notifications";
+import { Icon, IphoneBadge } from "./Notifications";
 import { initialOf, tileColour } from "./notificationGroups";
 import "./call.css";
 
@@ -32,6 +34,8 @@ function Incoming(props: { catalog: Catalog; store: NotificationsStore; close: (
     <Show when={props.store.rung()}>
       {(c) => {
         const app = () => c().app || props.catalog.t("notifications.unknownApp");
+        /** The app «Abrir» opens: an iPhone call's, Phone Link. */
+        const opener = () => props.store.via(c().appId)?.app || app();
         const can = () => props.store.openable(c().appId);
         const open = async () => {
           if (!can()) return;
@@ -51,14 +55,19 @@ function Incoming(props: { catalog: Catalog; store: NotificationsStore; close: (
               </span>
             </div>
             <div class="call-text">
-              <span class="call-kind">{t(c().video ? "video" : "voice", { app: app() })}</span>
+              <span class="call-kind">
+                {t(c().video ? "video" : "voice", { app: app() })}
+                <Show when={props.store.iphone(c().appId)}>
+                  <IphoneBadge catalog={props.catalog} via={props.store.via(c().appId)?.app} />
+                </Show>
+              </span>
               <strong class="call-who">{c().who}</strong>
               <Show when={failed() || !can()}>
-                <span class="call-note">{failed() ? props.catalog.t("notifications.cantOpen", { app: app() }) : t("answerThere")}</span>
+                <span class="call-note">{failed() ? props.catalog.t("notifications.cantOpen", { app: opener() }) : t("answerThere")}</span>
               </Show>
             </div>
             <Show when={can()}>
-              <button class="call-open" onClick={() => void open()} aria-label={t("open", { app: app() })} title={t("open", { app: app() })}>
+              <button class="call-open" onClick={() => void open()} aria-label={t("open", { app: opener() })} title={t("open", { app: opener() })}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d={c().video ? CAMERA : PHONE} />
                 </svg>

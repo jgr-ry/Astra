@@ -2,11 +2,14 @@
 // `?notifications` in a plain browser fakes a few; `?ring` a WhatsApp call;
 // `?otp` an SMS with a verification code (`?otp=alnum`: letters and digits);
 // `?reply` a WhatsApp message just arrived;
-// `?package=out|delivered|today|pickup` a parcel's news from Amazon or Correos.
+// `?package=out|delivered|today|pickup` a parcel's news from Amazon or Correos;
+// `?iphone` the iPhone's notifications through Phone Link, each as its app
+// (`?iphone=ring` a call ringing, `=missed` one missed, `=otp` a code by SMS).
 
 import { createMemo, createSignal, type Accessor } from "solid-js";
-import { IS_TAURI, notificationsBridge, on, personalityBridge, type CallNote, type NotificationAccess, type NotificationsPayload, type Parcel, type WinNotification } from "../shared/bridge";
+import { IS_TAURI, notificationsBridge, on, personalityBridge, type CallNote, type NotificationAccess, type NotificationsPayload, type Parcel, type PhoneApp, type WinNotification } from "../shared/bridge";
 import type { Catalog } from "../shared/i18n";
+import { asIphoneApps, iphoneLogo, isIphoneApp, type Via } from "./iphoneApps";
 
 /** What just arrived, for the drop to show alone (ADR 0015). */
 export interface Arrived {
@@ -38,8 +41,13 @@ export interface NotificationsStore {
   access: Accessor<NotificationAccess>;
   items: Accessor<WinNotification[]>;
   icon(appId: string): string | null;
-  /** The notification's app is in the Start menu: tapping it opens the app. */
+  /** The notification's app is in the Start menu: tapping it opens the app
+   *  (an iPhone app's: Phone Link). */
   openable(appId: string): boolean;
+  /** The app is one of the iPhone's, through Phone Link (its «iPhone» badge). */
+  iphone(appId: string): boolean;
+  /** The Windows app an iPhone app's notifications came through (Phone Link). */
+  via(appId: string): Via | null;
   /** Arrived since the panel last showed them. */
   unread: Accessor<number>;
   markRead(): void;
@@ -114,9 +122,90 @@ function fakeLogo(bg: string, inner: string): string {
   return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${bg}"/>${inner}</svg>`)}`;
 }
 
-export function createNotificationsStore(_catalog: Catalog, onArrival: () => void, onRing: () => void = () => {}): NotificationsStore {
+/** A Phone Link notification as Rust reads it from the iPhone (preview). */
+const PL = "Microsoft.YourPhone_8wekyb3d8bbwe!App";
+const PL_WHATSAPP = "Microsoft.YourPhone_8wekyb3d8bbwe!YourPhoneNotifications_net.whatsapp.WhatsApp";
+const PL_LOGO = fakeLogo("#2d63d8", '<rect x="11" y="7" width="10" height="18" rx="2.2" fill="none" stroke="#fff" stroke-width="2"/><circle cx="16" cy="21.5" r="1.1" fill="#fff"/>');
+
+/** The browser preview of the iPhone's notifications (`?iphone=…`): what
+ *  Rust would send with «Avisos del iPhone con su app» on. */
+function iphonePreview(kind: string, now: number): NotificationsPayload {
+  const raw = (id: number, appId: string, title: string, body: string, ago: number): WinNotification => ({ id, appId, app: "Enlace Móvil", title, body, createdAtMs: now - ago });
+  const app = (appId: string, key: string | null, name: string, title: string, body: string): PhoneApp => ({ appId, key, name, title, body });
+  const base = { access: "allowed" as const, icons: { [PL]: PL_LOGO, [PL_WHATSAPP]: PL_LOGO }, apps: { [PL]: "Enlace Móvil", [PL_WHATSAPP]: "Enlace Móvil" }, openable: [PL, PL_WHATSAPP] };
+  if (kind === "ring")
+    return {
+      ...base,
+      items: [raw(60, PL, "Marta", "Llamada entrante", 2_000)],
+      fresh: [60],
+      calls: { "60": { ringing: true, who: "Marta", video: false, news: true } },
+      ring: 60,
+      iphone: { "60": app("iphone:phone", "phone", "Phone", "Marta", "Llamada entrante") },
+    };
+  if (kind === "missed")
+    return {
+      ...base,
+      items: [raw(61, PL, "Teléfono", "Lucía Martín\nLlamada perdida", 30_000)],
+      fresh: [],
+      calls: { "61": { ringing: false, who: "Lucía Martín", video: false, news: true } },
+      iphone: { "61": app("iphone:phone", "phone", "Teléfono", "Lucía Martín", "Llamada perdida") },
+    };
+  if (kind === "otp")
+    return {
+      ...base,
+      items: [raw(62, PL, "Mensajes", "BBVA\nTu código de verificación es 482913. No lo compartas.", 3_000)],
+      fresh: [62],
+      otps: { "62": "482913" },
+      iphone: { "62": app("iphone:messages", "messages", "Mensajes", "BBVA", "Tu código de verificación es 482913. No lo compartas.") },
+    };
+  return {
+    ...base,
+    items: [
+      raw(57, PL_WHATSAPP, "Marta", "¿Bajas a cenar? Ya está la mesa puesta 🍝", 20_000),
+      raw(56, PL, "Mensajes", "BBVA\nTu código de verificación es 482913", 90_000),
+      raw(55, PL_WHATSAPP, "Familia", "Papá: Llego en 10 minutos", 300_000),
+      raw(54, PL, "Teléfono", "Lucía Martín\nLlamada perdida", 600_000),
+      { id: 53, appId: "Outlook", app: "Outlook", title: "Factura de octubre", body: "Tu factura ya está disponible.", createdAtMs: now - 900_000 },
+      raw(52, PL, "Instagram", "sofia.rb\nHa indicado que le gusta tu foto.", 1_500_000),
+      raw(51, PL, "Calendario", "Dentista\nHoy a las 17:00", 2_400_000),
+      { ...raw(50, "Microsoft.YourPhone_8wekyb3d8bbwe!YourPhoneNotifications_com.revolut.revolut", "Pago con tarjeta", "12,50 € en Mercadona", 3_600_000), app: "Revolut" },
+    ],
+    icons: { ...base.icons, Outlook: fakeLogo("#0a64c8", '<rect x="8" y="10" width="16" height="12" rx="2" fill="#fff"/><path d="m8.5 11 7.5 6 7.5-6" stroke="#0a64c8" stroke-width="1.6" fill="none"/>') },
+    apps: { ...base.apps, Outlook: "Outlook" },
+    openable: [...base.openable, "Outlook"],
+    fresh: [],
+    calls: { "54": { ringing: false, who: "Lucía Martín", video: false, news: false } },
+    otps: { "56": "482913" },
+    iphone: {
+      "57": app("iphone:whatsapp", "whatsapp", "WhatsApp", "Marta", "¿Bajas a cenar? Ya está la mesa puesta 🍝"),
+      "56": app("iphone:messages", "messages", "Mensajes", "BBVA", "Tu código de verificación es 482913"),
+      "55": app("iphone:whatsapp", "whatsapp", "WhatsApp", "Familia", "Papá: Llego en 10 minutos"),
+      "54": app("iphone:phone", "phone", "Teléfono", "Lucía Martín", "Llamada perdida"),
+      "52": app("iphone:instagram", "instagram", "Instagram", "sofia.rb", "Ha indicado que le gusta tu foto."),
+      "51": app("iphone:calendar", "calendar", "Calendario", "Dentista", "Hoy a las 17:00"),
+      "50": app("iphone:revolut", null, "Revolut", "Pago con tarjeta", "12,50 € en Mercadona"),
+    },
+  };
+}
+
+export function createNotificationsStore(catalog: Catalog, onArrival: () => void, onRing: () => void = () => {}): NotificationsStore {
   const [access, setAccess] = createSignal<NotificationAccess>("unspecified");
-  const [items, setItems] = createSignal<WinNotification[]>([]);
+  /** Windows' notifications as Rust sends them. */
+  const [raw, setItems] = createSignal<WinNotification[]>([]);
+  /** The iPhone apps Rust named among them (the option on). */
+  const [iphone, setIphone] = createSignal<Record<string, PhoneApp>>({});
+  const nameOf = (p: PhoneApp) => {
+    const key = `notifications.iphoneApp.${p.key}`;
+    return p.key && catalog.has(key) ? catalog.t(key) : p.name;
+  };
+  // What the drop shows: each iPhone notification as its app's.
+  const shown = createMemo(() => asIphoneApps(raw(), iphone(), nameOf));
+  const items = () => shown().items;
+  const keyOf = createMemo(() => {
+    const m: Record<string, string | null> = {};
+    for (const p of Object.values(iphone())) m[p.appId] = p.key;
+    return m;
+  });
   const [icons, setIcons] = createSignal<Record<string, string>>({});
   const [openable, setOpenable] = createSignal<Set<string>>(new Set());
   const [unread, setUnread] = createSignal(0);
@@ -134,6 +223,7 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
   const apply = (p: NotificationsPayload) => {
     setAccess(p.access);
     setItems(p.items);
+    setIphone(p.iphone ?? {});
     setCalls(p.calls ?? {});
     setOtps(p.otps ?? {});
     setParcels(p.parcels ?? {});
@@ -248,6 +338,17 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
     }), 600);
   }
 
+  // `?iphone` (`=ring|missed|otp`) in a plain browser: the iPhone's
+  // notifications through Phone Link, each as its app.
+  const fakeIphone = !IS_TAURI ? new URLSearchParams(location.search).get("iphone") : null;
+  if (fakeIphone !== null) {
+    const payload = iphonePreview(fakeIphone, Date.now());
+    // One arriving comes a moment after start (the closed drop forgets what
+    // arrived while it settles).
+    if (payload.fresh.length) window.setTimeout(() => apply(payload), 600);
+    else apply(payload);
+  }
+
   // `?package=out|delivered|today|pickup` in a plain browser: a parcel's news.
   const fakeParcel = !IS_TAURI ? new URLSearchParams(location.search).get("package") : null;
   if (fakeParcel !== null) {
@@ -278,6 +379,7 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
     const a = arrived();
     return a ? (items().find((n) => n.id === a.id) ?? null) : null;
   };
+  const via = (appId: string): Via | null => shown().via[appId] ?? null;
   const dismissMany = (ids: number[]) => {
     if (!ids.length) return;
     setItems((l) => l.filter((n) => !ids.includes(n.id)));
@@ -288,8 +390,10 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
   return {
     access,
     items,
-    icon: (appId) => icons()[appId] || null,
-    openable: (appId) => openable().has(appId.toLowerCase()),
+    icon: (appId) => (isIphoneApp(appId) ? iphoneLogo(keyOf()[appId]) : icons()[appId] || null),
+    openable: (appId) => openable().has((via(appId)?.appId ?? appId).toLowerCase()),
+    iphone: isIphoneApp,
+    via,
     unread,
     markRead: () => setUnread(0),
     arrived,
@@ -323,7 +427,9 @@ export function createNotificationsStore(_catalog: Catalog, onArrival: () => voi
     },
     async mute(appId) {
       const r = await notificationsBridge.mute(appId);
-      if (r.ok) setItems((l) => l.filter((n) => n.appId !== appId));
+      // An iPhone app's go (those of its id of ASTRA's), not all of Phone Link's.
+      const gone = new Set(items().filter((n) => n.appId === appId).map((n) => n.id));
+      if (r.ok) setItems((l) => l.filter((n) => !gone.has(n.id)));
       return r.ok;
     },
     code: (id) => otps()[String(id)] ?? null,

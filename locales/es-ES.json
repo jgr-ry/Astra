@@ -1988,7 +1988,7 @@
     },
     "apple": {
       "title": "iPhone y AirPods",
-      "keywords": "iphone airpods beats apple watch reloj bateria batería estuche atajos shortcuts bloqueo dinamico dinámico bloquear alejarte enlace movil móvil phone link localsend",
+      "keywords": "iphone airpods beats apple watch reloj bateria batería estuche atajos shortcuts bloqueo dinamico dinámico bloquear alejarte enlace movil móvil phone link localsend whatsapp mensajes imessage llamadas codigos códigos sms avisos app",
       "subtitle": "Tus AirPods, tu iPhone y este PC. Cada cosa con su interruptor.",
       "windowsOnly": "Por ahora solo en Windows.",
       "open": "Abrir",
@@ -2002,7 +2002,10 @@
       "iphoneTitle": "Avisos y archivos del iPhone",
       "notifications": "Notificaciones del iPhone",
       "notificationsHint": "Llegan con Enlace Móvil de Windows y la isla las muestra (Notificaciones activadas).",
-      "notificationsInfo": "Windows solo le da a ASTRA el texto de cada aviso: el icono que se ve es el de Enlace Móvil y el nombre de la app del iPhone suele ir en el título.",
+      "notificationsInfo": "Windows solo le da a ASTRA el texto de cada aviso: el icono que se ve es el de Enlace Móvil y el nombre de la app del iPhone suele ir en el título. Con «Avisos del iPhone con su app», cada uno se ve con su app.",
+      "iphoneApps": "Avisos del iPhone con su app",
+      "iphoneAppsHint": "Cada aviso de Enlace Móvil se ve como el de su app (WhatsApp, Mensajes, Teléfono…), con su logo y la marca «iPhone».",
+      "iphoneAppsInfo": "ASTRA averigua de qué app del iPhone viene cada aviso con lo que Windows le da (el nombre de la app y el texto), aquí en el PC: nada sale de él. Las llamadas al iPhone abren la tarjeta grande con «Abrir», que abre Enlace Móvil (se contestan en el aviso de Windows: ASTRA no puede pulsar sus botones), y las perdidas salen en rojo. Los códigos por SMS salen grandes con Copiar. Una app que no reconoce sigue como Enlace Móvil.",
       "files": "Enviar archivos al iPhone",
       "filesHint": "Con LocalSend en el iPhone: arrastra un archivo a la isla y suéltalo sobre tu iPhone.",
       "filesInfo": "En el iPhone, ten LocalSend abierto mientras envías o recibes: iOS no lo deja escuchando en segundo plano.",
@@ -2818,6 +2821,24 @@
         "overloaded": "La IA está saturada: prueba en un momento.",
         "other": "No se pudo resumir esta vez."
       }
+    },
+    "iphoneBadge": "iPhone",
+    "iphoneVia": "Del iPhone, con {app}",
+    "iphoneApp": {
+      "messages": "Mensajes",
+      "phone": "Teléfono",
+      "facetime": "FaceTime",
+      "mail": "Mail",
+      "calendar": "Calendario",
+      "reminders": "Recordatorios",
+      "findmy": "Buscar",
+      "whatsapp": "WhatsApp",
+      "telegram": "Telegram",
+      "instagram": "Instagram",
+      "signal": "Signal",
+      "messenger": "Messenger",
+      "gmail": "Gmail",
+      "outlook": "Outlook"
     }
   },
   "linux": {

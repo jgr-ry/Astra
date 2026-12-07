@@ -1988,7 +1988,7 @@
     },
     "apple": {
       "title": "iPhone and AirPods",
-      "keywords": "iphone airpods beats apple watch battery case shortcuts dynamic lock lock away phone link localsend",
+      "keywords": "iphone airpods beats apple watch battery case shortcuts dynamic lock lock away phone link localsend whatsapp messages imessage calls codes sms notifications app",
       "subtitle": "Your AirPods, your iPhone and this PC. Each with its own switch.",
       "windowsOnly": "Windows only for now.",
       "open": "Open",
@@ -2002,7 +2002,10 @@
       "iphoneTitle": "iPhone notifications and files",
       "notifications": "iPhone notifications",
       "notificationsHint": "They arrive through Windows' Phone Link and the island shows them (Notifications on).",
-      "notificationsInfo": "Windows only gives ASTRA each notification's text: the icon shown is Phone Link's, and the iPhone app's name is usually in the title.",
+      "notificationsInfo": "Windows only gives ASTRA each notification's text: the icon shown is Phone Link's, and the iPhone app's name is usually in the title. With «iPhone notifications with their app», each shows with its app.",
+      "iphoneApps": "iPhone notifications with their app",
+      "iphoneAppsHint": "Each Phone Link notification shows as its app's (WhatsApp, Messages, Phone…), with its logo and an «iPhone» badge.",
+      "iphoneAppsInfo": "ASTRA works out which iPhone app each notification comes from with what Windows gives it (the app's name and the text), here on the PC: nothing leaves it. Calls to the iPhone open the big call card with «Open», which opens Phone Link (they're answered in Windows' banner: ASTRA can't press its buttons), and missed ones show in red. Codes by SMS show big with Copy. An app it doesn't recognise stays as Phone Link.",
       "files": "Send files to the iPhone",
       "filesHint": "With LocalSend on the iPhone: drag a file onto the island and drop it on your iPhone.",
       "filesInfo": "On the iPhone, keep LocalSend open while sending or receiving: iOS doesn't let it listen in the background.",
@@ -2818,6 +2821,24 @@
         "overloaded": "The AI is busy: try again in a moment.",
         "other": "Couldn’t summarise this time."
       }
+    },
+    "iphoneBadge": "iPhone",
+    "iphoneVia": "From the iPhone, through {app}",
+    "iphoneApp": {
+      "messages": "Messages",
+      "phone": "Phone",
+      "facetime": "FaceTime",
+      "mail": "Mail",
+      "calendar": "Calendar",
+      "reminders": "Reminders",
+      "findmy": "Find My",
+      "whatsapp": "WhatsApp",
+      "telegram": "Telegram",
+      "instagram": "Instagram",
+      "signal": "Signal",
+      "messenger": "Messenger",
+      "gmail": "Gmail",
+      "outlook": "Outlook"
     }
   },
   "linux": {

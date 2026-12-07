@@ -208,7 +208,7 @@ export function demoSnapshot(): SettingsSnapshot {
       presentation: true,
       output: true,
     },
-    notifications: { hideWindowsBanners: false, muted: [], keepWindowsBanner: [], arrival: "one", otp: true, otpClear: true },
+    notifications: { hideWindowsBanners: false, muted: [], keepWindowsBanner: [], arrival: "one", otp: true, otpClear: true, iphoneApps: false },
     // `?mode=game` shows a mode on.
     personality: { ...DEFAULT_PERSONALITY, mode: (new URLSearchParams(location.search).get("mode") as SettingsSnapshot["personality"]["mode"] | null) ?? "normal" },
     regionLocale: navigator.language,

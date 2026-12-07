@@ -1988,7 +1988,7 @@
     },
     "apple": {
       "title": "iPhone i AirPods",
-      "keywords": "iphone airpods beats apple watch rellotge bateria estoig dreceres shortcuts bloqueig dinamic dinàmic bloquejar allunyar enllaç mobil mòbil phone link localsend",
+      "keywords": "iphone airpods beats apple watch rellotge bateria estoig dreceres shortcuts bloqueig dinamic dinàmic bloquejar allunyar enllaç mobil mòbil phone link localsend whatsapp missatges imessage trucades codis sms avisos app",
       "subtitle": "Els teus AirPods, el teu iPhone i aquest PC. Cada cosa amb el seu interruptor.",
       "windowsOnly": "De moment, només a Windows.",
       "open": "Obre",
@@ -2002,7 +2002,10 @@
       "iphoneTitle": "Avisos i fitxers de l'iPhone",
       "notifications": "Notificacions de l'iPhone",
       "notificationsHint": "Arriben amb Enllaç Mòbil de Windows i l'illa les mostra (Notificacions activades).",
-      "notificationsInfo": "Windows només dona a ASTRA el text de cada avís: la icona que es veu és la d'Enllaç Mòbil i el nom de l'app de l'iPhone sol anar al títol.",
+      "notificationsInfo": "Windows només dona a ASTRA el text de cada avís: la icona que es veu és la d'Enllaç Mòbil i el nom de l'app de l'iPhone sol anar al títol. Amb «Avisos de l'iPhone amb la seva app», cadascun es veu amb la seva app.",
+      "iphoneApps": "Avisos de l'iPhone amb la seva app",
+      "iphoneAppsHint": "Cada avís d'Enllaç Mòbil es veu com el de la seva app (WhatsApp, Missatges, Telèfon…), amb el seu logo i la marca «iPhone».",
+      "iphoneAppsInfo": "L'ASTRA esbrina de quina app de l'iPhone ve cada avís amb el que Windows li dona (el nom de l'app i el text), aquí al PC: res no en surt. Les trucades a l'iPhone obren la targeta gran amb «Obre», que obre Enllaç Mòbil (es contesten a l'avís de Windows: l'ASTRA no pot prémer-ne els botons), i les perdudes surten en vermell. Els codis per SMS surten grans amb Copia. Una app que no reconeix es queda com a Enllaç Mòbil.",
       "files": "Enviar fitxers a l'iPhone",
       "filesHint": "Amb LocalSend a l'iPhone: arrossega un fitxer a l'illa i deixa'l anar sobre el teu iPhone.",
       "filesInfo": "A l'iPhone, tingues LocalSend obert mentre envies o reps: iOS no el deixa escoltant en segon pla.",
@@ -2818,6 +2821,24 @@
         "overloaded": "La IA està saturada: prova-ho d'aquí a un moment.",
         "other": "Aquesta vegada no s'ha pogut resumir."
       }
+    },
+    "iphoneBadge": "iPhone",
+    "iphoneVia": "De l'iPhone, amb {app}",
+    "iphoneApp": {
+      "messages": "Missatges",
+      "phone": "Telèfon",
+      "facetime": "FaceTime",
+      "mail": "Mail",
+      "calendar": "Calendari",
+      "reminders": "Recordatoris",
+      "findmy": "Buscar",
+      "whatsapp": "WhatsApp",
+      "telegram": "Telegram",
+      "instagram": "Instagram",
+      "signal": "Signal",
+      "messenger": "Messenger",
+      "gmail": "Gmail",
+      "outlook": "Outlook"
     }
   },
   "linux": {
