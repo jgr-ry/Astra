@@ -3090,3 +3090,92 @@ select {
     animation: none;
   }
 }
+
+/* Settings › iPhone › «Del iPhone al PC»: the Focus table (a name, what it
+   does, ×) and the steps to make each Shortcut. */
+.iph-rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.iph-rule-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.iph-add .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.iph-remove {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: rgb(var(--fg) / 0.55);
+  cursor: pointer;
+  transition:
+    background 160ms var(--ease),
+    color 160ms var(--ease),
+    transform 220ms var(--spring);
+}
+
+.iph-remove:hover {
+  background: rgb(var(--fg) / 0.08);
+  color: rgb(var(--fg) / 0.9);
+}
+
+.iph-remove:active {
+  transform: scale(0.9);
+}
+
+.iph-remove:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.iph-remove svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.iph-steps {
+  margin: 0;
+  padding: 10px 18px 14px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: rgb(var(--fg) / 0.8);
+  user-select: text;
+}
+
+.iph-steps li {
+  animation: row-in 260ms calc(var(--i, 0) * 30ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+:root[data-reduced] .iph-steps li {
+  animation: iph-fade 120ms linear both;
+}
+
+@keyframes iph-fade {
+  from {
+    opacity: 0;
+  }
+}

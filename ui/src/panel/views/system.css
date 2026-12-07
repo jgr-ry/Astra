@@ -75,3 +75,43 @@
 .sys-bar[data-low] > div {
   background: #ff5a68;
 }
+
+/* The iPhone's battery (from its Shortcut): green while it charges, its
+   age after it when the reading is old; it comes down into place. */
+.sys-iphone {
+  animation: sys-row-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.sys-bar[data-charging] > div {
+  background: #30d158;
+}
+
+.sys-ago {
+  color: rgb(var(--fg) / 0.5);
+}
+
+@keyframes sys-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+    filter: blur(2px);
+  }
+}
+
+:root[data-reduced] .sys-iphone {
+  animation: sys-fade 160ms linear both;
+}
+
+@keyframes sys-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.sys-iphone .sys-row-head {
+  gap: 12px;
+}
+
+.sys-iphone .sys-value {
+  white-space: nowrap;
+}

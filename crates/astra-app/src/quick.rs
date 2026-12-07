@@ -93,6 +93,20 @@ pub enum Hud {
         on: bool,
         name: Option<String>,
     },
+    /// A Focus came on or went off on the iPhone, and what ASTRA did for it
+    /// (`crate::iphone`; its own switch in Settings › iPhone).
+    IphoneFocus {
+        focus: String,
+        on: bool,
+        /// `dnd`, `work`, `game`, `night`, `back` or `nothing` (`FocusDid::id`).
+        did: &'static str,
+    },
+    /// The iPhone's battery: low (under the threshold) or charging.
+    IphoneBattery {
+        percent: u8,
+        charging: bool,
+        low: bool,
+    },
 }
 
 /// How an alert weighs against quiet (see the module's notes).
@@ -120,13 +134,17 @@ impl Hud {
             Hud::Copied => q.copied,
             Hud::Offline | Hud::Online { .. } => q.network,
             Hud::Vpn { .. } => q.vpn,
+            // Their own switches (Settings › iPhone) decide.
+            Hud::IphoneFocus { .. } | Hud::IphoneBattery { .. } => true,
         }
     }
 
     fn weight(&self) -> Weight {
         match self {
             Hud::Volume { .. } => Weight::Answer,
-            Hud::DoNotDisturb { .. } => Weight::AboutQuiet,
+            // A Focus is about quiet itself; a phone about to die is worth
+            // saying through Do not disturb (a moment in the closed pill).
+            Hud::DoNotDisturb { .. } | Hud::IphoneFocus { .. } | Hud::IphoneBattery { low: true, .. } => Weight::AboutQuiet,
             _ => Weight::News,
         }
     }

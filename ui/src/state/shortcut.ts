@@ -2,7 +2,8 @@
 // Shortcut sent (`astra://shortcut`) — a note to copy, a link to open, or
 // text already put on the PC's clipboard.
 //
-// In a plain browser `?shortcut` fakes a note; `?shortcut=link`, `?shortcut=clipboard`.
+// In a plain browser `?shortcut` fakes a note; `?shortcut=link`, `?shortcut=clipboard`,
+// and «Abrir en el PC»: `?shortcut=handoff` (a link), `?shortcut=handofftext` (cut text).
 
 import { createSignal, onCleanup, type Accessor } from "solid-js";
 import { IS_TAURI, on, shortcutsBridge, type ShortcutPush } from "../shared/bridge";
@@ -34,6 +35,10 @@ export function samplePush(kind: string | null): ShortcutPush | null {
       return { id: "l", kind: "link", value: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" };
     case "clipboard":
       return { id: "c", kind: "clipboard", value: "Calle Mayor 12, 2.º B" };
+    case "handoff":
+      return { id: "h", kind: "link", value: "https://www.elpais.com/tecnologia/2026-12-06/la-isla-dinamica-llega-al-pc.html", handoff: true };
+    case "handofftext":
+      return { id: "ht", kind: "text", value: "Receta de la abuela: 4 huevos, 200 g de azúcar, 250 g de harina, un sobre de levadura, la ralladura de un limón y un vaso de aceite suave. Batir los huevos con el azúcar hasta que blanqueen…", handoff: true, cut: true };
     default:
       return { id: "t", kind: "text", value: "Comprar pan y leche al volver. Llamar al fontanero a las 19:00 por lo de la caldera." };
   }

@@ -419,6 +419,53 @@ pub struct GeneralConfig {
     /// The microphone they take: Windows' endpoint id, or empty for the
     /// default one (which follows Windows' choice).
     pub record_mic_id: String,
+    /// iPhone → PC through Shortcuts (Settings › iPhone): its Focus, «Abrir
+    /// en el PC» and its battery, each off until switched on.
+    #[serde(deserialize_with = "lenient::iphone")]
+    pub iphone: IphoneSettings,
+}
+
+/// iPhone → PC through Shortcuts (`crate::iphone`), on the Shortcuts
+/// listener with its token. Each switch opens its own endpoint; off, it
+/// answers as if it did not exist.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct IphoneSettings {
+    /// The iPhone's Focus → Do not disturb or one of ASTRA's modes.
+    pub focus: bool,
+    /// What each Focus does (by its name).
+    pub focus_rules: Vec<crate::iphone::FocusRule>,
+    /// «Abrir en el PC»: a link or text from the share sheet, in the island.
+    pub open_on_pc: bool,
+    /// The iPhone's battery, beside the PC's, and an alert when low.
+    pub battery: bool,
+    /// The low-battery alert under this percent (`iphone::LOW_RANGE`).
+    pub low_battery: u8,
+}
+
+impl Default for IphoneSettings {
+    fn default() -> Self {
+        Self {
+            focus: false,
+            focus_rules: crate::iphone::default_rules(),
+            open_on_pc: false,
+            battery: false,
+            low_battery: crate::iphone::LOW_DEFAULT,
+        }
+    }
+}
+
+impl IphoneSettings {
+    /// Any of them on (the listener and its token are needed).
+    pub fn any(&self) -> bool {
+        self.focus || self.open_on_pc || self.battery
+    }
+
+    pub fn sanitized(mut self) -> Self {
+        self.focus_rules = crate::iphone::sanitize_rules(self.focus_rules);
+        self.low_battery = crate::iphone::sanitize_low(self.low_battery);
+        self
+    }
 }
 
 /// A custom sound's file as kept in ASTRA's `sounds` folder:
@@ -615,6 +662,7 @@ impl GeneralConfig {
         if self.record_mic_id.len() > 512 || self.record_mic_id.chars().any(char::is_control) {
             self.record_mic_id.clear();
         }
+        self.iphone = self.iphone.sanitized();
         self
     }
 }
@@ -666,6 +714,7 @@ impl Default for GeneralConfig {
             call_controls: true,
             record_mic: true,
             record_mic_id: String::new(),
+            iphone: IphoneSettings::default(),
         }
     }
 }
@@ -924,6 +973,26 @@ mod lenient {
                 .collect(),
             _ => std::collections::BTreeMap::new(),
         })
+    }
+
+    /// iPhone → PC: what is not an object is the defaults; a field that is
+    /// not readable keeps its default; a Focus rule that is not readable (an
+    /// action a newer version added) is left out.
+    pub fn iphone<'de, D: Deserializer<'de>>(d: D) -> Result<super::IphoneSettings, D::Error> {
+        let mut v = super::IphoneSettings::default();
+        if let Value::Object(map) = Value::deserialize(d)? {
+            let flag = |k: &str, dflt: bool| map.get(k).and_then(Value::as_bool).unwrap_or(dflt);
+            v.focus = flag("focus", v.focus);
+            v.open_on_pc = flag("openOnPc", v.open_on_pc);
+            v.battery = flag("battery", v.battery);
+            if let Some(n) = map.get("lowBattery").and_then(Value::as_u64) {
+                v.low_battery = n.min(100) as u8;
+            }
+            if let Some(Value::Array(items)) = map.get("focusRules") {
+                v.focus_rules = items.iter().filter_map(|i| serde_json::from_value(i.clone()).ok()).collect();
+            }
+        }
+        Ok(v)
     }
 
     /// What a screenshot does: anything unknown (a newer version's choice, a
@@ -1767,6 +1836,29 @@ mod tests {
         assert!(f.output, "an old features file gets the sound output switch on");
         let s: ShortcutsConfig = serde_json::from_str(r#"{"palette":"Ctrl+Space"}"#).unwrap();
         assert_eq!(s.screen.as_deref(), Some(SCREEN_SHORTCUT));
+    }
+
+    #[test]
+    fn iphone_switches_start_off_and_read_odd_files() {
+        let g = GeneralConfig::default();
+        assert!(!g.iphone.any());
+        assert_eq!(g.iphone.low_battery, 20);
+        assert_eq!(g.iphone.focus_rules, crate::iphone::default_rules());
+        let old: GeneralConfig = serde_json::from_str(r#"{"soundVolume":10}"#).unwrap();
+        assert_eq!(old.iphone, IphoneSettings::default());
+        let odd: GeneralConfig = serde_json::from_str(
+            r#"{"iphone":{"focus":true,"battery":"yes","lowBattery":3,"focusRules":[{"name":"Trabajo","action":"dnd"},{"name":"X","action":"teleport"},7]}}"#,
+        )
+        .unwrap();
+        let odd = odd.sanitized();
+        assert!(odd.iphone.focus && !odd.iphone.battery && !odd.iphone.open_on_pc);
+        assert_eq!(odd.iphone.low_battery, 5);
+        assert_eq!(odd.iphone.focus_rules.len(), 1);
+        assert_eq!(odd.iphone.focus_rules[0].action, crate::iphone::FocusAction::Dnd);
+        let broken: GeneralConfig = serde_json::from_str(r#"{"iphone":"on"}"#).unwrap();
+        assert_eq!(broken.iphone, IphoneSettings::default());
+        let round: GeneralConfig = serde_json::from_str(&serde_json::to_string(&odd).unwrap()).unwrap();
+        assert_eq!(round.iphone, odd.iphone);
     }
 
     #[test]

@@ -365,7 +365,9 @@ export type HudEvent =
   | { kind: "copied" }
   | { kind: "offline" }
   | { kind: "online"; wifi: string | null }
-  | { kind: "vpn"; on: boolean; name: string | null };
+  | { kind: "vpn"; on: boolean; name: string | null }
+  | { kind: "iphoneFocus"; focus: string; on: boolean; did: FocusDid }
+  | { kind: "iphoneBattery"; percent: number; charging: boolean; low: boolean };
 
 export interface GeneralConfig {
   language: { mode: "auto" } | { mode: "manual"; tag: string };
@@ -430,6 +432,8 @@ export interface GeneralConfig {
   recordMic?: boolean;
   /** Which microphone (Windows' endpoint id); empty: the default one. */
   recordMicId?: string;
+  /** iPhone → PC through Shortcuts (Settings › iPhone), each off until switched on. */
+  iphone?: IphoneSettings;
 }
 
 /** How readily ASTRA takes what it hears for its name. */
@@ -2055,6 +2059,10 @@ export interface ShortcutPush {
   id: string;
   kind: "text" | "link" | "clipboard";
   value: string;
+  /** From «Abrir en el PC» (the iPhone's share sheet). */
+  handoff?: boolean;
+  /** The text was longer: cut to fit. */
+  cut?: boolean;
 }
 export interface ShortcutsStatus {
   on: boolean;
@@ -2069,6 +2077,8 @@ export interface QrView {
 }
 export interface ShortcutsSetup {
   url: string | null;
+  /** `http://<address>:<port>`, for the iPhone's own paths (`/focus`…). */
+  base?: string | null;
   token: string | null;
   urlQr: QrView | null;
   tokenQr: QrView | null;
@@ -2079,11 +2089,53 @@ export const shortcutsBridge = {
   /** The URL and the token with their QR codes (Settings). */
   setup: () => call<ShortcutsSetup>("shortcuts_setup"),
   newToken: () => attempt<void>("shortcuts_new_token"),
-  copySetup: (what: "url" | "token") => attempt<void>("shortcuts_copy_setup", { what }),
+  copySetup: (what: "url" | "token" | "focus" | "open" | "battery") => attempt<void>("shortcuts_copy_setup", { what }),
   /** Copies the text on show in the island. */
   copy: (id: string) => attempt<void>("shortcuts_copy", { id }),
   /** Opens the link on show (after a click). */
   open: (id: string) => attempt<void>("shortcuts_open", { id }),
+};
+
+// ── iPhone → PC through Shortcuts (crates/astra-app/src/iphone.rs) ──────────
+
+/** What a Focus does on the PC (crates/astra-core/src/iphone.rs `FocusAction`). */
+export type FocusAction = "nothing" | "dnd" | "work" | "game" | "night";
+export interface FocusRule {
+  name: string;
+  action: FocusAction;
+}
+/** What a Focus change did, as the island says it. */
+export type FocusDid = "dnd" | "work" | "game" | "night" | "back" | "nothing";
+export interface IphoneSettings {
+  /** The iPhone's Focus → Do not disturb or a mode. */
+  focus: boolean;
+  focusRules: FocusRule[];
+  /** «Abrir en el PC»: a link or text from the share sheet. */
+  openOnPc: boolean;
+  /** The iPhone's battery, and an alert under `lowBattery` %. */
+  battery: boolean;
+  lowBattery: number;
+}
+export const DEFAULT_FOCUS_RULES: FocusRule[] = [
+  { name: "No molestar", action: "dnd" },
+  { name: "Dormir", action: "dnd" },
+  { name: "Trabajo", action: "work" },
+  { name: "Personal", action: "nothing" },
+];
+export const DEFAULT_IPHONE: IphoneSettings = { focus: false, focusRules: DEFAULT_FOCUS_RULES, openOnPc: false, battery: false, lowBattery: 20 };
+/** The iPhone's battery as last told (`at`: Unix ms). */
+export interface IphoneBattery {
+  percent: number;
+  charging: boolean;
+  at: number;
+}
+export interface IphoneStatus {
+  battery: IphoneBattery | null;
+  /** The Focus ASTRA acted for, on now. */
+  focus: string | null;
+}
+export const iphoneBridge = {
+  status: () => call<IphoneStatus>("iphone_status"),
 };
 
 // ── The island on the phone (crates/astra-app/src/remote.rs) ─────────────────
@@ -2339,6 +2391,7 @@ export type EventName =
   | "astra://home-alert"
   | "astra://shortcut"
   | "astra://shortcuts"
+  | "astra://iphone"
   | "astra://low-battery"
   | "astra://reminders"
   | "astra://files"

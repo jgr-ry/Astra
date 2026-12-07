@@ -713,7 +713,7 @@ pub fn settings_set(
 
 /// What a new `general` sets going: Do not disturb, the language, the battery
 /// saver, Today, the phone's name, the quick alerts, the devices' battery,
-/// «Bloquear al alejarte».
+/// «Bloquear al alejarte», iPhone → PC.
 pub(crate) fn general_applied(app: &AppHandle, core: &Arc<AppCore>, previous: &GeneralConfig, next: &GeneralConfig) {
     agents::set_paused(next.do_not_disturb);
     if previous.do_not_disturb != next.do_not_disturb || previous.language != next.language {
@@ -749,6 +749,9 @@ pub(crate) fn general_applied(app: &AppHandle, core: &Arc<AppCore>, previous: &G
     }
     if previous.shot_after != next.shot_after {
         crate::input::apply(app, core);
+    }
+    if previous.iphone != next.iphone {
+        crate::iphone::settings_changed(app, core, &previous.iphone, &next.iphone);
     }
 }
 

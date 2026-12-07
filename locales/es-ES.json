@@ -71,7 +71,18 @@
       },
       "modeOn": "Activado",
       "modeBack": "Todo como antes",
-      "achievement": "¡Logro!"
+      "achievement": "¡Logro!",
+      "iphoneFocusOn": "{focus} en el iPhone",
+      "iphoneFocusOff": "{focus} desactivado",
+      "iphoneFocusOffAny": "Concentración desactivada",
+      "iphoneDid": {
+        "dnd": "No molestar",
+        "work": "Modo Trabajo",
+        "game": "Modo Juego",
+        "night": "Modo Noche"
+      },
+      "iphoneLow": "Batería baja del iPhone",
+      "iphoneCharging": "iPhone cargando"
     },
     "live": {
       "deploy": {
@@ -1988,7 +1999,7 @@
     },
     "apple": {
       "title": "iPhone y AirPods",
-      "keywords": "iphone airpods beats apple watch reloj bateria batería estuche atajos shortcuts bloqueo dinamico dinámico bloquear alejarte enlace movil móvil phone link localsend",
+      "keywords": "iphone airpods beats apple watch reloj bateria batería estuche atajos shortcuts bloqueo dinamico dinámico bloquear alejarte enlace movil móvil phone link localsend concentracion concentración focus no molestar dormir trabajo abrir en el pc handoff compartir bateria del iphone carga",
       "subtitle": "Tus AirPods, tu iPhone y este PC. Cada cosa con su interruptor.",
       "windowsOnly": "Por ahora solo en Windows.",
       "open": "Abrir",
@@ -2007,7 +2018,7 @@
       "filesHint": "Con LocalSend en el iPhone: arrastra un archivo a la isla y suéltalo sobre tu iPhone.",
       "filesInfo": "En el iPhone, ten LocalSend abierto mientras envías o recibes: iOS no lo deja escuchando en segundo plano.",
       "scTitle": "Atajos del iPhone",
-      "scNote": "Va por HTTP en tu wifi (los atajos no aceptan certificados propios): alguien en tu misma red podría ver el token. Con él solo se puede mostrar una nota en la isla. Si lo sospechas, pide uno nuevo.",
+      "scNote": "Va por HTTP en tu wifi (los atajos no aceptan certificados propios): alguien en tu misma red podría ver el token. Con él solo se puede mostrar algo en la isla y, con «Del iPhone al PC», cambiar No molestar o el modo y la batería que se ve. Si lo sospechas, pide uno nuevo.",
       "shortcuts": "Recibir desde Atajos",
       "shortcutsHint": "Un atajo del iPhone envía a la isla una nota, un enlace o texto para el portapapeles del PC.",
       "shortcutsInfo": "Desactivado, no hay ningún puerto abierto. Activado, escucha solo en las direcciones de tu red de casa, en un puerto al azar, y pide el token en cada envío. Solo texto (64 KB como mucho), nunca archivos, nunca ejecuta nada; los enlaces (solo http y https) se abren cuando pulsas Abrir. Demasiados intentos o tokens erróneos y esa dirección espera.",
@@ -2095,7 +2106,58 @@
       "rmStep1": "1. Certificado",
       "rmStep2": "2. Enlace",
       "rmStep1Hint": "Escanéalo, instala el perfil y actívalo en Ajustes › General › Información › Ajustes de confianza de certificados.",
-      "rmStep2Hint": "Después escanea este: se abre con https://."
+      "rmStep2Hint": "Después escanea este: se abre con https://.",
+      "iphTitle": "Del iPhone al PC",
+      "iphNote": "Usan la URL y el token de «Atajos del iPhone». Cada uno se enciende por separado; apagado, no existe.",
+      "iphUrl": "URL de este atajo",
+      "iphCopyUrl": "Copiar URL",
+      "iphNoUrl": "Esperando a la red…",
+      "iphHow": "Cómo crear el atajo",
+      "iphFocus": "Concentración del iPhone",
+      "iphFocusHint": "Al activar un modo de concentración en el iPhone, el PC lo sigue: No molestar o un modo de ASTRA.",
+      "iphFocusInfo": "Al desactivarlo en el iPhone, ASTRA deshace solo lo que hizo: si No molestar ya estaba puesto, o cambias de modo mientras tanto, lo deja como está. Lo recuerda aunque reinicies el PC.",
+      "iphFocusMap": "Qué hace cada modo",
+      "iphFocusMapHint": "Por su nombre en el iPhone, sin importar mayúsculas ni tildes. Los que no estén, no hacen nada.",
+      "iphFocusName": "Nombre del modo",
+      "iphFocusAdd": "Añadir",
+      "iphFocusRemove": "Quitar {name}",
+      "iphFocusNow": "Ahora sigue a: {focus}",
+      "iphModesOff": "Los modos de ASTRA están desactivados (Personalidad): solo No molestar hará algo.",
+      "iphAction": {
+        "nothing": "Nada",
+        "dnd": "No molestar",
+        "work": "Modo Trabajo",
+        "game": "Modo Juego",
+        "night": "Modo Noche"
+      },
+      "iphFocusStep1": "1. En Atajos › Automatización, toca + y elige «Modo de concentración». Escoge el modo (por ejemplo, Trabajo), marca «Al activarse» y «Ejecutar inmediatamente».",
+      "iphFocusStep2": "2. Añade la acción «Obtener contenido de URL» y pega la URL de este atajo.",
+      "iphFocusStep3": "3. Despliégala: Método POST. En Encabezados, «Authorization» con «Bearer », un espacio y el token.",
+      "iphFocusStep4": "4. Cuerpo de la solicitud: JSON. Añade «focus» (Texto) con el nombre del modo y «on» (Booleano) en Verdadero.",
+      "iphFocusStep5": "5. Repite con «Al desactivarse» y «on» en Falso. Una pareja por cada modo que quieras seguir.",
+      "iphOpen": "Abrir en el PC",
+      "iphOpenHint": "Desde Compartir en el iPhone: un enlace o un texto llega a la isla, con Abrir o Copiar.",
+      "iphOpenInfo": "Nunca se abre nada solo: los enlaces (solo http y https) esperan a que pulses Abrir y se ven con su dominio. Cualquier otra cosa es texto para copiar, recortado a 4000 caracteres.",
+      "iphOpenStep1": "1. En Atajos, crea un atajo nuevo. En sus detalles (ⓘ), activa «Mostrar en la hoja Compartir» con URL y texto.",
+      "iphOpenStep2": "2. Añade «Obtener contenido de URL» y pega la URL de este atajo.",
+      "iphOpenStep3": "3. Despliégala: Método POST. En Encabezados, «Authorization» con «Bearer », un espacio y el token.",
+      "iphOpenStep4": "4. Cuerpo de la solicitud: JSON. Añade «value» (Texto) y elige «Entrada del atajo».",
+      "iphOpenStep5": "5. En Safari o cualquier app: Compartir › tu atajo. Sale en la isla del PC.",
+      "iphBattery": "Batería del iPhone",
+      "iphBatteryHint": "Junto a la del PC en la isla, y un aviso cuando le queda poca.",
+      "iphBatteryInfo": "El iPhone solo la envía cuando salta una automatización (un nivel, el cargador), no de forma continua: la isla muestra cuándo llegó. Al apagarlo, ASTRA la olvida.",
+      "iphLow": "Avisar por debajo de",
+      "iphLowHint": "Un aviso en la isla al llegar a este nivel sin cargar.",
+      "iphLast": "Última lectura",
+      "iphLastNone": "Aún no ha llegado ninguna.",
+      "iphLastText": "{level} · {ago}",
+      "iphLastCharging": "{level}, cargando · {ago}",
+      "iphBatteryStep1": "1. En Atajos › Automatización, toca + y elige «Nivel de batería» («Baja por debajo de» 20 %) o «Cargador». Marca «Ejecutar inmediatamente».",
+      "iphBatteryStep2": "2. Añade «Obtener nivel de batería» y, después, «Obtener contenido de URL» con la URL de este atajo.",
+      "iphBatteryStep3": "3. Despliégala: Método POST. En Encabezados, «Authorization» con «Bearer », un espacio y el token.",
+      "iphBatteryStep4": "4. Cuerpo de la solicitud: JSON. Añade «level» (Número) con «Nivel de batería» y «charging» (Booleano): Verdadero si es «Cargador conectado», si no Falso.",
+      "iphBatteryStep5": "5. Crea las que quieras: al bajar de 50 %, de 20 %, al conectar y al desconectar el cargador.",
+      "iphCopied": "URL copiada."
     },
     "smartHome": {
       "title": "Casa",
@@ -2768,7 +2830,8 @@
     "battery": "Batería",
     "of": "{a} de {b}",
     "free": "{a} libres",
-    "batteryCharging": "{level}, cargando"
+    "batteryCharging": "{level}, cargando",
+    "iphone": "iPhone"
   },
   "notifications": {
     "title": "Notificaciones",
@@ -3650,7 +3713,10 @@
     "copyFailed": "No se pudo copiar",
     "open": "Abrir",
     "openFailed": "No se pudo abrir el enlace",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "titleHandoff": "Del iPhone, para abrir aquí",
+    "titleHandoffText": "Texto desde el iPhone",
+    "cut": "Recortado"
   },
   "dropSend": {
     "files": {
