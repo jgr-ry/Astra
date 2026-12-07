@@ -23,6 +23,8 @@
     "allow-shortcuts-copy-setup",
     "allow-iphone-status",
     "allow-iphone-notes-clear",
+    "allow-iphone-upload-pick",
+    "allow-iphone-upload-open",
     "allow-home-status",
     "allow-home-test",
     "allow-home-save",

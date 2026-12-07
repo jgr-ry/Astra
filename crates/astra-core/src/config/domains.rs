@@ -563,6 +563,13 @@ pub struct IphoneSettings {
     pub reminders: bool,
     /// Notes from the palette to the iPhone's Notes (`/notes/…`).
     pub notes: bool,
+    /// «Mandar al PC»: photos, videos and files from the share sheet
+    /// (`crate::upload`), into `upload_folder`.
+    pub send_to_pc: bool,
+    /// Where they land; empty: Downloads\ASTRA del iPhone.
+    pub upload_folder: String,
+    /// The largest file taken, in MB (`upload::MAX_MB_RANGE`).
+    pub upload_max_mb: u32,
 }
 
 impl Default for IphoneSettings {
@@ -578,6 +585,9 @@ impl Default for IphoneSettings {
             clipboard: false,
             reminders: false,
             notes: false,
+            send_to_pc: false,
+            upload_folder: String::new(),
+            upload_max_mb: crate::upload::MAX_MB_DEFAULT,
         }
     }
 }
@@ -585,13 +595,24 @@ impl Default for IphoneSettings {
 impl IphoneSettings {
     /// Any of them on (the listener and its token are needed).
     pub fn any(&self) -> bool {
-        self.focus || self.open_on_pc || self.battery || self.siri || self.clipboard || self.reminders || self.notes
+        self.focus
+            || self.open_on_pc
+            || self.battery
+            || self.siri
+            || self.clipboard
+            || self.reminders
+            || self.notes
+            || self.send_to_pc
     }
 
     pub fn sanitized(mut self) -> Self {
         self.focus_rules = crate::iphone::sanitize_rules(self.focus_rules);
         self.low_battery = crate::iphone::sanitize_low(self.low_battery);
         self.siri_actions = crate::siri::sanitize_enabled(self.siri_actions);
+        self.upload_max_mb = crate::upload::sanitize_max_mb(self.upload_max_mb);
+        if self.upload_folder.len() > 1024 || self.upload_folder.chars().any(char::is_control) {
+            self.upload_folder.clear();
+        }
         self
     }
 }
@@ -1160,8 +1181,15 @@ mod lenient {
             if let Some(Value::Array(items)) = map.get("siriActions") {
                 v.siri_actions = items.iter().filter_map(|i| serde_json::from_value(i.clone()).ok()).collect();
             }
+            v.send_to_pc = flag("sendToPc", v.send_to_pc);
             if let Some(n) = map.get("lowBattery").and_then(Value::as_u64) {
                 v.low_battery = n.min(100) as u8;
+            }
+            if let Some(f) = map.get("uploadFolder").and_then(Value::as_str) {
+                v.upload_folder = f.to_string();
+            }
+            if let Some(n) = map.get("uploadMaxMb").and_then(Value::as_u64) {
+                v.upload_max_mb = n.min(u32::MAX as u64) as u32;
             }
             if let Some(Value::Array(items)) = map.get("focusRules") {
                 v.focus_rules = items.iter().filter_map(|i| serde_json::from_value(i.clone()).ok()).collect();
@@ -2158,8 +2186,16 @@ mod tests {
         )
         .unwrap();
         let odd = odd.sanitized();
-        assert!(odd.iphone.focus && !odd.iphone.battery && !odd.iphone.open_on_pc);
+        assert!(odd.iphone.focus && !odd.iphone.battery && !odd.iphone.open_on_pc && !odd.iphone.send_to_pc);
         assert_eq!(odd.iphone.low_battery, 5);
+        assert_eq!(odd.iphone.upload_max_mb, crate::upload::MAX_MB_DEFAULT);
+        assert!(odd.iphone.upload_folder.is_empty());
+        let send: GeneralConfig =
+            serde_json::from_str(r#"{"iphone":{"sendToPc":true,"uploadMaxMb":5,"uploadFolder":"D:\\Fotos\nX"}}"#).unwrap();
+        let send = send.sanitized();
+        assert!(send.iphone.send_to_pc && send.iphone.any());
+        assert_eq!(send.iphone.upload_max_mb, 10);
+        assert!(send.iphone.upload_folder.is_empty(), "a folder with a line break is not one");
         assert_eq!(odd.iphone.focus_rules.len(), 1);
         assert_eq!(odd.iphone.focus_rules[0].action, crate::iphone::FocusAction::Dnd);
         let broken: GeneralConfig = serde_json::from_str(r#"{"iphone":"on"}"#).unwrap();

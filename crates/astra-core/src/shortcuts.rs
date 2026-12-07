@@ -79,6 +79,8 @@ pub enum Reject {
     Locked,
     /// 409: it cannot be done on this PC now; the word says why.
     Cannot(&'static str),
+    /// 507: not enough free space on the PC for a file (`crate::upload`).
+    NoSpace,
 }
 
 impl Reject {
@@ -95,6 +97,7 @@ impl Reject {
             Reject::ActionOff => 403,
             Reject::Locked => 423,
             Reject::Cannot(_) => 409,
+            Reject::NoSpace => 507,
         }
     }
 
@@ -112,6 +115,7 @@ impl Reject {
             Reject::ActionOff => "this action is off: switch it on in ASTRA › Settings › iPhone › Shortcuts",
             Reject::Locked => "the PC is locked",
             Reject::Cannot(why) => why,
+            Reject::NoSpace => "not enough free space on the PC",
         }
     }
 
@@ -121,6 +125,8 @@ impl Reject {
             (Reject::BadRequest, Endpoint::Focus) => "send {\"focus\":\"Trabajo\",\"on\":true}",
             (Reject::BadRequest, Endpoint::Open) => "send {\"value\":\"https://… or text\"}",
             (Reject::BadRequest, Endpoint::Battery) => "send {\"level\":45,\"charging\":false}",
+            (Reject::BadRequest, Endpoint::Upload) => "send a Form with a File field (or the file itself as the body)",
+            (Reject::TooLarge, Endpoint::Upload) => "too large for the PC (Settings › iPhone › Mandar al PC)",
             (Reject::BadRequest, Endpoint::Do) => "send {\"action\":\"pause\"} (or {\"action\":\"volumeSet\",\"value\":40})",
             (Reject::BadRequest, Endpoint::Clipboard) => {
                 "send {\"type\":\"text\",\"value\":\"…\"} or {\"type\":\"image\",\"value\":\"<a PNG in Base64>\"}"
@@ -197,7 +203,7 @@ pub struct Head<'a> {
 /// a link or the clipboard), and the iPhone's own (`crate::iphone`): its
 /// Focus, «Abrir en el PC» and its battery; «Oye Siri» (`crate::siri`);
 /// the clipboard both ways, its Reminders and the notes waiting for it
-/// (`crate::iphone_sync`).
+/// (`crate::iphone_sync`); «Mandar al PC» (`crate::upload`): files.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Endpoint {
     Push,
@@ -210,10 +216,11 @@ pub enum Endpoint {
     Reminders,
     NotesPending,
     NotesDone,
+    Upload,
 }
 
 impl Endpoint {
-    pub const ALL: [Endpoint; 10] = [
+    pub const ALL: [Endpoint; 11] = [
         Endpoint::Push,
         Endpoint::Focus,
         Endpoint::Open,
@@ -224,6 +231,7 @@ impl Endpoint {
         Endpoint::Reminders,
         Endpoint::NotesPending,
         Endpoint::NotesDone,
+        Endpoint::Upload,
     ];
 
     pub fn path(self) -> &'static str {
@@ -239,6 +247,7 @@ impl Endpoint {
             Endpoint::Reminders => sync::PATH_REMINDERS,
             Endpoint::NotesPending => sync::PATH_NOTES_PENDING,
             Endpoint::NotesDone => sync::PATH_NOTES_DONE,
+            Endpoint::Upload => crate::upload::PATH_UPLOAD,
         }
     }
 
@@ -251,7 +260,8 @@ impl Endpoint {
 
     /// The longest body taken: a Focus, a battery level, an action or a
     /// request for what waits are a few words; a picture for the clipboard
-    /// the most.
+    /// more; a file at most the hard ceiling (the app checks the size set in
+    /// Settings, and streams it to disk: never read whole).
     pub fn max_body(self) -> usize {
         match self {
             Endpoint::Push | Endpoint::Open => MAX_BODY,
@@ -263,6 +273,7 @@ impl Endpoint {
             | Endpoint::NotesDone => crate::iphone::MAX_SMALL_BODY,
             Endpoint::Clipboard => crate::iphone_sync::MAX_CLIP_BODY,
             Endpoint::Reminders => crate::iphone_sync::MAX_REMINDERS_BODY,
+            Endpoint::Upload => crate::upload::MAX_BODY_HARD,
         }
     }
 }
@@ -446,6 +457,12 @@ impl Limiter {
         true
     }
 
+    /// `ip` is waiting after too many wrong tokens (another limiter, with
+    /// other limits, asks this one first).
+    pub fn locked(&self, ip: IpAddr, now_ms: u64) -> bool {
+        self.by_address.get(&ip).is_some_and(|c| c.locked_until_ms > now_ms)
+    }
+
     /// `ip` gave a wrong token: after `MAX_FAILS` in a period it waits.
     pub fn failed(&mut self, ip: IpAddr, now_ms: u64) {
         let c = self.by_address.entry(ip).or_insert(Count {
@@ -550,6 +567,7 @@ mod tests {
             ("/focus", Endpoint::Focus),
             ("/open/", Endpoint::Open),
             ("/battery?x=1", Endpoint::Battery),
+            ("/upload", Endpoint::Upload),
         ] {
             assert_eq!(
                 check_head_for(&head("POST", path, Some(&auth), Some(10)), TOKEN),
@@ -582,6 +600,17 @@ mod tests {
             check_head(&head("POST", "/focus", Some(&auth), None), TOKEN),
             Err(Reject::NotFound)
         );
+        // A file may be large (the app checks the size set in Settings).
+        assert_eq!(
+            check_head_for(&head("POST", "/upload", Some(&auth), Some(150_000_000)), TOKEN),
+            Ok(Endpoint::Upload)
+        );
+        assert_eq!(
+            check_head_for(&head("POST", "/upload", Some(&auth), Some(3_000_000_000)), TOKEN),
+            Err(Reject::TooLarge)
+        );
+        assert_eq!(Reject::NoSpace.status(), 507);
+        assert!(Reject::BadRequest.word_for(Endpoint::Upload).contains("File"));
         assert!(Reject::BadRequest.word_for(Endpoint::Focus).contains("focus"));
         assert_eq!(Reject::TooMany.word_for(Endpoint::Open), Reject::TooMany.word());
     }
@@ -724,6 +753,7 @@ mod tests {
             l.failed(other, 70_000);
         }
         assert!(!l.allow(other, 71_000));
+        assert!(l.locked(other, 71_000) && !l.locked(ip, 71_000));
         assert!(!l.allow(other, 70_000 + LOCKOUT_MS - 1));
         assert!(l.allow(other, 70_000 + LOCKOUT_MS));
         // Every address together has a ceiling too.

@@ -164,6 +164,8 @@ const COMMANDS: &[&str] = &[
     "iphone_status",
     "iphone_note_queue",
     "iphone_notes_clear",
+    "iphone_upload_pick",
+    "iphone_upload_open",
     "remote_setup",
     "remote_new_secret",
     "remote_copy_link",

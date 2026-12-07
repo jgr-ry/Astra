@@ -1279,7 +1279,7 @@ async fn receive(
 
 /// Marks a received file as coming from the network (Windows asks before
 /// running it, as for a download).
-fn mark_downloaded(path: &Path) {
+pub(crate) fn mark_downloaded(path: &Path) {
     #[cfg(windows)]
     {
         let mut ads = path.as_os_str().to_owned();

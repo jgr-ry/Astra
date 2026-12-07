@@ -5,7 +5,10 @@
 // - the iPhone's Focus → Do not disturb or a mode, with the table of what
 //   each Focus does (by its name);
 // - «Abrir en el PC» from the share sheet;
-// - the iPhone's battery, its last reading and the low-battery threshold.
+// - the iPhone's battery, its last reading and the low-battery threshold;
+// - «Mandar al PC» (crates/astra-app/src/upload.rs): photos, videos and files
+//   from the share sheet, with the folder they land in («Elegir carpeta…»,
+//   «Abrir carpeta»), the size cap and what happens to programs.
 
 import { createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
 import {
@@ -24,14 +27,21 @@ import { sameFocus, withRule } from "../state/iphone";
 import { Button, Group, HowTo, Row, Select, Toggle } from "./controls";
 import type { SettingsStore } from "./store";
 
-type Which = "focus" | "open" | "battery";
-const PATHS: Record<Which, string> = { focus: "/focus", open: "/open", battery: "/battery" };
+type Which = "focus" | "open" | "battery" | "upload";
+const PATHS: Record<Which, string> = { focus: "/focus", open: "/open", battery: "/battery", upload: "/upload" };
+/** Settings' size caps, MB (crates/astra-core/src/upload.rs `MAX_MB_CHOICES`). */
+const MAX_MB = [50, 100, 200, 500, 1000, 2000];
 const ACTIONS: FocusAction[] = ["nothing", "dnd", "work", "game", "night"];
 const LOWS = [10, 15, 20, 25, 30, 40, 50];
 const STEPS = [1, 2, 3, 4, 5];
+const SEND_STEPS = [1, 2, 3, 4, 5, 6];
 
 /** The browser preview: a reading twelve minutes old, Trabajo followed. */
-const PREVIEW_STATUS: IphoneStatus = { battery: { percent: 64, charging: true, at: Date.now() - 12 * 60_000 }, focus: "trabajo" };
+const PREVIEW_STATUS: IphoneStatus = {
+  battery: { percent: 64, charging: true, at: Date.now() - 12 * 60_000 },
+  focus: "trabajo",
+  uploadFolder: "C:\\Users\\Jose\\Downloads\\ASTRA del iPhone",
+};
 
 export function IphoneSection(props: { store: SettingsStore; base: () => string | null }): JSX.Element {
   const t = (k: string, a?: Args) => props.store.catalog().t(`settings.apple.${k}`, a);
@@ -89,16 +99,33 @@ export function IphoneSection(props: { store: SettingsStore; base: () => string 
       </Show>
     </>
   );
-  const Steps = (p: { which: "Focus" | "Open" | "Battery" }) => (
+  const Steps = (p: { which: "Focus" | "Open" | "Battery" | "Send" }) => (
     <HowTo title={t("iphHow")}>
       <ol class="iph-steps">
-        <For each={STEPS}>{(n) => <li style={{ "--i": String(n) }}>{t(`iph${p.which}Step${n}`)}</li>}</For>
+        <For each={p.which === "Send" ? SEND_STEPS : STEPS}>{(n) => <li style={{ "--i": String(n) }}>{t(`iph${p.which}Step${n}`)}</li>}</For>
       </ol>
     </HowTo>
   );
+  const [folderNote, setFolderNote] = createSignal<string | null>(null);
+  const pickFolder = async () => {
+    const r = await iphoneBridge.uploadPick();
+    if (r.ok) {
+      if (r.value) setStatus((v) => (v ? { ...v, uploadFolder: r.value } : v));
+      setFolderNote(null);
+    } else if (r.error !== NOT_IN_ASTRA) setFolderNote(t("iphSendFolderFailed"));
+  };
+  const openFolder = async () => {
+    const r = await iphoneBridge.uploadOpen();
+    if (!r.ok && r.error !== NOT_IN_ASTRA) setFolderNote(t("iphSendFolderFailed"));
+  };
+  const maxOptions = () =>
+    [...new Set([...MAX_MB, iph().uploadMaxMb ?? 200])]
+      .sort((a, b) => a - b)
+      .map((n) => ({ value: String(n), label: c().bytes(n * 1024 * 1024) }));
 
   return (
     <>
+      <div id="iph-switches">
       <Group title={t("iphTitle")} note={t("iphNote")}>
         <Row label={t("iphFocus")} description={t("iphFocusHint")} info={t("iphFocusInfo")}>
           <Toggle label={t("iphFocus")} checked={iph().focus} onChange={(v) => set({ focus: v })} />
@@ -109,7 +136,11 @@ export function IphoneSection(props: { store: SettingsStore; base: () => string 
         <Row label={t("iphBattery")} description={t("iphBatteryHint")} info={t("iphBatteryInfo")}>
           <Toggle label={t("iphBattery")} checked={iph().battery} onChange={(v) => set({ battery: v })} />
         </Row>
+        <Row label={t("iphSend")} description={t("iphSendHint")} info={t("iphSendInfo")}>
+          <Toggle label={t("iphSend")} checked={iph().sendToPc ?? false} onChange={(v) => set({ sendToPc: v })} />
+        </Row>
       </Group>
+      </div>
 
       <Show when={iph().focus}>
         <Group title={t("iphFocus")}>
@@ -174,6 +205,26 @@ export function IphoneSection(props: { store: SettingsStore; base: () => string 
           <Row label={t("iphLast")} description={lastReading()} />
         </Group>
         <Steps which="Battery" />
+      </Show>
+
+      <Show when={iph().sendToPc}>
+        <div id="iph-send">
+          <Group title={t("iphSend")}>
+            <UrlRow which="upload" />
+            <Row label={t("iphSendFolder")} description={status()?.uploadFolder ?? t("iphSendFolderDefault")}>
+              <Button onClick={() => void pickFolder()}>{t("iphSendPick")}</Button>
+              <Button onClick={() => void openFolder()}>{t("iphSendOpen")}</Button>
+            </Row>
+            <Show when={folderNote()}>
+              <Row label={folderNote()!} />
+            </Show>
+            <Row label={t("iphSendMax")} description={t("iphSendMaxHint")}>
+              <Select label={t("iphSendMax")} value={String(iph().uploadMaxMb ?? 200)} options={maxOptions()} onChange={(v) => set({ uploadMaxMb: Number(v) })} />
+            </Row>
+            <Row label={t("iphSendPrograms")} description={t("iphSendProgramsHint")} />
+          </Group>
+          <Steps which="Send" />
+        </div>
       </Show>
     </>
   );

@@ -16,6 +16,8 @@
 //!
 //! «Oye Siri», the clipboard both ways, Reminders and notes for the iPhone
 //! are on the same listener too (`crate::siri`, `crate::iphone_sync`).
+//! - **«Mandar al PC»**: files from the share sheet, streamed to disk
+//!   (`crate::upload`).
 //!
 //! What arrives is never logged: only its kind (and a Focus's action).
 
@@ -58,6 +60,8 @@ pub struct IphoneStatus {
     /// Notes waiting for the iPhone's Notes, and since when.
     pub notes_pending: usize,
     pub notes_oldest: Option<u64>,
+    /// Where «Mandar al PC» saves files (the folder chosen, or the default).
+    pub upload_folder: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
@@ -112,6 +116,7 @@ pub(crate) fn enabled(core: &AppCore, endpoint: Endpoint) -> bool {
         Endpoint::Focus => core.general.lock().iphone.focus,
         Endpoint::Open => core.general.lock().iphone.open_on_pc,
         Endpoint::Battery => core.general.lock().iphone.battery,
+        Endpoint::Upload => core.general.lock().iphone.send_to_pc,
         e => crate::iphone_sync::enabled(core, e),
     }
 }
@@ -150,7 +155,8 @@ pub(crate) async fn take(
             battery_told(app, core, r);
             Ok(serde_json::json!({ "ok": true }))
         }
-        Endpoint::Push => Err(Reject::NotFound),
+        // Pushes are read by the listener; files are streamed (`crate::upload`).
+        Endpoint::Push | Endpoint::Upload => Err(Reject::NotFound),
         e => crate::iphone_sync::take(app, core, e, body).await,
     }
 }
@@ -288,6 +294,7 @@ pub fn status(core: &AppCore) -> IphoneStatus {
         reminders_at,
         notes_pending,
         notes_oldest,
+        upload_folder: crate::upload::folder(core).map(|p| p.display().to_string()),
     }
 }
 
@@ -304,8 +311,19 @@ pub fn settings_changed(
     before: &astra_core::config::IphoneSettings,
     after: &astra_core::config::IphoneSettings,
 ) {
-    let switches =
-        |s: &astra_core::config::IphoneSettings| (s.focus, s.open_on_pc, s.battery, s.siri, s.clipboard, s.reminders, s.notes);
+    let switches = |s: &astra_core::config::IphoneSettings| {
+        (
+            s.focus,
+            s.open_on_pc,
+            s.battery,
+            s.siri,
+            s.clipboard,
+            s.reminders,
+            s.notes,
+            s.send_to_pc,
+        )
+    };
+    crate::upload::settings_changed(before, after);
     if switches(before) != switches(after) {
         crate::shortcuts::apply(app, core);
     }

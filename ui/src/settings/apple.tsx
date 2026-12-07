@@ -6,8 +6,8 @@
 // crates/astra-core/src/phone_link.rs, off by default), iPhone
 // Shortcuts → the island (off until asked for: a listener on the home
 // network, with a token), «Del iPhone al PC» on the same listener and token
-// (its Focus, «Abrir en el PC», its battery: iphone.tsx; «Oye Siri», the
-// clipboard, Reminders and notes: siri.tsx), and «Bloquear al alejarte»: ASTRA locks the PC
+// (its Focus, «Abrir en el PC», its battery, «Mandar al PC»: iphone.tsx; «Oye
+// Siri», the clipboard, Reminders and notes: siri.tsx), and «Bloquear al alejarte»: ASTRA locks the PC
 // itself when the paired iPhone goes out of range (crates/astra-app/src/
 // proximity.rs), with a live status while the page is open; Windows' own
 // Dynamic Lock is only linked; and iCloud (settings/icloud.tsx): the iCloud
@@ -184,7 +184,7 @@ export function ApplePage(props: P): JSX.Element {
   /** The listener and its token: for `/push` or any of the iPhone's own. */
   const scOn = () => {
     const i = s().general.iphone;
-    return s().features.shortcuts || !!(i && (i.focus || i.openOnPc || i.battery || i.siri || i.clipboard || i.reminders || i.notes));
+    return s().features.shortcuts || !!(i && (i.focus || i.openOnPc || i.battery || i.siri || i.clipboard || i.reminders || i.notes || i.sendToPc));
   };
   const scState = () => {
     const v = sc();
@@ -221,6 +221,14 @@ export function ApplePage(props: P): JSX.Element {
     panels.addEventListener("astra-tab", show);
     onCleanup(() => panels.removeEventListener("astra-tab", show));
   });
+  /** «Mandar al PC» from the iPhone tab: its switch and steps are in Atajos. */
+  const showSend = () => {
+    setTab("shortcuts");
+    requestAnimationFrame(() => {
+      const el = document.getElementById("iph-send") ?? document.getElementById("iph-switches");
+      el?.scrollIntoView({ behavior: document.documentElement.hasAttribute("data-reduced") ? "auto" : "smooth", block: "start" });
+    });
+  };
   const panel = (id: Tab, body: JSX.Element) => (
     <div class="apple-panel" data-tabpanel={id} hidden={tab() !== id} role="tabpanel" aria-label={t(`tab.${id}`)}>
       {body}
@@ -345,6 +353,9 @@ export function ApplePage(props: P): JSX.Element {
                 </Row>
                 <Row label={t("files")} description={t("filesHint")} info={t("filesInfo")}>
                   <Button onClick={() => goToPage("phone")}>{t("open")}</Button>
+                </Row>
+                <Row label={t("iphSendFrom")} description={t("iphSendFromHint")} info={t("iphSendInfo")}>
+                  <Button onClick={() => showSend()}>{s().general.iphone?.sendToPc ? t("iphSendSee") : t("iphSendSetUp")}</Button>
                 </Row>
               </Group>
               <Group title={t("lockTitle")} note={t("lockNote")}>

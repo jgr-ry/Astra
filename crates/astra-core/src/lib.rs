@@ -70,6 +70,7 @@ pub mod state;
 pub mod steam;
 pub mod timer;
 pub mod tokens;
+pub mod upload;
 pub mod voice;
 pub mod wallpaper;
 pub mod weather;

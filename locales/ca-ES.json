@@ -1379,6 +1379,11 @@
           "what": "Els recordatoris de l'iPhone (l'últim enviament) i les notes a la cua per a l'iPhone",
           "where": "…\\state\\iphone-reminders.json, iphone-notes.json",
           "howLong": "Fins que n'apaguis l'interruptor, o les notes fins que l'iPhone les creï"
+        },
+        "23": {
+          "what": "El que envies des de l'iPhone («Envia al PC»)",
+          "where": "Baixades\\ASTRA del iPhone (o la carpeta que triïs)",
+          "howLong": "És teu: ASTRA no l'esborra"
         }
       },
       "openData": "Obre la carpeta de dades",
@@ -1392,7 +1397,8 @@
         "5": "L'ASTRA no obre mai programes ni scripts que arribin (baixades, mòbil, xat): només te n'ensenya la carpeta.",
         "6": "La IA només pot obrir o llegir fitxers que tu li has donat o que has permès que cerqués, i cada acció et demana permís (tret de les que marquis «Sempre»).",
         "7": "Els enllaços de les integracions només s'obren si són https i d'aquell servei.",
-        "8": "iCloud: la contrasenya d'app només viatja a Apple (https, només a servidors d'icloud.com, també si redirigeixen) i s'esborra en prémer «Desconnectar»."
+        "8": "iCloud: la contrasenya d'app només viatja a Apple (https, només a servidors d'icloud.com, també si redirigeixen) i s'esborra en prémer «Desconnectar».",
+        "9": "«Envia al PC»: només des de la xarxa de casa i amb el token de Dreceres; cada fitxer s'escriu directament al disc amb un nom segur (mai a sobre d'un altre) i Windows el marca com a baixat d'internet. ASTRA no obre mai un programa que arribi així."
       },
       "deleteTitle": "Esborra les teves dades",
       "delete": {
@@ -2440,7 +2446,30 @@
       "sirNotesStep3": "3. «Obtenir el valor del diccionari» amb la clau «notes» i «Repetir amb cada» sobre elles.",
       "sirNotesStep4": "4. A dins: «Obtenir el valor del diccionari» amb la clau «text» de l'element repetit i «Crear una nota» amb aquest text (la primera línia és el títol).",
       "sirNotesStep5": "5. Després de «Final de repetició»: «Obtenir el valor del diccionari» amb la clau «upTo» del primer resultat.",
-      "sirNotesStep6": "6. «Obtenir el contingut de l'URL» amb l'URL per avisar, POST, la mateixa capçalera i cos JSON «upTo» (Número) amb aquest valor: l'ASTRA esborra de la cua les creades."
+      "sirNotesStep6": "6. «Obtenir el contingut de l'URL» amb l'URL per avisar, POST, la mateixa capçalera i cos JSON «upTo» (Número) amb aquest valor: l'ASTRA esborra de la cua les creades.",
+      "iphSend": "Envia al PC",
+      "iphSendHint": "Des de Compartir a l'iPhone: fotos, vídeos i fitxers arriben a una carpeta del PC i a l'illa.",
+      "iphSendInfo": "Com AirDrop, però al revés i per la Wi-Fi de casa, amb una drecera. Les fotos HEIC arriben tal qual (per veure-les a Windows cal l'extensió HEIF de Microsoft). Res no s'obre sol.",
+      "iphSendFrom": "Rebre fitxers de l'iPhone",
+      "iphSendFromHint": "Al revés: «Envia al PC» des de Compartir a l'iPhone, amb una drecera. Es configura a Dreceres.",
+      "iphSendSetUp": "Configura",
+      "iphSendSee": "Mostra",
+      "iphSendFolder": "Carpeta",
+      "iphSendFolderDefault": "Baixades › ASTRA del iPhone",
+      "iphSendPick": "Tria una carpeta…",
+      "iphSendPickTitle": "On deso el que enviïs des de l'iPhone?",
+      "iphSendOpen": "Obre la carpeta",
+      "iphSendFolderFailed": "No s'ha pogut fer servir aquesta carpeta.",
+      "iphSendMax": "Mida màxima per fitxer",
+      "iphSendMaxHint": "Si és més gran, la drecera diu que no hi cap. Si queda poc espai al disc, tampoc no hi entra.",
+      "iphSendPrograms": "Programes i scripts",
+      "iphSendProgramsHint": "Es desen (els has enviat tu), però ASTRA no els obre mai: només et mostra la carpeta, i Windows pregunta abans d'executar-los.",
+      "iphSendStep1": "1. A Dreceres, crea una drecera nova, «Envia al PC». Als detalls (ⓘ), activa «Mostrar al full Compartir» i deixa com a tipus Imatges, Multimèdia, PDF i Fitxers.",
+      "iphSendStep2": "2. Afegeix «Repetir amb cada» amb «Entrada de la drecera»: així cada fitxer va en el seu propi enviament.",
+      "iphSendStep3": "3. Dins la repetició, afegeix «Obtenir el contingut de l'URL» i enganxa-hi l'URL d'aquesta drecera.",
+      "iphSendStep4": "4. Desplega-la: Mètode POST. A Capçaleres, «Authorization» amb «Bearer », un espai i el token.",
+      "iphSendStep5": "5. Cos de la sol·licitud: Formulari. Afegeix un camp de tipus Fitxer, clau «file», i tria «Element de repetició».",
+      "iphSendStep6": "6. A Fotos o a Fitxers: Compartir › Envia al PC. Arriba a la carpeta i surt a l'illa del PC."
     },
     "smartHome": {
       "title": "Casa",
@@ -4063,7 +4092,20 @@
     "close": "Tanca",
     "titleHandoff": "De l'iPhone, per obrir aquí",
     "titleHandoffText": "Text des de l'iPhone",
-    "cut": "Retallat"
+    "cut": "Retallat",
+    "filesOne": "De l'iPhone",
+    "filesMany": {
+      "one": "{count} fitxer de l'iPhone",
+      "other": "{count} fitxers de l'iPhone"
+    },
+    "filesMore": {
+      "one": "i {count} més",
+      "other": "i {count} més"
+    },
+    "filesReveal": "Mostra a la carpeta",
+    "filesProgram": "Programa: no s'obre",
+    "filesDrag": "Arrossega'l a qualsevol app",
+    "filesFailed": "No s'ha pogut: l'has mogut?"
   },
   "dropSend": {
     "files": {
