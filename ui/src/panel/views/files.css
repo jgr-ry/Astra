@@ -185,6 +185,26 @@
   color: rgb(var(--fg) / calc(0.7 * var(--ct)));
 }
 
+/* A picture with no thumbnail (an iPhone's HEIC without Windows' HEIF
+   extension): a generic photo over its extension. */
+.fl-photo {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: 8.5px;
+}
+
+.fl-photo svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.fl-big .fl-photo svg {
+  width: 30px;
+  height: 30px;
+}
+
 .fl-body {
   flex: 1;
   min-width: 0;

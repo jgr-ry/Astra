@@ -654,7 +654,14 @@
         "keyStore": "L'Administrador de credencials no ha respost. L'enllaç no s'ha desat.",
         "network": "No s'ha pogut connectar. Comprova la connexió i torna-ho a provar.",
         "noLink": "Falta l'enllaç d'un calendari. Treu-lo i torna'l a afegir.",
-        "weather": "Open-Meteo ha respost una cosa inesperada. Torna-ho a provar més tard."
+        "weather": "Open-Meteo ha respost una cosa inesperada. Torna-ho a provar més tard.",
+        "icloudAuth": "Apple no accepta l'Apple ID o la contrasenya d'app (potser la vas revocar). Crea'n una altra a account.apple.com i torna a connectar a Configuració › iPhone.",
+        "icloudNotAppPassword": "Sembla la contrasenya del teu Apple ID: aquí cal una contrasenya d'app (xxxx-xxxx-xxxx-xxxx). Segueix els passos.",
+        "icloudNoPassword": "Falta la contrasenya d'app de l'iCloud. Torna a connectar a Configuració › iPhone.",
+        "icloudBadId": "Escriu el teu Apple ID: el correu amb què entres a l'iCloud.",
+        "icloudBad": "L'iCloud ha respost una cosa inesperada. Es tornarà a provar d'aquí a una estona.",
+        "icloudNotFound": "Aquest calendari ja no és a l'iCloud.",
+        "icloudNotConnected": "Connecta l'iCloud primer."
       },
       "countdownTitle": "Compte enrere",
       "countdownNote": "Els dies que falten per a alguna cosa, a l’illa (activa-ho a «A dalt») i un avís aquell dia.",
@@ -662,7 +669,15 @@
       "countdownDate": "El dia",
       "countdownYearly": "Cada any",
       "countdownAdd": "Afegeix",
-      "countdownRemove": "Treu"
+      "countdownRemove": "Treu",
+      "icloud": "iCloud",
+      "icloudHint": "El teu calendari de l'iCloud (iPhone, Mac): es connecta a Configuració › iPhone i AirPods.",
+      "icloudOn": {
+        "one": "Connectat com a {who} · {count} calendari",
+        "other": "Connectat com a {who} · {count} calendaris"
+      },
+      "icloudSettings": "Configuració",
+      "icloudConnect": "Connectar"
     },
     "claude": {
       "title": "Agents de codi",
@@ -1161,6 +1176,12 @@
           "to": "La xarxa de casa (el teu iPhone)",
           "sent": "A l'illa: el que sona, els agents, els últims avisos (mai els codis) i el porta-retalls quan ho demanes",
           "when": "Només enceses, amb la seva clau secreta"
+        },
+        "20": {
+          "what": "Calendari de l'iCloud",
+          "to": "Apple (caldav.icloud.com)",
+          "sent": "El teu Apple ID i la contrasenya d'app, i només les peticions del teu calendari (quins calendaris tens i els esdeveniments dels propers 7 dies)",
+          "when": "Cada 15 min, només si el connectes (Configuració › iPhone)"
         }
       },
       "keepsTitle": "Què es queda al teu PC",
@@ -1201,7 +1222,7 @@
           "howLong": "Les 12 últimes"
         },
         "7": {
-          "what": "Claus d'IA i integracions, enllaços de calendaris, PIN i clau del mòbil, token de Home Assistant, claus de les Dreceres i de l'illa al mòbil (i la de la seva autoritat)",
+          "what": "Claus d'IA i integracions, enllaços de calendaris, la contrasenya d'app de l'iCloud, PIN i clau del mòbil, token de Home Assistant, claus de les Dreceres i de l'illa al mòbil (i la de la seva autoritat)",
           "where": "Administrador de credencials del Windows (ASTRA/…)",
           "howLong": "Fins que les treus o desinstal·les esborrant les dades"
         },
@@ -1281,7 +1302,8 @@
         "4": "Mòbil: connexió xifrada (TLS) amb el certificat comprovat, PIN opcional, i no entra cap fitxer sense «Accepta». El que arriba no s'obre mai sol i el Windows ho marca com a baixat d'internet.",
         "5": "L'ASTRA no obre mai programes ni scripts que arribin (baixades, mòbil, xat): només te n'ensenya la carpeta.",
         "6": "La IA només pot obrir o llegir fitxers que tu li has donat o que has permès que cerqués, i cada acció et demana permís (tret de les que marquis «Sempre»).",
-        "7": "Els enllaços de les integracions només s'obren si són https i d'aquell servei."
+        "7": "Els enllaços de les integracions només s'obren si són https i d'aquell servei.",
+        "8": "iCloud: la contrasenya d'app només viatja a Apple (https, només a servidors d'icloud.com, també si redirigeixen) i s'esborra en prémer «Desconnectar»."
       },
       "deleteTitle": "Esborra les teves dades",
       "delete": {
@@ -1988,7 +2010,7 @@
     },
     "apple": {
       "title": "iPhone i AirPods",
-      "keywords": "iphone airpods beats apple watch rellotge bateria estoig dreceres shortcuts bloqueig dinamic dinàmic bloquejar allunyar enllaç mobil mòbil phone link localsend",
+      "keywords": "iphone airpods beats apple watch rellotge bateria estoig dreceres shortcuts bloqueig dinamic dinàmic bloquejar allunyar enllaç mobil mòbil phone link localsend icloud calendari caldav fotos foto heic carpeta contrasenya d'app",
       "subtitle": "Els teus AirPods, el teu iPhone i aquest PC. Cada cosa amb el seu interruptor.",
       "windowsOnly": "De moment, només a Windows.",
       "open": "Obre",
@@ -2095,7 +2117,57 @@
       "rmStep1": "1. Certificat",
       "rmStep2": "2. Enllaç",
       "rmStep1Hint": "Escaneja'l, instal·la el perfil i activa'l a Configuració › General › Informació › Configuració de confiança de certificats.",
-      "rmStep2Hint": "Després escaneja aquest: s'obre amb https://."
+      "rmStep2Hint": "Després escaneja aquest: s'obre amb https://.",
+      "icloudTitle": "iCloud",
+      "icloudNote": "A Apple només hi van les peticions del teu calendari, a caldav.icloud.com, amb el teu Apple ID i una contrasenya d'app. Les fotos es llegeixen de la carpeta de l'iCloud per al Windows, al teu PC.",
+      "icloudCalendar": "Calendari de l'iCloud",
+      "icloudCalendarHint": "Els teus propers esdeveniments de l'iCloud (iPhone, iPad, Mac) a Avui, amb els avisos.",
+      "icloudCalendarInfo": "L'ASTRA pregunta a caldav.icloud.com cada 15 minuts (com els altres calendaris), només pels esdeveniments dels propers 7 dies dels calendaris que marquis. Fa servir una contrasenya d'app, que pots revocar quan vulguis a account.apple.com: mai la contrasenya del teu Apple ID.",
+      "icloudConnected": "Connectat com a {who}",
+      "icloudConnectedShort": "Connectat",
+      "icloudNotConnected": "Sense connectar",
+      "icloudRead": {
+        "one": "llegit {ago} · {count} esdeveniment",
+        "other": "llegit {ago} · {count} esdeveniments"
+      },
+      "icloudStored": "La contrasenya d'app es desa a l'Administrador de credencials del Windows: mai en un fitxer ni a les còpies de seguretat.",
+      "icloudConnect": "Connectar",
+      "icloudSteps": {
+        "1": "S'obre account.apple.com. Inicia la sessió amb el teu Apple ID.",
+        "2": "A «Inici de sessió i seguretat», entra a «Contrasenyes específiques per a apps».",
+        "3": "Prem «Generar una contrasenya específica per a l'app» (o «+»), anomena-la ASTRA i copia la contrasenya (xxxx-xxxx-xxxx-xxxx).",
+        "4": "Escriu aquí el teu Apple ID (el correu) i enganxa la contrasenya."
+      },
+      "icloudTwoFactor": "Cal tenir l'autenticació de doble factor al teu Apple ID. La contrasenya habitual no serveix aquí.",
+      "icloudAppleId": "Apple ID (el teu correu)",
+      "icloudPassword": "Contrasenya d'app (xxxx-xxxx-xxxx-xxxx)",
+      "icloudSave": "Connectar",
+      "icloudChecking": "Comprovant…",
+      "icloudCheckingWith": "Comprovant amb l'iCloud i buscant els teus calendaris…",
+      "icloudReopen": "Obrir account.apple.com un altre cop",
+      "icloudCancel": "Cancel·lar",
+      "icloudCalendars": "Calendaris que es veuen a Avui",
+      "icloudReload": "Buscar calendaris",
+      "icloudSearching": "Buscant…",
+      "icloudNone": "Aquest compte no té calendaris d'esdeveniments.",
+      "icloudDisconnect": "Desconnectar",
+      "photosTitle": "Fotos de l'iPhone",
+      "photosNote": "Cal l'iCloud per al Windows amb Fotos activat. L'ASTRA només mira quines fotos noves apareixen a la seva carpeta, al teu PC: no envia res.",
+      "photos": "Fotos de l'iPhone a Fitxers",
+      "photosHint": "Les fotos i captures noves de l'iPhone apareixen a Fitxers («De l'iPhone»), al costat de les del PC, per arrossegar-les a qualsevol app.",
+      "photosInfo": "L'ASTRA mira la carpeta d'iCloud Fotos (Imatges › iCloud Photos › Photos) amb els avisos de canvis del Windows. Les fotos HEIC necessiten l'extensió d'imatges HEIF de Microsoft per veure's en miniatura; sense, surten amb una icona genèrica i s'arrosseguen igual.",
+      "photosOff": "Apagat",
+      "photosWatching": "Mirant",
+      "photosWaiting": "Esperant la carpeta",
+      "photosFolder": "Carpeta d'iCloud Fotos",
+      "photosFolderAuto": "Trobada: {path}",
+      "photosFolderChosen": "Triada per tu: {path}",
+      "photosFolderMissing": "No hi és: instal·la l'iCloud per al Windows i activa Fotos, o tria la carpeta on desa les fotos.",
+      "photosPick": "Triar carpeta…",
+      "photosAuto": "Buscar-la sola",
+      "photosPickTitle": "La carpeta on l'iCloud per al Windows desa les teves fotos",
+      "photosAlert": "Avisar de cada foto nova",
+      "photosAlertHint": "S'obre l'illa amb «Foto nova de l'iPhone». Apagat: només apareix a Fitxers."
     },
     "smartHome": {
       "title": "Casa",
@@ -3063,13 +3135,15 @@
       "screenshot": "Captura",
       "download": "Baixada",
       "phone": "Del mòbil",
-      "recording": "Enregistrament"
+      "recording": "Enregistrament",
+      "iphone": "De l'iPhone"
     },
     "arrived": {
       "screenshot": "Captura nova",
       "download": "Baixada acabada",
       "phone": "Rebut del mòbil",
-      "recording": "Enregistrament desat"
+      "recording": "Enregistrament desat",
+      "iphone": "Foto nova de l'iPhone"
     },
     "error": {
       "noText": "No hi ha text a la imatge",
@@ -3388,19 +3462,20 @@
         "15": "Només si actives el temps de pantalla: quina app és al davant cada 10 segons (el nom, mai el títol ni el que hi ha).",
         "16": "Els fitxers de Steam al teu PC (què baixa, si un joc és a punt i quant hi jugues), per a l'illa i el temps de joc de la setmana. Sense compte ni internet.",
         "17": "Al text de les teves notificacions busca, al teu PC, trucades, codis de verificació i enviaments de paquets, per mostrar-los millor. Un codi copiat no entra a l'historial i s'esborra als 2 minuts.",
-        "18": "Només si el mode presentació està activat: les finestres obertes (la classe i el títol, a l'ordinador) per saber si comparteixes la pantalla o presentes; mai el que hi ha."
+        "18": "Només si el mode presentació està activat: les finestres obertes (la classe i el títol, a l'ordinador) per saber si comparteixes la pantalla o presentes; mai el que hi ha.",
+        "19": "Només si encens «Fotos de l'iPhone»: quines fotos noves apareixen a la carpeta de l'iCloud per al Windows (el nom, la mida i una miniatura), per tenir-les a Fitxers. No les obre ni les envia."
       },
       "keepsTitle": "Què desa i on",
       "keeps": {
         "1": "Tot es queda al teu PC, a %LOCALAPPDATA%\\ASTRA: la configuració, la conversa del xat (per defecte, fins a 30 minuts sense fer-la servir; ho canvies a Configuració › IA), els fitxers recents, la nota ràpida, els recordatoris i els registres dels últims 7 dies (sense els teus missatges ni les teves claus).",
-        "2": "Les claus d'IA i d'integracions i els enllaços privats dels calendaris van a l'Administrador de credencials del Windows, xifrats amb el teu compte. Mai a fitxers ni a còpies de seguretat, i la finestra de l'ASTRA no els veu mai."
+        "2": "Les claus d'IA i d'integracions i els enllaços privats dels calendaris (i la contrasenya d'app de l'iCloud) van a l'Administrador de credencials del Windows, xifrats amb el teu compte. Mai a fitxers ni a còpies de seguretat, i la finestra de l'ASTRA no els veu mai."
       },
       "leavesTitle": "Què surt del teu PC (només quan fas servir aquella funció)",
       "leaves": {
         "1": "Xat → la IA que triïs (Anthropic, OpenAI, Google, OpenRouter, o una al teu PC com l'Ollama): la pregunta, la conversa recent i el que hi adjuntis, amb la teva clau. Si aquella IA falla, la següent que tinguis activada.",
         "2": "Integracions en directe (GitHub, Vercel, Stripe, Cal.com) → per iniciar sessió, les seves pàgines al teu navegador; després, cada servei amb el teu permís, només mentre estiguin enceses.",
         "3": "Temps → Open-Meteo: només les coordenades de la ciutat que triïs, mai on ets.",
-        "4": "Calendaris → els enllaços que afegeixis, cada 15 minuts.",
+        "4": "Calendaris → els enllaços que afegeixis i, si connectes l'iCloud, Apple (caldav.icloud.com): només les peticions del teu calendari, amb el teu Apple ID i una contrasenya d'app. Cada 15 minuts.",
         "5": "Actualitzacions → github.com/jgr-ry/ASTRA-UPDATES, en arrencar i cada 6 hores, per veure si hi ha versió nova (ho apagues a Configuració › Actualitzacions).",
         "6": "Mòbil (LocalSend) → només dins de la teva xarxa de casa, apagat de sèrie, i no entra cap fitxer sense el teu «Accepta».",
         "7": "Lletra de la cançó → LRCLIB (lrclib.net): el títol, l'artista, l'àlbum i la durada del que sona, en començar cada cançó, només si l'encens amb el botó de Música (apagada de sèrie; també a Configuració › Funcions).",

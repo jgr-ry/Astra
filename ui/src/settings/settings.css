@@ -2652,6 +2652,55 @@ select {
   background: rgb(var(--fg) / 0.05);
 }
 
+/* iCloud (settings/icloud.tsx): what appears comes in softly; the fields of
+   «Conectar» one above the other; each calendar's colour as a dot. */
+.ic-in {
+  animation: ic-in 320ms var(--spring) both;
+}
+
+@keyframes ic-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes ic-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+:root[data-reduced] .ic-in,
+:root[data-reduced] .live-steps {
+  animation: ic-fade 120ms ease both;
+}
+
+.ic-fields {
+  display: grid;
+  gap: 8px;
+}
+
+/* An Apple ID is an address, not a key: the page's own type. */
+.ic-fields .field[type="email"] {
+  font-family: var(--font);
+  font-size: 13px;
+}
+
+.ic-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow: 0 0 0 1px rgb(var(--fg) / 0.12);
+}
+
+.live-check[data-disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* «Seguir un envío»: the number, then a button per carrier it may be from. */
 .parcel-field {
   width: 240px;

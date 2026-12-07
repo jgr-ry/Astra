@@ -4,7 +4,9 @@
 // network, with a token), and «Bloquear al alejarte»: ASTRA locks the PC
 // itself when the paired iPhone goes out of range (crates/astra-app/src/
 // proximity.rs), with a live status while the page is open; Windows' own
-// Dynamic Lock is only linked. Each says plainly what it can and cannot do.
+// Dynamic Lock is only linked; and iCloud (settings/icloud.tsx): the iCloud
+// calendar on Today and the iPhone's photos in Files, both off until asked
+// for. Each says plainly what it can and cannot do.
 
 import { createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
 import {
@@ -23,6 +25,7 @@ import {
 } from "../shared/bridge";
 import type { Args } from "../shared/i18n";
 import { Button, Group, HowTo, Page, Row, Segmented, Select, Toggle } from "./controls";
+import { IcloudGroups } from "./icloud";
 import { goToPage } from "./nav";
 import { maskToken } from "../state/shortcut";
 import type { SettingsStore } from "./store";
@@ -168,6 +171,8 @@ export function ApplePage(props: P): JSX.Element {
           <Button onClick={() => goToPage("phone")}>{t("open")}</Button>
         </Row>
       </Group>
+
+      <IcloudGroups store={props.store} />
 
       <Group title={t("rmTitle")} note={t("rmNote")}>
         <Row label={t("remote")} description={t("remoteHint")} info={t("remoteInfo")}>

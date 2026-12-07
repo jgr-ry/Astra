@@ -25,6 +25,12 @@ pub fn videos() -> Option<PathBuf> {
     imp::videos()
 }
 
+/// The Pictures folder, wherever the user moved it (iCloud for Windows keeps
+/// iCloud Photos inside it).
+pub fn pictures() -> Option<PathBuf> {
+    imp::pictures()
+}
+
 /// Free bytes for the user on the disk that holds `path` (an existing folder).
 pub fn free_bytes(path: &std::path::Path) -> Option<u64> {
     imp::free_bytes(path)
@@ -38,7 +44,7 @@ mod imp {
     use windows::core::GUID;
     use windows::Win32::System::Com::CoTaskMemFree;
     use windows::Win32::UI::Shell::{
-        FOLDERID_Downloads, FOLDERID_Screenshots, FOLDERID_Videos, SHGetKnownFolderPath, KF_FLAG_DONT_VERIFY,
+        FOLDERID_Downloads, FOLDERID_Pictures, FOLDERID_Screenshots, FOLDERID_Videos, SHGetKnownFolderPath, KF_FLAG_DONT_VERIFY,
     };
 
     fn known(id: &GUID) -> Option<PathBuf> {
@@ -61,6 +67,10 @@ mod imp {
 
     pub fn videos() -> Option<PathBuf> {
         known(&FOLDERID_Videos)
+    }
+
+    pub fn pictures() -> Option<PathBuf> {
+        known(&FOLDERID_Pictures)
     }
 
     pub fn free_bytes(path: &std::path::Path) -> Option<u64> {
@@ -97,6 +107,10 @@ mod imp {
         special(UserDirectory::Videos, "Videos")
     }
 
+    pub fn pictures() -> Option<PathBuf> {
+        special(UserDirectory::Pictures, "Pictures")
+    }
+
     pub fn free_bytes(path: &std::path::Path) -> Option<u64> {
         use std::os::unix::ffi::OsStrExt;
         let c = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
@@ -120,6 +134,9 @@ mod imp {
         None
     }
     pub fn videos() -> Option<PathBuf> {
+        None
+    }
+    pub fn pictures() -> Option<PathBuf> {
         None
     }
     pub fn free_bytes(_path: &std::path::Path) -> Option<u64> {

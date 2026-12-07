@@ -7,7 +7,7 @@ import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES, type ViewId } from "../panel/router";
 import { SELECTION_ACTIONS } from "../panel/selectionActions";
 import { RECORD_ERRORS } from "../state/recording";
-import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURE_GROUPS, FEATURES, LIVE_ERRORS, LIVE_STEPS, PAGES, PHONE_ERRORS, TODAY_ERRORS, UPDATE_ERRORS } from "./meta";
+import { BACKUP_ERRORS, CONNECT_ERRORS, ERROR_CODES, FEATURE_GROUPS, FEATURES, ICLOUD_STEPS, LIVE_ERRORS, LIVE_STEPS, PAGES, PHONE_ERRORS, TODAY_ERRORS, UPDATE_ERRORS } from "./meta";
 
 type T = { [k: string]: string | T };
 const flat = (t: T, p = "", out: Set<string> = new Set()) => {
@@ -116,7 +116,10 @@ describe.each([
     for (const e of [...RECORD_ERRORS, "other"]) expect(has(`record.failed.${e}`), e).toBe(true);
     for (const w of ["maxLength", "diskFull"]) expect(has(`record.stopped.${w}`), w).toBe(true);
     for (const v of ["actions", "files"]) expect(has(`settings.drop.shotAfterHint.${v}`), v).toBe(true);
-    for (const f of ["screenshot", "download", "phone", "recording"]) {
+    // iCloud's «Conectar» (settings/icloud.tsx): each step, and no extra one.
+    for (let n = 1; n <= ICLOUD_STEPS; n++) expect(has(`settings.apple.icloudSteps.${n}`), `icloud step ${n}`).toBe(true);
+    expect(has(`settings.apple.icloudSteps.${ICLOUD_STEPS + 1}`)).toBe(false);
+    for (const f of ["screenshot", "download", "phone", "recording", "iphone"]) {
       expect(has(`files.source.${f}`), f).toBe(true);
       expect(has(`files.arrived.${f}`), f).toBe(true);
     }

@@ -1,11 +1,11 @@
-//! The Files page (ADR 0015): new screenshots and finished downloads (and,
-//! later, files from the phone) in the drop, newest first, with what can be
-//! done with each — open it, show it in its folder, drag it to another app,
-//! read its text, ask the AI about it.
+//! The Files page (ADR 0015): new screenshots and finished downloads, files
+//! from the phone and the iPhone's photos (iCloud for Windows) in the drop,
+//! newest first, with what can be done with each — open it, show it in its
+//! folder, drag it to another app, read its text, ask the AI about it.
 //!
-//! Watches only the top of the screenshots and Downloads folders, with the
-//! system's own change notifications (no polling), and only while its feature
-//! is on. Nothing found here is opened by itself; programs are never opened
+//! Watches only the top of the screenshots and Downloads folders (and, with
+//! «Fotos del iPhone» on, iCloud Photos' folder), with the system's own
+//! change notifications (no polling), and only while its feature is on. Nothing found here is opened by itself; programs are never opened
 //! from here (only shown in their folder). The list is kept in
 //! `state/recent.json` (paths only).
 
@@ -35,8 +35,8 @@ const MAX_SETTLING: usize = 24;
 const ALERT_EVERY: Duration = Duration::from_secs(3);
 
 static LIST: Mutex<Recent> = Mutex::new(Recent { items: Vec::new() });
-/// The folder watchers (dropping one stops it).
-static WATCHERS: Mutex<Vec<(Source, notify::RecommendedWatcher)>> = Mutex::new(Vec::new());
+/// The folder watchers (dropping one stops it), and the folder each watches.
+static WATCHERS: Mutex<Vec<(Source, PathBuf, notify::RecommendedWatcher)>> = Mutex::new(Vec::new());
 /// A file is being dragged out of the drop right now.
 static DRAGGING_OUT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -182,7 +182,9 @@ fn entry(path: &Path, source: Source) -> Option<RecentFile> {
         size: meta.len(),
         source,
         at: now_ms(),
-        image: recent::is_image(&name),
+        // An iPhone's HEIC is a picture too: its thumbnail comes from Windows
+        // when it can decode it (Microsoft's HEIF extension), else a generic one.
+        image: recent::is_image(&name) || (source == Source::Iphone && recent::is_heic(&name)),
         program: astra_core::actions::runs_something(&ext),
     })
 }
@@ -190,7 +192,24 @@ fn entry(path: &Path, source: Source) -> Option<RecentFile> {
 fn wanted(source: Source, name: &str) -> bool {
     match source {
         Source::Screenshot => recent::screenshot(name),
+        Source::Iphone => recent::iphone_photo(name),
         Source::Download | Source::Phone | Source::Recording => recent::finished_download(name),
+    }
+}
+
+/// Whether a source is on now (its feature; the iPhone's photos are a
+/// switch of their own in Settings › iPhone).
+fn source_on(core: &AppCore, source: Source) -> bool {
+    if source == Source::Iphone {
+        return core.general.lock().iphone_photos;
+    }
+    let feat = core.features.lock();
+    match source {
+        Source::Screenshot => feat.screenshots,
+        Source::Download => feat.downloads,
+        Source::Phone => feat.phone,
+        Source::Recording => feat.record,
+        Source::Iphone => false,
     }
 }
 
@@ -204,7 +223,7 @@ fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
         return;
     }
     if let Ok(meta) = std::fs::metadata(&path) {
-        if not_new(&meta) {
+        if not_new(&meta, source) {
             tracing::debug!(target: "core", ?source, "an old or cloud-only file appeared: not shown");
             return;
         }
@@ -223,6 +242,12 @@ fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
         if let Some(f) = taken {
             // A screenshot shown with its actions (shots.rs): the list only.
             if crate::shots::on_file(&app, &core, &f) {
+                emit(&app, None, false);
+                return;
+            }
+            // The iPhone's photos: into Files quietly, unless «Nueva foto
+            // del iPhone» is on (then the drop opens on it, as a download).
+            if f.source == Source::Iphone && !core.general.lock().iphone_photos_alert {
                 emit(&app, None, false);
                 return;
             }
@@ -354,10 +379,16 @@ const OLD: std::time::Duration = std::time::Duration::from_secs(10 * 60);
 
 /// A file that appeared in the folder but is not a new screenshot or
 /// download: a cloud placeholder (OneDrive "online-only": reading it would
-/// download it) or an old file brought back by a sync.
-fn not_new(meta: &std::fs::Metadata) -> bool {
+/// download it) or an old file brought back by a sync. In iCloud Photos'
+/// folder a placeholder is how a new photo arrives (iCloud for Windows shows
+/// thumbnails until a photo is opened): only its age counts there. ASTRA
+/// does not open it by itself (its thumbnail is the shell's; the photo is
+/// downloaded when the user opens or drags it).
+fn not_new(meta: &std::fs::Metadata, source: Source) -> bool {
+    #[cfg(not(windows))]
+    let _ = source;
     #[cfg(windows)]
-    {
+    if source != Source::Iphone {
         use std::os::windows::fs::MetadataExt;
         // FILE_ATTRIBUTE_OFFLINE, _RECALL_ON_OPEN, _RECALL_ON_DATA_ACCESS.
         const CLOUD: u32 = 0x1000 | 0x40000 | 0x400000;
@@ -397,16 +428,7 @@ async fn settle(core: &Arc<AppCore>, path: &Path, source: Source) -> Option<Rece
     }
     let f = entry(path, source)?;
     // Still on: the feature may have gone off meanwhile.
-    let on = {
-        let feat = core.features.lock();
-        match source {
-            Source::Screenshot => feat.screenshots,
-            Source::Download => feat.downloads,
-            Source::Phone => feat.phone,
-            Source::Recording => feat.record,
-        }
-    };
-    if !on || !LIST.lock().push(f.clone()) {
+    if !source_on(core, source) || !LIST.lock().push(f.clone()) {
         return None;
     }
     crate::actions::know(&[PathBuf::from(&f.path)]);
@@ -461,7 +483,7 @@ fn watch(app: &AppHandle, core: &Arc<AppCore>, source: Source, dir: PathBuf) {
         Ok(mut w) => match w.watch(&dir, RecursiveMode::NonRecursive) {
             Ok(()) => {
                 tracing::info!(target: "core", ?source, "watching for new files");
-                WATCHERS.lock().push((source, w));
+                WATCHERS.lock().push((source, dir, w));
             }
             Err(err) => tracing::warn!(target: "core", ?source, %err, "cannot watch the folder"),
         },
@@ -469,41 +491,57 @@ fn watch(app: &AppHandle, core: &Arc<AppCore>, source: Source, dir: PathBuf) {
     }
 }
 
+/// Where iCloud for Windows keeps the iPhone's photos: the folder the user
+/// chose, else the first of the usual ones that is there (or, when none is
+/// yet, the most likely one, looked for again later).
+pub fn iphone_folder(core: &AppCore) -> Option<PathBuf> {
+    let chosen = core.general.lock().iphone_photos_folder.clone();
+    if !chosen.is_empty() {
+        return Some(PathBuf::from(chosen));
+    }
+    let found = iphone_candidates();
+    found.iter().find(|p| p.is_dir()).or(found.first()).cloned()
+}
+
+/// The usual iCloud Photos folders, most likely first (`icloud::photo_folders`).
+pub fn iphone_candidates() -> Vec<PathBuf> {
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute());
+    astra_core::icloud::photo_folders(astra_platform::folders::pictures().as_deref(), home.as_deref())
+}
+
 /// The folder for a source, if it exists (the screenshots folder appears with
 /// the first screenshot: looked for again a minute later).
-fn folder(source: Source) -> Option<PathBuf> {
+fn folder(core: &AppCore, source: Source) -> Option<PathBuf> {
     match source {
         Source::Screenshot => astra_platform::folders::screenshots(),
         Source::Download => astra_platform::folders::downloads(),
+        Source::Iphone => iphone_folder(core),
         Source::Phone | Source::Recording => None,
     }
 }
 
 fn start(app: &AppHandle, core: &Arc<AppCore>, source: Source) {
-    if WATCHERS.lock().iter().any(|(s, _)| *s == source) {
+    if WATCHERS.lock().iter().any(|(s, _, _)| *s == source) {
         return;
     }
-    let Some(dir) = folder(source) else { return };
+    let Some(dir) = folder(core, source) else { return };
     if dir.is_dir() {
         watch(app, core, source, dir);
         return;
     }
-    // Not there yet: try again later, while the feature stays on.
+    // Not there yet: try again later, while the feature stays on (iCloud
+    // for Windows may be installed, or its Photos turned on, meanwhile).
     let (app, core) = (app.clone(), core.clone());
     tauri::async_runtime::spawn(async move {
         loop {
             tokio::time::sleep(Duration::from_secs(60)).await;
-            let on = {
-                let f = core.features.lock();
-                match source {
-                    Source::Screenshot => f.screenshots,
-                    Source::Download => f.downloads,
-                    Source::Phone | Source::Recording => false,
-                }
-            };
-            if !on || WATCHERS.lock().iter().any(|(s, _)| *s == source) {
+            if !source_on(&core, source) || WATCHERS.lock().iter().any(|(s, _, _)| *s == source) {
                 return;
             }
+            // Looked for again: the user may have chosen another one.
+            let Some(dir) = folder(&core, source) else { return };
             if dir.is_dir() {
                 watch(&app, &core, source, dir);
                 return;
@@ -513,10 +551,32 @@ fn start(app: &AppHandle, core: &Arc<AppCore>, source: Source) {
 }
 
 fn stop(source: Source) {
-    WATCHERS.lock().retain(|(s, _)| *s != source);
+    WATCHERS.lock().retain(|(s, _, _)| *s != source);
     if source == Source::Download {
         GROWING.lock().clear();
     }
+}
+
+/// The folder the iPhone's photos are watched in now, if they are.
+pub fn iphone_watching() -> Option<PathBuf> {
+    WATCHERS
+        .lock()
+        .iter()
+        .find(|(s, _, _)| *s == Source::Iphone)
+        .map(|(_, d, _)| d.clone())
+}
+
+/// «Fotos del iPhone» switched, or its folder changed (Settings › iPhone).
+pub fn apply_iphone(app: &AppHandle, core: &Arc<AppCore>) {
+    if !source_on(core, Source::Iphone) {
+        stop(Source::Iphone);
+        return;
+    }
+    // Another folder now: the old watch goes.
+    if iphone_watching().is_some_and(|d| Some(d) != folder(core, Source::Iphone)) {
+        stop(Source::Iphone);
+    }
+    start(app, core, Source::Iphone);
 }
 
 /// At start, and when Features change.
@@ -532,6 +592,7 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
             stop(source);
         }
     }
+    apply_iphone(app, core);
 }
 
 pub fn init(app: &AppHandle, core: &Arc<AppCore>) {

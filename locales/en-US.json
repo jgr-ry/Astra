@@ -654,7 +654,14 @@
         "keyStore": "Credential Manager didn't answer. The link wasn't saved.",
         "network": "Couldn't connect. Check your connection and try again.",
         "noLink": "A calendar's link is missing. Remove it and add it again.",
-        "weather": "Open-Meteo answered something unexpected. Try again later."
+        "weather": "Open-Meteo answered something unexpected. Try again later.",
+        "icloudAuth": "Apple does not accept the Apple ID or the app-specific password (it may have been revoked). Make another at account.apple.com and connect again in Settings › iPhone.",
+        "icloudNotAppPassword": "That looks like your Apple ID password: an app-specific password (xxxx-xxxx-xxxx-xxxx) is needed here. Follow the steps.",
+        "icloudNoPassword": "The iCloud app-specific password is missing. Connect again in Settings › iPhone.",
+        "icloudBadId": "Type your Apple ID: the email you sign in to iCloud with.",
+        "icloudBad": "iCloud answered something unexpected. It will be tried again in a while.",
+        "icloudNotFound": "That calendar is no longer in iCloud.",
+        "icloudNotConnected": "Connect iCloud first."
       },
       "countdownTitle": "Countdown",
       "countdownNote": "The days left until something, on the island (turn it on in “At the top”) and a notice on the day.",
@@ -662,7 +669,15 @@
       "countdownDate": "The day",
       "countdownYearly": "Every year",
       "countdownAdd": "Add",
-      "countdownRemove": "Remove"
+      "countdownRemove": "Remove",
+      "icloud": "iCloud",
+      "icloudHint": "Your iCloud calendar (iPhone, Mac): connect it in Settings › iPhone and AirPods.",
+      "icloudOn": {
+        "one": "Connected as {who} · {count} calendar",
+        "other": "Connected as {who} · {count} calendars"
+      },
+      "icloudSettings": "Settings",
+      "icloudConnect": "Connect"
     },
     "claude": {
       "title": "Coding agents",
@@ -1161,6 +1176,12 @@
           "to": "Your home network (your iPhone)",
           "sent": "To the island: what is playing, the agents, the latest notifications (never codes) and the clipboard when you ask",
           "when": "Only while on, with their secret key"
+        },
+        "20": {
+          "what": "iCloud Calendar",
+          "to": "Apple (caldav.icloud.com)",
+          "sent": "Your Apple ID and app-specific password, and only your calendar requests (which calendars you have and the next 7 days of events)",
+          "when": "Every 15 min, only if you connect it (Settings › iPhone)"
         }
       },
       "keepsTitle": "What stays on your PC",
@@ -1201,7 +1222,7 @@
           "howLong": "The last 12"
         },
         "7": {
-          "what": "AI and integration keys, calendar links, the phone's PIN and key, the Home Assistant token, the Shortcuts and phone-island keys (and its authority's)",
+          "what": "AI and integration keys, calendar links, the iCloud app-specific password, the phone's PIN and key, the Home Assistant token, the Shortcuts and phone-island keys (and its authority's)",
           "where": "Windows Credential Manager (ASTRA/…)",
           "howLong": "Until you remove them or uninstall deleting the data"
         },
@@ -1281,7 +1302,8 @@
         "4": "Phone: an encrypted connection (TLS) with its certificate checked, an optional PIN, and no file comes in without “Accept”. What arrives is never opened by itself and Windows marks it as downloaded from the internet.",
         "5": "ASTRA never opens programs or scripts that arrive (downloads, phone, chat): it only shows you their folder.",
         "6": "The AI can only open or read files you gave it or allowed it to search for, and every action asks for your permission (except the kinds you set to “Always”).",
-        "7": "Integration links only open if they are https and belong to that service."
+        "7": "Integration links only open if they are https and belong to that service.",
+        "8": "iCloud: the app-specific password only travels to Apple (https, only to icloud.com servers, redirects included) and is deleted when you press “Disconnect”."
       },
       "deleteTitle": "Deleting your data",
       "delete": {
@@ -1988,7 +2010,7 @@
     },
     "apple": {
       "title": "iPhone and AirPods",
-      "keywords": "iphone airpods beats apple watch battery case shortcuts dynamic lock lock away phone link localsend",
+      "keywords": "iphone airpods beats apple watch battery case shortcuts dynamic lock lock away phone link localsend icloud calendar caldav photos photo heic folder app-specific password",
       "subtitle": "Your AirPods, your iPhone and this PC. Each with its own switch.",
       "windowsOnly": "Windows only for now.",
       "open": "Open",
@@ -2095,7 +2117,57 @@
       "rmStep1": "1. Certificate",
       "rmStep2": "2. Link",
       "rmStep1Hint": "Scan it, install the profile and turn it on in Settings › General › About › Certificate Trust Settings.",
-      "rmStep2Hint": "Then scan this one: it opens with https://."
+      "rmStep2Hint": "Then scan this one: it opens with https://.",
+      "icloudTitle": "iCloud",
+      "icloudNote": "Only your calendar requests go to Apple, to caldav.icloud.com, with your Apple ID and an app-specific password. Photos are read from iCloud for Windows' folder, on your PC.",
+      "icloudCalendar": "iCloud Calendar",
+      "icloudCalendarHint": "Your next iCloud events (iPhone, iPad, Mac) on Today, with their reminders.",
+      "icloudCalendarInfo": "ASTRA asks caldav.icloud.com every 15 minutes (like the other calendars), only for the next 7 days of events of the calendars you tick. It uses an app-specific password, which you can revoke at any time at account.apple.com: never your Apple ID password.",
+      "icloudConnected": "Connected as {who}",
+      "icloudConnectedShort": "Connected",
+      "icloudNotConnected": "Not connected",
+      "icloudRead": {
+        "one": "read {ago} · {count} event",
+        "other": "read {ago} · {count} events"
+      },
+      "icloudStored": "The app-specific password is kept in Windows Credential Manager: never in a file or a backup.",
+      "icloudConnect": "Connect",
+      "icloudSteps": {
+        "1": "account.apple.com opens. Sign in with your Apple ID.",
+        "2": "In “Sign-In and Security”, open “App-Specific Passwords”.",
+        "3": "Choose “Generate an app-specific password” (or “+”), name it ASTRA and copy the password (xxxx-xxxx-xxxx-xxxx).",
+        "4": "Type your Apple ID (your email) here and paste the password."
+      },
+      "icloudTwoFactor": "Your Apple ID needs two-factor authentication. Your usual password does not work here.",
+      "icloudAppleId": "Apple ID (your email)",
+      "icloudPassword": "App-specific password (xxxx-xxxx-xxxx-xxxx)",
+      "icloudSave": "Connect",
+      "icloudChecking": "Checking…",
+      "icloudCheckingWith": "Checking with iCloud and finding your calendars…",
+      "icloudReopen": "Open account.apple.com again",
+      "icloudCancel": "Cancel",
+      "icloudCalendars": "Calendars shown on Today",
+      "icloudReload": "Find calendars",
+      "icloudSearching": "Finding…",
+      "icloudNone": "This account has no calendars of events.",
+      "icloudDisconnect": "Disconnect",
+      "photosTitle": "iPhone photos",
+      "photosNote": "Needs iCloud for Windows with Photos turned on. ASTRA only notices which new photos appear in its folder, on your PC: nothing is sent.",
+      "photos": "iPhone photos in Files",
+      "photosHint": "New photos and screenshots from your iPhone appear in Files (“From the iPhone”), next to the PC's, to drag into any app.",
+      "photosInfo": "ASTRA watches the iCloud Photos folder (Pictures › iCloud Photos › Photos) with Windows' change notifications. HEIC photos need Microsoft's HEIF Image Extensions for a thumbnail; without it they show a generic icon and drag all the same.",
+      "photosOff": "Off",
+      "photosWatching": "Watching",
+      "photosWaiting": "Waiting for the folder",
+      "photosFolder": "iCloud Photos folder",
+      "photosFolderAuto": "Found: {path}",
+      "photosFolderChosen": "Chosen by you: {path}",
+      "photosFolderMissing": "Not there: install iCloud for Windows and turn on Photos, or choose the folder where it keeps your photos.",
+      "photosPick": "Choose folder…",
+      "photosAuto": "Find it by itself",
+      "photosPickTitle": "The folder where iCloud for Windows keeps your photos",
+      "photosAlert": "Alert for each new photo",
+      "photosAlertHint": "The island opens with “New photo from the iPhone”. Off: it only appears in Files."
     },
     "smartHome": {
       "title": "Home",
@@ -3063,13 +3135,15 @@
       "screenshot": "Screenshot",
       "download": "Download",
       "phone": "From the phone",
-      "recording": "Recording"
+      "recording": "Recording",
+      "iphone": "From the iPhone"
     },
     "arrived": {
       "screenshot": "New screenshot",
       "download": "Download finished",
       "phone": "Received from the phone",
-      "recording": "Recording saved"
+      "recording": "Recording saved",
+      "iphone": "New photo from the iPhone"
     },
     "error": {
       "noText": "No text in the picture",
@@ -3388,19 +3462,20 @@
         "15": "Only if you turn on screen time: which app is in front every 10 seconds (its name, never its title or what is in it).",
         "16": "Steam's files on your PC (what it downloads, whether a game is ready and how long you play), for the island and the week's play time. No account, no internet.",
         "17": "In your notifications' text it looks, on your PC, for calls, verification codes and parcel deliveries, to show them better. A copied code stays out of the clipboard history and is cleared after 2 minutes.",
-        "18": "Only if presentation mode is on: the open windows (their class and title, on your PC) to tell whether you are sharing your screen or presenting; never what is in them."
+        "18": "Only if presentation mode is on: the open windows (their class and title, on your PC) to tell whether you are sharing your screen or presenting; never what is in them.",
+        "19": "Only if you turn on “iPhone photos”: which new photos appear in iCloud for Windows' folder (their name, size and a thumbnail), to have them in Files. It does not open or send them."
       },
       "keepsTitle": "What it keeps, and where",
       "keeps": {
         "1": "Everything stays on your PC, in %LOCALAPPDATA%\\ASTRA: your settings, the chat conversation (by default until it has not been used for 30 minutes; change it in Settings › AI), your recent files, the quick note, your reminders and the logs of the last 7 days (without your messages or your keys).",
-        "2": "Your AI and integration keys and your calendars' private links go to Windows Credential Manager, encrypted with your account. Never to files or backups, and ASTRA's window never sees them."
+        "2": "Your AI and integration keys and your calendars' private links (and the iCloud app-specific password) go to Windows Credential Manager, encrypted with your account. Never to files or backups, and ASTRA's window never sees them."
       },
       "leavesTitle": "What leaves your PC (only when you use that feature)",
       "leaves": {
         "1": "Chat → the AI you choose (Anthropic, OpenAI, Google, OpenRouter, or one on your PC such as Ollama): your question, the recent conversation and what you attach, with your key. If that AI fails, the next one you have switched on.",
         "2": "Live integrations (GitHub, Vercel, Stripe, Cal.com) → to sign in, their pages in your browser; then each service with your permission, only while they are on.",
         "3": "Weather → Open-Meteo: only the coordinates of the city you choose, never where you are.",
-        "4": "Calendars → the links you add, every 15 minutes.",
+        "4": "Calendars → the links you add and, if you connect iCloud, Apple (caldav.icloud.com): only your calendar requests, with your Apple ID and an app-specific password. Every 15 minutes.",
         "5": "Updates → github.com/jgr-ry/ASTRA-UPDATES, at start and every 6 hours, to see whether there is a new version (switch it off in Settings › Updates).",
         "6": "Phone (LocalSend) → only within your home network, off by default, and no file comes in without your “Accept”.",
         "7": "Lyrics → LRCLIB (lrclib.net): the title, artist, album and length of what's playing, when each song starts, only if you turn them on with the button in Music (off by default; also in Settings › Features).",

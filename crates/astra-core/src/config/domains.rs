@@ -60,6 +60,64 @@ pub struct TodayConfig {
     /// Days left until something (holidays, a birthday, a launch).
     #[serde(default)]
     pub countdowns: Vec<Countdown>,
+    /// The iCloud calendar (Settings › iPhone, and Today), over CalDAV.
+    #[serde(default)]
+    pub icloud: IcloudCalendars,
+}
+
+/// The iCloud calendar (`crate::icloud`): who it is connected as, where its
+/// calendars are and which ones show. The app-specific password is a secret
+/// (`icloud-password`, the system's credential store), never here, so never
+/// in a backup either.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct IcloudCalendars {
+    /// Its events on Today. Off until the user connects it.
+    pub on: bool,
+    /// The Apple ID it is connected as (an e-mail); empty: not connected.
+    pub account: String,
+    /// The calendar home (`https://pNN-caldav.icloud.com/<id>/calendars/`).
+    pub home: String,
+    /// The calendars of events found there, each shown or not.
+    pub calendars: Vec<IcloudCalendar>,
+}
+
+/// One iCloud calendar.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct IcloudCalendar {
+    pub url: String,
+    pub name: String,
+    /// `#rrggbb`, or empty.
+    pub color: String,
+    /// Shown on Today.
+    pub on: bool,
+}
+
+impl IcloudCalendars {
+    /// Connected, on, and with something to read.
+    pub fn active(&self) -> bool {
+        self.on && !self.account.is_empty() && self.calendars.iter().any(|c| c.on)
+    }
+
+    /// Only iCloud's own https URLs (the password goes nowhere else), a real
+    /// Apple ID, names and colours in shape. A home that is not iCloud's
+    /// disconnects it (connect again).
+    pub fn sanitized(mut self) -> Self {
+        match crate::icloud::apple_id(&self.account) {
+            Some(a) if crate::icloud::allowed(&self.home) => self.account = a,
+            _ => return Self::default(),
+        }
+        let mut seen = std::collections::HashSet::new();
+        self.calendars
+            .retain(|c| crate::icloud::allowed(&c.url) && c.url.starts_with(&self.home) && seen.insert(c.url.clone()));
+        self.calendars.truncate(crate::icloud::MAX_CALENDARS);
+        for c in &mut self.calendars {
+            c.name = c.name.chars().filter(|ch| !ch.is_control()).take(60).collect();
+            c.color = crate::icloud::color(&c.color).unwrap_or_default();
+        }
+        self
+    }
 }
 
 /// Something to count the days to.
@@ -134,6 +192,7 @@ impl TodayConfig {
         for c in &mut self.countdowns {
             c.name = c.name.trim().chars().take(40).collect();
         }
+        self.icloud = self.icloud.sanitized();
         self
     }
 }
@@ -419,6 +478,13 @@ pub struct GeneralConfig {
     /// The microphone they take: Windows' endpoint id, or empty for the
     /// default one (which follows Windows' choice).
     pub record_mic_id: String,
+    /// «Fotos del iPhone» (Settings › iPhone): new photos in iCloud for
+    /// Windows' folder appear in Files, «Del iPhone». Off by default.
+    pub iphone_photos: bool,
+    /// The folder watched; empty: found by itself (`icloud::photo_folders`).
+    pub iphone_photos_folder: String,
+    /// A new one also opens the drop on it («Nueva foto del iPhone»). Off by default.
+    pub iphone_photos_alert: bool,
 }
 
 /// A custom sound's file as kept in ASTRA's `sounds` folder:
@@ -615,6 +681,9 @@ impl GeneralConfig {
         if self.record_mic_id.len() > 512 || self.record_mic_id.chars().any(char::is_control) {
             self.record_mic_id.clear();
         }
+        if self.iphone_photos_folder.len() > 1024 || self.iphone_photos_folder.chars().any(char::is_control) {
+            self.iphone_photos_folder.clear();
+        }
         self
     }
 }
@@ -666,6 +735,9 @@ impl Default for GeneralConfig {
             call_controls: true,
             record_mic: true,
             record_mic_id: String::new(),
+            iphone_photos: false,
+            iphone_photos_folder: String::new(),
+            iphone_photos_alert: false,
         }
     }
 }
@@ -1252,6 +1324,57 @@ mod tests {
         // Older settings without the fields read as off.
         let old: GeneralConfig = serde_json::from_str(r#"{"phoneName":"PC"}"#).unwrap();
         assert!(!old.lock_away && old.lock_phone.is_empty());
+    }
+
+    #[test]
+    fn icloud_and_iphone_photos_start_off_and_keep_only_icloud_urls() {
+        let g = GeneralConfig::default();
+        assert!(!g.iphone_photos && !g.iphone_photos_alert && g.iphone_photos_folder.is_empty());
+        assert_eq!(g.today.icloud, IcloudCalendars::default());
+        assert!(!g.today.icloud.active());
+        // Older settings without the fields read as off.
+        let old: GeneralConfig = serde_json::from_str(r#"{"today":{"calendars":[]}}"#).unwrap();
+        assert!(!old.iphone_photos && !old.today.icloud.on);
+
+        let home = "https://p42-caldav.icloud.com/1234567890/calendars/";
+        let cal = |url: &str| IcloudCalendar {
+            url: url.into(),
+            name: "Casa".into(),
+            color: "#34AADCFF".into(),
+            on: true,
+        };
+        let cloud = IcloudCalendars {
+            on: true,
+            account: " jose@icloud.com ".into(),
+            home: home.into(),
+            calendars: vec![
+                cal(&format!("{home}home/")),
+                cal(&format!("{home}home/")),
+                cal("https://attacker.example/1234567890/calendars/x/"),
+                cal("https://p42-caldav.icloud.com/999/calendars/other/"),
+            ],
+        }
+        .sanitized();
+        assert_eq!(cloud.account, "jose@icloud.com");
+        assert_eq!(cloud.calendars.len(), 1, "one copy, on iCloud, inside the home");
+        assert_eq!(cloud.calendars[0].color, "#34aadc");
+        assert!(cloud.active());
+        // A home that is not iCloud's: disconnected.
+        let moved = IcloudCalendars {
+            home: "https://example.com/calendars/".into(),
+            ..cloud.clone()
+        };
+        assert_eq!(moved.sanitized(), IcloudCalendars::default());
+        // The password is never a field: the JSON has none.
+        let json = serde_json::to_string(&GeneralConfig {
+            today: TodayConfig {
+                icloud: cloud,
+                ..TodayConfig::default()
+            },
+            ..GeneralConfig::default()
+        })
+        .unwrap();
+        assert!(!json.to_lowercase().contains("password"));
     }
 
     #[test]
