@@ -82,7 +82,39 @@
         "night": "Night mode"
       },
       "iphoneLow": "iPhone battery low",
-      "iphoneCharging": "iPhone charging"
+      "iphoneCharging": "iPhone charging",
+      "siri": "Siri:",
+      "iphoneClip": "Copied from iPhone",
+      "iphoneClipImage": "Picture copied from iPhone",
+      "iphoneNote": "Note for the iPhone",
+      "iphoneNoteWaiting": {
+        "one": "{count} waiting",
+        "other": "{count} waiting"
+      },
+      "siriAction": {
+        "lock": "Lock",
+        "screenOff": "Screen off",
+        "playPause": "Play/pause",
+        "play": "Play",
+        "pause": "Pause",
+        "next": "Next",
+        "previous": "Previous",
+        "volumeUp": "Volume up",
+        "volumeDown": "Volume down",
+        "volumeSet": "Volume",
+        "mute": "Mute",
+        "unmute": "Sound on",
+        "dndOn": "Do not disturb",
+        "dndOff": "Do not disturb off",
+        "modeWork": "Work mode",
+        "modeGame": "Game mode",
+        "modeNight": "Night mode",
+        "modeOff": "Normal mode",
+        "recordStart": "Record screen",
+        "recordStop": "Stop recording",
+        "screenshot": "Screenshot",
+        "palette": "Palette"
+      }
     },
     "live": {
       "deploy": {
@@ -1221,7 +1253,7 @@
         "19": {
           "what": "iPhone Shortcuts and the island on your phone",
           "to": "Your home network (your iPhone)",
-          "sent": "To the island: what is playing, the agents, the latest notifications (never codes) and the clipboard when you ask",
+          "sent": "To the island: what is playing, the agents, the latest notifications (never codes) and the clipboard when you ask; to a Shortcut, the text you copied on the PC when “Paste from PC” asks (never with the PC locked or a private copy) and the notes you left for the iPhone",
           "when": "Only while on, with their secret key"
         },
         "20": {
@@ -1342,6 +1374,11 @@
           "what": "Each day's sound exposure through the AirPods (one number a day, estimated)",
           "where": "…\\state\\hearing.json",
           "howLong": "Seven days, only with «Loud audio warning»"
+        },
+        "22": {
+          "what": "The iPhone's reminders (the latest set) and the notes waiting for the iPhone",
+          "where": "…\\state\\iphone-reminders.json, iphone-notes.json",
+          "howLong": "Until you switch them off, or the notes until the iPhone makes them"
         }
       },
       "openData": "Open data folder",
@@ -2062,7 +2099,7 @@
     },
     "apple": {
       "title": "iPhone and AirPods",
-      "keywords": "iphone airpods beats apple watch battery case shortcuts dynamic lock away phone link localsend whatsapp messages imessage calls codes sms notifications app icloud calendar photos focus do not disturb sleep work open on the pc handoff share charging",
+      "keywords": "iphone airpods beats apple watch battery case shortcuts dynamic lock away phone link localsend whatsapp messages imessage calls codes sms notifications app icloud calendar photos focus do not disturb sleep work open on the pc handoff share charging siri hey siri apple watch clipboard copy paste reminders notes queue",
       "subtitle": "Your AirPods, your iPhone and this PC. Each with its own switch.",
       "windowsOnly": "Windows only for now.",
       "open": "Open",
@@ -2338,7 +2375,72 @@
       "loudUnder": "Fine",
       "leftBehind": "Forgot your AirPods",
       "leftBehindHint": "If the PC locks and your AirPods are still heard next to it, it tells you when you're back.",
-      "leftBehindInfo": "When the PC locks (by you, Windows or «Lock when you walk away»), ASTRA listens for your AirPods still within a metre or two and out of your ears after a minute. On unlock, «Your AirPods were left by the PC» in the island and a line in «While you were away». It only knows what it hears over Bluetooth: it can't know where you are, and in a closed case AirPods barely broadcast, so it may not warn. Nothing is sent to the iPhone: Find My on the iPhone does that («Notify When Left Behind»). Windows only."
+      "leftBehindInfo": "When the PC locks (by you, Windows or «Lock when you walk away»), ASTRA listens for your AirPods still within a metre or two and out of your ears after a minute. On unlock, «Your AirPods were left by the PC» in the island and a line in «While you were away». It only knows what it hears over Bluetooth: it can't know where you are, and in a closed case AirPods barely broadcast, so it may not warn. Nothing is sent to the iPhone: Find My on the iPhone does that («Notify When Left Behind»). Windows only.",
+      "sirTitle": "More from the iPhone",
+      "sirNote": "With the same URL and token as “iPhone Shortcuts”. Each one is switched on by itself; off, it does not exist.",
+      "sirSiri": "“Hey Siri” and the Apple Watch",
+      "sirSiriHint": "One Shortcut per phrase: “Hey Siri, pause the PC”. From the watch too.",
+      "sirSiriInfo": "Only a fixed list of ASTRA's actions (never free commands or a shell). Each can be switched off here: off, the Shortcut is told it is off. With the PC locked only the music, the volume, Do not disturb, the modes, locking and the screen off work. The Shortcut's name is what you say to Siri; with “Show on Apple Watch” it appears in the watch's Shortcuts app.",
+      "sirClip": "Clipboard both ways",
+      "sirClipHint": "“Copy to PC” from the share sheet, and “Paste from PC” to bring what you copied on the PC to the iPhone.",
+      "sirClipInfo": "From the iPhone come text or a PNG picture (up to 8 MB), with a “Copied from iPhone” alert; pictures on Windows only. To the iPhone goes only text you copied: never with the PC locked, never a private copy (a password manager's, the codes ASTRA copies). On Linux the PC cannot read its clipboard yet: “Paste from PC” comes back empty.",
+      "sirReminders": "iPhone reminders",
+      "sirRemindersHint": "An iPhone automation sends your reminders; the open ones show in Today and the palette.",
+      "sirRemindersInfo": "Apple has no public API for iCloud Reminders (or Notes): the iPhone itself sends them with Shortcuts when the automation runs, not instantly. They are only shown; they can't be ticked from the PC. ASTRA keeps only the latest set (up to 200) and forgets it when this goes off.",
+      "sirNotes": "Notes for the iPhone",
+      "sirNotesHint": "“Send the note to the iPhone” in the palette (or “To iPhone” in the quick note) queues it; a Shortcut makes it in Notes.",
+      "sirNotesInfo": "The PC cannot write to your iCloud Notes: an iPhone Shortcut fetches the queue, makes each note with “Create Note” and tells ASTRA to clear them. Up to 20 notes wait; switching this off empties the queue.",
+      "sirActions": "Actions",
+      "sirActionsHint": "On, the Shortcut may ask for them. Each with the phrase we suggest as the Shortcut's name and the JSON body to paste.",
+      "sirCopyBody": "Copy body",
+      "sirCopyBodyOf": "Copy the body of {action}",
+      "sirBodyCopied": "Body copied.",
+      "sirClipToUrl": "“Copy to PC” URL",
+      "sirClipFromUrl": "“Paste from PC” URL",
+      "sirClipToHow": "How to make “Copy to PC”",
+      "sirClipFromHow": "How to make “Paste from PC”",
+      "sirRemindersState": "Last sent",
+      "sirRemindersNone": "None has arrived yet.",
+      "sirRemindersLast": {
+        "one": "{count} open · {ago}",
+        "other": "{count} open · {ago}"
+      },
+      "sirNotesPendingUrl": "URL to fetch the queue",
+      "sirNotesDoneUrl": "URL to say they were made",
+      "sirNotesQueue": "Waiting",
+      "sirNotesEmpty": "No notes waiting.",
+      "sirNotesWaiting": {
+        "one": "{count} note waiting · since {ago}",
+        "other": "{count} notes waiting · since {ago}"
+      },
+      "sirNotesClear": "Empty",
+      "sirSiriStep1": "1. In Shortcuts, make a shortcut and name it with the phrase (for example, “Pause the PC”): it is what you'll say to Siri.",
+      "sirSiriStep2": "2. Add “Get Contents of URL” and paste the URL above.",
+      "sirSiriStep3": "3. Expand it: Method POST. Under Headers, “Authorization” with “Bearer ”, a space and the token.",
+      "sirSiriStep4": "4. Request Body: JSON. Add “action” (Text) with the action's id, as in its body ({\"action\":\"pause\"}). For the volume, also add “value” (Number).",
+      "sirSiriStep5": "5. For Siri to answer, add “Get Dictionary Value” with the key “said” and “Show Result”.",
+      "sirSiriStep6": "6. Apple Watch: in the shortcut's details (ⓘ), turn on “Show on Apple Watch”. It works when the watch reaches your home network (on your Wi-Fi or with the iPhone nearby).",
+      "sirClipToStep1": "1. Make a shortcut “Copy to PC”. In its details (ⓘ), turn on “Show in Share Sheet” with text and images.",
+      "sirClipToStep2": "2. For text: add “Get Contents of URL” with the “Copy to PC” URL, Method POST and the header “Authorization” with “Bearer ” and the token.",
+      "sirClipToStep3": "3. JSON body: “type” (Text) “text” and “value” (Text) with “Shortcut Input”.",
+      "sirClipToStep4": "4. For pictures: first “Resize Image” (width 2000), “Convert Image” to PNG and “Base64 Encode”; in the body, “type” “image” and “value” the encoded text.",
+      "sirClipToStep5": "5. In any app: Share › Copy to PC. “Copied from iPhone” shows in the island and you can paste on the PC.",
+      "sirClipFromStep1": "1. Make a shortcut “Paste from PC” and add “Get Contents of URL” with the “Paste from PC” URL.",
+      "sirClipFromStep2": "2. Method POST and the header “Authorization” with “Bearer ”, a space and the token. No body.",
+      "sirClipFromStep3": "3. Add “Get Dictionary Value” with the key “text”, then “Copy to Clipboard”.",
+      "sirClipFromStep4": "4. Run it (or say “Hey Siri, paste from PC”): what you copied on the PC is on the iPhone's clipboard. With the PC locked nothing comes.",
+      "sirRemindersStep1": "1. In Shortcuts › Automation, tap + and choose “Time of Day” (for example, every hour) or “App” › Reminders › “Is Closed”. Choose “Run Immediately”.",
+      "sirRemindersStep2": "2. Add “Find Reminders” with the filter “Is Completed” is No (and, if you like, sorted by due date, limit 50).",
+      "sirRemindersStep3": "3. Add “Repeat with Each” and, inside, “Format Date” with the repeat item's “Due Date” as ISO 8601.",
+      "sirRemindersStep4": "4. Also inside, “Text”: the Title, “ | ”, the formatted date, “ | ” and the repeat item's List.",
+      "sirRemindersStep5": "5. After “End Repeat”, “Combine Text” the results with “New Lines”.",
+      "sirRemindersStep6": "6. “Get Contents of URL” with this URL, Method POST, the “Authorization” header and a JSON body “items” (Text) with the combined text.",
+      "sirNotesStep1": "1. Make a shortcut “PC notes” (or a “Time of Day” automation with “Run Immediately”).",
+      "sirNotesStep2": "2. “Get Contents of URL” with the URL to fetch the queue, Method POST and the header “Authorization” with “Bearer ” and the token.",
+      "sirNotesStep3": "3. “Get Dictionary Value” with the key “notes” and “Repeat with Each” over them.",
+      "sirNotesStep4": "4. Inside: “Get Dictionary Value” with the key “text” of the repeat item and “Create Note” with that text (the first line is the title).",
+      "sirNotesStep5": "5. After “End Repeat”: “Get Dictionary Value” with the key “upTo” of the first result.",
+      "sirNotesStep6": "6. “Get Contents of URL” with the URL to say they were made, POST, the same header and a JSON body “upTo” (Number) with that value: ASTRA clears the made ones."
     },
     "smartHome": {
       "title": "Home",
@@ -2830,7 +2932,9 @@
         "anc": "Noise Cancellation",
         "transparency": "Transparency mode",
         "adaptive": "Adaptive Audio"
-      }
+      },
+      "noteIphone": "Send the note to the iPhone",
+      "iphoneReminderWhen": "{title} · {when}"
     },
     "keywords": {
       "media": "music song play pause next previous spotify",
@@ -2852,7 +2956,9 @@
       "screen": "screen look capture explain error help what is this",
       "sendPhone": "phone iphone mobile send clipboard copy",
       "output": "output sound audio speakers headphones earbuds airpods bluetooth device switch",
-      "noise": "airpods noise cancellation transparency adaptive anc headphones"
+      "noise": "airpods noise cancellation transparency adaptive anc headphones",
+      "noteIphone": "iphone notes apple send",
+      "iphoneReminder": "reminder reminders iphone todo task"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth & devices",
@@ -3277,7 +3383,11 @@
     "copy": "Copy",
     "copied": "Copied",
     "clear": "Clear",
-    "failed": "Couldn't save; will try again."
+    "failed": "Couldn't save; will try again.",
+    "toIphone": "To iPhone",
+    "toIphoneHint": "Waits for the iPhone's Shortcut to make it in Notes",
+    "toIphoneSent": "Waiting",
+    "toIphoneFailed": "Couldn't"
   },
   "snip": {
     "hint": "Drag to choose the area",
@@ -3400,7 +3510,9 @@
     "joinWith": "Join with {service}",
     "startsNow": "Starting now",
     "countdownToday": "Today’s the day!",
-    "agenda": "Up next"
+    "agenda": "Up next",
+    "reminderOverdue": "Overdue",
+    "iphoneReminders": "iPhone reminders"
   },
   "phone": {
     "offer": {
@@ -3690,7 +3802,7 @@
         "8": "Dictation → huggingface.co (OpenAI's page): only the first time you use it, the download of the voice model. Your voice is turned into text on your PC and never leaves it.",
         "9": "Actions on the selection → the chat's AI: the text you had selected, only when you choose in the palette what to do with it (Summarise, Translate…).",
         "10": "Home → only the Home Assistant address you type, with your token. Off by default.",
-        "11": "iPhone Shortcuts and the island on your phone → nothing leaves your home: ASTRA listens on your network, with a secret key for each, only if you turn them on. Verification codes never go to the phone.",
+        "11": "iPhone Shortcuts and the island on your phone → nothing leaves your home: ASTRA listens on your network, with a secret key for each, only if you turn them on. Verification codes never go to the phone, nor the clipboard while the PC is locked.",
         "12": "Summarise notifications → the chat's AI: the app, title and text of the notifications, only when you press it (never from muted apps).",
         "13": "“Hey ASTRA” → the chat's AI gets what you say after the phrase only if it is a question; commands (music, timer, modes…) run on your PC."
       },
@@ -4241,6 +4353,80 @@
       "httpsStep4": "Scan the second code (the link) in Settings › iPhone on your PC.",
       "httpsGet": "Download certificate",
       "unmute": "Unmute"
+    }
+  },
+  "siri": {
+    "action": {
+      "lock": "Lock the PC",
+      "screenOff": "Turn the screen off",
+      "playPause": "Play or pause",
+      "play": "Play",
+      "pause": "Pause",
+      "next": "Next",
+      "previous": "Previous",
+      "volumeUp": "Volume up",
+      "volumeDown": "Volume down",
+      "volumeSet": "Volume to a level",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "dndOn": "Turn on Do not disturb",
+      "dndOff": "Turn off Do not disturb",
+      "modeWork": "Work mode",
+      "modeGame": "Game mode",
+      "modeNight": "Night mode",
+      "modeOff": "No mode (Normal)",
+      "recordStart": "Record the screen",
+      "recordStop": "Stop recording",
+      "screenshot": "Take a screenshot",
+      "palette": "Open ASTRA's palette"
+    },
+    "phrase": {
+      "lock": "Lock the PC",
+      "screenOff": "Turn off the PC screen",
+      "playPause": "Play on the PC",
+      "play": "Resume on the PC",
+      "pause": "Pause the PC",
+      "next": "Next on the PC",
+      "previous": "Previous on the PC",
+      "volumeUp": "PC volume up",
+      "volumeDown": "PC volume down",
+      "volumeSet": "PC volume to 40",
+      "mute": "Mute the PC",
+      "unmute": "Unmute the PC",
+      "dndOn": "PC do not disturb",
+      "dndOff": "PC do not disturb off",
+      "modeWork": "PC work mode",
+      "modeGame": "PC game mode",
+      "modeNight": "PC night mode",
+      "modeOff": "PC normal mode",
+      "recordStart": "Record the PC screen",
+      "recordStop": "Stop the PC recording",
+      "screenshot": "PC screenshot",
+      "palette": "Open the PC palette"
+    },
+    "said": {
+      "lock": "PC locked.",
+      "screenOff": "PC screen off.",
+      "playPause": "Done.",
+      "play": "Playing on the PC.",
+      "pause": "Paused on the PC.",
+      "next": "Next track.",
+      "previous": "Previous track.",
+      "volumeUp": "PC volume at {value} %.",
+      "volumeDown": "PC volume at {value} %.",
+      "volumeSet": "PC volume at {value} %.",
+      "mute": "PC muted.",
+      "unmute": "PC sound on.",
+      "dndOn": "Do not disturb on on the PC.",
+      "dndOff": "Do not disturb off on the PC.",
+      "modeWork": "Work mode on.",
+      "modeGame": "Game mode on.",
+      "modeNight": "Night mode on.",
+      "modeOff": "The PC is back to normal.",
+      "recordStart": "Recording the PC screen.",
+      "recordStop": "Recording stopped.",
+      "screenshot": "Choose what to capture on the PC.",
+      "palette": "Palette open on the PC."
     }
   }
 }

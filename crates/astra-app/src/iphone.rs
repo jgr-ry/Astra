@@ -14,6 +14,9 @@
 //!   forgotten when it goes off; low, or starting to charge, a moment in the
 //!   island. Shown in the System page and, when low, in the closed island.
 //!
+//! «Oye Siri», the clipboard both ways, Reminders and notes for the iPhone
+//! are on the same listener too (`crate::siri`, `crate::iphone_sync`).
+//!
 //! What arrives is never logged: only its kind (and a Focus's action).
 
 use std::path::PathBuf;
@@ -49,6 +52,12 @@ pub struct IphoneStatus {
     pub battery: Option<IphoneBattery>,
     /// The Focus ASTRA acted for, on now (its name as matched).
     pub focus: Option<String>,
+    /// The iPhone's reminders as last sent (none while off), and when.
+    pub reminders: Vec<astra_core::iphone_sync::Reminder>,
+    pub reminders_at: Option<u64>,
+    /// Notes waiting for the iPhone's Notes, and since when.
+    pub notes_pending: usize,
+    pub notes_oldest: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
@@ -103,6 +112,7 @@ pub(crate) fn enabled(core: &AppCore, endpoint: Endpoint) -> bool {
         Endpoint::Focus => core.general.lock().iphone.focus,
         Endpoint::Open => core.general.lock().iphone.open_on_pc,
         Endpoint::Battery => core.general.lock().iphone.battery,
+        e => crate::iphone_sync::enabled(core, e),
     }
 }
 
@@ -141,6 +151,7 @@ pub(crate) async fn take(
             Ok(serde_json::json!({ "ok": true }))
         }
         Endpoint::Push => Err(Reject::NotFound),
+        e => crate::iphone_sync::take(app, core, e, body).await,
     }
 }
 
@@ -268,13 +279,19 @@ pub fn status(core: &AppCore) -> IphoneStatus {
     } else {
         None
     };
+    let (reminders, reminders_at) = crate::iphone_sync::reminders(core);
+    let (notes_pending, notes_oldest) = crate::iphone_sync::notes_waiting(core);
     IphoneStatus {
         battery: battery(core),
         focus,
+        reminders,
+        reminders_at,
+        notes_pending,
+        notes_oldest,
     }
 }
 
-fn emit(app: &AppHandle, core: &AppCore) {
+pub(crate) fn emit(app: &AppHandle, core: &AppCore) {
     let _ = app.emit("astra://iphone", status(core));
 }
 
@@ -287,7 +304,8 @@ pub fn settings_changed(
     before: &astra_core::config::IphoneSettings,
     after: &astra_core::config::IphoneSettings,
 ) {
-    let switches = |s: &astra_core::config::IphoneSettings| (s.focus, s.open_on_pc, s.battery);
+    let switches =
+        |s: &astra_core::config::IphoneSettings| (s.focus, s.open_on_pc, s.battery, s.siri, s.clipboard, s.reminders, s.notes);
     if switches(before) != switches(after) {
         crate::shortcuts::apply(app, core);
     }
@@ -303,6 +321,7 @@ pub fn settings_changed(
         save::<SavedBattery>(core, BATTERY_FILE, None);
         tracing::info!(target: "phone", "iphone battery: switched off, forgotten");
     }
+    crate::iphone_sync::settings_changed(core, before, after);
     if before != after {
         emit(app, core);
     }

@@ -1,6 +1,6 @@
 // The command palette's actions: pure (no JSX), so which ones show is tested.
 
-import { clipboardBridge, settingsBridge, type AstraMode, type FeaturesConfig, type HomeAction, type HomeTile, type NoiseMode, type NoiseStatus, type SoundOutput } from "../shared/bridge";
+import { clipboardBridge, settingsBridge, type AstraMode, type FeaturesConfig, type HomeAction, type HomeTile, type IphoneReminder, type NoiseMode, type NoiseStatus, type SoundOutput } from "../shared/bridge";
 import { homePaletteItems } from "../state/home";
 import { shownModes, usable } from "../state/noise";
 import { otherOutputs } from "../state/output";
@@ -85,6 +85,12 @@ export function buildActions(
     outputs?: { list: SoundOutput[]; choose: (id: string) => void };
     /** The AirPods' listening mode, where it can be set now (experimental). */
     noise?: { status: NoiseStatus; set: (m: NoiseMode) => void };
+    /** «Nota para el iPhone»: the quick note waits for the iPhone's Notes
+     *  (when that is on and the note has text). */
+    noteToIphone?: () => void;
+    /** The iPhone's reminders not done (read-only: they open Today), with
+     *  when each is due as words ("hoy 17:30"). */
+    iphoneReminders?: { list: IphoneReminder[]; when: (r: IphoneReminder) => string; show: () => void };
   },
 ): PaletteAction[] {
   const t = (k: string) => catalog.t(`palette.actions.${k}`);
@@ -208,6 +214,15 @@ export function buildActions(
     if (tm.state !== "idle") list.push({ id: "timer-stop", label: t("timerStop"), keywords: words("timer"), icon: "M7 7h10v10H7Z", run: after(tm.stop) });
   }
   if (ctx.note) list.push({ id: "note", label: t("note"), keywords: words("note"), icon: "M6 4.5h12v15H6zM9 9h6M9 12.5h6M9 16h3", run: ctx.note });
+  if (ctx.noteToIphone) {
+    list.push({
+      id: "note-iphone",
+      label: t("noteIphone"),
+      keywords: `${words("note")} ${words("noteIphone")}`,
+      icon: "M8.3 3h7.4a1.8 1.8 0 0 1 1.8 1.8v14.4a1.8 1.8 0 0 1-1.8 1.8H8.3a1.8 1.8 0 0 1-1.8-1.8V4.8A1.8 1.8 0 0 1 8.3 3ZM9.5 9h5M9.5 12h5M9.5 15h3",
+      run: after(ctx.noteToIphone),
+    });
+  }
   if (ctx.screen) list.push({ id: "screen", label: t("screen"), keywords: words("screen"), icon: "M4 5.5h16v10H4ZM9 19.5h6M12 15.5v4M10.2 9.2a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1M12 13.4v.1", run: ctx.screen });
   if (ctx.snip) list.push({ id: "snip", label: t("snip"), keywords: words("snip"), icon: "M6.5 3.5v13a1 1 0 0 0 1 1h13M3.5 6.5h13a1 1 0 0 1 1 1v13", run: ctx.snip });
   if (ctx.record) {
@@ -253,5 +268,20 @@ export function buildActions(
     list.push({ id: "clip-clear", label: t("clipClear"), keywords: words("clipboard"), icon: "M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12", run: after(() => void clipboardBridge.clear()) });
   }
   list.push({ id: "quit", label: t("quit"), keywords: words("quit"), icon: "M12 4v8M7.8 6.8a7 7 0 1 0 8.4 0", run: after(ctx.quit) });
+  // The iPhone's reminders, last: found by their title, list or "recordatorio";
+  // read-only (the iPhone cannot be asked to open Reminders): Enter shows Today.
+  const rem = ctx.iphoneReminders;
+  if (rem) {
+    rem.list.forEach((r, i) => {
+      const when = rem.when(r);
+      list.push({
+        id: `iphone-reminder:${i}`,
+        label: when ? catalog.t("palette.actions.iphoneReminderWhen", { title: r.title, when }) : r.title,
+        keywords: `${words("iphoneReminder")} ${r.list ?? ""}`,
+        icon: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z",
+        run: rem.show,
+      });
+    });
+  }
   return list;
 }

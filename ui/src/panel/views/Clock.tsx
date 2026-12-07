@@ -3,10 +3,13 @@
 // sky as a backdrop, the temperature large, the next hours in a strip, today
 // and the next three days with their range bars (M-7: nothing more; the
 // Open-Meteo credit lives in Settings › About) — and the next events of their
-// calendars. With nothing set up, the time alone and a way to Settings.
+// calendars, and the iPhone's reminders due today (sent by a Shortcut,
+// read-only: Settings › iPhone › Atajos). With nothing set up, the time alone
+// and a way to Settings.
 
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, type Accessor, type JSX } from "solid-js";
-import { settingsBridge, type DayEvent, type TodayPayload, type Weather, type WeatherDay, type WeatherHour } from "../../shared/bridge";
+import { settingsBridge, type DayEvent, type IphoneReminder, type TodayPayload, type Weather, type WeatherDay, type WeatherHour } from "../../shared/bridge";
+import { reminderWhen, todayReminders } from "../../state/iphone";
 import { Rolling } from "../../shared/Rolling";
 import type { Catalog } from "../../shared/i18n";
 import type { ViewSpec } from "../Panel";
@@ -33,6 +36,7 @@ export function clockView(
   today: Accessor<TodayPayload>,
   place: () => string | null,
   canAsk: () => boolean,
+  reminders: Accessor<IphoneReminder[]> = () => [],
 ): ViewSpec {
   return {
     id: "clock",
@@ -40,9 +44,10 @@ export function clockView(
       const t = today();
       if (t.weather) return place() ? FULL : { ...FULL, height: FULL.height - NAME_LINE };
       const events = Math.min(SHOWN, upcoming(t, Date.now()).length);
-      return { width: 420, height: 112 + (events > 0 ? 6 + events * 40 : 0) };
+      const rems = todayReminders(reminders(), Date.now()).length;
+      return { width: 420, height: 112 + (events > 0 ? 6 + events * 40 : 0) + (rems > 0 ? 40 + rems * 32 : 0) };
     },
-    render: () => <Today catalog={catalog} open={open} ask={ask} canAsk={canAsk} today={today} place={place} />,
+    render: () => <Today catalog={catalog} open={open} ask={ask} canAsk={canAsk} today={today} place={place} reminders={reminders} />,
   };
 }
 
@@ -96,7 +101,15 @@ function mix(a: string, b: string, t: number): string {
   return `rgb(${c(r1, r2)} ${c(g1, g2)} ${c(b1, b2)})`;
 }
 
-function Today(props: { catalog: Catalog; open: Accessor<boolean>; ask: () => void; canAsk: () => boolean; today: Accessor<TodayPayload>; place: () => string | null }): JSX.Element {
+function Today(props: {
+  catalog: Catalog;
+  open: Accessor<boolean>;
+  ask: () => void;
+  canAsk: () => boolean;
+  today: Accessor<TodayPayload>;
+  place: () => string | null;
+  reminders: Accessor<IphoneReminder[]>;
+}): JSX.Element {
   const [now, setNow] = createSignal(new Date());
   // Ticks only while the panel is open: a hidden clock costs nothing.
   createEffect(() => {
@@ -125,6 +138,40 @@ function Today(props: { catalog: Catalog; open: Accessor<boolean>; ask: () => vo
     const time = c.date(day, { hour: "numeric", minute: "2-digit" });
     return label ? `${label} ${time}` : time;
   };
+  const rems = () => todayReminders(props.reminders(), now().getTime());
+  /** "Vencido", "Hoy", "17:30", "Mañana 9:00", "lun 14" — or nothing without a date. */
+  const remWhen = (r: IphoneReminder): string => {
+    const w = reminderWhen(r, now().getTime());
+    if (w === "none" || r.due === null) return "";
+    if (w === "overdue") return t("reminderOverdue");
+    const time = r.allDay ? "" : c.date(r.due, { hour: "numeric", minute: "2-digit" });
+    if (w === "today") return time || t("today");
+    if (w === "tomorrow") return time ? `${t("tomorrow")} ${time}` : t("tomorrow");
+    return c.date(r.due, { weekday: "short", day: "numeric" });
+  };
+  const reminderList = (
+    <Show when={rems().length > 0}>
+      <div class="irm-list" role="list" aria-label={t("iphoneReminders")}>
+        <div class="irm-head">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8.3 3h7.4a1.8 1.8 0 0 1 1.8 1.8v14.4a1.8 1.8 0 0 1-1.8 1.8H8.3a1.8 1.8 0 0 1-1.8-1.8V4.8A1.8 1.8 0 0 1 8.3 3ZM10.6 5.4h2.8" />
+          </svg>
+          {t("iphoneReminders")}
+        </div>
+        <For each={rems()}>
+          {(r, i) => (
+            <div class="irm" role="listitem" style={{ "--i": i() }} data-when={reminderWhen(r, now().getTime())}>
+              <span class="irm-check" aria-hidden="true" />
+              <span class="irm-title" title={r.list ?? undefined}>
+                {r.title}
+              </span>
+              <span class="irm-when">{remWhen(r)}</span>
+            </div>
+          )}
+        </For>
+      </div>
+    </Show>
+  );
   const actions = (
     <div class="clock-actions">
       <Show when={props.canAsk()}>
@@ -187,6 +234,7 @@ function Today(props: { catalog: Catalog; open: Accessor<boolean>; ask: () => vo
             </div>
           </div>
           {eventList}
+          {reminderList}
         </div>
       }
     >
@@ -197,8 +245,13 @@ function Today(props: { catalog: Catalog; open: Accessor<boolean>; ask: () => vo
           weather={x}
           place={props.place}
           actions={actions}
-          events={eventList}
-          eventCount={() => events().length}
+          events={
+            <>
+              {eventList}
+              {reminderList}
+            </>
+          }
+          eventCount={() => events().length + rems().length}
           soon={() => events().some((e) => e.start - now().getTime() < 60 * 60_000)}
           ask={props.ask}
           deg={deg}

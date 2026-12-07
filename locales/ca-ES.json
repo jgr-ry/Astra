@@ -82,7 +82,39 @@
         "night": "Mode Nit"
       },
       "iphoneLow": "Bateria baixa de l'iPhone",
-      "iphoneCharging": "iPhone carregant"
+      "iphoneCharging": "iPhone carregant",
+      "siri": "Siri:",
+      "iphoneClip": "Copiat de l'iPhone",
+      "iphoneClipImage": "Imatge copiada de l'iPhone",
+      "iphoneNote": "Nota per a l'iPhone",
+      "iphoneNoteWaiting": {
+        "one": "{count} a la cua",
+        "other": "{count} a la cua"
+      },
+      "siriAction": {
+        "lock": "Bloquejar",
+        "screenOff": "Pantalla apagada",
+        "playPause": "Play/pausa",
+        "play": "Reproduir",
+        "pause": "Pausa",
+        "next": "Següent",
+        "previous": "Anterior",
+        "volumeUp": "Pujar volum",
+        "volumeDown": "Abaixar volum",
+        "volumeSet": "Volum",
+        "mute": "Silenci",
+        "unmute": "So",
+        "dndOn": "No molestis",
+        "dndOff": "No molestis desactivat",
+        "modeWork": "Mode Feina",
+        "modeGame": "Mode Joc",
+        "modeNight": "Mode Nit",
+        "modeOff": "Mode normal",
+        "recordStart": "Gravar pantalla",
+        "recordStop": "Aturar gravació",
+        "screenshot": "Captura",
+        "palette": "Paleta"
+      }
     },
     "live": {
       "deploy": {
@@ -1221,7 +1253,7 @@
         "19": {
           "what": "Dreceres de l'iPhone i l'illa al mòbil",
           "to": "La xarxa de casa (el teu iPhone)",
-          "sent": "A l'illa: el que sona, els agents, els últims avisos (mai els codis) i el porta-retalls quan ho demanes",
+          "sent": "A l'illa: el que sona, els agents, els últims avisos (mai els codis) i el porta-retalls quan ho demanes; a una drecera, el text que has copiat al PC quan ho demana «Enganxar del PC» (mai amb el PC bloquejat ni una còpia privada) i les notes que has deixat per a l'iPhone",
           "when": "Només enceses, amb la seva clau secreta"
         },
         "20": {
@@ -1342,6 +1374,11 @@
           "what": "L'exposició al so de cada dia pels AirPods (un número per dia, estimat)",
           "where": "…\\state\\hearing.json",
           "howLong": "Set dies, només amb «Avís de volum alt»"
+        },
+        "22": {
+          "what": "Els recordatoris de l'iPhone (l'últim enviament) i les notes a la cua per a l'iPhone",
+          "where": "…\\state\\iphone-reminders.json, iphone-notes.json",
+          "howLong": "Fins que n'apaguis l'interruptor, o les notes fins que l'iPhone les creï"
         }
       },
       "openData": "Obre la carpeta de dades",
@@ -2062,7 +2099,7 @@
     },
     "apple": {
       "title": "iPhone i AirPods",
-      "keywords": "iphone airpods beats apple watch rellotge bateria estoig dreceres shortcuts bloqueig dinamic dinàmic bloquejar allunyar enllaç mobil mòbil phone link localsend whatsapp missatges imessage trucades codis sms avisos app icloud calendari fotos concentracio concentració focus no molestis dormir feina obrir al pc handoff compartir de l'iphone carrega",
+      "keywords": "iphone airpods beats apple watch rellotge bateria estoig dreceres shortcuts bloqueig dinamic dinàmic bloquejar allunyar enllaç mobil mòbil phone link localsend whatsapp missatges imessage trucades codis sms avisos app icloud calendari fotos concentracio concentració focus no molestis dormir feina obrir al pc handoff compartir de l'iphone carrega siri ei siri apple watch rellotge porta-retalls copiar enganxar recordatoris notes cua",
       "subtitle": "Els teus AirPods, el teu iPhone i aquest PC. Cada cosa amb el seu interruptor.",
       "windowsOnly": "De moment, només a Windows.",
       "open": "Obre",
@@ -2338,7 +2375,72 @@
       "loudUnder": "Bé",
       "leftBehind": "Has oblidat els AirPods",
       "leftBehindHint": "Si el PC es bloqueja i els teus AirPods se segueixen sentint al costat, t'ho diu quan tornes.",
-      "leftBehindInfo": "En bloquejar-se el PC (tu, Windows o «Bloquejar en allunyar-te»), ASTRA escolta si els teus AirPods segueixen a un metre o dos i fora de les orelles passat un minut. En desbloquejar, «Els teus AirPods s'han quedat al costat del PC» a l'illa i una línia a «Mentre no hi eres». Només sap el que sent per Bluetooth: no sap on ets tu, i a l'estoig tancat els AirPods gairebé no emeten, així que pot no avisar. No envia res a l'iPhone: això ho fa Troba de l'iPhone («Avisar si me'l deixo»). Només a Windows."
+      "leftBehindInfo": "En bloquejar-se el PC (tu, Windows o «Bloquejar en allunyar-te»), ASTRA escolta si els teus AirPods segueixen a un metre o dos i fora de les orelles passat un minut. En desbloquejar, «Els teus AirPods s'han quedat al costat del PC» a l'illa i una línia a «Mentre no hi eres». Només sap el que sent per Bluetooth: no sap on ets tu, i a l'estoig tancat els AirPods gairebé no emeten, així que pot no avisar. No envia res a l'iPhone: això ho fa Troba de l'iPhone («Avisar si me'l deixo»). Només a Windows.",
+      "sirTitle": "Més des de l'iPhone",
+      "sirNote": "Amb la mateixa URL i el mateix token de «Dreceres de l'iPhone». Cadascuna s'encén per separat; apagada, no existeix.",
+      "sirSiri": "«Ei Siri» i l'Apple Watch",
+      "sirSiriHint": "Una drecera per frase: «Ei Siri, pausa el PC». Des del rellotge, igual.",
+      "sirSiriInfo": "Només una llista tancada d'accions de l'ASTRA (mai ordres soltes ni la consola). Cadascuna s'apaga aquí: apagada, la drecera rep un avís que està apagada. Amb el PC bloquejat només funcionen la música, el volum, No molestis, els modes, bloquejar i apagar la pantalla. El nom de la drecera és el que dius a Siri; amb «Mostrar a l'Apple Watch» surt a l'app Dreceres del rellotge.",
+      "sirClip": "Porta-retalls en els dos sentits",
+      "sirClipHint": "«Copiar al PC» des de Compartir, i «Enganxar del PC» per portar a l'iPhone el que has copiat al PC.",
+      "sirClipInfo": "De l'iPhone arriben text o una imatge PNG (fins a 8 MB), amb un avís «Copiat de l'iPhone»; les imatges només a Windows. A l'iPhone només hi va el text que has copiat: mai amb el PC bloquejat, mai una còpia privada (un gestor de contrasenyes, els codis que copia l'ASTRA). A Linux el PC encara no llegeix el seu porta-retalls: «Enganxar del PC» arriba buit.",
+      "sirReminders": "Recordatoris de l'iPhone",
+      "sirRemindersHint": "Una automatització de l'iPhone envia els teus recordatoris; els pendents surten a «Avui» i a la paleta.",
+      "sirRemindersInfo": "Apple no té cap API pública per als Recordatoris (ni les Notes) d'iCloud: els envia el mateix iPhone amb Dreceres quan salta l'automatització, no a l'instant. Només es veuen, no es poden marcar des del PC. L'ASTRA només guarda l'últim enviament (fins a 200) i l'oblida en apagar això.",
+      "sirNotes": "Notes per a l'iPhone",
+      "sirNotesHint": "«Enviar la nota a l'iPhone» a la paleta (o «A l'iPhone» a la nota ràpida) la deixa a la cua; una drecera la crea a Notes.",
+      "sirNotesInfo": "El PC no pot escriure a les teves Notes d'iCloud: una drecera de l'iPhone recull la cua, crea cada nota amb «Crear una nota» i avisa l'ASTRA perquè les esborri. Fins a 20 notes a la cua; en apagar això es buida.",
+      "sirActions": "Accions",
+      "sirActionsHint": "Enceses, la drecera les pot demanar. Cadascuna amb la frase que et suggerim com a nom de la drecera i el cos JSON que cal enganxar.",
+      "sirCopyBody": "Copiar el cos",
+      "sirCopyBodyOf": "Copiar el cos de {action}",
+      "sirBodyCopied": "Cos copiat.",
+      "sirClipToUrl": "URL de «Copiar al PC»",
+      "sirClipFromUrl": "URL d'«Enganxar del PC»",
+      "sirClipToHow": "Com crear «Copiar al PC»",
+      "sirClipFromHow": "Com crear «Enganxar del PC»",
+      "sirRemindersState": "Últim enviament",
+      "sirRemindersNone": "Encara no n'ha arribat cap.",
+      "sirRemindersLast": {
+        "one": "{count} pendent · {ago}",
+        "other": "{count} pendents · {ago}"
+      },
+      "sirNotesPendingUrl": "URL per recollir la cua",
+      "sirNotesDoneUrl": "URL per avisar que estan creades",
+      "sirNotesQueue": "A la cua",
+      "sirNotesEmpty": "No hi ha notes esperant.",
+      "sirNotesWaiting": {
+        "one": "{count} nota esperant · des de {ago}",
+        "other": "{count} notes esperant · des de {ago}"
+      },
+      "sirNotesClear": "Buidar",
+      "sirSiriStep1": "1. A Dreceres, crea una drecera i posa-li de nom la frase (per exemple, «Pausa el PC»): és el que diràs a Siri.",
+      "sirSiriStep2": "2. Afegeix «Obtenir el contingut de l'URL» i enganxa-hi l'URL de dalt.",
+      "sirSiriStep3": "3. Desplega-la: Mètode POST. A Capçaleres, «Authorization» amb «Bearer », un espai i el token.",
+      "sirSiriStep4": "4. Cos de la sol·licitud: JSON. Afegeix «action» (Text) amb l'id de l'acció, com al seu cos ({\"action\":\"pause\"}). Per al volum, afegeix també «value» (Número).",
+      "sirSiriStep5": "5. Si vols que Siri contesti, afegeix «Obtenir el valor del diccionari» amb la clau «said» i «Mostrar el resultat».",
+      "sirSiriStep6": "6. Apple Watch: als detalls de la drecera (ⓘ), activa «Mostrar a l'Apple Watch». Funciona quan el rellotge arriba a la xarxa de casa (a la teva Wi-Fi o amb l'iPhone a prop).",
+      "sirClipToStep1": "1. Crea una drecera «Copiar al PC». Als seus detalls (ⓘ), activa «Mostrar al full Compartir» amb text i imatges.",
+      "sirClipToStep2": "2. Per a text: afegeix «Obtenir el contingut de l'URL» amb l'URL de «Copiar al PC», Mètode POST i la capçalera «Authorization» amb «Bearer » i el token.",
+      "sirClipToStep3": "3. Cos JSON: «type» (Text) «text» i «value» (Text) amb «Entrada de la drecera».",
+      "sirClipToStep4": "4. Per a imatges: abans, «Redimensionar la imatge» (amplada 2000), «Convertir la imatge» a PNG i «Codificar en Base64»; al cos, «type» «image» i «value» el text codificat.",
+      "sirClipToStep5": "5. A qualsevol app: Compartir › Copiar al PC. Surt «Copiat de l'iPhone» a l'illa i ja pots enganxar al PC.",
+      "sirClipFromStep1": "1. Crea una drecera «Enganxar del PC» i afegeix «Obtenir el contingut de l'URL» amb l'URL d'«Enganxar del PC».",
+      "sirClipFromStep2": "2. Mètode POST i la capçalera «Authorization» amb «Bearer », un espai i el token. Sense cos.",
+      "sirClipFromStep3": "3. Afegeix «Obtenir el valor del diccionari» amb la clau «text» i, després, «Copiar al porta-retalls».",
+      "sirClipFromStep4": "4. Executa-la (o digues «Ei Siri, enganxa del PC»): el que has copiat al PC és al porta-retalls de l'iPhone. Amb el PC bloquejat no arriba res.",
+      "sirRemindersStep1": "1. A Dreceres › Automatització, toca + i tria «Hora del dia» (per exemple, cada hora) o «App» › Recordatoris › «Es tanca». Marca «Executar immediatament».",
+      "sirRemindersStep2": "2. Afegeix «Buscar recordatoris» amb el filtre «Està completat» és No (i, si vols, ordenats per data de venciment, límit 50).",
+      "sirRemindersStep3": "3. Afegeix «Repetir amb cada» i, a dins, «Formatar la data» amb la «Data de venciment» de l'element repetit en ISO 8601.",
+      "sirRemindersStep4": "4. També a dins, «Text»: el Títol, « | », la data formatada, « | » i la Llista de l'element repetit.",
+      "sirRemindersStep5": "5. Després de «Final de repetició», «Combinar el text» dels resultats amb «Línia nova».",
+      "sirRemindersStep6": "6. «Obtenir el contingut de l'URL» amb aquesta URL, Mètode POST, la capçalera «Authorization» i cos JSON «items» (Text) amb el text combinat.",
+      "sirNotesStep1": "1. Crea una drecera «Notes del PC» (o una automatització «Hora del dia» amb «Executar immediatament»).",
+      "sirNotesStep2": "2. «Obtenir el contingut de l'URL» amb l'URL per recollir la cua, Mètode POST i la capçalera «Authorization» amb «Bearer » i el token.",
+      "sirNotesStep3": "3. «Obtenir el valor del diccionari» amb la clau «notes» i «Repetir amb cada» sobre elles.",
+      "sirNotesStep4": "4. A dins: «Obtenir el valor del diccionari» amb la clau «text» de l'element repetit i «Crear una nota» amb aquest text (la primera línia és el títol).",
+      "sirNotesStep5": "5. Després de «Final de repetició»: «Obtenir el valor del diccionari» amb la clau «upTo» del primer resultat.",
+      "sirNotesStep6": "6. «Obtenir el contingut de l'URL» amb l'URL per avisar, POST, la mateixa capçalera i cos JSON «upTo» (Número) amb aquest valor: l'ASTRA esborra de la cua les creades."
     },
     "smartHome": {
       "title": "Casa",
@@ -2830,7 +2932,9 @@
         "anc": "Cancel·lació de soroll",
         "transparency": "Mode Transparència",
         "adaptive": "Àudio Adaptatiu"
-      }
+      },
+      "noteIphone": "Enviar la nota a l'iPhone",
+      "iphoneReminderWhen": "{title} · {when}"
     },
     "keywords": {
       "media": "música cançó reprodueix pausa següent anterior spotify",
@@ -2852,7 +2956,9 @@
       "screen": "pantalla veure captura explicar error ajuda què és això",
       "sendPhone": "mòbil iphone telèfon enviar porta-retalls copiar",
       "output": "sortida so àudio altaveus auriculars airpods bluetooth dispositiu canviar",
-      "noise": "airpods soroll cancel·lació transparència adaptatiu anc auriculars"
+      "noise": "airpods soroll cancel·lació transparència adaptatiu anc auriculars",
+      "noteIphone": "iphone notes apple enviar",
+      "iphoneReminder": "recordatori recordatoris iphone pendent tasca"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth i dispositius",
@@ -3277,7 +3383,11 @@
     "copy": "Copia",
     "copied": "Copiada",
     "clear": "Esborra",
-    "failed": "No s'ha pogut desar; es tornarà a provar."
+    "failed": "No s'ha pogut desar; es tornarà a provar.",
+    "toIphone": "A l'iPhone",
+    "toIphoneHint": "Que esperi que la drecera de l'iPhone la creï a Notes",
+    "toIphoneSent": "A la cua",
+    "toIphoneFailed": "No s'ha pogut"
   },
   "snip": {
     "hint": "Arrossega per triar la zona",
@@ -3400,7 +3510,9 @@
     "joinWith": "Unir-se amb {service}",
     "startsNow": "Comença ara",
     "countdownToday": "Avui és el dia!",
-    "agenda": "Agenda"
+    "agenda": "Agenda",
+    "reminderOverdue": "Vençut",
+    "iphoneReminders": "Recordatoris de l'iPhone"
   },
   "phone": {
     "offer": {
@@ -3690,7 +3802,7 @@
         "8": "Dictat → huggingface.co (la pàgina d'OpenAI): només la primera vegada que el fas servir, la baixada del model de veu. La teva veu es passa a text al teu PC i no en surt mai.",
         "9": "Accions amb la selecció → la IA del xat: el text que tenies seleccionat, només quan tries a la paleta què fer-ne (Resumir, Traduir…).",
         "10": "Casa → només l'adreça del teu Home Assistant que escriguis, amb el teu token. Apagat de sèrie.",
-        "11": "Dreceres de l'iPhone i l'illa al mòbil → no surt res de casa: l'ASTRA escolta a la teva xarxa, amb una clau secreta per a cadascuna, només si les encens. Els codis de verificació mai van al mòbil.",
+        "11": "Dreceres de l'iPhone i l'illa al mòbil → no surt res de casa: l'ASTRA escolta a la teva xarxa, amb una clau secreta per a cadascuna, només si les encens. Els codis de verificació mai van al mòbil, ni el porta-retalls amb el PC bloquejat.",
         "12": "Resumir avisos → la IA del xat: l'app, el títol i el text dels avisos, només en prémer-ho (mai d'apps silenciades).",
         "13": "«Ei ASTRA» → la IA del xat rep el que dius després de la frase només si és una pregunta; les ordres (música, temporitzador, modes…) es fan al teu PC."
       },
@@ -4241,6 +4353,80 @@
       "httpsStep4": "Escaneja el segon codi (l'enllaç) a Configuració › iPhone del teu PC.",
       "httpsGet": "Baixa el certificat",
       "unmute": "Activa el so"
+    }
+  },
+  "siri": {
+    "action": {
+      "lock": "Bloquejar el PC",
+      "screenOff": "Apagar la pantalla",
+      "playPause": "Reproduir o pausar",
+      "play": "Reproduir",
+      "pause": "Pausa",
+      "next": "Següent",
+      "previous": "Anterior",
+      "volumeUp": "Pujar el volum",
+      "volumeDown": "Abaixar el volum",
+      "volumeSet": "Volum a un nivell",
+      "mute": "Silenciar",
+      "unmute": "Treure el silenci",
+      "dndOn": "Activar No molestis",
+      "dndOff": "Desactivar No molestis",
+      "modeWork": "Mode Feina",
+      "modeGame": "Mode Joc",
+      "modeNight": "Mode Nit",
+      "modeOff": "Sense mode (Normal)",
+      "recordStart": "Gravar la pantalla",
+      "recordStop": "Aturar la gravació",
+      "screenshot": "Fer una captura",
+      "palette": "Obrir la paleta de l'ASTRA"
+    },
+    "phrase": {
+      "lock": "Bloqueja el PC",
+      "screenOff": "Apaga la pantalla del PC",
+      "playPause": "Play al PC",
+      "play": "Reprodueix al PC",
+      "pause": "Pausa el PC",
+      "next": "Següent al PC",
+      "previous": "Anterior al PC",
+      "volumeUp": "Puja el volum del PC",
+      "volumeDown": "Abaixa el volum del PC",
+      "volumeSet": "Volum del PC al 40",
+      "mute": "Silencia el PC",
+      "unmute": "Treu el silenci del PC",
+      "dndOn": "No molestis al PC",
+      "dndOff": "Treu No molestis del PC",
+      "modeWork": "Mode feina al PC",
+      "modeGame": "Mode joc al PC",
+      "modeNight": "Mode nit al PC",
+      "modeOff": "PC en mode normal",
+      "recordStart": "Grava la pantalla del PC",
+      "recordStop": "Atura la gravació del PC",
+      "screenshot": "Captura del PC",
+      "palette": "Obre la paleta del PC"
+    },
+    "said": {
+      "lock": "PC bloquejat.",
+      "screenOff": "Pantalla del PC apagada.",
+      "playPause": "Fet.",
+      "play": "Reproduint al PC.",
+      "pause": "Pausat al PC.",
+      "next": "Cançó següent.",
+      "previous": "Cançó anterior.",
+      "volumeUp": "Volum del PC al {value} %.",
+      "volumeDown": "Volum del PC al {value} %.",
+      "volumeSet": "Volum del PC al {value} %.",
+      "mute": "PC silenciat.",
+      "unmute": "So del PC activat.",
+      "dndOn": "No molestis activat al PC.",
+      "dndOff": "No molestis desactivat al PC.",
+      "modeWork": "Mode Feina activat.",
+      "modeGame": "Mode Joc activat.",
+      "modeNight": "Mode Nit activat.",
+      "modeOff": "El PC torna al mode normal.",
+      "recordStart": "Gravant la pantalla del PC.",
+      "recordStop": "Gravació aturada.",
+      "screenshot": "Tria què vols capturar al PC.",
+      "palette": "Paleta oberta al PC."
     }
   }
 }

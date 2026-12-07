@@ -82,7 +82,39 @@
         "night": "Modo Noche"
       },
       "iphoneLow": "Batería baja del iPhone",
-      "iphoneCharging": "iPhone cargando"
+      "iphoneCharging": "iPhone cargando",
+      "siri": "Siri:",
+      "iphoneClip": "Copiado del iPhone",
+      "iphoneClipImage": "Imagen copiada del iPhone",
+      "iphoneNote": "Nota para el iPhone",
+      "iphoneNoteWaiting": {
+        "one": "{count} en cola",
+        "other": "{count} en cola"
+      },
+      "siriAction": {
+        "lock": "Bloquear",
+        "screenOff": "Pantalla apagada",
+        "playPause": "Play/pausa",
+        "play": "Reproducir",
+        "pause": "Pausa",
+        "next": "Siguiente",
+        "previous": "Anterior",
+        "volumeUp": "Subir volumen",
+        "volumeDown": "Bajar volumen",
+        "volumeSet": "Volumen",
+        "mute": "Silencio",
+        "unmute": "Sonido",
+        "dndOn": "No molestar",
+        "dndOff": "No molestar desactivado",
+        "modeWork": "Modo Trabajo",
+        "modeGame": "Modo Juego",
+        "modeNight": "Modo Noche",
+        "modeOff": "Modo normal",
+        "recordStart": "Grabar pantalla",
+        "recordStop": "Parar grabación",
+        "screenshot": "Captura",
+        "palette": "Paleta"
+      }
     },
     "live": {
       "deploy": {
@@ -1221,7 +1253,7 @@
         "19": {
           "what": "Atajos del iPhone y la isla en el móvil",
           "to": "Tu red de casa (tu iPhone)",
-          "sent": "A la isla: lo que suena, los agentes, los últimos avisos (nunca los códigos) y el portapapeles cuando lo pides",
+          "sent": "A la isla: lo que suena, los agentes, los últimos avisos (nunca los códigos) y el portapapeles cuando lo pides; a un atajo, el texto que copiaste en el PC cuando lo pide «Pegar del PC» (nunca con el PC bloqueado ni una copia privada) y las notas que dejaste para el iPhone",
           "when": "Solo encendidos, con su clave secreta"
         },
         "20": {
@@ -1342,6 +1374,11 @@
           "what": "La exposición al sonido de cada día por los AirPods (un número por día, estimado)",
           "where": "…\\state\\hearing.json",
           "howLong": "Siete días, solo con «Aviso de volumen alto»"
+        },
+        "22": {
+          "what": "Los recordatorios del iPhone (el último envío) y las notas en cola para el iPhone",
+          "where": "…\\state\\iphone-reminders.json, iphone-notes.json",
+          "howLong": "Hasta que apagues su interruptor, o las notas hasta que el iPhone las cree"
         }
       },
       "openData": "Abrir carpeta de datos",
@@ -2062,7 +2099,7 @@
     },
     "apple": {
       "title": "iPhone y AirPods",
-      "keywords": "iphone airpods beats apple watch reloj bateria batería estuche atajos shortcuts bloqueo dinamico dinámico bloquear alejarte enlace movil móvil phone link localsend whatsapp mensajes imessage llamadas codigos códigos sms avisos app icloud calendario fotos concentracion concentración focus no molestar dormir trabajo abrir en el pc handoff compartir del carga",
+      "keywords": "iphone airpods beats apple watch reloj bateria batería estuche atajos shortcuts bloqueo dinamico dinámico bloquear alejarte enlace movil móvil phone link localsend whatsapp mensajes imessage llamadas codigos códigos sms avisos app icloud calendario fotos concentracion concentración focus no molestar dormir trabajo abrir en el pc handoff compartir del carga siri oye siri apple watch reloj portapapeles copiar pegar recordatorios notas cola",
       "subtitle": "Tus AirPods, tu iPhone y este PC. Cada cosa con su interruptor.",
       "windowsOnly": "Por ahora solo en Windows.",
       "open": "Abrir",
@@ -2338,7 +2375,72 @@
       "loudUnder": "Bien",
       "leftBehind": "Olvidaste los AirPods",
       "leftBehindHint": "Si el PC se bloquea y tus AirPods se siguen oyendo junto a él, te lo dice al volver.",
-      "leftBehindInfo": "Al bloquearse el PC (tú, Windows o «Bloquear al alejarte»), ASTRA escucha si tus AirPods siguen a un metro o dos y fuera de los oídos pasado un minuto. Al desbloquear, «Tus AirPods se quedaron junto al PC» en la isla y una línea en «Mientras no estabas». Solo sabe lo que oye por Bluetooth: no sabe dónde estás tú, y en el estuche cerrado los AirPods casi no emiten, así que puede no avisar. No envía nada al iPhone: eso lo hace Buscar del iPhone («Avisar si me lo dejo»). Solo en Windows."
+      "leftBehindInfo": "Al bloquearse el PC (tú, Windows o «Bloquear al alejarte»), ASTRA escucha si tus AirPods siguen a un metro o dos y fuera de los oídos pasado un minuto. Al desbloquear, «Tus AirPods se quedaron junto al PC» en la isla y una línea en «Mientras no estabas». Solo sabe lo que oye por Bluetooth: no sabe dónde estás tú, y en el estuche cerrado los AirPods casi no emiten, así que puede no avisar. No envía nada al iPhone: eso lo hace Buscar del iPhone («Avisar si me lo dejo»). Solo en Windows.",
+      "sirTitle": "Más desde el iPhone",
+      "sirNote": "Con la misma URL y token de «Atajos del iPhone». Cada uno se enciende por separado; apagado, no existe.",
+      "sirSiri": "«Oye Siri» y el Apple Watch",
+      "sirSiriHint": "Un atajo por frase: «Oye Siri, pausa el PC». Desde el reloj, igual.",
+      "sirSiriInfo": "Solo una lista cerrada de acciones de ASTRA (nunca órdenes sueltas ni la consola). Cada una se apaga aquí: apagada, el atajo recibe un aviso de que está apagada. Con el PC bloqueado solo funcionan la música, el volumen, No molestar, los modos, bloquear y apagar la pantalla. El nombre del atajo es lo que le dices a Siri; con «Mostrar en el Apple Watch» sale en la app Atajos del reloj.",
+      "sirClip": "Portapapeles en los dos sentidos",
+      "sirClipHint": "«Copiar al PC» desde Compartir, y «Pegar del PC» para traer al iPhone lo que copiaste en el PC.",
+      "sirClipInfo": "Del iPhone llegan texto o una imagen PNG (hasta 8 MB), con un aviso «Copiado del iPhone»; las imágenes solo en Windows. Al iPhone solo va el texto que tú copiaste: nunca con el PC bloqueado, nunca una copia privada (un gestor de contraseñas, los códigos que copia ASTRA). En Linux el PC aún no lee su portapapeles: «Pegar del PC» llega vacío.",
+      "sirReminders": "Recordatorios del iPhone",
+      "sirRemindersHint": "Una automatización del iPhone manda tus recordatorios; los pendientes salen en «Hoy» y en la paleta.",
+      "sirRemindersInfo": "Apple no tiene una API pública para los Recordatorios (ni las Notas) de iCloud: los manda el propio iPhone con Atajos cuando salta la automatización, no al momento. Solo se ven, no se pueden marcar desde el PC. ASTRA guarda solo el último envío (hasta 200) y lo olvida al apagar esto.",
+      "sirNotes": "Notas para el iPhone",
+      "sirNotesHint": "«Mandar la nota al iPhone» en la paleta (o «Al iPhone» en la nota rápida) la deja en cola; un atajo la crea en Notas.",
+      "sirNotesInfo": "El PC no puede escribir en tus Notas de iCloud: un atajo del iPhone recoge la cola, crea cada nota con «Crear nota» y avisa a ASTRA para que las borre. Hasta 20 notas en cola; al apagar esto se vacía.",
+      "sirActions": "Acciones",
+      "sirActionsHint": "Encendidas, el atajo las puede pedir. Cada una con la frase que te sugerimos como nombre del atajo y el cuerpo JSON que pegar.",
+      "sirCopyBody": "Copiar cuerpo",
+      "sirCopyBodyOf": "Copiar el cuerpo de {action}",
+      "sirBodyCopied": "Cuerpo copiado.",
+      "sirClipToUrl": "URL de «Copiar al PC»",
+      "sirClipFromUrl": "URL de «Pegar del PC»",
+      "sirClipToHow": "Cómo crear «Copiar al PC»",
+      "sirClipFromHow": "Cómo crear «Pegar del PC»",
+      "sirRemindersState": "Último envío",
+      "sirRemindersNone": "Aún no ha llegado ninguno.",
+      "sirRemindersLast": {
+        "one": "{count} pendiente · {ago}",
+        "other": "{count} pendientes · {ago}"
+      },
+      "sirNotesPendingUrl": "URL para recoger la cola",
+      "sirNotesDoneUrl": "URL para avisar de que están creadas",
+      "sirNotesQueue": "En cola",
+      "sirNotesEmpty": "No hay notas esperando.",
+      "sirNotesWaiting": {
+        "one": "{count} nota esperando · desde {ago}",
+        "other": "{count} notas esperando · desde {ago}"
+      },
+      "sirNotesClear": "Vaciar",
+      "sirSiriStep1": "1. En Atajos, crea un atajo y ponle de nombre la frase (por ejemplo, «Pausa el PC»): es lo que dirás a Siri.",
+      "sirSiriStep2": "2. Añade «Obtener contenido de URL» y pega la URL de arriba.",
+      "sirSiriStep3": "3. Despliégala: Método POST. En Encabezados, «Authorization» con «Bearer », un espacio y el token.",
+      "sirSiriStep4": "4. Cuerpo de la solicitud: JSON. Añade «action» (Texto) con el id de la acción, como en su cuerpo ({\"action\":\"pause\"}). Para el volumen, añade también «value» (Número).",
+      "sirSiriStep5": "5. Si quieres que Siri conteste, añade «Obtener valor de diccionario» con la clave «said» y «Mostrar resultado».",
+      "sirSiriStep6": "6. Apple Watch: en los detalles del atajo (ⓘ), activa «Mostrar en el Apple Watch». Funciona cuando el reloj llega a tu red de casa (en tu Wi-Fi o con el iPhone cerca).",
+      "sirClipToStep1": "1. Crea un atajo «Copiar al PC». En sus detalles (ⓘ), activa «Mostrar en la hoja Compartir» con texto e imágenes.",
+      "sirClipToStep2": "2. Para texto: añade «Obtener contenido de URL» con la URL de «Copiar al PC», Método POST y el encabezado «Authorization» con «Bearer » y el token.",
+      "sirClipToStep3": "3. Cuerpo JSON: «type» (Texto) «text» y «value» (Texto) con «Entrada del atajo».",
+      "sirClipToStep4": "4. Para imágenes: antes, «Redimensionar imagen» (ancho 2000), «Convertir imagen» a PNG y «Codificar en Base64»; en el cuerpo, «type» «image» y «value» el texto codificado.",
+      "sirClipToStep5": "5. En cualquier app: Compartir › Copiar al PC. Sale «Copiado del iPhone» en la isla y ya puedes pegar en el PC.",
+      "sirClipFromStep1": "1. Crea un atajo «Pegar del PC» y añade «Obtener contenido de URL» con la URL de «Pegar del PC».",
+      "sirClipFromStep2": "2. Método POST y el encabezado «Authorization» con «Bearer », un espacio y el token. Sin cuerpo.",
+      "sirClipFromStep3": "3. Añade «Obtener valor de diccionario» con la clave «text» y, después, «Copiar al portapapeles».",
+      "sirClipFromStep4": "4. Ejecútalo (o di «Oye Siri, pega del PC»): lo que copiaste en el PC está en el portapapeles del iPhone. Con el PC bloqueado no llega nada.",
+      "sirRemindersStep1": "1. En Atajos › Automatización, toca + y elige «Hora del día» (por ejemplo, cada hora) o «App» › Recordatorios › «Se cierra». Marca «Ejecutar inmediatamente».",
+      "sirRemindersStep2": "2. Añade «Buscar recordatorios» con el filtro «Está completado» es No (y, si quieres, ordenados por fecha de vencimiento, límite 50).",
+      "sirRemindersStep3": "3. Añade «Repetir con cada» y, dentro, «Formatear fecha» con la «Fecha de vencimiento» del elemento repetido en ISO 8601.",
+      "sirRemindersStep4": "4. Dentro también, «Texto»: el Título, « | », la fecha formateada, « | » y la Lista del elemento repetido.",
+      "sirRemindersStep5": "5. Tras «Fin de repetición», «Combinar texto» los resultados con «Nueva línea».",
+      "sirRemindersStep6": "6. «Obtener contenido de URL» con esta URL, Método POST, el encabezado «Authorization» y cuerpo JSON «items» (Texto) con el texto combinado.",
+      "sirNotesStep1": "1. Crea un atajo «Notas del PC» (o una automatización «Hora del día» con «Ejecutar inmediatamente»).",
+      "sirNotesStep2": "2. «Obtener contenido de URL» con la URL para recoger la cola, Método POST y el encabezado «Authorization» con «Bearer » y el token.",
+      "sirNotesStep3": "3. «Obtener valor de diccionario» con la clave «notes» y «Repetir con cada» sobre ellas.",
+      "sirNotesStep4": "4. Dentro: «Obtener valor de diccionario» con la clave «text» del elemento repetido y «Crear nota» con ese texto (la primera línea es el título).",
+      "sirNotesStep5": "5. Tras «Fin de repetición»: «Obtener valor de diccionario» con la clave «upTo» del primer resultado.",
+      "sirNotesStep6": "6. «Obtener contenido de URL» con la URL para avisar, POST, el mismo encabezado y cuerpo JSON «upTo» (Número) con ese valor: ASTRA borra de la cola las creadas."
     },
     "smartHome": {
       "title": "Casa",
@@ -2830,7 +2932,9 @@
         "anc": "Cancelación de ruido",
         "transparency": "Modo Transparencia",
         "adaptive": "Audio Adaptativo"
-      }
+      },
+      "noteIphone": "Mandar la nota al iPhone",
+      "iphoneReminderWhen": "{title} · {when}"
     },
     "keywords": {
       "media": "música canción reproducir pausa siguiente anterior spotify",
@@ -2852,7 +2956,9 @@
       "screen": "pantalla ver captura explicar error ayuda qué es esto",
       "sendPhone": "móvil iphone teléfono mandar enviar portapapeles copiar",
       "output": "salida sonido audio altavoces auriculares cascos airpods bluetooth dispositivo cambiar",
-      "noise": "airpods ruido cancelación transparencia adaptativo anc auriculares"
+      "noise": "airpods ruido cancelación transparencia adaptativo anc auriculares",
+      "noteIphone": "iphone notas apple mandar enviar",
+      "iphoneReminder": "recordatorio recordatorios iphone pendiente tarea"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth y dispositivos",
@@ -3277,7 +3383,11 @@
     "copy": "Copiar",
     "copied": "Copiada",
     "clear": "Borrar",
-    "failed": "No se pudo guardar; se reintentará."
+    "failed": "No se pudo guardar; se reintentará.",
+    "toIphone": "Al iPhone",
+    "toIphoneHint": "Que espere a que el atajo del iPhone la cree en Notas",
+    "toIphoneSent": "En cola",
+    "toIphoneFailed": "No se pudo"
   },
   "snip": {
     "hint": "Arrastra para elegir la zona",
@@ -3400,7 +3510,9 @@
     "joinWith": "Unirse con {service}",
     "startsNow": "Empieza ahora",
     "countdownToday": "¡Hoy es el día!",
-    "agenda": "Agenda"
+    "agenda": "Agenda",
+    "reminderOverdue": "Vencido",
+    "iphoneReminders": "Recordatorios del iPhone"
   },
   "phone": {
     "offer": {
@@ -3690,7 +3802,7 @@
         "8": "Dictado → huggingface.co (la página de OpenAI): solo la primera vez que lo usas, la descarga del modelo de voz. Tu voz se pasa a texto en tu PC y nunca sale de él.",
         "9": "Acciones con la selección → la IA del chat: el texto que tenías seleccionado, solo cuando eliges en la paleta qué hacer con él (Resumir, Traducir…).",
         "10": "Casa → solo la dirección de tu Home Assistant que escribas, con tu token. Apagado de serie.",
-        "11": "Atajos del iPhone y la isla en el móvil → nada sale de tu casa: ASTRA escucha en tu red, con una clave secreta para cada uno, solo si los enciendes. Los códigos de verificación nunca van al móvil.",
+        "11": "Atajos del iPhone y la isla en el móvil → nada sale de tu casa: ASTRA escucha en tu red, con una clave secreta para cada uno, solo si los enciendes. Los códigos de verificación nunca van al móvil, ni el portapapeles con el PC bloqueado.",
         "12": "Resumir avisos → la IA del chat: la app, el título y el texto de los avisos, solo al pulsarlo (nunca de apps silenciadas).",
         "13": "«Oye ASTRA» → la IA del chat recibe lo que dices después de la frase solo si es una pregunta; las órdenes (música, temporizador, modos…) se hacen en tu PC."
       },
@@ -4241,6 +4353,80 @@
       "httpsStep4": "Escanea el segundo código (el enlace) en Ajustes › iPhone de tu PC.",
       "httpsGet": "Descargar certificado",
       "unmute": "Activar sonido"
+    }
+  },
+  "siri": {
+    "action": {
+      "lock": "Bloquear el PC",
+      "screenOff": "Apagar la pantalla",
+      "playPause": "Reproducir o pausar",
+      "play": "Reproducir",
+      "pause": "Pausa",
+      "next": "Siguiente",
+      "previous": "Anterior",
+      "volumeUp": "Subir el volumen",
+      "volumeDown": "Bajar el volumen",
+      "volumeSet": "Volumen a un nivel",
+      "mute": "Silenciar",
+      "unmute": "Quitar el silencio",
+      "dndOn": "Activar No molestar",
+      "dndOff": "Desactivar No molestar",
+      "modeWork": "Modo Trabajo",
+      "modeGame": "Modo Juego",
+      "modeNight": "Modo Noche",
+      "modeOff": "Sin modo (Normal)",
+      "recordStart": "Grabar la pantalla",
+      "recordStop": "Parar la grabación",
+      "screenshot": "Hacer una captura",
+      "palette": "Abrir la paleta de ASTRA"
+    },
+    "phrase": {
+      "lock": "Bloquea el PC",
+      "screenOff": "Apaga la pantalla del PC",
+      "playPause": "Play en el PC",
+      "play": "Reproduce en el PC",
+      "pause": "Pausa el PC",
+      "next": "Siguiente en el PC",
+      "previous": "Anterior en el PC",
+      "volumeUp": "Sube el volumen del PC",
+      "volumeDown": "Baja el volumen del PC",
+      "volumeSet": "Volumen del PC al 40",
+      "mute": "Silencia el PC",
+      "unmute": "Quita el silencio del PC",
+      "dndOn": "No molestar en el PC",
+      "dndOff": "Quita No molestar del PC",
+      "modeWork": "Modo trabajo en el PC",
+      "modeGame": "Modo juego en el PC",
+      "modeNight": "Modo noche en el PC",
+      "modeOff": "PC en modo normal",
+      "recordStart": "Graba la pantalla del PC",
+      "recordStop": "Para la grabación del PC",
+      "screenshot": "Captura del PC",
+      "palette": "Abre la paleta del PC"
+    },
+    "said": {
+      "lock": "PC bloqueado.",
+      "screenOff": "Pantalla del PC apagada.",
+      "playPause": "Hecho.",
+      "play": "Reproduciendo en el PC.",
+      "pause": "Pausado en el PC.",
+      "next": "Siguiente canción.",
+      "previous": "Canción anterior.",
+      "volumeUp": "Volumen del PC al {value} %.",
+      "volumeDown": "Volumen del PC al {value} %.",
+      "volumeSet": "Volumen del PC al {value} %.",
+      "mute": "PC silenciado.",
+      "unmute": "Sonido del PC activado.",
+      "dndOn": "No molestar activado en el PC.",
+      "dndOff": "No molestar desactivado en el PC.",
+      "modeWork": "Modo Trabajo activado.",
+      "modeGame": "Modo Juego activado.",
+      "modeNight": "Modo Noche activado.",
+      "modeOff": "El PC vuelve al modo normal.",
+      "recordStart": "Grabando la pantalla del PC.",
+      "recordStop": "Grabación parada.",
+      "screenshot": "Elige qué capturar en el PC.",
+      "palette": "Paleta abierta en el PC."
     }
   }
 }
