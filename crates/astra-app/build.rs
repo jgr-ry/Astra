@@ -176,6 +176,12 @@ const COMMANDS: &[&str] = &[
     "dynamic_lock_set",
     "apple_open_windows",
     "apple_lock_state",
+    "icloud_open_page",
+    "icloud_connect",
+    "icloud_reload",
+    "icloud_disconnect",
+    "icloud_status",
+    "icloud_photos_pick",
     "whats_new",
     "whats_new_seen",
     // Both windows.

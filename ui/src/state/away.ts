@@ -46,7 +46,8 @@ export function summarize(src: AwaySources, since: number, until: number): AwayS
   const files = { screenshot: 0, download: 0, phone: 0 };
   // A recording is the user's own doing, not something that arrived.
   for (const f of src.files()) {
-    const kind = f.source;
+    // The iPhone's photos count with what came from the phone.
+    const kind = f.source === "iphone" ? "phone" : f.source;
     if (kind !== "recording" && within(f.at)) files[kind]++;
   }
   const reply = src.chatReplyAt();

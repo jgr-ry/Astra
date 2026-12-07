@@ -1,5 +1,5 @@
-// The Files page (ADR 0015): screenshots, downloads and files from the phone
-// as Rust finds them (`astra://files`).
+// The Files page (ADR 0015): screenshots, downloads, files from the phone and
+// the iPhone's photos (iCloud for Windows) as Rust finds them (`astra://files`).
 
 import { createSignal, onCleanup, type Accessor } from "solid-js";
 import { filesBridge, IS_TAURI, on, type FilesPayload, type RecentFile } from "../shared/bridge";
@@ -56,14 +56,18 @@ export function createFilesStore(onArrival: (f: RecentFile) => void): FilesStore
   onCleanup(() => void unlisten.then((f) => f()));
   if (!IS_TAURI && new URLSearchParams(location.search).has("files")) {
     const now = Date.now();
+    // `?files=iphone`: a photo from the iPhone just arrived (its alert on).
+    const iphone: RecentFile = { path: "C:/Users/me/Pictures/iCloud Photos/Photos/IMG_4821.HEIC", name: "IMG_4821.HEIC", size: 1_840_000, source: "iphone", at: now - 8_000, image: true, program: false };
     apply({
+      arrived: new URLSearchParams(location.search).get("files") === "iphone" ? iphone : null,
       items: [
+        iphone,
         { path: "C:/Users/me/Pictures/Screenshots/Captura 2026-10-08.png", name: "Captura de pantalla 2026-10-08 153012.png", size: 284_000, source: "screenshot", at: now - 30_000, image: true, program: false },
+        { path: "C:/Users/me/Pictures/iCloud Photos/Photos/IMG_4820.PNG", name: "IMG_4820.PNG", size: 912_000, source: "iphone", at: now - 240_000, image: true, program: false },
         { path: "C:/Users/me/Downloads/factura-octubre.pdf", name: "factura-octubre.pdf", size: 92_000, source: "download", at: now - 600_000, image: false, program: false },
         { path: "C:/Users/me/Downloads/setup.exe", name: "setup.exe", size: 48_000_000, source: "download", at: now - 7_200_000, image: false, program: true },
       ],
       thumbs: {},
-      arrived: null,
       ocr: true,
       drag: true,
     });

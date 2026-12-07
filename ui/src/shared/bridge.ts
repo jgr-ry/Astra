@@ -430,6 +430,12 @@ export interface GeneralConfig {
   recordMic?: boolean;
   /** Which microphone (Windows' endpoint id); empty: the default one. */
   recordMicId?: string;
+  /** «Fotos del iPhone»: new photos in iCloud for Windows' folder appear in Files. Off by default. */
+  iphonePhotos?: boolean;
+  /** The folder watched; empty: found by itself. */
+  iphonePhotosFolder?: string;
+  /** A new one also opens the drop on it («Nueva foto del iPhone»). Off by default. */
+  iphonePhotosAlert?: boolean;
 }
 
 /** How readily ASTRA takes what it hears for its name. */
@@ -473,7 +479,30 @@ export interface TodayConfig {
   remindMinutes: number;
   /** Days left until something (at most 8). */
   countdowns: Countdown[];
+  /** The iCloud calendar (Settings › iPhone); its password is a secret, never here. */
+  icloud?: IcloudCalendars;
 }
+
+/** One iCloud calendar (crates/astra-core/src/config/domains.rs). */
+export interface IcloudCalendar {
+  url: string;
+  name: string;
+  /** `#rrggbb`, or empty. */
+  color: string;
+  /** Shown on Today. */
+  on: boolean;
+}
+
+export interface IcloudCalendars {
+  /** Its events on Today. */
+  on: boolean;
+  /** The Apple ID it is connected as; empty: not connected. */
+  account: string;
+  /** The calendar home on iCloud. */
+  home: string;
+  calendars: IcloudCalendar[];
+}
+export const DEFAULT_ICLOUD: IcloudCalendars = { on: false, account: "", home: "", calendars: [] };
 
 /** Something to count the days to. */
 export interface Countdown {
@@ -1853,7 +1882,7 @@ export const todayBridge = {
 
 // ── Files page (crates/astra-app/src/recent.rs) ─────────────────────────────────
 
-export type FileSource = "screenshot" | "download" | "phone" | "recording";
+export type FileSource = "screenshot" | "download" | "phone" | "recording" | "iphone";
 
 export interface RecentFile {
   path: string;
@@ -2235,6 +2264,38 @@ export const appleBridge = {
   status: () => call<AppleStatus>("apple_status"),
   lockState: () => call<{ state: LockState }>("apple_lock_state"),
   openWindows: (page: "dynamicLock" | "bluetooth") => attempt<void>("apple_open_windows", { page }),
+};
+
+// ── iCloud (crates/astra-app/src/icloud.rs) ─────────────────────────────────
+
+/** How iCloud stands (Settings › iPhone and Today). */
+export interface IcloudStatus {
+  /** The app-specific password is in the secret store. */
+  password: boolean;
+  /** When the calendars were last read (Unix ms). */
+  readAt: number | null;
+  events: number;
+  /** Why the last reading failed ("icloudAuth", "network"…). */
+  error: string | null;
+  /** iCloud Photos: the folder watched now. */
+  photosWatching: string | null;
+  /** The folder it would watch (chosen, found, or the most likely one). */
+  photosFolder: string | null;
+  /** That folder is there (iCloud for Windows with Photos on). */
+  photosFound: boolean;
+}
+
+export const icloudBridge = {
+  status: () => call<IcloudStatus>("icloud_status"),
+  /** Opens account.apple.com, where app-specific passwords are made. */
+  openPage: () => attempt<void>("icloud_open_page"),
+  /** Checks the Apple ID and the app-specific password with iCloud and keeps the password in the system's secret store. */
+  connect: (account: string, password: string) => attempt<{ account: string; calendars: IcloudCalendar[] }>("icloud_connect", { account, password }),
+  /** Finds the calendars again (keeps the choices). */
+  reload: () => attempt<IcloudCalendar[]>("icloud_reload"),
+  disconnect: () => attempt<void>("icloud_disconnect"),
+  /** «Elegir carpeta…» for iCloud Photos; null if cancelled. */
+  pickPhotos: () => attempt<string | null>("icloud_photos_pick"),
 };
 
 // ── Sound page (crates/astra-app/src/sound.rs) ─────────────────────────────────

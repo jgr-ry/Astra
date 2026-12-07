@@ -13,6 +13,9 @@ pub enum Source {
     Phone,
     /// A screen recording made here (Videos\ASTRA).
     Recording,
+    /// A photo or screenshot from the iPhone, synced by iCloud for Windows
+    /// (Settings › iPhone › Fotos del iPhone).
+    Iphone,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -193,6 +196,22 @@ pub fn is_image(name: &str) -> bool {
     IMAGES.contains(&ext(name).as_str())
 }
 
+/// What the iPhone takes as photos: HEIC/HEIF (High Efficiency), or JPEG
+/// and PNG (most compatible, and screenshots).
+const IPHONE_PHOTOS: &[&str] = &["heic", "heif", "jpg", "jpeg", "png", "gif", "webp"];
+
+/// A photo from the iPhone in iCloud Photos' folder: a picture (not the
+/// video of a Live Photo, not a file still being written or a system one).
+pub fn iphone_photo(name: &str) -> bool {
+    IPHONE_PHOTOS.contains(&ext(name).as_str()) && finished_download(name)
+}
+
+/// HEIC or HEIF: Windows needs Microsoft's extension to decode it, so its
+/// thumbnail may not come (the page shows a generic one).
+pub fn is_heic(name: &str) -> bool {
+    matches!(ext(name).as_str(), "heic" | "heif")
+}
+
 /// A screenshot: a picture in the screenshots folder.
 pub fn screenshot(name: &str) -> bool {
     is_image(name) && finished_download(name)
@@ -253,6 +272,25 @@ mod tests {
             image: false,
             program: false,
         }
+    }
+
+    #[test]
+    fn iphone_photos_are_pictures_not_live_photo_videos() {
+        for ok in ["IMG_0042.HEIC", "IMG_0043.JPG", "IMG_0044.jpeg", "IMG_0045.PNG", "photo.heif"] {
+            assert!(iphone_photo(ok), "{ok}");
+        }
+        for no in [
+            "IMG_0042.MOV",
+            "IMG_0042.mp4",
+            ".IMG_0042.HEIC",
+            "IMG_0042.HEIC.tmp",
+            "Thumbs.db",
+            "IMG_0042.AAE",
+        ] {
+            assert!(!iphone_photo(no), "{no}");
+        }
+        assert!(is_heic("IMG_0042.HEIC") && is_heic("a.heif") && !is_heic("a.jpg"));
+        assert!(!is_image("IMG_0042.HEIC"), "screenshots stay the formats Windows decodes");
     }
 
     #[test]

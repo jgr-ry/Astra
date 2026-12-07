@@ -213,7 +213,27 @@ export const ERROR_CODES = ["invalid", "invalidShortcut", "unknownModel", "readO
 export const PHONE_ERRORS = ["port", "certificate", "network"] as const;
 
 /** Why a city or a calendar can't be used (crates/astra-app/src/today.rs). */
-export const TODAY_ERRORS = ["badLink", "notFound", "notCalendar", "tooBig", "keyStore", "network", "noLink", "weather"] as const;
+/** How many steps iCloud's «Conectar» shows (settings.apple.icloudSteps.N). */
+export const ICLOUD_STEPS = 4;
+
+export const TODAY_ERRORS = [
+  "badLink",
+  "notFound",
+  "notCalendar",
+  "tooBig",
+  "keyStore",
+  "network",
+  "noLink",
+  "weather",
+  // The iCloud calendar (crates/astra-app/src/icloud.rs).
+  "icloudAuth",
+  "icloudNotAppPassword",
+  "icloudNoPassword",
+  "icloudBadId",
+  "icloudBad",
+  "icloudNotFound",
+  "icloudNotConnected",
+] as const;
 
 /** Why a backup can't be made or restored (crates/astra-core/src/backup.rs, astra-app/src/backup.rs). */
 export const BACKUP_ERRORS = ["invalid", "disk", "tooLarge", "notABackup", "fromFuture", "badFile", "nothing"];

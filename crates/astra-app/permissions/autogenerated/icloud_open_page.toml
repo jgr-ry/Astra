@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-icloud-open-page"
+description = "Enables the icloud_open_page command without any pre-configured scope."
+commands.allow = ["icloud_open_page"]
+
+[[permission]]
+identifier = "deny-icloud-open-page"
+description = "Denies the icloud_open_page command without any pre-configured scope."
+commands.deny = ["icloud_open_page"]

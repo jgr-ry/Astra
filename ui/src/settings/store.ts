@@ -4,7 +4,7 @@
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES } from "../panel/router";
 import { createSignal, type Accessor } from "solid-js";
-import { DEFAULT_HOME, DEFAULT_LIVE, DEFAULT_PERSONALITY, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
+import { DEFAULT_HOME, DEFAULT_ICLOUD, DEFAULT_LIVE, DEFAULT_PERSONALITY, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
 import { Catalog } from "../shared/i18n";
 
 export interface SettingsStore {
@@ -149,7 +149,26 @@ export function demoSnapshot(): SettingsSnapshot {
       customSounds: { timerDone: "timerDone-1765000000.mp3" },
       customSoundsOn: true,
       tapOpens: "media",
-      today: { place: null, fahrenheit: false, calendars: [], remindMinutes: 10, countdowns: [] },
+      // `?icloud` (Settings preview): the iCloud calendar connected.
+      today: {
+        place: null,
+        fahrenheit: false,
+        calendars: [],
+        remindMinutes: 10,
+        countdowns: [],
+        icloud: new URLSearchParams(location.search).has("icloud")
+          ? {
+              on: true,
+              account: "jose@icloud.com",
+              home: "https://p42-caldav.icloud.com/1234567890/calendars/",
+              calendars: [
+                { url: "https://p42-caldav.icloud.com/1234567890/calendars/home/", name: "Casa", color: "#34aadc", on: true },
+                { url: "https://p42-caldav.icloud.com/1234567890/calendars/work/", name: "Trabajo", color: "#ff2968", on: true },
+                { url: "https://p42-caldav.icloud.com/1234567890/calendars/family/", name: "Familia", color: "#63da38", on: false },
+              ],
+            }
+          : { ...DEFAULT_ICLOUD },
+      },
       phoneName: "",
       remoteHttps: new URLSearchParams(location.search).has("shortcut"),
       lockAway: true,
@@ -171,6 +190,9 @@ export function demoSnapshot(): SettingsSnapshot {
       callControls: true,
       recordMic: true,
       recordMicId: "",
+      iphonePhotos: new URLSearchParams(location.search).has("icloud"),
+      iphonePhotosFolder: "",
+      iphonePhotosAlert: false,
     },
     features: {
       media: true,

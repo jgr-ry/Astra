@@ -1,7 +1,8 @@
 //! The Today page (ADR 0015): the weather of the city the user picked
 //! (Open-Meteo) and the next events of the calendars they added (private iCal
 //! links, kept in the Credential Manager / Secret Service, never in a file or
-//! in a page). A notice a few minutes before each event.
+//! in a page) and of their iCloud calendar (CalDAV, `icloud`). A notice a
+//! few minutes before each event.
 //!
 //! Nothing is asked of anyone until the user sets a city or adds a calendar.
 //! The weather is read every 30 minutes, the calendars every 15 (four times
@@ -12,7 +13,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use astra_core::calendar::{self, Event};
-use astra_core::config::{CalendarEntry, TodayConfig};
+use astra_core::config::{CalendarEntry, IcloudCalendars, TodayConfig};
 use astra_core::weather::{self, Place, Weather};
 use parking_lot::Mutex;
 use serde::Serialize;
@@ -58,7 +59,8 @@ pub struct Today {
     /// Why there is no weather ("network", "weather").
     pub weather_error: Option<String>,
     pub events: Vec<DayEvent>,
-    /// A calendar that could not be read ("network", "notCalendar", "noLink").
+    /// A calendar that could not be read ("network", "notCalendar", "noLink",
+    /// "icloudAuth", "icloudNoPassword"…).
     pub calendar_error: Option<String>,
 }
 
@@ -124,7 +126,7 @@ async fn fetch_feed(link: &str) -> Result<String, String> {
 
 /// A reply's body, read piece by piece: one bigger than `max` stops at the
 /// limit ("tooBig") instead of filling memory first, with or without a length.
-async fn read_capped(resp: &mut reqwest::Response, max: usize) -> Result<Vec<u8>, String> {
+pub(crate) async fn read_capped(resp: &mut reqwest::Response, max: usize) -> Result<Vec<u8>, String> {
     if resp.content_length().is_some_and(|n| n > max as u64) {
         return Err("tooBig".into());
     }
@@ -139,7 +141,7 @@ async fn read_capped(resp: &mut reqwest::Response, max: usize) -> Result<Vec<u8>
 }
 
 /// The user's own time zone for floating times and all-day dates.
-fn local(dt: chrono::NaiveDateTime) -> Option<i64> {
+pub(crate) fn local(dt: chrono::NaiveDateTime) -> Option<i64> {
     use chrono::TimeZone;
     chrono::Local
         .from_local_datetime(&dt)
@@ -156,13 +158,36 @@ fn feed_name(ics: &str) -> Option<String> {
         .map(|n| n.chars().take(60).collect())
 }
 
+/// Where `kept` holds the iCloud calendar's events (the links' are by slot).
+const ICLOUD_KEPT: &str = "icloud";
+
+fn slot_key(slot: u8) -> String {
+    format!("link-{slot}")
+}
+
 /// Reads every calendar. One that cannot be read now (no network yet after
 /// waking up, the secret store busy) keeps the events it had last time in
 /// `kept`, so its events and their reminders do not vanish until it can.
-async fn read_calendars(cals: &[CalendarEntry], kept: &mut BTreeMap<u8, Vec<DayEvent>>) -> (Vec<DayEvent>, Option<String>) {
+/// iCloud's go when its password is wrong or it is switched off.
+async fn read_calendars(cfg: &TodayConfig, kept: &mut BTreeMap<String, Vec<DayEvent>>) -> (Vec<DayEvent>, Option<String>) {
     let now = now_ms();
     let mut error = None;
-    kept.retain(|slot, _| cals.iter().any(|c| c.slot == *slot));
+    let cals = &cfg.calendars;
+    let icloud_on = cfg.icloud.active();
+    kept.retain(|key, _| cals.iter().any(|c| *key == slot_key(c.slot)) || (icloud_on && key == ICLOUD_KEPT));
+    if icloud_on {
+        match crate::icloud::read(&cfg.icloud, now, now + AHEAD_MS).await {
+            Ok(events) => {
+                kept.insert(ICLOUD_KEPT.to_string(), events);
+            }
+            Err(e) => {
+                if e != "network" {
+                    kept.remove(ICLOUD_KEPT);
+                }
+                error = Some(e);
+            }
+        }
+    }
     for c in cals {
         let slot = c.slot;
         let link = tauri::async_runtime::spawn_blocking(move || astra_platform::secrets::read_secret(&secret(slot)))
@@ -185,7 +210,7 @@ async fn read_calendars(cals: &[CalendarEntry], kept: &mut BTreeMap<u8, Vec<DayE
                             calendar: c.name.clone(),
                         })
                         .collect();
-                    kept.insert(slot, events);
+                    kept.insert(slot_key(slot), events);
                 }
                 Err(_) => error = Some("notCalendar".to_string()),
             },
@@ -369,9 +394,9 @@ pub fn init(app: &AppHandle, core: &Arc<AppCore>) {
     let (app, core) = (app.clone(), core.clone());
     tauri::async_runtime::spawn(async move {
         let mut last_weather: Option<(std::time::Instant, Option<Place>, bool)> = None;
-        let mut last_calendar: Option<(std::time::Instant, Vec<CalendarEntry>)> = None;
+        let mut last_calendar: Option<(std::time::Instant, Vec<CalendarEntry>, IcloudCalendars)> = None;
         let (mut weather_fails, mut calendar_fails) = (0u32, 0u32);
-        let mut kept: BTreeMap<u8, Vec<DayEvent>> = BTreeMap::new();
+        let mut kept: BTreeMap<String, Vec<DayEvent>> = BTreeMap::new();
         let mut was_awake = true;
         loop {
             let cfg = config(&core);
@@ -418,16 +443,16 @@ pub fn init(app: &AppHandle, core: &Arc<AppCore>) {
             let calendar_every = next_after(calendar_fails, CALENDAR_EVERY * slow);
             let calendar_due = last_calendar
                 .as_ref()
-                .is_none_or(|(at, c)| *c != cfg.calendars || at.elapsed() >= calendar_every);
+                .is_none_or(|(at, c, i)| *c != cfg.calendars || *i != cfg.icloud || at.elapsed() >= calendar_every);
             if awake && calendar_due {
-                let (events, error) = read_calendars(&cfg.calendars, &mut kept).await;
+                let (events, error) = read_calendars(&cfg, &mut kept).await;
                 calendar_fails = if error.is_some() { calendar_fails + 1 } else { 0 };
                 {
                     let mut st = STATE.lock();
                     st.events = events;
                     st.calendar_error = error;
                 }
-                last_calendar = Some((std::time::Instant::now(), cfg.calendars.clone()));
+                last_calendar = Some((std::time::Instant::now(), cfg.calendars.clone(), cfg.icloud.clone()));
                 emit(&app);
             }
             remind(&app, &core);

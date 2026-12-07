@@ -19,6 +19,7 @@ mod device_battery;
 mod dictation;
 mod features;
 mod host;
+mod icloud;
 mod in_use;
 mod input;
 mod integrations;
@@ -590,6 +591,12 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             apple::dynamic_lock_set,
             apple::apple_open_windows,
             proximity::apple_lock_state,
+            icloud::icloud_open_page,
+            icloud::icloud_connect,
+            icloud::icloud_reload,
+            icloud::icloud_disconnect,
+            icloud::icloud_status,
+            icloud::icloud_photos_pick,
             whatsnew::whats_new,
             whatsnew::whats_new_seen,
             automations::automations_get,

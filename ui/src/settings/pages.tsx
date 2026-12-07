@@ -81,6 +81,7 @@ import { ACTION_KINDS, FEATURE_GROUPS, PHONE_ERRORS, SOUND_EVENTS, TODAY_ERRORS,
 import type { SettingsStore } from "./store";
 import logoUrl from "../assets/astra-logo.svg";
 import { Button, Chevron, Group, HowTo, keepingFocus, Page, Row, SecretField, Segmented, Select, Slider, Toggle } from "./controls";
+import { IcloudTodayRow } from "./icloud";
 import { LiveGroups } from "./live";
 import { ConnectRow, FoundOnThisPc, importFound, useFound, type FoundItem } from "./connect";
 import { linesOf } from "../shared/lines";
@@ -1864,7 +1865,7 @@ export function TodayPage(props: P): JSX.Element {
   };
   const lastError = () => {
     const e = status()?.calendarError;
-    return e && today().calendars.length > 0 && !calError() && !added() ? why(e) : null;
+    return e && (today().calendars.length > 0 || today().icloud?.on) && !calError() && !added() ? why(e) : null;
   };
 
   return (
@@ -1961,6 +1962,7 @@ export function TodayPage(props: P): JSX.Element {
             </Button>
           </div>
         </Show>
+        <IcloudTodayRow store={props.store} />
         <Row label={t("today.remind")} description={t("today.remindHint")}>
           <Select
             label={t("today.remind")}

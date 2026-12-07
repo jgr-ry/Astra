@@ -1,5 +1,5 @@
-// The Files page (ADR 0015): screenshots, downloads and what the phone sent,
-// newest first, each with what can be done with it. A picture's text can be
+// The Files page (ADR 0015): screenshots, downloads, what the phone sent and
+// the iPhone's photos (iCloud for Windows, «Del iPhone»), newest first, each with what can be done with it. A picture's text can be
 // copied (read on the PC), anything can go to the chat or be dragged to
 // another app; programs are only shown in their folder, never opened from here.
 // When one arrives, the drop opens on it alone (`fileArrivedView`).
@@ -56,11 +56,24 @@ export function fileArrivedView(catalog: Catalog, store: FilesStore, hooks: File
 
 const EXT = (name: string) => (name.includes(".") ? name.split(".").pop()!.slice(0, 4).toUpperCase() : "");
 
-/** A small picture of the file: its thumbnail, or its extension on a tile. */
+/** A small picture of the file: its thumbnail, or its extension on a tile. A
+ *  picture Windows cannot draw (an iPhone's HEIC without Microsoft's HEIF
+ *  extension) gets a generic photo with its extension: still draggable. */
 function Preview(props: { store: FilesStore; f: RecentFile; big?: boolean }): JSX.Element {
+  const fallback = () =>
+    props.f.image ? (
+      <span class="fl-ext fl-photo">
+        <svg viewBox="0 0 24 24">
+          <path d="M5 5.5h14A1.5 1.5 0 0 1 20.5 7v10a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17V7A1.5 1.5 0 0 1 5 5.5Zm0 1.5v8.6l3.7-3.7 2.8 2.8 4.3-4.3 3.2 3.2V7Zm4 1.2a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2Z" />
+        </svg>
+        <span>{EXT(props.f.name)}</span>
+      </span>
+    ) : (
+      <span class="fl-ext">{EXT(props.f.name) || "?"}</span>
+    );
   return (
     <span class="fl-preview" classList={{ "fl-big": !!props.big }} aria-hidden="true">
-      <Show when={props.store.thumb(props.f.path)} fallback={<span class="fl-ext">{EXT(props.f.name) || "?"}</span>}>
+      <Show when={props.store.thumb(props.f.path)} fallback={fallback()}>
         {(src) => <img src={src()} alt="" draggable={false} />}
       </Show>
     </span>

@@ -295,6 +295,29 @@ mod tests {
     }
 
     #[test]
+    fn an_icloud_calendar_travels_without_its_password() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = "https://p42-caldav.icloud.com/1234567890/calendars/";
+        let mut g = GeneralConfig::default();
+        g.today.icloud = crate::config::IcloudCalendars {
+            on: true,
+            account: "jose@icloud.com".into(),
+            home: home.into(),
+            calendars: vec![crate::config::IcloudCalendar {
+                url: format!("{home}home/"),
+                name: "Casa".into(),
+                color: "#34aadc".into(),
+                on: true,
+            }],
+        };
+        config::save(dir.path(), &g).unwrap();
+        let text = String::from_utf8_lossy(&encode(&create(dir.path(), "0.5.1", 1_000))).to_lowercase();
+        assert!(text.contains("jose@icloud.com"), "who it was connected as goes");
+        // The app-specific password lives only in the system's secret store.
+        assert!(!text.contains("password") && !text.contains("contraseña"));
+    }
+
+    #[test]
     fn anything_else_is_refused_before_writing() {
         assert_eq!(decode(b"hello"), Err(BackupError::NotABackup));
         assert_eq!(
