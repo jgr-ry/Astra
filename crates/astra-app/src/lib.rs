@@ -41,6 +41,7 @@ mod presentation;
 mod printer;
 mod probe;
 mod proximity;
+mod push;
 mod quick;
 mod recent;
 mod record;
@@ -583,6 +584,10 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             remote::remote_new_secret,
             remote::remote_copy_link,
             remote::remote_send_clipboard,
+            push::push_status,
+            push::push_test,
+            push::push_forget,
+            push::push_find_phone,
             smart_home::home_status,
             smart_home::home_test,
             smart_home::home_save,

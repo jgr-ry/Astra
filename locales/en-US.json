@@ -1201,6 +1201,12 @@
           "to": "Apple (caldav.icloud.com)",
           "sent": "Your Apple ID and app-specific password, and only your calendar requests (which calendars you have and the next 7 days of events)",
           "when": "Every 15 min, only if you connect it (Settings › iPhone)"
+        },
+        "21": {
+          "what": "PC alerts on the iPhone and «Find my iPhone»",
+          "to": "Apple (web.push.apple.com), which delivers them to your iPhone",
+          "sent": "The alert encrypted for your iPhone (Apple can't read it; it sees when and how big) and an ASTRA signature with the project's address. Never verification codes",
+          "when": "Only with its switch on, for the alerts you tick"
         }
       },
       "keepsTitle": "What stays on your PC",
@@ -2266,7 +2272,48 @@
         "iphone": "iPhone",
         "icloud": "iCloud",
         "shortcuts": "Shortcuts"
-      }
+      },
+      "pushTitle": "PC alerts on the iPhone",
+      "pushNote": "They go from the PC to Apple's push service (web.push.apple.com) and from there to the iPhone, encrypted for it: Apple delivers them but can't read them. It's the only thing «The island on your phone» sends out of your home. Verification codes are never sent. It needs the encrypted connection (HTTPS) and the page on the Home Screen (iOS 16.4 or later).",
+      "push": "PC alerts on the iPhone",
+      "pushHint": "The alerts you choose reach the iPhone like any app's, even with the page closed.",
+      "pushInfo": "Web Push for Home Screen web apps (iOS 16.4+). In the island on your phone, tap «Get the PC's alerts» and iOS asks for permission. ASTRA makes a key to sign alerts (kept in Windows' secure store) and encrypts each one for your iPhone; Apple only sees when and how big. A few a minute at most; if Apple says the iPhone is gone, it's forgotten.",
+      "pushNeedsHttps": "Needs the encrypted connection (HTTPS): without it iOS allows no alerts.",
+      "pushWhich": "Which alerts",
+      "pushWhichHint": "Tick the ones you want on the iPhone.",
+      "pushAgent": "A code agent waits for your permission",
+      "pushTimer": "A timer or a reminder ends",
+      "pushDownload": "A download finishes",
+      "pushCall": "A call missed on the PC",
+      "pushBattery": "PC battery low (20%)",
+      "pushPhones": "iPhones that get them",
+      "pushPhonesNone": "None yet: open the island on your phone from the Home Screen and tap «Get the PC's alerts».",
+      "pushPhonesN": "{n} iPhone(s)",
+      "pushLastOk": "Last alert: handed to Apple for {n} iPhone(s).",
+      "pushLastErr": "Last alert: didn't go ({why}).",
+      "pushTest": "Test",
+      "pushForget": "Forget the iPhones",
+      "pushTested": "Test alert sent.",
+      "pushForgot": "No iPhone gets the alerts now.",
+      "pushErr": "Couldn't: {why}",
+      "find": "Find my iPhone",
+      "findHint": "«Find my iPhone» in the palette: an alert with sound on the iPhone («Your PC is looking for you»).",
+      "findInfo": "It plays the iPhone's notification sound, so it isn't heard when silenced or in a Focus: a page can't get past that. For that, «Open Find My» opens icloud.com/find, which rings it even on silent (with your Apple ID).",
+      "openFind": "Open Find My",
+      "live": "Live activity",
+      "liveHint": "With the island on your phone open, at the top: the timer, a download, an agent at work or a screen recording.",
+      "liveInfo": "A real Live Activity (on the iPhone's Lock Screen and Dynamic Island) needs a native app: a web page can't make one. This is the same inside the page, while it's open, with what it already asks every 3 s on your home network. Of a download, only its name is sent.",
+      "pushWhy": {
+        "noPhone": "no iPhone gets them yet",
+        "network": "no connection to Apple",
+        "https": "the encrypted connection (HTTPS) is off",
+        "off": "it's off",
+        "tooMany": "too many in a row; wait a minute",
+        "gone": "Apple says that iPhone no longer gets them",
+        "keyStore": "Windows' secure store didn't answer",
+        "other": "Apple answered {why}"
+      },
+      "liveNeedsRemote": "Turn on «Open ASTRA on the phone» first."
     },
     "smartHome": {
       "title": "Home",
@@ -2758,7 +2805,9 @@
         "anc": "Noise Cancellation",
         "transparency": "Transparency mode",
         "adaptive": "Adaptive Audio"
-      }
+      },
+      "findPhone": "Find my iPhone",
+      "openFind": "Open Find My (rings even on silent)"
     },
     "keywords": {
       "media": "music song play pause next previous spotify",
@@ -2780,7 +2829,8 @@
       "screen": "screen look capture explain error help what is this",
       "sendPhone": "phone iphone mobile send clipboard copy",
       "output": "output sound audio speakers headphones earbuds airpods bluetooth device switch",
-      "noise": "airpods noise cancellation transparency adaptive anc headphones"
+      "noise": "airpods noise cancellation transparency adaptive anc headphones",
+      "findPhone": "find iphone phone ring lost where locate"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth & devices",
@@ -3615,7 +3665,7 @@
         "8": "Dictation → huggingface.co (OpenAI's page): only the first time you use it, the download of the voice model. Your voice is turned into text on your PC and never leaves it.",
         "9": "Actions on the selection → the chat's AI: the text you had selected, only when you choose in the palette what to do with it (Summarise, Translate…).",
         "10": "Home → only the Home Assistant address you type, with your token. Off by default.",
-        "11": "iPhone Shortcuts and the island on your phone → nothing leaves your home: ASTRA listens on your network, with a secret key for each, only if you turn them on. Verification codes never go to the phone.",
+        "11": "iPhone Shortcuts and the island on your phone → nothing leaves your home: ASTRA listens on your network, with a secret key for each, only if you turn them on. Verification codes never go to the phone. If you turn on «PC alerts on the iPhone», the alerts you tick go encrypted to Apple (web.push.apple.com), which delivers them to your iPhone without being able to read them.",
         "12": "Summarise notifications → the chat's AI: the app, title and text of the notifications, only when you press it (never from muted apps).",
         "13": "“Hey ASTRA” → the chat's AI gets what you say after the phrase only if it is a question; commands (music, timer, modes…) run on your PC."
       },
@@ -4155,7 +4205,54 @@
       "httpsStep3": "Settings › General › About › Certificate Trust Settings: turn on ASTRA Local CA.",
       "httpsStep4": "Scan the second code (the link) in Settings › iPhone on your PC.",
       "httpsGet": "Download certificate",
-      "unmute": "Unmute"
+      "unmute": "Unmute",
+      "pushSec": "Alerts on this iPhone",
+      "pushSound": "They play the iPhone's notification sound, unless it is silenced or a Focus holds them.",
+      "pushIntro": "Get the PC alerts you choose in Settings › iPhone here, like any app's.",
+      "pushEnable": "Get the PC's alerts",
+      "pushEnabled": "Alerts on",
+      "pushOnNow": "This iPhone gets the PC's alerts.",
+      "pushTest": "Test",
+      "pushStop": "Stop",
+      "pushHome": "To get alerts, add this page to the Home Screen (Share › Add to Home Screen) and open it from there: iOS only allows them for Home Screen web apps (iOS 16.4 or later).",
+      "pushNoSupport": "This browser can't get alerts from a page.",
+      "pushDenied": "Alerts are blocked for ASTRA. Turn them on in Settings › Notifications › ASTRA.",
+      "pushFailed": "Couldn't turn alerts on. Try again.",
+      "pushTested": "Alert sent",
+      "liveTimer": "Timer",
+      "livePaused": "Paused",
+      "liveOf": "of {total}",
+      "liveDownload": "Downloading",
+      "liveDownloads": "{n} downloads",
+      "liveDone": "Download finished",
+      "liveAgent": "{agent} is working",
+      "liveRecording": "Recording the screen",
+      "liveRecordingHint": "On the PC"
     }
+  },
+  "push": {
+    "agentTitle": "{agent} is waiting for your permission",
+    "agentBody": "{tool} in {project}. Open it to allow or deny.",
+    "timerTitle": "Timer",
+    "timerBody": "Your {length} are up.",
+    "downloadTitle": "Download finished",
+    "downloadBody": "{name}",
+    "callTitle": "Missed call on the PC",
+    "callBody": "{who} · {app}",
+    "batteryTitle": "PC battery low",
+    "batteryBody": "{percent}% left. Plug it in soon.",
+    "findTitle": "Your PC is looking for you",
+    "findBody": "From {pc}. Here you are!",
+    "testTitle": "ASTRA",
+    "testBody": "This is how the PC's alerts will reach you.",
+    "sentTitle": "iPhone alerted",
+    "sentText": "Won't ring on silent.",
+    "notSentTitle": "Couldn't reach the iPhone",
+    "notSent": {
+      "noPhone": "No iPhone gets the PC's alerts yet: turn them on in the island on your phone. Meanwhile, «Open Find My».",
+      "network": "No connection to Apple's push service. Try «Open Find My».",
+      "other": "Apple didn't take it ({why}). Try «Open Find My»."
+    },
+    "openFind": "Open Find My"
   }
 }

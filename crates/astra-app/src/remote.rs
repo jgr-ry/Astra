@@ -37,6 +37,8 @@ pub const SECRET: &str = "remote-token";
 const SENT_FOR: Duration = Duration::from_secs(10 * 60);
 const PAGE: &str = include_str!("../assets/remote/index.html");
 const ICON: &str = include_str!("../assets/remote/icon.svg");
+/// The service worker that shows the PC's alerts (Web Push, `push.rs`).
+const WORKER: &str = include_str!("../assets/remote/sw.js");
 
 /// The authority's certificate (state folder) and its key (keyring).
 const AUTHORITY_FILE: &str = "remote-ca.der";
@@ -146,7 +148,7 @@ fn with_headers(mut r: Response<Body>, kind: &'static str) -> Response<Body> {
     h.insert(
         HeaderName::from_static("content-security-policy"),
         HeaderValue::from_static(
-            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
         ),
     );
     r
@@ -275,8 +277,13 @@ async fn state(core: &Arc<AppCore>) -> serde_json::Value {
         s.as_ref()
             .map(|x| serde_json::json!({ "id": x.id.to_string(), "text": x.text }))
     };
+    let (push, live_on) = {
+        let g = core.general.lock();
+        (g.phone_push.any() && g.remote_https, g.remote_live)
+    };
     serde_json::json!({
-        "features": { "media": f.media, "agents": f.agents, "notifications": f.notifications },
+        "features": { "media": f.media, "agents": f.agents, "notifications": f.notifications, "push": push, "live": live_on },
+        "live": if live_on { live() } else { serde_json::Value::Null },
         "media": media,
         "volume": volume.map(|(level, muted)| serde_json::json!({ "level": level, "muted": muted })),
         "agents": if f.agents { crate::agents::remote_view() } else { None },
@@ -284,6 +291,21 @@ async fn state(core: &Arc<AppCore>) -> serde_json::Value {
         "sent": sent,
         "nowMs": chrono_now_ms(),
     })
+}
+
+/// «Actividad en directo»: what goes on on the PC now, for the top of the
+/// page (the agents at work are in `agents` already). Nothing is there
+/// while nothing goes on.
+fn live() -> serde_json::Value {
+    let t = crate::timer::timer_get();
+    let timer = (t.state != "idle")
+        .then(|| serde_json::json!({ "state": t.state, "leftMs": t.left, "totalMs": t.total, "endsAtMs": t.ends_at }));
+    let download = crate::recent::downloading_now().map(|d| {
+        // Only its name: never the folder it is in.
+        serde_json::json!({ "name": d.name, "bytes": d.bytes, "speed": d.speed, "count": d.count, "done": d.done })
+    });
+    let recording = crate::record::recording_since().map(|since| serde_json::json!({ "sinceMs": since }));
+    serde_json::json!({ "timer": timer, "download": download, "recording": recording })
 }
 
 fn chrono_now_ms() -> i64 {
@@ -372,6 +394,20 @@ pub(crate) async fn handle(
     // never what is going on.
     if !secure && secure_now() && !route.plain_ok() {
         return json(403, serde_json::json!({ "ok": false, "error": "https" }));
+    }
+    if route.push() {
+        // Its switches off: as if it did not exist. A service worker needs
+        // HTTPS (a secure context): never over plain HTTP.
+        let on = {
+            let g = core.general.lock();
+            g.phone_push.any() && g.remote_https
+        };
+        if !on {
+            return listener::refuse(Reject::NotFound);
+        }
+        if !secure {
+            return json(403, serde_json::json!({ "ok": false, "error": "https" }));
+        }
     }
     if route.private() {
         let secret = SECRET_VALUE.lock().clone().unwrap_or_default();
@@ -466,6 +502,37 @@ pub(crate) async fn handle(
             SENT.lock().take();
             json(200, serde_json::json!({ "ok": true }))
         }
+        Route::Worker => {
+            let mut r = bytes(200, WORKER.as_bytes().to_vec(), "text/javascript; charset=utf-8");
+            // Its scope is the page's, `/r` (without it, at most `/r/`).
+            r.headers_mut().insert(
+                HeaderName::from_static("service-worker-allowed"),
+                HeaderValue::from_static("/r"),
+            );
+            r
+        }
+        Route::PushKey => match crate::push::public_key().await {
+            Ok(k) => json(200, serde_json::json!({ "ok": true, "key": k })),
+            Err(e) => json(500, serde_json::json!({ "ok": false, "error": e })),
+        },
+        Route::PushSubscribe => match astra_core::webpush::parse_subscription(&body, chrono_now_ms()) {
+            Ok(sub) => match crate::push::subscribe(sub).await {
+                Ok(n) => json(200, serde_json::json!({ "ok": true, "phones": n })),
+                Err(e) => json(500, serde_json::json!({ "ok": false, "error": e })),
+            },
+            Err(r) => listener::refuse(r),
+        },
+        Route::PushStop => match astra_core::webpush::parse_endpoint(&body) {
+            Ok(endpoint) => match crate::push::unsubscribe(&endpoint).await {
+                Ok(n) => json(200, serde_json::json!({ "ok": true, "phones": n })),
+                Err(e) => json(500, serde_json::json!({ "ok": false, "error": e })),
+            },
+            Err(r) => listener::refuse(r),
+        },
+        Route::PushTest => match crate::push::test(core).await {
+            Ok(n) => json(200, serde_json::json!({ "ok": true, "delivered": n })),
+            Err(e) => json(409, serde_json::json!({ "ok": false, "error": e })),
+        },
     }
 }
 
@@ -514,6 +581,8 @@ pub async fn remote_new_secret(app: AppHandle) -> Result<(), String> {
         .await
         .map_err(|_| "keyStore".to_string())??;
     set_secret(Some(s));
+    // The phone that had the old link gets no more of the PC's alerts.
+    let _ = crate::push::forget_all().await;
     tracing::info!(target: "phone", "remote: new secret");
     listener::emit(&app);
     Ok(())
@@ -568,6 +637,9 @@ mod tests {
         // Everything it needs comes from the PC itself: nothing from elsewhere.
         assert!(!PAGE.contains("https://") && !PAGE.contains("http://"));
         assert!(ICON.starts_with("<svg"));
+        // The service worker shows what arrives and opens the page: nothing else.
+        assert!(!WORKER.contains("http://") && !WORKER.contains("https://") && !WORKER.contains("fetch("));
+        assert!(WORKER.contains("showNotification") && PAGE.contains("/r/sw.js"));
     }
 
     #[test]

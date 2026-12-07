@@ -30,6 +30,11 @@ sha2 = "0.10"
 # Home Assistant's WebSocket handshake (Sec-WebSocket-Accept is a SHA-1;
 # the crate is already in the tree through Tauri).
 sha1 = "0.10"
+# «Avisos del PC en el iPhone» (webpush.rs): Web Push's P-256 (ECDH, ES256),
+# AES-128-GCM and HKDF (RFC 8291, RFC 8292). RustCrypto, pure Rust.
+p256 = { version = "0.13", default-features = false, features = ["ecdh", "ecdsa", "std"] }
+aes-gcm = { version = "0.10", default-features = false, features = ["aes", "alloc"] }
+hkdf = "0.12"
 
 [dev-dependencies]
 tempfile = "3"

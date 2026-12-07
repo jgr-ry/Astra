@@ -459,7 +459,24 @@ export interface GeneralConfig {
   iphonePhotosAlert?: boolean;
   /** iPhone → PC through Shortcuts (Settings › iPhone), each off until switched on. */
   iphone?: IphoneSettings;
+  /** «Avisos del PC en el iPhone» and «Buscar mi iPhone»: Web Push to the island on the phone. */
+  phonePush?: PhonePush;
+  /** «Actividad en directo» on the island on the phone. Off by default. */
+  remoteLive?: boolean;
 }
+
+/** What the PC tells the iPhone by Web Push (crates/astra-core/src/config/domains.rs `PhonePush`). */
+export interface PhonePush {
+  on: boolean;
+  agent: boolean;
+  timer: boolean;
+  download: boolean;
+  call: boolean;
+  battery: boolean;
+  /** «Buscar mi iPhone» in the palette, on its own switch. */
+  find: boolean;
+}
+export const DEFAULT_PHONE_PUSH: PhonePush = { on: false, agent: true, timer: true, download: true, call: true, battery: true, find: false };
 
 /** How readily ASTRA takes what it hears for its name. */
 export type VoiceSensitivity = "low" | "normal" | "high";
@@ -2254,6 +2271,23 @@ export const remoteBridge = {
   /** The PC's clipboard text waits on the phone's page (false: nothing to send). */
   sendClipboard: () => attempt<boolean>("remote_send_clipboard"),
 };
+
+// ── Web Push to the iPhone (crates/astra-app/src/push.rs) ────────────────────
+export interface PushStatus {
+  /** iPhones subscribed. */
+  phones: number;
+  last: { atMs: number; delivered: number; error: string | null } | null;
+}
+export const pushBridge = {
+  status: () => call<PushStatus>("push_status"),
+  /** «Probar»: one alert to every phone; how many took it. */
+  test: () => attempt<number>("push_test"),
+  forget: () => attempt<void>("push_forget"),
+  /** «Buscar mi iPhone»: the island says how it went, with «Abrir Buscar». */
+  findPhone: () => attempt<number>("push_find_phone"),
+};
+/** icloud.com/find rings the iPhone even on silent (Apple's iCloud guide). */
+export const FIND_MY_URL = "https://www.icloud.com/find";
 
 // ── Smart home: Home Assistant (crates/astra-app/src/smart_home.rs) ────────────
 

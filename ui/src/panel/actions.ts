@@ -79,6 +79,10 @@ export function buildActions(
     modes?: { current: AstraMode; set: (m: AstraMode) => void };
     /** «Mandar al móvil»: the clipboard to the island on the phone (when on). */
     sendPhone?: () => void;
+    /** «Buscar mi iPhone»: a notification with sound on the iPhone (when its switch is on). */
+    findPhone?: () => void;
+    /** «Abrir Buscar»: icloud.com/find, which rings it even on silent. */
+    openFind?: () => void;
     /** The smart home's tiles (when on and set up), and doing something to one. */
     home?: { tiles: HomeTile[]; act: (t: HomeTile, a: HomeAction) => void };
     /** "Salida de sonido": the outputs (the current one marked), and choosing one. */
@@ -248,6 +252,11 @@ export function buildActions(
       icon: "M8.5 3.5h7a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19V5a1.5 1.5 0 0 1 1.5-1.5ZM10.5 6h3M12 10v6M9.5 12.5 12 10l2.5 2.5",
       run: after(ctx.sendPhone),
     });
+  }
+  if (f.remote && ctx.findPhone) {
+    const glyph = "M8.5 3.5h7a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19V5a1.5 1.5 0 0 1 1.5-1.5ZM10.5 6h3M4.5 9.5a5 5 0 0 0 0 5M19.5 9.5a5 5 0 0 1 0 5";
+    list.push({ id: "find-phone", label: t("findPhone"), keywords: words("findPhone"), icon: glyph, run: after(ctx.findPhone) });
+    if (ctx.openFind) list.push({ id: "open-find", label: t("openFind"), keywords: words("findPhone"), icon: glyph, run: after(ctx.openFind) });
   }
   if (f.clipboard) {
     list.push({ id: "clip-clear", label: t("clipClear"), keywords: words("clipboard"), icon: "M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12", run: after(() => void clipboardBridge.clear()) });

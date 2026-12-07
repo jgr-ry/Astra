@@ -155,6 +155,23 @@ impl Service {
             Alert::Finished | Alert::Error => self.core.general.lock().announce_agent_finished,
             Alert::Approval | Alert::Question => true,
         };
+        // «Avisos del PC en el iPhone»: a request that waits in ASTRA (not
+        // one sent back to the terminal) reaches the phone too.
+        if out.alert == Some(Alert::Approval) && !away {
+            let who = self
+                .agents
+                .lock()
+                .approval
+                .as_ref()
+                .map(|a| (a.agent.clone(), a.tool.clone(), a.project.clone()));
+            if let Some((agent, tool, project)) = who {
+                crate::push::alert_t(
+                    &self.core,
+                    astra_core::webpush::Kind::Agent,
+                    &[("agent", &agent), ("tool", &tool), ("project", &project)],
+                );
+            }
+        }
         if let Some(alert) = out.alert.filter(|a| !paused && announce(*a)) {
             // Windows' Do not disturb (when ASTRA follows it) only keeps things
             // quiet: a request still waits in the drop, which just does not

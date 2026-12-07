@@ -277,6 +277,9 @@ pub fn open_url(url: String) -> Result<(), String> {
         "cal.com",
         // Settings › About: the weather's credit.
         "open-meteo.com",
+        // «Abrir Buscar» (Settings › iPhone, the palette, «Buscar mi iPhone»):
+        // icloud.com/find rings the iPhone even on silent.
+        "www.icloud.com",
     ];
     let rest = url.strip_prefix("https://").ok_or("invalid")?;
     // Browsers read "\\" as "/" and "user@host" as host: neither may hide the

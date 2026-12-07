@@ -88,6 +88,8 @@ fn fire(app: &AppHandle, core: &Arc<AppCore>) {
     let Some(ended) = ended else { return };
     tracing::info!(target: "core", total = ended.total, "timer ended");
     publish(app, core, Some(ended));
+    let length = astra_core::webpush::length(ended.total);
+    crate::push::alert_t(core, astra_core::webpush::Kind::Timer, &[("length", &length)]);
     if !core.general.lock().do_not_disturb {
         if let Some(s) = surface::surface() {
             s.alert(false);

@@ -54,6 +54,14 @@ const MAX_GROWING: usize = 8;
 /// something changed): at most twice a second.
 const FOLLOW_EVERY: Duration = Duration::from_millis(500);
 
+/// What the drop shows of the downloads now (for the island on the phone).
+static SHOWN: Mutex<Option<recent::Downloading>> = Mutex::new(None);
+
+/// The downloads going on, as the drop shows them (none at rest).
+pub fn downloading_now() -> Option<recent::Downloading> {
+    SHOWN.lock().clone()
+}
+
 /// Files waiting to settle.
 static SETTLING: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 /// When the drop last opened for an arrival.
@@ -352,15 +360,21 @@ async fn follow(app: AppHandle, core: Arc<AppCore>) {
             GROWING.lock().clear();
             None
         };
+        if let Some(f) = &finished {
+            let name = if f.name.is_empty() { "—" } else { f.name.as_str() };
+            crate::push::alert_t(&core, astra_core::webpush::Kind::Download, &[("name", name)]);
+        }
         // One that just finished shows its check while no other goes on.
         let next = next.or(finished);
         if next != shown {
             let _ = app.emit_to(surface::LABEL, "astra://downloading", &next);
+            SHOWN.lock().clone_from(&next);
             shown = next;
         }
         let idle = GROWING.lock().iter().all(|g| g.stalled(now));
         if !on || (idle && shown.as_ref().is_none_or(|d| d.done)) {
             FOLLOWING.store(false, std::sync::atomic::Ordering::Release);
+            SHOWN.lock().take();
             // A download that started between the check and now restarts it.
             if on
                 && GROWING.lock().iter().any(|g| !g.stalled(now_ms()))

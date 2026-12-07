@@ -54,6 +54,8 @@ button:disabled { opacity: 0.35; cursor: default; }
 }
 .island[data-kind="waiting"] { min-width: 260px; background: #1a1206; }
 .island[data-kind="music"] { min-width: 230px; }
+.island[data-kind="live"] { min-width: 200px; }
+.island[data-kind="live"] .dot { background: radial-gradient(circle at 35% 30%, #ffe3a3, var(--orange) 55%, #ff7a1a); }
 .island .dot {
   width: 22px; height: 22px; border-radius: 50%; flex: none;
   background: radial-gradient(circle at 35% 30%, #a7d8ff, #6b6bff 45%, #c23cff);
@@ -165,12 +167,62 @@ textarea::placeholder { color: var(--faint); }
 .steps { text-align: left; margin: 18px auto 0; padding: 0 0 0 20px; max-width: 360px; color: var(--text); }
 .steps li { margin: 0 0 10px; }
 a.link { display: flex; align-items: center; justify-content: center; text-decoration: none; margin: 18px auto 0; max-width: 360px; }
+/* «Actividad en directo»: what goes on on the PC, at the top. */
+.live { display: flex; flex-direction: column; gap: 8px; margin: -10px 0 18px; }
+.live:empty { display: none; }
+.act {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 22px;
+  background: #0b0b0b; box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.07), 0 10px 30px rgba(0, 0, 0, 0.55);
+  transform-origin: 50% 0;
+  animation: act-in 0.55s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+.act[data-leaving] { animation: act-out 0.32s cubic-bezier(0.4, 0, 1, 1) both; }
+@keyframes act-in { from { opacity: 0; transform: translateY(-10px) scale(0.86); filter: blur(10px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes act-out { from { opacity: 1; transform: none; filter: blur(0); } to { opacity: 0; transform: translateY(-8px) scale(0.9); filter: blur(8px); } }
+.act .glyph { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--card-2); }
+.act .glyph svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.act[data-k="timer"] .glyph { color: var(--orange); background: rgba(255, 159, 10, 0.16); }
+.act[data-k="download"] .glyph { color: var(--blue); background: rgba(10, 132, 255, 0.16); }
+.act[data-k="agent"] .glyph { color: #bf5af2; background: rgba(191, 90, 242, 0.16); }
+.act[data-k="recording"] .glyph { color: var(--red); background: rgba(255, 69, 58, 0.16); }
+.act[data-k="recording"] .glyph i { width: 12px; height: 12px; border-radius: 50%; background: var(--red); animation: breathe 1.2s ease-in-out infinite; }
+.act .main { min-width: 0; flex: 1; }
+.act .name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.act .sub { color: var(--dim); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.act .big { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; flex: none; }
+.act[data-k="timer"] .big { color: var(--orange); }
+.act[data-k="recording"] .big { color: var(--red); font-size: 17px; }
+.act .track { height: 4px; border-radius: 2px; background: var(--card-2); margin-top: 7px; overflow: hidden; position: relative; }
+.act .track > i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: currentColor; transition: width 1s linear; }
+.act[data-k="timer"] .track { color: var(--orange); }
+.act[data-k="download"] .track { color: var(--blue); }
+.act[data-k="agent"] .track { color: #bf5af2; }
+/* No total is known for a download, nor an end for an agent: a band that runs. */
+.act .track[data-run] > i { width: 35%; animation: run 1.4s ease-in-out infinite; }
+@keyframes run { from { left: -35%; } to { left: 100%; } }
+.act[data-done] .glyph { color: var(--green); background: rgba(48, 209, 88, 0.16); }
+.act[data-done] .track > i { width: 100% !important; left: 0; animation: none; background: var(--green); }
+
+/* Avisos en este iPhone */
+.push { padding: 14px 16px 16px; }
+.push .text { color: var(--dim); font-size: 14px; }
+.push .text[data-on] { color: var(--text); }
+.push .btns { display: flex; gap: 10px; margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .act { animation: fade-in 0.15s ease both !important; }
+  .act[data-leaving] { animation: fade-out 0.15s ease both !important; }
+  .act .track[data-run] > i { left: 0; width: 100%; opacity: 0.5; }
+}
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
 [hidden] { display: none !important; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *:not(.act), *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <div class="island-wrap"><div class="island" id="island" data-kind="offline"><span class="dot" id="islandDot"></span><span class="what" id="islandWhat"></span><span class="bars" id="islandBars" hidden><i></i><i></i><i></i></span></div></div>
+
+<div class="live" id="live" aria-live="polite"></div>
 
 <div id="gate" class="gate" hidden><div class="orb"></div><div id="gateText"></div><ol class="steps" id="gateSteps" hidden></ol><a class="btn primary link" id="gateCa" href="/r/ca.cer" hidden></a></div>
 
@@ -186,6 +238,15 @@ a.link { display: flex; align-items: center; justify-content: center; text-decor
   <section id="musicSec">
     <h2 data-w="music"></h2>
     <div class="card music" id="music"></div>
+  </section>
+
+  <section id="pushSec" hidden>
+    <h2 data-w="pushSec"></h2>
+    <div class="card push">
+      <div class="text" id="pushText"></div>
+      <div class="btns" id="pushBtns"></div>
+    </div>
+    <p class="hint" data-w="pushSound"></p>
   </section>
 
   <section id="notesSec">
@@ -273,6 +334,8 @@ function toast(text) {
 }
 
 function gate(text) {
+  $("live").textContent = "";
+  liveNow = [];
   $("gate").hidden = false;
   $("main").hidden = true;
   $("gateText").textContent = text;
@@ -530,6 +593,8 @@ function drawSent(s) {
 function drawIsland(s) {
   const ap = s.agents && s.agents.approval;
   if (ap) return island("waiting", w("islandWaiting", { agent: ap.agent }));
+  const t = s.live && s.live.timer;
+  if (t) return island("live", w("liveTimer") + " · " + hhmmss(timerLeft(t)));
   const m = s.media;
   if (m && m.title) {
     island("music", m.title + (m.artist ? " · " + m.artist : ""), artUrl);
@@ -539,8 +604,236 @@ function drawIsland(s) {
   island("idle", w("islandIdle"));
 }
 
+// ── «Actividad en directo»: the PC's timer, download, agent, recording ──
+// A real Live Activity needs a native app (ActivityKit); this is the page's
+// own, while it is open. Each one comes in and goes out animated.
+const GLYPH = {
+  timer: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3h4M12 3v3.5"/></svg>',
+  download: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>',
+  done: '<svg viewBox="0 0 24 24"><path d="m5.5 12.5 4 4 9-9"/></svg>',
+  agent: '<svg viewBox="0 0 24 24"><path d="m6 8 4 4-4 4M12 16h6"/></svg>',
+};
+const timerLeft = (t) => (t.state === "running" && t.endsAtMs ? Math.max(0, t.endsAtMs - (Date.now() + clockOffset)) : t.leftMs);
+const size = (b) => (b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : b >= 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1e3)) + " KB");
+const hhmmss = (ms) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  return (h ? h + ":" + String(Math.floor(s / 60) % 60).padStart(2, "0") : Math.floor(s / 60)) + ":" + String(s % 60).padStart(2, "0");
+};
+
+/** What goes on now, each with its key: the same key keeps its card. */
+function liveItems(s) {
+  const out = [];
+  const l = s.live;
+  if (!s.features.live || !l) return out;
+  if (l.timer) out.push({ k: "timer", t: l.timer });
+  if (l.download) out.push({ k: "download", d: l.download });
+  const busy = s.agents && s.agents.sessions.filter((x) => x.state === "working" || x.state === "thinking").sort((a, b) => b.updatedAtMs - a.updatedAtMs)[0];
+  if (busy && !(s.agents && s.agents.approval)) out.push({ k: "agent", a: busy });
+  if (l.recording) out.push({ k: "recording", r: l.recording });
+  return out;
+}
+
+function liveCard(item) {
+  const c = el("div", "act");
+  c.dataset.k = item.k;
+  const g = el("span", "glyph");
+  if (item.k === "recording") g.append(el("i")); else g.innerHTML = GLYPH[item.k];
+  const main = el("div", "main");
+  main.append(el("div", "name"), el("div", "sub"));
+  const track = el("div", "track");
+  track.append(el("i"));
+  main.append(track);
+  c.append(g, main, el("span", "big"));
+  return c;
+}
+
+function fillCard(c, item) {
+  const name = c.querySelector(".name"), sub = c.querySelector(".sub"), big = c.querySelector(".big");
+  const track = c.querySelector(".track"), bar = track.firstChild;
+  delete c.dataset.done;
+  if (item.k === "timer") {
+    const t = item.t, left = timerLeft(t);
+    name.textContent = w("liveTimer");
+    sub.textContent = t.state === "paused" ? w("livePaused") : w("liveOf", { total: hhmmss(t.totalMs) });
+    big.textContent = hhmmss(left);
+    track.hidden = false;
+    delete track.dataset.run;
+    bar.style.width = (t.totalMs ? (100 * (t.totalMs - left)) / t.totalMs : 0).toFixed(2) + "%";
+  } else if (item.k === "download") {
+    const d = item.d;
+    const glyph = c.querySelector(".glyph");
+    if (d.done) {
+      c.dataset.done = "";
+      glyph.innerHTML = GLYPH.done;
+      name.textContent = w("liveDone");
+      sub.textContent = d.name || "";
+      big.textContent = "";
+    } else {
+      glyph.innerHTML = GLYPH.download;
+      name.textContent = d.count > 1 ? w("liveDownloads", { n: d.count }) : d.name || w("liveDownload");
+      sub.textContent = size(d.bytes) + (d.speed ? " · " + size(d.speed) + "/s" : "");
+      big.textContent = "";
+    }
+    track.hidden = false;
+    track.dataset.run = "";
+  } else if (item.k === "agent") {
+    name.textContent = w("liveAgent", { agent: item.a.agent });
+    sub.textContent = item.a.project + (item.a.step ? " · " + item.a.step : "");
+    big.textContent = "";
+    track.hidden = false;
+    track.dataset.run = "";
+  } else {
+    name.textContent = w("liveRecording");
+    sub.textContent = w("liveRecordingHint");
+    big.textContent = hhmmss(Date.now() + clockOffset - item.r.sinceMs);
+    track.hidden = true;
+  }
+}
+
+let liveNow = [];
+function drawLive(s) {
+  liveNow = liveItems(s);
+  const box = $("live");
+  const keep = new Set(liveNow.map((i) => i.k));
+  for (const c of [...box.children]) {
+    if (!keep.has(c.dataset.k) && !c.dataset.leaving) {
+      // Out animated, then gone.
+      c.dataset.leaving = "";
+      const go = () => c.remove();
+      c.addEventListener("animationend", go, { once: true });
+      setTimeout(go, 1000);
+    }
+  }
+  for (const item of liveNow) {
+    let c = [...box.children].find((x) => x.dataset.k === item.k && !x.dataset.leaving);
+    if (!c) {
+      c = liveCard(item);
+      box.append(c);
+    }
+    fillCard(c, item);
+  }
+}
+// The countdown and the recording's clock tick on the phone between asks.
+setInterval(() => {
+  const box = $("live");
+  for (const item of liveNow) {
+    if (item.k !== "timer" && item.k !== "recording") continue;
+    const c = [...box.children].find((x) => x.dataset.k === item.k && !x.dataset.leaving);
+    if (c) fillCard(c, item);
+  }
+  if (last && last.live && last.live.timer && !(last.agents && last.agents.approval)) drawIsland(last);
+}, 1000);
+
+// ── Avisos en este iPhone (Web Push; only over HTTPS, from the Home Screen) ──
+let swReg = null, pushKey = null, pushSub = null, pushBusy = false, pushReady = false;
+const pushable = () => window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const homeScreen = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+const keyBytes = (b64) => {
+  const s = atob(b64.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b64.length + 3) % 4));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+};
+const sameKey = (a, b) => {
+  if (!a || !b) return false;
+  const x = new Uint8Array(a);
+  return x.length === b.length && x.every((v, i) => v === b[i]);
+};
+
+async function pushPrepare() {
+  if (pushReady || !pushable()) return;
+  pushReady = true;
+  try {
+    swReg = await navigator.serviceWorker.register("/r/sw.js", { scope: "/r" });
+    const r = await api("/push/key");
+    const j = await r.json();
+    if (j.ok) pushKey = keyBytes(j.key);
+    pushSub = await swReg.pushManager.getSubscription();
+    // Made with another key (ASTRA's was renewed): of no use now.
+    if (pushSub && pushKey && !sameKey(pushSub.options && pushSub.options.applicationServerKey, pushKey)) {
+      await pushSub.unsubscribe();
+      pushSub = null;
+    }
+    // Told again on each opening: the PC may have forgotten it.
+    if (pushSub) await api("/push", pushSub.toJSON());
+  } catch (e) {
+    if (e.message !== "key") pushReady = false;
+  }
+  if (last) drawPush(last);
+}
+
+function drawPush(s) {
+  const sec = $("pushSec");
+  sec.hidden = !s.features.push;
+  if (!s.features.push) return;
+  const text = $("pushText"), btns = $("pushBtns");
+  btns.textContent = "";
+  delete text.dataset.on;
+  const button = (label, primary, fn) => {
+    const b = el("button", "btn" + (primary ? " primary" : ""), label);
+    b.disabled = pushBusy;
+    b.onclick = fn;
+    btns.append(b);
+  };
+  if (!pushable()) {
+    text.textContent = /iPhone|iPad/.test(navigator.userAgent) && !homeScreen() ? w("pushHome") : w("pushNoSupport");
+    return;
+  }
+  if (Notification.permission === "denied") { text.textContent = w("pushDenied"); return; }
+  if (pushSub) {
+    text.textContent = w("pushOnNow");
+    text.dataset.on = "";
+    button(w("pushTest"), false, pushTest);
+    button(w("pushStop"), false, pushStop);
+    return;
+  }
+  text.textContent = w("pushIntro");
+  button(w("pushEnable"), true, pushEnable);
+}
+
+// iOS asks for the permission only from a tap, and the subscription must be
+// asked for at once in it (Apple): the worker and the key are ready before.
+function pushEnable() {
+  if (!swReg || !pushKey) { toast(w("pushFailed")); pushPrepare(); return; }
+  pushBusy = true;
+  drawPush(last);
+  swReg.pushManager
+    .subscribe({ userVisibleOnly: true, applicationServerKey: pushKey })
+    .then(async (sub) => {
+      const r = await api("/push", sub.toJSON());
+      if (!r.ok) throw new Error("pc");
+      pushSub = sub;
+      toast(w("pushEnabled"));
+    })
+    .catch(() => toast(Notification.permission === "denied" ? w("pushDenied") : w("pushFailed")))
+    .finally(() => { pushBusy = false; if (last) drawPush(last); });
+}
+
+async function pushTest() {
+  try {
+    const r = await api("/push/test", {});
+    toast(r.ok ? w("pushTested") : w("failed"));
+  } catch (_) { toast(w("failed")); }
+}
+
+async function pushStop() {
+  if (!pushSub) return;
+  pushBusy = true;
+  drawPush(last);
+  const endpoint = pushSub.endpoint;
+  try {
+    await pushSub.unsubscribe();
+    await api("/push/stop", { endpoint });
+    pushSub = null;
+  } catch (_) { toast(w("failed")); }
+  pushBusy = false;
+  if (last) drawPush(last);
+}
+
 function draw(s) {
   last = s;
+  drawLive(s);
+  if (s.features.push) pushPrepare();
+  drawPush(s);
   $("gate").hidden = true;
   $("main").hidden = false;
   const st = $("statusLine");
@@ -553,7 +846,7 @@ function draw(s) {
   drawSent(s);
   // The section that matters goes first: a request waiting, then the music.
   const main = $("main");
-  const order = s.agents && (s.agents.approval || s.agents.sessions.length) ? ["agentsSec", "musicSec", "notesSec"] : ["musicSec", "agentsSec", "notesSec"];
+  const order = s.agents && (s.agents.approval || s.agents.sessions.length) ? ["agentsSec", "musicSec", "notesSec", "pushSec"] : ["musicSec", "agentsSec", "notesSec", "pushSec"];
   let after = $("statusLine");
   for (const id of order) { after.after($(id)); after = $(id); }
 }

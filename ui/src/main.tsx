@@ -113,6 +113,9 @@ import {
   DEFAULT_PERSONALITY,
   phoneBridge,
   remoteBridge,
+  pushBridge,
+  integrationsBridge,
+  FIND_MY_URL,
   type PhoneDevice,
   effectiveLook,
   personalityBridge,
@@ -948,7 +951,10 @@ async function main() {
     // Notes from automations wait in the drop until dismissed; a rule can also
     // open the drop on a view.
     const [notices, setNotices] = createSignal<Notice[]>(
-      (boot?.notices ?? []).slice(0, 5),
+      // `?notice=find` (browser preview): «Buscar mi iPhone» just went.
+      !IS_TAURI && query.get("notice") === "find"
+        ? [{ id: "find-preview", title: catalog.t("push.sentTitle"), text: catalog.t("push.sentText"), find: true }]
+        : (boot?.notices ?? []).slice(0, 5),
     );
     // A reminder of an event (Today) and one of the user's own have sounds of their own in Settings.
     const noticeSound = (id: string): SoundEvent =>
@@ -1340,7 +1346,7 @@ async function main() {
           noticeOf: (() => {
             const first = notices()[0];
             const k = first ? noticeKind(first.id) : "note";
-            return k === "note" ? null : k;
+            return k === "note" || k === "find" ? null : k;
           })(),
           // Unread notifications: the newest one's app logo, not a generic glyph.
           noticeLogo: f.notifications
@@ -1795,6 +1801,9 @@ async function main() {
                 ? { tiles: home.tiles(), act: (t, a) => home.act(t, a) }
                 : undefined,
             sendPhone: () => void remoteBridge.sendClipboard(),
+            // «Buscar mi iPhone» (its switch on): the island then says how it went.
+            findPhone: snap()?.general.phonePush?.find && snap()?.general.remoteHttps ? () => void pushBridge.findPhone() : undefined,
+            openFind: () => void integrationsBridge.openUrl(FIND_MY_URL),
             outputs: {
               list: outputs.list(),
               choose: (id) => void outputs.choose(id),

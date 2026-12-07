@@ -1201,6 +1201,12 @@
           "to": "Apple (caldav.icloud.com)",
           "sent": "El teu Apple ID i la contrasenya d'app, i només les peticions del teu calendari (quins calendaris tens i els esdeveniments dels propers 7 dies)",
           "when": "Cada 15 min, només si el connectes (Configuració › iPhone)"
+        },
+        "21": {
+          "what": "Avisos del PC a l'iPhone i «Cercar el meu iPhone»",
+          "to": "Apple (web.push.apple.com), que els lliura al teu iPhone",
+          "sent": "L'avís xifrat per al teu iPhone (Apple no el pot llegir; veu quan i quant ocupa) i una signatura de l'ASTRA amb l'adreça del projecte. Mai codis de verificació",
+          "when": "Només amb el seu interruptor encès, per als avisos que marquis"
         }
       },
       "keepsTitle": "Què es queda al teu PC",
@@ -2266,7 +2272,48 @@
         "iphone": "iPhone",
         "icloud": "iCloud",
         "shortcuts": "Dreceres"
-      }
+      },
+      "pushTitle": "Avisos del PC a l'iPhone",
+      "pushNote": "Van del PC al servei d'avisos d'Apple (web.push.apple.com) i d'allà a l'iPhone, xifrats per a ell: Apple els lliura però no els pot llegir. És l'únic que surt de casa a «L'illa al mòbil». Els codis de verificació no s'envien mai. Cal la connexió xifrada (HTTPS) i la pàgina desada a la pantalla d'inici (iOS 16.4 o posterior).",
+      "push": "Avisos del PC a l'iPhone",
+      "pushHint": "Els avisos que triïs arriben a l'iPhone com els de qualsevol app, encara que la pàgina estigui tancada.",
+      "pushInfo": "Web Push per a apps web de la pantalla d'inici (iOS 16.4+). A l'illa del mòbil, toca «Rebre avisos del PC» i l'iOS et demanarà permís. L'ASTRA crea una clau per signar els avisos (al magatzem segur del Windows) i xifra cadascun per al teu iPhone; a Apple només li arriba quan i quant ocupa. Com a molt uns quants per minut; si Apple diu que l'iPhone ja no existeix, s'oblida.",
+      "pushNeedsHttps": "Necessita la connexió xifrada (HTTPS): sense ella l'iOS no deixa rebre avisos.",
+      "pushWhich": "Quins avisos",
+      "pushWhichHint": "Marca els que vulguis a l'iPhone.",
+      "pushAgent": "Un agent de codi espera el teu permís",
+      "pushTimer": "Acaba un temporitzador o un recordatori",
+      "pushDownload": "Acaba una baixada",
+      "pushCall": "Una trucada perduda al PC",
+      "pushBattery": "Bateria del PC baixa (20 %)",
+      "pushPhones": "iPhone que els reben",
+      "pushPhonesNone": "Cap encara: obre l'illa al mòbil des de la pantalla d'inici i toca «Rebre avisos del PC».",
+      "pushPhonesN": "{n} iPhone",
+      "pushLastOk": "Darrer avís: lliurat a Apple per a {n} iPhone.",
+      "pushLastErr": "Darrer avís: no ha sortit ({why}).",
+      "pushTest": "Provar",
+      "pushForget": "Oblidar els iPhone",
+      "pushTested": "Avís de prova enviat.",
+      "pushForgot": "Cap iPhone rep ja els avisos.",
+      "pushErr": "No s'ha pogut: {why}",
+      "find": "Cercar el meu iPhone",
+      "findHint": "«Cercar el meu iPhone» a la paleta: un avís amb so a l'iPhone («El teu PC t'està buscant»).",
+      "findInfo": "Sona amb el so d'avisos de l'iPhone, així que no se sent si està en silenci o amb una concentració: una pàgina no s'ho pot saltar. Per a això, «Obrir Cercar» obre icloud.com/find, que el fa sonar encara que estigui en silenci (amb el teu Apple ID).",
+      "openFind": "Obrir Cercar",
+      "live": "Activitat en directe",
+      "liveHint": "Amb l'illa del mòbil oberta, a dalt: el temporitzador, una baixada, un agent treballant o un enregistrament de pantalla.",
+      "liveInfo": "Una Activitat en directe de veritat (a la pantalla de bloqueig i la Dynamic Island de l'iPhone) necessita una app nativa: una pàgina web no la pot crear. Això és el mateix dins la pàgina, mentre està oberta, amb el que ja pregunta cada 3 s a la xarxa de casa. D'una baixada només se n'envia el nom.",
+      "pushWhy": {
+        "noPhone": "cap iPhone no els rep encara",
+        "network": "sense connexió amb Apple",
+        "https": "falta la connexió xifrada (HTTPS)",
+        "off": "està apagat",
+        "tooMany": "massa seguits; espera un minut",
+        "gone": "Apple diu que aquest iPhone ja no els rep",
+        "keyStore": "el magatzem segur del Windows no ha respost",
+        "other": "Apple ha respost {why}"
+      },
+      "liveNeedsRemote": "Encén abans «Obre l'ASTRA al mòbil»."
     },
     "smartHome": {
       "title": "Casa",
@@ -2758,7 +2805,9 @@
         "anc": "Cancel·lació de soroll",
         "transparency": "Mode Transparència",
         "adaptive": "Àudio Adaptatiu"
-      }
+      },
+      "findPhone": "Cercar el meu iPhone",
+      "openFind": "Obrir Cercar (sona encara que estigui en silenci)"
     },
     "keywords": {
       "media": "música cançó reprodueix pausa següent anterior spotify",
@@ -2780,7 +2829,8 @@
       "screen": "pantalla veure captura explicar error ajuda què és això",
       "sendPhone": "mòbil iphone telèfon enviar porta-retalls copiar",
       "output": "sortida so àudio altaveus auriculars airpods bluetooth dispositiu canviar",
-      "noise": "airpods soroll cancel·lació transparència adaptatiu anc auriculars"
+      "noise": "airpods soroll cancel·lació transparència adaptatiu anc auriculars",
+      "findPhone": "cercar iphone mòbil telèfon sonar perdut on trobar"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth i dispositius",
@@ -3615,7 +3665,7 @@
         "8": "Dictat → huggingface.co (la pàgina d'OpenAI): només la primera vegada que el fas servir, la baixada del model de veu. La teva veu es passa a text al teu PC i no en surt mai.",
         "9": "Accions amb la selecció → la IA del xat: el text que tenies seleccionat, només quan tries a la paleta què fer-ne (Resumir, Traduir…).",
         "10": "Casa → només l'adreça del teu Home Assistant que escriguis, amb el teu token. Apagat de sèrie.",
-        "11": "Dreceres de l'iPhone i l'illa al mòbil → no surt res de casa: l'ASTRA escolta a la teva xarxa, amb una clau secreta per a cadascuna, només si les encens. Els codis de verificació mai van al mòbil.",
+        "11": "Dreceres de l'iPhone i l'illa al mòbil → no surt res de casa: l'ASTRA escolta a la teva xarxa, amb una clau secreta per a cadascuna, només si les encens. Els codis de verificació mai van al mòbil. Si encens «Avisos del PC a l'iPhone», els avisos que marquis van xifrats a Apple (web.push.apple.com), que els lliura al teu iPhone sense poder-los llegir.",
         "12": "Resumir avisos → la IA del xat: l'app, el títol i el text dels avisos, només en prémer-ho (mai d'apps silenciades).",
         "13": "«Ei ASTRA» → la IA del xat rep el que dius després de la frase només si és una pregunta; les ordres (música, temporitzador, modes…) es fan al teu PC."
       },
@@ -4155,7 +4205,54 @@
       "httpsStep3": "Configuració › General › Informació › Configuració de confiança de certificats: activa ASTRA Local CA.",
       "httpsStep4": "Escaneja el segon codi (l'enllaç) a Configuració › iPhone del teu PC.",
       "httpsGet": "Baixa el certificat",
-      "unmute": "Activa el so"
+      "unmute": "Activa el so",
+      "pushSec": "Avisos en aquest iPhone",
+      "pushSound": "Sonen amb el so d'avisos de l'iPhone, tret que estigui en silenci o amb una concentració que els silenciï.",
+      "pushIntro": "Rep aquí els avisos del PC que triïs a Configuració › iPhone, com els de qualsevol app.",
+      "pushEnable": "Rebre avisos del PC",
+      "pushEnabled": "Avisos activats",
+      "pushOnNow": "Aquest iPhone rep els avisos del PC.",
+      "pushTest": "Provar",
+      "pushStop": "Deixar de rebre",
+      "pushHome": "Per rebre avisos, afegeix aquesta pàgina a la pantalla d'inici (Compartir › Afegir a la pantalla d'inici) i obre-la des d'allà: l'iOS només els permet a les apps web de la pantalla d'inici (iOS 16.4 o posterior).",
+      "pushNoSupport": "Aquest navegador no pot rebre avisos d'una pàgina.",
+      "pushDenied": "Els avisos estan bloquejats per a l'ASTRA. Activa'ls a Configuració › Notificacions › ASTRA.",
+      "pushFailed": "No s'han pogut activar els avisos. Torna-ho a provar.",
+      "pushTested": "Avís enviat",
+      "liveTimer": "Temporitzador",
+      "livePaused": "En pausa",
+      "liveOf": "de {total}",
+      "liveDownload": "Baixant",
+      "liveDownloads": "{n} baixades",
+      "liveDone": "Baixada acabada",
+      "liveAgent": "{agent} està treballant",
+      "liveRecording": "Enregistrant la pantalla",
+      "liveRecordingHint": "Al PC"
     }
+  },
+  "push": {
+    "agentTitle": "{agent} espera el teu permís",
+    "agentBody": "{tool} a {project}. Obre-ho per permetre-ho o denegar-ho.",
+    "timerTitle": "Temporitzador",
+    "timerBody": "Han passat els {length}.",
+    "downloadTitle": "Baixada acabada",
+    "downloadBody": "{name}",
+    "callTitle": "Trucada perduda al PC",
+    "callBody": "{who} · {app}",
+    "batteryTitle": "Bateria del PC baixa",
+    "batteryBody": "Queda un {percent} %. Endolla'l aviat.",
+    "findTitle": "El teu PC t'està buscant",
+    "findBody": "Des de {pc}. Aquí ets!",
+    "testTitle": "ASTRA",
+    "testBody": "Així et arribaran els avisos del PC.",
+    "sentTitle": "iPhone avisat",
+    "sentText": "En silenci no sona.",
+    "notSentTitle": "No s'ha pogut avisar l'iPhone",
+    "notSent": {
+      "noPhone": "Cap iPhone rep els avisos del PC: activa'ls a l'illa del mòbil. Mentrestant, «Obrir Cercar».",
+      "network": "Sense connexió amb el servei d'avisos d'Apple. Prova «Obrir Cercar».",
+      "other": "Apple no ho ha acceptat ({why}). Prova «Obrir Cercar»."
+    },
+    "openFind": "Obrir Cercar"
   }
 }

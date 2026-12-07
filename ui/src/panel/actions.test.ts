@@ -55,6 +55,30 @@ const ids = (over: Partial<Parameters<typeof buildActions>[1]> = {}) =>
   }).map((a) => a.id);
 
 describe("palette actions", () => {
+  it("«Buscar mi iPhone» shows with its switch on and «Abrir Buscar» beside it", () => {
+    const find = { findPhone: () => {}, openFind: () => {} };
+    expect(ids(find)).not.toContain("find-phone");
+    const on = buildActions(c, {
+      features: { ...ALL, remote: true },
+      hasMedia: false,
+      playing: false,
+      media: () => {},
+      dnd: false,
+      setDnd: () => {},
+      newChat: () => {},
+      agentSession: null,
+      quit: () => {},
+      close: () => {},
+      ...find,
+    });
+    expect(on.map((a) => a.id)).toEqual(expect.arrayContaining(["find-phone", "open-find"]));
+    expect(on.find((a) => a.id === "find-phone")?.label).toBe("Find my iPhone");
+    // Found by its words in every language.
+    expect(on.find((a) => a.id === "find-phone")?.keywords).toContain("cercar");
+    const off = buildActions(c, { features: { ...ALL, remote: true }, hasMedia: false, playing: false, media: () => {}, dnd: false, setDnd: () => {}, newChat: () => {}, agentSession: null, quit: () => {}, close: () => {}, openFind: () => {} });
+    expect(off.map((a) => a.id)).not.toContain("open-find");
+  });
+
   it("each action shows only when it can do something", () => {
     expect(ids()).toEqual(["media-toggle", "media-next", "media-prev", "agent-terminal", "agent-editor", "dnd", "new-chat", "settings", "integrations", "clip-clear", "quit"]);
     // Nothing playing: no media controls.
