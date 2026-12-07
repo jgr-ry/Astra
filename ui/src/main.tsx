@@ -140,7 +140,7 @@ import { Catalog } from "./shared/i18n";
 import { Sounds, type Cue } from "./shared/sound";
 import type { SoundEvent } from "./shared/bridge";
 import { applyTheme } from "./shared/theme";
-import { accentOf } from "./shared/look";
+import { accentOf, glassOn, glassTint, paintPreviewWallpaper, PREVIEW_WALLPAPER_INFO, previewWallpaper } from "./shared/look";
 import { behaveLikeAnApp } from "./shared/appwindow";
 import "./global.css";
 
@@ -245,6 +245,8 @@ async function main() {
   const initialPlacement: Placement =
     latest ?? boot?.placement ?? browserPlacement();
   const query = new URLSearchParams(location.search);
+  // Browser preview (`?glass`, `?wallpaper=`): a wallpaper behind the drop.
+  paintPreviewWallpaper();
   const outline = boot?.outline ?? query.has("outline");
   const root = document.getElementById("root");
   if (!root) return;
@@ -336,8 +338,23 @@ async function main() {
       const theme = snap()?.appearance.theme ?? "dark";
       return theme === "system" ? (systemLight() ? "light" : "dark") : theme;
     };
-    // Windows' accent colour, or ASTRA's blue (also when Windows has none).
-    const accent = () => accentOf(snap());
+    // Windows' accent colour, the wallpaper's, or ASTRA's blue (also when
+    // Windows has none). The browser preview's `?accent=wallpaper` takes its
+    // wallpaper's (`?wallpaper=`).
+    const previewWall = previewWallpaper();
+    const accent = () =>
+      !snap() && previewWall && query.get("accent") === "wallpaper"
+        ? PREVIEW_WALLPAPER_INFO[previewWall].accent
+        : accentOf(snap());
+    // «Liquid Glass» (Appearance), solid with Reduce transparency; its tint
+    // stronger over a bright wallpaper so the text keeps reading.
+    const glass = () => {
+      if (!glassOn(snap())) return null;
+      const top =
+        snap()?.wallpaper?.topLuminance ??
+        (previewWall ? PREVIEW_WALLPAPER_INFO[previewWall].topLuminance : null);
+      return { tint: glassTint(tone(), top, look().contrast) };
+    };
 
     // ── Sounds (only when nothing asks for quiet) ─────────────────────────────
     const sounds = new Sounds();
@@ -1826,6 +1843,7 @@ async function main() {
         contrast={look().contrast}
         tone={tone()}
         accent={accent()}
+        glass={glass()}
         outline={outline}
         view={views[current()]}
         pager={{

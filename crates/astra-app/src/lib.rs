@@ -64,6 +64,7 @@ mod tray;
 mod uninstall;
 mod updates;
 mod voice;
+mod wallpaper;
 mod whatsnew;
 
 use std::path::Path;
@@ -628,6 +629,8 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             // Automations listen first, so they hear the others start.
             automations::start(&handle, setup_core.clone());
             surface::start(&handle, setup_core.clone());
+            // The wallpaper's colour, only while the glass or that accent wants it.
+            wallpaper::apply(&handle, &setup_core.appearance.lock().clone());
             media::start(&handle, setup_core.clone());
             agents::start(&handle, setup_core.clone());
             integrations::start(&handle, setup_core.clone());

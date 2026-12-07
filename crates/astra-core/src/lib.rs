@@ -60,6 +60,7 @@ pub mod steam;
 pub mod timer;
 pub mod tokens;
 pub mod voice;
+pub mod wallpaper;
 pub mod weather;
 pub mod whatsnew;
 pub mod x509;

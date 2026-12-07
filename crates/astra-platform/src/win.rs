@@ -774,8 +774,8 @@ unsafe extern "system" fn window_subclass(
     _data: usize,
 ) -> LRESULT {
     use windows::Win32::UI::WindowsAndMessaging::{
-        PBT_APMRESUMEAUTOMATIC, PBT_APMSUSPEND, PBT_POWERSETTINGCHANGE, SPI_SETCLIENTAREAANIMATION, SPI_SETWORKAREA,
-        WM_POWERBROADCAST, WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
+        PBT_APMRESUMEAUTOMATIC, PBT_APMSUSPEND, PBT_POWERSETTINGCHANGE, SPI_SETCLIENTAREAANIMATION, SPI_SETDESKWALLPAPER,
+        SPI_SETWORKAREA, WM_POWERBROADCAST, WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
     };
     let system = |e: crate::SystemEvent| {
         if let Some(cb) = SYSTEM_CALLBACK.get() {
@@ -808,6 +808,8 @@ unsafe extern "system" fn window_subclass(
             display();
         } else if spi == SPI_SETCLIENTAREAANIMATION.0 {
             system(crate::SystemEvent::Animations);
+        } else if spi == SPI_SETDESKWALLPAPER.0 {
+            system(crate::SystemEvent::Wallpaper);
         } else if lparam.0 != 0 {
             // SAFETY: for WM_SETTINGCHANGE a non-zero lParam is the name of the
             // changed section, a NUL-terminated string the system marshals.

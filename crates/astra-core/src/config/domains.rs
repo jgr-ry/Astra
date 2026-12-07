@@ -705,6 +705,10 @@ pub enum AccentSource {
     Windows,
     /// ASTRA's own blue.
     Astra,
+    /// The wallpaper's own colour, tamed (astra-core `wallpaper`): read again
+    /// whenever the wallpaper changes. Windows' accent while there is none
+    /// (a grey wallpaper, Linux).
+    Wallpaper,
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -713,6 +717,10 @@ pub struct AppearanceConfig {
     pub theme: Theme,
     pub drop_tone: DropTone,
     pub accent: AccentSource,
+    /// «Liquid Glass»: the island, the drop, the panel and Settings as tinted
+    /// glass with a lit rim instead of solid. Off: the classic solid look.
+    /// Accessibility › Reduce transparency turns it back to solid.
+    pub glass: bool,
 }
 
 /// How big the text is, in ASTRA's windows and the open panel.
@@ -1293,6 +1301,10 @@ mod tests {
         let old: AppearanceConfig = serde_json::from_str(r#"{"theme":"dark"}"#).unwrap();
         assert_eq!(old.drop_tone, DropTone::Dark);
         assert_eq!(old.accent, AccentSource::Windows);
+        assert!(!old.glass, "the classic look stays the default");
+        let glass: AppearanceConfig = serde_json::from_str(r#"{"accent":"wallpaper","glass":true}"#).unwrap();
+        assert_eq!(glass.accent, AccentSource::Wallpaper);
+        assert!(glass.glass);
         let a: AccessibilityConfig = serde_json::from_str(r#"{"textSize":"large"}"#).unwrap();
         assert_eq!(a.text_size, TextSize::Large);
         assert!(a.follow_system_contrast && a.follow_system_transparency);

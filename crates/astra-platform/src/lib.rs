@@ -42,6 +42,7 @@ pub mod speech;
 pub mod steam;
 pub mod system;
 pub mod volume_keys;
+pub mod wallpaper;
 
 /// A raw window handle passed between threads (`HWND` as an integer; unused on Linux).
 pub type RawWindow = isize;
@@ -64,6 +65,8 @@ pub enum SystemEvent {
     Look,
     /// Display language or regional formats changed.
     Locale,
+    /// The desktop wallpaper changed (see `wallpaper`).
+    Wallpaper,
     /// The PC is going to sleep / came back.
     Suspend,
     Resume,

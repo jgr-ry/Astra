@@ -3,6 +3,7 @@
 
 import { createResource, createSignal, For, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
 import {
+  effectiveLook,
   recordBridge,
   type SoundInput,
   steamBridge,
@@ -87,6 +88,7 @@ import { linesOf } from "../shared/lines";
 import { ShapeChooser } from "../shared/ShapeChooser";
 import { goToPage } from "./nav";
 import { withCurrent } from "./options";
+import { accentOf } from "../shared/look";
 
 type P = { store: SettingsStore };
 
@@ -253,7 +255,19 @@ export function AppearancePage(props: P): JSX.Element {
   const t = tr(props);
   const s = () => props.store.snap()!;
   const systemAccent = () => s().systemLook?.accent ?? null;
-  const accentNow = () => (s().appearance.accent === "astra" ? ASTRA_BLUE : (systemAccent() ?? ASTRA_BLUE));
+  const accentNow = () => accentOf(s());
+  const linux = () => s().platform?.os === "linux";
+  // Why the accent is what it is: the wallpaper's has none to give (or this
+  // system cannot read it), or there is no system accent at all.
+  const accentHint = () => {
+    if (s().appearance.accent === "wallpaper") {
+      if (linux()) return t("appearance.accentWallpaperLinux");
+      if (s().wallpaper && !s().wallpaper?.accent) return t("appearance.accentWallpaperNone");
+    }
+    return systemAccent() ? t("appearance.accentHint") : t("appearance.accentNone");
+  };
+  // Reduce transparency (Accessibility, or Windows' while following it) keeps it solid.
+  const opaque = () => (s().accessibility && s().systemLook ? effectiveLook(s().accessibility, s().systemLook).opaque : false);
   return (
     <Page title={t("appearance.title")} subtitle={t("appearance.subtitle")}>
       <Group>
@@ -281,18 +295,24 @@ export function AppearancePage(props: P): JSX.Element {
             onChange={(v) => void props.store.update("appearance", { dropTone: v })}
           />
         </Row>
-        {/* No accent from the system (Linux): said where the choice is. */}
-        <Row label={t("appearance.accent")} description={systemAccent() ? t("appearance.accentHint") : t("appearance.accentNone")}>
+        {/* No accent from the system (Linux), or none in the wallpaper: said where the choice is. */}
+        <Row label={t("appearance.accent")} description={accentHint()} info={t("appearance.accentInfo")}>
           <span class="swatch" style={{ background: accentNow() }} aria-hidden="true" />
           <Segmented<AccentSource>
             label={t("appearance.accent")}
             value={s().appearance.accent ?? "windows"}
             options={[
               { value: "windows", label: t("appearance.accentWindows") },
+              { value: "wallpaper", label: t("appearance.accentWallpaper"), disabled: linux() },
               { value: "astra", label: t("appearance.accentAstra") },
             ]}
             onChange={(v) => void props.store.update("appearance", { accent: v })}
           />
+        </Row>
+      </Group>
+      <Group>
+        <Row label={t("appearance.glass")} description={s().appearance.glass && opaque() ? t("appearance.glassOpaque") : t("appearance.glassHint")} info={t("appearance.glassInfo")}>
+          <Toggle label={t("appearance.glass")} checked={!!s().appearance.glass} onChange={(v) => void props.store.update("appearance", { glass: v })} />
         </Row>
       </Group>
       <Group>
@@ -304,8 +324,6 @@ export function AppearancePage(props: P): JSX.Element {
   );
 }
 
-/** ASTRA's own accent, when Windows' is not wanted (or there is none: Linux). */
-const ASTRA_BLUE = "#0a84ff";
 
 export function AccessibilityPage(props: P): JSX.Element {
   const t = tr(props);

@@ -78,6 +78,10 @@ export interface BubbleElements {
   /** Notch and island modes: the mascot's place, over the first stretch (not clipped). */
   mascot?: HTMLElement | null;
   debug: HTMLElement | null;
+  /** «Liquid Glass»: the paths that draw the sheen, the rim and the edge
+   *  light (and clip the edge band), redrawn with the drop's outline while
+   *  the glass is on (`setGlass`); never touched without it. */
+  glass?: SVGPathElement[];
 }
 
 /** Gravity for the falling droplet, px/s². */
@@ -276,6 +280,24 @@ export class BubbleController {
 
   /** Accessibility › Text size: the content is zoomed (CSS `zoom` on the
    * panel, bubble.css), so the shape grows by the same factor. */
+  /** The glass on or off: its paths follow the drop's outline only while on. */
+  setGlass(on: boolean): void {
+    this.glassOn = on;
+    this.glassD = "";
+    if (on) this.drawGlass(this.els.drop.getAttribute("d") ?? "");
+  }
+
+  private glassOn = false;
+
+  private glassD = "";
+
+  /** Only when the outline really changed: an unchanged one is not repainted. */
+  private drawGlass(d: string): void {
+    if (d === this.glassD) return;
+    this.glassD = d;
+    for (const p of this.els.glass ?? []) p.setAttribute("d", d);
+  }
+
   setTextScale(scale: number): void {
     this.textScale = Math.min(2, Math.max(1, scale || 1));
     this.fitPanel();
@@ -613,7 +635,9 @@ export class BubbleController {
   private draw(): void {
     const { drop, content } = this.els;
     const s = (this.shape = this.computeShape());
-    drop.setAttribute("d", shapePath(s));
+    const d = shapePath(s);
+    drop.setAttribute("d", d);
+    if (this.glassOn) this.drawGlass(d);
     this.drawLiquid(s);
 
     // The panel's content sits at its final size and is clipped by the outline,

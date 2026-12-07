@@ -13,6 +13,14 @@ pub fn mica() -> bool {
     windows_build().is_some_and(|b| b >= 22000)
 }
 
+/// Windows 11's Acrylic as a system backdrop (`DWMSBT_TRANSIENTWINDOW`,
+/// build 22523 and up): it blurs whatever is behind the window, other
+/// windows included. Older systems only have the Windows 10 way, which
+/// stutters while the window is moved: ASTRA does not use it.
+pub fn acrylic() -> bool {
+    windows_build().is_some_and(|b| b >= 22523)
+}
+
 /// "Windows 11 (26200)", "Windows 10 (19045)" or "Linux".
 pub fn describe() -> String {
     match windows_build() {
