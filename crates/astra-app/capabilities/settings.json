@@ -22,6 +22,8 @@
     "allow-shortcuts-new-token",
     "allow-shortcuts-copy-setup",
     "allow-iphone-status",
+    "allow-iphone-upload-pick",
+    "allow-iphone-upload-open",
     "allow-home-status",
     "allow-home-test",
     "allow-home-save",

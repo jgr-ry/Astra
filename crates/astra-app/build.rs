@@ -162,6 +162,8 @@ const COMMANDS: &[&str] = &[
     "shortcuts_new_token",
     "shortcuts_copy_setup",
     "iphone_status",
+    "iphone_upload_pick",
+    "iphone_upload_open",
     "remote_setup",
     "remote_new_secret",
     "remote_copy_link",

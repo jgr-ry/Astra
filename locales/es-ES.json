@@ -1309,6 +1309,11 @@
           "what": "El certificado de la autoridad de la isla en el móvil (HTTPS)",
           "where": "…\\state\\remote-ca.der",
           "howLong": "Hasta que borres los datos"
+        },
+        "21": {
+          "what": "Lo que mandas desde el iPhone («Mandar al PC»)",
+          "where": "Descargas\\ASTRA del iPhone (o la carpeta que elijas)",
+          "howLong": "Es tuyo: ASTRA no lo borra"
         }
       },
       "openData": "Abrir carpeta de datos",
@@ -1322,7 +1327,8 @@
         "5": "ASTRA nunca abre programas ni scripts que lleguen (descargas, móvil, chat): solo te enseña su carpeta.",
         "6": "La IA solo puede abrir o leer archivos que tú le diste o que permitiste que buscara, y cada acción te pide permiso (salvo las que marques «Siempre»).",
         "7": "Los enlaces de las integraciones solo se abren si son https y de ese servicio.",
-        "8": "iCloud: la contraseña de app solo viaja a Apple (https, solo a servidores de icloud.com, también si redirigen) y se borra al pulsar «Desconectar»."
+        "8": "iCloud: la contraseña de app solo viaja a Apple (https, solo a servidores de icloud.com, también si redirigen) y se borra al pulsar «Desconectar».",
+        "9": "«Mandar al PC»: solo desde tu red de casa y con el token de Atajos; cada archivo se escribe directo al disco con un nombre seguro (nunca encima de otro) y Windows lo marca como descargado de internet. ASTRA nunca abre un programa que llegue así."
       },
       "deleteTitle": "Borrar tus datos",
       "delete": {
@@ -2266,7 +2272,30 @@
         "iphone": "iPhone",
         "icloud": "iCloud",
         "shortcuts": "Atajos"
-      }
+      },
+      "iphSend": "Mandar al PC",
+      "iphSendHint": "Desde Compartir en el iPhone: fotos, vídeos y archivos llegan a una carpeta del PC y a la isla.",
+      "iphSendInfo": "Como AirDrop, pero al revés y por tu Wi-Fi de casa, con un atajo. Las fotos HEIC llegan tal cual (para verlas en Windows hace falta la extensión HEIF de Microsoft). Nada se abre solo.",
+      "iphSendFrom": "Recibir archivos del iPhone",
+      "iphSendFromHint": "Al revés: «Mandar al PC» desde Compartir en el iPhone, con un atajo. Se configura en Atajos.",
+      "iphSendSetUp": "Configurar",
+      "iphSendSee": "Ver",
+      "iphSendFolder": "Carpeta",
+      "iphSendFolderDefault": "Descargas › ASTRA del iPhone",
+      "iphSendPick": "Elegir carpeta…",
+      "iphSendPickTitle": "¿Dónde guardo lo que mandes desde el iPhone?",
+      "iphSendOpen": "Abrir carpeta",
+      "iphSendFolderFailed": "No se pudo usar esa carpeta.",
+      "iphSendMax": "Tamaño máximo por archivo",
+      "iphSendMaxHint": "Más grande, y el atajo dice que no cabe. Si queda poco espacio en el disco, tampoco entra.",
+      "iphSendPrograms": "Programas y scripts",
+      "iphSendProgramsHint": "Se guardan (los mandaste tú), pero ASTRA nunca los abre: solo te enseña su carpeta, y Windows pregunta antes de ejecutarlos.",
+      "iphSendStep1": "1. En Atajos, crea un atajo nuevo, «Mandar al PC». En sus detalles (ⓘ), activa «Mostrar en la hoja Compartir» y deja como tipos Imágenes, Archivos multimedia, PDF y Archivos.",
+      "iphSendStep2": "2. Añade «Repetir con cada» con «Entrada del atajo»: así cada archivo va en su propio envío.",
+      "iphSendStep3": "3. Dentro de la repetición, añade «Obtener contenido de URL» y pega la URL de este atajo.",
+      "iphSendStep4": "4. Despliégala: Método POST. En Encabezados, «Authorization» con «Bearer », un espacio y el token.",
+      "iphSendStep5": "5. Cuerpo de la solicitud: Formulario. Añade un campo de tipo Archivo, clave «file», y elige «Elemento de repetición».",
+      "iphSendStep6": "6. En Fotos o en Archivos: Compartir › Mandar al PC. Llega a la carpeta y sale en la isla del PC."
     },
     "smartHome": {
       "title": "Casa",
@@ -3866,7 +3895,20 @@
     "close": "Cerrar",
     "titleHandoff": "Del iPhone, para abrir aquí",
     "titleHandoffText": "Texto desde el iPhone",
-    "cut": "Recortado"
+    "cut": "Recortado",
+    "filesOne": "Del iPhone",
+    "filesMany": {
+      "one": "{count} archivo del iPhone",
+      "other": "{count} archivos del iPhone"
+    },
+    "filesMore": {
+      "one": "y {count} más",
+      "other": "y {count} más"
+    },
+    "filesReveal": "Mostrar en la carpeta",
+    "filesProgram": "Programa: no se abre",
+    "filesDrag": "Arrástralo a cualquier app",
+    "filesFailed": "No se pudo: ¿lo has movido?"
   },
   "dropSend": {
     "files": {

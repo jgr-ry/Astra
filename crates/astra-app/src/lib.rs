@@ -65,6 +65,7 @@ mod today;
 mod tray;
 mod uninstall;
 mod updates;
+mod upload;
 mod voice;
 mod wallpaper;
 mod whatsnew;
@@ -579,6 +580,8 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             shortcuts::shortcuts_copy,
             shortcuts::shortcuts_open,
             iphone::iphone_status,
+            upload::iphone_upload_pick,
+            upload::iphone_upload_open,
             remote::remote_setup,
             remote::remote_new_secret,
             remote::remote_copy_link,

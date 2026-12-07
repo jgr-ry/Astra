@@ -70,6 +70,8 @@ pub enum Reject {
     BadRequest,
     /// 429: too many requests (or wrong tokens) from that address.
     TooMany,
+    /// 507: not enough free space on the PC for a file (`crate::upload`).
+    NoSpace,
 }
 
 impl Reject {
@@ -82,6 +84,7 @@ impl Reject {
             Reject::TooLarge => 413,
             Reject::BadRequest => 400,
             Reject::TooMany => 429,
+            Reject::NoSpace => 507,
         }
     }
 
@@ -95,6 +98,7 @@ impl Reject {
             Reject::TooLarge => "too large (64 KB at most)",
             Reject::BadRequest => "send {\"type\":\"text\"|\"link\"|\"clipboard\",\"value\":\"…\"}",
             Reject::TooMany => "too many requests, wait a minute",
+            Reject::NoSpace => "not enough free space on the PC",
         }
     }
 
@@ -105,6 +109,8 @@ impl Reject {
             (Reject::BadRequest, Endpoint::Open) => "send {\"value\":\"https://… or text\"}",
             (Reject::BadRequest, Endpoint::Battery) => "send {\"level\":45,\"charging\":false}",
             (Reject::TooLarge, Endpoint::Focus | Endpoint::Battery) => "too large",
+            (Reject::BadRequest, Endpoint::Upload) => "send a Form with a File field (or the file itself as the body)",
+            (Reject::TooLarge, Endpoint::Upload) => "too large for the PC (Settings › iPhone › Mandar al PC)",
             _ => self.word(),
         }
     }
@@ -167,18 +173,26 @@ pub struct Head<'a> {
 }
 
 /// What a Shortcut may post to, each with its own switch: `/push` (a note,
-/// a link or the clipboard), and the iPhone's own (`crate::iphone`): its
-/// Focus, «Abrir en el PC» and its battery.
+/// a link or the clipboard), the iPhone's own (`crate::iphone`): its
+/// Focus, «Abrir en el PC» and its battery, and «Mandar al PC»
+/// (`crate::upload`): files.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Endpoint {
     Push,
     Focus,
     Open,
     Battery,
+    Upload,
 }
 
 impl Endpoint {
-    pub const ALL: [Endpoint; 4] = [Endpoint::Push, Endpoint::Focus, Endpoint::Open, Endpoint::Battery];
+    pub const ALL: [Endpoint; 5] = [
+        Endpoint::Push,
+        Endpoint::Focus,
+        Endpoint::Open,
+        Endpoint::Battery,
+        Endpoint::Upload,
+    ];
 
     pub fn path(self) -> &'static str {
         match self {
@@ -186,6 +200,7 @@ impl Endpoint {
             Endpoint::Focus => crate::iphone::PATH_FOCUS,
             Endpoint::Open => crate::iphone::PATH_OPEN,
             Endpoint::Battery => crate::iphone::PATH_BATTERY,
+            Endpoint::Upload => crate::upload::PATH_UPLOAD,
         }
     }
 
@@ -196,11 +211,14 @@ impl Endpoint {
         Endpoint::ALL.into_iter().find(|e| e.path() == path)
     }
 
-    /// The longest body taken: a Focus or a battery level is a few words.
+    /// The longest body taken: a Focus or a battery level is a few words; a
+    /// file at most the hard ceiling (the app checks the size set in
+    /// Settings, and streams it to disk: never read whole).
     pub fn max_body(self) -> usize {
         match self {
             Endpoint::Push | Endpoint::Open => MAX_BODY,
             Endpoint::Focus | Endpoint::Battery => crate::iphone::MAX_SMALL_BODY,
+            Endpoint::Upload => crate::upload::MAX_BODY_HARD,
         }
     }
 }
@@ -384,6 +402,12 @@ impl Limiter {
         true
     }
 
+    /// `ip` is waiting after too many wrong tokens (another limiter, with
+    /// other limits, asks this one first).
+    pub fn locked(&self, ip: IpAddr, now_ms: u64) -> bool {
+        self.by_address.get(&ip).is_some_and(|c| c.locked_until_ms > now_ms)
+    }
+
     /// `ip` gave a wrong token: after `MAX_FAILS` in a period it waits.
     pub fn failed(&mut self, ip: IpAddr, now_ms: u64) {
         let c = self.by_address.entry(ip).or_insert(Count {
@@ -488,6 +512,7 @@ mod tests {
             ("/focus", Endpoint::Focus),
             ("/open/", Endpoint::Open),
             ("/battery?x=1", Endpoint::Battery),
+            ("/upload", Endpoint::Upload),
         ] {
             assert_eq!(
                 check_head_for(&head("POST", path, Some(&auth), Some(10)), TOKEN),
@@ -520,6 +545,17 @@ mod tests {
             check_head(&head("POST", "/focus", Some(&auth), None), TOKEN),
             Err(Reject::NotFound)
         );
+        // A file may be large (the app checks the size set in Settings).
+        assert_eq!(
+            check_head_for(&head("POST", "/upload", Some(&auth), Some(150_000_000)), TOKEN),
+            Ok(Endpoint::Upload)
+        );
+        assert_eq!(
+            check_head_for(&head("POST", "/upload", Some(&auth), Some(3_000_000_000)), TOKEN),
+            Err(Reject::TooLarge)
+        );
+        assert_eq!(Reject::NoSpace.status(), 507);
+        assert!(Reject::BadRequest.word_for(Endpoint::Upload).contains("File"));
         assert!(Reject::BadRequest.word_for(Endpoint::Focus).contains("focus"));
         assert_eq!(Reject::TooMany.word_for(Endpoint::Open), Reject::TooMany.word());
     }
@@ -609,6 +645,7 @@ mod tests {
             l.failed(other, 70_000);
         }
         assert!(!l.allow(other, 71_000));
+        assert!(l.locked(other, 71_000) && !l.locked(ip, 71_000));
         assert!(!l.allow(other, 70_000 + LOCKOUT_MS - 1));
         assert!(l.allow(other, 70_000 + LOCKOUT_MS));
         // Every address together has a ceiling too.

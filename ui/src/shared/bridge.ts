@@ -2153,15 +2153,39 @@ export const airpodsBridge = {
 
 // ── iPhone Shortcuts (crates/astra-app/src/shortcuts.rs) ───────────────────────
 
-/** What a Shortcut sent (`astra://shortcut`). */
+/** What a Shortcut sent (`astra://shortcut`), or files from «Mandar al PC»
+ *  (`astra://iphone-files`, kind "files"). */
 export interface ShortcutPush {
   id: string;
-  kind: "text" | "link" | "clipboard";
+  kind: "text" | "link" | "clipboard" | "files";
   value: string;
   /** From «Abrir en el PC» (the iPhone's share sheet). */
   handoff?: boolean;
   /** The text was longer: cut to fit. */
   cut?: boolean;
+  /** «Mandar al PC»: the files on the card (newest last), how many landed. */
+  files?: LandedFile[];
+  count?: number;
+  /** Files can be dragged out of the island here. */
+  drag?: boolean;
+}
+
+/** A file from «Mandar al PC» (crates/astra-app/src/upload.rs). */
+export interface LandedFile {
+  path: string;
+  name: string;
+  size: number;
+  kind: "image" | "video" | "pdf" | "program" | "file";
+  /** A program or a script: never opened from ASTRA, only shown in its folder. */
+  program: boolean;
+  thumb: string | null;
+}
+/** The card for files from the iPhone (`astra://iphone-files`). */
+export interface IphoneFiles {
+  id: string;
+  files: LandedFile[];
+  count: number;
+  drag: boolean;
 }
 export interface ShortcutsStatus {
   on: boolean;
@@ -2188,7 +2212,7 @@ export const shortcutsBridge = {
   /** The URL and the token with their QR codes (Settings). */
   setup: () => call<ShortcutsSetup>("shortcuts_setup"),
   newToken: () => attempt<void>("shortcuts_new_token"),
-  copySetup: (what: "url" | "token" | "focus" | "open" | "battery") => attempt<void>("shortcuts_copy_setup", { what }),
+  copySetup: (what: "url" | "token" | "focus" | "open" | "battery" | "upload") => attempt<void>("shortcuts_copy_setup", { what }),
   /** Copies the text on show in the island. */
   copy: (id: string) => attempt<void>("shortcuts_copy", { id }),
   /** Opens the link on show (after a click). */
@@ -2214,6 +2238,11 @@ export interface IphoneSettings {
   /** The iPhone's battery, and an alert under `lowBattery` %. */
   battery: boolean;
   lowBattery: number;
+  /** «Mandar al PC»: files from the share sheet, into `uploadFolder`
+   *  (empty: Downloads\ASTRA del iPhone), at most `uploadMaxMb` MB each. */
+  sendToPc: boolean;
+  uploadFolder: string;
+  uploadMaxMb: number;
 }
 export const DEFAULT_FOCUS_RULES: FocusRule[] = [
   { name: "No molestar", action: "dnd" },
@@ -2221,7 +2250,16 @@ export const DEFAULT_FOCUS_RULES: FocusRule[] = [
   { name: "Trabajo", action: "work" },
   { name: "Personal", action: "nothing" },
 ];
-export const DEFAULT_IPHONE: IphoneSettings = { focus: false, focusRules: DEFAULT_FOCUS_RULES, openOnPc: false, battery: false, lowBattery: 20 };
+export const DEFAULT_IPHONE: IphoneSettings = {
+  focus: false,
+  focusRules: DEFAULT_FOCUS_RULES,
+  openOnPc: false,
+  battery: false,
+  lowBattery: 20,
+  sendToPc: false,
+  uploadFolder: "",
+  uploadMaxMb: 200,
+};
 /** The iPhone's battery as last told (`at`: Unix ms). */
 export interface IphoneBattery {
   percent: number;
@@ -2232,9 +2270,15 @@ export interface IphoneStatus {
   battery: IphoneBattery | null;
   /** The Focus ASTRA acted for, on now. */
   focus: string | null;
+  /** Where «Mandar al PC» saves files. */
+  uploadFolder?: string | null;
 }
 export const iphoneBridge = {
   status: () => call<IphoneStatus>("iphone_status"),
+  /** «Elegir carpeta…» for «Mandar al PC» (null: cancelled). */
+  uploadPick: () => attempt<string | null>("iphone_upload_pick"),
+  /** Opens the folder files from the iPhone land in. */
+  uploadOpen: () => attempt<void>("iphone_upload_open"),
 };
 
 // ── The island on the phone (crates/astra-app/src/remote.rs) ─────────────────
@@ -2522,6 +2566,7 @@ export type EventName =
   | "astra://home"
   | "astra://home-alert"
   | "astra://shortcut"
+  | "astra://iphone-files"
   | "astra://shortcuts"
   | "astra://iphone"
   | "astra://low-battery"

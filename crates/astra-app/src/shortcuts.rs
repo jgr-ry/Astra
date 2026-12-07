@@ -13,8 +13,9 @@
 //!
 //! The same listener serves the island on the phone (`remote`, under
 //! `/r`, with its own secret) while that is on, and the iPhone's own
-//! endpoints (`crate::iphone`: its Focus, «Abrir en el PC», its battery —
-//! each with its own switch, with this token): it runs while any is on.
+//! endpoints (`crate::iphone`: its Focus, «Abrir en el PC», its battery;
+//! `crate::upload`: «Mandar al PC», files streamed to disk — each with its
+//! own switch, with this token): it runs while any is on.
 //!
 //! Off means off: no socket is open.
 
@@ -102,6 +103,13 @@ static RUN: Mutex<Option<watch::Sender<bool>>> = Mutex::new(None);
 static STATUS: Mutex<Option<ShortcutsStatus>> = Mutex::new(None);
 static TOKEN: Mutex<Option<String>> = Mutex::new(None);
 static LIMITER: Mutex<Option<Limiter>> = Mutex::new(None);
+/// «Mandar al PC» sends a share's files one request each: its own, larger
+/// count (wrong tokens still lock out through `LIMITER`).
+static UPLOADS: Mutex<Option<Limiter>> = Mutex::new(None);
+/// Uploads per minute: from one address, and from all.
+const UPLOADS_PER_MINUTE: (u32, u32) = (120, 240);
+/// How long a connection may last, unless its request asks for more (a file).
+const CONNECTION: Duration = Duration::from_secs(30);
 /// The last text or link on show, for Copy and Open (by its id).
 static LAST: Mutex<Option<Pushed>> = Mutex::new(None);
 static START: OnceLock<Instant> = OnceLock::new();
@@ -241,6 +249,7 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
         *TOKEN.lock() = token;
         crate::remote::set_secret(remote);
         *LIMITER.lock() = Some(Limiter::new());
+        *UPLOADS.lock() = Some(Limiter::with_limits(UPLOADS_PER_MINUTE.0, UPLOADS_PER_MINUTE.1));
         let (tx, rx) = watch::channel(false);
         {
             let mut run = RUN.lock();
@@ -329,6 +338,32 @@ async fn supervise(app: AppHandle, core: Arc<AppCore>, mut stop: watch::Receiver
 
 pub(crate) type Body = Full<Bytes>;
 
+/// When a connection is closed: `CONNECTION` after it opened, later once a
+/// request that may take long (a file) has passed its checks.
+#[derive(Clone)]
+pub(crate) struct Deadline(Arc<AtomicU64>);
+
+impl Deadline {
+    fn new() -> Self {
+        Deadline(Arc::new(AtomicU64::new(now_ms() + CONNECTION.as_millis() as u64)))
+    }
+
+    /// At least `by` from now.
+    pub(crate) fn extend(&self, by: Duration) {
+        self.0.fetch_max(now_ms() + by.as_millis() as u64, Ordering::SeqCst);
+    }
+
+    async fn passed(&self) {
+        loop {
+            let left = self.0.load(Ordering::SeqCst).saturating_sub(now_ms());
+            if left == 0 {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(left.min(1000))).await;
+        }
+    }
+}
+
 pub(crate) fn reply(status: u16, body: serde_json::Value) -> Response<Body> {
     let mut r = Response::new(Full::new(Bytes::from(serde_json::to_vec(&body).unwrap_or_default())));
     *r.status_mut() = StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST);
@@ -371,6 +406,7 @@ async fn serve(
         let (app, core, mut stop, tls) = (app.clone(), core.clone(), stop.clone(), tls.clone());
         tauri::async_runtime::spawn(async move {
             let _slot = slot;
+            let deadline = Deadline::new();
             let ip = from.ip();
             // TLS starts with a handshake record (0x16); anything else is plain HTTP.
             let secure = match &tls {
@@ -390,9 +426,10 @@ async fn serve(
                     .keep_alive(false);
                 b
             };
+            let until = deadline.clone();
             let service = hyper::service::service_fn(move |req| {
-                let (app, core) = (app.clone(), core.clone());
-                async move { Ok::<_, std::convert::Infallible>(route(&app, &core, ip, req, secure).await) }
+                let (app, core, deadline) = (app.clone(), core.clone(), deadline.clone());
+                async move { Ok::<_, std::convert::Infallible>(route(&app, &core, ip, req, secure, &deadline).await) }
             });
             if secure {
                 let Some(acceptor) = tls else { return };
@@ -404,21 +441,28 @@ async fn serve(
                 tokio::select! {
                     _ = conn => {}
                     _ = stop.changed() => {}
-                    _ = tokio::time::sleep(Duration::from_secs(30)) => {}
+                    _ = until.passed() => {}
                 }
             } else {
                 let conn = builder.serve_connection(hyper_util::rt::TokioIo::new(tcp), service);
                 tokio::select! {
                     _ = conn => {}
                     _ = stop.changed() => {}
-                    _ = tokio::time::sleep(Duration::from_secs(30)) => {}
+                    _ = until.passed() => {}
                 }
             }
         });
     }
 }
 
-async fn route(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, req: Request<Incoming>, secure: bool) -> Response<Body> {
+async fn route(
+    app: &AppHandle,
+    core: &Arc<AppCore>,
+    ip: IpAddr,
+    req: Request<Incoming>,
+    secure: bool,
+    deadline: &Deadline,
+) -> Response<Body> {
     if !shortcuts::is_home_network(ip) {
         return refuse(Reject::Forbidden);
     }
@@ -431,7 +475,12 @@ async fn route(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, req: Request<In
     let Some(endpoint) = Endpoint::of_path(path).filter(|e| crate::iphone::enabled(core, *e)) else {
         return refuse(Reject::NotFound);
     };
-    let allowed = LIMITER.lock().as_mut().is_some_and(|l| l.allow(ip, now_ms()));
+    let allowed = if endpoint == Endpoint::Upload {
+        let locked = LIMITER.lock().as_ref().is_none_or(|l| l.locked(ip, now_ms()));
+        !locked && UPLOADS.lock().as_mut().is_some_and(|l| l.allow(ip, now_ms()))
+    } else {
+        LIMITER.lock().as_mut().is_some_and(|l| l.allow(ip, now_ms()))
+    };
     if !allowed {
         return refuse(Reject::TooMany);
     }
@@ -451,6 +500,10 @@ async fn route(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, req: Request<In
             tracing::info!(target: "phone", "shortcuts: a request with a wrong token");
         }
         return refuse_for(r, endpoint);
+    }
+    // A file: streamed to disk, never read whole here.
+    if endpoint == Endpoint::Upload {
+        return crate::upload::handle(app, core, req, deadline).await;
     }
     let body = match tokio::time::timeout(
         Duration::from_secs(10),
@@ -564,8 +617,9 @@ pub async fn shortcuts_new_token(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Copies the URL, the token or (`focus`, `open`, `battery`) the URL of one
-/// of the iPhone's own (Settings; the page never writes the clipboard).
+/// Copies the URL, the token or (`focus`, `open`, `battery`, `upload`) the
+/// URL of one of the iPhone's own (Settings; the page never writes the
+/// clipboard).
 #[tauri::command]
 pub async fn shortcuts_copy_setup(app: AppHandle, what: String) -> Result<(), String> {
     let own = |e: Endpoint| bases().into_iter().next().map(|b| format!("{b}{}", e.path()));
@@ -575,6 +629,7 @@ pub async fn shortcuts_copy_setup(app: AppHandle, what: String) -> Result<(), St
         "focus" => own(Endpoint::Focus),
         "open" => own(Endpoint::Open),
         "battery" => own(Endpoint::Battery),
+        "upload" => own(Endpoint::Upload),
         _ => None,
     }
     .ok_or("gone")?;

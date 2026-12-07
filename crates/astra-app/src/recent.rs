@@ -89,7 +89,7 @@ fn now_ms() -> u64 {
         .map_or(0, |d| d.as_millis() as u64)
 }
 
-fn thumb(path: &str) -> Option<String> {
+pub(crate) fn thumb(path: &str) -> Option<String> {
     let meta = std::fs::metadata(path).ok()?;
     let key: ThumbKey = (path.to_string(), meta.len(), meta.modified().ok());
     if let Some((_, t)) = THUMBS.lock().iter().find(|(k, _)| *k == key) {
@@ -222,6 +222,7 @@ fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
         tracing::debug!(target: "core", ?source, "not a file to show");
         return;
     }
+
     if let Ok(meta) = std::fs::metadata(&path) {
         if not_new(&meta, source) {
             tracing::debug!(target: "core", ?source, "an old or cloud-only file appeared: not shown");
@@ -427,6 +428,10 @@ async fn settle(core: &Arc<AppCore>, path: &Path, source: Source) -> Option<Rece
         return None;
     }
     let f = entry(path, source)?;
+    // «Mandar al PC» into Downloads itself: the iPhone's, not a download.
+    if LIST.lock().get(&f.path).is_some_and(|x| x.source == Source::Iphone) {
+        return None;
+    }
     // Still on: the feature may have gone off meanwhile.
     if !source_on(core, source) || !LIST.lock().push(f.clone()) {
         return None;
@@ -615,6 +620,23 @@ pub fn add_received(app: &AppHandle, core: &Arc<AppCore>, path: &Path) {
     let Some(f) = entry(path, Source::Phone) else { return };
     if LIST.lock().push(f) {
         crate::actions::know(&[path.to_path_buf()]);
+        save(core);
+        emit(app, None, false);
+    }
+}
+
+/// Files from the iPhone's share sheet (saved by `upload`): on the list
+/// tagged «Del iPhone», no alert (the island shows their own card).
+pub fn add_from_iphone(app: &AppHandle, core: &Arc<AppCore>, paths: &[PathBuf]) {
+    let mut added = false;
+    for path in paths {
+        let Some(f) = entry(path, Source::Iphone) else { continue };
+        if LIST.lock().push(f) {
+            crate::actions::know(std::slice::from_ref(path));
+            added = true;
+        }
+    }
+    if added {
         save(core);
         emit(app, None, false);
     }

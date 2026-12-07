@@ -1309,6 +1309,11 @@
           "what": "The certificate of the island's authority (HTTPS)",
           "where": "…\\state\\remote-ca.der",
           "howLong": "Until you delete the data"
+        },
+        "21": {
+          "what": "What you send from the iPhone («Send to PC»)",
+          "where": "Downloads\\ASTRA del iPhone (or the folder you choose)",
+          "howLong": "It's yours: ASTRA never deletes it"
         }
       },
       "openData": "Open data folder",
@@ -1322,7 +1327,8 @@
         "5": "ASTRA never opens programs or scripts that arrive (downloads, phone, chat): it only shows you their folder.",
         "6": "The AI can only open or read files you gave it or allowed it to search for, and every action asks for your permission (except the kinds you set to “Always”).",
         "7": "Integration links only open if they are https and belong to that service.",
-        "8": "iCloud: the app-specific password only travels to Apple (https, only to icloud.com servers, redirects included) and is deleted when you press “Disconnect”."
+        "8": "iCloud: the app-specific password only travels to Apple (https, only to icloud.com servers, redirects included) and is deleted when you press “Disconnect”.",
+        "9": "«Send to PC»: only from your home network and with the Shortcuts token; each file is written straight to disk under a safe name (never over another) and Windows marks it as downloaded from the internet. ASTRA never opens a program that arrives this way."
       },
       "deleteTitle": "Deleting your data",
       "delete": {
@@ -2266,7 +2272,30 @@
         "iphone": "iPhone",
         "icloud": "iCloud",
         "shortcuts": "Shortcuts"
-      }
+      },
+      "iphSend": "Send to PC",
+      "iphSendHint": "From Share on the iPhone: photos, videos and files land in a folder on the PC and in the island.",
+      "iphSendInfo": "Like AirDrop, the other way round and over your home Wi-Fi, with a Shortcut. HEIC photos arrive as they are (Windows needs Microsoft's HEIF extension to show them). Nothing opens by itself.",
+      "iphSendFrom": "Receive files from the iPhone",
+      "iphSendFromHint": "The other way: «Send to PC» from Share on the iPhone, with a Shortcut. Set up in Shortcuts.",
+      "iphSendSetUp": "Set up",
+      "iphSendSee": "View",
+      "iphSendFolder": "Folder",
+      "iphSendFolderDefault": "Downloads › ASTRA del iPhone",
+      "iphSendPick": "Choose folder…",
+      "iphSendPickTitle": "Where should files from the iPhone go?",
+      "iphSendOpen": "Open folder",
+      "iphSendFolderFailed": "That folder couldn't be used.",
+      "iphSendMax": "Largest file",
+      "iphSendMaxHint": "Anything bigger and the Shortcut says it doesn't fit. With little free disk space, it isn't taken either.",
+      "iphSendPrograms": "Programs and scripts",
+      "iphSendProgramsHint": "They're kept (you sent them), but ASTRA never opens them: it only shows their folder, and Windows asks before running them.",
+      "iphSendStep1": "1. In Shortcuts, make a new shortcut, «Send to PC». In its details (ⓘ), turn on «Show in Share Sheet» and keep Images, Media, PDFs and Files as its types.",
+      "iphSendStep2": "2. Add «Repeat with Each» with «Shortcut Input»: each file goes in its own request.",
+      "iphSendStep3": "3. Inside the repeat, add «Get Contents of URL» and paste this shortcut's URL.",
+      "iphSendStep4": "4. Expand it: Method POST. Under Headers, «Authorization» with «Bearer », a space and the token.",
+      "iphSendStep5": "5. Request Body: Form. Add a field of type File, key «file», and pick «Repeat Item».",
+      "iphSendStep6": "6. In Photos or Files: Share › Send to PC. It lands in the folder and shows in the PC's island."
     },
     "smartHome": {
       "title": "Home",
@@ -3866,7 +3895,20 @@
     "close": "Close",
     "titleHandoff": "From the iPhone, to open here",
     "titleHandoffText": "Text from the iPhone",
-    "cut": "Shortened"
+    "cut": "Shortened",
+    "filesOne": "From the iPhone",
+    "filesMany": {
+      "one": "{count} file from the iPhone",
+      "other": "{count} files from the iPhone"
+    },
+    "filesMore": {
+      "one": "and {count} more",
+      "other": "and {count} more"
+    },
+    "filesReveal": "Show in folder",
+    "filesProgram": "Program: not opened",
+    "filesDrag": "Drag it to any app",
+    "filesFailed": "Couldn't: did you move it?"
   },
   "dropSend": {
     "files": {
