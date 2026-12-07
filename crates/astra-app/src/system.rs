@@ -87,6 +87,8 @@ fn handle(app: &AppHandle, core: &Arc<AppCore>, event: SystemEvent) {
                 crate::proximity::session_locked(false);
                 // «Hola de nuevo»: decided before «Mientras no estabas» looks.
                 crate::welcome::session_unlocked(app, core);
+                // «Olvidaste los AirPods»: said now, before «Mientras no estabas» looks.
+                crate::airpods_smart::session_locked(false);
             } else {
                 crate::proximity::rest();
             }
@@ -110,6 +112,7 @@ fn handle(app: &AppHandle, core: &Arc<AppCore>, event: SystemEvent) {
             crate::screen_time::set_locked(true);
             crate::proximity::session_locked(true);
             crate::welcome::session_locked();
+            crate::airpods_smart::session_locked(true);
             core.bus.publish("session.lock", Source::Platform, json!({}));
         }
         SystemEvent::Power => {

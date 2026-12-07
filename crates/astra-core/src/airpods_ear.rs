@@ -201,6 +201,18 @@ impl EarDetector {
     pub fn remembers_pause(&self) -> bool {
         self.paused.is_some()
     }
+
+    /// Which buds are in an ear, as last settled (the flicker left out);
+    /// None until heard, or once forgotten (`FORGET_MS` without a word).
+    pub fn settled(&self, now: u64) -> Option<Worn> {
+        if self.heard_at.is_some_and(|t| now.saturating_sub(t) > FORGET_MS) {
+            return None;
+        }
+        self.stable.map(|m| Worn {
+            left: m & 1 != 0,
+            right: m & 2 != 0,
+        })
+    }
 }
 
 #[cfg(test)]

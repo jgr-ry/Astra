@@ -51,6 +51,12 @@ describe("while you were away", () => {
     const s = summarize(src({ notifications: () => [note(1, "Mail", 10)], chatReplyAt: () => 5 }), 100, 200);
     expect(isEmpty(s)).toBe(true);
   });
+
+  it("AirPods left by the PC are worth a card on their own", () => {
+    const s = summarize(src(), 100, 200);
+    expect(isEmpty({ ...s, airpods: null })).toBe(true);
+    expect(isEmpty({ ...s, airpods: "AirPods Pro 2" })).toBe(false);
+  });
 });
 
 describe("opened from «Hola de nuevo»", () => {

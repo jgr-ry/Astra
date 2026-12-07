@@ -112,6 +112,29 @@ pub enum Hud {
     /// its own switch, `general.airpods_pill`).
     #[serde(rename = "airpods")]
     AirPods(AirPodsPill),
+    /// «Sonido en tus AirPods» (airpods_smart.rs, «Cambiar solos al PC»):
+    /// the sound moved to the AirPods (`name`), a tap undoes it (`undo`);
+    /// or it went back to `name` (`back`).
+    #[serde(rename = "airpodsRoute")]
+    AirPodsRoute {
+        name: String,
+        back: bool,
+        undo: bool,
+    },
+    /// «Aviso de volumen alto»: the week's estimated dose through the
+    /// AirPods is past the WHO's limit (`percent` of it), and the volume
+    /// it was lowered to, if it was.
+    #[serde(rename = "airpodsLoud")]
+    AirPodsLoud {
+        percent: u32,
+        lowered: Option<u8>,
+    },
+    /// «Olvidaste los AirPods»: back at the PC, the AirPods (`model`) were
+    /// heard next to it while away.
+    #[serde(rename = "airpodsLeft")]
+    AirPodsLeft {
+        model: String,
+    },
     /// «Hola de nuevo»: just unlocked after a while away (welcome.rs; its
     /// own switch, `general.welcome_back`).
     Welcome(WelcomeCard),
@@ -165,14 +188,18 @@ impl Hud {
             Hud::Vpn { .. } => q.vpn,
             // Their own switches (Settings › iPhone) decide.
             Hud::IphoneFocus { .. } | Hud::IphoneBattery { .. } => true,
-            // Asked for on its own switch (checked before it is sent).
-            Hud::AirPods(_) | Hud::Welcome(_) => true,
+            // Asked for on their own switches (checked before they are sent).
+            Hud::AirPods(_) | Hud::Welcome(_) | Hud::AirPodsRoute { .. } | Hud::AirPodsLoud { .. } | Hud::AirPodsLeft { .. } => {
+                true
+            }
         }
     }
 
     fn weight(&self) -> Weight {
         match self {
-            Hud::Volume { .. } => Weight::Answer,
+            // The sound just moved off what the user heard: said like the
+            // volume, with its «Deshacer», over a full-screen app too.
+            Hud::Volume { .. } | Hud::AirPodsRoute { .. } => Weight::Answer,
             // A Focus is about quiet itself; a phone about to die is worth
             // saying through Do not disturb (a moment in the closed pill).
             Hud::DoNotDisturb { .. } | Hud::IphoneFocus { .. } | Hud::IphoneBattery { low: true, .. } => Weight::AboutQuiet,
@@ -308,6 +335,8 @@ pub fn show(app: &AppHandle, core: &AppCore, hud: Hud) {
     match &hud {
         Hud::Bluetooth { name, connected: true } => *LAST_BLUETOOTH.lock() = Some((name.clone(), Instant::now())),
         Hud::Output { name } if repeats_bluetooth(LAST_BLUETOOTH.lock().as_ref(), name, Instant::now()) => return,
+        // ASTRA moved it (to the AirPods, or back): its own alert says so.
+        Hud::Output { name } if crate::airpods_smart::said_output(name) => return,
         _ => {}
     }
     if hud.weight() == Weight::Answer {
@@ -337,6 +366,18 @@ pub fn show_welcome(app: &AppHandle, core: &AppCore, card: WelcomeCard) -> bool 
     if !would_show(core, &hud) {
         return false;
     }
+    let _ = app.emit_to(surface::LABEL, "astra://hud", &hud);
+    true
+}
+
+/// One of the smarter AirPods' alerts (airpods_smart.rs, their switches on):
+/// shown if a quick alert may show now; false if not (the caller may try
+/// again later).
+pub fn show_if(app: &AppHandle, core: &AppCore, hud: Hud) -> bool {
+    if !would_show(core, &hud) {
+        return false;
+    }
+    tracing::debug!(target: "ui", kind = ?std::mem::discriminant(&hud), "quick alert");
     let _ = app.emit_to(surface::LABEL, "astra://hud", &hud);
     true
 }
@@ -688,6 +729,36 @@ mod tests {
                 assert_eq!(h.weight(), Weight::News, "{h:?}");
             }
         }
+    }
+
+    #[test]
+    fn the_smarter_airpods_alerts_have_their_own_switches_and_names() {
+        let route = Hud::AirPodsRoute {
+            name: "AirPods Pro de Jose".into(),
+            back: false,
+            undo: true,
+        };
+        let loud = Hud::AirPodsLoud {
+            percent: 104,
+            lowered: Some(38),
+        };
+        let left = Hud::AirPodsLeft {
+            model: "AirPods Pro 2".into(),
+        };
+        for h in [&route, &loud, &left] {
+            assert!(h.wanted(OFF), "{h:?}");
+        }
+        // Moving the sound is said like the volume (with its «Deshacer»);
+        // the other two wait out quiet like any news.
+        assert_eq!(route.weight(), Weight::Answer);
+        assert_eq!(loud.weight(), Weight::News);
+        assert_eq!(left.weight(), Weight::News);
+        let json = serde_json::to_value(&route).unwrap();
+        assert_eq!(json["kind"], "airpodsRoute");
+        assert_eq!(json["undo"], true);
+        assert_eq!(serde_json::to_value(&loud).unwrap()["kind"], "airpodsLoud");
+        assert_eq!(serde_json::to_value(&loud).unwrap()["lowered"], 38);
+        assert_eq!(serde_json::to_value(&left).unwrap()["model"], "AirPods Pro 2");
     }
 
     #[test]

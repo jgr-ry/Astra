@@ -6,6 +6,7 @@
 mod actions;
 mod agents;
 mod airpods;
+mod airpods_smart;
 mod apple;
 mod automations;
 mod away;
@@ -603,6 +604,8 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             icloud::icloud_photos_pick,
             airpods::airpods_noise,
             airpods::airpods_noise_set,
+            airpods_smart::airpods_route_undo,
+            airpods_smart::airpods_hearing,
             whatsnew::whats_new,
             whatsnew::whats_new_seen,
             automations::automations_get,

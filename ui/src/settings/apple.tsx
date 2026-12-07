@@ -24,6 +24,7 @@ import {
   shortcutsBridge,
   type AppleStatus,
   type FeaturesConfig,
+  type HearingStatus,
   type LockState,
   type NoiseStatus,
   type RemoteSetup,
@@ -89,6 +90,25 @@ export function ApplePage(props: P): JSX.Element {
   const earOn = () => s().general.airpodsEar ?? false;
   const noiseOn = () => s().general.airpodsNoise ?? false;
   const [noise, setNoise] = createSignal<NoiseStatus | null>(null);
+  // The smarter three (crates/astra-app airpods_smart.rs).
+  const switchOn = () => s().general.airpodsSwitch ?? false;
+  const backOn = () => s().general.airpodsSwitchBack ?? false;
+  const loudOn = () => (s().general.airpodsLoud ?? false) && windows();
+  const leftOn = () => (s().general.airpodsLeft ?? false) && windows();
+  const [hearing, setHearing] = createSignal<HearingStatus | null>(IS_TAURI ? null : { supported: true, on: true, percent: 64, nowDb: 78 });
+  onMount(() => {
+    if (!IS_TAURI) return;
+    // How the week stands, while the page is open and the warning on.
+    const look = () => loudOn() && void airpodsBridge.hearing().then((v) => v && setHearing(v));
+    look();
+    const every = setInterval(look, 5000);
+    onCleanup(() => clearInterval(every));
+  });
+  const hearingText = () => {
+    const h = hearing();
+    const percent = props.store.catalog().number(Math.round(h?.percent ?? 0));
+    return h?.nowDb != null ? t("loudWeekNow", { percent, db: Math.round(h.nowDb) }) : t("loudWeekText", { percent });
+  };
 
   const [apple, setApple] = createSignal<AppleStatus | null>(IS_TAURI ? null : PREVIEW_STATUS);
   const [lockState, setLockState] = createSignal<LockState | null>(IS_TAURI ? null : "near");
@@ -268,6 +288,42 @@ export function ApplePage(props: P): JSX.Element {
                     </span>
                   </Row>
                 </Reveal>
+              </Group>
+              <Group title={t("smartTitle")} note={t("smartNote")}>
+                <Row label={t("autoSwitch")} description={t("autoSwitchHint")} info={t("autoSwitchInfo")}>
+                  <Toggle label={t("autoSwitch")} checked={switchOn()} onChange={(v) => void props.store.update("general", { airpodsSwitch: v })} />
+                </Row>
+                <Reveal when={switchOn()}>
+                  <Row label={t("autoBack")} description={t("autoBackHint")}>
+                    <Toggle label={t("autoBack")} checked={backOn()} onChange={(v) => void props.store.update("general", { airpodsSwitchBack: v })} />
+                  </Row>
+                  <Reveal when={backOn()}>
+                    <Row label={t("autoBackMin")} description={t("autoBackMinHint")}>
+                      <Segmented
+                        label={t("autoBackMin")}
+                        value={String(s().general.airpodsSwitchMinutes ?? 5)}
+                        options={[1, 2, 5, 10, 15].map((m) => ({ value: String(m), label: t("autoBackMinutes", { count: m }) }))}
+                        onChange={(v) => void props.store.update("general", { airpodsSwitchMinutes: Number(v) })}
+                      />
+                    </Row>
+                  </Reveal>
+                </Reveal>
+                <Row label={t("loud")} description={windows() ? t("loudHint") : t("windowsOnly")} info={t("loudInfo")} disabled={!windows()}>
+                  <Toggle label={t("loud")} checked={loudOn()} disabled={!windows()} onChange={(v) => void props.store.update("general", { airpodsLoud: v })} />
+                </Row>
+                <Reveal when={loudOn()}>
+                  <Row label={t("loudLower")} description={t("loudLowerHint")}>
+                    <Toggle label={t("loudLower")} checked={s().general.airpodsLoudLower ?? false} onChange={(v) => void props.store.update("general", { airpodsLoudLower: v })} />
+                  </Row>
+                  <Row label={t("loudWeek")} description={hearingText()}>
+                    <span class="status" data-state={(hearing()?.percent ?? 0) >= 100 ? "problem" : "on"}>
+                      {(hearing()?.percent ?? 0) >= 100 ? t("loudOver") : t("loudUnder")}
+                    </span>
+                  </Row>
+                </Reveal>
+                <Row label={t("leftBehind")} description={windows() ? t("leftBehindHint") : t("windowsOnly")} info={t("leftBehindInfo")} disabled={!windows()}>
+                  <Toggle label={t("leftBehind")} checked={leftOn()} disabled={!windows()} onChange={(v) => void props.store.update("general", { airpodsLeft: v })} />
+                </Row>
               </Group>
           </>,
         )}

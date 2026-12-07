@@ -64,7 +64,9 @@ interface Props {
   /** A click on the closed drop, just before it opens (to pick what it opens
    *  on): on one of the island's side bubbles (`slot` 0 right, 1 left), on
    *  the camera and microphone dot, or anywhere else (null). */
-  onTap?: (on: "side" | "dot" | null, slot?: number) => void;
+  /** A tap on the closed shape; `true` when it was taken (the panel does
+   *  not open: «Deshacer» on «Sonido en tus AirPods»). */
+  onTap?: (on: "side" | "dot" | null, slot?: number) => boolean | void;
   /** Lets the views close the panel (an answered alert, a button). */
   bindClose?: (close: () => void) => void;
   /** Lets the app open the panel by itself (alerts). */
@@ -120,8 +122,8 @@ export function Bubble(props: Props): JSX.Element {
     const tap = (x: number) => {
       if (!ctl.machine.expanded) {
         const slot = ctl.hitSide(x);
-        if (slot !== null) props.onTap?.("side", slot);
-        else props.onTap?.(props.dot && ctl.hitEnd(x) ? "dot" : null);
+        const taken = slot !== null ? props.onTap?.("side", slot) : props.onTap?.(props.dot && ctl.hitEnd(x) ? "dot" : null);
+        if (taken === true) return;
       }
       ctl.tap(x);
     };

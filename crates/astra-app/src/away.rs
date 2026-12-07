@@ -46,6 +46,9 @@ pub struct Back {
     /// «Hola de nuevo» greets the user in the island just now: the drop
     /// does not come out over it (its tap opens this page).
     pub greeted: bool,
+    /// «Olvidaste los AirPods»: the model of the AirPods heard next to the
+    /// PC meanwhile (airpods_smart.rs), if they were.
+    pub airpods_left: Option<String>,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -108,6 +111,7 @@ fn back(app: &AppHandle, core: &AppCore, since: i64, until: i64) {
     }
     tracing::info!(target: "core", minutes = (until - since) / 60_000, morning, "back");
     let greeted = crate::welcome::greeted_recently();
+    let airpods_left = crate::airpods_smart::left_during(since, until);
     let _ = app.emit_to(
         surface::LABEL,
         "astra://back",
@@ -116,6 +120,7 @@ fn back(app: &AppHandle, core: &AppCore, since: i64, until: i64) {
             until,
             morning,
             greeted,
+            airpods_left,
         },
     );
 }
@@ -196,5 +201,6 @@ pub fn away_boot(app: AppHandle) -> Option<Back> {
         until: now,
         morning: true,
         greeted: false,
+        airpods_left: None,
     })
 }

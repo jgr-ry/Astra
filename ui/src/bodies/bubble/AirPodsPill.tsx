@@ -15,7 +15,7 @@ import { HUD_LEAVE_MS, type Hud } from "../../state/hud";
 type Pods = Extract<Hud, { kind: "airpods" }>;
 
 /** The model's glyph, small (24×24): buds, buds with tips, headphones, round buds. */
-function Glyph(props: { shape: AirPodsShape }): JSX.Element {
+export function Glyph(props: { shape: AirPodsShape }): JSX.Element {
   return (
     <svg class="qk-pods-glyph" viewBox="0 0 24 24" aria-hidden="true">
       <Switch>

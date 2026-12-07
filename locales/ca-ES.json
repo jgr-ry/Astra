@@ -1337,6 +1337,11 @@
           "what": "El certificat de l'autoritat de l'illa al mòbil (HTTPS)",
           "where": "…\\state\\remote-ca.der",
           "howLong": "Fins que esborris les dades"
+        },
+        "21": {
+          "what": "L'exposició al so de cada dia pels AirPods (un número per dia, estimat)",
+          "where": "…\\state\\hearing.json",
+          "howLong": "Set dies, només amb «Avís de volum alt»"
         }
       },
       "openData": "Obre la carpeta de dades",
@@ -2310,7 +2315,30 @@
       "welcomeOnlyAwayNeedsLock": "Amb «Bloqueja el PC en allunyar-te amb l'iPhone» apagat, només saluda si desactives això.",
       "welcomeName": "El teu nom",
       "welcomeNameHint": "Buit: el nom del teu compte de Windows.",
-      "welcomeNamePlaceholder": "El del teu compte de Windows"
+      "welcomeNamePlaceholder": "El del teu compte de Windows",
+      "smartTitle": "Més espavilats",
+      "smartNote": "Cadascun amb el seu interruptor. Res no surt del teu PC.",
+      "autoSwitch": "Canviar sols al PC",
+      "autoSwitchHint": "En posar-te els AirPods, si estan connectats a aquest PC, el so hi passa. Amb «Desfés».",
+      "autoSwitchInfo": "Només quan te'ls poses (no si ja els portaves posats en obrir ASTRA) i només si estan connectats a aquest PC: els AirPods no es connecten sols a Windows com a un Mac, així que abans han d'estar connectats. Si en els últims 3 minuts vas triar tu una altra sortida, no canvia res. «So als teus AirPods» apareix uns segons a l'illa o la mossa: toca-la per desfer. Fa servir la detecció d'oïda per Bluetooth (a Linux, la connexió directa).",
+      "autoBack": "Tornar a la sortida d'abans",
+      "autoBackHint": "En treure't tots dos AirPods una estona, el so torna on anava.",
+      "autoBackMin": "Tornar després de",
+      "autoBackMinHint": "Minuts amb tots dos fora (o a l'estoig) abans de tornar.",
+      "autoBackMinutes": "{count} min",
+      "loud": "Avís de volum alt",
+      "loudHint": "Com a l'iPhone: avisa si aquesta setmana passes del límit de l'OMS (80 dB durant 40 h).",
+      "loudInfo": "És una estimació, no una mesura. L'iPhone fa servir perfils calibrats de cada AirPods; Windows no en té, així que ASTRA calcula el nivell amb el volum de Windows i el mesurador de pic de la sortida (com si a tot volum sonessin a uns 100 dB) i suma l'exposició dels últims 7 dies amb la regla de l'OMS (3 dB més, la meitat de temps). No sap com t'ajusten els coixinets ni si portes la cancel·lació de soroll. Només mentre sona pels AirPods; només es guarden els totals de cada dia al teu PC. Només a Windows.",
+      "loudLower": "Abaixar el volum sol",
+      "loudLowerHint": "En avisar, abaixa el volum a un nivell segur (uns 80 dB). El pots tornar a apujar.",
+      "loudWeek": "Aquesta setmana",
+      "loudWeekText": "{percent} % del límit setmanal (estimat)",
+      "loudWeekNow": "{percent} % del límit setmanal · ara uns {db} dB (estimat)",
+      "loudOver": "Per sobre",
+      "loudUnder": "Bé",
+      "leftBehind": "Has oblidat els AirPods",
+      "leftBehindHint": "Si el PC es bloqueja i els teus AirPods se segueixen sentint al costat, t'ho diu quan tornes.",
+      "leftBehindInfo": "En bloquejar-se el PC (tu, Windows o «Bloquejar en allunyar-te»), ASTRA escolta si els teus AirPods segueixen a un metre o dos i fora de les orelles passat un minut. En desbloquejar, «Els teus AirPods s'han quedat al costat del PC» a l'illa i una línia a «Mentre no hi eres». Només sap el que sent per Bluetooth: no sap on ets tu, i a l'estoig tancat els AirPods gairebé no emeten, així que pot no avisar. No envia res a l'iPhone: això ho fa Troba de l'iPhone («Avisar si me'l deixo»). Només a Windows."
     },
     "smartHome": {
       "title": "Casa",
@@ -2981,7 +3009,8 @@
       }
     },
     "chat": "La IA t'ha respost",
-    "ok": "Entesos"
+    "ok": "Entesos",
+    "airpodsLeft": "Els teus {model} s'han quedat al costat del PC"
   },
   "system": {
     "cpu": "Processador",
@@ -3641,7 +3670,8 @@
         "17": "Al text de les teves notificacions busca, al teu PC, trucades, codis de verificació i enviaments de paquets, per mostrar-los millor. Un codi copiat no entra a l'historial i s'esborra als 2 minuts.",
         "18": "Només si el mode presentació està activat: les finestres obertes (la classe i el títol, a l'ordinador) per saber si comparteixes la pantalla o presentes; mai el que hi ha.",
         "19": "Només si encens «Fotos de l'iPhone»: quines fotos noves apareixen a la carpeta de l'iCloud per al Windows (el nom, la mida i una miniatura), per tenir-les a Fitxers. No les obre ni les envia.",
-        "20": "Només si encens «Hola de nou»: el nom del teu compte de Windows (si no n'escrius un altre a Configuració), per saludar-te en desbloquejar. Amb «Encendre la pantalla en tornar», mentre ASTRA té el PC bloquejat perquè te n'has anat, pregunta cada 5 segons si el teu iPhone emparellat torna a estar a l'abast. Res d'això surt del teu PC."
+        "20": "Només si encens «Hola de nou»: el nom del teu compte de Windows (si no n'escrius un altre a Configuració), per saludar-te en desbloquejar. Amb «Encendre la pantalla en tornar», mentre ASTRA té el PC bloquejat perquè te n'has anat, pregunta cada 5 segons si el teu iPhone emparellat torna a estar a l'abast. Res d'això surt del teu PC.",
+        "21": "Només si actives «Avís de volum alt»: mentre sona pels teus AirPods, el volum i el mesurador de pic de la sortida de Windows un cop per segon (un número, mai el so), per estimar quant so t'arriba a les orelles aquesta setmana."
       },
       "keepsTitle": "Què desa i on",
       "keeps": {
@@ -3897,7 +3927,17 @@
     "leftShort": "E",
     "rightShort": "D",
     "caseShort": "F",
-    "singleShort": "%"
+    "singleShort": "%",
+    "route": "So als teus AirPods",
+    "routeBack": "So de tornada a",
+    "routeBackSomewhere": "la sortida d'abans",
+    "undo": "Desfés",
+    "undoHint": "Toca l'illa per desfer-ho",
+    "loud": "Volum alt",
+    "loudWeek": "{percent} % del límit setmanal",
+    "loudEstimate": "Estimat: Windows no coneix el calibratge dels AirPods",
+    "loudLowered": "Abaixat al {volume}",
+    "leftBehind": "Els teus AirPods s'han quedat al costat del PC"
   },
   "shortcut": {
     "titleText": "Des de l'iPhone",

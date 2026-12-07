@@ -5,7 +5,9 @@
 // Wi-Fi's name), a VPN up or down, a mode switched, an achievement earned
 // (a trophy and confetti), a Focus on the iPhone and what the PC did for it,
 // the iPhone's battery low or charging, the user's AirPods connected
-// (AirPodsPill.tsx), «Hola de nuevo» after unlocking (WelcomePill.tsx). The pill swells for it on its spring
+// (AirPodsPill.tsx), «Hola de nuevo» after unlocking (WelcomePill.tsx), and the
+// smarter AirPods' three: the sound moved to them (with «Deshacer»), loud audio
+// past the week's limit, AirPods left by the PC (AirPodsAlerts.tsx). The pill swells for it on its spring
 // (Bubble.tsx), the content springs in with a little overshoot, and the pill
 // settles back to what it showed once it goes (state/hud.ts). Still with
 // reduced motion: no slide, no bounce, no flight.
@@ -13,6 +15,7 @@
 import { Match, Show, Switch, type JSX } from "solid-js";
 import type { Catalog } from "../../shared/i18n";
 import type { Hud } from "../../state/hud";
+import { AirPodsAlert } from "./AirPodsAlerts";
 import { AirPodsPill } from "./AirPodsPill";
 import { WelcomePill } from "./WelcomePill";
 import "./quick.css";
@@ -318,6 +321,9 @@ export function QuickAlert(props: { hud: Hud; catalog: Catalog; until?: number }
         </Match>
         <Match when={h().kind === "welcome" && (h() as Extract<Hud, { kind: "welcome" }>)}>
           {(w) => <WelcomePill hud={w()} until={props.until} catalog={props.catalog} />}
+        </Match>
+        <Match when={(h().kind === "airpodsRoute" || h().kind === "airpodsLoud" || h().kind === "airpodsLeft") && (h() as Extract<Hud, { kind: "airpodsRoute" | "airpodsLoud" | "airpodsLeft" }>)}>
+          {(a) => <AirPodsAlert hud={a()} until={props.until} catalog={props.catalog} />}
         </Match>
         <Match when={h().kind === "copied"}>
           <span class="qk-slot">

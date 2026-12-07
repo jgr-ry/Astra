@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HUD_MS, hudOf, hudWidth, nextHud, sampleHud } from "./hud";
+import { HUD_MS, hudOf, hudWidth, nextHud, ROUTE_MS, sampleHud, undoableRoute } from "./hud";
 
 describe("quick alerts", () => {
   it("a new one slides in; the same kind again updates in place and stays longer", () => {
@@ -74,5 +74,30 @@ describe("quick alerts", () => {
     for (const n of ["volume", "mute", "mic", "bt", "output", "caps", "num", "dnd", "shot", "copied", "offline", "online", "vpn", "vpnoff"]) expect(sampleHud(n)).not.toBeNull();
     expect(sampleHud("nope")).toBeNull();
     expect(sampleHud(null)).toBeNull();
+  });
+
+  it("«Sonido en tus AirPods» is undoable while it shows; the way back is not", () => {
+    const route = sampleHud("route")!;
+    const shown = nextHud(null, route, 1000);
+    expect(shown.until).toBe(1000 + ROUTE_MS);
+    expect(undoableRoute(shown, 1000 + ROUTE_MS - 1)).toBe(true);
+    expect(undoableRoute(shown, 1000 + ROUTE_MS)).toBe(false);
+    expect(undoableRoute(null, 0)).toBe(false);
+    // Undone: «Sonido de vuelta en …» replaces it (a new alert), not undoable.
+    const back = nextHud(shown, sampleHud("routeback")!, 3000);
+    expect(back.seq).toBe(shown.seq + 1);
+    expect(undoableRoute(back, 3001)).toBe(false);
+    // Another alert on show (the volume): a tap opens as usual.
+    expect(undoableRoute(nextHud(shown, { kind: "volume", volume: 30, muted: false }, 2000), 2001)).toBe(false);
+  });
+
+  it("the smarter AirPods' alerts are wide and stay long enough to read", () => {
+    for (const k of ["route", "routeback", "loud", "loudlow", "left"]) {
+      const h = sampleHud(k)!;
+      expect(h.kind.startsWith("airpods")).toBe(true);
+      expect(hudWidth(h)).toBe("lyric");
+      expect(HUD_MS[h.kind]).toBeGreaterThanOrEqual(4000);
+    }
+    expect(sampleHud("loudlow")).toEqual({ kind: "airpodsLoud", percent: 104, lowered: 38 });
   });
 });
