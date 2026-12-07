@@ -291,3 +291,19 @@
 :root[data-reduced] .pods-value {
   transition: none;
 }
+
+/* A battery heard a while ago (kept up to 30 min): fainter, with its age. */
+.pods-ring[data-old] .pods-value {
+  stroke: rgb(var(--fg) / 0.45);
+}
+
+.pods-ring[data-old] .pods-pct {
+  color: rgb(var(--fg) / 0.62);
+}
+
+.pods-age {
+  margin-top: -3px;
+  font: 500 9.5px/1 var(--astra-font);
+  color: rgb(var(--fg) / 0.45);
+  white-space: nowrap;
+}

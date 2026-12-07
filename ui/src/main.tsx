@@ -72,6 +72,7 @@ import { voiceView } from "./panel/views/Voice";
 import { createVoiceStore } from "./state/voice";
 import { dropTargetView } from "./panel/views/DropTarget";
 import { createAirPodsStore } from "./state/airpods";
+import { createNoiseStore } from "./state/noise";
 import { createHomeStore } from "./state/home";
 import { createShortcutStore } from "./state/shortcut";
 import { dropDestination, zoneAt, type DropZone } from "./state/dropSend";
@@ -815,7 +816,16 @@ async function main() {
     });
     // Browser preview: `?island&hud=volume` (or mute, mic, bt, output, caps, num, dnd, shot, copied) keeps one on show.
     const previewHud = sampleHud(query.get("hud"), PREVIEW_SHOT);
-    if (previewHud) hud.pin(previewHud);
+    if (previewHud && !query.has("cycle")) hud.pin(previewHud);
+    // `?island&hud=airpods&cycle`: the AirPods pill comes and goes (its entrance and exit), again and again.
+    if (!IS_TAURI && query.has("cycle")) {
+      const sample = sampleHud(query.get("hud") || "airpods", PREVIEW_SHOT);
+      if (sample) {
+        const play = () => hud.show(sample);
+        window.setTimeout(play, 600);
+        window.setInterval(play, 6000);
+      }
+    }
     // A mode switched (`astra://mode`) or an achievement earned (`astra://achievement`):
     // a bouncy moment in the island, and Astro cheers for the achievement.
     void on<{ mode: AstraMode }>("astra://mode", (e) => {
@@ -1183,11 +1193,16 @@ async function main() {
     const outputs = createOutputStore(
       () => features().output && (snap()?.platform?.sound ?? !IS_TAURI),
     );
+    // The AirPods' listening mode (experimental; where ASTRA can set it).
+    const noise = createNoiseStore(() => snap()?.general.airpodsNoise ?? !IS_TAURI);
     createEffect(
       onChange(
         () => open() && current() === "palette",
         (on, before) => {
-          if (on && !before) void outputs.refresh();
+          if (on && !before) {
+            void outputs.refresh();
+            void noise.refresh();
+          }
         },
       ),
     );
@@ -1640,7 +1655,7 @@ async function main() {
         stopwatch,
       ),
       note: noteView(catalog, note, open, noteFocus, () => setNoteFocus(false)),
-      sound: soundView(catalog, open, () => current() === "sound", outputs),
+      sound: soundView(catalog, open, () => current() === "sound", outputs, noise),
       files: filesView(catalog, files, fileHooks),
       fileArrived: fileArrivedView(catalog, files, {
         ...fileHooks,
@@ -1752,6 +1767,7 @@ async function main() {
               list: outputs.list(),
               choose: (id) => void outputs.choose(id),
             },
+            noise: noise.ready() ? { status: noise.ready()!, set: (m) => void noise.set(m) } : undefined,
           }),
         ),
         (text) => {

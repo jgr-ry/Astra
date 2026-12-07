@@ -196,4 +196,23 @@ describe("sound output actions", () => {
     expect(has({ outputs: { list: [], choose: () => {} } })).toBe(false);
     expect(has({})).toBe(false);
   });
+
+  it("the AirPods' listening modes but the one on, only when they can be set", () => {
+    const set: string[] = [];
+    const status = { supported: true, on: true, device: "AirPods Pro", mode: "anc" as const, modes: ["off", "anc", "transparency", "adaptive"] as ("off" | "anc" | "transparency" | "adaptive")[] };
+    const list = build({ noise: { status, set: (m) => set.push(m) } });
+    const mine = list.filter((a) => a.id.startsWith("noise:"));
+    expect(mine.map((a) => a.id)).toEqual(["noise:off", "noise:transparency", "noise:adaptive"]);
+    expect(mine.map((a) => a.label)).toContain("Transparency mode");
+    mine[1].run();
+    expect(set).toEqual(["transparency"]);
+    const top = (q: string) => rank(q, list, (a) => `${a.label} ${a.keywords ?? ""}`)[0]?.id;
+    expect(top("transparency mode")).toBe("noise:transparency");
+    expect(top("transparencia")).toMatch(/^noise:/);
+    const none = (over: Partial<Parameters<typeof buildActions>[1]>) => build(over).some((a) => a.id.startsWith("noise:"));
+    expect(none({ noise: { status: { ...status, device: null }, set: () => {} } })).toBe(false);
+    expect(none({ noise: { status: { ...status, supported: false }, set: () => {} } })).toBe(false);
+    expect(none({})).toBe(false);
+    expect(new Catalog("es-ES").t("palette.actions.noise.anc")).toBe("Cancelación de ruido");
+  });
 });

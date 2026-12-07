@@ -3,7 +3,8 @@
 // through, Caps Lock / Num Lock, Do not disturb, a screenshot's thumbnail
 // flying to Files, "Copied", the internet gone (red) or back (green, with the
 // Wi-Fi's name), a VPN up or down, a mode switched, an achievement earned
-// (a trophy and confetti). The pill swells for it on its spring
+// (a trophy and confetti), the user's AirPods connected (AirPodsPill.tsx).
+// The pill swells for it on its spring
 // (Bubble.tsx), the content springs in with a little overshoot, and the pill
 // settles back to what it showed once it goes (state/hud.ts). Still with
 // reduced motion: no slide, no bounce, no flight.
@@ -11,6 +12,7 @@
 import { Match, Show, Switch, type JSX } from "solid-js";
 import type { Catalog } from "../../shared/i18n";
 import type { Hud } from "../../state/hud";
+import { AirPodsPill } from "./AirPodsPill";
 import "./quick.css";
 
 const SPEAKER = "M4 9.5h3.2L11.5 6v12L7.2 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z";
@@ -57,7 +59,7 @@ function SpeakerGlyph(props: { level: number; muted: boolean }): JSX.Element {
   );
 }
 
-export function QuickAlert(props: { hud: Hud; catalog: Catalog }): JSX.Element {
+export function QuickAlert(props: { hud: Hud; catalog: Catalog; until?: number }): JSX.Element {
   const t = (k: string) => props.catalog.t(`bubble.quick.${k}`);
   const h = () => props.hud;
   return (
@@ -255,6 +257,9 @@ export function QuickAlert(props: { hud: Hud; catalog: Catalog }): JSX.Element {
               </span>
             </>
           )}
+        </Match>
+        <Match when={h().kind === "airpods" && (h() as Extract<Hud, { kind: "airpods" }>)}>
+          {(p) => <AirPodsPill hud={p()} until={props.until} catalog={props.catalog} />}
         </Match>
         <Match when={h().kind === "copied"}>
           <span class="qk-slot">

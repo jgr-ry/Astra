@@ -8,7 +8,7 @@
 // screen); the drop leaves them out while its panel is open.
 
 import { createSignal, onCleanup, type Accessor } from "solid-js";
-import { on, type AstraMode, type HudEvent } from "../shared/bridge";
+import { on, type AirPodsSeen, type AstraMode, type HudEvent } from "../shared/bridge";
 import type { PillWidth } from "../bodies/bubble/layout";
 
 export type Hud =
@@ -31,7 +31,9 @@ export type Hud =
   /** A mode switched with one touch (Trabajo, Juego, Noche, Normal). */
   | { kind: "mode"; mode: AstraMode }
   /** An achievement just earned: a trophy, confetti and its name. */
-  | { kind: "achievement"; id: string };
+  | { kind: "achievement"; id: string }
+  /** «AirPods conectados»: the model and each bud's and the case's battery. */
+  | ({ kind: "airpods" } & AirPodsSeen);
 
 /** One alert on show: `seq` changes only for a new one (it slides in); the
  *  same kind again (the volume still moving) updates it in place. */
@@ -57,7 +59,12 @@ export const HUD_MS: Record<Hud["kind"], number> = {
   vpn: 1800,
   mode: 1900,
   achievement: 3400,
+  airpods: 3800,
 };
+
+/** How long an alert takes to leave before its time is up (the AirPods pill
+ *  goes the way it came: the reverse of its entrance). */
+export const HUD_LEAVE_MS = 320;
 
 /** The same alert again (updated in place, no new entrance): the same kind,
  *  and for a device or a lock key the same one — another device, or Num Lock
@@ -66,6 +73,7 @@ function sameAlert(a: Hud, b: Hud): boolean {
   if (a.kind === "bluetooth" && b.kind === "bluetooth") return a.name === b.name;
   if (a.kind === "output" && b.kind === "output") return a.name === b.name;
   if (a.kind === "lockKey" && b.kind === "lockKey") return a.key === b.key;
+  if (a.kind === "airpods" && b.kind === "airpods") return a.model.id === b.model.id;
   return a.kind === b.kind;
 }
 
@@ -82,7 +90,7 @@ export function hudWidth(h: Hud): PillWidth {
   if (h.kind === "output" || h.kind === "offline") return "lyric";
   if (h.kind === "online") return h.wifi ? "lyric" : "label";
   if (h.kind === "vpn") return h.name ? "lyric" : "label";
-  if (h.kind === "achievement") return "lyric";
+  if (h.kind === "achievement" || h.kind === "airpods") return "lyric";
   if (h.kind === "mode") return "label";
   return h.kind === "copied" || h.kind === "screenshot" ? "activity" : "label";
 }
@@ -92,8 +100,30 @@ export function hudOf(e: HudEvent, thumb: (path: string) => string | null): Hud 
   return e.kind === "screenshot" ? { kind: "screenshot", thumb: thumb(e.path) } : e;
 }
 
+/** The AirPods pill's sample (`?hud=airpods`, `airpods-max`, `airpods-old`):
+ *  AirPods Pro 2 with the case charging; the Max; the case heard 12 min ago. */
+export function sampleAirPodsHud(kind: string): Hud {
+  const lv = (percent: number, charging = false) => ({ percent, charging });
+  const base: Extract<Hud, { kind: "airpods" }> = {
+    kind: "airpods",
+    model: { id: 0x2024, name: "AirPods Pro 2", shape: "airPodsPro" },
+    left: { level: lv(90), inEar: true },
+    right: { level: lv(80), inEar: true },
+    case: lv(60, true),
+    single: null,
+    lidOpen: false,
+    bothInCase: false,
+    color: 0,
+    ages: { left: null, right: null, case: null, single: null },
+  };
+  if (kind === "airpods-max") return { ...base, model: { id: 0x200a, name: "AirPods Max", shape: "headphones" }, left: null, right: null, case: null, single: lv(70) };
+  if (kind === "airpods-old") return { ...base, case: lv(50), ages: { left: null, right: null, case: 12, single: null } };
+  if (kind === "airpods-low") return { ...base, left: { level: lv(10), inEar: true }, right: { level: lv(20), inEar: true }, case: lv(10) };
+  return base;
+}
+
 /** A sample of each, for the browser preview
- *  (`?hud=volume|mute|mic|bt|output|caps|num|dnd|shot|copied|offline|online|vpn|vpnoff`). */
+ *  (`?hud=volume|mute|mic|bt|output|caps|num|dnd|shot|copied|offline|online|vpn|vpnoff|airpods`). */
 export function sampleHud(name: string | null, thumb: string | null = null): Hud | null {
   switch (name) {
     case "volume":
@@ -124,6 +154,11 @@ export function sampleHud(name: string | null, thumb: string | null = null): Hud
       return { kind: "vpn", on: true, name: "Trabajo" };
     case "vpnoff":
       return { kind: "vpn", on: false, name: "Trabajo" };
+    case "airpods":
+    case "airpods-max":
+    case "airpods-old":
+    case "airpods-low":
+      return sampleAirPodsHud(name);
     default:
       return null;
   }

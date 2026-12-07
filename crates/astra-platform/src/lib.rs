@@ -4,6 +4,7 @@
 //! plain functions, so the app and the core never touch an HWND or a Win32
 //! struct. Other systems get inert stand-ins so the workspace still type-checks.
 
+pub mod aap;
 pub mod agents;
 pub mod audio;
 pub mod audio_watch;

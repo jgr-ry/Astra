@@ -590,6 +590,8 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             apple::dynamic_lock_set,
             apple::apple_open_windows,
             proximity::apple_lock_state,
+            airpods::airpods_noise,
+            airpods::airpods_noise_set,
             whatsnew::whats_new,
             whatsnew::whats_new_seen,
             automations::automations_get,

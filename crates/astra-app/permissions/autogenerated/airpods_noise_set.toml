@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-airpods-noise-set"
+description = "Enables the airpods_noise_set command without any pre-configured scope."
+commands.allow = ["airpods_noise_set"]
+
+[[permission]]
+identifier = "deny-airpods-noise-set"
+description = "Denies the airpods_noise_set command without any pre-configured scope."
+commands.deny = ["airpods_noise_set"]

@@ -286,7 +286,7 @@ export function Bubble(props: Props): JSX.Element {
             </div>
           }
         >
-          {(_seq) => <Show when={props.hud?.hud}>{(h) => <QuickAlert hud={h()} catalog={props.catalog} />}</Show>}
+          {(_seq) => <Show when={props.hud?.hud}>{(h) => <QuickAlert hud={h()} until={props.hud?.until} catalog={props.catalog} />}</Show>}
         </Show>
         <Show when={leavingDot.shown()}>{(kind) => <span class="in-use-dot" data-kind={kind()} data-leaving={leavingDot.leaving() ? "" : undefined} />}</Show>
       </div>

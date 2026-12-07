@@ -91,6 +91,8 @@
     "allow-sound-set-mic",
     "allow-sound-outputs",
     "allow-sound-set-output",
+    "allow-airpods-noise",
+    "allow-airpods-noise-set",
     "allow-files-list",
     "allow-files-open",
     "allow-steam-now",

@@ -176,6 +176,8 @@ const COMMANDS: &[&str] = &[
     "dynamic_lock_set",
     "apple_open_windows",
     "apple_lock_state",
+    "airpods_noise",
+    "airpods_noise_set",
     "whats_new",
     "whats_new_seen",
     // Both windows.

@@ -29,6 +29,7 @@
     "allow-apple-status",
     "allow-apple-open-windows",
     "allow-apple-lock-state",
+    "allow-airpods-noise",
     "allow-autostart-set",
     "allow-open-folder",
     "allow-third-party-notices",
