@@ -198,6 +198,8 @@ export function demoSnapshot(): SettingsSnapshot {
       iphonePhotos: new URLSearchParams(location.search).has("icloud"),
       iphonePhotosFolder: "",
       iphonePhotosAlert: false,
+      contactPhotos: new URLSearchParams(location.search).has("contacts"),
+      appleMusicFavorite: new URLSearchParams(location.search).has("applemusic"),
       // `?shortcut` (Settings preview): the iPhone's own switches on, to see the page whole.
       iphone: new URLSearchParams(location.search).has("shortcut") ? { ...DEFAULT_IPHONE, focus: true, openOnPc: true, battery: true } : { ...DEFAULT_IPHONE },
     },

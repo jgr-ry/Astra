@@ -13,6 +13,8 @@
 pub const DAV: &str = "DAV:";
 /// CalDAV's namespace (RFC 4791 §4, the "C:" of its examples).
 pub const CALDAV: &str = "urn:ietf:params:xml:ns:caldav";
+/// CardDAV's namespace (RFC 6352 §10.1, the "C:" of its examples).
+pub const CARDDAV: &str = "urn:ietf:params:xml:ns:carddav";
 /// Apple's iCal namespace (`calendar-color`, `calendar-order`).
 pub const APPLE_ICAL: &str = "http://apple.com/ns/ical/";
 

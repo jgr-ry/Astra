@@ -13,6 +13,8 @@
     "allow-surface-set-focusable",
     "allow-media-snapshot",
     "allow-media-command",
+    "allow-apple-music-favorite",
+    "allow-apple-music-favorite-toggle",
     "allow-media-seek",
     "allow-lyrics-snapshot",
     "allow-ai-billing-open",

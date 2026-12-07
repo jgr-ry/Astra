@@ -36,6 +36,8 @@
     "allow-icloud-disconnect",
     "allow-icloud-status",
     "allow-icloud-photos-pick",
+    "allow-contacts-status",
+    "allow-contacts-refresh",
     "allow-airpods-noise",
     "allow-autostart-set",
     "allow-open-folder",

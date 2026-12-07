@@ -105,6 +105,8 @@ export const ROWS: Record<PageId | "about", string[]> = {
     "apple.iphoneApps",
     "apple.files",
     "apple.icloudCalendar",
+    "apple.contacts",
+    "apple.musicFavorite",
     "apple.photos",
     "apple.photosFolder",
     "apple.photosAlert",

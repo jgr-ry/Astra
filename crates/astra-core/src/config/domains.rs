@@ -503,6 +503,15 @@ pub struct GeneralConfig {
     /// en el PC» and its battery, each off until switched on.
     #[serde(deserialize_with = "lenient::iphone")]
     pub iphone: IphoneSettings,
+    /// «Fotos de los contactos» (Settings › iPhone › iCloud): the iCloud
+    /// contacts (CardDAV, the iCloud account's credentials) kept on this PC
+    /// as names, numbers and small photos, so calls and iPhone messages show
+    /// who it is (`crate::contacts`). Off by default.
+    pub contact_photos: bool,
+    /// «Favorito en Apple Music»: a ♥ in Music while Apple Music for Windows
+    /// plays, pressing the app's own Favorite button (`crate::apple_music`).
+    /// Off by default.
+    pub apple_music_favorite: bool,
 }
 
 /// iPhone → PC through Shortcuts (`crate::iphone`), on the Shortcuts
@@ -805,6 +814,8 @@ impl Default for GeneralConfig {
             iphone_photos_folder: String::new(),
             iphone_photos_alert: false,
             iphone: IphoneSettings::default(),
+            contact_photos: false,
+            apple_music_favorite: false,
         }
     }
 }
@@ -1424,6 +1435,17 @@ mod tests {
         // Older settings without the fields read as off.
         let old: GeneralConfig = serde_json::from_str(r#"{"phoneName":"PC"}"#).unwrap();
         assert!(!old.lock_away && old.lock_phone.is_empty());
+    }
+
+    #[test]
+    fn contact_photos_and_the_apple_music_favorite_start_off() {
+        let g = GeneralConfig::default();
+        assert!(!g.contact_photos && !g.apple_music_favorite);
+        // Older settings without the fields read as off.
+        let old: GeneralConfig = serde_json::from_str(r#"{"phoneName":"PC"}"#).unwrap();
+        assert!(!old.contact_photos && !old.apple_music_favorite);
+        let on: GeneralConfig = serde_json::from_str(r#"{"contactPhotos":true,"appleMusicFavorite":true}"#).unwrap();
+        assert!(on.contact_photos && on.apple_music_favorite);
     }
 
     #[test]

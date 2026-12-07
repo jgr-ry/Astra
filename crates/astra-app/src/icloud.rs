@@ -48,7 +48,7 @@ struct Last {
     events: usize,
 }
 
-fn client() -> Result<reqwest::Client, String> {
+pub(crate) fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .timeout(TIMEOUT)
         // Followed by `astra_core::icloud` (same method and body, iCloud only).
@@ -60,7 +60,7 @@ fn client() -> Result<reqwest::Client, String> {
 
 /// Sends one request with Basic authentication; the status, the Location
 /// header and the body (capped).
-async fn send(
+pub(crate) async fn send(
     http: &reqwest::Client,
     req: &Request,
     user: &str,
@@ -113,7 +113,7 @@ async fn discover(user: &str, password: &str) -> Result<icloud::Discovered, Stri
 
 /// A failure's code; a wrong password that is not shaped like Apple's
 /// app-specific ones is most likely the Apple ID's own.
-fn failure(f: Failure, password: &str) -> String {
+pub(crate) fn failure(f: Failure, password: &str) -> String {
     if f == Failure::Auth && !icloud::looks_like_app_password(password) {
         return "icloudNotAppPassword".into();
     }
@@ -149,11 +149,11 @@ async fn calendar_events(
     Err(Failure::BadRedirect)
 }
 
-fn password() -> Option<String> {
+pub(crate) fn password() -> Option<String> {
     astra_platform::secrets::read_secret(SECRET)
 }
 
-fn now_ms() -> i64 {
+pub(crate) fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_millis() as i64)
@@ -273,6 +273,8 @@ pub async fn icloud_connect(app: AppHandle, account: String, password: String) -
     crate::settings::change_general(&app, &core, move |g| g.today.icloud = next)?;
     tracing::info!(target: "core", calendars = calendars.len(), "iCloud calendar connected");
     crate::today::refresh();
+    // Another account's contacts are not kept; this one's are read (if on).
+    crate::contacts::apply(&core);
     Ok(Connected { account, calendars })
 }
 
@@ -319,6 +321,8 @@ pub async fn icloud_disconnect(app: AppHandle) -> Result<(), String> {
     let core = core_of(&app);
     crate::settings::change_general(&app, &core, |g| g.today.icloud = IcloudCalendars::default())?;
     tracing::info!(target: "core", "iCloud calendar disconnected");
+    // The contacts kept with that account go too.
+    crate::contacts::apply(&core);
     crate::today::refresh();
     Ok(())
 }

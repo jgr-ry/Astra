@@ -120,7 +120,9 @@
     "lyricsHide": "Hide lyrics",
     "lyricsSearching": "Looking for the lyrics…",
     "lyricsNone": "No lyrics for this song",
-    "lyricsFailed": "Couldn't look up the lyrics (no connection)"
+    "lyricsFailed": "Couldn't look up the lyrics (no connection)",
+    "favorite": "Mark as favorite",
+    "favoriteRemove": "Remove from favorites"
   },
   "panel": {
     "pages": "Views",
@@ -1201,6 +1203,12 @@
           "to": "Apple (caldav.icloud.com)",
           "sent": "Your Apple ID and app-specific password, and only your calendar requests (which calendars you have and the next 7 days of events)",
           "when": "Every 15 min, only if you connect it (Settings › iPhone)"
+        },
+        "21": {
+          "what": "iCloud Contacts",
+          "to": "Apple (contacts.icloud.com)",
+          "sent": "Your Apple ID and app-specific password; your contacts are only read (name, phone numbers and photo). Nothing is uploaded",
+          "when": "Once a day or when you press “Refresh now”, only if you turn on “Contact photos” (Settings › iPhone)"
         }
       },
       "keepsTitle": "What stays on your PC",
@@ -1309,6 +1317,11 @@
           "what": "The certificate of the island's authority (HTTPS)",
           "where": "…\\state\\remote-ca.der",
           "howLong": "Until you delete the data"
+        },
+        "21": {
+          "what": "Your iCloud contacts (name, phone numbers and a small photo), if you turn on “Contact photos”",
+          "where": "…\\state\\contacts.json",
+          "howLong": "Until you turn it off or disconnect iCloud (never in backups)"
         }
       },
       "openData": "Open data folder",
@@ -1322,7 +1335,8 @@
         "5": "ASTRA never opens programs or scripts that arrive (downloads, phone, chat): it only shows you their folder.",
         "6": "The AI can only open or read files you gave it or allowed it to search for, and every action asks for your permission (except the kinds you set to “Always”).",
         "7": "Integration links only open if they are https and belong to that service.",
-        "8": "iCloud: the app-specific password only travels to Apple (https, only to icloud.com servers, redirects included) and is deleted when you press “Disconnect”."
+        "8": "iCloud: the app-specific password only travels to Apple (https, only to icloud.com servers, redirects included) and is deleted when you press “Disconnect”.",
+        "9": "iCloud Contacts: a contact photo behind a link is only downloaded from icloud.com (with your app-specific password); a link to any other site is never opened, so no one else learns who your contacts are."
       },
       "deleteTitle": "Deleting your data",
       "delete": {
@@ -2141,7 +2155,7 @@
       "rmStep1Hint": "Scan it, install the profile and turn it on in Settings › General › About › Certificate Trust Settings.",
       "rmStep2Hint": "Then scan this one: it opens with https://.",
       "icloudTitle": "iCloud",
-      "icloudNote": "Only your calendar requests go to Apple, to caldav.icloud.com, with your Apple ID and an app-specific password. Photos are read from iCloud for Windows' folder, on your PC.",
+      "icloudNote": "Only your calendar requests (caldav.icloud.com) and, if you turn it on, your contacts’ (contacts.icloud.com) go to Apple, with your Apple ID and an app-specific password. Photos are read from iCloud for Windows’ folder, on your PC.",
       "icloudCalendar": "iCloud Calendar",
       "icloudCalendarHint": "Your next iCloud events (iPhone, iPad, Mac) on Today, with their reminders.",
       "icloudCalendarInfo": "ASTRA asks caldav.icloud.com every 15 minutes (like the other calendars), only for the next 7 days of events of the calendars you tick. It uses an app-specific password, which you can revoke at any time at account.apple.com: never your Apple ID password.",
@@ -2266,7 +2280,25 @@
         "iphone": "iPhone",
         "icloud": "iCloud",
         "shortcuts": "Shortcuts"
-      }
+      },
+      "contactsTitle": "Contacts",
+      "contactsNote": "Your contacts stay on this PC (…\\state\\contacts.json): they never go into backups and are deleted when you turn this off or disconnect iCloud. They are only read from contacts.icloud.com; nothing is uploaded.",
+      "contacts": "Contact photos",
+      "contactsHint": "iPhone calls and messages (and WhatsApp or Teams calls) show the photo and name that person has in your iCloud contacts.",
+      "contactsInfo": "With the same iCloud account as the calendar, ASTRA reads your contacts over CardDAV (contacts.icloud.com) once a day, or when you press “Refresh now”, and only asks again for the ones that changed. It keeps each one’s name, phone numbers and a 96 px photo. It finds who is calling or writing by their number (+34 600 11 22 33, 600 11 22 33…) or their name; if two contacts share a name, it shows no photo. It never writes to iCloud.",
+      "contactsNeedsIcloud": "Connect iCloud above first: it uses that same account.",
+      "contactsRead": {
+        "one": "{count} contact · {photos} with a photo · read {ago}",
+        "other": "{count} contacts · {photos} with a photo · read {ago}"
+      },
+      "contactsReading": "Reading your contacts…",
+      "contactsNever": "Not read yet.",
+      "contactsRefresh": "Refresh now",
+      "musicTitle": "Apple Music",
+      "musicNote": "Windows has no “like” for music: ASTRA presses the Apple Music app’s own Favorite button, without bringing it to the front or taking your focus.",
+      "musicFavorite": "Favorite in Apple Music",
+      "musicFavoriteHint": "A ♥ in Music, while Apple Music for Windows plays, to mark the song as a favorite.",
+      "musicFavoriteInfo": "ASTRA finds the Favorite button in Apple Music’s playback bar with Windows UI Automation (what screen readers use) and presses it when you press the ♥. Apple Music has no keyboard shortcut or other way to do it. If the Apple Music window is closed (only in the tray) or a new version changes that button, the ♥ does not show."
     },
     "smartHome": {
       "title": "Home",
@@ -3596,7 +3628,8 @@
         "16": "Steam's files on your PC (what it downloads, whether a game is ready and how long you play), for the island and the week's play time. No account, no internet.",
         "17": "In your notifications' text it looks, on your PC, for calls, verification codes and parcel deliveries, to show them better. A copied code stays out of the clipboard history and is cleared after 2 minutes.",
         "18": "Only if presentation mode is on: the open windows (their class and title, on your PC) to tell whether you are sharing your screen or presenting; never what is in them.",
-        "19": "Only if you turn on “iPhone photos”: which new photos appear in iCloud for Windows' folder (their name, size and a thumbnail), to have them in Files. It does not open or send them."
+        "19": "Only if you turn on “iPhone photos”: which new photos appear in iCloud for Windows' folder (their name, size and a thumbnail), to have them in Files. It does not open or send them.",
+        "20": "Only if you turn on “Favorite in Apple Music”: it looks at the buttons of Apple Music’s playback bar (with Windows UI Automation) and presses its Favorite when you press the ♥. It reads nothing else of the window."
       },
       "keepsTitle": "What it keeps, and where",
       "keeps": {
@@ -3608,7 +3641,7 @@
         "1": "Chat → the AI you choose (Anthropic, OpenAI, Google, OpenRouter, or one on your PC such as Ollama): your question, the recent conversation and what you attach, with your key. If that AI fails, the next one you have switched on.",
         "2": "Live integrations (GitHub, Vercel, Stripe, Cal.com) → to sign in, their pages in your browser; then each service with your permission, only while they are on.",
         "3": "Weather → Open-Meteo: only the coordinates of the city you choose, never where you are.",
-        "4": "Calendars → the links you add and, if you connect iCloud, Apple (caldav.icloud.com): only your calendar requests, with your Apple ID and an app-specific password. Every 15 minutes.",
+        "4": "Calendars → the links you add and, if you connect iCloud, Apple (caldav.icloud.com): only your calendar requests, with your Apple ID and an app-specific password. Every 15 minutes. With “Contact photos”, also contacts.icloud.com once a day, only to read your contacts.",
         "5": "Updates → github.com/jgr-ry/ASTRA-UPDATES, at start and every 6 hours, to see whether there is a new version (switch it off in Settings › Updates).",
         "6": "Phone (LocalSend) → only within your home network, off by default, and no file comes in without your “Accept”.",
         "7": "Lyrics → LRCLIB (lrclib.net): the title, artist, album and length of what's playing, when each song starts, only if you turn them on with the button in Music (off by default; also in Settings › Features).",

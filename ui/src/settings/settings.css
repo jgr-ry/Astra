@@ -2694,8 +2694,18 @@ select {
   }
 }
 
+/* A row that appears with its switch («Fotos de los contactos»: how many
+   are kept) comes in the same way, its separator with it. */
+.row:has(> .row-control .ic-row) {
+  animation: ic-in 320ms var(--spring) both;
+}
+
 :root[data-reduced] .ic-in,
 :root[data-reduced] .live-steps {
+  animation: ic-fade 120ms ease both;
+}
+
+:root[data-reduced] .row:has(> .row-control .ic-row) {
   animation: ic-fade 120ms ease both;
 }
 

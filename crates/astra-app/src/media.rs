@@ -10,11 +10,12 @@ use std::sync::Arc;
 use astra_core::bus::topics;
 use astra_core::media::{Artwork, MediaCommand, MediaInfo};
 use astra_core::Source;
+use astra_platform::apple_music::Favorite;
 use astra_platform::media::{watch_media, MediaWatcher};
 use base64::Engine;
 use parking_lot::Mutex;
 use serde::Serialize;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, State};
 
 use crate::{surface, AppCore};
 
@@ -143,9 +144,88 @@ pub fn command(c: MediaCommand) {
     }
 }
 
+/// The ♥ in Music (Settings › iPhone › iCloud, «Favorito en Apple Music»):
+/// whether Apple Music's own Favorite button was found, and its state.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FavoriteState {
+    /// The switch is on, Apple Music plays and its button is there.
+    pub available: bool,
+    /// The song is a favourite (`None`: the button does not say).
+    pub on: Option<bool>,
+}
+
+fn favorite_state(f: Favorite) -> FavoriteState {
+    match f {
+        Favorite::Found(on) => FavoriteState { available: true, on },
+        Favorite::NotRunning | Favorite::NotFound => FavoriteState::default(),
+    }
+}
+
+/// The switch is on and the session playing is Apple Music for Windows'.
+fn apple_music_now(core: &AppCore) -> bool {
+    core.general.lock().apple_music_favorite
+        && snapshot()
+            .info
+            .is_some_and(|i| astra_core::apple_music::is_apple_music(&i.app_id))
+}
+
+/// Music asks, when a song of Apple Music's shows: is its ♥ there, and filled?
+#[tauri::command]
+pub async fn apple_music_favorite(core: State<'_, Arc<AppCore>>) -> Result<FavoriteState, String> {
+    if !apple_music_now(&core) {
+        return Ok(FavoriteState::default());
+    }
+    tauri::async_runtime::spawn_blocking(|| favorite_state(astra_platform::apple_music::favorite()))
+        .await
+        .map_err(|_| "system".to_string())
+}
+
+/// The ♥ pressed: Apple Music's Favorite button is pressed (no focus taken).
+#[tauri::command]
+pub async fn apple_music_favorite_toggle(core: State<'_, Arc<AppCore>>) -> Result<FavoriteState, String> {
+    if !apple_music_now(&core) {
+        return Err("appleMusicOff".into());
+    }
+    let f = tauri::async_runtime::spawn_blocking(astra_platform::apple_music::press_favorite)
+        .await
+        .map_err(|_| "system".to_string())?;
+    tracing::info!(target: "media", found = !matches!(f, Favorite::NotRunning | Favorite::NotFound), "Apple Music favorite pressed");
+    match f {
+        Favorite::Found(_) => Ok(favorite_state(f)),
+        _ => Err("appleMusicNoButton".into()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_heart_shows_only_when_the_button_is_found() {
+        assert_eq!(favorite_state(Favorite::NotRunning), FavoriteState::default());
+        assert_eq!(
+            favorite_state(Favorite::NotFound),
+            FavoriteState {
+                available: false,
+                on: None
+            }
+        );
+        assert_eq!(
+            favorite_state(Favorite::Found(Some(true))),
+            FavoriteState {
+                available: true,
+                on: Some(true)
+            }
+        );
+        assert_eq!(
+            favorite_state(Favorite::Found(None)),
+            FavoriteState {
+                available: true,
+                on: None
+            }
+        );
+    }
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::Duration;
 

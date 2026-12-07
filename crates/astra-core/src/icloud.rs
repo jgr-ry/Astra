@@ -187,9 +187,9 @@ pub fn resolve(base: &str, href: &str) -> Option<String> {
 // Requests
 // ---------------------------------------------------------------------------
 
-const XML_HEAD: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+pub(crate) const XML_HEAD: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
 
-fn propfind(url: &str, depth: &'static str, props: &str, extra_ns: &str) -> Request {
+pub(crate) fn propfind(url: &str, depth: &'static str, props: &str, extra_ns: &str) -> Request {
     Request {
         method: "PROPFIND",
         url: url.to_string(),
@@ -255,9 +255,12 @@ pub fn events_request(calendar_url: &str, from: i64, to: i64) -> Request {
 // ---------------------------------------------------------------------------
 
 /// One `response` of a multistatus: its href and the properties found (200).
-struct Found<'a> {
-    href: &'a str,
-    props: Vec<&'a Element>,
+pub(crate) struct Found<'a> {
+    pub(crate) href: &'a str,
+    pub(crate) props: Vec<&'a Element>,
+    /// The response's own `status`, outside any propstat (RFC 6578 §3.2: a
+    /// member removed since a sync token is a lone `404`).
+    pub(crate) status: Option<u16>,
 }
 
 /// `HTTP/1.1 200 OK` → 200.
@@ -265,7 +268,7 @@ fn status_code(el: Option<&Element>) -> Option<u16> {
     el?.trimmed().split_whitespace().nth(1)?.parse().ok()
 }
 
-fn multistatus(root: &Element) -> Result<Vec<Found<'_>>, Failure> {
+pub(crate) fn multistatus(root: &Element) -> Result<Vec<Found<'_>>, Failure> {
     if !root.is(DAV, "multistatus") {
         return Err(Failure::BadReply);
     }
@@ -279,22 +282,26 @@ fn multistatus(root: &Element) -> Result<Vec<Found<'_>>, Failure> {
                 .filter_map(|ps| ps.child(DAV, "prop"))
                 .flat_map(|p| p.children.iter())
                 .collect();
-            Some(Found { href, props })
+            Some(Found {
+                href,
+                props,
+                status: status_code(r.child(DAV, "status")),
+            })
         })
         .collect())
 }
 
-fn parsed(body: &str) -> Result<Element, Failure> {
+pub(crate) fn parsed(body: &str) -> Result<Element, Failure> {
     dav_xml::parse(body).ok_or(Failure::BadReply)
 }
 
-fn prop<'a>(found: &Found<'a>, ns: &str, name: &str) -> Option<&'a Element> {
+pub(crate) fn prop<'a>(found: &Found<'a>, ns: &str, name: &str) -> Option<&'a Element> {
     found.props.iter().copied().find(|p| p.is(ns, name))
 }
 
 /// The first `<href>` inside a property of any response (`current-user-principal`,
 /// `calendar-home-set`), resolved against the URL asked.
-fn href_prop(body: &str, asked: &str, ns: &str, name: &str) -> Result<String, Failure> {
+pub(crate) fn href_prop(body: &str, asked: &str, ns: &str, name: &str) -> Result<String, Failure> {
     let root = parsed(body)?;
     let found = multistatus(&root)?;
     found

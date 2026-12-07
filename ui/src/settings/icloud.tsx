@@ -7,9 +7,13 @@
 // (CalDAV, crates/astra-core/src/icloud.rs), keeps the password in the
 // system's credential store and answers with the calendars found: the
 // password never comes back to this page. Both are off by default.
+// With iCloud connected, «Fotos de los contactos» reads the iCloud contacts
+// too (CardDAV, crates/astra-app/src/contacts.rs) for the calls' and the
+// iPhone messages' photos; «Favorito en Apple Music» puts a ♥ in Music.
+// Both off by default. Preview: `?icloud&contacts`, `&applemusic`.
 
-import { createResource, createSignal, For, onMount, Show, type JSX } from "solid-js";
-import { DEFAULT_ICLOUD, IS_TAURI, NOT_IN_ASTRA, icloudBridge, type IcloudCalendar, type IcloudCalendars, type IcloudStatus } from "../shared/bridge";
+import { createResource, createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
+import { contactsBridge, DEFAULT_ICLOUD, IS_TAURI, NOT_IN_ASTRA, icloudBridge, type ContactsStatus, type IcloudCalendar, type IcloudCalendars, type IcloudStatus } from "../shared/bridge";
 import type { Args } from "../shared/i18n";
 import { leave } from "../shared/leave";
 import { Button, Group, Row, Toggle } from "./controls";
@@ -178,6 +182,14 @@ export function IcloudGroups(props: P): JSX.Element {
         </Show>
       </Group>
 
+      <ContactsGroup store={props.store} connected={connected()} />
+
+      <Group title={t("musicTitle")} note={t("musicNote")}>
+        <Row label={t("musicFavorite")} description={t("musicFavoriteHint")} info={t("musicFavoriteInfo")}>
+          <Toggle label={t("musicFavorite")} checked={s().general.appleMusicFavorite ?? false} onChange={(v) => void props.store.update("general", { appleMusicFavorite: v })} />
+        </Row>
+      </Group>
+
       <Group title={t("photosTitle")} note={t("photosNote")}>
         <Row label={t("photos")} description={t("photosHint")} info={t("photosInfo")}>
           <Show when={photosOn()}>
@@ -203,6 +215,80 @@ export function IcloudGroups(props: P): JSX.Element {
         </Row>
       </Group>
     </>
+  );
+}
+
+/** The browser preview's contacts (`?icloud&contacts`). */
+function demoContacts(): ContactsStatus {
+  return { count: 214, photos: 87, readAt: Date.now() - 3 * 3_600_000, busy: false, error: null };
+}
+
+/** «Fotos de los contactos»: its switch (iCloud connected first), how many
+ *  are kept and «Actualizar ahora». */
+function ContactsGroup(props: P & { connected: boolean }): JSX.Element {
+  const t = (k: string, a?: Args) => props.store.catalog().t(`settings.apple.${k}`, a);
+  const s = () => props.store.snap()!;
+  const on = () => props.connected && (s().general.contactPhotos ?? false);
+  const [status, { refetch, mutate }] = createResource(async () => (IS_TAURI ? await contactsBridge.status() : demoContacts()));
+  const [busy, setBusy] = createSignal(false);
+  const [problem, setProblem] = createSignal<string | null>(null);
+  const why = (code: string) =>
+    (TODAY_ERRORS as readonly string[]).includes(code) ? props.store.catalog().t(`settings.today.error.${code}`) : props.store.describe(code);
+  // Turned on: the first reading takes a moment; ask how it went meanwhile.
+  let poll: number | undefined;
+  const watch = () => {
+    window.clearInterval(poll);
+    let n = 0;
+    poll = window.setInterval(() => {
+      void refetch();
+      if (++n >= 20 || (status()?.readAt && !status()?.busy)) window.clearInterval(poll);
+    }, 1500);
+  };
+  onCleanup(() => window.clearInterval(poll));
+  const set = (v: boolean) => {
+    setProblem(null);
+    void props.store.update("general", { contactPhotos: v }).then(() => {
+      if (v) watch();
+      else void refetch();
+    });
+  };
+  const refresh = async () => {
+    setBusy(true);
+    setProblem(null);
+    const r = await contactsBridge.refresh();
+    setBusy(false);
+    if (r.ok) mutate(r.value);
+    else if (r.error !== NOT_IN_ASTRA) setProblem(why(r.error));
+  };
+  const reading = () => busy() || (status()?.busy ?? false);
+  const stateText = () => {
+    const st = status();
+    if (reading()) return t("contactsReading");
+    if (!st?.readAt) return t("contactsNever");
+    return t("contactsRead", { count: st.count, photos: st.photos, ago: props.store.catalog().ago(st.readAt) });
+  };
+  const error = () => problem() ?? (on() && status()?.error ? why(status()!.error!) : null);
+  return (
+    <Group title={t("contactsTitle")} note={t("contactsNote")}>
+      <Row label={t("contacts")} description={props.connected ? t("contactsHint") : t("contactsNeedsIcloud")} info={t("contactsInfo")} disabled={!props.connected}>
+        <Toggle label={t("contacts")} checked={on()} disabled={!props.connected} onChange={set} />
+      </Row>
+      <Show when={on()}>
+        <Row label={stateText()}>
+          <span class="ic-row" aria-hidden="true" />
+          <Button disabled={reading()} onClick={() => void refresh()}>
+            {reading() ? t("contactsReading") : t("contactsRefresh")}
+          </Button>
+        </Row>
+      </Show>
+      <Show when={on() && error()}>
+        {(e) => (
+          <div class="banner ic-in" data-kind="error" role="alert">
+            {e()}
+          </div>
+        )}
+      </Show>
+    </Group>
   );
 }
 

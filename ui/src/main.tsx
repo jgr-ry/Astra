@@ -61,6 +61,7 @@ import { phoneView } from "./panel/views/Phone";
 import { whatsNewView } from "./panel/views/WhatsNew";
 import { inUseView } from "./panel/views/InUse";
 import { mediaView } from "./panel/views/Media";
+import { createFavoriteStore } from "./state/musicFavorite";
 import { noticeKind, noticeView, type Notice } from "./panel/views/Notice";
 import { arrivedView, notificationsView } from "./panel/views/Notifications";
 import { incomingView } from "./panel/views/Call";
@@ -410,6 +411,8 @@ async function main() {
     };
 
     const media = createMediaStore();
+    // «Favorito en Apple Music» (Settings › iPhone › iCloud); the preview: `?media&applemusic`.
+    const musicFavorite = createFavoriteStore(media, () => (IS_TAURI ? (snap()?.general.appleMusicFavorite ?? false) : query.has("applemusic")));
     const lyrics = createLyricsStore(media);
     // Astro: asleep when nothing happens (and at night), bobbing to the music,
     // cheering and worrying with what happens. `?island&mascot=sleep` (idle,
@@ -1668,7 +1671,7 @@ async function main() {
           if (s)
             void settingsBridge.set("features", { ...s.features, lyrics: on });
         },
-      }),
+      }, musicFavorite),
       integrations: integrationsView(catalog, integrations),
       clock: clockView(
         catalog,

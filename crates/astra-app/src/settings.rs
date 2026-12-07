@@ -763,6 +763,9 @@ pub(crate) fn general_applied(app: &AppHandle, core: &Arc<AppCore>, previous: &G
     if previous.lock_away != next.lock_away || previous.lock_phone != next.lock_phone {
         crate::proximity::apply(core);
     }
+    if previous.contact_photos != next.contact_photos {
+        crate::contacts::apply(core);
+    }
     if previous.iphone_photos != next.iphone_photos || previous.iphone_photos_folder != next.iphone_photos_folder {
         crate::recent::apply_iphone(app, core);
     }

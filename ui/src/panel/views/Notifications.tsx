@@ -14,10 +14,13 @@
 // - The iPhone's apps (Settings › iPhone, state/iphoneApps.ts): a Phone Link
 //   notification Rust named an iPhone app for shows as that app's, with an
 //   «iPhone» badge; opening it opens Phone Link.
+// - «Fotos de los contactos» (Settings › iPhone › iCloud): a message or a
+//   call from someone in the iCloud contacts shows their photo (the app's
+//   logo at its foot) and their name; anyone else, as before.
 
 import { leave } from "../../shared/leave";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, type Accessor, type JSX } from "solid-js";
-import type { WinNotification } from "../../shared/bridge";
+import type { Face, WinNotification } from "../../shared/bridge";
 import type { DigestStore } from "../../state/digest";
 import { DigestCard, SPARK_PATH } from "./DigestCard";
 import type { Catalog } from "../../shared/i18n";
@@ -81,6 +84,45 @@ export function Icon(props: { store: NotificationsStore; appId: string; app: str
     <span class="nf-icon" classList={{ "nf-icon-small": props.size === "small", "nf-icon-plain": !src() }} style={src() ? undefined : { "--tile": tileColour(props.app || props.appId) }} aria-hidden="true">
       <Show when={src()} fallback={<span class="nf-initial">{initialOf(props.app || props.appId)}</span>}>
         {(url) => <img src={url()} alt="" draggable={false} onError={() => setBroken(url())} />}
+      </Show>
+    </span>
+  );
+}
+
+/** A contact's photo: it fades in once loaded; one that does not load is
+ *  left out (the initial under it shows). */
+export function Photo(props: { src: string | null; class?: string }): JSX.Element {
+  const [loaded, setLoaded] = createSignal<string | null>(null);
+  const [broken, setBroken] = createSignal<string | null>(null);
+  const src = () => (props.src && props.src !== broken() ? props.src : null);
+  return (
+    <Show when={src()}>
+      {(url) => (
+        <img
+          class={`nf-photo ${props.class ?? ""}`}
+          data-in={loaded() === url() ? "" : undefined}
+          src={url()}
+          alt=""
+          draggable={false}
+          onLoad={() => setLoaded(url())}
+          onError={() => setBroken(url())}
+        />
+      )}
+    </Show>
+  );
+}
+
+/** Who a notification is from, round: their photo over their initial, and
+ *  (`badge`) the app's logo at its foot. */
+export function FaceAvatar(props: { store: NotificationsStore; face: Face; appId: string; app: string; badge?: boolean; size?: "small" }): JSX.Element {
+  return (
+    <span class="nf-face" classList={{ "nf-face-small": props.size === "small" }} style={{ "--tile": tileColour(props.face.name) }} aria-hidden="true">
+      <span class="nf-face-initial">{initialOf(props.face.name)}</span>
+      <Photo src={props.face.photo} />
+      <Show when={props.badge}>
+        <span class="nf-face-badge">
+          <Icon store={props.store} appId={props.appId} app={props.app} size="small" />
+        </span>
       </Show>
     </span>
   );
@@ -202,6 +244,7 @@ function NotificationsPanel(props: {
                 <For each={shown()}>
                   {(n, i) => {
                     const can = () => props.store.openable(n.appId);
+                    const face = () => props.store.face(n.id);
                     return (
                       <div
                         class="nf-card"
@@ -215,9 +258,10 @@ function NotificationsPanel(props: {
                           if (e.key === "Enter") void openOne(n);
                         }}
                       >
+                        <Show when={face()}>{(f) => <FaceAvatar store={props.store} face={f()} appId={n.appId} app={n.app} size="small" />}</Show>
                         <div class="nf-body">
                           <div class="nf-line">
-                            <strong class="nf-head-text">{n.title || n.app}</strong>
+                            <strong class="nf-head-text">{face()?.name || n.title || n.app}</strong>
                             <span class="nf-when">{c.ago(n.createdAtMs, now(), "short")}</span>
                           </div>
                           <Show when={n.body}>
@@ -380,6 +424,7 @@ function OneArrived(props: {
   const others = () => props.store.items().length - 1;
   const n = () => props.n;
   const can = () => props.store.openable(n().appId);
+  const face = () => props.store.face(n().id);
   const open = async () => {
     if (!can()) return;
     if (await props.store.open(n().id)) props.close();
@@ -397,7 +442,9 @@ function OneArrived(props: {
           if (e.key === "Enter") void open();
         }}
       >
-        <Icon store={props.store} appId={n().appId} app={n().app} />
+        <Show when={face()} fallback={<Icon store={props.store} appId={n().appId} app={n().app} />}>
+          {(f) => <FaceAvatar store={props.store} face={f()} appId={n().appId} app={n().app} badge />}
+        </Show>
         <div class="nf-body">
           <div class="nf-meta">
             <span class="nf-app">{n().app || t("unknownApp")}</span>
@@ -407,7 +454,7 @@ function OneArrived(props: {
             <span class="nf-when">{c.ago(n().createdAtMs, now(), "short")}</span>
           </div>
           <div class="nf-one-text">
-            <strong>{n().title}</strong>
+            <strong>{face()?.name || n().title}</strong>
             <Show when={n().body}>
               <span> {n().body}</span>
             </Show>

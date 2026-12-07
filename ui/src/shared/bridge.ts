@@ -459,6 +459,10 @@ export interface GeneralConfig {
   iphonePhotosAlert?: boolean;
   /** iPhone → PC through Shortcuts (Settings › iPhone), each off until switched on. */
   iphone?: IphoneSettings;
+  /** «Fotos de los contactos»: the iCloud contacts kept on the PC (names, numbers, small photos) for calls and messages. Off by default. */
+  contactPhotos?: boolean;
+  /** «Favorito en Apple Music»: a ♥ in Music that presses Apple Music's own Favorite button. Off by default. */
+  appleMusicFavorite?: boolean;
 }
 
 /** How readily ASTRA takes what it hears for its name. */
@@ -1312,6 +1316,16 @@ export interface NotificationsPayload {
   /** Phone Link's notifications from an iPhone app it names (id → the app
    *  and the text without its name), with that option on. */
   iphone?: Record<string, PhoneApp>;
+  /** Who a call or an iPhone message is from, found in the iCloud contacts
+   *  kept on the PC (id → name and photo), with «Fotos de los contactos» on. */
+  faces?: Record<string, Face>;
+}
+
+/** A contact that a call or a message is from (crates/astra-core/src/contacts.rs). */
+export interface Face {
+  name: string;
+  /** A square photo (`data:` URL), when the contact has one. */
+  photo: string | null;
 }
 
 /** The iPhone app behind a Phone Link notification (crates/astra-core/src/phone_link.rs). */
@@ -2388,6 +2402,35 @@ export interface IcloudStatus {
   /** That folder is there (iCloud for Windows with Photos on). */
   photosFound: boolean;
 }
+
+/** The iCloud contacts kept on the PC (crates/astra-app/src/contacts.rs). */
+export interface ContactsStatus {
+  count: number;
+  photos: number;
+  readAt: number | null;
+  busy: boolean;
+  error: string | null;
+}
+
+export const contactsBridge = {
+  status: () => call<ContactsStatus>("contacts_status"),
+  /** «Actualizar ahora»: reads the contacts again (only the cards that changed). */
+  refresh: () => attempt<ContactsStatus>("contacts_refresh"),
+};
+
+/** Apple Music's Favorite button as UI Automation finds it (crates/astra-app/src/media.rs). */
+export interface FavoriteState {
+  /** The switch is on, Apple Music plays and its button was found. */
+  available: boolean;
+  /** The song is a favourite; null: the button does not say. */
+  on: boolean | null;
+}
+
+export const appleMusicBridge = {
+  favorite: () => call<FavoriteState>("apple_music_favorite"),
+  /** Presses Apple Music's Favorite button (no focus taken). */
+  toggle: () => attempt<FavoriteState>("apple_music_favorite_toggle"),
+};
 
 export const icloudBridge = {
   status: () => call<IcloudStatus>("icloud_status"),
