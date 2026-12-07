@@ -103,6 +103,34 @@
         "cancelled": "Cancelada: {who}",
         "rescheduled": "Cambiada: {who}"
       }
+    },
+    "welcome": {
+      "hello": "Hola de nuevo",
+      "helloName": "Hola de nuevo, {name}",
+      "quiet": "todo tranquilo",
+      "away": "{long} fuera",
+      "chip": {
+        "missed": {
+          "one": "1 llamada perdida",
+          "other": "{count} llamadas perdidas"
+        },
+        "agent": {
+          "one": "1 agente te espera",
+          "other": "{count} agentes te esperan"
+        },
+        "bell": {
+          "one": "1 notificación",
+          "other": "{count} notificaciones"
+        },
+        "download": {
+          "one": "1 descarga terminada",
+          "other": "{count} descargas terminadas"
+        },
+        "done": {
+          "one": "1 agente terminó",
+          "other": "{count} agentes terminaron"
+        }
+      }
     }
   },
   "notice": {
@@ -2266,7 +2294,23 @@
         "iphone": "iPhone",
         "icloud": "iCloud",
         "shortcuts": "Atajos"
-      }
+      },
+      "wakeBack": "Encender la pantalla al volver",
+      "wakeBackHint": "Cuando vuelves con el iPhone, la pantalla se enciende. Windows te sigue pidiendo el PIN o la contraseña.",
+      "wakeBackInfo": "Después de que ASTRA bloquee el PC porque te fuiste con el iPhone, sigue buscándolo cada 5 segundos. Cuando responde dos veces seguidas (unos segundos al alcance, así que pasar por delante de la puerta no cuenta), ASTRA enciende la pantalla: reinicia el temporizador de la pantalla y envía un movimiento de ratón de cero píxeles. No pulsa ninguna tecla, no escribe nada y no toca tu PIN ni tu contraseña. Desbloquear sin ellos no es posible: Windows solo deja iniciar sesión a los proveedores de credenciales de su pantalla de inicio, y ASTRA no lo es. En algunos PC la pantalla de bloqueo no deja que nada la encienda, y en portátiles con Espera moderna el PC puede dormirse al apagarse la pantalla: entonces no funciona.",
+      "wakeBackNeedsLock": "Necesita «Bloquear el PC al alejarte con el iPhone».",
+      "welcome": "Saludar al volver: «Hola de nuevo»",
+      "welcomeHint": "Al desbloquear, la isla te saluda con cuánto tiempo estuviste fuera y lo que llegó mientras tanto.",
+      "welcomeInfo": "Justo después de desbloquear, la isla muestra «Hola de nuevo» con tu nombre, cuánto tiempo estuvo bloqueado el PC y lo que llegó: notificaciones, llamadas perdidas, agentes que te esperan o terminaron y descargas terminadas. Si no llegó nada, solo «Hola de nuevo · todo tranquilo». Se va sola a los pocos segundos; al tocarla se abre «Mientras no estabas». Solo en el modo isla o notch, y no con No molestar. Todo se lee en el PC: nada sale de él.",
+      "welcomeMin": "Tiempo mínimo fuera",
+      "welcomeMinHint": "Si el PC estuvo bloqueado menos tiempo, no saluda.",
+      "welcomeMinOption": "{n} min",
+      "welcomeOnlyAway": "Solo si se bloqueó al alejarte",
+      "welcomeOnlyAwayHint": "Desactívalo para saludar también cuando bloqueas tú (Win+L, cerrar la tapa).",
+      "welcomeOnlyAwayNeedsLock": "Con «Bloquear el PC al alejarte con el iPhone» apagado, solo saluda si desactivas esto.",
+      "welcomeName": "Tu nombre",
+      "welcomeNameHint": "Vacío: el nombre de tu cuenta de Windows.",
+      "welcomeNamePlaceholder": "El de tu cuenta de Windows"
     },
     "smartHome": {
       "title": "Casa",
@@ -3596,7 +3640,8 @@
         "16": "Los archivos de Steam en tu PC (qué descarga, si un juego está listo y cuánto juegas), para la isla y el tiempo de juego de la semana. Sin tu cuenta ni internet.",
         "17": "En el texto de tus notificaciones busca, en tu PC, llamadas, códigos de verificación y envíos de paquetes, para enseñarlos mejor. Un código copiado no entra en el historial y se borra a los 2 minutos.",
         "18": "Solo si está encendido el modo presentación: las ventanas abiertas (su clase y título, en tu PC) para saber si compartes pantalla o presentas; nunca su contenido.",
-        "19": "Solo si enciendes «Fotos del iPhone»: qué fotos nuevas aparecen en la carpeta de iCloud para Windows (su nombre, tamaño y una miniatura), para tenerlas en Archivos. No las abre ni las envía."
+        "19": "Solo si enciendes «Fotos del iPhone»: qué fotos nuevas aparecen en la carpeta de iCloud para Windows (su nombre, tamaño y una miniatura), para tenerlas en Archivos. No las abre ni las envía.",
+        "20": "Solo si enciendes «Hola de nuevo»: el nombre de tu cuenta de Windows (si no escribes otro en Ajustes), para saludarte al desbloquear. Con «Encender la pantalla al volver», mientras ASTRA tiene el PC bloqueado porque te fuiste, pregunta cada 5 segundos si tu iPhone emparejado vuelve a estar al alcance. Nada de esto sale de tu PC."
       },
       "keepsTitle": "Qué guarda y dónde",
       "keeps": {

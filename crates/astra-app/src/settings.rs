@@ -760,7 +760,7 @@ pub(crate) fn general_applied(app: &AppHandle, core: &Arc<AppCore>, previous: &G
     if previous.remote_https != next.remote_https {
         crate::shortcuts::apply(app, core);
     }
-    if previous.lock_away != next.lock_away || previous.lock_phone != next.lock_phone {
+    if previous.lock_away != next.lock_away || previous.lock_phone != next.lock_phone || previous.wake_back != next.wake_back {
         crate::proximity::apply(core);
     }
     if previous.iphone_photos != next.iphone_photos || previous.iphone_photos_folder != next.iphone_photos_folder {

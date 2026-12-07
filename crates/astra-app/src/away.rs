@@ -43,6 +43,9 @@ pub struct Back {
     pub until: i64,
     /// The first time back this morning: the greeting with the day ahead.
     pub morning: bool,
+    /// «Hola de nuevo» greets the user in the island just now: the drop
+    /// does not come out over it (its tap opens this page).
+    pub greeted: bool,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -104,7 +107,17 @@ fn back(app: &AppHandle, core: &AppCore, since: i64, until: i64) {
         return;
     }
     tracing::info!(target: "core", minutes = (until - since) / 60_000, morning, "back");
-    let _ = app.emit_to(surface::LABEL, "astra://back", Back { since, until, morning });
+    let greeted = crate::welcome::greeted_recently();
+    let _ = app.emit_to(
+        surface::LABEL,
+        "astra://back",
+        Back {
+            since,
+            until,
+            morning,
+            greeted,
+        },
+    );
 }
 
 /// Starts looking (Settings › Features: «Mientras no estabas» or «Buenos días» on).
@@ -182,5 +195,6 @@ pub fn away_boot(app: AppHandle) -> Option<Back> {
         since: now,
         until: now,
         morning: true,
+        greeted: false,
     })
 }

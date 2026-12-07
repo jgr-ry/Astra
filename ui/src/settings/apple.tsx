@@ -37,6 +37,7 @@ import { goToPage } from "./nav";
 import { IphoneSection } from "./iphone";
 import { maskToken } from "../state/shortcut";
 import { linger } from "../shared/linger";
+import { welcomeMinutes } from "./meta";
 import type { SettingsStore } from "./store";
 
 type P = { store: SettingsStore };
@@ -121,6 +122,8 @@ export function ApplePage(props: P): JSX.Element {
   });
 
   const lockOn = () => s().general.lockAway ?? false;
+  const welcomeOn = () => s().general.welcomeBack ?? false;
+  const onlyAway = () => s().general.welcomeOnlyAway ?? true;
   const phones = () => apple()?.phones ?? [];
   /** The chosen iPhone, if it is still paired. */
   const lockPhone = () => phones().find((p) => p.id === s().general.lockPhone) ?? null;
@@ -320,6 +323,37 @@ export function ApplePage(props: P): JSX.Element {
                   <Row label={t("lockWindows")} description={apple()?.dynamicLock.enabled ? t("lockWindowsOn") : t("lockWindowsHint")}>
                     <Button onClick={() => void appleBridge.openWindows("dynamicLock")}>{t("open")}</Button>
                   </Row>
+                  <Row label={t("wakeBack")} description={lockOn() ? t("wakeBackHint") : t("wakeBackNeedsLock")} info={t("wakeBackInfo")} disabled={!lockOn()}>
+                    <Toggle label={t("wakeBack")} checked={lockOn() && (s().general.wakeBack ?? false)} disabled={!lockOn()} onChange={(v) => void props.store.update("general", { wakeBack: v })} />
+                  </Row>
+                  <Row label={t("welcome")} description={t("welcomeHint")} info={t("welcomeInfo")}>
+                    <Toggle label={t("welcome")} checked={welcomeOn()} onChange={(v) => void props.store.update("general", { welcomeBack: v })} />
+                  </Row>
+                  <Reveal when={welcomeOn()}>
+                    <Row label={t("welcomeMin")} description={t("welcomeMinHint")}>
+                      <Select
+                        label={t("welcomeMin")}
+                        value={String(s().general.welcomeMinMinutes ?? 5)}
+                        options={welcomeMinutes(s().general.welcomeMinMinutes ?? 5).map((n) => ({ value: String(n), label: t("welcomeMinOption", { n }) }))}
+                        onChange={(v) => void props.store.update("general", { welcomeMinMinutes: Number(v) })}
+                      />
+                    </Row>
+                    <Row label={t("welcomeOnlyAway")} description={onlyAway() && !lockOn() ? t("welcomeOnlyAwayNeedsLock") : t("welcomeOnlyAwayHint")}>
+                      <Toggle label={t("welcomeOnlyAway")} checked={onlyAway()} onChange={(v) => void props.store.update("general", { welcomeOnlyAway: v })} />
+                    </Row>
+                    <Row label={t("welcomeName")} description={t("welcomeNameHint")}>
+                      <input
+                        class="field"
+                        type="text"
+                        maxLength={40}
+                        placeholder={t("welcomeNamePlaceholder")}
+                        aria-label={t("welcomeName")}
+                        value={s().general.welcomeName ?? ""}
+                        onChange={(e) => void props.store.update("general", { welcomeName: e.currentTarget.value.trim() })}
+                        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                      />
+                    </Row>
+                  </Reveal>
                 </Show>
               </Group>
               <Group title={t("rmTitle")} note={t("rmNote")}>

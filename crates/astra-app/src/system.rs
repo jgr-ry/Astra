@@ -85,6 +85,8 @@ fn handle(app: &AppHandle, core: &Arc<AppCore>, event: SystemEvent) {
             // «Bloquear al alejarte»: a quiet minute, and the phone seen again first.
             if event == SystemEvent::Unlock {
                 crate::proximity::session_locked(false);
+                // «Hola de nuevo»: decided before «Mientras no estabas» looks.
+                crate::welcome::session_unlocked(app, core);
             } else {
                 crate::proximity::rest();
             }
@@ -107,6 +109,7 @@ fn handle(app: &AppHandle, core: &Arc<AppCore>, event: SystemEvent) {
         SystemEvent::Lock => {
             crate::screen_time::set_locked(true);
             crate::proximity::session_locked(true);
+            crate::welcome::session_locked();
             core.bus.publish("session.lock", Source::Platform, json!({}));
         }
         SystemEvent::Power => {

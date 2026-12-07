@@ -112,6 +112,23 @@ pub enum Hud {
     /// its own switch, `general.airpods_pill`).
     #[serde(rename = "airpods")]
     AirPods(AirPodsPill),
+    /// «Hola de nuevo»: just unlocked after a while away (welcome.rs; its
+    /// own switch, `general.welcome_back`).
+    Welcome(WelcomeCard),
+}
+
+/// The greeting: whom, how long, and what arrived meanwhile.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WelcomeCard {
+    /// The first name (none: just «Hola de nuevo»).
+    pub name: Option<String>,
+    /// Locked from, to (Unix ms).
+    pub since: i64,
+    pub until: i64,
+    pub summary: astra_core::welcome::Summary,
+    /// Nothing new: «todo tranquilo».
+    pub quiet: bool,
 }
 
 /// The pill's content: the model and the batteries, with their ages.
@@ -149,7 +166,7 @@ impl Hud {
             // Their own switches (Settings › iPhone) decide.
             Hud::IphoneFocus { .. } | Hud::IphoneBattery { .. } => true,
             // Asked for on its own switch (checked before it is sent).
-            Hud::AirPods(_) => true,
+            Hud::AirPods(_) | Hud::Welcome(_) => true,
         }
     }
 
@@ -309,6 +326,17 @@ pub fn show_airpods(app: &AppHandle, core: &AppCore, seen: astra_core::airpods::
         return false;
     }
     tracing::info!(target: "bluetooth", model = seen.reading.model.name, "AirPods pill");
+    let _ = app.emit_to(surface::LABEL, "astra://hud", &hud);
+    true
+}
+
+/// «Hola de nuevo» (welcome.rs, its switch on): shown if a quick alert may
+/// show now (notch or island, nothing asking for quiet); false if not.
+pub fn show_welcome(app: &AppHandle, core: &AppCore, card: WelcomeCard) -> bool {
+    let hud = Hud::Welcome(card);
+    if !would_show(core, &hud) {
+        return false;
+    }
     let _ = app.emit_to(surface::LABEL, "astra://hud", &hud);
     true
 }

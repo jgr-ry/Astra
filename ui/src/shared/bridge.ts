@@ -378,7 +378,31 @@ export type HudEvent =
   | { kind: "vpn"; on: boolean; name: string | null }
   | { kind: "iphoneFocus"; focus: string; on: boolean; did: FocusDid }
   | { kind: "iphoneBattery"; percent: number; charging: boolean; low: boolean }
-  | ({ kind: "airpods" } & AirPodsSeen);
+  | ({ kind: "airpods" } & AirPodsSeen)
+  | ({ kind: "welcome" } & WelcomeCard);
+
+/** «Hola de nuevo» (crates/astra-app/src/welcome.rs, crates/astra-core/src/welcome.rs). */
+export interface WelcomeCard {
+  /** The first name (null: just «Hola de nuevo»). */
+  name: string | null;
+  /** Locked from, to (Unix ms). */
+  since: number;
+  until: number;
+  summary: WelcomeSummary;
+  /** Nothing new: «todo tranquilo». */
+  quiet: boolean;
+}
+
+export interface WelcomeSummary {
+  /** Notifications, the missed calls apart. */
+  notifications: number;
+  /** The first three apps they came from. */
+  apps: string[];
+  missedCalls: number;
+  agentsWaiting: number;
+  agentsFinished: number;
+  downloads: number;
+}
 
 export interface GeneralConfig {
   language: { mode: "auto" } | { mode: "manual"; tag: string };
@@ -429,6 +453,16 @@ export interface GeneralConfig {
   lockAway?: boolean;
   /** The paired iPhone it follows (its Bluetooth address, `AppleStatus.phones[].id`); empty: none. */
   lockPhone?: string;
+  /** «Encender la pantalla al volver»: after ASTRA's lock, the screen comes on as the iPhone is back (never unlocks). */
+  wakeBack?: boolean;
+  /** «Hola de nuevo»: a greeting in the island right after unlocking. */
+  welcomeBack?: boolean;
+  /** At least this many minutes locked for the greeting (1–240). */
+  welcomeMinMinutes?: number;
+  /** «Solo si se bloqueó al alejarte». */
+  welcomeOnlyAway?: boolean;
+  /** The name it greets; empty: the Windows account's first name. */
+  welcomeName?: string;
   /** AirPods ear detection: out of an ear pauses, back in plays on (what ASTRA paused). */
   airpodsEar?: boolean;
   /** When taking them out pauses: one bud out (as the iPhone) or both. */
@@ -1794,6 +1828,8 @@ export interface BackEvent {
   until: number;
   /** The first time back this morning (from 5:00, once a day). */
   morning: boolean;
+  /** «Hola de nuevo» greets in the island just now: the drop does not come out over it. */
+  greeted?: boolean;
 }
 
 export const awayBridge = {

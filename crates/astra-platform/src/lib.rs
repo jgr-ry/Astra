@@ -5,6 +5,7 @@
 //! struct. Other systems get inert stand-ins so the workspace still type-checks.
 
 pub mod aap;
+pub mod account;
 pub mod agents;
 pub mod audio;
 pub mod audio_watch;

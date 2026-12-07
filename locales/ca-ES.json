@@ -103,6 +103,34 @@
         "cancelled": "Cancel·lada: {who}",
         "rescheduled": "Canviada: {who}"
       }
+    },
+    "welcome": {
+      "hello": "Hola de nou",
+      "helloName": "Hola de nou, {name}",
+      "quiet": "tot tranquil",
+      "away": "{long} fora",
+      "chip": {
+        "missed": {
+          "one": "1 trucada perduda",
+          "other": "{count} trucades perdudes"
+        },
+        "agent": {
+          "one": "1 agent t'espera",
+          "other": "{count} agents t'esperen"
+        },
+        "bell": {
+          "one": "1 notificació",
+          "other": "{count} notificacions"
+        },
+        "download": {
+          "one": "1 baixada acabada",
+          "other": "{count} baixades acabades"
+        },
+        "done": {
+          "one": "1 agent ha acabat",
+          "other": "{count} agents han acabat"
+        }
+      }
     }
   },
   "notice": {
@@ -2266,7 +2294,23 @@
         "iphone": "iPhone",
         "icloud": "iCloud",
         "shortcuts": "Dreceres"
-      }
+      },
+      "wakeBack": "Encendre la pantalla en tornar",
+      "wakeBackHint": "Quan tornes amb l'iPhone, la pantalla s'encén. Windows et continua demanant el PIN o la contrasenya.",
+      "wakeBackInfo": "Després que ASTRA bloquegi el PC perquè te'n vas anar amb l'iPhone, el continua buscant cada 5 segons. Quan respon dues vegades seguides (uns segons a l'abast, així que passar per davant de la porta no compta), ASTRA encén la pantalla: reinicia el temporitzador de la pantalla i envia un moviment de ratolí de zero píxels. No prem cap tecla, no escriu res i no toca el teu PIN ni la teva contrasenya. Desbloquejar sense ells no és possible: Windows només deixa iniciar la sessió als proveïdors de credencials de la seva pantalla d'inici, i ASTRA no ho és. En alguns PC la pantalla de bloqueig no deixa que res l'encengui, i en portàtils amb Espera moderna el PC es pot adormir quan s'apaga la pantalla: llavors no funciona.",
+      "wakeBackNeedsLock": "Necessita «Bloqueja el PC en allunyar-te amb l'iPhone».",
+      "welcome": "Saludar en tornar: «Hola de nou»",
+      "welcomeHint": "En desbloquejar, l'illa et saluda amb quant de temps has estat fora i el que ha arribat mentrestant.",
+      "welcomeInfo": "Just després de desbloquejar, l'illa mostra «Hola de nou» amb el teu nom, quant de temps ha estat bloquejat el PC i el que ha arribat: notificacions, trucades perdudes, agents que t'esperen o han acabat i baixades acabades. Si no ha arribat res, només «Hola de nou · tot tranquil». Se'n va sola al cap de pocs segons; en tocar-la s'obre «Mentre no hi eres». Només en el mode illa o notch, i no amb No molestar. Tot es llegeix al PC: res en surt.",
+      "welcomeMin": "Temps mínim fora",
+      "welcomeMinHint": "Si el PC ha estat bloquejat menys temps, no saluda.",
+      "welcomeMinOption": "{n} min",
+      "welcomeOnlyAway": "Només si s'ha bloquejat en allunyar-te",
+      "welcomeOnlyAwayHint": "Desactiva-ho per saludar també quan el bloqueges tu (Win+L, tancar la tapa).",
+      "welcomeOnlyAwayNeedsLock": "Amb «Bloqueja el PC en allunyar-te amb l'iPhone» apagat, només saluda si desactives això.",
+      "welcomeName": "El teu nom",
+      "welcomeNameHint": "Buit: el nom del teu compte de Windows.",
+      "welcomeNamePlaceholder": "El del teu compte de Windows"
     },
     "smartHome": {
       "title": "Casa",
@@ -3596,7 +3640,8 @@
         "16": "Els fitxers de Steam al teu PC (què baixa, si un joc és a punt i quant hi jugues), per a l'illa i el temps de joc de la setmana. Sense compte ni internet.",
         "17": "Al text de les teves notificacions busca, al teu PC, trucades, codis de verificació i enviaments de paquets, per mostrar-los millor. Un codi copiat no entra a l'historial i s'esborra als 2 minuts.",
         "18": "Només si el mode presentació està activat: les finestres obertes (la classe i el títol, a l'ordinador) per saber si comparteixes la pantalla o presentes; mai el que hi ha.",
-        "19": "Només si encens «Fotos de l'iPhone»: quines fotos noves apareixen a la carpeta de l'iCloud per al Windows (el nom, la mida i una miniatura), per tenir-les a Fitxers. No les obre ni les envia."
+        "19": "Només si encens «Fotos de l'iPhone»: quines fotos noves apareixen a la carpeta de l'iCloud per al Windows (el nom, la mida i una miniatura), per tenir-les a Fitxers. No les obre ni les envia.",
+        "20": "Només si encens «Hola de nou»: el nom del teu compte de Windows (si no n'escrius un altre a Configuració), per saludar-te en desbloquejar. Amb «Encendre la pantalla en tornar», mentre ASTRA té el PC bloquejat perquè te n'has anat, pregunta cada 5 segons si el teu iPhone emparellat torna a estar a l'abast. Res d'això surt del teu PC."
       },
       "keepsTitle": "Què desa i on",
       "keeps": {

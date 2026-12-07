@@ -52,3 +52,27 @@ describe("while you were away", () => {
     expect(isEmpty(s)).toBe(true);
   });
 });
+
+describe("opened from «Hola de nuevo»", () => {
+  it("builds the page from what the drop holds, even with «Mientras no estabas» off", async () => {
+    const { vi } = await import("vitest");
+    vi.stubGlobal("location", { search: "" });
+    const { createRoot } = await import("solid-js");
+    const { createAwayStore } = await import("./away");
+    createRoot((dispose) => {
+      const store = createAwayStore({
+        sources: src({ notifications: () => [note(1, "WhatsApp", 1_500)] }),
+        wanted: () => ({ away: false, morning: false }),
+        onCard: () => {},
+      });
+      expect(store.open(5_000, 9_000)).toBe(false);
+      expect(store.card()).toBeNull();
+      expect(store.open(1_000, 2_000)).toBe(true);
+      expect(store.card()?.summary?.notifications.count).toBe(1);
+      expect(store.card()?.greeted).toBe(true);
+      store.dispose();
+      dispose();
+    });
+    vi.unstubAllGlobals();
+  });
+});

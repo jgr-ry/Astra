@@ -103,6 +103,34 @@
         "cancelled": "Cancelled: {who}",
         "rescheduled": "Moved: {who}"
       }
+    },
+    "welcome": {
+      "hello": "Welcome back",
+      "helloName": "Welcome back, {name}",
+      "quiet": "all quiet",
+      "away": "away {long}",
+      "chip": {
+        "missed": {
+          "one": "1 missed call",
+          "other": "{count} missed calls"
+        },
+        "agent": {
+          "one": "1 agent is waiting for you",
+          "other": "{count} agents are waiting for you"
+        },
+        "bell": {
+          "one": "1 notification",
+          "other": "{count} notifications"
+        },
+        "download": {
+          "one": "1 download finished",
+          "other": "{count} downloads finished"
+        },
+        "done": {
+          "one": "1 agent finished",
+          "other": "{count} agents finished"
+        }
+      }
     }
   },
   "notice": {
@@ -2266,7 +2294,23 @@
         "iphone": "iPhone",
         "icloud": "iCloud",
         "shortcuts": "Shortcuts"
-      }
+      },
+      "wakeBack": "Turn the screen on when you come back",
+      "wakeBackHint": "When you come back with your iPhone, the screen comes on. Windows still asks for your PIN or password.",
+      "wakeBackInfo": "After ASTRA locks the PC because you left with your iPhone, it keeps looking for it every 5 seconds. When it answers twice in a row (a few seconds in range, so walking past the door does not count), ASTRA turns the screen on: it resets the display timer and sends a mouse movement of zero pixels. It presses no key, types nothing and never touches your PIN or password. Unlocking without them is not possible: Windows only lets the credential providers of its sign-in screen sign you in, and ASTRA is not one. On some PCs the lock screen lets nothing turn it on, and on laptops with Modern Standby the PC may go to sleep when the screen turns off: then it does not work.",
+      "wakeBackNeedsLock": "Needs «Lock the PC when you walk away with your iPhone».",
+      "welcome": "Greet you when you come back: «Welcome back»",
+      "welcomeHint": "When you unlock, the island greets you with how long you were away and what arrived meanwhile.",
+      "welcomeInfo": "Right after you unlock, the island shows «Welcome back» with your name, how long the PC was locked and what arrived: notifications, missed calls, agents waiting for you or finished, and finished downloads. If nothing arrived, just «Welcome back · all quiet». It goes by itself after a few seconds; tapping it opens «While you were away». Only in island or notch mode, and not with Do not disturb. Everything is read on the PC: nothing leaves it.",
+      "welcomeMin": "Minimum time away",
+      "welcomeMinHint": "If the PC was locked for less, it does not greet you.",
+      "welcomeMinOption": "{n} min",
+      "welcomeOnlyAway": "Only if it locked because you walked away",
+      "welcomeOnlyAwayHint": "Turn it off to be greeted also when you lock it yourself (Win+L, closing the lid).",
+      "welcomeOnlyAwayNeedsLock": "With «Lock the PC when you walk away with your iPhone» off, it only greets you if you turn this off.",
+      "welcomeName": "Your name",
+      "welcomeNameHint": "Empty: your Windows account's name.",
+      "welcomeNamePlaceholder": "Your Windows account's"
     },
     "smartHome": {
       "title": "Home",
@@ -3596,7 +3640,8 @@
         "16": "Steam's files on your PC (what it downloads, whether a game is ready and how long you play), for the island and the week's play time. No account, no internet.",
         "17": "In your notifications' text it looks, on your PC, for calls, verification codes and parcel deliveries, to show them better. A copied code stays out of the clipboard history and is cleared after 2 minutes.",
         "18": "Only if presentation mode is on: the open windows (their class and title, on your PC) to tell whether you are sharing your screen or presenting; never what is in them.",
-        "19": "Only if you turn on “iPhone photos”: which new photos appear in iCloud for Windows' folder (their name, size and a thumbnail), to have them in Files. It does not open or send them."
+        "19": "Only if you turn on “iPhone photos”: which new photos appear in iCloud for Windows' folder (their name, size and a thumbnail), to have them in Files. It does not open or send them.",
+        "20": "Only if you turn on «Welcome back»: your Windows account's name (unless you write another in Settings), to greet you when you unlock. With «Turn the screen on when you come back», while ASTRA has the PC locked because you left, it asks every 5 seconds whether your paired iPhone is in range again. None of this leaves your PC."
       },
       "keepsTitle": "What it keeps, and where",
       "keeps": {

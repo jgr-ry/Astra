@@ -3,14 +3,15 @@
 // output, Caps Lock or Num Lock, Do not disturb on or off, a screenshot gone
 // to Files, "Copied", the internet gone or back, a VPN up or down, a Focus
 // on the iPhone (and what the PC did for it), the iPhone's battery low or
-// charging — then
+// charging, «Hola de nuevo» after unlocking (the time away and what
+// arrived meanwhile) — then
 // back to whatever was showing. The newest one
 // replaces the one on show. Rust decides what may show
 // (crates/astra-app quick.rs: each alert's switch, Do not disturb, full
 // screen); the drop leaves them out while its panel is open.
 
 import { createSignal, onCleanup, type Accessor } from "solid-js";
-import { on, type AirPodsSeen, type AstraMode, type FocusDid, type HudEvent } from "../shared/bridge";
+import { on, type AirPodsSeen, type AstraMode, type FocusDid, type HudEvent, type WelcomeCard } from "../shared/bridge";
 import type { PillWidth } from "../bodies/bubble/layout";
 
 export type Hud =
@@ -40,7 +41,9 @@ export type Hud =
   /** The iPhone's battery: low (red), or it started charging (green). */
   | { kind: "iphoneBattery"; percent: number; charging: boolean; low: boolean }
   /** «AirPods conectados»: the model and each bud's and the case's battery. */
-  | ({ kind: "airpods" } & AirPodsSeen);
+  | ({ kind: "airpods" } & AirPodsSeen)
+  /** «Hola de nuevo»: back after a while locked, with what arrived meanwhile. */
+  | ({ kind: "welcome" } & WelcomeCard);
 
 /** One alert on show: `seq` changes only for a new one (it slides in); the
  *  same kind again (the volume still moving) updates it in place. */
@@ -69,7 +72,16 @@ export const HUD_MS: Record<Hud["kind"], number> = {
   iphoneFocus: 2600,
   iphoneBattery: 2600,
   airpods: 3800,
+  welcome: 6500,
 };
+
+/** «Hola de nuevo · todo tranquilo» has less to read. */
+export const WELCOME_QUIET_MS = 3200;
+
+/** How long this one stays (ms). */
+export function hudMs(h: Hud): number {
+  return h.kind === "welcome" && h.quiet ? WELCOME_QUIET_MS : HUD_MS[h.kind];
+}
 
 /** How long an alert takes to leave before its time is up (the AirPods pill
  *  goes the way it came: the reverse of its entrance). */
@@ -91,7 +103,7 @@ export function nextHud(current: ShownHud | null, incoming: Hud, at: number): Sh
   const live = current && current.until > at ? current : null;
   const same = live !== null && sameAlert(live.hud, incoming);
   // The volume keeps changing: the same alert, its time starting again.
-  return { hud: incoming, seq: same ? live.seq : (current?.seq ?? 0) + 1, until: at + HUD_MS[incoming.kind] };
+  return { hud: incoming, seq: same ? live.seq : (current?.seq ?? 0) + 1, until: at + hudMs(incoming) };
 }
 
 /** How wide the pill grows for it: a device's name needs the most room. */
@@ -100,6 +112,7 @@ export function hudWidth(h: Hud): PillWidth {
   if (h.kind === "online") return h.wifi ? "lyric" : "label";
   if (h.kind === "vpn") return h.name ? "lyric" : "label";
   if (h.kind === "achievement" || h.kind === "airpods") return "lyric";
+  if (h.kind === "welcome") return h.quiet ? "label" : "lyric";
   if (h.kind === "iphoneFocus") return h.did === "nothing" ? "label" : "lyric";
   if (h.kind === "iphoneBattery") return "label";
   if (h.kind === "mode") return "label";
@@ -131,6 +144,22 @@ export function sampleAirPodsHud(kind: string): Hud {
   if (kind === "airpods-old") return { ...base, case: lv(50), ages: { left: null, right: null, case: 12, single: null } };
   if (kind === "airpods-low") return { ...base, left: { level: lv(10), inEar: true }, right: { level: lv(20), inEar: true }, case: lv(10) };
   return base;
+}
+
+/** «Hola de nuevo»'s sample (`?hud=welcome`, `welcome-quiet`, `welcome-noname`):
+ *  42 min away, three notifications, a missed call, an agent waiting, two downloads. */
+export function sampleWelcomeHud(kind: string, now = Date.now()): Hud {
+  const quiet = kind === "welcome-quiet";
+  return {
+    kind: "welcome",
+    name: kind === "welcome-noname" ? null : "Jose",
+    since: now - 42 * 60_000,
+    until: now,
+    quiet,
+    summary: quiet
+      ? { notifications: 0, apps: [], missedCalls: 0, agentsWaiting: 0, agentsFinished: 0, downloads: 0 }
+      : { notifications: 3, apps: ["WhatsApp", "Discord"], missedCalls: 1, agentsWaiting: 1, agentsFinished: 0, downloads: 2 },
+  };
 }
 
 /** A sample of each, for the browser preview
@@ -181,6 +210,10 @@ export function sampleHud(name: string | null, thumb: string | null = null): Hud
     case "airpods-old":
     case "airpods-low":
       return sampleAirPodsHud(name);
+    case "welcome":
+    case "welcome-quiet":
+    case "welcome-noname":
+      return sampleWelcomeHud(name);
     default:
       return null;
   }
