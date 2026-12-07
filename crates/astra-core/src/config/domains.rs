@@ -521,6 +521,16 @@ pub struct IphoneSettings {
     pub battery: bool,
     /// The low-battery alert under this percent (`iphone::LOW_RANGE`).
     pub low_battery: u8,
+    /// «Oye Siri» and the Apple Watch control the PC (`/do`, `crate::siri`).
+    pub siri: bool,
+    /// Which of its actions may be asked for (the rest answer 403).
+    pub siri_actions: Vec<crate::siri::SiriAction>,
+    /// The clipboard both ways (`/clipboard`, `/clipboard/get`).
+    pub clipboard: bool,
+    /// The iPhone's Reminders in Today and the palette (`/reminders`).
+    pub reminders: bool,
+    /// Notes from the palette to the iPhone's Notes (`/notes/…`).
+    pub notes: bool,
 }
 
 impl Default for IphoneSettings {
@@ -531,6 +541,11 @@ impl Default for IphoneSettings {
             open_on_pc: false,
             battery: false,
             low_battery: crate::iphone::LOW_DEFAULT,
+            siri: false,
+            siri_actions: crate::siri::default_enabled(),
+            clipboard: false,
+            reminders: false,
+            notes: false,
         }
     }
 }
@@ -538,12 +553,13 @@ impl Default for IphoneSettings {
 impl IphoneSettings {
     /// Any of them on (the listener and its token are needed).
     pub fn any(&self) -> bool {
-        self.focus || self.open_on_pc || self.battery
+        self.focus || self.open_on_pc || self.battery || self.siri || self.clipboard || self.reminders || self.notes
     }
 
     pub fn sanitized(mut self) -> Self {
         self.focus_rules = crate::iphone::sanitize_rules(self.focus_rules);
         self.low_battery = crate::iphone::sanitize_low(self.low_battery);
+        self.siri_actions = crate::siri::sanitize_enabled(self.siri_actions);
         self
     }
 }
@@ -1083,6 +1099,14 @@ mod lenient {
             v.focus = flag("focus", v.focus);
             v.open_on_pc = flag("openOnPc", v.open_on_pc);
             v.battery = flag("battery", v.battery);
+            v.siri = flag("siri", v.siri);
+            v.clipboard = flag("clipboard", v.clipboard);
+            v.reminders = flag("reminders", v.reminders);
+            v.notes = flag("notes", v.notes);
+            // An action a newer version added is left out (not the whole list).
+            if let Some(Value::Array(items)) = map.get("siriActions") {
+                v.siri_actions = items.iter().filter_map(|i| serde_json::from_value(i.clone()).ok()).collect();
+            }
             if let Some(n) = map.get("lowBattery").and_then(Value::as_u64) {
                 v.low_battery = n.min(100) as u8;
             }
@@ -2033,6 +2057,21 @@ mod tests {
         assert_eq!(odd.iphone.focus_rules[0].action, crate::iphone::FocusAction::Dnd);
         let broken: GeneralConfig = serde_json::from_str(r#"{"iphone":"on"}"#).unwrap();
         assert_eq!(broken.iphone, IphoneSettings::default());
+        // «Oye Siri», the clipboard, Reminders and notes: off, with the
+        // default actions; an action from a newer version is left out.
+        assert!(!g.iphone.siri && !g.iphone.clipboard && !g.iphone.reminders && !g.iphone.notes);
+        assert_eq!(g.iphone.siri_actions, crate::siri::default_enabled());
+        let siri: GeneralConfig =
+            serde_json::from_str(r#"{"iphone":{"siri":true,"siriActions":["pause","teleport","lock",3],"notes":true}}"#).unwrap();
+        assert!(siri.iphone.siri && siri.iphone.notes && siri.iphone.any());
+        assert_eq!(
+            siri.iphone.siri_actions,
+            vec![crate::siri::SiriAction::Pause, crate::siri::SiriAction::Lock]
+        );
+        assert_eq!(
+            siri.iphone.clone().sanitized().siri_actions,
+            vec![crate::siri::SiriAction::Lock, crate::siri::SiriAction::Pause]
+        );
         let round: GeneralConfig = serde_json::from_str(&serde_json::to_string(&odd).unwrap()).unwrap();
         assert_eq!(round.iphone, odd.iphone);
     }

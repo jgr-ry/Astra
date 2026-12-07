@@ -54,6 +54,34 @@ const ids = (over: Partial<Parameters<typeof buildActions>[1]> = {}) =>
     ...over,
   }).map((a) => a.id);
 
+describe("the iPhone's notes and reminders in the palette", () => {
+  const rem = (title: string, list: string | null = null) => ({ title, due: null, allDay: false, list, done: false });
+  const build = (over: Partial<Parameters<typeof buildActions>[1]>) =>
+    buildActions(c, { features: ALL, hasMedia: false, playing: false, media: () => {}, dnd: false, setDnd: () => {}, newChat: () => {}, agentSession: null, quit: () => {}, close: () => {}, ...over });
+
+  it("offers «Send the note to the iPhone» only when it can, beside the note", () => {
+    expect(build({}).map((a) => a.id)).not.toContain("note-iphone");
+    const list = build({ note: () => {}, noteToIphone: () => {} }).map((a) => a.id);
+    expect(list.indexOf("note-iphone")).toBe(list.indexOf("note") + 1);
+    // «nota» (Spanish) finds it too.
+    const found = rank("nota iphone", build({ note: () => {}, noteToIphone: () => {} }), (a) => `${a.label} ${a.keywords ?? ""}`);
+    expect(found[0]?.id).toBe("note-iphone");
+  });
+
+  it("lists the reminders last, found by title, list or «recordatorio», opening Today", () => {
+    let shown = 0;
+    const acts = build({ iphoneReminders: { list: [rem("Comprar pan", "Casa"), rem("Llamar a Ana")], when: (r) => (r.title === "Comprar pan" ? "Today" : ""), show: () => shown++ } });
+    const tail = acts.slice(-2);
+    expect(tail.map((a) => a.label)).toEqual(["Comprar pan · Today", "Llamar a Ana"]);
+    const find = (q: string) => rank(q, acts, (a) => `${a.label} ${a.keywords ?? ""}`).map((a) => a.label);
+    expect(find("pan")[0]).toBe("Comprar pan · Today");
+    expect(find("casa")).toContain("Comprar pan · Today");
+    expect(find("recordatorio").length).toBeGreaterThanOrEqual(2);
+    tail[1].run();
+    expect(shown).toBe(1);
+  });
+});
+
 describe("palette actions", () => {
   it("each action shows only when it can do something", () => {
     expect(ids()).toEqual(["media-toggle", "media-next", "media-prev", "agent-terminal", "agent-editor", "dnd", "new-chat", "settings", "integrations", "clip-clear", "quit"]);

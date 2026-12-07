@@ -10,7 +10,7 @@
 // screen); the drop leaves them out while its panel is open.
 
 import { createSignal, onCleanup, type Accessor } from "solid-js";
-import { on, type AirPodsSeen, type AstraMode, type FocusDid, type HudEvent } from "../shared/bridge";
+import { on, type AirPodsSeen, type AstraMode, type FocusDid, type HudEvent, type SiriActionId } from "../shared/bridge";
 import type { PillWidth } from "../bodies/bubble/layout";
 
 export type Hud =
@@ -39,6 +39,13 @@ export type Hud =
   | { kind: "iphoneFocus"; focus: string; on: boolean; did: FocusDid }
   /** The iPhone's battery: low (red), or it started charging (green). */
   | { kind: "iphoneBattery"; percent: number; charging: boolean; low: boolean }
+  /** «Oye Siri» or the Apple Watch asked the PC for an action («Siri: Pausa»);
+   *  `value`: the volume it was left at. */
+  | { kind: "siri"; action: SiriActionId; value: number | null }
+  /** «Copiado del iPhone»: text or a picture on the PC's clipboard. */
+  | { kind: "iphoneClipboard"; image: boolean }
+  /** A note now waits for the iPhone's Notes (`pending` in all). */
+  | { kind: "iphoneNote"; pending: number }
   /** «AirPods conectados»: the model and each bud's and the case's battery. */
   | ({ kind: "airpods" } & AirPodsSeen);
 
@@ -68,6 +75,9 @@ export const HUD_MS: Record<Hud["kind"], number> = {
   achievement: 3400,
   iphoneFocus: 2600,
   iphoneBattery: 2600,
+  siri: 2200,
+  iphoneClipboard: 1800,
+  iphoneNote: 2200,
   airpods: 3800,
 };
 
@@ -102,6 +112,8 @@ export function hudWidth(h: Hud): PillWidth {
   if (h.kind === "achievement" || h.kind === "airpods") return "lyric";
   if (h.kind === "iphoneFocus") return h.did === "nothing" ? "label" : "lyric";
   if (h.kind === "iphoneBattery") return "label";
+  if (h.kind === "siri" || h.kind === "iphoneNote") return "lyric";
+  if (h.kind === "iphoneClipboard") return "label";
   if (h.kind === "mode") return "label";
   return h.kind === "copied" || h.kind === "screenshot" ? "activity" : "label";
 }
@@ -135,7 +147,7 @@ export function sampleAirPodsHud(kind: string): Hud {
 
 /** A sample of each, for the browser preview
  *  (`?hud=volume|mute|mic|bt|output|caps|num|dnd|shot|copied|offline|online|vpn|vpnoff|airpods`,
- *  and the iPhone's: `focus|focusdnd|focusoff|iphonelow|iphonecharging`). */
+ *  and the iPhone's: `focus|focusdnd|focusoff|iphonelow|iphonecharging|siri|sirivolume|iphoneclip|iphoneclipimage|iphonenote`). */
 export function sampleHud(name: string | null, thumb: string | null = null): Hud | null {
   switch (name) {
     case "volume":
@@ -176,6 +188,16 @@ export function sampleHud(name: string | null, thumb: string | null = null): Hud
       return { kind: "iphoneBattery", percent: 18, charging: false, low: true };
     case "iphonecharging":
       return { kind: "iphoneBattery", percent: 46, charging: true, low: false };
+    case "siri":
+      return { kind: "siri", action: "pause", value: null };
+    case "sirivolume":
+      return { kind: "siri", action: "volumeSet", value: 40 };
+    case "iphoneclip":
+      return { kind: "iphoneClipboard", image: false };
+    case "iphoneclipimage":
+      return { kind: "iphoneClipboard", image: true };
+    case "iphonenote":
+      return { kind: "iphoneNote", pending: 2 };
     case "airpods":
     case "airpods-max":
     case "airpods-old":

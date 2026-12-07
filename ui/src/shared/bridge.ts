@@ -378,6 +378,9 @@ export type HudEvent =
   | { kind: "vpn"; on: boolean; name: string | null }
   | { kind: "iphoneFocus"; focus: string; on: boolean; did: FocusDid }
   | { kind: "iphoneBattery"; percent: number; charging: boolean; low: boolean }
+  | { kind: "siri"; action: SiriActionId; value: number | null }
+  | { kind: "iphoneClipboard"; image: boolean }
+  | { kind: "iphoneNote"; pending: number }
   | ({ kind: "airpods" } & AirPodsSeen);
 
 export interface GeneralConfig {
@@ -2188,7 +2191,7 @@ export const shortcutsBridge = {
   /** The URL and the token with their QR codes (Settings). */
   setup: () => call<ShortcutsSetup>("shortcuts_setup"),
   newToken: () => attempt<void>("shortcuts_new_token"),
-  copySetup: (what: "url" | "token" | "focus" | "open" | "battery") => attempt<void>("shortcuts_copy_setup", { what }),
+  copySetup: (what: "url" | "token" | "focus" | "open" | "battery" | ShortcutPath | `body:${string}`) => attempt<void>("shortcuts_copy_setup", { what }),
   /** Copies the text on show in the island. */
   copy: (id: string) => attempt<void>("shortcuts_copy", { id }),
   /** Opens the link on show (after a click). */
@@ -2196,6 +2199,9 @@ export const shortcutsBridge = {
 };
 
 // ── iPhone → PC through Shortcuts (crates/astra-app/src/iphone.rs) ──────────
+
+/** The paths of «Oye Siri», the clipboard, Reminders and notes, by name. */
+export type ShortcutPath = "do" | "clipboard" | "clipboardGet" | "reminders" | "notesPending" | "notesDone";
 
 /** What a Focus does on the PC (crates/astra-core/src/iphone.rs `FocusAction`). */
 export type FocusAction = "nothing" | "dnd" | "work" | "game" | "night";
@@ -2214,14 +2220,72 @@ export interface IphoneSettings {
   /** The iPhone's battery, and an alert under `lowBattery` %. */
   battery: boolean;
   lowBattery: number;
+  /** «Oye Siri» and the Apple Watch control the PC (`/do`), with the
+   *  actions that may be asked for. */
+  siri: boolean;
+  siriActions: SiriActionId[];
+  /** The clipboard both ways (`/clipboard`, `/clipboard/get`). */
+  clipboard: boolean;
+  /** The iPhone's Reminders in Today and the palette (`/reminders`). */
+  reminders: boolean;
+  /** Notes for the iPhone's Notes (`/notes/pending`, `/notes/done`). */
+  notes: boolean;
 }
+/** What Siri may ask the PC for (crates/astra-core/src/siri.rs `SiriAction`), in its order. */
+export const SIRI_ACTIONS = [
+  "lock",
+  "screenOff",
+  "playPause",
+  "play",
+  "pause",
+  "next",
+  "previous",
+  "volumeUp",
+  "volumeDown",
+  "volumeSet",
+  "mute",
+  "unmute",
+  "dndOn",
+  "dndOff",
+  "modeWork",
+  "modeGame",
+  "modeNight",
+  "modeOff",
+  "recordStart",
+  "recordStop",
+  "screenshot",
+  "palette",
+] as const;
+export type SiriActionId = (typeof SIRI_ACTIONS)[number];
+/** On when first switched on: all but recording the screen (`on_by_default`). */
+export const DEFAULT_SIRI_ACTIONS: SiriActionId[] = SIRI_ACTIONS.filter((a) => a !== "recordStart" && a !== "recordStop");
 export const DEFAULT_FOCUS_RULES: FocusRule[] = [
   { name: "No molestar", action: "dnd" },
   { name: "Dormir", action: "dnd" },
   { name: "Trabajo", action: "work" },
   { name: "Personal", action: "nothing" },
 ];
-export const DEFAULT_IPHONE: IphoneSettings = { focus: false, focusRules: DEFAULT_FOCUS_RULES, openOnPc: false, battery: false, lowBattery: 20 };
+export const DEFAULT_IPHONE: IphoneSettings = {
+  focus: false,
+  focusRules: DEFAULT_FOCUS_RULES,
+  openOnPc: false,
+  battery: false,
+  lowBattery: 20,
+  siri: false,
+  siriActions: DEFAULT_SIRI_ACTIONS,
+  clipboard: false,
+  reminders: false,
+  notes: false,
+};
+/** One of the iPhone's reminders as it sent them (`due`: Unix ms, the day's
+ *  start when `allDay`). */
+export interface IphoneReminder {
+  title: string;
+  due: number | null;
+  allDay: boolean;
+  list: string | null;
+  done: boolean;
+}
 /** The iPhone's battery as last told (`at`: Unix ms). */
 export interface IphoneBattery {
   percent: number;
@@ -2232,9 +2296,19 @@ export interface IphoneStatus {
   battery: IphoneBattery | null;
   /** The Focus ASTRA acted for, on now. */
   focus: string | null;
+  /** The iPhone's reminders as last sent (empty while off), and when. */
+  reminders?: IphoneReminder[];
+  remindersAt?: number | null;
+  /** Notes waiting for the iPhone's Notes, and since when (the oldest). */
+  notesPending?: number;
+  notesOldest?: number | null;
 }
 export const iphoneBridge = {
   status: () => call<IphoneStatus>("iphone_status"),
+  /** «Para el iPhone»: the quick note, as saved, waits for the iPhone (how many wait). */
+  noteQueue: () => attempt<number>("iphone_note_queue"),
+  /** Empties the notes' queue (Settings). */
+  notesClear: () => attempt<void>("iphone_notes_clear"),
 };
 
 // ── The island on the phone (crates/astra-app/src/remote.rs) ─────────────────
@@ -2522,6 +2596,7 @@ export type EventName =
   | "astra://home"
   | "astra://home-alert"
   | "astra://shortcut"
+  | "astra://siri"
   | "astra://shortcuts"
   | "astra://iphone"
   | "astra://low-battery"

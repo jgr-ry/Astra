@@ -679,6 +679,160 @@
   width: 22px;
   height: 22px;
 }
+
+/* «Siri: Pausa»: a small Siri orb (three glowing blobs turning) swells in
+   out of a blur, then the words slide in after it. */
+.qk[data-kind="siri"] {
+  animation: qk-siri-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes qk-siri-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+    filter: blur(4px);
+  }
+  60% {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+.qk-siri-orb {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, #1b1035 0 40%, #090514 100%);
+  box-shadow: 0 0 10px rgb(191 90 242 / 0.55);
+  animation: qk-siri-orb 640ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.qk-siri-orb i {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  filter: blur(2px);
+  animation: qk-siri-spin 1600ms linear infinite;
+}
+
+.qk-siri-orb i:nth-child(1) {
+  background: radial-gradient(circle at 30% 35%, #ff375f 0 35%, transparent 60%);
+}
+
+.qk-siri-orb i:nth-child(2) {
+  background: radial-gradient(circle at 70% 40%, #5e5ce6 0 35%, transparent 60%);
+  animation-duration: 2100ms;
+  animation-direction: reverse;
+}
+
+.qk-siri-orb i:nth-child(3) {
+  background: radial-gradient(circle at 50% 72%, #64d2ff 0 35%, transparent 60%);
+  animation-duration: 2600ms;
+}
+
+@keyframes qk-siri-orb {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes qk-siri-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.qk-siri-label {
+  animation: qk-name-in 460ms cubic-bezier(0.34, 1.56, 0.64, 1) 140ms both;
+}
+
+.qk-siri-action {
+  font-weight: 600;
+}
+
+.qk-siri-value {
+  animation: qk-did-in 480ms cubic-bezier(0.34, 1.56, 0.64, 1) 320ms both;
+}
+
+/* «Copiado del iPhone» / a note for the iPhone: the iPhone, and a sheet
+   (text, a picture or a note) that flies out of it to the PC — or into it. */
+.qk-handoff {
+  position: relative;
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.qk-handoff-card {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  width: 13px;
+  height: 13px;
+  fill: rgb(var(--fg) / 0.12);
+  stroke: rgb(var(--fg) / 0.95);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: qk-card-out 620ms cubic-bezier(0.34, 1.56, 0.64, 1) 200ms both;
+}
+
+.qk-handoff[data-out] .qk-handoff-card {
+  animation-name: qk-card-in;
+}
+
+@keyframes qk-card-out {
+  from {
+    opacity: 0;
+    transform: translate(-7px, -6px) scale(0.3);
+  }
+}
+
+@keyframes qk-card-in {
+  from {
+    opacity: 0;
+    transform: translate(9px, 4px) scale(1.4);
+    filter: blur(2px);
+  }
+}
+
+.qk-handoff-label {
+  font-weight: 600;
+  animation: qk-name-in 460ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms both;
+}
+
+.stage[data-reduced] .qk[data-kind="siri"],
+.stage[data-reduced] .qk-siri-orb,
+.stage[data-reduced] .qk-siri-label,
+.stage[data-reduced] .qk-siri-value,
+.stage[data-reduced] .qk-handoff-card,
+.stage[data-reduced] .qk-handoff-label {
+  animation: qk-fade 160ms linear both;
+}
+
+.stage[data-reduced] .qk-siri-orb i {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qk[data-kind="siri"],
+  .qk-siri-orb,
+  .qk-siri-label,
+  .qk-siri-value,
+  .qk-handoff-card,
+  .qk-handoff-label {
+    animation: qk-fade 160ms linear both;
+  }
+
+  .qk-siri-orb i {
+    animation: none;
+  }
+}
 /* «AirPods conectados» (AirPodsPill.tsx): the model's glyph, its name and
    "Conectados", and a ring per bud and the case. The whole slides in on a
    spring out of a blur, the glyph drops in, the rings fill one after

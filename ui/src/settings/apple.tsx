@@ -6,7 +6,8 @@
 // crates/astra-core/src/phone_link.rs, off by default), iPhone
 // Shortcuts → the island (off until asked for: a listener on the home
 // network, with a token), «Del iPhone al PC» on the same listener and token
-// (its Focus, «Abrir en el PC», its battery: iphone.tsx), and «Bloquear al alejarte»: ASTRA locks the PC
+// (its Focus, «Abrir en el PC», its battery: iphone.tsx; «Oye Siri», the
+// clipboard, Reminders and notes: siri.tsx), and «Bloquear al alejarte»: ASTRA locks the PC
 // itself when the paired iPhone goes out of range (crates/astra-app/src/
 // proximity.rs), with a live status while the page is open; Windows' own
 // Dynamic Lock is only linked; and iCloud (settings/icloud.tsx): the iCloud
@@ -35,6 +36,7 @@ import { Button, Group, HowTo, Page, Row, Segmented, Select, Toggle } from "./co
 import { IcloudGroups } from "./icloud";
 import { goToPage } from "./nav";
 import { IphoneSection } from "./iphone";
+import { SiriSection } from "./siri";
 import { maskToken } from "../state/shortcut";
 import { linger } from "../shared/linger";
 import type { SettingsStore } from "./store";
@@ -159,7 +161,7 @@ export function ApplePage(props: P): JSX.Element {
   /** The listener and its token: for `/push` or any of the iPhone's own. */
   const scOn = () => {
     const i = s().general.iphone;
-    return s().features.shortcuts || !!(i && (i.focus || i.openOnPc || i.battery));
+    return s().features.shortcuts || !!(i && (i.focus || i.openOnPc || i.battery || i.siri || i.clipboard || i.reminders || i.notes));
   };
   const scState = () => {
     const v = sc();
@@ -441,6 +443,7 @@ export function ApplePage(props: P): JSX.Element {
               </HowTo>
 
               <IphoneSection store={props.store} base={() => (sc()?.on ? (setup()?.base ?? null) : null)} />
+              <SiriSection store={props.store} base={() => (sc()?.on ? (setup()?.base ?? null) : null)} />
           </>,
         )}
       </div>

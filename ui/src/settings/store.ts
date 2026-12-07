@@ -199,7 +199,7 @@ export function demoSnapshot(): SettingsSnapshot {
       iphonePhotosFolder: "",
       iphonePhotosAlert: false,
       // `?shortcut` (Settings preview): the iPhone's own switches on, to see the page whole.
-      iphone: new URLSearchParams(location.search).has("shortcut") ? { ...DEFAULT_IPHONE, focus: true, openOnPc: true, battery: true } : { ...DEFAULT_IPHONE },
+      iphone: new URLSearchParams(location.search).has("shortcut") ? { ...DEFAULT_IPHONE, focus: true, openOnPc: true, battery: true, siri: true, clipboard: true, reminders: true, notes: true } : { ...DEFAULT_IPHONE },
     },
     features: {
       media: true,

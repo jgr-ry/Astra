@@ -4,7 +4,9 @@
 // flying to Files, "Copied", the internet gone (red) or back (green, with the
 // Wi-Fi's name), a VPN up or down, a mode switched, an achievement earned
 // (a trophy and confetti), a Focus on the iPhone and what the PC did for it,
-// the iPhone's battery low or charging, the user's AirPods connected
+// the iPhone's battery low or charging, «Siri: Pausa» (Siri or the Apple
+// Watch asked the PC), «Copiado del iPhone», a note waiting for the iPhone,
+// the user's AirPods connected
 // (AirPodsPill.tsx). The pill swells for it on its spring
 // (Bubble.tsx), the content springs in with a little overshoot, and the pill
 // settles back to what it showed once it goes (state/hud.ts). Still with
@@ -45,6 +47,10 @@ const IPHONE = "M8.3 3h7.4a1.8 1.8 0 0 1 1.8 1.8v14.4a1.8 1.8 0 0 1-1.8 1.8H8.3a
 const BATTERY_BODY = "M4.2 8h13.1a1.4 1.4 0 0 1 1.4 1.4v5.2a1.4 1.4 0 0 1-1.4 1.4H4.2a1.4 1.4 0 0 1-1.4-1.4V9.4A1.4 1.4 0 0 1 4.2 8Z";
 const BATTERY_TIP = "M20.6 10.6v2.8";
 const BOLT = "M11.6 8.9 8.9 12.4h2.6l-.9 2.8 2.9-3.7h-2.6Z";
+/** What came from the iPhone or goes to it: a sheet of text, a picture, a note. */
+const CLIP_SHEET = "M6 3.5h8l4 4v13H6ZM9 11h6M9 14h6M9 17h4";
+const PICTURE = "M4 5h16v14H4ZM4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17.5M15.5 9.2a1.3 1.3 0 1 0 0 .1";
+const NOTE_SHEET = "M6 3.5h12v17H6ZM6 7.5h12M9 11.5h6M9 15h6";
 const HEADPHONES = "M4.5 15v-2.5a7.5 7.5 0 0 1 15 0V15M4.5 14.5h2.2a.8.8 0 0 1 .8.8v3.4a.8.8 0 0 1-.8.8H5.5a1 1 0 0 1-1-1ZM19.5 14.5h-2.2a.8.8 0 0 0-.8.8v3.4a.8.8 0 0 0 .8.8h1.2a1 1 0 0 0 1-1Z";
 
 function SpeakerGlyph(props: { level: number; muted: boolean }): JSX.Element {
@@ -309,6 +315,60 @@ export function QuickAlert(props: { hud: Hud; catalog: Catalog; until?: number }
               <span class="qk-value qk-battery-value" data-low={b().low ? "" : undefined} data-charging={b().charging ? "" : undefined}>
                 {props.catalog.percent(b().percent)}
               </span>
+            </>
+          )}
+        </Match>
+        <Match when={h().kind === "siri" && (h() as Extract<Hud, { kind: "siri" }>)}>
+          {(x) => (
+            <>
+              <span class="qk-slot qk-siri-slot" aria-hidden="true">
+                <span class="qk-siri-orb">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              </span>
+              <span class="qk-label qk-siri-label">
+                <span class="qk-soft">{t("siri")}</span> <span class="qk-siri-action">{t(`siriAction.${x().action}`)}</span>
+              </span>
+              <Show when={x().value !== null}>
+                <span class="qk-value qk-siri-value">{props.catalog.percent(x().value!)}</span>
+              </Show>
+            </>
+          )}
+        </Match>
+        <Match when={h().kind === "iphoneClipboard" && (h() as Extract<Hud, { kind: "iphoneClipboard" }>)}>
+          {(x) => (
+            <>
+              <span class="qk-slot qk-pop">
+                <span class="qk-handoff">
+                  <svg class="qk-glyph" viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="qk-stroke" d={IPHONE} />
+                  </svg>
+                  <svg class="qk-handoff-card" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d={x().image ? PICTURE : CLIP_SHEET} />
+                  </svg>
+                </span>
+              </span>
+              <span class="qk-label qk-handoff-label">{t(x().image ? "iphoneClipImage" : "iphoneClip")}</span>
+            </>
+          )}
+        </Match>
+        <Match when={h().kind === "iphoneNote" && (h() as Extract<Hud, { kind: "iphoneNote" }>)}>
+          {(x) => (
+            <>
+              <span class="qk-slot qk-pop">
+                <span class="qk-handoff" data-out="">
+                  <svg class="qk-glyph" viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="qk-stroke" d={IPHONE} />
+                  </svg>
+                  <svg class="qk-handoff-card" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d={NOTE_SHEET} />
+                  </svg>
+                </span>
+              </span>
+              <span class="qk-label qk-handoff-label">{t("iphoneNote")}</span>
+              <span class="qk-value qk-soft">{props.catalog.t("bubble.quick.iphoneNoteWaiting", { count: x().pending })}</span>
             </>
           )}
         </Match>

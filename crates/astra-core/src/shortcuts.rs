@@ -70,6 +70,15 @@ pub enum Reject {
     BadRequest,
     /// 429: too many requests (or wrong tokens) from that address.
     TooMany,
+    /// 400: «Oye Siri»: an action ASTRA does not have (`crate::siri`).
+    UnknownAction,
+    /// 403: «Oye Siri»: an action switched off in Settings › iPhone.
+    ActionOff,
+    /// 423: the PC is locked (nothing of its clipboard is given, nothing
+    /// shown on its screen).
+    Locked,
+    /// 409: it cannot be done on this PC now; the word says why.
+    Cannot(&'static str),
 }
 
 impl Reject {
@@ -82,6 +91,10 @@ impl Reject {
             Reject::TooLarge => 413,
             Reject::BadRequest => 400,
             Reject::TooMany => 429,
+            Reject::UnknownAction => 400,
+            Reject::ActionOff => 403,
+            Reject::Locked => 423,
+            Reject::Cannot(_) => 409,
         }
     }
 
@@ -95,6 +108,10 @@ impl Reject {
             Reject::TooLarge => "too large (64 KB at most)",
             Reject::BadRequest => "send {\"type\":\"text\"|\"link\"|\"clipboard\",\"value\":\"…\"}",
             Reject::TooMany => "too many requests, wait a minute",
+            Reject::UnknownAction => "unknown action: ASTRA › Settings › iPhone › Shortcuts lists the ones it has",
+            Reject::ActionOff => "this action is off: switch it on in ASTRA › Settings › iPhone › Shortcuts",
+            Reject::Locked => "the PC is locked",
+            Reject::Cannot(why) => why,
         }
     }
 
@@ -104,7 +121,17 @@ impl Reject {
             (Reject::BadRequest, Endpoint::Focus) => "send {\"focus\":\"Trabajo\",\"on\":true}",
             (Reject::BadRequest, Endpoint::Open) => "send {\"value\":\"https://… or text\"}",
             (Reject::BadRequest, Endpoint::Battery) => "send {\"level\":45,\"charging\":false}",
-            (Reject::TooLarge, Endpoint::Focus | Endpoint::Battery) => "too large",
+            (Reject::BadRequest, Endpoint::Do) => "send {\"action\":\"pause\"} (or {\"action\":\"volumeSet\",\"value\":40})",
+            (Reject::BadRequest, Endpoint::Clipboard) => {
+                "send {\"type\":\"text\",\"value\":\"…\"} or {\"type\":\"image\",\"value\":\"<a PNG in Base64>\"}"
+            }
+            (Reject::BadRequest, Endpoint::Reminders) => {
+                "send {\"items\":\"title | due date | list\\n…\"} or {\"reminders\":[{\"title\":\"…\"}]}"
+            }
+            (Reject::BadRequest, Endpoint::NotesDone) => "send {\"upTo\":<the upTo /notes/pending gave>}",
+            (Reject::TooLarge, Endpoint::Clipboard) => "too large (a PNG of 8 MB, or 100 000 characters, at most)",
+            (Reject::TooLarge, Endpoint::Reminders) => "too large (256 KB at most)",
+            (Reject::TooLarge, e) if e.max_body() <= crate::iphone::MAX_SMALL_BODY => "too large",
             _ => self.word(),
         }
     }
@@ -168,24 +195,50 @@ pub struct Head<'a> {
 
 /// What a Shortcut may post to, each with its own switch: `/push` (a note,
 /// a link or the clipboard), and the iPhone's own (`crate::iphone`): its
-/// Focus, «Abrir en el PC» and its battery.
+/// Focus, «Abrir en el PC» and its battery; «Oye Siri» (`crate::siri`);
+/// the clipboard both ways, its Reminders and the notes waiting for it
+/// (`crate::iphone_sync`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Endpoint {
     Push,
     Focus,
     Open,
     Battery,
+    Do,
+    Clipboard,
+    ClipboardGet,
+    Reminders,
+    NotesPending,
+    NotesDone,
 }
 
 impl Endpoint {
-    pub const ALL: [Endpoint; 4] = [Endpoint::Push, Endpoint::Focus, Endpoint::Open, Endpoint::Battery];
+    pub const ALL: [Endpoint; 10] = [
+        Endpoint::Push,
+        Endpoint::Focus,
+        Endpoint::Open,
+        Endpoint::Battery,
+        Endpoint::Do,
+        Endpoint::Clipboard,
+        Endpoint::ClipboardGet,
+        Endpoint::Reminders,
+        Endpoint::NotesPending,
+        Endpoint::NotesDone,
+    ];
 
     pub fn path(self) -> &'static str {
+        use crate::iphone_sync as sync;
         match self {
             Endpoint::Push => PATH,
             Endpoint::Focus => crate::iphone::PATH_FOCUS,
             Endpoint::Open => crate::iphone::PATH_OPEN,
             Endpoint::Battery => crate::iphone::PATH_BATTERY,
+            Endpoint::Do => crate::siri::PATH_DO,
+            Endpoint::Clipboard => sync::PATH_CLIPBOARD,
+            Endpoint::ClipboardGet => sync::PATH_CLIPBOARD_GET,
+            Endpoint::Reminders => sync::PATH_REMINDERS,
+            Endpoint::NotesPending => sync::PATH_NOTES_PENDING,
+            Endpoint::NotesDone => sync::PATH_NOTES_DONE,
         }
     }
 
@@ -196,11 +249,20 @@ impl Endpoint {
         Endpoint::ALL.into_iter().find(|e| e.path() == path)
     }
 
-    /// The longest body taken: a Focus or a battery level is a few words.
+    /// The longest body taken: a Focus, a battery level, an action or a
+    /// request for what waits are a few words; a picture for the clipboard
+    /// the most.
     pub fn max_body(self) -> usize {
         match self {
             Endpoint::Push | Endpoint::Open => MAX_BODY,
-            Endpoint::Focus | Endpoint::Battery => crate::iphone::MAX_SMALL_BODY,
+            Endpoint::Focus
+            | Endpoint::Battery
+            | Endpoint::Do
+            | Endpoint::ClipboardGet
+            | Endpoint::NotesPending
+            | Endpoint::NotesDone => crate::iphone::MAX_SMALL_BODY,
+            Endpoint::Clipboard => crate::iphone_sync::MAX_CLIP_BODY,
+            Endpoint::Reminders => crate::iphone_sync::MAX_REMINDERS_BODY,
         }
     }
 }
@@ -522,6 +584,59 @@ mod tests {
         );
         assert!(Reject::BadRequest.word_for(Endpoint::Focus).contains("focus"));
         assert_eq!(Reject::TooMany.word_for(Endpoint::Open), Reject::TooMany.word());
+    }
+
+    #[test]
+    fn siri_the_clipboard_reminders_and_notes_have_their_own_paths_and_sizes() {
+        let auth = format!("Bearer {TOKEN}");
+        for (path, e) in [
+            ("/do", Endpoint::Do),
+            ("/clipboard", Endpoint::Clipboard),
+            ("/clipboard/get", Endpoint::ClipboardGet),
+            ("/clipboard/get/", Endpoint::ClipboardGet),
+            ("/reminders", Endpoint::Reminders),
+            ("/notes/pending", Endpoint::NotesPending),
+            ("/notes/done?x", Endpoint::NotesDone),
+        ] {
+            assert_eq!(
+                check_head_for(&head("POST", path, Some(&auth), Some(10)), TOKEN),
+                Ok(e),
+                "{path}"
+            );
+        }
+        // Every path once.
+        for e in Endpoint::ALL {
+            assert_eq!(Endpoint::of_path(e.path()), Some(e));
+        }
+        // An action is a few words; a picture for the clipboard megabytes.
+        assert_eq!(
+            check_head_for(&head("POST", "/do", Some(&auth), Some(5_000)), TOKEN),
+            Err(Reject::TooLarge)
+        );
+        assert_eq!(
+            check_head_for(&head("POST", "/clipboard", Some(&auth), Some(5_000_000)), TOKEN),
+            Ok(Endpoint::Clipboard)
+        );
+        assert_eq!(
+            check_head_for(&head("POST", "/clipboard", Some(&auth), Some(50_000_000)), TOKEN),
+            Err(Reject::TooLarge)
+        );
+        assert_eq!(
+            check_head_for(&head("GET", "/clipboard/get", Some(&auth), None), TOKEN),
+            Err(Reject::Method)
+        );
+        assert_eq!(
+            check_head_for(&head("POST", "/notes", Some(&auth), None), TOKEN),
+            Err(Reject::NotFound)
+        );
+        // The words say what each takes, and why an action was refused.
+        assert!(Reject::BadRequest.word_for(Endpoint::Do).contains("action"));
+        assert!(Reject::BadRequest.word_for(Endpoint::Clipboard).contains("PNG"));
+        assert!(Reject::BadRequest.word_for(Endpoint::NotesDone).contains("upTo"));
+        assert_eq!(Reject::TooLarge.word_for(Endpoint::Do), "too large");
+        assert_eq!(Reject::ActionOff.word_for(Endpoint::Do), Reject::ActionOff.word());
+        assert_eq!(Reject::Cannot("nothing is playing").word(), "nothing is playing");
+        assert_eq!(Reject::Cannot("x").status(), 409);
     }
 
     #[test]

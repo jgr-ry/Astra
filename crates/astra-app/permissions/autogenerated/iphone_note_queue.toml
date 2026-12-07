@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-iphone-note-queue"
+description = "Enables the iphone_note_queue command without any pre-configured scope."
+commands.allow = ["iphone_note_queue"]
+
+[[permission]]
+identifier = "deny-iphone-note-queue"
+description = "Denies the iphone_note_queue command without any pre-configured scope."
+commands.deny = ["iphone_note_queue"]

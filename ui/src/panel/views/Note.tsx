@@ -1,5 +1,6 @@
 // The quick note (ADR 0021): one scrap of text always a click away — type,
-// and it is kept; copy it, or clear it. The field takes the keyboard only
+// and it is kept; copy it, clear it, or (with «Notas para el iPhone» on,
+// Settings › iPhone › Atajos) send it to wait for the iPhone's Notes. The field takes the keyboard only
 // while the user is in it, and the panel stays open while they type.
 
 import { createEffect, createSignal, on, onCleanup, Show, type Accessor, type JSX } from "solid-js";
@@ -12,7 +13,17 @@ import "./note.css";
 const WIDTH = 420;
 const HEIGHT = 248;
 
-export function noteView(catalog: Catalog, note: NoteStore, open: Accessor<boolean>, focusRequested: Accessor<boolean>, focusHandled: () => void): ViewSpec {
+/** `toIphone`: queues the note for the iPhone, when that is on (else null). */
+export type ToIphone = () => (() => Promise<boolean>) | null;
+
+export function noteView(
+  catalog: Catalog,
+  note: NoteStore,
+  open: Accessor<boolean>,
+  focusRequested: Accessor<boolean>,
+  focusHandled: () => void,
+  toIphone: ToIphone = () => null,
+): ViewSpec {
   const [typing, setTyping] = createSignal(false);
   return {
     id: "note",
@@ -20,7 +31,7 @@ export function noteView(catalog: Catalog, note: NoteStore, open: Accessor<boole
     get stay() {
       return typing();
     },
-    render: () => <QuickNote catalog={catalog} note={note} open={open} typing={setTyping} focusRequested={focusRequested} focusHandled={focusHandled} />,
+    render: () => <QuickNote catalog={catalog} note={note} open={open} typing={setTyping} focusRequested={focusRequested} focusHandled={focusHandled} toIphone={toIphone} />,
   };
 }
 
@@ -31,6 +42,7 @@ function QuickNote(props: {
   typing: (on: boolean) => void;
   focusRequested: Accessor<boolean>;
   focusHandled: () => void;
+  toIphone: ToIphone;
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string>) => props.catalog.t(`note.${k}`, a);
   let area!: HTMLTextAreaElement;
@@ -63,6 +75,15 @@ function QuickNote(props: {
       if (!ok) return;
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1400);
+    });
+  };
+  const [sent, setSent] = createSignal<"sent" | "failed" | null>(null);
+  const send = () => {
+    const go = props.toIphone();
+    if (!go || !props.note.text()) return;
+    void go().then((ok) => {
+      setSent(ok ? "sent" : "failed");
+      window.setTimeout(() => setSent(null), 1600);
     });
   };
   const when = () => {
@@ -100,6 +121,11 @@ function QuickNote(props: {
           </span>
         </Show>
         <Show when={props.note.text()}>
+          <Show when={props.toIphone()}>
+            <button class="qn-btn qn-iphone" data-sent={sent() ?? undefined} title={t("toIphoneHint")} onClick={send}>
+              {sent() === "sent" ? t("toIphoneSent") : sent() === "failed" ? t("toIphoneFailed") : t("toIphone")}
+            </button>
+          </Show>
           <button class="qn-btn" onClick={copy}>
             {copied() ? t("copied") : t("copy")}
           </button>

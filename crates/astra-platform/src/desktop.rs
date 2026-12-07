@@ -112,6 +112,65 @@ pub fn set_clipboard(text: &str) -> Result<(), String> {
     imp::set_clipboard(text)
 }
 
+/// Turns the screens off now, as the power button of a monitor would (the
+/// PC keeps running; the mouse or a key wakes them). Windows: the
+/// `SC_MONITORPOWER` system command, posted to every top-level window as
+/// Windows' own power plan does; Linux: `kscreen-doctor --dpms off` (KDE)
+/// or `xset dpms force off` (X11), when installed.
+pub fn screen_off() -> Result<(), String> {
+    screen::off()
+}
+
+#[cfg(windows)]
+mod screen {
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, HWND_BROADCAST, SC_MONITORPOWER, WM_SYSCOMMAND};
+
+    pub fn off() -> Result<(), String> {
+        // 2: the display is being shut off (1 low power, -1 on). Posted, not
+        // sent: a window that hangs cannot hang ASTRA.
+        // SAFETY: a message with plain numbers, no pointers.
+        unsafe {
+            PostMessageW(
+                Some(HWND_BROADCAST),
+                WM_SYSCOMMAND,
+                WPARAM(SC_MONITORPOWER as usize),
+                LPARAM(2),
+            )
+        }
+        .map_err(|e| e.message())
+    }
+}
+
+#[cfg(not(windows))]
+mod screen {
+    use std::process::{Command, Stdio};
+
+    pub fn off() -> Result<(), String> {
+        let wayland = std::env::var_os("WAYLAND_DISPLAY").is_some();
+        let x11 = std::env::var_os("DISPLAY").is_some();
+        let tries: &[(&str, &[&str], bool)] = &[
+            ("kscreen-doctor", &["--dpms", "off"], wayland || x11),
+            ("xset", &["dpms", "force", "off"], x11),
+        ];
+        for (program, args, fits) in tries {
+            if !fits {
+                continue;
+            }
+            let ran = Command::new(program)
+                .args(*args)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+            if ran.is_ok_and(|s| s.success()) {
+                return Ok(());
+            }
+        }
+        Err("unsupported".into())
+    }
+}
+
 /// The level after a change: set, then moved, kept in 0–100.
 pub fn next_level(now: u8, level: Option<u8>, change: Option<i32>) -> u8 {
     let base = i32::from(level.unwrap_or(now));

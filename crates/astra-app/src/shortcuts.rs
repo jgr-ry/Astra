@@ -13,8 +13,9 @@
 //!
 //! The same listener serves the island on the phone (`remote`, under
 //! `/r`, with its own secret) while that is on, and the iPhone's own
-//! endpoints (`crate::iphone`: its Focus, «Abrir en el PC», its battery —
-//! each with its own switch, with this token): it runs while any is on.
+//! endpoints (`crate::iphone`: its Focus, «Abrir en el PC», its battery;
+//! «Oye Siri» `/do`; the clipboard both ways, Reminders, notes — each with
+//! its own switch, with this token): it runs while any is on.
 //!
 //! Off means off: no socket is open.
 
@@ -564,8 +565,10 @@ pub async fn shortcuts_new_token(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Copies the URL, the token or (`focus`, `open`, `battery`) the URL of one
-/// of the iPhone's own (Settings; the page never writes the clipboard).
+/// Copies the URL, the token, the URL of one of the iPhone's own (`focus`,
+/// `open`, `battery`, `do`, `clipboard`, `clipboardGet`, `reminders`,
+/// `notesPending`, `notesDone`) or (`body:<action>`) the JSON body of a
+/// «Oye Siri» action (Settings; the page never writes the clipboard).
 #[tauri::command]
 pub async fn shortcuts_copy_setup(app: AppHandle, what: String) -> Result<(), String> {
     let own = |e: Endpoint| bases().into_iter().next().map(|b| format!("{b}{}", e.path()));
@@ -575,7 +578,16 @@ pub async fn shortcuts_copy_setup(app: AppHandle, what: String) -> Result<(), St
         "focus" => own(Endpoint::Focus),
         "open" => own(Endpoint::Open),
         "battery" => own(Endpoint::Battery),
-        _ => None,
+        "do" => own(Endpoint::Do),
+        "clipboard" => own(Endpoint::Clipboard),
+        "clipboardGet" => own(Endpoint::ClipboardGet),
+        "reminders" => own(Endpoint::Reminders),
+        "notesPending" => own(Endpoint::NotesPending),
+        "notesDone" => own(Endpoint::NotesDone),
+        w => w
+            .strip_prefix("body:")
+            .and_then(astra_core::siri::action_named)
+            .map(astra_core::siri::body_for),
     }
     .ok_or("gone")?;
     if crate::input::write_text(&app, text).await? {

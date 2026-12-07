@@ -250,6 +250,7 @@ pub async fn write_text(app: &AppHandle, text: String) -> Result<bool, String> {
 /// copied meanwhile (Windows: its clipboard counts each change; Linux has no
 /// history of ASTRA's and nothing is cleared there). The text is never logged.
 pub async fn write_secret(app: &AppHandle, text: String, clear_after: Option<std::time::Duration>) -> Result<bool, String> {
+    remember_secret(&text);
     #[cfg(not(windows))]
     {
         let _ = clear_after;
@@ -285,6 +286,25 @@ pub async fn write_secret(app: &AppHandle, text: String, clear_after: Option<std
         }
         Ok(true)
     }
+}
+
+/// The last secret ASTRA put on the clipboard, as a SHA-256 (never the
+/// text): what goes to the iPhone checks it is not that, where the system
+/// cannot mark a copy private (Linux) or a copy lost its mark.
+static LAST_SECRET: Mutex<Option<[u8; 32]>> = Mutex::new(None);
+
+fn fingerprint(text: &str) -> [u8; 32] {
+    use sha2::Digest;
+    sha2::Sha256::digest(text.trim().as_bytes()).into()
+}
+
+fn remember_secret(text: &str) {
+    *LAST_SECRET.lock() = Some(fingerprint(text));
+}
+
+/// Whether `text` is the last secret (a one-time code) ASTRA copied.
+pub fn is_secret(text: &str) -> bool {
+    LAST_SECRET.lock().is_some_and(|f| f == fingerprint(text))
 }
 
 #[cfg(windows)]

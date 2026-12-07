@@ -69,7 +69,7 @@ import { airpodsView } from "./panel/views/AirPods";
 import { homeAlertView, smartHomeView } from "./panel/views/Home";
 import { shortcutView } from "./panel/views/Shortcut";
 import { voiceView } from "./panel/views/Voice";
-import { createVoiceStore } from "./state/voice";
+import { createVoiceStore, type ShowOutcome } from "./state/voice";
 import { dropTargetView } from "./panel/views/DropTarget";
 import { createAirPodsStore } from "./state/airpods";
 import { createNoiseStore } from "./state/noise";
@@ -106,11 +106,13 @@ import { createHudStore, sampleHud, type Hud } from "./state/hud";
 import { createMascotStore, previewPose } from "./state/mascot";
 import { createDownloadingStore } from "./state/downloading";
 import { createDeviceBatteryStore } from "./state/deviceBattery";
-import { createIphoneStore, iphoneLow, lowest } from "./state/iphone";
+import { createIphoneStore, iphoneLow, lowest, openReminders, reminderWhen } from "./state/iphone";
 import physics from "./shared/tokens/physics.json";
 import {
   bridge,
   DEFAULT_PERSONALITY,
+  iphoneBridge,
+  type IphoneReminder,
   phoneBridge,
   remoteBridge,
   type PhoneDevice,
@@ -463,18 +465,10 @@ async function main() {
     // «Oye ASTRA» (state/voice.ts): the island opens on the voice; a question
     // goes to the chat (its answer is shown there and read aloud), the screen
     // too when that is what was asked.
-    const voice = createVoiceStore({
-      open: () => {
-        setChosen("voice");
-        revealPanel();
-      },
-      close: () => {
-        if (open() && current() === "voice") closePanel();
-      },
-      ask: (q) => void chat.send(q, false, true),
-      screen: (q) => void lookAtScreen(q),
-      // The offline commands the island does itself.
-      show: (target, detail) => {
+    // What the island does itself when asked by «Oye ASTRA» or by «Oye
+    // Siri» (crates/astra-app/src/siri.rs, `astra://siri`): the palette,
+    // ASTRA's Settings, a capture, recording the screen, a page.
+    const islandDoes = (target: string, detail: string | null = null): ShowOutcome => {
         switch (target) {
           case "palette":
             paletteSeed = detail ?? "";
@@ -504,7 +498,19 @@ async function main() {
             return "left";
           }
         }
+    };
+    const voice = createVoiceStore({
+      open: () => {
+        setChosen("voice");
+        revealPanel();
       },
+      close: () => {
+        if (open() && current() === "voice") closePanel();
+      },
+      ask: (q) => void chat.send(q, false, true),
+      screen: (q) => void lookAtScreen(q),
+      // The offline commands the island does itself.
+      show: (target, detail) => islandDoes(target, detail),
       launch: async (app) => (await paletteBridge.launch(app.id)).ok,
       answer: (id, a) => void chat.answer(id, a),
       chime: () => {
@@ -712,6 +718,22 @@ async function main() {
       setChosen("note");
       setNoteFocus(true);
     };
+    /** «Para el iPhone»: the quick note, saved first, waits for the iPhone's
+     *  Notes (Rust says so in the island). False when it could not. */
+    const noteToIphone = async (): Promise<boolean> => {
+      await note.flush();
+      return (await iphoneBridge.noteQueue()).ok;
+    };
+    /** When an iPhone reminder is due, in words ("Vencido", "Hoy", "Mañana 9:00"). */
+    const reminderWords = (r: IphoneReminder, now: number): string => {
+      const w = reminderWhen(r, now);
+      if (w === "none" || r.due === null) return "";
+      if (w === "overdue") return catalog.t("today.reminderOverdue");
+      const time = r.allDay ? "" : catalog.date(r.due, { hour: "numeric", minute: "2-digit" });
+      if (w === "today") return time ? `${catalog.t("today.today")} ${time}` : catalog.t("today.today");
+      if (w === "tomorrow") return time ? `${catalog.t("today.tomorrow")} ${time}` : catalog.t("today.tomorrow");
+      return catalog.date(r.due, { weekday: "short", day: "numeric" });
+    };
     // Snipping: the panel closes, the drop's page hides itself where the
     // system cannot leave it out of a capture, and the layer opens; the
     // capture lands with the screenshots (and so in Files) by itself.
@@ -853,6 +875,12 @@ async function main() {
     }
     // A mode switched (`astra://mode`) or an achievement earned (`astra://achievement`):
     // a bouncy moment in the island, and Astro cheers for the achievement.
+    // «Oye Siri» or the Apple Watch asked for one of the island's own
+    // (recording, a capture, the palette): as if said to «Oye ASTRA».
+    void on<{ target: string }>("astra://siri", (e) => {
+      const r = islandDoes(e.target);
+      if (e.target === "palette" && r === "left") revealPanel();
+    });
     void on<{ mode: AstraMode }>("astra://mode", (e) => {
       mascot.poke();
       hud.show({ kind: "mode", mode: e.mode });
@@ -1677,6 +1705,7 @@ async function main() {
         today,
         () => snap()?.general.today?.place?.name ?? null,
         () => features().chat,
+        iphone.reminders,
       ),
       timer: timerView(
         catalog,
@@ -1686,7 +1715,7 @@ async function main() {
         { draft: reminderDraft, clearDraft: () => setReminderDraft(null) },
         stopwatch,
       ),
-      note: noteView(catalog, note, open, noteFocus, () => setNoteFocus(false)),
+      note: noteView(catalog, note, open, noteFocus, () => setNoteFocus(false), () => (snap()?.general.iphone?.notes ? noteToIphone : null)),
       sound: soundView(catalog, open, () => current() === "sound", outputs, noise),
       files: filesView(catalog, files, fileHooks),
       fileArrived: fileArrivedView(catalog, files, {
@@ -1800,6 +1829,14 @@ async function main() {
               choose: (id) => void outputs.choose(id),
             },
             noise: noise.ready() ? { status: noise.ready()!, set: (m) => void noise.set(m) } : undefined,
+            noteToIphone: snap()?.general.iphone?.notes && note.text().trim() ? () => void noteToIphone() : undefined,
+            iphoneReminders: snap()?.general.iphone?.reminders
+              ? {
+                  list: openReminders(iphone.reminders()),
+                  when: (r) => reminderWords(r, Date.now()),
+                  show: () => setChosen("clock"),
+                }
+              : undefined,
           }),
         ),
         (text) => {

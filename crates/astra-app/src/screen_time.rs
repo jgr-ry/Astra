@@ -45,6 +45,12 @@ pub fn set_locked(locked: bool) {
     LOCKED.store(locked, Ordering::Relaxed);
 }
 
+/// Whether the session is locked now (Windows' session notifications;
+/// never on Linux, which sends none).
+pub fn locked() -> bool {
+    LOCKED.load(Ordering::Relaxed)
+}
+
 /// Today as a local day number (days since 1970-01-01).
 fn today() -> i64 {
     use chrono::Datelike;

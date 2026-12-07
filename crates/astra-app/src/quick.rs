@@ -107,6 +107,21 @@ pub enum Hud {
         charging: bool,
         low: bool,
     },
+    /// «Oye Siri» (or the Apple Watch) asked the PC for an action
+    /// (`crate::siri`): «Siri: Pausa»; `value` the volume it was set to.
+    Siri {
+        action: &'static str,
+        value: Option<u8>,
+    },
+    /// «Copiado del iPhone»: the iPhone put text or a picture on the PC's
+    /// clipboard (`crate::iphone_sync`).
+    IphoneClipboard {
+        image: bool,
+    },
+    /// A note now waits for the iPhone's Notes; `pending` in all.
+    IphoneNote {
+        pending: usize,
+    },
     /// «AirPods conectados»: the user's AirPods connected (or their case
     /// opened nearby), with each bud's and the case's battery (airpods.rs;
     /// its own switch, `general.airpods_pill`).
@@ -147,7 +162,11 @@ impl Hud {
             Hud::Offline | Hud::Online { .. } => q.network,
             Hud::Vpn { .. } => q.vpn,
             // Their own switches (Settings › iPhone) decide.
-            Hud::IphoneFocus { .. } | Hud::IphoneBattery { .. } => true,
+            Hud::IphoneFocus { .. }
+            | Hud::IphoneBattery { .. }
+            | Hud::Siri { .. }
+            | Hud::IphoneClipboard { .. }
+            | Hud::IphoneNote { .. } => true,
             // Asked for on its own switch (checked before it is sent).
             Hud::AirPods(_) => true,
         }
@@ -159,6 +178,10 @@ impl Hud {
             // A Focus is about quiet itself; a phone about to die is worth
             // saying through Do not disturb (a moment in the closed pill).
             Hud::DoNotDisturb { .. } | Hud::IphoneFocus { .. } | Hud::IphoneBattery { low: true, .. } => Weight::AboutQuiet,
+            // The answer to what the user just asked for (with Siri, from the
+            // share sheet, from the palette): through Do not disturb, not
+            // over a full-screen app.
+            Hud::Siri { .. } | Hud::IphoneClipboard { .. } | Hud::IphoneNote { .. } => Weight::AboutQuiet,
             _ => Weight::News,
         }
     }
