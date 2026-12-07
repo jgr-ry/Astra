@@ -2259,7 +2259,14 @@
       "noiseNone": "Cap AirPods connectat.",
       "noiseWaiting": "Connectat a {name}; esperant-ne el mode…",
       "noiseNow": "{name}: {mode}",
-      "experimental": "Experimental"
+      "experimental": "Experimental",
+      "tabs": "Seccions d'iPhone i AirPods",
+      "tab": {
+        "airpods": "AirPods",
+        "iphone": "iPhone",
+        "icloud": "iCloud",
+        "shortcuts": "Dreceres"
+      }
     },
     "smartHome": {
       "title": "Casa",

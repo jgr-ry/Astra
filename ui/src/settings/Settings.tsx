@@ -155,6 +155,13 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
         if (tries > 0) setTimeout(() => find(tries - 1), 80);
         return;
       }
+      // In a tab not shown (Settings › iPhone): that tab first, then here.
+      const panel = hit.closest<HTMLElement>("[data-tabpanel]");
+      if (panel?.hidden) {
+        panel.dispatchEvent(new CustomEvent("astra-tab", { bubbles: true }));
+        if (tries > 0) setTimeout(() => find(tries - 1), 80);
+        return;
+      }
       const box = hit.closest<HTMLElement>(".row") ?? hit.closest<HTMLElement>(".group-wrap")?.querySelector<HTMLElement>(".group") ?? hit;
       box.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
       box.removeAttribute("data-found");

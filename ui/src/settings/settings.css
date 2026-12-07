@@ -3525,3 +3525,54 @@ select {
 :root[data-preview-wallpaper][data-glass][data-acrylic][data-theme="light"] body.settings-body {
   background: rgba(246, 246, 248, 0.6);
 }
+
+/* Settings › iPhone in four tabs: the bar stays at the top while you
+   scroll; a tab comes in sliding up a little and unblurring. */
+.apple-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  margin: 0 0 14px;
+  padding: 4px 0 6px;
+  pointer-events: none;
+}
+
+/* Only the pill floats over what scrolls under it, frosted. */
+.apple-tabs .segmented {
+  pointer-events: auto;
+  background: color-mix(in srgb, var(--button) 82%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow:
+    inset 0 0 0 0.5px var(--group-border),
+    0 6px 18px rgb(0 0 0 / 0.18);
+}
+
+/* With «‹ Atrás» on top, the bar sits under it. */
+.content:has(> .back) .apple-tabs {
+  top: 34px;
+}
+
+.apple-panel:not([hidden]) {
+  animation: apple-tab-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes apple-tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(3px);
+  }
+}
+
+:root[data-reduced] .apple-panel:not([hidden]) {
+  animation: apple-fade-in 120ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apple-panel:not([hidden]) {
+    animation: apple-fade-in 120ms ease-out both;
+  }
+}

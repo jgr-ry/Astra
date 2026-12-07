@@ -2259,7 +2259,14 @@
       "noiseNone": "No AirPods connected.",
       "noiseWaiting": "Connected to {name}; waiting for its mode…",
       "noiseNow": "{name}: {mode}",
-      "experimental": "Experimental"
+      "experimental": "Experimental",
+      "tabs": "iPhone and AirPods sections",
+      "tab": {
+        "airpods": "AirPods",
+        "iphone": "iPhone",
+        "icloud": "iCloud",
+        "shortcuts": "Shortcuts"
+      }
     },
     "smartHome": {
       "title": "Home",

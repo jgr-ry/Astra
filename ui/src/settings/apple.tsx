@@ -180,6 +180,27 @@ export function ApplePage(props: P): JSX.Element {
     } else if (r.error !== NOT_IN_ASTRA) setRmNote(t("copyFailed"));
   };
   const [rmStep, setRmStep] = createSignal<"authority" | "link">("authority");
+  // The page is long: four tabs (AirPods · iPhone · iCloud · Atajos), every
+  // one in the page so the search finds its rows; a hit in a hidden one asks
+  // for it (`astra-tab`, Settings.tsx `reveal`). `?tab=` in the preview.
+  type Tab = "airpods" | "iphone" | "icloud" | "shortcuts";
+  const TABS: Tab[] = ["airpods", "iphone", "icloud", "shortcuts"];
+  const first = new URLSearchParams(location.search).get("tab") as Tab | null;
+  const [tab, setTab] = createSignal<Tab>(first && TABS.includes(first) ? first : "airpods");
+  let panels!: HTMLDivElement;
+  onMount(() => {
+    const show = (e: Event) => {
+      const id = (e.target as HTMLElement).closest<HTMLElement>("[data-tabpanel]")?.dataset.tabpanel as Tab | undefined;
+      if (id && TABS.includes(id)) setTab(id);
+    };
+    panels.addEventListener("astra-tab", show);
+    onCleanup(() => panels.removeEventListener("astra-tab", show));
+  });
+  const panel = (id: Tab, body: JSX.Element) => (
+    <div class="apple-panel" data-tabpanel={id} hidden={tab() !== id} role="tabpanel" aria-label={t(`tab.${id}`)}>
+      {body}
+    </div>
+  );
   const https = () => s().general.remoteHttps ?? false;
   /** With HTTPS: first the authority, then the link. */
   const rmShowsAuthority = () => https() && remote()?.secure === true && rmStep() === "authority";
@@ -200,209 +221,229 @@ export function ApplePage(props: P): JSX.Element {
 
   return (
     <Page title={t("title")} subtitle={t("subtitle")}>
-      <Group title={t("airpodsTitle")}>
-        <Row label={t("airpods")} description={windows() ? t("airpodsHint") : t("windowsOnly")} info={t("airpodsInfo")} disabled={!windows()}>
-          <Toggle label={t("airpods")} checked={s().features.airpods && windows()} disabled={!windows()} onChange={(v) => setFeature("airpods", v)} />
-        </Row>
-        <Show when={windows()}>
-          <Row label={t("pairedAudio")} description={names(apple()?.audio) ?? t("pairedAudioNone")} />
-        </Show>
-        <Row label={t("pill")} description={windows() ? t("pillHint") : t("windowsOnly")} info={t("pillInfo")} disabled={!windows()}>
-          <Toggle label={t("pill")} checked={pillOn() && windows()} disabled={!windows()} onChange={(v) => void props.store.update("general", { airpodsPill: v })} />
-        </Row>
-        <Row label={t("ear")} description={t("earHint")} info={t("earInfo")}>
-          <Toggle label={t("ear")} checked={earOn()} onChange={(v) => void props.store.update("general", { airpodsEar: v })} />
-        </Row>
-        <Reveal when={earOn()}>
-          <Row label={t("earWhen")} description={t("earWhenHint")}>
-            <Segmented
-              label={t("earWhen")}
-              value={s().general.airpodsEarWhen ?? "oneOut"}
-              options={[
-                { value: "oneOut", label: t("earOneOut") },
-                { value: "bothOut", label: t("earBothOut") },
-              ]}
-              onChange={(v) => void props.store.update("general", { airpodsEarWhen: v })}
-            />
-          </Row>
-        </Reveal>
-        <Row label={t("noise")} description={linux() ? t("noiseHint") : t("noiseWindows")} info={t("noiseInfo")} disabled={!linux()}>
-          <span class="soon-badge apple-exp">{t("experimental")}</span>
-          <Toggle label={t("noise")} checked={noiseOn() && linux()} disabled={!linux()} onChange={(v) => void props.store.update("general", { airpodsNoise: v })} />
-        </Row>
-        <Reveal when={noiseOn() && linux()}>
-          <Row label={t("noiseState")} description={noiseText()}>
-            <span class="status" data-state={noise()?.mode || !IS_TAURI ? "on" : "off"}>
-              {noise()?.mode || !IS_TAURI ? props.store.catalog().t("sound.noise") : t("noiseNone")}
-            </span>
-          </Row>
-        </Reveal>
-      </Group>
-
-      <Group title={t("iphoneTitle")}>
-        <Row label={t("notifications")} description={t("notificationsHint")} info={t("notificationsInfo")}>
-          <Button onClick={() => goToPage("notifications")}>{t("open")}</Button>
-        </Row>
-        <Row label={t("iphoneApps")} description={t("iphoneAppsHint")} info={t("iphoneAppsInfo")}>
-          <Toggle
-            label={t("iphoneApps")}
-            checked={s().notifications.iphoneApps ?? false}
-            onChange={(v) => void props.store.update("notifications", { iphoneApps: v })}
-          />
-        </Row>
-        <Row label={t("files")} description={t("filesHint")} info={t("filesInfo")}>
-          <Button onClick={() => goToPage("phone")}>{t("open")}</Button>
-        </Row>
-      </Group>
-
-      <IcloudGroups store={props.store} />
-
-      <Group title={t("rmTitle")} note={t("rmNote")}>
-        <Row label={t("remote")} description={t("remoteHint")} info={t("remoteInfo")}>
-          <Toggle label={t("remote")} checked={s().features.remote} onChange={(v) => setFeature("remote", v)} />
-        </Row>
-        <Show when={s().features.remote}>
-          <Row label={t("rmHttps")} description={t("rmHttpsHint")} info={t("rmHttpsInfo")}>
-            <Toggle label={t("rmHttps")} checked={https()} onChange={(v) => void props.store.update("general", { remoteHttps: v })} />
-          </Row>
-          <div class="row apple-qr-row">
-            <div class="row-text">
-              <div class="row-label">{t("rmLink")}</div>
-              <Show when={https() && remote()?.secure}>
-                <Segmented
-                  label={t("rmLink")}
-                  value={rmStep()}
-                  options={[
-                    { value: "authority", label: t("rmStep1") },
-                    { value: "link", label: t("rmStep2") },
-                  ]}
-                  onChange={setRmStep}
-                />
-              </Show>
-              <div class="row-description">
-                {!remote()?.link ? t("rmNone") : rmShowsAuthority() ? t("rmStep1Hint") : https() && remote()?.secure ? t("rmStep2Hint") : t("rmLinkHint")}
-              </div>
-              <Show when={shownLink()}>
-                <div class="row-description apple-link">{shownLink()}</div>
-              </Show>
-              <Show when={!rmShowsAuthority()}>
-                <div class="apple-buttons">
-                  <Button onClick={() => void copyLink()} disabled={!remote()?.link}>
-                    {t("copy")}
-                  </Button>
-                  <Button onClick={() => void newLink()}>{t("rmRenew")}</Button>
-                </div>
-              </Show>
-              <Show when={rmNote()}>
-                <div class="row-description">{rmNote()}</div>
-              </Show>
-            </div>
-            <Show when={rmQr()} fallback={<span class="apple-qr apple-qr-none">{t("qrNone")}</span>}>
-              {(q) => (
-                <svg class="apple-qr" viewBox={`-3 -3 ${q().size + 6} ${q().size + 6}`} role="img" aria-label={t("rmQr")} shape-rendering="crispEdges">
-                  <rect x="-3" y="-3" width={q().size + 6} height={q().size + 6} fill="#fff" />
-                  <path d={q().path} fill="#000" />
-                </svg>
-              )}
-            </Show>
-          </div>
-          <Row label={t("rmHow")} description={t("rmPalette")} />
-        </Show>
-      </Group>
-
-      <Group title={t("scTitle")} note={t("scNote")}>
-        <Row label={t("shortcuts")} description={t("shortcutsHint")} info={t("shortcutsInfo")}>
-          <Toggle label={t("shortcuts")} checked={s().features.shortcuts} onChange={(v) => setFeature("shortcuts", v)} />
-        </Row>
-        <Show when={scOn()}>
-          <Row label={t("scState")} description={scState().text}>
-            <span class="status" data-state={scState().state}>
-              {scState().state === "on" ? t("scListening") : scState().state === "problem" ? t("scProblem") : t("scStopped")}
-            </span>
-          </Row>
-          <Show when={sc()?.on}>
-            <Show when={s().features.shortcuts}>
-              <Row label={t("url")} description={setup()?.url ?? "—"}>
-                <Button onClick={() => void copy("url")}>{t("copy")}</Button>
-              </Row>
-            </Show>
-            <Row label={t("token")} description={maskToken(setup()?.token ?? null)} info={t("tokenInfo")}>
-              <Button onClick={() => void copy("token")}>{t("copy")}</Button>
-              <Button onClick={() => void newToken()}>{t("tokenRenew")}</Button>
-            </Row>
-            <Show when={scNote()}>
-              <Row label={scNote()!} />
-            </Show>
-            <div class="row apple-qr-row">
-              <div class="row-text">
-                <div class="row-label">{t("qr")}</div>
-                <div class="row-description">{t("qrHint")}</div>
-                <Show when={s().features.shortcuts}>
-                  <Segmented
-                    label={t("qr")}
-                    value={qrOf()}
-                    options={[
-                      { value: "url", label: t("url") },
-                      { value: "token", label: t("token") },
-                    ]}
-                    onChange={setQrOf}
-                  />
+      <div class="apple-tabs">
+        <Segmented label={t("tabs")} value={tab()} options={TABS.map((id) => ({ value: id, label: t(`tab.${id}`) }))} onChange={setTab} />
+      </div>
+      <div class="apple-panels" ref={panels}>
+        {panel(
+          "airpods",
+          <>
+              <Group title={t("airpodsTitle")}>
+                <Row label={t("airpods")} description={windows() ? t("airpodsHint") : t("windowsOnly")} info={t("airpodsInfo")} disabled={!windows()}>
+                  <Toggle label={t("airpods")} checked={s().features.airpods && windows()} disabled={!windows()} onChange={(v) => setFeature("airpods", v)} />
+                </Row>
+                <Show when={windows()}>
+                  <Row label={t("pairedAudio")} description={names(apple()?.audio) ?? t("pairedAudioNone")} />
                 </Show>
-              </div>
-              <Show when={qr()} fallback={<span class="apple-qr apple-qr-none">{t("qrNone")}</span>}>
-                {(q) => (
-                  <svg class="apple-qr" viewBox={`-3 -3 ${q().size + 6} ${q().size + 6}`} role="img" aria-label={t(qrShown() === "url" ? "qrUrl" : "qrToken")} shape-rendering="crispEdges">
-                    <rect x="-3" y="-3" width={q().size + 6} height={q().size + 6} fill="#fff" />
-                    <path d={q().path} fill="#000" />
-                  </svg>
-                )}
-              </Show>
-            </div>
-          </Show>
-        </Show>
-      </Group>
-      <HowTo title={t("howTitle")}>
-        <For each={[1, 2, 3, 4, 5, 6]}>{(n) => <Row label={t(`how${n}`)} description={t(`how${n}Hint`)} />}</For>
-      </HowTo>
+                <Row label={t("pill")} description={windows() ? t("pillHint") : t("windowsOnly")} info={t("pillInfo")} disabled={!windows()}>
+                  <Toggle label={t("pill")} checked={pillOn() && windows()} disabled={!windows()} onChange={(v) => void props.store.update("general", { airpodsPill: v })} />
+                </Row>
+                <Row label={t("ear")} description={t("earHint")} info={t("earInfo")}>
+                  <Toggle label={t("ear")} checked={earOn()} onChange={(v) => void props.store.update("general", { airpodsEar: v })} />
+                </Row>
+                <Reveal when={earOn()}>
+                  <Row label={t("earWhen")} description={t("earWhenHint")}>
+                    <Segmented
+                      label={t("earWhen")}
+                      value={s().general.airpodsEarWhen ?? "oneOut"}
+                      options={[
+                        { value: "oneOut", label: t("earOneOut") },
+                        { value: "bothOut", label: t("earBothOut") },
+                      ]}
+                      onChange={(v) => void props.store.update("general", { airpodsEarWhen: v })}
+                    />
+                  </Row>
+                </Reveal>
+                <Row label={t("noise")} description={linux() ? t("noiseHint") : t("noiseWindows")} info={t("noiseInfo")} disabled={!linux()}>
+                  <span class="soon-badge apple-exp">{t("experimental")}</span>
+                  <Toggle label={t("noise")} checked={noiseOn() && linux()} disabled={!linux()} onChange={(v) => void props.store.update("general", { airpodsNoise: v })} />
+                </Row>
+                <Reveal when={noiseOn() && linux()}>
+                  <Row label={t("noiseState")} description={noiseText()}>
+                    <span class="status" data-state={noise()?.mode || !IS_TAURI ? "on" : "off"}>
+                      {noise()?.mode || !IS_TAURI ? props.store.catalog().t("sound.noise") : t("noiseNone")}
+                    </span>
+                  </Row>
+                </Reveal>
+              </Group>
+          </>,
+        )}
+        {panel(
+          "iphone",
+          <>
+              <Group title={t("iphoneTitle")}>
+                <Row label={t("notifications")} description={t("notificationsHint")} info={t("notificationsInfo")}>
+                  <Button onClick={() => goToPage("notifications")}>{t("open")}</Button>
+                </Row>
+                <Row label={t("iphoneApps")} description={t("iphoneAppsHint")} info={t("iphoneAppsInfo")}>
+                  <Toggle
+                    label={t("iphoneApps")}
+                    checked={s().notifications.iphoneApps ?? false}
+                    onChange={(v) => void props.store.update("notifications", { iphoneApps: v })}
+                  />
+                </Row>
+                <Row label={t("files")} description={t("filesHint")} info={t("filesInfo")}>
+                  <Button onClick={() => goToPage("phone")}>{t("open")}</Button>
+                </Row>
+              </Group>
+              <Group title={t("lockTitle")} note={t("lockNote")}>
+                <Row label={t("lock")} description={windows() ? t("lockHint") : t("windowsOnly")} info={t("lockInfo")} disabled={!windows()}>
+                  <Toggle label={t("lock")} checked={lockOn() && windows()} disabled={!windows()} onChange={setLock} />
+                </Row>
+                <Show when={windows()}>
+                  <Show
+                    when={phones().length > 0}
+                    fallback={
+                      <Row label={t("pairedPhone")} description={t("pairedPhoneNone")}>
+                        <Button onClick={() => void appleBridge.openWindows("bluetooth")}>{t("bluetooth")}</Button>
+                      </Row>
+                    }
+                  >
+                    <Row label={t("pairedPhone")} description={t("pairedPhoneHint")}>
+                      <Select
+                        label={t("pairedPhone")}
+                        value={lockPhone()?.id ?? ""}
+                        options={[...(lockPhone() ? [] : [{ value: "", label: t("lockPick") }]), ...phones().map((p) => ({ value: p.id, label: p.name }))]}
+                        onChange={(id) => {
+                          if (id) void props.store.update("general", { lockPhone: id });
+                        }}
+                      />
+                    </Row>
+                  </Show>
+                  <Show when={lockOn()}>
+                    <Row label={t("lockState")} description={lockStatus().text}>
+                      <span class="status" data-state={lockStatus().state}>
+                        {lockStatus().label}
+                      </span>
+                    </Row>
+                  </Show>
+                  <Row label={t("lockWindows")} description={apple()?.dynamicLock.enabled ? t("lockWindowsOn") : t("lockWindowsHint")}>
+                    <Button onClick={() => void appleBridge.openWindows("dynamicLock")}>{t("open")}</Button>
+                  </Row>
+                </Show>
+              </Group>
+              <Group title={t("rmTitle")} note={t("rmNote")}>
+                <Row label={t("remote")} description={t("remoteHint")} info={t("remoteInfo")}>
+                  <Toggle label={t("remote")} checked={s().features.remote} onChange={(v) => setFeature("remote", v)} />
+                </Row>
+                <Show when={s().features.remote}>
+                  <Row label={t("rmHttps")} description={t("rmHttpsHint")} info={t("rmHttpsInfo")}>
+                    <Toggle label={t("rmHttps")} checked={https()} onChange={(v) => void props.store.update("general", { remoteHttps: v })} />
+                  </Row>
+                  <div class="row apple-qr-row">
+                    <div class="row-text">
+                      <div class="row-label">{t("rmLink")}</div>
+                      <Show when={https() && remote()?.secure}>
+                        <Segmented
+                          label={t("rmLink")}
+                          value={rmStep()}
+                          options={[
+                            { value: "authority", label: t("rmStep1") },
+                            { value: "link", label: t("rmStep2") },
+                          ]}
+                          onChange={setRmStep}
+                        />
+                      </Show>
+                      <div class="row-description">
+                        {!remote()?.link ? t("rmNone") : rmShowsAuthority() ? t("rmStep1Hint") : https() && remote()?.secure ? t("rmStep2Hint") : t("rmLinkHint")}
+                      </div>
+                      <Show when={shownLink()}>
+                        <div class="row-description apple-link">{shownLink()}</div>
+                      </Show>
+                      <Show when={!rmShowsAuthority()}>
+                        <div class="apple-buttons">
+                          <Button onClick={() => void copyLink()} disabled={!remote()?.link}>
+                            {t("copy")}
+                          </Button>
+                          <Button onClick={() => void newLink()}>{t("rmRenew")}</Button>
+                        </div>
+                      </Show>
+                      <Show when={rmNote()}>
+                        <div class="row-description">{rmNote()}</div>
+                      </Show>
+                    </div>
+                    <Show when={rmQr()} fallback={<span class="apple-qr apple-qr-none">{t("qrNone")}</span>}>
+                      {(q) => (
+                        <svg class="apple-qr" viewBox={`-3 -3 ${q().size + 6} ${q().size + 6}`} role="img" aria-label={t("rmQr")} shape-rendering="crispEdges">
+                          <rect x="-3" y="-3" width={q().size + 6} height={q().size + 6} fill="#fff" />
+                          <path d={q().path} fill="#000" />
+                        </svg>
+                      )}
+                    </Show>
+                  </div>
+                  <Row label={t("rmHow")} description={t("rmPalette")} />
+                </Show>
+              </Group>
+          </>,
+        )}
+        {panel(
+          "icloud",
+          <>
+              <IcloudGroups store={props.store} />
+          </>,
+        )}
+        {panel(
+          "shortcuts",
+          <>
+              <Group title={t("scTitle")} note={t("scNote")}>
+                <Row label={t("shortcuts")} description={t("shortcutsHint")} info={t("shortcutsInfo")}>
+                  <Toggle label={t("shortcuts")} checked={s().features.shortcuts} onChange={(v) => setFeature("shortcuts", v)} />
+                </Row>
+                <Show when={scOn()}>
+                  <Row label={t("scState")} description={scState().text}>
+                    <span class="status" data-state={scState().state}>
+                      {scState().state === "on" ? t("scListening") : scState().state === "problem" ? t("scProblem") : t("scStopped")}
+                    </span>
+                  </Row>
+                  <Show when={sc()?.on}>
+                    <Show when={s().features.shortcuts}>
+                      <Row label={t("url")} description={setup()?.url ?? "—"}>
+                        <Button onClick={() => void copy("url")}>{t("copy")}</Button>
+                      </Row>
+                    </Show>
+                    <Row label={t("token")} description={maskToken(setup()?.token ?? null)} info={t("tokenInfo")}>
+                      <Button onClick={() => void copy("token")}>{t("copy")}</Button>
+                      <Button onClick={() => void newToken()}>{t("tokenRenew")}</Button>
+                    </Row>
+                    <Show when={scNote()}>
+                      <Row label={scNote()!} />
+                    </Show>
+                    <div class="row apple-qr-row">
+                      <div class="row-text">
+                        <div class="row-label">{t("qr")}</div>
+                        <div class="row-description">{t("qrHint")}</div>
+                        <Show when={s().features.shortcuts}>
+                          <Segmented
+                            label={t("qr")}
+                            value={qrOf()}
+                            options={[
+                              { value: "url", label: t("url") },
+                              { value: "token", label: t("token") },
+                            ]}
+                            onChange={setQrOf}
+                          />
+                        </Show>
+                      </div>
+                      <Show when={qr()} fallback={<span class="apple-qr apple-qr-none">{t("qrNone")}</span>}>
+                        {(q) => (
+                          <svg class="apple-qr" viewBox={`-3 -3 ${q().size + 6} ${q().size + 6}`} role="img" aria-label={t(qrShown() === "url" ? "qrUrl" : "qrToken")} shape-rendering="crispEdges">
+                            <rect x="-3" y="-3" width={q().size + 6} height={q().size + 6} fill="#fff" />
+                            <path d={q().path} fill="#000" />
+                          </svg>
+                        )}
+                      </Show>
+                    </div>
+                  </Show>
+                </Show>
+              </Group>
+              <HowTo title={t("howTitle")}>
+                <For each={[1, 2, 3, 4, 5, 6]}>{(n) => <Row label={t(`how${n}`)} description={t(`how${n}Hint`)} />}</For>
+              </HowTo>
 
-      <IphoneSection store={props.store} base={() => (sc()?.on ? (setup()?.base ?? null) : null)} />
-
-      <Group title={t("lockTitle")} note={t("lockNote")}>
-        <Row label={t("lock")} description={windows() ? t("lockHint") : t("windowsOnly")} info={t("lockInfo")} disabled={!windows()}>
-          <Toggle label={t("lock")} checked={lockOn() && windows()} disabled={!windows()} onChange={setLock} />
-        </Row>
-        <Show when={windows()}>
-          <Show
-            when={phones().length > 0}
-            fallback={
-              <Row label={t("pairedPhone")} description={t("pairedPhoneNone")}>
-                <Button onClick={() => void appleBridge.openWindows("bluetooth")}>{t("bluetooth")}</Button>
-              </Row>
-            }
-          >
-            <Row label={t("pairedPhone")} description={t("pairedPhoneHint")}>
-              <Select
-                label={t("pairedPhone")}
-                value={lockPhone()?.id ?? ""}
-                options={[...(lockPhone() ? [] : [{ value: "", label: t("lockPick") }]), ...phones().map((p) => ({ value: p.id, label: p.name }))]}
-                onChange={(id) => {
-                  if (id) void props.store.update("general", { lockPhone: id });
-                }}
-              />
-            </Row>
-          </Show>
-          <Show when={lockOn()}>
-            <Row label={t("lockState")} description={lockStatus().text}>
-              <span class="status" data-state={lockStatus().state}>
-                {lockStatus().label}
-              </span>
-            </Row>
-          </Show>
-          <Row label={t("lockWindows")} description={apple()?.dynamicLock.enabled ? t("lockWindowsOn") : t("lockWindowsHint")}>
-            <Button onClick={() => void appleBridge.openWindows("dynamicLock")}>{t("open")}</Button>
-          </Row>
-        </Show>
-      </Group>
+              <IphoneSection store={props.store} base={() => (sc()?.on ? (setup()?.base ?? null) : null)} />
+          </>,
+        )}
+      </div>
     </Page>
   );
 }
