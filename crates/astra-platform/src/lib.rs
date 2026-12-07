@@ -7,6 +7,7 @@
 pub mod aap;
 pub mod account;
 pub mod agents;
+pub mod apple_music;
 pub mod audio;
 pub mod audio_watch;
 pub mod autostart;
@@ -33,6 +34,7 @@ pub mod ocr;
 pub mod open;
 pub mod os;
 pub mod phone_presence;
+pub mod picture;
 pub mod power;
 pub mod presentation;
 pub mod printer;

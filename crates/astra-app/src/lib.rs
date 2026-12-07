@@ -16,6 +16,7 @@ mod call_controls;
 mod chat;
 mod commands;
 mod connect;
+mod contacts;
 mod device_battery;
 mod dictation;
 mod features;
@@ -614,6 +615,10 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             icloud::icloud_disconnect,
             icloud::icloud_status,
             icloud::icloud_photos_pick,
+            contacts::contacts_status,
+            contacts::contacts_refresh,
+            media::apple_music_favorite,
+            media::apple_music_favorite_toggle,
             airpods::airpods_noise,
             airpods::airpods_noise_set,
             airpods_smart::airpods_route_undo,
@@ -679,6 +684,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             printer::start(&handle, &setup_core);
             screen_time::start(&setup_core);
             recent::init(&handle, &setup_core);
+            contacts::init(&setup_core);
             device_battery::apply(&handle, &setup_core);
             today::init(&handle, &setup_core);
             phone::apply(&handle, &setup_core);

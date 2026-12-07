@@ -535,6 +535,15 @@ pub struct GeneralConfig {
     /// en el PC» and its battery, each off until switched on.
     #[serde(deserialize_with = "lenient::iphone")]
     pub iphone: IphoneSettings,
+    /// «Fotos de los contactos» (Settings › iPhone › iCloud): the iCloud
+    /// contacts (CardDAV, the iCloud account's credentials) kept on this PC
+    /// as names, numbers and small photos, so calls and iPhone messages show
+    /// who it is (`crate::contacts`). Off by default.
+    pub contact_photos: bool,
+    /// «Favorito en Apple Music»: a ♥ in Music while Apple Music for Windows
+    /// plays, pressing the app's own Favorite button (`crate::apple_music`).
+    /// Off by default.
+    pub apple_music_favorite: bool,
     /// «Avisos del PC en el iPhone» and «Buscar mi iPhone» (Settings ›
     /// iPhone): Web Push to the island on the phone (`crate::webpush`),
     /// each off until switched on.
@@ -962,6 +971,8 @@ impl Default for GeneralConfig {
             iphone: IphoneSettings::default(),
             phone_push: PhonePush::default(),
             remote_live: false,
+            contact_photos: false,
+            apple_music_favorite: false,
         }
     }
 }
@@ -1646,6 +1657,17 @@ mod tests {
         let old: GeneralConfig = serde_json::from_str(r#"{"lockAway":true}"#).unwrap();
         assert!(old.lock_away && !old.wake_back && !old.welcome_back && old.welcome_only_away);
         assert_eq!(old.welcome_min_minutes, 5);
+    }
+
+    #[test]
+    fn contact_photos_and_the_apple_music_favorite_start_off() {
+        let g = GeneralConfig::default();
+        assert!(!g.contact_photos && !g.apple_music_favorite);
+        // Older settings without the fields read as off.
+        let old: GeneralConfig = serde_json::from_str(r#"{"phoneName":"PC"}"#).unwrap();
+        assert!(!old.contact_photos && !old.apple_music_favorite);
+        let on: GeneralConfig = serde_json::from_str(r#"{"contactPhotos":true,"appleMusicFavorite":true}"#).unwrap();
+        assert!(on.contact_photos && on.apple_music_favorite);
     }
 
     #[test]

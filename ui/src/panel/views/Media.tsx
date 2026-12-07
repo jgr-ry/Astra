@@ -6,6 +6,9 @@
 // sung lit, the one before and the one after dimmed; a click on a line goes
 // there. With the lyrics on and no words to show, one short line says why
 // ("Buscando la letra…", "Sin letra para esta canción") instead of nothing.
+// While Apple Music for Windows plays, with «Favorito en Apple Music» on, a
+// ♥ at the left presses the app's own Favorite button (state/musicFavorite.ts):
+// it pops and fills; it shows only when that button was found.
 
 import { createEffect, createSignal, For, on, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
 import type { Catalog } from "../../shared/i18n";
@@ -13,6 +16,8 @@ import type { LyricsStore } from "../../state/lyrics";
 import { lyricsNote, shownText } from "../../state/lyrics";
 import { Slide } from "../../shared/Slide";
 import type { MediaStore } from "../../state/media";
+import type { FavoriteStore } from "../../state/musicFavorite";
+import { linger } from "../../shared/linger";
 import { formatTime, seekFraction } from "../../state/mediaTime";
 import type { ViewSpec } from "../Panel";
 import "./media.css";
@@ -38,7 +43,7 @@ export interface LyricsSwitch {
   set: (on: boolean) => void;
 }
 
-export function mediaView(catalog: Catalog, media: MediaStore, lyrics: LyricsStore, open: Accessor<boolean>, lyricsSwitch?: LyricsSwitch): ViewSpec {
+export function mediaView(catalog: Catalog, media: MediaStore, lyrics: LyricsStore, open: Accessor<boolean>, lyricsSwitch?: LyricsSwitch, favorite?: FavoriteStore): ViewSpec {
   const on = () => lyricsSwitch?.on() ?? true;
   return {
     id: "media",
@@ -48,7 +53,7 @@ export function mediaView(catalog: Catalog, media: MediaStore, lyrics: LyricsSto
       if (lyricsNote(lyrics.status(), false)) return { width: MEDIA_SIZE.width, height: MEDIA_SIZE.height + NOTE_H };
       return MEDIA_SIZE;
     },
-    render: () => <NowPlaying catalog={catalog} media={media} lyrics={lyrics} open={open} lyricsSwitch={lyricsSwitch} />,
+    render: () => <NowPlaying catalog={catalog} media={media} lyrics={lyrics} open={open} lyricsSwitch={lyricsSwitch} favorite={favorite} />,
   };
 }
 
@@ -82,7 +87,7 @@ function cover(key: number, src: string | null, fresh: boolean, dir: 1 | -1 = 1)
   };
 }
 
-function NowPlaying(props: { catalog: Catalog; media: MediaStore; lyrics: LyricsStore; open: Accessor<boolean>; lyricsSwitch?: LyricsSwitch }): JSX.Element {
+function NowPlaying(props: { catalog: Catalog; media: MediaStore; lyrics: LyricsStore; open: Accessor<boolean>; lyricsSwitch?: LyricsSwitch; favorite?: FavoriteStore }): JSX.Element {
   const t = (k: string) => props.catalog.t(k);
   const info = () => props.media.info();
   const [now, setNow] = createSignal(Date.now());
@@ -279,6 +284,7 @@ function NowPlaying(props: { catalog: Catalog; media: MediaStore; lyrics: Lyrics
       </div>
 
       <div class="np-controls">
+        <Show when={props.favorite}>{(f) => <FavoriteHeart catalog={props.catalog} store={f()} />}</Show>
         <button
           class="icon-button"
           aria-label={t("media.previous")}
@@ -390,6 +396,45 @@ function Lyrics(props: { catalog: Catalog; media: MediaStore; lyrics: LyricsStor
           </For>
         </div>
       </div>
+    </Show>
+  );
+}
+
+const HEART = "M12 20.3s-7.6-4.6-9.2-9.4C1.7 7.6 3.9 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.3 0 5.5 3.1 4.4 6.4-1.6 4.8-9.2 9.4-9.2 9.4Z";
+
+/** The ♥ of Apple Music: comes in with a spring, pops and fills when pressed,
+ *  shrinks away when the button is gone. */
+function FavoriteHeart(props: { catalog: Catalog; store: FavoriteStore }): JSX.Element {
+  const t = (k: string) => props.catalog.t(k);
+  const reduced = () => document.documentElement.hasAttribute("data-reduced") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const { shown, leaving } = linger(
+    () => (props.store.heart() === "hidden" ? null : props.store.heart()),
+    () => (reduced() ? 120 : 260),
+  );
+  // Each press that worked restarts the pop (a new key, a new element).
+  return (
+    <Show when={shown()}>
+      {(heart) => (
+        <button
+          class="icon-button np-fav"
+          data-heart={heart()}
+          data-leaving={leaving() ? "" : undefined}
+          data-busy={props.store.busy() ? "" : undefined}
+          aria-label={heart() === "on" ? t("media.favoriteRemove") : t("media.favorite")}
+          title={heart() === "on" ? t("media.favoriteRemove") : t("media.favorite")}
+          aria-pressed={heart() === "on" ? true : heart() === "off" ? false : undefined}
+          disabled={props.store.busy()}
+          onClick={() => void props.store.toggle()}
+        >
+          <Show keyed when={props.store.pops() + 1}>
+            {(n) => (
+              <svg viewBox="0 0 24 24" data-pop={n > 1 ? "" : undefined}>
+                <path d={HEART} />
+              </svg>
+            )}
+          </Show>
+        </button>
+      )}
     </Show>
   );
 }

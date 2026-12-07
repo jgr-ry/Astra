@@ -4,10 +4,11 @@
 // `?reply` a WhatsApp message just arrived;
 // `?package=out|delivered|today|pickup` a parcel's news from Amazon or Correos;
 // `?iphone` the iPhone's notifications through Phone Link, each as its app
-// (`?iphone=ring` a call ringing, `=missed` one missed, `=otp` a code by SMS).
+// (`?iphone=ring` a call ringing, `=missed` one missed, `=otp` a code by SMS);
+// `&faces` adds the photos «Fotos de los contactos» finds (Marta, Lucía Martín).
 
 import { createMemo, createSignal, type Accessor } from "solid-js";
-import { IS_TAURI, notificationsBridge, on, personalityBridge, type CallNote, type NotificationAccess, type NotificationsPayload, type Parcel, type PhoneApp, type WinNotification } from "../shared/bridge";
+import { IS_TAURI, notificationsBridge, on, personalityBridge, type CallNote, type Face, type NotificationAccess, type NotificationsPayload, type Parcel, type PhoneApp, type WinNotification } from "../shared/bridge";
 import type { Catalog } from "../shared/i18n";
 import { asIphoneApps, iphoneLogo, isIphoneApp, type Via } from "./iphoneApps";
 
@@ -83,6 +84,9 @@ export interface NotificationsStore {
   copyCode(id: number): Promise<boolean>;
   /** The parcel's news notification `id` carries (Rust read it), if any. */
   parcel(id: number): Parcel | null;
+  /** Who notification `id` is from, as the iCloud contacts know them
+   *  («Fotos de los contactos»): their name and photo; null otherwise. */
+  face(id: number): Face | null;
   /** The newest parcel news worth the island now (parcelNow). */
   parcelNow: Accessor<{ n: WinNotification; parcel: Parcel } | null>;
   dispose(): void;
@@ -120,6 +124,29 @@ export function mergeIcons(known: Record<string, string>, incoming: Record<strin
 /** A logo for the fake notifications of a plain browser: a rounded tile with a drawing. */
 function fakeLogo(bg: string, inner: string): string {
   return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${bg}"/>${inner}</svg>`)}`;
+}
+
+/** A stand-in photo for the preview's contacts: a soft gradient with a
+ *  head and shoulders (no real person's face). */
+function fakeFace(hue: number): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue} 70% 72%)"/><stop offset="1" stop-color="hsl(${hue + 40} 60% 46%)"/></linearGradient></defs><rect width="96" height="96" fill="url(#g)"/><circle cx="48" cy="38" r="17" fill="hsl(${hue} 40% 92%)" opacity=".92"/><path d="M14 96c3-20 17-31 34-31s31 11 34 31Z" fill="hsl(${hue} 40% 92%)" opacity=".92"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+/** The preview's contacts (`&faces`): who Rust would find, by the sender. */
+const PREVIEW_FACES: Record<string, Face> = {
+  Marta: { name: "Marta García López", photo: fakeFace(330) },
+  "Lucía Martín": { name: "Lucía Martín", photo: fakeFace(200) },
+  "+34 600 11 22 33": { name: "Marta García López", photo: fakeFace(330) },
+};
+
+/** What Rust adds with «Fotos de los contactos» on: the faces of the calls'
+ *  callers and the iPhone messages' senders it knows. */
+export function previewFaces(p: NotificationsPayload): NotificationsPayload {
+  const faces: Record<string, Face> = {};
+  for (const [id, c] of Object.entries(p.calls ?? {})) if (PREVIEW_FACES[c.who]) faces[id] = PREVIEW_FACES[c.who];
+  for (const [id, a] of Object.entries(p.iphone ?? {})) if (!faces[id] && PREVIEW_FACES[a.title]) faces[id] = PREVIEW_FACES[a.title];
+  return { ...p, faces };
 }
 
 /** A Phone Link notification as Rust reads it from the iPhone (preview). */
@@ -213,6 +240,8 @@ export function createNotificationsStore(catalog: Catalog, onArrival: () => void
   const [calls, setCalls] = createSignal<Record<string, CallNote>>({});
   const [otps, setOtps] = createSignal<Record<string, string>>({});
   const [parcels, setParcels] = createSignal<Record<string, Parcel>>({});
+  const [faces, setFaces] = createSignal<Record<string, Face>>({});
+  const withFaces = !IS_TAURI && new URLSearchParams(location.search).has("faces");
   // A clock for the parcels' freshness (a minute is enough).
   const [minute, setMinute] = createSignal(Date.now());
   const minuteTick = window.setInterval(() => setMinute(Date.now()), 60_000);
@@ -220,8 +249,10 @@ export function createNotificationsStore(catalog: Catalog, onArrival: () => void
   /** Missed calls the user saw to (ids). */
   const [seenTo, setSeenTo] = createSignal<Set<number>>(new Set());
 
-  const apply = (p: NotificationsPayload) => {
+  const apply = (given: NotificationsPayload) => {
+    const p = withFaces ? previewFaces(given) : given;
     setAccess(p.access);
+    setFaces(p.faces ?? {});
     setItems(p.items);
     setIphone(p.iphone ?? {});
     setCalls(p.calls ?? {});
@@ -442,6 +473,7 @@ export function createNotificationsStore(catalog: Catalog, onArrival: () => void
       return ok;
     },
     parcel: (id) => parcels()[String(id)] ?? null,
+    face: (id) => faces()[String(id)] ?? null,
     parcelNow: createMemo(() => parcelNow(items(), parcels(), minute())),
     dispose: () => {
       window.clearInterval(minuteTick);

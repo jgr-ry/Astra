@@ -589,3 +589,107 @@
     transform: scaleY(0.6);
   }
 }
+
+/* Apple Music's ♥ (state/musicFavorite.ts): at the left of the controls, as
+   the lyrics' bubble is at the right. It springs in, pops and fills when
+   pressed, and shrinks away (blurring) when Apple Music's button is gone. */
+.np-controls .np-fav {
+  position: absolute;
+  left: 0;
+  width: 32px;
+  height: 32px;
+  animation: np-fav-in 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.np-controls .np-fav[data-leaving] {
+  animation: np-fav-out 260ms ease both;
+  pointer-events: none;
+}
+
+.np-controls .np-fav svg {
+  width: 19px;
+  height: 19px;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  opacity: 0.6;
+  transition:
+    fill 240ms ease,
+    stroke 240ms ease,
+    opacity 240ms ease;
+}
+
+.np-controls .np-fav[data-heart="on"] svg {
+  fill: #ff375f;
+  stroke: #ff375f;
+  opacity: 1;
+}
+
+.np-controls .np-fav[data-busy] svg {
+  opacity: 0.4;
+}
+
+.np-controls .np-fav svg[data-pop] {
+  animation: np-fav-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes np-fav-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+    filter: blur(4px);
+  }
+}
+
+@keyframes np-fav-out {
+  to {
+    opacity: 0;
+    transform: scale(0.5);
+    filter: blur(4px);
+  }
+}
+
+@keyframes np-fav-pop {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(0.72);
+  }
+  65% {
+    transform: scale(1.32);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+:root[data-reduced] .np-controls .np-fav,
+:root[data-reduced] .np-controls .np-fav[data-leaving],
+:root[data-reduced] .np-controls .np-fav svg[data-pop] {
+  animation-name: np-fav-fade;
+  animation-duration: 120ms;
+  animation-timing-function: ease;
+}
+
+:root[data-reduced] .np-controls .np-fav[data-leaving] {
+  animation-direction: reverse;
+}
+
+@keyframes np-fav-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-controls .np-fav,
+  .np-controls .np-fav svg[data-pop] {
+    animation: np-fav-fade 120ms ease both;
+  }
+
+  .np-controls .np-fav[data-leaving] {
+    animation: np-fav-fade 120ms ease reverse both;
+  }
+}

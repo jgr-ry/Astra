@@ -54,6 +54,7 @@ use std::sync::Arc;
 
 use astra_core::calls::{self, CallSignal};
 use astra_core::config::NotificationsConfig;
+use astra_core::contacts::Face;
 use astra_core::parcels::{self, Parcel};
 use astra_core::phone_link::{self, PhoneApp};
 use astra_core::{otp, Source};
@@ -108,6 +109,42 @@ pub struct NotificationsPayload {
     /// The notifications Phone Link mirrored from an iPhone app it names
     /// (id → the app and the text without its name), while that option is on.
     pub iphone: BTreeMap<u32, PhoneApp>,
+    /// Who a call or an iPhone message is from, found in the iCloud contacts
+    /// kept on the PC (id → name and photo), while «Fotos de los contactos»
+    /// is on (`crate::contacts`).
+    pub faces: BTreeMap<u32, Face>,
+}
+
+/// The senders among the calls (who rings, any app: WhatsApp, Teams, the
+/// iPhone) and the iPhone's messages (their sender line) that `find` knows.
+fn faces_of(
+    calls: &BTreeMap<u32, CallNote>,
+    iphone: &BTreeMap<u32, PhoneApp>,
+    find: impl Fn(&str) -> Option<Face>,
+) -> BTreeMap<u32, Face> {
+    let mut out = BTreeMap::new();
+    for (id, c) in calls {
+        if let Some(f) = find(&c.who) {
+            out.insert(*id, f);
+        }
+    }
+    for (id, p) in iphone {
+        if out.contains_key(id) || p.title.trim().is_empty() {
+            continue;
+        }
+        if let Some(f) = find(&p.title) {
+            out.insert(*id, f);
+        }
+    }
+    out
+}
+
+/// [`faces_of`] with the contacts kept (none while that switch is off).
+fn faces(calls: &BTreeMap<u32, CallNote>, iphone: &BTreeMap<u32, PhoneApp>) -> BTreeMap<u32, Face> {
+    if !crate::contacts::active() {
+        return BTreeMap::new();
+    }
+    faces_of(calls, iphone, crate::contacts::face)
 }
 
 /// The iPhone app behind a Phone Link notification, with the option on.
@@ -367,6 +404,8 @@ impl Watching {
         fresh: Vec<u32>,
         (otp_on, parcels_on, iphone): Reads,
     ) -> NotificationsPayload {
+        let calls = calls_of(&self.ledger, &self.items);
+        let phone_apps = iphone_of(iphone, &self.items);
         NotificationsPayload {
             access: Access::Allowed,
             items: self.items.clone(),
@@ -374,11 +413,12 @@ impl Watching {
             fresh,
             apps: self.apps.clone(),
             openable: self.openable(),
-            calls: calls_of(&self.ledger, &self.items),
+            faces: faces(&calls, &phone_apps),
+            calls,
             ring: None,
             otps: otps_of(otp_on, iphone, &self.items),
             parcels: parcels_of(parcels_on, &self.items),
-            iphone: iphone_of(iphone, &self.items),
+            iphone: phone_apps,
         }
     }
 }
@@ -629,6 +669,7 @@ fn on_reading(app: &AppHandle, core: &Arc<AppCore>, reading: Reading, icons: Vec
                     otps: BTreeMap::new(),
                     parcels: BTreeMap::new(),
                     iphone: BTreeMap::new(),
+                    faces: BTreeMap::new(),
                 },
             );
         }
@@ -753,9 +794,11 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotificatio
     let otps = otps_of(otp_on, iphone, &items);
     let parcels = parcels_of(parcels_on, &items);
     let iphone = iphone_of(iphone, &items);
+    let faces = faces(&call_notes, &iphone);
     emit(
         app,
         NotificationsPayload {
+            faces,
             access: Access::Allowed,
             items,
             icons: new_icons,
@@ -902,6 +945,7 @@ fn stop(app: &AppHandle) {
                 otps: BTreeMap::new(),
                 parcels: BTreeMap::new(),
                 iphone: BTreeMap::new(),
+                faces: BTreeMap::new(),
             },
         );
     }
@@ -1021,6 +1065,9 @@ pub fn notifications_snapshot(core: State<'_, Arc<AppCore>>) -> NotificationsPay
         ring: None,
         otps: st.map(|s| otps_of(otp_on, iphone, &s.items)).unwrap_or_default(),
         parcels: st.map(|s| parcels_of(parcels_on, &s.items)).unwrap_or_default(),
+        faces: st
+            .map(|s| faces(&calls_of(&s.ledger, &s.items), &iphone_of(iphone, &s.items)))
+            .unwrap_or_default(),
         iphone: st.map(|s| iphone_of(iphone, &s.items)).unwrap_or_default(),
     }
 }
@@ -1290,6 +1337,40 @@ mod tests {
         // WhatsApp takes both away seconds later: the message stays, the ringing goes.
         l.merge(Vec::new(), 5_000);
         assert_eq!(ids(&l), vec![2]);
+    }
+
+    #[test]
+    fn callers_and_iphone_senders_get_their_contact_s_face() {
+        let call = |who: &str| CallNote {
+            ringing: true,
+            who: who.into(),
+            video: false,
+            news: true,
+        };
+        let msg = |title: &str| PhoneApp {
+            app_id: "iphone:messages".into(),
+            key: Some("messages".into()),
+            name: "Mensajes".into(),
+            title: title.into(),
+            body: "Hola".into(),
+        };
+        let calls = BTreeMap::from([(1, call("+34 600 11 22 33")), (2, call("Desconocido"))]);
+        let iphone = BTreeMap::from([(1, msg("ignored")), (3, msg("Marta")), (4, msg("")), (5, msg("BBVA"))]);
+        let find = |who: &str| {
+            matches!(who, "+34 600 11 22 33" | "Marta").then(|| Face {
+                name: "Marta García".into(),
+                photo: Some("data:image/jpeg;base64,AA".into()),
+            })
+        };
+        let found = faces_of(&calls, &iphone, find);
+        assert_eq!(
+            found.keys().copied().collect::<Vec<_>>(),
+            vec![1, 3],
+            "the WhatsApp/iPhone call by its number, the message by its sender"
+        );
+        assert_eq!(found[&1].name, "Marta García");
+        // With the switch off nothing is looked up.
+        assert!(faces(&calls, &iphone).is_empty());
     }
 
     #[test]

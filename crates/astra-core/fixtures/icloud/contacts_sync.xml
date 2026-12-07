@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<multistatus xmlns='DAV:'>
+  <response>
+    <href>/1234567890/carddavhome/card/9B2F0E1C-0001.vcf</href>
+    <propstat>
+      <prop>
+        <getetag>"C=101@U=a1"</getetag>
+      </prop>
+      <status>HTTP/1.1 200 OK</status>
+    </propstat>
+  </response>
+  <response>
+    <href>/1234567890/carddavhome/card/9B2F0E1C-0002.vcf</href>
+    <propstat>
+      <prop>
+        <getetag>"C=102@U=a1"</getetag>
+      </prop>
+      <status>HTTP/1.1 200 OK</status>
+    </propstat>
+  </response>
+  <response>
+    <href>/1234567890/carddavhome/card/9B2F0E1C-0003.vcf</href>
+    <propstat>
+      <prop>
+        <getetag>"C=103@U=a1"</getetag>
+      </prop>
+      <status>HTTP/1.1 200 OK</status>
+    </propstat>
+  </response>
+  <response>
+    <href>/1234567890/carddavhome/card/gone.vcf</href>
+    <status>HTTP/1.1 404 Not Found</status>
+  </response>
+  <sync-token>HwoQEgwAAAAAAAAAAAAAAAAYARgAIhUI</sync-token>
+</multistatus>

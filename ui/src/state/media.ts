@@ -130,10 +130,12 @@ async function demo(): Promise<MediaPayload> {
   ctx.beginPath();
   ctx.arc(84, 40, 18, 0, Math.PI * 2);
   ctx.fill();
+  // `&applemusic`: the session is Apple Music for Windows' (its ♥, state/musicFavorite.ts).
+  const apple = new URLSearchParams(location.search).has("applemusic");
   return {
     info: {
-      appId: "Spotify.exe",
-      app: "Spotify",
+      appId: apple ? "AppleInc.AppleMusicWin_nzyj5cx40ttqa!App" : "Spotify.exe",
+      app: apple ? "Apple Music" : "Spotify",
       title: "Midnight City Lights",
       artist: "The Demo Ensemble",
       album: "Preview",

@@ -4,13 +4,16 @@
 // press a notification's buttons): Windows' own banner, with its Answer
 // button, always stays (crates/astra-app/src/notifications.rs). A call to the
 // iPhone through Phone Link (Settings › iPhone) shows the iPhone's app with an
-// «iPhone» badge, and its button opens Phone Link.
+// «iPhone» badge, and its button opens Phone Link. With «Fotos de los
+// contactos» on (Settings › iPhone › iCloud) a caller in the iCloud contacts
+// shows their photo and the name they have there (by number or by name, any
+// app); else their initial, as before.
 
 import { createSignal, Show, type JSX } from "solid-js";
 import type { Catalog } from "../../shared/i18n";
 import type { NotificationsStore } from "../../state/notifications";
 import type { ViewSpec } from "../Panel";
-import { Icon, IphoneBadge } from "./Notifications";
+import { Icon, IphoneBadge, Photo } from "./Notifications";
 import { initialOf, tileColour } from "./notificationGroups";
 import "./call.css";
 
@@ -34,6 +37,9 @@ function Incoming(props: { catalog: Catalog; store: NotificationsStore; close: (
     <Show when={props.store.rung()}>
       {(c) => {
         const app = () => c().app || props.catalog.t("notifications.unknownApp");
+        const face = () => props.store.face(c().id);
+        /** The contact's name, else who the notification says. */
+        const who = () => face()?.name || c().who;
         /** The app «Abrir» opens: an iPhone call's, Phone Link. */
         const opener = () => props.store.via(c().appId)?.app || app();
         const can = () => props.store.openable(c().appId);
@@ -43,12 +49,13 @@ function Incoming(props: { catalog: Catalog; store: NotificationsStore; close: (
           else setFailed(true);
         };
         return (
-          <div class="call" role="alertdialog" aria-label={t(c().video ? "videoFrom" : "voiceFrom", { who: c().who, app: app() })}>
+          <div class="call" role="alertdialog" aria-label={t(c().video ? "videoFrom" : "voiceFrom", { who: who(), app: app() })}>
             <div class="call-face" aria-hidden="true">
               <span class="call-wave" />
               <span class="call-wave call-wave-2" />
-              <span class="call-avatar" style={{ "--tile": tileColour(c().who) }}>
-                {initialOf(c().who)}
+              <span class="call-avatar" style={{ "--tile": tileColour(who()) }}>
+                {initialOf(who())}
+                <Photo src={face()?.photo ?? null} class="call-photo" />
               </span>
               <span class="call-badge">
                 <Icon store={props.store} appId={c().appId} app={app()} size="small" />
@@ -61,7 +68,10 @@ function Incoming(props: { catalog: Catalog; store: NotificationsStore; close: (
                   <IphoneBadge catalog={props.catalog} via={props.store.via(c().appId)?.app} />
                 </Show>
               </span>
-              <strong class="call-who">{c().who}</strong>
+              <strong class="call-who">{who()}</strong>
+              <Show when={face() && face()!.name !== c().who}>
+                <span class="call-number">{c().who}</span>
+              </Show>
               <Show when={failed() || !can()}>
                 <span class="call-note">{failed() ? props.catalog.t("notifications.cantOpen", { app: opener() }) : t("answerThere")}</span>
               </Show>

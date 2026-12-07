@@ -180,7 +180,9 @@
     "lyricsHide": "Amaga la lletra",
     "lyricsSearching": "Buscant la lletra…",
     "lyricsNone": "Sense lletra per a aquesta cançó",
-    "lyricsFailed": "No s'ha pogut buscar la lletra (sense connexió)"
+    "lyricsFailed": "No s'ha pogut buscar la lletra (sense connexió)",
+    "favorite": "Marca com a preferida",
+    "favoriteRemove": "Treu de preferides"
   },
   "panel": {
     "pages": "Vistes",
@@ -1267,6 +1269,12 @@
           "to": "Apple (web.push.apple.com), que els lliura al teu iPhone",
           "sent": "L'avís xifrat per al teu iPhone (Apple no el pot llegir; veu quan i quant ocupa) i una signatura de l'ASTRA amb l'adreça del projecte. Mai codis de verificació",
           "when": "Només amb el seu interruptor encès, per als avisos que marquis"
+        },
+        "22": {
+          "what": "Contactes d’iCloud",
+          "to": "Apple (contacts.icloud.com)",
+          "sent": "El teu Apple ID i la contrasenya d’app; només es llegeixen els teus contactes (nom, telèfons i foto). No es puja res",
+          "when": "Un cop al dia o quan prems «Actualitza ara», només si encens «Fotos dels contactes» (Configuració › iPhone)"
         }
       },
       "keepsTitle": "Què es queda al teu PC",
@@ -1390,6 +1398,11 @@
           "what": "El que envies des de l'iPhone («Envia al PC»)",
           "where": "Baixades\\ASTRA del iPhone (o la carpeta que triïs)",
           "howLong": "És teu: ASTRA no l'esborra"
+        },
+        "24": {
+          "what": "Els teus contactes d’iCloud (nom, telèfons i una foto petita), si encens «Fotos dels contactes»",
+          "where": "…\\state\\contacts.json",
+          "howLong": "Fins que ho apagues o desconnectes iCloud (mai a les còpies de seguretat)"
         }
       },
       "openData": "Obre la carpeta de dades",
@@ -1404,7 +1417,8 @@
         "6": "La IA només pot obrir o llegir fitxers que tu li has donat o que has permès que cerqués, i cada acció et demana permís (tret de les que marquis «Sempre»).",
         "7": "Els enllaços de les integracions només s'obren si són https i d'aquell servei.",
         "8": "iCloud: la contrasenya d'app només viatja a Apple (https, només a servidors d'icloud.com, també si redirigeixen) i s'esborra en prémer «Desconnectar».",
-        "9": "«Envia al PC»: només des de la xarxa de casa i amb el token de Dreceres; cada fitxer s'escriu directament al disc amb un nom segur (mai a sobre d'un altre) i Windows el marca com a baixat d'internet. ASTRA no obre mai un programa que arribi així."
+        "9": "«Envia al PC»: només des de la xarxa de casa i amb el token de Dreceres; cada fitxer s'escriu directament al disc amb un nom segur (mai a sobre d'un altre) i Windows el marca com a baixat d'internet. ASTRA no obre mai un programa que arribi així.",
+        "10": "Contactes d’iCloud: la foto d’un contacte que és en un enllaç només es baixa si és d’icloud.com (amb la contrasenya d’app); un enllaç a un altre lloc no s’obre mai, perquè ningú més sàpiga qui tens."
       },
       "deleteTitle": "Esborra les teves dades",
       "delete": {
@@ -2223,7 +2237,7 @@
       "rmStep1Hint": "Escaneja'l, instal·la el perfil i activa'l a Configuració › General › Informació › Configuració de confiança de certificats.",
       "rmStep2Hint": "Després escaneja aquest: s'obre amb https://.",
       "icloudTitle": "iCloud",
-      "icloudNote": "A Apple només hi van les peticions del teu calendari, a caldav.icloud.com, amb el teu Apple ID i una contrasenya d'app. Les fotos es llegeixen de la carpeta de l'iCloud per al Windows, al teu PC.",
+      "icloudNote": "A Apple només hi van les peticions del teu calendari (caldav.icloud.com) i, si ho encens, dels teus contactes (contacts.icloud.com), amb el teu Apple ID i una contrasenya d’app. Les fotos es llegeixen de la carpeta d’iCloud per a Windows, al teu PC.",
       "icloudCalendar": "Calendari de l'iCloud",
       "icloudCalendarHint": "Els teus propers esdeveniments de l'iCloud (iPhone, iPad, Mac) a Avui, amb els avisos.",
       "icloudCalendarInfo": "L'ASTRA pregunta a caldav.icloud.com cada 15 minuts (com els altres calendaris), només pels esdeveniments dels propers 7 dies dels calendaris que marquis. Fa servir una contrasenya d'app, que pots revocar quan vulguis a account.apple.com: mai la contrasenya del teu Apple ID.",
@@ -2516,7 +2530,25 @@
         "keyStore": "el magatzem segur del Windows no ha respost",
         "other": "Apple ha respost {why}"
       },
-      "liveNeedsRemote": "Encén abans «Obre l'ASTRA al mòbil»."
+      "liveNeedsRemote": "Encén abans «Obre l'ASTRA al mòbil».",
+      "contactsTitle": "Contactes",
+      "contactsNote": "Els teus contactes es queden en aquest PC (…\\state\\contacts.json): mai no van a les còpies de seguretat i s’esborren quan ho apagues o desconnectes iCloud. Només es llegeixen de contacts.icloud.com; no es puja res.",
+      "contacts": "Fotos dels contactes",
+      "contactsHint": "Les trucades i els missatges de l’iPhone (i les trucades de WhatsApp o Teams) mostren la foto i el nom que té aquesta persona als teus contactes d’iCloud.",
+      "contactsInfo": "Amb el mateix compte d’iCloud que el calendari, ASTRA llegeix els teus contactes per CardDAV (contacts.icloud.com) un cop al dia, o quan prems «Actualitza ara», i només torna a demanar els que han canviat. De cadascun desa el nom, els telèfons i una foto de 96 px. Troba qui truca o escriu pel número (+34 600 11 22 33, 600 11 22 33…) o pel nom; si dos contactes es diuen igual, no hi posa cap foto. Mai no escriu a iCloud.",
+      "contactsNeedsIcloud": "Connecta iCloud a dalt primer: fa servir aquest mateix compte.",
+      "contactsRead": {
+        "one": "{count} contacte · {photos} amb foto · llegit {ago}",
+        "other": "{count} contactes · {photos} amb foto · llegits {ago}"
+      },
+      "contactsReading": "Llegint els teus contactes…",
+      "contactsNever": "Encara no s’han llegit.",
+      "contactsRefresh": "Actualitza ara",
+      "musicTitle": "Apple Music",
+      "musicNote": "Windows no té un «m’agrada» per a la música: ASTRA prem el botó Preferit de la mateixa app d’Apple Music, sense posar-la al davant ni treure’t el focus.",
+      "musicFavorite": "Preferit a Apple Music",
+      "musicFavoriteHint": "Un ♥ a Música, mentre sona Apple Music per a Windows, per marcar la cançó com a preferida.",
+      "musicFavoriteInfo": "ASTRA busca el botó Preferit a la barra de reproducció d’Apple Music amb l’Automatització de la interfície de Windows (la que fan servir els lectors de pantalla) i el prem quan tu prems el ♥. Apple Music no té drecera de teclat ni cap altra manera de fer-ho. Si la finestra d’Apple Music està tancada (només a la safata) o una versió nova canvia aquest botó, el ♥ no apareix."
     },
     "smartHome": {
       "title": "Casa",
@@ -3862,7 +3894,8 @@
         "18": "Només si el mode presentació està activat: les finestres obertes (la classe i el títol, a l'ordinador) per saber si comparteixes la pantalla o presentes; mai el que hi ha.",
         "19": "Només si encens «Fotos de l'iPhone»: quines fotos noves apareixen a la carpeta de l'iCloud per al Windows (el nom, la mida i una miniatura), per tenir-les a Fitxers. No les obre ni les envia.",
         "20": "Només si encens «Hola de nou»: el nom del teu compte de Windows (si no n'escrius un altre a Configuració), per saludar-te en desbloquejar. Amb «Encendre la pantalla en tornar», mentre ASTRA té el PC bloquejat perquè te n'has anat, pregunta cada 5 segons si el teu iPhone emparellat torna a estar a l'abast. Res d'això surt del teu PC.",
-        "21": "Només si actives «Avís de volum alt»: mentre sona pels teus AirPods, el volum i el mesurador de pic de la sortida de Windows un cop per segon (un número, mai el so), per estimar quant so t'arriba a les orelles aquesta setmana."
+        "21": "Només si actives «Avís de volum alt»: mentre sona pels teus AirPods, el volum i el mesurador de pic de la sortida de Windows un cop per segon (un número, mai el so), per estimar quant so t'arriba a les orelles aquesta setmana.",
+        "22": "Només si encens «Preferit a Apple Music»: mira els botons de la barra de reproducció d’Apple Music (amb l’Automatització de la interfície de Windows) i prem el seu Preferit quan tu prems el ♥. No llegeix res més de la finestra."
       },
       "keepsTitle": "Què desa i on",
       "keeps": {
@@ -3874,7 +3907,7 @@
         "1": "Xat → la IA que triïs (Anthropic, OpenAI, Google, OpenRouter, o una al teu PC com l'Ollama): la pregunta, la conversa recent i el que hi adjuntis, amb la teva clau. Si aquella IA falla, la següent que tinguis activada.",
         "2": "Integracions en directe (GitHub, Vercel, Stripe, Cal.com) → per iniciar sessió, les seves pàgines al teu navegador; després, cada servei amb el teu permís, només mentre estiguin enceses.",
         "3": "Temps → Open-Meteo: només les coordenades de la ciutat que triïs, mai on ets.",
-        "4": "Calendaris → els enllaços que afegeixis i, si connectes l'iCloud, Apple (caldav.icloud.com): només les peticions del teu calendari, amb el teu Apple ID i una contrasenya d'app. Cada 15 minuts.",
+        "4": "Calendaris → els enllaços que afegeixis i, si connectes l'iCloud, Apple (caldav.icloud.com): només les peticions del teu calendari, amb el teu Apple ID i una contrasenya d'app. Cada 15 minuts. Amb «Fotos dels contactes», també contacts.icloud.com un cop al dia, només per llegir els teus contactes.",
         "5": "Actualitzacions → github.com/jgr-ry/ASTRA-UPDATES, en arrencar i cada 6 hores, per veure si hi ha versió nova (ho apagues a Configuració › Actualitzacions).",
         "6": "Mòbil (LocalSend) → només dins de la teva xarxa de casa, apagat de sèrie, i no entra cap fitxer sense el teu «Accepta».",
         "7": "Lletra de la cançó → LRCLIB (lrclib.net): el títol, l'artista, l'àlbum i la durada del que sona, en començar cada cançó, només si l'encens amb el botó de Música (apagada de sèrie; també a Configuració › Funcions).",
