@@ -535,6 +535,71 @@ pub struct GeneralConfig {
     /// en el PC» and its battery, each off until switched on.
     #[serde(deserialize_with = "lenient::iphone")]
     pub iphone: IphoneSettings,
+    /// «Avisos del PC en el iPhone» and «Buscar mi iPhone» (Settings ›
+    /// iPhone): Web Push to the island on the phone (`crate::webpush`),
+    /// each off until switched on.
+    #[serde(deserialize_with = "lenient::phone_push")]
+    pub phone_push: PhonePush,
+    /// «Actividad en directo» on the island on the phone: while its page is
+    /// open, what goes on on the PC (the timer, a download, an agent at
+    /// work, a screen recording) at its top. Off by default.
+    pub remote_live: bool,
+}
+
+/// What the PC tells the iPhone by Web Push (`crate::webpush`): `on` sends
+/// the ones ticked; `find` is «Buscar mi iPhone», on its own switch.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct PhonePush {
+    pub on: bool,
+    /// A code agent waits for a permission.
+    pub agent: bool,
+    /// The timer ended or a reminder's time came.
+    pub timer: bool,
+    /// A download finished.
+    pub download: bool,
+    /// A call missed on the PC.
+    pub call: bool,
+    /// The PC's battery is low.
+    pub battery: bool,
+    /// «Buscar mi iPhone» in the palette.
+    pub find: bool,
+}
+
+impl Default for PhonePush {
+    /// Off; once on, every kind is ticked until the user unticks it.
+    fn default() -> Self {
+        Self {
+            on: false,
+            agent: true,
+            timer: true,
+            download: true,
+            call: true,
+            battery: true,
+            find: false,
+        }
+    }
+}
+
+impl PhonePush {
+    /// Whether a kind may be sent now.
+    pub fn wants(&self, kind: crate::webpush::Kind) -> bool {
+        use crate::webpush::Kind;
+        match kind {
+            Kind::Find => self.find,
+            Kind::Test => self.on || self.find,
+            Kind::Agent => self.on && self.agent,
+            Kind::Timer | Kind::Reminder => self.on && self.timer,
+            Kind::Download => self.on && self.download,
+            Kind::Call => self.on && self.call,
+            Kind::Battery => self.on && self.battery,
+        }
+    }
+
+    /// Any of it on (the page offers to subscribe).
+    pub fn any(&self) -> bool {
+        self.on || self.find
+    }
 }
 
 /// iPhone → PC through Shortcuts (`crate::iphone`), on the Shortcuts
@@ -895,6 +960,8 @@ impl Default for GeneralConfig {
             iphone_photos_folder: String::new(),
             iphone_photos_alert: false,
             iphone: IphoneSettings::default(),
+            phone_push: PhonePush::default(),
+            remote_live: false,
         }
     }
 }
@@ -1166,6 +1233,23 @@ mod lenient {
     /// iPhone → PC: what is not an object is the defaults; a field that is
     /// not readable keeps its default; a Focus rule that is not readable (an
     /// action a newer version added) is left out.
+    /// Web Push to the iPhone: what is not an object is the defaults; a
+    /// field that is not a boolean keeps its default.
+    pub fn phone_push<'de, D: Deserializer<'de>>(d: D) -> Result<super::PhonePush, D::Error> {
+        let mut v = super::PhonePush::default();
+        if let Value::Object(map) = Value::deserialize(d)? {
+            let flag = |k: &str, dflt: bool| map.get(k).and_then(Value::as_bool).unwrap_or(dflt);
+            v.on = flag("on", v.on);
+            v.agent = flag("agent", v.agent);
+            v.timer = flag("timer", v.timer);
+            v.download = flag("download", v.download);
+            v.call = flag("call", v.call);
+            v.battery = flag("battery", v.battery);
+            v.find = flag("find", v.find);
+        }
+        Ok(v)
+    }
+
     pub fn iphone<'de, D: Deserializer<'de>>(d: D) -> Result<super::IphoneSettings, D::Error> {
         let mut v = super::IphoneSettings::default();
         if let Value::Object(map) = Value::deserialize(d)? {
@@ -2171,6 +2255,31 @@ mod tests {
         assert!(f.output, "an old features file gets the sound output switch on");
         let s: ShortcutsConfig = serde_json::from_str(r#"{"palette":"Ctrl+Space"}"#).unwrap();
         assert_eq!(s.screen.as_deref(), Some(SCREEN_SHORTCUT));
+    }
+
+    #[test]
+    fn phone_push_starts_off_and_reads_odd_files() {
+        use crate::webpush::Kind;
+        let g = GeneralConfig::default();
+        assert!(!g.phone_push.any() && !g.remote_live);
+        assert!(Kind::ALL.iter().all(|k| !g.phone_push.wants(*k)));
+        let old: GeneralConfig = serde_json::from_str(r#"{"soundVolume":10}"#).unwrap();
+        assert_eq!(old.phone_push, PhonePush::default());
+        let odd: GeneralConfig =
+            serde_json::from_str(r#"{"phonePush":{"on":true,"download":false,"call":"yes","find":1},"remoteLive":true}"#)
+                .unwrap();
+        let p = &odd.phone_push;
+        assert!(p.on && !p.download && p.call && !p.find && odd.remote_live);
+        assert!(p.wants(Kind::Agent) && p.wants(Kind::Reminder) && !p.wants(Kind::Download) && !p.wants(Kind::Find));
+        let find_only = PhonePush {
+            find: true,
+            ..PhonePush::default()
+        };
+        assert!(find_only.wants(Kind::Find) && find_only.wants(Kind::Test) && !find_only.wants(Kind::Timer));
+        let broken: GeneralConfig = serde_json::from_str(r#"{"phonePush":"on"}"#).unwrap();
+        assert_eq!(broken.phone_push, PhonePush::default());
+        let back: GeneralConfig = serde_json::from_value(serde_json::to_value(&odd).unwrap()).unwrap();
+        assert_eq!(back.phone_push, odd.phone_push);
     }
 
     #[test]

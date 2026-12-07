@@ -74,6 +74,7 @@ pub mod upload;
 pub mod voice;
 pub mod wallpaper;
 pub mod weather;
+pub mod webpush;
 pub mod welcome;
 pub mod whatsnew;
 pub mod x509;

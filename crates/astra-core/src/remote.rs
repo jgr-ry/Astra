@@ -53,23 +53,48 @@ pub enum Route {
     ClipToPc,
     /// The phone copied what the PC sent: it can go.
     SentTaken,
+    /// The service worker (`/r/sw.js`) that shows the PC's alerts: no data,
+    /// but only over HTTPS (a service worker needs a secure context).
+    Worker,
+    /// ASTRA's VAPID public key, for `pushManager.subscribe`.
+    PushKey,
+    /// The phone's push subscription (`crate::webpush::parse_subscription`).
+    PushSubscribe,
+    /// The phone stopped its subscription.
+    PushStop,
+    /// «Probar» on the phone: one alert, now.
+    PushTest,
 }
 
 impl Route {
     /// Whether it needs the secret.
     pub fn private(self) -> bool {
-        !matches!(self, Route::Page | Route::Manifest | Route::Icon | Route::Authority)
+        !matches!(
+            self,
+            Route::Page | Route::Manifest | Route::Icon | Route::Authority | Route::Worker
+        )
     }
 
     /// Whether it may go over plain HTTP while HTTPS is on: only what sets
     /// the phone up (the page explains it, the authority's certificate).
     pub fn plain_ok(self) -> bool {
-        !self.private()
+        matches!(self, Route::Page | Route::Manifest | Route::Icon | Route::Authority)
     }
 
     /// Whether it carries a JSON body.
     pub fn has_body(self) -> bool {
-        matches!(self, Route::Media | Route::Decide | Route::ClipToPc)
+        matches!(
+            self,
+            Route::Media | Route::Decide | Route::ClipToPc | Route::PushSubscribe | Route::PushStop
+        )
+    }
+
+    /// Web Push's own (they answer 404 while its switches are off).
+    pub fn push(self) -> bool {
+        matches!(
+            self,
+            Route::Worker | Route::PushKey | Route::PushSubscribe | Route::PushStop | Route::PushTest
+        )
     }
 }
 
@@ -91,6 +116,11 @@ pub fn route(method: &str, path: &str) -> Result<Route, Reject> {
         "/media" => (false, Route::Media),
         "/decide" => (false, Route::Decide),
         "/sent" => (false, Route::SentTaken),
+        "/sw.js" => (true, Route::Worker),
+        "/push/key" => (true, Route::PushKey),
+        "/push" => (false, Route::PushSubscribe),
+        "/push/stop" => (false, Route::PushStop),
+        "/push/test" => (false, Route::PushTest),
         _ => return Err(Reject::NotFound),
     };
     let wanted = if get { "GET" } else { "POST" };
@@ -228,6 +258,23 @@ mod tests {
         assert_eq!(route("GET", "/rx"), Err(Reject::NotFound));
         assert_eq!(route("GET", "/r/../push"), Err(Reject::NotFound));
         assert_eq!(route("POST", "/push"), Err(Reject::NotFound));
+        assert_eq!(route("GET", "/r/sw.js"), Ok(Route::Worker));
+        assert_eq!(route("POST", "/r/sw.js"), Err(Reject::Method));
+        assert_eq!(route("GET", "/r/push/key"), Ok(Route::PushKey));
+        assert_eq!(route("POST", "/r/push"), Ok(Route::PushSubscribe));
+        assert_eq!(route("GET", "/r/push"), Err(Reject::Method));
+        assert_eq!(route("POST", "/r/push/stop"), Ok(Route::PushStop));
+        assert_eq!(route("POST", "/r/push/test"), Ok(Route::PushTest));
+    }
+
+    #[test]
+    fn the_service_worker_needs_no_secret_but_never_goes_over_plain_http() {
+        assert!(!Route::Worker.private() && !Route::Worker.plain_ok());
+        for r in [Route::PushKey, Route::PushSubscribe, Route::PushStop, Route::PushTest] {
+            assert!(r.private() && !r.plain_ok() && r.push());
+        }
+        assert!(Route::PushSubscribe.has_body() && Route::PushStop.has_body() && !Route::PushTest.has_body());
+        assert!(!Route::State.push());
     }
 
     #[test]

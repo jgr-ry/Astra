@@ -65,6 +65,7 @@ fn fire(app: &AppHandle, core: &Arc<AppCore>) {
     let mut live = false;
     for r in &fired {
         tracing::info!(target: "core", id = r.id, "reminder due");
+        crate::push::alert(core, astra_core::webpush::Kind::Reminder, &title, &r.text);
         live |= surface::notice(
             app,
             serde_json::json!({ "id": format!("reminder-{}", r.id), "title": title, "text": r.text }),

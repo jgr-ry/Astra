@@ -48,6 +48,14 @@ fn now_ms() -> u64 {
         .map_or(0, |d| d.as_millis() as u64)
 }
 
+/// Since when the screen is being recorded (Unix ms), if it is.
+pub fn recording_since() -> Option<u64> {
+    match MACHINE.lock().state() {
+        State::Recording { since } => Some(since),
+        _ => None,
+    }
+}
+
 pub fn available(core: &AppCore) -> bool {
     core.features.lock().record && astra_platform::record::available()
 }

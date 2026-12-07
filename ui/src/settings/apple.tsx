@@ -21,6 +21,10 @@ import {
   IS_TAURI,
   NOT_IN_ASTRA,
   on,
+  DEFAULT_PHONE_PUSH,
+  FIND_MY_URL,
+  integrationsBridge,
+  pushBridge,
   remoteBridge,
   shortcutsBridge,
   type AppleStatus,
@@ -28,6 +32,8 @@ import {
   type HearingStatus,
   type LockState,
   type NoiseStatus,
+  type PhonePush,
+  type PushStatus,
   type RemoteSetup,
   type ShortcutsSetup,
   type ShortcutsStatus,
@@ -204,6 +210,35 @@ export function ApplePage(props: P): JSX.Element {
       setRmNote(t("rmNew"));
     } else if (r.error !== NOT_IN_ASTRA) setRmNote(t("copyFailed"));
   };
+  // «Avisos del PC en el iPhone», «Buscar mi iPhone», «Actividad en directo».
+  const [push, setPush] = createSignal<PushStatus | null>(IS_TAURI ? null : { phones: 1, last: { atMs: Date.now() - 60_000, delivered: 1, error: null } });
+  const [pushNote, setPushNote] = createSignal<string | null>(null);
+  const lookPush = () => void pushBridge.status().then((v) => v && setPush(v));
+  onMount(lookPush);
+  const pp = (): PhonePush => s().general.phonePush ?? DEFAULT_PHONE_PUSH;
+  const setPp = (patch: Partial<PhonePush>) => void props.store.update("general", { phonePush: { ...pp(), ...patch } });
+  /** Web Push needs the island on the phone and HTTPS (a service worker needs a secure context). */
+  const pushReady = () => s().features.remote && (s().general.remoteHttps ?? false);
+  const pushWhy = (e: string) => t(`pushWhy.${["noPhone", "network", "https", "off", "tooMany", "gone", "keyStore"].includes(e) ? e : "other"}`, { why: e });
+  const testPush = async () => {
+    const r = await pushBridge.test();
+    setPushNote(r.ok ? t("pushTested") : r.error === NOT_IN_ASTRA ? t("pushTested") : t("pushErr", { why: pushWhy(r.error) }));
+    lookPush();
+  };
+  const forgetPush = async () => {
+    const r = await pushBridge.forget();
+    setPushNote(r.ok || r.error === NOT_IN_ASTRA ? t("pushForgot") : t("pushErr", { why: pushWhy(r.error) }));
+    lookPush();
+  };
+  const pushPhones = () => {
+    const v = push();
+    if (!v || v.phones === 0) return t("pushPhonesNone");
+    const n = t("pushPhonesN", { n: String(v.phones) });
+    if (!v.last) return n;
+    return `${n} · ${v.last.error && v.last.delivered === 0 ? t("pushLastErr", { why: pushWhy(v.last.error) }) : t("pushLastOk", { n: String(v.last.delivered) })}`;
+  };
+  const PUSH_KINDS = ["agent", "timer", "download", "call", "battery"] as const;
+  const kindLabel: Record<(typeof PUSH_KINDS)[number], string> = { agent: "pushAgent", timer: "pushTimer", download: "pushDownload", call: "pushCall", battery: "pushBattery" };
   const [rmStep, setRmStep] = createSignal<"authority" | "link">("authority");
   // The page is long: four tabs (AirPods · iPhone · iCloud · Atajos), every
   // one in the page so the search finds its rows; a hit in a hidden one asks
@@ -476,6 +511,58 @@ export function ApplePage(props: P): JSX.Element {
                   </div>
                   <Row label={t("rmHow")} description={t("rmPalette")} />
                 </Show>
+              </Group>
+              <Group title={t("pushTitle")} note={t("pushNote")}>
+                <Row label={t("push")} description={pushReady() ? t("pushHint") : t("pushNeedsHttps")} info={t("pushInfo")} disabled={!pushReady()}>
+                  <Toggle label={t("push")} checked={pp().on && pushReady()} disabled={!pushReady()} onChange={(v) => setPp({ on: v })} />
+                </Row>
+                <Reveal when={pp().on && pushReady()}>
+                  <div class="live-repos apple-push-kinds">
+                    <div class="live-repos-head">
+                      <span>{t("pushWhich")}</span>
+                    </div>
+                    <p class="live-hint">{t("pushWhichHint")}</p>
+                    <ul class="live-repo-list" role="list" aria-label={t("pushWhich")}>
+                      <For each={PUSH_KINDS}>
+                        {(k) => (
+                          <li class="live-repo">
+                            <label class="live-check">
+                              <input type="checkbox" checked={pp()[k]} onChange={(e) => setPp({ [k]: e.currentTarget.checked } as Partial<PhonePush>)} />
+                              <span>{t(kindLabel[k])}</span>
+                            </label>
+                          </li>
+                        )}
+                      </For>
+                    </ul>
+                  </div>
+                </Reveal>
+                <Row label={t("find")} description={t("findHint")} info={t("findInfo")} disabled={!pushReady()}>
+                  <Toggle label={t("find")} checked={pp().find && pushReady()} disabled={!pushReady()} onChange={(v) => setPp({ find: v })} />
+                </Row>
+                <Reveal when={(pp().on || pp().find) && pushReady()}>
+                  <Row label={t("pushPhones")} description={pushPhones()}>
+                    <Button onClick={() => void testPush()} disabled={!push()?.phones}>
+                      {t("pushTest")}
+                    </Button>
+                    <Button onClick={() => void forgetPush()} disabled={!push()?.phones}>
+                      {t("pushForget")}
+                    </Button>
+                  </Row>
+                  <Show when={pushNote()}>
+                    <Row label={pushNote()!} />
+                  </Show>
+                </Reveal>
+                <Row label={t("openFind")} description={t("findInfo")}>
+                  <Button onClick={() => void integrationsBridge.openUrl(FIND_MY_URL)}>{t("open")}</Button>
+                </Row>
+                <Row label={t("live")} description={s().features.remote ? t("liveHint") : t("liveNeedsRemote")} info={t("liveInfo")} disabled={!s().features.remote}>
+                  <Toggle
+                    label={t("live")}
+                    checked={(s().general.remoteLive ?? false) && s().features.remote}
+                    disabled={!s().features.remote}
+                    onChange={(v) => void props.store.update("general", { remoteLive: v })}
+                  />
+                </Row>
               </Group>
           </>,
         )}

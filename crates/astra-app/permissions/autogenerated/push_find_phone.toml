@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-push-find-phone"
+description = "Enables the push_find_phone command without any pre-configured scope."
+commands.allow = ["push_find_phone"]
+
+[[permission]]
+identifier = "deny-push-find-phone"
+description = "Denies the push_find_phone command without any pre-configured scope."
+commands.deny = ["push_find_phone"]

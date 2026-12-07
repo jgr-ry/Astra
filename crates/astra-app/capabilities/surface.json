@@ -128,6 +128,7 @@
     "allow-phone-drop-target",
     "allow-shortcuts-copy",
     "allow-remote-send-clipboard",
+    "allow-push-find-phone",
     "allow-shortcuts-open",
     "allow-iphone-status",
     "allow-iphone-note-queue",

@@ -730,6 +730,17 @@ fn on_list(app: &AppHandle, core: &Arc<AppCore>, list: Option<Vec<WinNotificatio
         if !rang.is_empty() {
             learn_ringing_apps(core, &rang);
         }
+        // «Avisos del PC en el iPhone»: a call missed on the PC (not one the
+        // iPhone itself rang for, mirrored by Phone Link: it knows already).
+        for n in items
+            .iter()
+            .filter(|n| fresh.contains(&n.id) && !phone_link::is_phone_link(&n.app_id))
+        {
+            if let Some(c) = call_notes.get(&n.id).filter(|c| !c.ringing && c.news) {
+                let app_name = if n.app.is_empty() { n.app_id.as_str() } else { n.app.as_str() };
+                crate::push::alert_t(core, astra_core::webpush::Kind::Call, &[("who", &c.who), ("app", app_name)]);
+            }
+        }
     }
     let announce = !fresh.is_empty() && !quiet(core);
     // A call that just started ringing opens the drop big on it — not over a

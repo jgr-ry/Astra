@@ -22,6 +22,10 @@
   background: #ff9f0a;
 }
 
+.notice-icon[data-kind="find"] {
+  background: #0a84ff;
+}
+
 .notice-icon[data-kind="event"] {
   background: #ff453a;
 }

@@ -61,7 +61,10 @@ pub fn status(core: &AppCore) -> DeviceStatus {
 /// Re-decides after a power change or a settings change; tells everyone when
 /// it flips.
 pub fn update(app: &AppHandle, core: &AppCore) {
-    let now = status(core).saving;
+    let st = status(core);
+    // «Avisos del PC en el iPhone»: the battery that just went low.
+    crate::push::power_changed(core, st.power);
+    let now = st.saving;
     let was = SAVING.swap(now, Ordering::Relaxed);
     if now != was {
         tracing::info!(target: "windows", saving = now, "battery saver");

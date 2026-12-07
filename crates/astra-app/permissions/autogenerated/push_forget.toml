@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-push-forget"
+description = "Enables the push_forget command without any pre-configured scope."
+commands.allow = ["push_forget"]
+
+[[permission]]
+identifier = "deny-push-forget"
+description = "Denies the push_forget command without any pre-configured scope."
+commands.deny = ["push_forget"]

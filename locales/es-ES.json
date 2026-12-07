@@ -1261,6 +1261,12 @@
           "to": "Apple (caldav.icloud.com)",
           "sent": "Tu Apple ID y tu contraseña de app, y solo las peticiones de tu calendario (qué calendarios tienes y los eventos de los próximos 7 días)",
           "when": "Cada 15 min, solo si lo conectas (Ajustes › iPhone)"
+        },
+        "21": {
+          "what": "Avisos del PC en el iPhone y «Buscar mi iPhone»",
+          "to": "Apple (web.push.apple.com), que los entrega a tu iPhone",
+          "sent": "El aviso cifrado para tu iPhone (Apple no puede leerlo; ve cuándo y cuánto ocupa) y una firma de ASTRA con la dirección del proyecto. Nunca códigos de verificación",
+          "when": "Solo con su interruptor encendido, para los avisos que marques"
         }
       },
       "keepsTitle": "Qué se queda en tu PC",
@@ -2469,7 +2475,48 @@
       "iphSendStep3": "3. Dentro de la repetición, añade «Obtener contenido de URL» y pega la URL de este atajo.",
       "iphSendStep4": "4. Despliégala: Método POST. En Encabezados, «Authorization» con «Bearer », un espacio y el token.",
       "iphSendStep5": "5. Cuerpo de la solicitud: Formulario. Añade un campo de tipo Archivo, clave «file», y elige «Elemento de repetición».",
-      "iphSendStep6": "6. En Fotos o en Archivos: Compartir › Mandar al PC. Llega a la carpeta y sale en la isla del PC."
+      "iphSendStep6": "6. En Fotos o en Archivos: Compartir › Mandar al PC. Llega a la carpeta y sale en la isla del PC.",
+      "pushTitle": "Avisos del PC en el iPhone",
+      "pushNote": "Van del PC al servicio de avisos de Apple (web.push.apple.com) y de ahí al iPhone, cifrados para él: Apple los entrega pero no puede leerlos. Es lo único que sale de tu casa en «La isla en el móvil». Los códigos de verificación nunca se envían. Hace falta la conexión cifrada (HTTPS) y la página guardada en la pantalla de inicio (iOS 16.4 o posterior).",
+      "push": "Avisos del PC en el iPhone",
+      "pushHint": "Los avisos que elijas llegan al iPhone como los de cualquier app, aunque la página esté cerrada.",
+      "pushInfo": "Web Push para apps web de la pantalla de inicio (iOS 16.4+). En la isla del móvil, toca «Recibir avisos del PC» e iOS te pedirá permiso. ASTRA crea una clave para firmar los avisos (en el almacén seguro de Windows) y cifra cada uno para tu iPhone; a Apple solo le llega cuándo y cuánto ocupa. Como mucho unos pocos por minuto; si Apple dice que el iPhone ya no existe, se olvida.",
+      "pushNeedsHttps": "Necesita la conexión cifrada (HTTPS): sin ella iOS no deja recibir avisos.",
+      "pushWhich": "Qué avisos",
+      "pushWhichHint": "Marca los que quieras en el iPhone.",
+      "pushAgent": "Un agente de código espera tu permiso",
+      "pushTimer": "Termina un temporizador o un recordatorio",
+      "pushDownload": "Termina una descarga",
+      "pushCall": "Una llamada perdida en el PC",
+      "pushBattery": "Batería del PC baja (20 %)",
+      "pushPhones": "iPhone que los reciben",
+      "pushPhonesNone": "Ninguno aún: abre la isla en el móvil desde la pantalla de inicio y toca «Recibir avisos del PC».",
+      "pushPhonesN": "{n} iPhone",
+      "pushLastOk": "Último aviso: entregado a Apple para {n} iPhone.",
+      "pushLastErr": "Último aviso: no salió ({why}).",
+      "pushTest": "Probar",
+      "pushForget": "Olvidar los iPhone",
+      "pushTested": "Aviso de prueba enviado.",
+      "pushForgot": "Ningún iPhone recibe ya los avisos.",
+      "pushErr": "No se pudo: {why}",
+      "find": "Buscar mi iPhone",
+      "findHint": "«Buscar mi iPhone» en la paleta: un aviso con sonido en el iPhone («Tu PC te está buscando»).",
+      "findInfo": "Suena con el sonido de avisos del iPhone, así que no se oye si está en silencio o con una concentración: una página no puede saltárselo. Para eso, «Abrir Buscar» abre icloud.com/find, que lo hace sonar aunque esté en silencio (con tu Apple ID).",
+      "openFind": "Abrir Buscar",
+      "live": "Actividad en directo",
+      "liveHint": "Con la isla del móvil abierta, arriba: el temporizador, una descarga, un agente trabajando o una grabación de pantalla.",
+      "liveInfo": "Una Actividad en directo de verdad (en la pantalla de bloqueo y la Dynamic Island del iPhone) necesita una app nativa: una página web no puede crearla. Esto es lo mismo dentro de la página, mientras está abierta, con lo que ya pregunta cada 3 s en tu red de casa. De una descarga solo se envía su nombre.",
+      "pushWhy": {
+        "noPhone": "ningún iPhone los recibe aún",
+        "network": "sin conexión con Apple",
+        "https": "falta la conexión cifrada (HTTPS)",
+        "off": "está apagado",
+        "tooMany": "demasiados seguidos; espera un minuto",
+        "gone": "Apple dice que ese iPhone ya no los recibe",
+        "keyStore": "el almacén seguro de Windows no respondió",
+        "other": "Apple respondió {why}"
+      },
+      "liveNeedsRemote": "Enciende antes «Abrir ASTRA en el móvil»."
     },
     "smartHome": {
       "title": "Casa",
@@ -2963,7 +3010,9 @@
         "adaptive": "Audio Adaptativo"
       },
       "noteIphone": "Mandar la nota al iPhone",
-      "iphoneReminderWhen": "{title} · {when}"
+      "iphoneReminderWhen": "{title} · {when}",
+      "findPhone": "Buscar mi iPhone",
+      "openFind": "Abrir Buscar (suena aunque esté en silencio)"
     },
     "keywords": {
       "media": "música canción reproducir pausa siguiente anterior spotify",
@@ -2987,7 +3036,8 @@
       "output": "salida sonido audio altavoces auriculares cascos airpods bluetooth dispositivo cambiar",
       "noise": "airpods ruido cancelación transparencia adaptativo anc auriculares",
       "noteIphone": "iphone notas apple mandar enviar",
-      "iphoneReminder": "recordatorio recordatorios iphone pendiente tarea"
+      "iphoneReminder": "recordatorio recordatorios iphone pendiente tarea",
+      "findPhone": "buscar iphone móvil teléfono sonar perdido dónde encontrar find"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth y dispositivos",
@@ -3831,7 +3881,7 @@
         "8": "Dictado → huggingface.co (la página de OpenAI): solo la primera vez que lo usas, la descarga del modelo de voz. Tu voz se pasa a texto en tu PC y nunca sale de él.",
         "9": "Acciones con la selección → la IA del chat: el texto que tenías seleccionado, solo cuando eliges en la paleta qué hacer con él (Resumir, Traducir…).",
         "10": "Casa → solo la dirección de tu Home Assistant que escribas, con tu token. Apagado de serie.",
-        "11": "Atajos del iPhone y la isla en el móvil → nada sale de tu casa: ASTRA escucha en tu red, con una clave secreta para cada uno, solo si los enciendes. Los códigos de verificación nunca van al móvil, ni el portapapeles con el PC bloqueado.",
+        "11": "Atajos del iPhone y la isla en el móvil → nada sale de tu casa: ASTRA escucha en tu red, con una clave secreta para cada uno, solo si los enciendes. Los códigos de verificación nunca van al móvil, ni el portapapeles con el PC bloqueado. Si enciendes «Avisos del PC en el iPhone», los avisos que marques van cifrados a Apple (web.push.apple.com), que los entrega a tu iPhone sin poder leerlos.",
         "12": "Resumir avisos → la IA del chat: la app, el título y el texto de los avisos, solo al pulsarlo (nunca de apps silenciadas).",
         "13": "«Oye ASTRA» → la IA del chat recibe lo que dices después de la frase solo si es una pregunta; las órdenes (música, temporizador, modos…) se hacen en tu PC."
       },
@@ -4394,7 +4444,29 @@
       "httpsStep3": "Ajustes › General › Información › Ajustes de confianza de certificados: activa ASTRA Local CA.",
       "httpsStep4": "Escanea el segundo código (el enlace) en Ajustes › iPhone de tu PC.",
       "httpsGet": "Descargar certificado",
-      "unmute": "Activar sonido"
+      "unmute": "Activar sonido",
+      "pushSec": "Avisos en este iPhone",
+      "pushSound": "Suenan con el sonido de avisos del iPhone, salvo si está en silencio o con una concentración que los calle.",
+      "pushIntro": "Recibe aquí los avisos del PC que elijas en Ajustes › iPhone, como los de cualquier app.",
+      "pushEnable": "Recibir avisos del PC",
+      "pushEnabled": "Avisos activados",
+      "pushOnNow": "Este iPhone recibe los avisos del PC.",
+      "pushTest": "Probar",
+      "pushStop": "Dejar de recibir",
+      "pushHome": "Para recibir avisos, añade esta página a la pantalla de inicio (Compartir › Añadir a pantalla de inicio) y ábrela desde allí: iOS solo se los deja a las apps web de la pantalla de inicio (iOS 16.4 o posterior).",
+      "pushNoSupport": "Este navegador no puede recibir avisos de una página.",
+      "pushDenied": "Los avisos están bloqueados para ASTRA. Actívalos en Ajustes › Notificaciones › ASTRA.",
+      "pushFailed": "No se pudieron activar los avisos. Inténtalo de nuevo.",
+      "pushTested": "Aviso enviado",
+      "liveTimer": "Temporizador",
+      "livePaused": "En pausa",
+      "liveOf": "de {total}",
+      "liveDownload": "Descargando",
+      "liveDownloads": "{n} descargas",
+      "liveDone": "Descarga terminada",
+      "liveAgent": "{agent} está trabajando",
+      "liveRecording": "Grabando la pantalla",
+      "liveRecordingHint": "En el PC"
     }
   },
   "siri": {
@@ -4470,5 +4542,30 @@
       "screenshot": "Elige qué capturar en el PC.",
       "palette": "Paleta abierta en el PC."
     }
+  },
+  "push": {
+    "agentTitle": "{agent} espera tu permiso",
+    "agentBody": "{tool} en {project}. Ábrelo para permitirlo o denegarlo.",
+    "timerTitle": "Temporizador",
+    "timerBody": "Han pasado los {length}.",
+    "downloadTitle": "Descarga terminada",
+    "downloadBody": "{name}",
+    "callTitle": "Llamada perdida en el PC",
+    "callBody": "{who} · {app}",
+    "batteryTitle": "Batería del PC baja",
+    "batteryBody": "Queda un {percent} %. Enchúfalo pronto.",
+    "findTitle": "Tu PC te está buscando",
+    "findBody": "Desde {pc}. ¡Aquí estás!",
+    "testTitle": "ASTRA",
+    "testBody": "Así te llegarán los avisos del PC.",
+    "sentTitle": "iPhone avisado",
+    "sentText": "En silencio no suena.",
+    "notSentTitle": "No se pudo avisar al iPhone",
+    "notSent": {
+      "noPhone": "Ningún iPhone recibe los avisos del PC: actívalos en la isla del móvil. Mientras, «Abrir Buscar».",
+      "network": "Sin conexión con el servicio de avisos de Apple. Prueba «Abrir Buscar».",
+      "other": "Apple no lo aceptó ({why}). Prueba «Abrir Buscar»."
+    },
+    "openFind": "Abrir Buscar"
   }
 }

@@ -4,7 +4,7 @@
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES } from "../panel/router";
 import { createSignal, type Accessor } from "solid-js";
-import { DEFAULT_HOME, DEFAULT_ICLOUD, DEFAULT_IPHONE, DEFAULT_LIVE, DEFAULT_PERSONALITY, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type AppearanceConfig, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
+import { DEFAULT_HOME, DEFAULT_ICLOUD, DEFAULT_IPHONE, DEFAULT_PHONE_PUSH, DEFAULT_LIVE, DEFAULT_PERSONALITY, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type AppearanceConfig, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
 import { Catalog } from "../shared/i18n";
 import { PREVIEW_WALLPAPER_INFO, previewWallpaper } from "../shared/look";
 
@@ -171,7 +171,7 @@ export function demoSnapshot(): SettingsSnapshot {
           : { ...DEFAULT_ICLOUD },
       },
       phoneName: "",
-      remoteHttps: new URLSearchParams(location.search).has("shortcut"),
+      remoteHttps: new URLSearchParams(location.search).has("shortcut") || new URLSearchParams(location.search).has("push"),
       lockAway: true,
       lockPhone: "D0D2B0123456",
       wakeBack: true,
@@ -211,6 +211,9 @@ export function demoSnapshot(): SettingsSnapshot {
       iphonePhotosAlert: false,
       // `?shortcut` (Settings preview): the iPhone's own switches on, to see the page whole.
       iphone: new URLSearchParams(location.search).has("shortcut") ? { ...DEFAULT_IPHONE, focus: true, openOnPc: true, battery: true, sendToPc: true, siri: true, clipboard: true, reminders: true, notes: true } : { ...DEFAULT_IPHONE },
+      // `?push` (Settings preview): the PC's alerts to the iPhone on, to see the group whole.
+      phonePush: new URLSearchParams(location.search).has("push") ? { ...DEFAULT_PHONE_PUSH, on: true, find: true } : { ...DEFAULT_PHONE_PUSH },
+      remoteLive: new URLSearchParams(location.search).has("push"),
     },
     features: {
       media: true,
@@ -244,7 +247,7 @@ export function demoSnapshot(): SettingsSnapshot {
       smartHome: new URLSearchParams(location.search).has("home"),
       wakeWord: new URLSearchParams(location.search).has("voice"),
       screenLook: true,
-      remote: new URLSearchParams(location.search).has("shortcut"),
+      remote: new URLSearchParams(location.search).has("shortcut") || new URLSearchParams(location.search).has("push"),
       presentation: true,
       output: true,
     },

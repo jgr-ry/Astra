@@ -280,7 +280,7 @@ pub(crate) fn pem(label: &str, der: &[u8]) -> String {
 }
 
 /// The PC's own name.
-fn pc_name() -> String {
+pub(crate) fn pc_name() -> String {
     let n = std::env::var("COMPUTERNAME")
         .or_else(|_| std::env::var("HOSTNAME"))
         .ok()
