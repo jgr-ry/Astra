@@ -97,6 +97,10 @@ export const ROWS: Record<PageId | "about", string[]> = {
   apple: [
     "apple.airpods",
     "apple.pairedAudio",
+    "apple.pill",
+    "apple.ear",
+    "apple.earWhen",
+    "apple.noise",
     "apple.notifications",
     "apple.iphoneApps",
     "apple.files",

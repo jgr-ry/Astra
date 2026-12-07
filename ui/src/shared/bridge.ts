@@ -367,7 +367,8 @@ export type HudEvent =
   | { kind: "online"; wifi: string | null }
   | { kind: "vpn"; on: boolean; name: string | null }
   | { kind: "iphoneFocus"; focus: string; on: boolean; did: FocusDid }
-  | { kind: "iphoneBattery"; percent: number; charging: boolean; low: boolean };
+  | { kind: "iphoneBattery"; percent: number; charging: boolean; low: boolean }
+  | ({ kind: "airpods" } & AirPodsSeen);
 
 export interface GeneralConfig {
   language: { mode: "auto" } | { mode: "manual"; tag: string };
@@ -418,6 +419,14 @@ export interface GeneralConfig {
   lockAway?: boolean;
   /** The paired iPhone it follows (its Bluetooth address, `AppleStatus.phones[].id`); empty: none. */
   lockPhone?: string;
+  /** AirPods ear detection: out of an ear pauses, back in plays on (what ASTRA paused). */
+  airpodsEar?: boolean;
+  /** When taking them out pauses: one bud out (as the iPhone) or both. */
+  airpodsEarWhen?: "oneOut" | "bothOut";
+  /** «AirPods conectados»: a pill in the island with the batteries when they connect. */
+  airpodsPill?: boolean;
+  /** The AirPods' listening mode from the Sound page and the palette (experimental; Linux). */
+  airpodsNoise?: boolean;
   /** What a new screenshot does: its thumbnail with actions, or only into Files. */
   shotAfter?: ShotAfter;
   /** The user's own sounds: event → the file kept in ASTRA's `sounds` folder. */
@@ -2083,10 +2092,20 @@ export interface AirPodsBud {
   level: AirPodsLevel | null;
   inEar: boolean;
 }
+/** How long ago each battery on show was heard, in minutes (null: now). */
+export interface AirPodsAges {
+  left: number | null;
+  right: number | null;
+  case: number | null;
+  single: number | null;
+}
 /** A card (`astra://airpods`): a new one, or an update of the one on show. */
-export interface AirPodsCard {
+export interface AirPodsCard extends AirPodsSeen {
   id: number;
   update: boolean;
+}
+/** What was heard of a pair of AirPods, the batteries not said now kept from before. */
+export interface AirPodsSeen {
   /** Its name ("" for a model not known yet). */
   model: { id: number; name: string; shape: AirPodsShape };
   left: AirPodsBud | null;
@@ -2097,7 +2116,26 @@ export interface AirPodsCard {
   lidOpen: boolean;
   bothInCase: boolean;
   color: number;
+  /** Batteries remembered from before, with their age (older than 30 min: gone). */
+  ages?: AirPodsAges;
 }
+
+/** The AirPods' listening mode (`astra://airpods-noise`, crates/astra-app airpods.rs). */
+export type NoiseMode = "off" | "anc" | "transparency" | "adaptive";
+export interface NoiseStatus {
+  /** This system can talk to AirPods this way at all (Linux; Windows needs a driver). */
+  supported: boolean;
+  on: boolean;
+  /** The AirPods talked to now. */
+  device: string | null;
+  mode: NoiseMode | null;
+  /** The modes they take (empty until they said theirs). */
+  modes: NoiseMode[];
+}
+export const airpodsBridge = {
+  noise: () => call<NoiseStatus>("airpods_noise"),
+  setNoise: (mode: NoiseMode) => attempt<NoiseStatus>("airpods_noise_set", { mode }),
+};
 
 // ── iPhone Shortcuts (crates/astra-app/src/shortcuts.rs) ───────────────────────
 
@@ -2466,6 +2504,7 @@ export type EventName =
   | "astra://swipe"
   | "astra://steam-news"
   | "astra://airpods"
+  | "astra://airpods-noise"
   | "astra://home"
   | "astra://home-alert"
   | "astra://shortcut"

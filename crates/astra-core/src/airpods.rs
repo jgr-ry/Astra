@@ -18,7 +18,14 @@
 //!   charging bits and the "flipped" bit;
 //! - AirPodsDesktop (github.com/SpriteOvO/AirPodsDesktop,
 //!   `Source/Core/AppleCP.h`/`.cpp`): the status and lid bit fields and the
-//!   model ids; LibrePods and MagicPods read the same fields.
+//!   model ids; LibrePods and MagicPods read the same fields;
+//! - CAPod (github.com/d4rken-org/capod, `pods/core/apple/ble/devices/
+//!   DualApplePods.kt` and its tests `DualApplePodsTest.kt`,
+//!   `AirPodsPro2UsbcTest.kt`, `AirPodsMaxTest.kt`): real captures, the
+//!   in-ear bits swapping again for a bud broadcasting from inside the case
+//!   (bit 6), the lid byte only to be believed from a bud in the case (its
+//!   issue #598: a phantom "open" from the bud outside), and the connection
+//!   state in the suffix byte. The tests below use its captures.
 //!
 //! After the type (0x07) and length (25 today) bytes:
 //!
@@ -26,17 +33,21 @@
 //! |------|------|
 //! | 0    | prefix (0x01) |
 //! | 1–2  | model id, little-endian (0x200E = AirPods Pro) |
-//! | 3    | status: bit 1 this bud in ear, bit 2 both in the case, bit 3 the other bud in ear, bit 5 the message comes from the left bud |
-//! | 4    | low nibble this bud's battery, high nibble the other's (0–10 → ×10 %, 15 = unknown) |
-//! | 5    | low nibble the case's battery; bit 4 this bud charging, bit 5 the other charging, bit 6 the case charging |
+//! | 3    | status: bit 1 this bud in ear, bit 2 both in the case, bit 3 the other bud in ear, bit 4 one bud in the case, bit 5 the left bud is the primary, bit 6 this bud is in the case |
+//! | 4    | low nibble the primary bud's battery, high nibble the other's (0–10 → ×10 %, more = full, 15 = unknown) |
+//! | 5    | low nibble the case's battery; bit 4 the primary charging, bit 5 the other charging, bit 6 the case charging |
 //! | 6    | lid: bits 0–2 a counter of openings, bit 3 closed |
 //! | 7    | colour |
-//! | 8    | suffix |
+//! | 8    | AirPods: connection state (0 none, 4 idle, 5 music, 6 call, 7 ringing, 9 hanging up) |
 //! | 9–24 | encrypted (battery to the owner's iPhone; not used) |
 //!
-//! "This bud" is the one sending: the right one unless bit 5 says left (the
-//! "flipped" case of OpenPods). Headphones (AirPods Max, most Beats) have one
-//! battery: this bud's nibble.
+//! The batteries and charging bits are the primary bud's first: the right
+//! one unless bit 5 says left (the "flipped" case of OpenPods). The in-ear
+//! bits follow the same bud, except from a bud inside the case (bit 6),
+//! where they swap once more (CAPod). The lid bit is only right from a bud
+//! in the case (bit 6) or with both in it (bit 2); from the bud outside it
+//! is stale. Headphones (AirPods Max, most Beats) have one battery: the
+//! low nibble.
 //!
 //! Nothing here identifies a person: the address rotates and the encrypted
 //! part is never read. ASTRA keeps only the last reading in memory.
@@ -92,8 +103,8 @@ const fn m(id: u16, name: &'static str, shape: Shape, family: &'static str) -> M
     Model { id, name, shape, family }
 }
 
-/// The models known (AirPodsDesktop's table, and the Beats ids the community
-/// lists: Apple's Bluetooth product ids).
+/// The models known (AirPodsDesktop's and CAPod's tables, and the Beats ids
+/// the community lists: Apple's Bluetooth product ids).
 pub const MODELS: &[Model] = &[
     m(0x2002, "AirPods", Shape::AirPods, "AirPods"),
     m(0x200F, "AirPods (2.ª gen.)", Shape::AirPods, "AirPods"),
@@ -118,6 +129,9 @@ pub const MODELS: &[Model] = &[
     m(0x2012, "Beats Fit Pro", Shape::Beats, "Fit Pro"),
     m(0x2016, "Beats Studio Buds +", Shape::Beats, "Studio Buds"),
     m(0x2017, "Beats Studio Pro", Shape::Headphones, "Studio Pro"),
+    m(0x201D, "Powerbeats Pro 2", Shape::Beats, "Powerbeats Pro"),
+    m(0x2025, "Beats Solo 4", Shape::Headphones, "Solo 4"),
+    m(0x2026, "Beats Solo Buds", Shape::Beats, "Solo Buds"),
 ];
 
 /// The model with this id; an unknown one (a newer model) is drawn as
@@ -129,6 +143,38 @@ pub fn model(id: u16) -> Model {
         shape: Shape::AirPods,
         family: "AirPods",
     })
+}
+
+/// The listening modes a model has (Settings and the Sound page offer only
+/// these): every one with noise cancellation also has Off and Transparency
+/// but the Beats Studio3; Adaptive is AirPods Pro 2 and 3's and AirPods 4
+/// with noise cancellation's (CAPod's `PodModel` features, Apple's pages).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NoiseSupport {
+    pub anc: bool,
+    pub transparency: bool,
+    pub adaptive: bool,
+}
+
+impl Model {
+    /// What noise control this model has (none: no listening modes).
+    pub fn noise(&self) -> NoiseSupport {
+        let (anc, transparency, adaptive) = match self.id {
+            // AirPods Pro 2 (Lightning, USB-C), Pro 3, AirPods 4 with ANC.
+            0x2014 | 0x2024 | 0x2027 | 0x201B => (true, true, true),
+            // AirPods Pro, AirPods Max, Beats with ANC and Transparency.
+            0x200E | 0x200A | 0x201F | 0x200C | 0x2011 | 0x2012 | 0x2016 | 0x2017 | 0x201D => (true, true, false),
+            // Beats Studio3: noise cancellation on or off.
+            0x2009 => (true, false, false),
+            _ => (false, false, false),
+        };
+        NoiseSupport {
+            anc,
+            transparency,
+            adaptive,
+        }
+    }
 }
 
 /// One battery: its level and whether it charges.
@@ -160,21 +206,24 @@ pub struct Reading {
     pub case: Option<Level>,
     /// Headphones and neckbands: their one battery.
     pub single: Option<Level>,
+    /// The lid open; false also when not known (`lid_known`).
     pub lid_open: bool,
+    /// Whether this message can say the lid's state (CAPod #598: a bud
+    /// outside the case broadcasts a stale lid byte).
+    #[serde(skip)]
+    pub lid_known: bool,
     pub both_in_case: bool,
     pub color: u8,
+    /// AirPods: connected to a phone or a PC now (the suffix byte says idle,
+    /// music, a call…), which a neighbour's in their case usually is not.
+    #[serde(skip)]
+    pub linked: bool,
 }
 
 impl Reading {
     /// Both buds in the ears (a card for opening the case does not apply).
     pub fn both_in_ears(&self) -> bool {
         matches!((self.left, self.right), (Some(l), Some(r)) if l.in_ear && r.in_ear)
-    }
-
-    /// The same as `other` but for what changes from one message to the
-    /// next without meaning anything (nothing yet: all of it counts).
-    fn differs(&self, other: &Reading) -> bool {
-        self != other
     }
 }
 
@@ -227,16 +276,26 @@ pub fn decode(data: &[u8]) -> Option<Reading> {
     }
     let model = model(id);
     let status = msg[3];
-    let (this_nibble, other_nibble) = (msg[4] & 0x0F, msg[4] >> 4);
+    // The primary bud's values come first: the left one's when bit 5 says so.
+    let left_primary = status & 0x20 != 0;
+    let (primary_nibble, other_nibble) = (msg[4] & 0x0F, msg[4] >> 4);
     let flags = msg[5];
     let case_nibble = flags & 0x0F;
-    let (this_charging, other_charging, case_charging) = (flags & 0x10 != 0, flags & 0x20 != 0, flags & 0x40 != 0);
-    let this_in_ear = status & 0x02 != 0;
-    let other_in_ear = status & 0x08 != 0;
+    let (primary_charging, other_charging, case_charging) = (flags & 0x10 != 0, flags & 0x20 != 0, flags & 0x40 != 0);
+    let this_in_case = status & 0x40 != 0;
     let both_in_case = status & 0x04 != 0;
-    let from_left = status & 0x20 != 0;
-    let lid_open = msg[6] & 0x08 == 0;
+    // From a bud inside the case the two in-ear bits swap once more (CAPod).
+    let (this_ear, other_ear) = (status & 0x02 != 0, status & 0x08 != 0);
+    let (left_ear, right_ear) = if left_primary != this_in_case {
+        (this_ear, other_ear)
+    } else {
+        (other_ear, this_ear)
+    };
+    // The lid byte is right only from a bud in the case, or with both in it.
+    let lid_known = this_in_case || both_in_case;
+    let lid_open = lid_known && msg[6] & 0x08 == 0;
     let color = msg[7];
+    let linked = msg.get(8).is_some_and(|b| matches!(b, 0x04..=0x07 | 0x09));
 
     if !model.shape.has_case() {
         return Some(Reading {
@@ -244,23 +303,34 @@ pub fn decode(data: &[u8]) -> Option<Reading> {
             left: None,
             right: None,
             case: None,
-            single: level(this_nibble, this_charging),
+            single: level(primary_nibble, primary_charging),
             lid_open: false,
+            lid_known: false,
             both_in_case: false,
             color,
+            linked,
         });
     }
+    let (left_nibble, right_nibble) = if left_primary {
+        (primary_nibble, other_nibble)
+    } else {
+        (other_nibble, primary_nibble)
+    };
+    let (left_charging, right_charging) = if left_primary {
+        (primary_charging, other_charging)
+    } else {
+        (other_charging, primary_charging)
+    };
     // A bud charging is in the case: its in-ear bit is not to be believed
-    // (AirPodsDesktop's note).
-    let this = Bud {
-        level: level(this_nibble, this_charging),
-        in_ear: this_in_ear && !this_charging && !both_in_case,
+    // (AirPodsDesktop's note); with both in the case neither is in an ear.
+    let left = Bud {
+        level: level(left_nibble, left_charging),
+        in_ear: left_ear && !left_charging && !both_in_case,
     };
-    let other = Bud {
-        level: level(other_nibble, other_charging),
-        in_ear: other_in_ear && !other_charging && !both_in_case,
+    let right = Bud {
+        level: level(right_nibble, right_charging),
+        in_ear: right_ear && !right_charging && !both_in_case,
     };
-    let (left, right) = if from_left { (this, other) } else { (other, this) };
     Some(Reading {
         model,
         left: Some(left),
@@ -268,8 +338,10 @@ pub fn decode(data: &[u8]) -> Option<Reading> {
         case: level(case_nibble, case_charging),
         single: None,
         lid_open,
+        lid_known,
         both_in_case,
         color,
+        linked,
     })
 }
 
@@ -294,6 +366,96 @@ pub fn is_apple_audio_name(name: &str) -> bool {
     n.contains("airpods") || n.contains("beats")
 }
 
+/// How long a battery not heard again stays on show, saying how long ago it
+/// was heard («hace 5 min»): the case says its battery only now and then (a
+/// bud in it, the lid open), a bud out of the other's reach says nothing of
+/// it. Older than this it is not shown at all.
+pub const KEEP_MS: u64 = 30 * 60_000;
+/// A battery heard less than this long ago counts as heard now.
+const NOW_MS: u64 = 60_000;
+
+/// How long ago each battery on show was heard, in whole minutes; None: in
+/// this very message, or less than a minute ago.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Ages {
+    pub left: Option<u32>,
+    pub right: Option<u32>,
+    pub case: Option<u32>,
+    pub single: Option<u32>,
+}
+
+/// A reading with what it left out ("not known") filled in from before.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Seen {
+    #[serde(flatten)]
+    pub reading: Reading,
+    pub ages: Ages,
+}
+
+/// The last battery heard of each part of one device (its model and colour:
+/// the address rotates every few minutes), and when.
+#[derive(Debug, Default, Clone)]
+pub struct Batteries {
+    device: Option<(u16, u8)>,
+    left: Option<(Level, u64)>,
+    right: Option<(Level, u64)>,
+    case: Option<(Level, u64)>,
+    single: Option<(Level, u64)>,
+}
+
+/// One part: what was heard now, else what was heard last (not charging
+/// any more as far as anyone knows, once older than a minute), with its age.
+fn remembered(slot: &mut Option<(Level, u64)>, now: u64, heard: Option<Level>) -> (Option<Level>, Option<u32>) {
+    if let Some(l) = heard {
+        *slot = Some((l, now));
+        return (Some(l), None);
+    }
+    match *slot {
+        Some((l, at)) if now.saturating_sub(at) <= KEEP_MS => {
+            let age = now.saturating_sub(at);
+            if age < NOW_MS {
+                (Some(l), None)
+            } else {
+                (Some(Level { charging: false, ..l }), Some((age / 60_000) as u32))
+            }
+        }
+        _ => {
+            *slot = None;
+            (None, None)
+        }
+    }
+}
+
+impl Batteries {
+    /// `r` heard at `now`, with the batteries it does not say taken from
+    /// before (another device: nothing from before).
+    pub fn merge(&mut self, now: u64, r: Reading) -> Seen {
+        let device = (r.model.id, r.color);
+        if self.device != Some(device) {
+            *self = Batteries {
+                device: Some(device),
+                ..Batteries::default()
+            };
+        }
+        let mut out = r;
+        let mut ages = Ages::default();
+        if let Some(b) = out.left.as_mut() {
+            (b.level, ages.left) = remembered(&mut self.left, now, b.level);
+        }
+        if let Some(b) = out.right.as_mut() {
+            (b.level, ages.right) = remembered(&mut self.right, now, b.level);
+        }
+        if r.model.shape.has_case() {
+            (out.case, ages.case) = remembered(&mut self.case, now, r.case);
+        } else {
+            (out.single, ages.single) = remembered(&mut self.single, now, r.single);
+        }
+        Seen { reading: out, ages }
+    }
+}
+
 /// One advertisement, as the platform hears it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Heard {
@@ -309,9 +471,9 @@ pub struct Heard {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tell {
     /// A new card (the lid just opened, or the AirPods just connected).
-    Show(Reading),
+    Show(Seen),
     /// The card on show, with newer numbers.
-    Update(Reading),
+    Update(Seen),
 }
 
 /// A device out of sight this long counts as gone: seen again with the lid
@@ -331,20 +493,25 @@ const FRESH_MS: u64 = 15_000;
 const UPDATE_MS: u64 = 1_000;
 
 /// Decides when a card shows: once per opening of the lid (or connection),
-/// for the strongest nearby device, preferring one of the user's paired
-/// models; never for one farther than `MIN_RSSI`.
+/// for the device followed — the user's paired model before any other, one
+/// connected to something (idle, music, a call) before one that is not, and
+/// else the strongest — never for one farther than `MIN_RSSI`. Keeps the
+/// last battery of each part of it (`Batteries`).
 #[derive(Debug, Default, Clone)]
 pub struct Tracker {
     /// The device followed now: its address, signal, when, what it said.
     best: Option<Heard>,
     /// Whether that device is one of the paired models.
     best_paired: bool,
-    /// Its lid, as last heard (None: not heard since it was gone).
-    lid_open: Option<bool>,
+    /// Its lid as last known, and when (None: not known since it was gone).
+    lid: Option<(bool, u64)>,
     last_seen_ms: Option<u64>,
     shown_ms: Option<u64>,
     updated_ms: Option<u64>,
-    shown: Option<Reading>,
+    shown: Option<Seen>,
+    batteries: Batteries,
+    /// The followed device's latest reading, its batteries filled in.
+    latest: Option<Seen>,
 }
 
 impl Tracker {
@@ -363,65 +530,73 @@ impl Tracker {
         // Gone for a while: whatever was followed is forgotten.
         if self.last_seen_ms.is_some_and(|t| now.saturating_sub(t) > ABSENT_MS) {
             self.best = None;
-            self.lid_open = None;
+            self.lid = None;
         }
-        let mut switched = false;
         if let Some(best) = self.best {
             if best.address != heard.address {
                 // Another device than the one followed (or the same one with a
-                // new address): it takes over by being the user's model, or by
-                // being much closer while the followed one is still heard. The
-                // user's model is never left for a stranger's while it is
-                // around (gone for `ABSENT_MS`, it was forgotten above).
+                // new address): it takes over by being the user's model, then
+                // by being connected to something while the followed one is
+                // not, then by being much closer while the followed one is
+                // still heard. The user's model is never left for a
+                // stranger's while it is around (gone for `ABSENT_MS`, it
+                // was forgotten above).
                 let recent = now.saturating_sub(best.at_ms) <= WINDOW_MS;
-                let better = match (is_paired, self.best_paired) {
-                    (true, false) => true,
-                    (false, true) => false,
-                    _ => !recent || heard.rssi >= best.rssi + STRONGER_DB,
+                let better = if is_paired != self.best_paired {
+                    is_paired
+                } else if heard.reading.linked != best.reading.linked {
+                    heard.reading.linked || !recent
+                } else {
+                    !recent || heard.rssi >= best.rssi + STRONGER_DB
                 };
                 if !better {
                     return None;
                 }
                 // A different device: its lid is not known yet.
-                self.lid_open = None;
-                switched = true;
+                self.lid = None;
             }
         }
         self.best = Some(heard);
         self.best_paired = is_paired;
-        let before = self.lid_open.replace(heard.reading.lid_open);
-        let was_gone = switched || self.last_seen_ms.is_none_or(|t| now.saturating_sub(t) > ABSENT_MS);
         self.last_seen_ms = Some(now);
+        let seen = self.batteries.merge(now, heard.reading);
+        self.latest = Some(seen);
 
-        let opened = heard.reading.lid_open && (before == Some(false) || (before.is_none() && was_gone));
+        // The lid, from a message that can tell it: a new opening is one
+        // after it was closed, or the first heard of a device just come.
+        let mut opened = false;
+        if heard.reading.lid_known {
+            let before = self.lid.replace((heard.reading.lid_open, now));
+            opened = heard.reading.lid_open && !matches!(before, Some((true, _)));
+        }
         let cooling = self.shown_ms.is_some_and(|t| now.saturating_sub(t) < COOLDOWN_MS);
         if heard.reading.model.shape.has_case() && opened && !cooling && !heard.reading.both_in_ears() {
-            return Some(self.show(now, heard.reading));
+            return Some(self.show(now, seen));
         }
         // The card on show follows the numbers (a bud taken out, the case
         // starting to charge), at most once a second.
         let on_show = self.shown_ms.is_some_and(|t| now.saturating_sub(t) < SHOWN_MS);
         let due = self.updated_ms.is_none_or(|t| now.saturating_sub(t) >= UPDATE_MS);
-        if on_show && due && self.shown.is_some_and(|s| s.differs(&heard.reading)) {
+        if on_show && due && self.shown.is_some_and(|s| s != seen) {
             self.updated_ms = Some(now);
-            self.shown = Some(heard.reading);
-            return Some(Tell::Update(heard.reading));
+            self.shown = Some(seen);
+            return Some(Tell::Update(seen));
         }
         None
     }
 
-    fn show(&mut self, now: u64, r: Reading) -> Tell {
+    fn show(&mut self, now: u64, s: Seen) -> Tell {
         self.shown_ms = Some(now);
         self.updated_ms = Some(now);
-        self.shown = Some(r);
-        Tell::Show(r)
+        self.shown = Some(s);
+        Tell::Show(s)
     }
 
     /// A Bluetooth audio device named `name` just connected (Windows' sound
     /// devices). Returns what to do instead of the plain "Connected" alert:
     /// `Some(Some(card))` a card, `Some(None)` nothing (a card said it
     /// already), `None` the plain alert (not AirPods, or none heard).
-    pub fn connected(&mut self, now_ms: u64, name: &str) -> Option<Option<Reading>> {
+    pub fn connected(&mut self, now_ms: u64, name: &str) -> Option<Option<Seen>> {
         if !is_apple_audio_name(name) {
             return None;
         }
@@ -431,20 +606,38 @@ impl Tracker {
         {
             return Some(None);
         }
-        let best = self.best?;
-        if now_ms.saturating_sub(best.at_ms) > FRESH_MS || !name_matches(&best.reading.model, name) {
+        let latest = self.latest(now_ms)?;
+        if !name_matches(&latest.reading.model, name) {
             return None;
         }
-        Some(Some(match self.show(now_ms, best.reading) {
-            Tell::Show(r) | Tell::Update(r) => r,
+        Some(Some(match self.show(now_ms, latest) {
+            Tell::Show(s) | Tell::Update(s) => s,
         }))
     }
 
+    /// Whether the device at `address` is the one followed.
+    pub fn follows(&self, address: u64) -> bool {
+        self.best.is_some_and(|b| b.address == address)
+    }
+
+    /// The card asked for was not shown after all (its switch is off): a
+    /// connection soon after is not taken as said already.
+    pub fn not_shown(&mut self) {
+        self.shown_ms = None;
+        self.shown = None;
+    }
+
     /// The latest reading of the followed device, if recent.
-    pub fn latest(&self, now_ms: u64) -> Option<Reading> {
+    pub fn latest(&self, now_ms: u64) -> Option<Seen> {
         self.best
             .filter(|b| now_ms.saturating_sub(b.at_ms) <= FRESH_MS)
-            .map(|b| b.reading)
+            .and(self.latest)
+    }
+
+    /// The latest reading of the user's own AirPods (the followed device is
+    /// of a paired model), if recent.
+    pub fn own(&self, now_ms: u64) -> Option<Seen> {
+        self.latest(now_ms).filter(|_| self.best_paired)
     }
 }
 
@@ -728,5 +921,260 @@ mod tests {
         assert!(matches!(t.feed(heard(0, -45, 1, true), &[]), Some(Tell::Show(_))));
         // Back a while later with the lid open, and a new address.
         assert!(matches!(t.feed(heard(120_000, -45, 9, true), &[]), Some(Tell::Show(_))));
+    }
+
+    /// A capture as CAPod's tests write it ("07 19 01 …"): Apple's
+    /// manufacturer data without the company id.
+    fn capture(hex: &str) -> Vec<u8> {
+        hex.split_whitespace().map(|b| u8::from_str_radix(b, 16).unwrap()).collect()
+    }
+
+    fn pct(b: Option<Bud>) -> Option<u8> {
+        b.and_then(|b| b.level).map(|l| l.percent)
+    }
+
+    #[test]
+    fn real_captures_airpods_pro_2_usb_c() {
+        // CAPod AirPodsPro2UsbcTest: both in the ears, 90 % / 90 %, the case
+        // not known, connected (idle).
+        let r = decode(&capture(
+            "07 19 01 24 20 0B 99 8F 11 00 04 BD A7 3B FF 2D 8A 3C AF 9B 1A 7C 74 B7 A9 D1 C3",
+        ))
+        .unwrap();
+        assert_eq!(r.model.name, "AirPods Pro 2");
+        assert!(r.left.unwrap().in_ear && r.right.unwrap().in_ear);
+        assert_eq!((pct(r.left), pct(r.right)), (Some(90), Some(90)));
+        assert_eq!(r.case, None);
+        assert!(!r.left.unwrap().level.unwrap().charging && !r.right.unwrap().level.unwrap().charging);
+        // No bud in the case: the lid byte says nothing.
+        assert!(!r.lid_known && !r.lid_open);
+        assert!(r.linked);
+
+        // The right bud back in the case and charging, the left still worn;
+        // sent from the bud in the case (bit 6), so the in-ear bits swap once
+        // more: the old reading said neither was in an ear.
+        let r = decode(&capture(
+            "07 19 01 24 20 53 AA 98 32 00 05 49 0A B8 BF 8E 29 D8 70 12 0D A7 0C CE 77 56 00",
+        ))
+        .unwrap();
+        assert!(r.left.unwrap().in_ear, "left in the ear");
+        assert!(!r.right.unwrap().in_ear, "right in the case");
+        assert_eq!((pct(r.left), pct(r.right)), (Some(100), Some(100)));
+        assert!(r.right.unwrap().level.unwrap().charging && !r.left.unwrap().level.unwrap().charging);
+        assert_eq!(
+            r.case,
+            Some(Level {
+                percent: 80,
+                charging: false
+            })
+        );
+        assert!(r.lid_known);
+    }
+
+    #[test]
+    fn real_captures_which_bud_charges() {
+        // CAPod DualApplePodsTest "pod charging": the right bud charging, as
+        // sent by either bud (the primary flag flips the nibbles and bits).
+        for hex in [
+            "07 19 01 0E 20 51 89 94 52 00 00 F4 89 82 6D 3E 27 7F 26 62 57 D0 E2 A6 49 E9 35",
+            "07 19 01 0E 20 31 98 A4 01 00 00 31 B9 A0 C4 80 CD D1 CF B9 3A 9A 6D 48 31 08 EB",
+        ] {
+            let r = decode(&capture(hex)).unwrap();
+            assert!(r.right.unwrap().level.unwrap().charging, "{hex}");
+            assert!(!r.left.unwrap().level.unwrap().charging, "{hex}");
+            assert_eq!((pct(r.left), pct(r.right)), (Some(80), Some(90)), "{hex}");
+        }
+        // The left bud charging.
+        for hex in [
+            "07 19 01 0E 20 71 98 94 52 00 05 A5 37 31 B2 BD 42 68 0C 64 FD 00 99 4A E5 3E F4",
+            "07 19 01 0E 20 11 89 A4 04 00 04 BA 79 1B C0 65 69 C6 9F 19 6E 37 7D 6D 86 8D D9",
+        ] {
+            let r = decode(&capture(hex)).unwrap();
+            assert!(r.left.unwrap().level.unwrap().charging, "{hex}");
+            assert!(!r.right.unwrap().level.unwrap().charging, "{hex}");
+        }
+        // Both, and neither.
+        let r = decode(&capture(
+            "07 19 01 0E 20 55 88 B4 59 00 05 4B FC DF 68 28 A5 45 52 65 9C FE 51 86 3A B5 DB",
+        ))
+        .unwrap();
+        assert!(r.left.unwrap().level.unwrap().charging && r.right.unwrap().level.unwrap().charging);
+        let r = decode(&capture(
+            "07 19 01 0E 20 00 F8 8F 03 00 05 4C 0F A0 C4 05 24 DD EB AF 92 99 FD 54 B1 06 48",
+        ))
+        .unwrap();
+        assert!(!r.right.unwrap().level.unwrap().charging);
+        // 15: that bud is not known.
+        assert_eq!(pct(r.left), None);
+        assert_eq!(pct(r.right), Some(80));
+    }
+
+    #[test]
+    fn real_captures_the_case_and_its_lid() {
+        // The case charging (bit 6 of the flags) and not.
+        let r = decode(&capture(
+            "07 19 01 0E 20 75 A9 F4 51 00 05 A0 37 92 35 49 79 CC DC 27 94 8E FB 72 12 94 52",
+        ))
+        .unwrap();
+        assert_eq!(
+            r.case,
+            Some(Level {
+                percent: 40,
+                charging: true
+            })
+        );
+        assert_eq!((pct(r.left), pct(r.right)), (Some(90), Some(100)));
+        let r = decode(&capture(
+            "07 19 01 0E 20 75 99 B4 31 00 05 77 C8 BA 0C 4E 1F BE AD 70 C5 40 71 D2 E9 17 A2",
+        ))
+        .unwrap();
+        assert!(!r.case.unwrap().charging);
+        // Both in the case: open, then just closed.
+        let open = decode(&capture(
+            "07 19 01 0E 20 55 AA B4 31 00 00 A1 D0 BD 82 D3 52 86 CA FC 11 62 DC 42 C6 92 8E",
+        ))
+        .unwrap();
+        assert!(open.lid_known && open.lid_open && open.both_in_case);
+        let closed = decode(&capture(
+            "07 19 01 0E 20 55 AA B4 39 00 00 08 A6 DB 99 E0 5E 14 85 E5 C2 0B 68 D7 FF C3 A1",
+        ))
+        .unwrap();
+        assert!(closed.lid_known && !closed.lid_open);
+        // One bud in the case, sent by the one outside it (bit 4 only): its
+        // lid byte is stale and would say "open" with the case shut
+        // (CAPod #598). Not known, and no card from it.
+        let phantom = decode(&capture(
+            "07 19 01 0E 20 13 AA B5 11 00 00 E0 0C A7 8A 60 4B D3 7D F4 60 4F 2C 73 E9 A7 F4",
+        ))
+        .unwrap();
+        assert!(!phantom.lid_known && !phantom.lid_open);
+        let mut t = Tracker::new();
+        let h = Heard {
+            at_ms: 0,
+            rssi: -45,
+            address: 1,
+            reading: phantom,
+        };
+        assert_eq!(t.feed(h, &[]), None);
+    }
+
+    #[test]
+    fn real_captures_airpods_max() {
+        // CAPod AirPodsMaxTest: one battery, the low nibble.
+        let r = decode(&capture(
+            "07 19 01 0A 20 62 04 80 01 0F 40 0D 70 50 16 F2 40 83 16 BF 10 16 34 9B 74 84 E8",
+        ))
+        .unwrap();
+        assert_eq!(r.model.shape, Shape::Headphones);
+        assert_eq!(
+            r.single,
+            Some(Level {
+                percent: 40,
+                charging: false
+            })
+        );
+        let r = decode(&capture(
+            "07 19 01 0A 20 02 05 80 04 0F 44 A7 60 9B F8 3C FD B1 D8 1C 61 EA 82 60 A3 2C 4E",
+        ))
+        .unwrap();
+        assert_eq!(r.single.unwrap().percent, 50);
+    }
+
+    #[test]
+    fn real_captures_in_ear_for_either_primary() {
+        // CAPod DualApplePodsTest "ear status": bit 1 is the primary bud's,
+        // bit 3 the other's; bit 5 says which one is the primary.
+        let ears = |status: u8| {
+            let mut v = capture("07 19 01 0E 20 00 AA B5 31 00 00 E0 0C A7 8A 60 4B D3 7D F4 60 4F 2C 73 E9 A7 F4");
+            v[5] = status;
+            // Not charging (a bud charging is in the case, never in an ear).
+            v[7] = 0x85;
+            let r = decode(&v).unwrap();
+            (r.left.unwrap().in_ear, r.right.unwrap().in_ear)
+        };
+        assert!(ears(0x22).0 && !ears(0x20).0);
+        assert!(ears(0x09).0);
+        assert!(ears(0x29).1 && !ears(0x21).1);
+        assert!(ears(0x03).1 && !ears(0x01).1);
+    }
+
+    #[test]
+    fn batteries_not_heard_again_are_remembered_with_their_age() {
+        let mut b = Batteries::default();
+        let with_case = decode(&capture(
+            "07 19 01 24 20 53 AA 98 32 00 05 49 0A B8 BF 8E 29 D8 70 12 0D A7 0C CE 77 56 00",
+        ))
+        .unwrap();
+        let worn = decode(&capture(
+            "07 19 01 24 20 0B 99 8F 11 00 04 BD A7 3B FF 2D 8A 3C AF 9B 1A 7C 74 B7 A9 D1 C3",
+        ))
+        .unwrap();
+        // The case heard (80 %), then only the buds: the case is kept.
+        let s = b.merge(0, with_case);
+        assert_eq!(s.reading.case.unwrap().percent, 80);
+        assert_eq!(s.ages, Ages::default());
+        let s = b.merge(30_000, worn);
+        assert_eq!(s.reading.case.unwrap().percent, 80);
+        assert_eq!(s.ages.case, None, "half a minute: as good as now");
+        let s = b.merge(5 * 60_000 + 10, worn);
+        assert_eq!(s.reading.case.unwrap().percent, 80);
+        assert_eq!(s.ages.case, Some(5));
+        // The buds themselves are in the message: their own, now.
+        assert_eq!(s.ages.left, None);
+        assert_eq!(pct(s.reading.left), Some(90));
+        // Too old: not shown at all.
+        let s = b.merge(KEEP_MS + 1, worn);
+        assert_eq!(s.reading.case, None);
+        assert_eq!(s.ages.case, None);
+        // A bud not heard is kept like the case, no longer charging once old.
+        let mut b = Batteries::default();
+        let charging = decode(&sample(0x00, 0x37, 0x10 | 0x05, 0x00)).unwrap();
+        assert!(charging.right.unwrap().level.unwrap().charging);
+        b.merge(0, charging);
+        let unknown = decode(&sample(0x00, 0xFF, 0x0F, 0x00)).unwrap();
+        let s = b.merge(2 * 60_000, unknown);
+        assert_eq!(s.reading.right.unwrap().level.unwrap().percent, 70);
+        assert!(!s.reading.right.unwrap().level.unwrap().charging);
+        assert_eq!(s.ages.right, Some(2));
+        // Another device (model or colour): nothing from before.
+        let mut other = unknown;
+        other.model = model(0x2013);
+        let s = b.merge(2 * 60_000, other);
+        assert_eq!(s.reading.right.unwrap().level, None);
+    }
+
+    #[test]
+    fn a_device_connected_to_something_is_followed_before_one_that_is_not() {
+        // Two AirPods Pro nearby, both of the paired model: the neighbour's in
+        // its case (not connected) closer than the user's, which are
+        // connected (to this PC).
+        let paired = ["AirPods Pro de Jose".to_string()];
+        let mut t = Tracker::new();
+        let mut neighbour = heard(0, -40, 1, false);
+        neighbour.reading.linked = false;
+        let mut mine = heard(100, -55, 2, false);
+        mine.reading.linked = true;
+        assert_eq!(t.feed(neighbour, &paired), None);
+        assert_eq!(t.feed(mine, &paired), None);
+        assert_eq!(t.own(150).map(|s| s.reading.linked), Some(true));
+        // The neighbour's, still closer, does not take it back.
+        neighbour.at_ms = 200;
+        assert_eq!(t.feed(neighbour, &paired), None);
+        assert_eq!(t.own(250).map(|s| s.reading.linked), Some(true));
+        // Not the paired model: not "own".
+        let mut t = Tracker::new();
+        assert_eq!(t.feed(heard(0, -40, 1, false), &[]), None);
+        assert!(t.latest(10).is_some() && t.own(10).is_none());
+    }
+
+    #[test]
+    fn noise_control_by_model() {
+        let pro2 = model(0x2024).noise();
+        assert!(pro2.anc && pro2.transparency && pro2.adaptive);
+        let pro = model(0x200E).noise();
+        assert!(pro.anc && pro.transparency && !pro.adaptive);
+        assert_eq!(model(0x2013).noise(), NoiseSupport::default());
+        assert_eq!(model(0x2099).noise(), NoiseSupport::default());
+        assert!(model(0x2009).noise().anc && !model(0x2009).noise().transparency);
     }
 }

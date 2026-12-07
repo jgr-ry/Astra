@@ -2232,7 +2232,26 @@
       "iphBatteryStep3": "3. Despliégala: Método POST. En Encabezados, «Authorization» con «Bearer », un espacio y el token.",
       "iphBatteryStep4": "4. Cuerpo de la solicitud: JSON. Añade «level» (Número) con «Nivel de batería» y «charging» (Booleano): Verdadero si es «Cargador conectado», si no Falso.",
       "iphBatteryStep5": "5. Crea las que quieras: al bajar de 50 %, de 20 %, al conectar y al desconectar el cargador.",
-      "iphCopied": "URL copiada."
+      "iphCopied": "URL copiada.",
+      "pill": "«AirPods conectados»",
+      "pillHint": "Al conectar tus AirPods, la isla muestra el modelo y la batería de cada auricular y del estuche.",
+      "pillInfo": "Una píldora como la del iPhone, unos segundos, en la isla o la muesca. Sustituye al aviso «Conectado». Si la tarjeta de los AirPods está desactivada, también aparece al abrir el estuche de tus AirPods (los del modelo emparejado) cerca del PC. Las baterías que no se oyen ahora se muestran más tenues, con cuándo se oyeron.",
+      "ear": "Detección automática de oído",
+      "earHint": "Al quitarte un AirPod se pausa lo que suena; al volver a ponértelo, sigue.",
+      "earInfo": "Como en el iPhone: solo con tus AirPods conectados a este PC y sonando por ellos. Solo reanuda lo que ASTRA pausó, si te los vuelves a poner en 3 minutos. Ignora los parpadeos de los sensores. Necesita «Música» activada. En Linux funciona con la conexión directa a los AirPods (ver Control de ruido).",
+      "earWhen": "Pausar cuando",
+      "earWhenHint": "Basta con quitarse uno, como en el iPhone, o hace falta quitarse los dos.",
+      "earOneOut": "Te quitas uno",
+      "earBothOut": "Te quitas los dos",
+      "noise": "Control de ruido",
+      "noiseHint": "Cancelación de ruido, Transparencia, Adaptativo o desactivado, desde Sonido y la paleta.",
+      "noiseInfo": "Habla con los AirPods por el protocolo de Apple (AAP, sin documentar; el mismo que usan LibrePods y MagicPods) mediante un canal L2CAP de Bluetooth. Funciona en Linux. Windows no deja a las aplicaciones abrir ese canal: haría falta instalar un driver del kernel, y ASTRA no instala drivers.",
+      "noiseWindows": "No disponible en Windows: haría falta un driver. Sí en Linux.",
+      "noiseState": "Estado",
+      "noiseNone": "Sin AirPods conectados.",
+      "noiseWaiting": "Conectado a {name}; esperando su modo…",
+      "noiseNow": "{name}: {mode}",
+      "experimental": "Experimental"
     },
     "smartHome": {
       "title": "Casa",
@@ -2718,7 +2737,13 @@
       },
       "screen": "¿Qué hay en pantalla?",
       "sendPhone": "Mandar al móvil",
-      "output": "Sonido por {name}"
+      "output": "Sonido por {name}",
+      "noise": {
+        "off": "Control de ruido desactivado",
+        "anc": "Cancelación de ruido",
+        "transparency": "Modo Transparencia",
+        "adaptive": "Audio Adaptativo"
+      }
     },
     "keywords": {
       "media": "música canción reproducir pausa siguiente anterior spotify",
@@ -2739,7 +2764,8 @@
       "home": "casa luz luces encender apagar enchufe escena persiana home assistant domotica",
       "screen": "pantalla ver captura explicar error ayuda qué es esto",
       "sendPhone": "móvil iphone teléfono mandar enviar portapapeles copiar",
-      "output": "salida sonido audio altavoces auriculares cascos airpods bluetooth dispositivo cambiar"
+      "output": "salida sonido audio altavoces auriculares cascos airpods bluetooth dispositivo cambiar",
+      "noise": "airpods ruido cancelación transparencia adaptativo anc auriculares"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth y dispositivos",
@@ -3195,7 +3221,15 @@
     "appVolume": "Volumen de {app}",
     "output": "Salida",
     "outputNow": "Suena por {name}",
-    "outputTo": "Sonido por {name}"
+    "outputTo": "Sonido por {name}",
+    "noise": "Control de ruido",
+    "experimental": "Experimental",
+    "noiseMode": {
+      "off": "No",
+      "anc": "Cancelación",
+      "transparency": "Transparencia",
+      "adaptive": "Adaptativo"
+    }
   },
   "files": {
     "title": "Archivos",
@@ -3798,7 +3832,12 @@
     "caseOpen": "Estuche abierto",
     "connected": "Conectados",
     "inEar": "En los oídos",
-    "charging": "Cargando"
+    "charging": "Cargando",
+    "ago": "hace {min} min",
+    "leftShort": "I",
+    "rightShort": "D",
+    "caseShort": "E",
+    "singleShort": "%"
   },
   "shortcut": {
     "titleText": "Desde el iPhone",

@@ -679,3 +679,242 @@
   width: 22px;
   height: 22px;
 }
+/* «AirPods conectados» (AirPodsPill.tsx): the model's glyph, its name and
+   "Conectados", and a ring per bud and the case. The whole slides in on a
+   spring out of a blur, the glyph drops in, the rings fill one after
+   another; a moment before its time is up it leaves the way it came. */
+.qk[data-kind="airpods"] {
+  animation: qk-pods-in 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes qk-pods-in {
+  from {
+    opacity: 0;
+    transform: translateY(-7px) scale(0.82);
+    filter: blur(5px);
+  }
+  50% {
+    opacity: 1;
+    filter: none;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.qk-pods {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  gap: 9px;
+}
+
+.qk-pods[data-leaving] {
+  animation: qk-pods-out 320ms cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+
+@keyframes qk-pods-out {
+  from {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-7px) scale(0.82);
+    filter: blur(5px);
+  }
+}
+
+.qk-pods-art {
+  min-width: 22px;
+  height: 22px;
+  animation: qk-pods-drop 620ms cubic-bezier(0.34, 1.56, 0.64, 1) 80ms both;
+}
+
+@keyframes qk-pods-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-9px) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.qk-pods-glyph {
+  width: 22px;
+  height: 22px;
+}
+
+.qk-pods-body {
+  fill: rgb(var(--fg) / 0.94);
+}
+
+.qk-pods-band {
+  fill: none;
+  stroke: rgb(var(--fg) / 0.94);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.qk-pods-text {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.qk-pods-name {
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qk-pods-state {
+  flex: none;
+  color: #30d158;
+  font-weight: 550;
+}
+
+.qk-pods-rings {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+}
+
+.qk-pods-ring {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  flex: none;
+  animation: qk-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(140ms + var(--k, 0) * 70ms);
+}
+
+.qk-pods-ring > svg:first-child {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  transform: rotate(-90deg);
+}
+
+.qk-pods-pct {
+  font: 600 11px/1 var(--astra-font);
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--fg) / 0.9);
+  min-width: 14px;
+}
+
+.qk-pods-ring[data-old] .qk-pods-pct,
+.qk-pods-ring[data-unknown] .qk-pods-pct {
+  color: rgb(var(--fg) / 0.5);
+}
+
+.qk-pods-track {
+  fill: none;
+  stroke: rgb(var(--fg) / 0.18);
+  stroke-width: 2.4;
+}
+
+.qk-pods-value {
+  fill: none;
+  stroke: #30d158;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dashoffset: var(--off);
+  animation: qk-pods-fill 760ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(220ms + var(--k, 0) * 80ms);
+}
+
+@keyframes qk-pods-fill {
+  from {
+    stroke-dashoffset: var(--full);
+  }
+}
+
+.qk-pods-ring[data-low] .qk-pods-value {
+  stroke: #ff453a;
+}
+
+/* Heard a while ago: fainter (its age is in its title). */
+.qk-pods-ring[data-old] .qk-pods-value {
+  stroke: rgb(var(--fg) / 0.5);
+}
+
+.qk-pods-ring[data-unknown] .qk-pods-track {
+  stroke-dasharray: 2 2.2;
+}
+
+.qk-pods-letter,
+.qk-pods-bolt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 18px;
+  height: 18px;
+}
+
+.qk-pods-letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 8px/1 var(--astra-font);
+  font-style: normal;
+  color: rgb(var(--fg) / 0.78);
+}
+
+.qk-pods-bolt {
+  padding: 4px;
+  box-sizing: border-box;
+  fill: #30d158;
+}
+
+.stage[data-reduced] .qk[data-kind="airpods"] {
+  animation: qk-fade-in 160ms ease-out both;
+}
+
+.stage[data-reduced] .qk-pods[data-leaving] {
+  animation: qk-fade-out 160ms ease-in both;
+}
+
+.stage[data-reduced] .qk-pods-art,
+.stage[data-reduced] .qk-pods-ring,
+.stage[data-reduced] .qk-pods-value {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qk[data-kind="airpods"] {
+    animation: qk-fade-in 160ms ease-out both;
+  }
+
+  .qk-pods[data-leaving] {
+    animation: qk-fade-out 160ms ease-in both;
+  }
+
+  .qk-pods-art,
+  .qk-pods-ring,
+  .qk-pods-value {
+    animation: none;
+  }
+}
+
+@keyframes qk-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes qk-fade-out {
+  to {
+    opacity: 0;
+  }
+}

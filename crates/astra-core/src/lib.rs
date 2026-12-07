@@ -5,12 +5,14 @@
 //! and the Windows platform layer sit on top of it; the UI never talks to it
 //! directly, only through the app's commands and presentation events.
 
+pub mod aap;
 pub mod actions;
 pub mod agent_hooks;
 pub mod agents;
 pub mod ai;
 pub mod ai_providers;
 pub mod airpods;
+pub mod airpods_ear;
 pub mod app_logo;
 pub mod automations;
 pub mod away;

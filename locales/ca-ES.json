@@ -2232,7 +2232,26 @@
       "iphBatteryStep3": "3. Desplega-la: Mètode POST. A Capçaleres, «Authorization» amb «Bearer », un espai i el testimoni.",
       "iphBatteryStep4": "4. Cos de la sol·licitud: JSON. Afegeix «level» (Número) amb «Nivell de bateria» i «charging» (Booleà): Cert si és «Carregador connectat», si no Fals.",
       "iphBatteryStep5": "5. Crea les que vulguis: en baixar del 50 %, del 20 %, en connectar i desconnectar el carregador.",
-      "iphCopied": "URL copiada."
+      "iphCopied": "URL copiada.",
+      "pill": "«AirPods connectats»",
+      "pillHint": "En connectar els teus AirPods, l'illa mostra el model i la bateria de cada auricular i de l'estoig.",
+      "pillInfo": "Una píndola com la de l'iPhone, uns segons, a l'illa o a l'osca. Substitueix l'avís «Connectat». Si la targeta dels AirPods està desactivada, també apareix en obrir l'estoig dels teus AirPods (els del model aparellat) a prop del PC. Les bateries que ara no se senten es mostren més tènues, amb quan es van sentir.",
+      "ear": "Detecció automàtica d'orella",
+      "earHint": "En treure't un AirPod es pausa el que sona; en tornar-te'l a posar, continua.",
+      "earInfo": "Com a l'iPhone: només amb els teus AirPods connectats a aquest PC i sonant per ells. Només reprèn el que ASTRA va pausar, si te'ls tornes a posar en 3 minuts. Ignora els parpellejos dels sensors. Cal tenir «Música» activada. A Linux funciona amb la connexió directa als AirPods (vegeu Control de soroll).",
+      "earWhen": "Pausar quan",
+      "earWhenHint": "N'hi ha prou de treure'n un, com a l'iPhone, o cal treure'n tots dos.",
+      "earOneOut": "Te'n treus un",
+      "earBothOut": "Te'ls treus tots dos",
+      "noise": "Control de soroll",
+      "noiseHint": "Cancel·lació de soroll, Transparència, Adaptatiu o desactivat, des de So i la paleta.",
+      "noiseInfo": "Parla amb els AirPods pel protocol d'Apple (AAP, sense documentar; el mateix que fan servir LibrePods i MagicPods) mitjançant un canal L2CAP de Bluetooth. Funciona a Linux. Windows no deixa les aplicacions obrir aquest canal: caldria instal·lar un controlador del nucli, i ASTRA no instal·la controladors.",
+      "noiseWindows": "No disponible a Windows: caldria un controlador. Sí a Linux.",
+      "noiseState": "Estat",
+      "noiseNone": "Cap AirPods connectat.",
+      "noiseWaiting": "Connectat a {name}; esperant-ne el mode…",
+      "noiseNow": "{name}: {mode}",
+      "experimental": "Experimental"
     },
     "smartHome": {
       "title": "Casa",
@@ -2718,7 +2737,13 @@
       },
       "screen": "Què hi ha a la pantalla?",
       "sendPhone": "Envia al mòbil",
-      "output": "So per {name}"
+      "output": "So per {name}",
+      "noise": {
+        "off": "Control de soroll desactivat",
+        "anc": "Cancel·lació de soroll",
+        "transparency": "Mode Transparència",
+        "adaptive": "Àudio Adaptatiu"
+      }
     },
     "keywords": {
       "media": "música cançó reprodueix pausa següent anterior spotify",
@@ -2739,7 +2764,8 @@
       "home": "casa llum llums encendre apagar endoll escena persiana home assistant domotica",
       "screen": "pantalla veure captura explicar error ajuda què és això",
       "sendPhone": "mòbil iphone telèfon enviar porta-retalls copiar",
-      "output": "sortida so àudio altaveus auriculars airpods bluetooth dispositiu canviar"
+      "output": "sortida so àudio altaveus auriculars airpods bluetooth dispositiu canviar",
+      "noise": "airpods soroll cancel·lació transparència adaptatiu anc auriculars"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth i dispositius",
@@ -3195,7 +3221,15 @@
     "appVolume": "Volum de {app}",
     "output": "Sortida",
     "outputNow": "Sona per {name}",
-    "outputTo": "So per {name}"
+    "outputTo": "So per {name}",
+    "noise": "Control de soroll",
+    "experimental": "Experimental",
+    "noiseMode": {
+      "off": "No",
+      "anc": "Cancel·lació",
+      "transparency": "Transparència",
+      "adaptive": "Adaptatiu"
+    }
   },
   "files": {
     "title": "Fitxers",
@@ -3798,7 +3832,12 @@
     "caseOpen": "Estoig obert",
     "connected": "Connectats",
     "inEar": "A les orelles",
-    "charging": "Carregant"
+    "charging": "Carregant",
+    "ago": "fa {min} min",
+    "leftShort": "E",
+    "rightShort": "D",
+    "caseShort": "F",
+    "singleShort": "%"
   },
   "shortcut": {
     "titleText": "Des de l'iPhone",

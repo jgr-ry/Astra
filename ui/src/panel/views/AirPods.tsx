@@ -112,10 +112,17 @@ const BOLT = "M13.2 2.5 5.5 13.2h5.3l-1 8.3 7.7-10.7h-5.3Z";
 const R = 19;
 const CIRC = 2 * Math.PI * R;
 
-function Ring(props: { percent: number | null; charging: boolean; label: string; index: number; catalog: Catalog }): JSX.Element {
+function Ring(props: { percent: number | null; charging: boolean; age: number | null; label: string; index: number; catalog: Catalog }): JSX.Element {
   const low = () => props.percent !== null && props.percent <= 20 && !props.charging;
   return (
-    <div class="pods-ring" style={{ "--k": props.index }} data-charging={props.charging ? "" : undefined} data-low={low() ? "" : undefined} data-unknown={props.percent === null ? "" : undefined}>
+    <div
+      class="pods-ring"
+      style={{ "--k": props.index }}
+      data-charging={props.charging ? "" : undefined}
+      data-low={low() ? "" : undefined}
+      data-unknown={props.percent === null ? "" : undefined}
+      data-old={props.age !== null ? "" : undefined}
+    >
       <svg viewBox="0 0 48 48" aria-hidden="true">
         <circle class="pods-track" cx="24" cy="24" r={R} />
         <Show when={props.percent !== null}>
@@ -143,6 +150,9 @@ function Ring(props: { percent: number | null; charging: boolean; label: string;
         </span>
       </Show>
       <span class="pods-label">{props.label}</span>
+      <Show when={props.age !== null}>
+        <span class="pods-age">{props.catalog.t("airpods.ago", { min: props.age ?? 0 })}</span>
+      </Show>
     </div>
   );
 }
@@ -162,7 +172,7 @@ function AirPods(props: { catalog: Catalog; store: AirPodsStore }): JSX.Element 
         const label = (id: string) => t(id);
         return (
           <div class="pods" data-shape={shape()} role="status" aria-label={`${name()}: ${batteriesOf(c())
-            .map((b) => `${label(b.id)} ${b.percent === null ? "—" : props.catalog.percent(b.percent)}`)
+            .map((b) => `${label(b.id)} ${b.percent === null ? "—" : props.catalog.percent(b.percent)}${b.charging ? ` (${t("charging")})` : ""}${b.age !== null ? ` (${props.catalog.t("airpods.ago", { min: b.age })})` : ""}`)
             .join(", ")}`}>
             <div class="pods-figure">
               <Drawing shape={shape()} dark={shape() === "beats" || shape() === "neckband"} />
@@ -174,7 +184,7 @@ function AirPods(props: { catalog: Catalog; store: AirPodsStore }): JSX.Element 
               </div>
               <div class="pods-rings">
                 <For each={batteriesOf(c())}>
-                  {(b, i) => <Ring percent={b.percent} charging={b.charging} label={label(b.id)} index={i()} catalog={props.catalog} />}
+                  {(b, i) => <Ring percent={b.percent} charging={b.charging} age={b.age} label={label(b.id)} index={i()} catalog={props.catalog} />}
                 </For>
               </div>
             </div>

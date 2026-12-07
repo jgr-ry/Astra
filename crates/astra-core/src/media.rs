@@ -55,6 +55,10 @@ impl Artwork {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MediaCommand {
     TogglePlayPause,
+    /// Pause (nothing if already paused): AirPods out of the ears.
+    Pause,
+    /// Play (nothing if already playing): AirPods back in.
+    Play,
     Next,
     Previous,
     /// Go to this point of the track (ms from its start).

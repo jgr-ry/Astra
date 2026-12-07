@@ -107,6 +107,18 @@ pub enum Hud {
         charging: bool,
         low: bool,
     },
+    /// «AirPods conectados»: the user's AirPods connected (or their case
+    /// opened nearby), with each bud's and the case's battery (airpods.rs;
+    /// its own switch, `general.airpods_pill`).
+    #[serde(rename = "airpods")]
+    AirPods(AirPodsPill),
+}
+
+/// The pill's content: the model and the batteries, with their ages.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct AirPodsPill {
+    #[serde(flatten)]
+    pub seen: astra_core::airpods::Seen,
 }
 
 /// How an alert weighs against quiet (see the module's notes).
@@ -136,6 +148,8 @@ impl Hud {
             Hud::Vpn { .. } => q.vpn,
             // Their own switches (Settings › iPhone) decide.
             Hud::IphoneFocus { .. } | Hud::IphoneBattery { .. } => true,
+            // Asked for on its own switch (checked before it is sent).
+            Hud::AirPods(_) => true,
         }
     }
 
@@ -266,7 +280,7 @@ pub fn show(app: &AppHandle, core: &AppCore, hud: Hud) {
     // case) instead of the plain "Connected", which would say it twice; the
     // sound moving to them is not said either (`repeats_bluetooth`).
     if let Hud::Bluetooth { name, connected: true } = &hud {
-        if crate::airpods::instead_of_connected(core, name) {
+        if crate::airpods::instead_of_connected(app, core, name) {
             *LAST_BLUETOOTH.lock() = Some((name.clone(), Instant::now()));
             return;
         }
@@ -285,6 +299,18 @@ pub fn show(app: &AppHandle, core: &AppCore, hud: Hud) {
     }
     tracing::debug!(target: "ui", kind = ?std::mem::discriminant(&hud), "quick alert");
     let _ = app.emit_to(surface::LABEL, "astra://hud", &hud);
+}
+
+/// «AirPods conectados» (airpods.rs, its switch on): shown if a quick alert
+/// may show now (notch or island, nothing asking for quiet); false if not.
+pub fn show_airpods(app: &AppHandle, core: &AppCore, seen: astra_core::airpods::Seen) -> bool {
+    let hud = Hud::AirPods(AirPodsPill { seen });
+    if !would_show(core, &hud) {
+        return false;
+    }
+    tracing::info!(target: "bluetooth", model = seen.reading.model.name, "AirPods pill");
+    let _ = app.emit_to(surface::LABEL, "astra://hud", &hud);
+    true
 }
 
 /// Text was copied (the clipboard history recorded it): "Copied", never what.
@@ -481,7 +507,8 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
         let g = core.general.lock();
         let fixed = g.display_mode.is_fixed();
         (
-            fixed && g.quick.wants_audio(),
+            // «AirPods conectados» hears AirPods connect through the same watch.
+            fixed && (g.quick.wants_audio() || g.airpods_pill),
             fixed && g.quick.lock_keys,
             fixed && (g.quick.network || g.quick.vpn),
         )

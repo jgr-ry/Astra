@@ -315,6 +315,8 @@ mod imp {
     fn command(s: &Session, c: MediaCommand) {
         let op = match c {
             MediaCommand::TogglePlayPause => s.TryTogglePlayPauseAsync(),
+            MediaCommand::Pause => s.TryPauseAsync(),
+            MediaCommand::Play => s.TryPlayAsync(),
             MediaCommand::Next => s.TrySkipNextAsync(),
             MediaCommand::Previous => s.TrySkipPreviousAsync(),
             MediaCommand::Seek(ms) => {
@@ -511,6 +513,8 @@ mod imp {
         let proxy = conn.with_proxy(name, PATH, TIMEOUT);
         let r: Result<(), dbus::Error> = match c {
             MediaCommand::TogglePlayPause => proxy.method_call(PLAYER, "PlayPause", ()),
+            MediaCommand::Pause => proxy.method_call(PLAYER, "Pause", ()),
+            MediaCommand::Play => proxy.method_call(PLAYER, "Play", ()),
             MediaCommand::Next => proxy.method_call(PLAYER, "Next", ()),
             MediaCommand::Previous => proxy.method_call(PLAYER, "Previous", ()),
             MediaCommand::Seek(ms) => seek(&proxy, ms),

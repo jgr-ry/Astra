@@ -451,6 +451,20 @@ pub struct GeneralConfig {
     /// The paired phone it follows: its Bluetooth address, 12 hexadecimal
     /// digits (`D0D2B0123456`); empty: none chosen yet.
     pub lock_phone: String,
+    /// AirPods ear detection (Settings › iPhone): taking the user's AirPods
+    /// out of an ear pauses what plays; put back within a few minutes it
+    /// plays on, if ASTRA paused it (`crate::airpods_ear`). Off by default.
+    pub airpods_ear: bool,
+    /// When taking them out pauses: one out (as the iPhone) or both.
+    #[serde(deserialize_with = "lenient::pause_when")]
+    pub airpods_ear_when: crate::airpods_ear::PauseWhen,
+    /// «AirPods conectados»: a pill in the island with each bud's and the
+    /// case's battery when the user's AirPods connect. Off by default.
+    pub airpods_pill: bool,
+    /// The AirPods' listening mode (noise cancellation, transparency…) from
+    /// the Sound page and the palette, where a link to them can be opened
+    /// (`crate::aap`; experimental). Off by default.
+    pub airpods_noise: bool,
     /// The monitors the notch is on (`NotchScreen::Chosen`), by `monitor_key`.
     pub notch_monitors: Vec<String>,
     /// Quick alerts in the closed notch or island (M-6), each on its own switch.
@@ -774,6 +788,10 @@ impl Default for GeneralConfig {
             remote_https: false,
             lock_away: false,
             lock_phone: String::new(),
+            airpods_ear: false,
+            airpods_ear_when: crate::airpods_ear::PauseWhen::OneOut,
+            airpods_pill: false,
+            airpods_noise: false,
             notch_monitors: Vec::new(),
             quick: QuickAlerts::default(),
             shot_after: ShotAfter::Actions,
@@ -1065,6 +1083,11 @@ mod lenient {
             }
         }
         Ok(v)
+    }
+
+    /// When AirPods out of the ears pause: anything unknown is the default.
+    pub fn pause_when<'de, D: Deserializer<'de>>(d: D) -> Result<crate::airpods_ear::PauseWhen, D::Error> {
+        Ok(serde_json::from_value(Value::deserialize(d)?).unwrap_or_default())
     }
 
     /// What a screenshot does: anything unknown (a newer version's choice, a
@@ -1444,6 +1467,21 @@ mod tests {
         })
         .unwrap();
         assert!(!json.to_lowercase().contains("password"));
+    }
+
+    #[test]
+    fn airpods_switches_are_off_and_read_leniently() {
+        let g = GeneralConfig::default();
+        assert!(!g.airpods_ear && !g.airpods_pill && !g.airpods_noise);
+        assert_eq!(g.airpods_ear_when, crate::airpods_ear::PauseWhen::OneOut);
+        // Older settings without them: off; an unknown choice: the default.
+        let old: GeneralConfig = serde_json::from_str(r#"{"phoneName":"PC","airpodsEarWhen":"never"}"#).unwrap();
+        assert!(!old.airpods_ear && !old.airpods_pill && !old.airpods_noise);
+        assert_eq!(old.airpods_ear_when, crate::airpods_ear::PauseWhen::OneOut);
+        let on: GeneralConfig =
+            serde_json::from_str(r#"{"airpodsEar":true,"airpodsEarWhen":"bothOut","airpodsPill":true}"#).unwrap();
+        assert!(on.airpods_ear && on.airpods_pill && !on.airpods_noise);
+        assert_eq!(on.airpods_ear_when, crate::airpods_ear::PauseWhen::BothOut);
     }
 
     #[test]

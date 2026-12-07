@@ -1,5 +1,6 @@
 // The sound page (ADR 0015): the main volume, the microphone, where the
-// sound goes out ("Salida": speakers, headphones, AirPods, in one tap) and
+// sound goes out ("Salida": speakers, headphones, AirPods, in one tap), the
+// AirPods' listening mode where ASTRA can set it (state/noise.ts) and
 // each app that makes sound with its own volume and mute — read from the
 // system once a second while the page is open, and nothing while it is closed.
 
@@ -7,7 +8,8 @@ import { createEffect, createSignal, Index, onCleanup, Show, type Accessor, type
 import { IS_TAURI, soundBridge, type AppSound, type MixerView } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import { shortName, type OutputStore } from "../../state/output";
-import { OUTPUT_GLYPH } from "../actions";
+import { shownModes, type NoiseStore } from "../../state/noise";
+import { NOISE_ICON, OUTPUT_GLYPH } from "../actions";
 import type { ViewSpec } from "../Panel";
 import "./soundpage.css";
 
@@ -18,10 +20,13 @@ const MAX_HEIGHT = 420;
 /** The outputs are read again this often while the page shows (AirPods connecting). */
 const OUTPUTS_EVERY = 3000;
 
-/** The page's height for this many apps (and the outputs' row, when shown). */
-export function soundHeight(apps: number, outputs = false): number {
-  return Math.min(MAX_HEIGHT + (outputs ? OUTPUT_ROW : 0), 132 + (outputs ? OUTPUT_ROW : 0) + Math.max(1, apps) * ROW + 14);
+/** The page's height for this many apps (and the outputs' row, the AirPods'
+ *  noise control row, when shown). */
+export function soundHeight(apps: number, outputs = false, noise = false): number {
+  const extra = (outputs ? OUTPUT_ROW : 0) + (noise ? OUTPUT_ROW : 0);
+  return Math.min(MAX_HEIGHT + extra, 132 + extra + Math.max(1, apps) * ROW + 14);
 }
+
 
 /** What the browser preview shows (`?sound`): a few apps making sound. */
 function sampleMixer(): MixerView {
@@ -35,15 +40,15 @@ function sampleMixer(): MixerView {
   };
 }
 
-export function soundView(catalog: Catalog, open: Accessor<boolean>, showing: Accessor<boolean>, outputs: OutputStore): ViewSpec {
+export function soundView(catalog: Catalog, open: Accessor<boolean>, showing: Accessor<boolean>, outputs: OutputStore, noise: NoiseStore): ViewSpec {
   const preview = !IS_TAURI && new URLSearchParams(location.search).has("sound");
   const [mixer, setMixer] = createSignal<MixerView | null>(preview ? sampleMixer() : null);
   return {
     id: "sound",
     get size() {
-      return { width: 420, height: soundHeight(mixer()?.apps.length ?? 0, outputs.list().length > 0) };
+      return { width: 420, height: soundHeight(mixer()?.apps.length ?? 0, outputs.list().length > 0, noise.ready() !== null) };
     },
-    render: () => <SoundPanel catalog={catalog} live={() => open() && showing()} mixer={mixer} setMixer={setMixer} outputs={outputs} />,
+    render: () => <SoundPanel catalog={catalog} live={() => open() && showing()} mixer={mixer} setMixer={setMixer} outputs={outputs} noise={noise} />,
   };
 }
 
@@ -76,6 +81,7 @@ function SoundPanel(props: {
   mixer: Accessor<MixerView | null>;
   setMixer: (m: MixerView | null) => void;
   outputs: OutputStore;
+  noise: NoiseStore;
 }): JSX.Element {
   const t = (k: string, a?: Record<string, string | number>) => props.catalog.t(`sound.${k}`, a);
   // A moment after a change the system is read again (not before: the slider would jump back).
@@ -90,6 +96,7 @@ function SoundPanel(props: {
     if (!props.live()) return;
     void read();
     void props.outputs.refresh();
+    void props.noise.refresh();
     const timer = window.setInterval(() => void read(), 1000);
     const outs = window.setInterval(() => void props.outputs.refresh(), OUTPUTS_EVERY);
     onCleanup(() => {
@@ -215,6 +222,36 @@ function SoundPanel(props: {
                   )}
                 </Index>
               </div>
+            </Show>
+            <Show when={props.noise.ready()}>
+              {(n) => (
+                <div class="snd-noise-block">
+                  <div class="snd-title" id="snd-noise-label">
+                    {t("noise")}
+                    <span class="snd-badge-exp">{t("experimental")}</span>
+                  </div>
+                  <div class="snd-noise" role="radiogroup" aria-labelledby="snd-noise-label" style={{ "--n": shownModes(n()).length, "--i": Math.max(0, shownModes(n()).indexOf(n().mode ?? "off")) }}>
+                    <span class="snd-noise-thumb" aria-hidden="true" data-none={n().mode ? undefined : ""} />
+                    <Index each={shownModes(n())}>
+                      {(m) => (
+                        <button
+                          class="snd-noise-mode"
+                          classList={{ "snd-now": n().mode === m() }}
+                          role="radio"
+                          aria-checked={n().mode === m()}
+                          title={t(`noiseMode.${m()}`)}
+                          onClick={() => void props.noise.set(m())}
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path class="snd-stroke" d={NOISE_ICON[m()]} />
+                          </svg>
+                          <span>{t(`noiseMode.${m()}`)}</span>
+                        </button>
+                      )}
+                    </Index>
+                  </div>
+                </div>
+              )}
             </Show>
             <div class="snd-title">{t("apps")}</div>
             <div class="snd-list scrolls" role="list">

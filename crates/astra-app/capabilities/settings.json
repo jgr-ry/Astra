@@ -36,6 +36,7 @@
     "allow-icloud-disconnect",
     "allow-icloud-status",
     "allow-icloud-photos-pick",
+    "allow-airpods-noise",
     "allow-autostart-set",
     "allow-open-folder",
     "allow-third-party-notices",

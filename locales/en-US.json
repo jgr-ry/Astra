@@ -2232,7 +2232,26 @@
       "iphBatteryStep3": "3. Expand it: Method POST. Under Headers, «Authorization» with «Bearer », a space and the token.",
       "iphBatteryStep4": "4. Request Body: JSON. Add «level» (Number) with «Battery Level» and «charging» (Boolean): True for «Charger connected», otherwise False.",
       "iphBatteryStep5": "5. Make as many as you like: below 50 %, below 20 %, charger connected and disconnected.",
-      "iphCopied": "URL copied."
+      "iphCopied": "URL copied.",
+      "pill": "“AirPods connected”",
+      "pillHint": "When your AirPods connect, the island shows the model and the battery of each bud and the case.",
+      "pillInfo": "A pill like the iPhone's, for a few seconds, in the island or the notch. It replaces the “Connected” alert. With the AirPods card off, it also shows when the case of your AirPods (the paired model) opens near the PC. Batteries not heard right now are shown fainter, with when they were heard.",
+      "ear": "Automatic ear detection",
+      "earHint": "Take an AirPod out and what plays pauses; put it back and it plays on.",
+      "earInfo": "As on the iPhone: only with your AirPods connected to this PC and the sound going through them. It only resumes what ASTRA paused, if you put them back within 3 minutes. Sensor flicker is ignored. Needs “Music” on. On Linux it works through the direct link to the AirPods (see Noise control).",
+      "earWhen": "Pause when",
+      "earWhenHint": "Taking one out is enough, as on the iPhone, or both have to come out.",
+      "earOneOut": "One comes out",
+      "earBothOut": "Both come out",
+      "noise": "Noise control",
+      "noiseHint": "Noise Cancellation, Transparency, Adaptive or off, from Sound and the palette.",
+      "noiseInfo": "Talks to the AirPods over Apple's protocol (AAP, undocumented; the one LibrePods and MagicPods use) through a Bluetooth L2CAP channel. Works on Linux. Windows does not let apps open that channel: it would take installing a kernel driver, and ASTRA installs no drivers.",
+      "noiseWindows": "Not available on Windows: it would need a driver. Available on Linux.",
+      "noiseState": "Status",
+      "noiseNone": "No AirPods connected.",
+      "noiseWaiting": "Connected to {name}; waiting for its mode…",
+      "noiseNow": "{name}: {mode}",
+      "experimental": "Experimental"
     },
     "smartHome": {
       "title": "Home",
@@ -2718,7 +2737,13 @@
       },
       "screen": "What’s on screen?",
       "sendPhone": "Send to phone",
-      "output": "Sound through {name}"
+      "output": "Sound through {name}",
+      "noise": {
+        "off": "Noise control off",
+        "anc": "Noise Cancellation",
+        "transparency": "Transparency mode",
+        "adaptive": "Adaptive Audio"
+      }
     },
     "keywords": {
       "media": "music song play pause next previous spotify",
@@ -2739,7 +2764,8 @@
       "home": "home light lights turn on off switch plug scene blind home assistant",
       "screen": "screen look capture explain error help what is this",
       "sendPhone": "phone iphone mobile send clipboard copy",
-      "output": "output sound audio speakers headphones earbuds airpods bluetooth device switch"
+      "output": "output sound audio speakers headphones earbuds airpods bluetooth device switch",
+      "noise": "airpods noise cancellation transparency adaptive anc headphones"
     },
     "windowsSettings": {
       "bluetooth": "Bluetooth & devices",
@@ -3195,7 +3221,15 @@
     "appVolume": "{app} volume",
     "output": "Output",
     "outputNow": "Playing through {name}",
-    "outputTo": "Sound through {name}"
+    "outputTo": "Sound through {name}",
+    "noise": "Noise control",
+    "experimental": "Experimental",
+    "noiseMode": {
+      "off": "Off",
+      "anc": "Cancellation",
+      "transparency": "Transparency",
+      "adaptive": "Adaptive"
+    }
   },
   "files": {
     "title": "Files",
@@ -3798,7 +3832,12 @@
     "caseOpen": "Case open",
     "connected": "Connected",
     "inEar": "In your ears",
-    "charging": "Charging"
+    "charging": "Charging",
+    "ago": "{min} min ago",
+    "leftShort": "L",
+    "rightShort": "R",
+    "caseShort": "C",
+    "singleShort": "%"
   },
   "shortcut": {
     "titleText": "From your iPhone",

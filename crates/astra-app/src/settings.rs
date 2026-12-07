@@ -740,7 +740,15 @@ pub(crate) fn general_applied(app: &AppHandle, core: &Arc<AppCore>, previous: &G
     if previous.iphone_photos != next.iphone_photos || previous.iphone_photos_folder != next.iphone_photos_folder {
         crate::recent::apply_iphone(app, core);
     }
+    if previous.airpods_ear != next.airpods_ear
+        || previous.airpods_ear_when != next.airpods_ear_when
+        || previous.airpods_pill != next.airpods_pill
+        || previous.airpods_noise != next.airpods_noise
+    {
+        crate::airpods::apply(app, core);
+    }
     if previous.quick != next.quick
+        || previous.airpods_pill != next.airpods_pill
         || previous.display_mode != next.display_mode
         || previous.do_not_disturb != next.do_not_disturb
         || previous.follow_windows_quiet != next.follow_windows_quiet

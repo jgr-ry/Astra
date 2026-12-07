@@ -1,7 +1,8 @@
 // The command palette's actions: pure (no JSX), so which ones show is tested.
 
-import { clipboardBridge, settingsBridge, type AstraMode, type FeaturesConfig, type HomeAction, type HomeTile, type SoundOutput } from "../shared/bridge";
+import { clipboardBridge, settingsBridge, type AstraMode, type FeaturesConfig, type HomeAction, type HomeTile, type NoiseMode, type NoiseStatus, type SoundOutput } from "../shared/bridge";
 import { homePaletteItems } from "../state/home";
+import { shownModes, usable } from "../state/noise";
 import { otherOutputs } from "../state/output";
 import { inEveryLanguage, type Catalog } from "../shared/i18n";
 
@@ -13,6 +14,14 @@ export const OUTPUT_GLYPH: Record<SoundOutput["kind"], string> = {
   headphones: "M4.5 15v-3a7.5 7.5 0 0 1 15 0v3M4.5 14.5h2.5v5H6a1.5 1.5 0 0 1-1.5-1.5ZM19.5 14.5H17v5h1a1.5 1.5 0 0 0 1.5-1.5Z",
   display: "M4 5.5h16v10H4ZM9 19.5h6M12 15.5v4",
   other: SPEAKER_GLYPH,
+};
+
+/** The AirPods' listening modes' glyphs (24×24 strokes), shared with the Sound page. */
+export const NOISE_ICON: Record<NoiseMode, string> = {
+  off: "M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM6.7 17.3 17.3 6.7",
+  anc: "M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
+  transparency: "M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM8.5 12h7M12 8.5v7",
+  adaptive: "M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM8 12.5c1.3-2.6 2.7-2.6 4 0s2.7 2.6 4 0",
 };
 
 export interface PaletteAction {
@@ -74,6 +83,8 @@ export function buildActions(
     home?: { tiles: HomeTile[]; act: (t: HomeTile, a: HomeAction) => void };
     /** "Salida de sonido": the outputs (the current one marked), and choosing one. */
     outputs?: { list: SoundOutput[]; choose: (id: string) => void };
+    /** The AirPods' listening mode, where it can be set now (experimental). */
+    noise?: { status: NoiseStatus; set: (m: NoiseMode) => void };
   },
 ): PaletteAction[] {
   const t = (k: string) => catalog.t(`palette.actions.${k}`);
@@ -140,6 +151,20 @@ export function buildActions(
         keywords: `${words("output")} ${o.name}`,
         icon: OUTPUT_GLYPH[o.kind],
         run: after(() => outputs.choose(o.id)),
+      });
+    }
+  }
+  // The AirPods' listening mode: "Cancelación de ruido", "Transparencia"… — every one but the one on.
+  const noise = ctx.noise;
+  if (noise && usable(noise.status)) {
+    for (const m of shownModes(noise.status)) {
+      if (m === noise.status.mode) continue;
+      list.push({
+        id: `noise:${m}`,
+        label: catalog.t(`palette.actions.noise.${m}`),
+        keywords: `${words("noise")} ${noise.status.device ?? ""}`,
+        icon: NOISE_ICON[m],
+        run: after(() => noise.set(m)),
       });
     }
   }

@@ -599,6 +599,8 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             icloud::icloud_disconnect,
             icloud::icloud_status,
             icloud::icloud_photos_pick,
+            airpods::airpods_noise,
+            airpods::airpods_noise_set,
             whatsnew::whats_new,
             whatsnew::whats_new_seen,
             automations::automations_get,

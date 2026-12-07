@@ -1,4 +1,6 @@
-// Settings › iPhone and AirPods: the AirPods card, the iPhone's notifications
+// Settings › iPhone and AirPods: the AirPods card, «AirPods conectados»,
+// ear detection and noise control (experimental: Linux only, Windows would
+// need a driver; crates/astra-app/src/airpods.rs), the iPhone's notifications
 // and files (what already works through Phone Link and LocalSend; «Avisos del
 // iPhone con su app» shows each Phone Link notification as its iPhone app's:
 // crates/astra-core/src/phone_link.rs, off by default), iPhone
@@ -13,6 +15,7 @@
 
 import { createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
 import {
+  airpodsBridge,
   appleBridge,
   IS_TAURI,
   NOT_IN_ASTRA,
@@ -22,6 +25,7 @@ import {
   type AppleStatus,
   type FeaturesConfig,
   type LockState,
+  type NoiseStatus,
   type RemoteSetup,
   type ShortcutsSetup,
   type ShortcutsStatus,
@@ -32,9 +36,24 @@ import { IcloudGroups } from "./icloud";
 import { goToPage } from "./nav";
 import { IphoneSection } from "./iphone";
 import { maskToken } from "../state/shortcut";
+import { linger } from "../shared/linger";
 import type { SettingsStore } from "./store";
 
 type P = { store: SettingsStore };
+
+/** Rows that come and go with a switch: they unfold in and fold away
+ *  (a short fade with reduced motion). */
+function Reveal(props: { when: boolean; children: JSX.Element }): JSX.Element {
+  const reduced = () => document.documentElement.hasAttribute("data-reduced") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const l = linger(() => (props.when ? true : null), () => (reduced() ? 120 : 260));
+  return (
+    <Show when={l.shown()}>
+      <div class="apple-reveal" data-leaving={l.leaving() ? "" : undefined}>
+        <div class="apple-reveal-inner">{props.children}</div>
+      </div>
+    </Show>
+  );
+}
 
 /** The browser preview: a PC with an iPhone and AirPods paired. */
 const PREVIEW_STATUS: AppleStatus = {
@@ -64,6 +83,11 @@ export function ApplePage(props: P): JSX.Element {
   const s = () => props.store.snap()!;
   const windows = () => s().platform?.os !== "linux";
   const setFeature = (id: "airpods" | "shortcuts" | "remote", v: boolean) => void props.store.update("features", { [id]: v } as Partial<FeaturesConfig>);
+  const linux = () => s().platform?.os === "linux";
+  const pillOn = () => s().general.airpodsPill ?? false;
+  const earOn = () => s().general.airpodsEar ?? false;
+  const noiseOn = () => s().general.airpodsNoise ?? false;
+  const [noise, setNoise] = createSignal<NoiseStatus | null>(null);
 
   const [apple, setApple] = createSignal<AppleStatus | null>(IS_TAURI ? null : PREVIEW_STATUS);
   const [lockState, setLockState] = createSignal<LockState | null>(IS_TAURI ? null : "near");
@@ -86,6 +110,9 @@ export function ApplePage(props: P): JSX.Element {
     lookLock();
     const every = setInterval(lookLock, 3000);
     onCleanup(() => clearInterval(every));
+    if (IS_TAURI) void airpodsBridge.noise().then((v) => v && setNoise(v));
+    const offNoise = on<NoiseStatus>("astra://airpods-noise", (v) => setNoise(v));
+    onCleanup(() => void offNoise.then((f) => f()));
     const off = on<ShortcutsStatus>("astra://shortcuts", (v) => {
       setSc(v);
       refreshSetup();
@@ -163,6 +190,13 @@ export function ApplePage(props: P): JSX.Element {
   const qrShown = () => (s().features.shortcuts ? qrOf() : "token");
   const qr = () => (qrShown() === "url" ? setup()?.urlQr : setup()?.tokenQr) ?? null;
   const names = (list: string[] | undefined) => (list && list.length > 0 ? list.join(", ") : null);
+  const noiseText = () => {
+    const n = noise();
+    if (!IS_TAURI) return t("noiseNow", { name: "AirPods Pro de Jose", mode: props.store.catalog().t("sound.noiseMode.anc") });
+    if (!n?.device) return t("noiseNone");
+    if (!n.mode) return t("noiseWaiting", { name: n.device });
+    return t("noiseNow", { name: n.device, mode: props.store.catalog().t(`sound.noiseMode.${n.mode}`) });
+  };
 
   return (
     <Page title={t("title")} subtitle={t("subtitle")}>
@@ -173,6 +207,36 @@ export function ApplePage(props: P): JSX.Element {
         <Show when={windows()}>
           <Row label={t("pairedAudio")} description={names(apple()?.audio) ?? t("pairedAudioNone")} />
         </Show>
+        <Row label={t("pill")} description={windows() ? t("pillHint") : t("windowsOnly")} info={t("pillInfo")} disabled={!windows()}>
+          <Toggle label={t("pill")} checked={pillOn() && windows()} disabled={!windows()} onChange={(v) => void props.store.update("general", { airpodsPill: v })} />
+        </Row>
+        <Row label={t("ear")} description={t("earHint")} info={t("earInfo")}>
+          <Toggle label={t("ear")} checked={earOn()} onChange={(v) => void props.store.update("general", { airpodsEar: v })} />
+        </Row>
+        <Reveal when={earOn()}>
+          <Row label={t("earWhen")} description={t("earWhenHint")}>
+            <Segmented
+              label={t("earWhen")}
+              value={s().general.airpodsEarWhen ?? "oneOut"}
+              options={[
+                { value: "oneOut", label: t("earOneOut") },
+                { value: "bothOut", label: t("earBothOut") },
+              ]}
+              onChange={(v) => void props.store.update("general", { airpodsEarWhen: v })}
+            />
+          </Row>
+        </Reveal>
+        <Row label={t("noise")} description={linux() ? t("noiseHint") : t("noiseWindows")} info={t("noiseInfo")} disabled={!linux()}>
+          <span class="soon-badge apple-exp">{t("experimental")}</span>
+          <Toggle label={t("noise")} checked={noiseOn() && linux()} disabled={!linux()} onChange={(v) => void props.store.update("general", { airpodsNoise: v })} />
+        </Row>
+        <Reveal when={noiseOn() && linux()}>
+          <Row label={t("noiseState")} description={noiseText()}>
+            <span class="status" data-state={noise()?.mode || !IS_TAURI ? "on" : "off"}>
+              {noise()?.mode || !IS_TAURI ? props.store.catalog().t("sound.noise") : t("noiseNone")}
+            </span>
+          </Row>
+        </Reveal>
       </Group>
 
       <Group title={t("iphoneTitle")}>
