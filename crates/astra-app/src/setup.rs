@@ -140,7 +140,10 @@ pub fn open(app: &AppHandle) {
         let core = app.state::<Arc<AppCore>>().inner().clone();
         // Copied out first: build() waits for the main thread (see settings::open).
         let title = core.catalog.lock().t("setup.title", &[]);
-        let theme = crate::settings::window_theme(core.appearance.lock().theme);
+        let (theme, glass) = {
+            let a = core.appearance.lock();
+            (crate::settings::window_theme(a.theme), a.glass)
+        };
         let (width, height) = fitting_size(&app);
         let built = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("setup.html".into()))
             .title(title)
@@ -150,7 +153,7 @@ pub fn open(app: &AppHandle) {
             .maximizable(false)
             .minimizable(true)
             .center();
-        let built = crate::settings::with_backdrop(built, theme)
+        let built = crate::settings::with_backdrop(built, theme, glass)
             .theme(theme)
             .focused(true)
             .additional_browser_args(crate::settings::BROWSER_ARGS)

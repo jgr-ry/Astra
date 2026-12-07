@@ -5,11 +5,13 @@ import { behaveLikeAnApp } from "../shared/appwindow";
 import { bridge, IS_TAURI, settingsBridge } from "../shared/bridge";
 import { Settings } from "./Settings";
 import { createSettingsStore, demoSnapshot } from "./store";
-import { applyWindowLook } from "../shared/look";
+import { applyWindowLook, paintPreviewWallpaper } from "../shared/look";
 import "./settings.css";
 
 window.addEventListener("error", (e) => void bridge.log("error", `settings: ${e.message} @ ${e.filename}:${e.lineno}`));
 behaveLikeAnApp();
+// Browser preview (`?glass`, `?wallpaper=`): a wallpaper behind the page.
+paintPreviewWallpaper();
 
 async function main() {
   const snap = IS_TAURI ? await settingsBridge.get() : demoSnapshot();

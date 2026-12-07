@@ -42,7 +42,7 @@ export const ROWS: Record<PageId | "about", string[]> = {
   ],
   panel: ["drop.tapOpens", "drop.autoClose", "drop.pagesTitle", ...DEFAULT_PAGES.map((p) => `drop.page.${p.id}`)],
   today: ["today.city", "today.units", "today.calendars", "today.addCalendar", "today.icloud", "today.remind", "today.countdownTitle"],
-  appearance: ["appearance.theme", "appearance.tone", "appearance.accent"],
+  appearance: ["appearance.theme", "appearance.tone", "appearance.accent", "appearance.glass"],
   personality: [
     "personality.mascot",
     "personality.mascotSize",

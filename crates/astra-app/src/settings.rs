@@ -87,7 +87,10 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
         // Copied out first: `build()` waits for the main thread, and a lock
         // held across it would deadlock any command there that takes it.
         let title = app.state::<Arc<AppCore>>().catalog.lock().t("settings.title", &[]);
-        let theme = window_theme(app.state::<Arc<AppCore>>().appearance.lock().theme);
+        let (theme, glass) = {
+            let a = app.state::<Arc<AppCore>>().appearance.lock().clone();
+            (window_theme(a.theme), a.glass)
+        };
         // 920 × 640 (more with a larger text size: the page is zoomed as a
         // whole, so the window grows with it), or what a small or scaled
         // screen has room for (a 1366 × 768 laptop at 125 % has 576 logical
@@ -99,9 +102,10 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
             .inner_size(width, height)
             .min_inner_size(f64::min(760.0, width), f64::min(520.0, height))
             .center();
-        // Windows 11's Mica behind the page; elsewhere (Windows 10, Linux) an
-        // opaque window: the page paints its own background (data-mica).
-        let built = with_backdrop(built, theme)
+        // Windows 11's Mica (Acrylic with the glass) behind the page; elsewhere
+        // (Windows 10, Linux) an opaque window: the page paints its own
+        // background (data-mica).
+        let built = with_backdrop(built, theme, glass)
             .theme(theme)
             .focused(true)
             // Every WebView2 in the process must be created with the same
@@ -144,19 +148,33 @@ pub(crate) fn grow_windows(app: &AppHandle, core: &AppCore) {
 
 /// Mica behind a window where there is Mica (Windows 11); otherwise an opaque
 /// window in the theme's colour (the page paints over it: `data-mica`).
+/// With the glass (Appearance) and where Windows has it, Acrylic instead:
+/// Mica only tints with the wallpaper, Acrylic blurs whatever is behind the
+/// window (other windows too), which is what glass looks like.
 pub(crate) fn with_backdrop<'a, R: tauri::Runtime, M: Manager<R>>(
     builder: WebviewWindowBuilder<'a, R, M>,
     theme: Option<tauri::Theme>,
+    glass: bool,
 ) -> WebviewWindowBuilder<'a, R, M> {
     if astra_platform::os::mica() {
         builder
             .transparent(true)
-            .effects(EffectsBuilder::new().effect(Effect::Mica).build())
+            .effects(EffectsBuilder::new().effect(backdrop(glass)).build())
             .background_color(Color(0, 0, 0, 0))
     } else if theme == Some(tauri::Theme::Light) {
         builder.background_color(Color(236, 236, 239, 255))
     } else {
         builder.background_color(Color(31, 31, 35, 255))
+    }
+}
+
+/// The system material behind Settings: Acrylic for the glass where Windows
+/// draws it as a system backdrop (Windows 11 22H2), Mica otherwise.
+fn backdrop(glass: bool) -> Effect {
+    if glass && astra_platform::os::acrylic() {
+        Effect::Acrylic
+    } else {
+        Effect::Mica
     }
 }
 
@@ -212,6 +230,9 @@ pub struct SettingsSnapshot {
     system_reduced_motion: bool,
     /// Windows' text size, contrast theme, transparency and accent colour.
     system_look: astra_platform::look::SystemLook,
+    /// The wallpaper's colour and brightness, while the glass or the
+    /// «Wallpaper» accent wants them (and once read).
+    wallpaper: Option<crate::wallpaper::WallpaperInfo>,
     autostart: bool,
     /// Laptop or desktop, how it is powered, and whether ASTRA is saving battery.
     device: crate::power::DeviceStatus,
@@ -255,6 +276,8 @@ pub struct PlatformInfo {
     pub mirrors: bool,
     /// Windows 11's Mica behind Settings and the setup (else an opaque page).
     pub mica: bool,
+    /// Acrylic behind Settings with the glass: a real blur of what is behind.
+    pub acrylic: bool,
     /// The screen can be recorded here (Windows 10 1903+).
     pub record: bool,
 }
@@ -279,6 +302,7 @@ pub fn platform() -> PlatformInfo {
             sound: sound_available(),
             mirrors: astra_platform::mirror::available(),
             mica: astra_platform::os::mica(),
+            acrylic: astra_platform::os::acrylic(),
             record: astra_platform::record::available(),
         };
     }
@@ -296,6 +320,7 @@ pub fn platform() -> PlatformInfo {
         sound: sound_available(),
         mirrors: astra_platform::mirror::available(),
         mica: false,
+        acrylic: false,
         record: astra_platform::record::available(),
     }
 }
@@ -448,6 +473,7 @@ pub fn snapshot(core: &AppCore) -> SettingsSnapshot {
         region_locale: astra_platform::region_locale(),
         system_reduced_motion: core.system_reduced_motion.load(std::sync::atomic::Ordering::Relaxed),
         system_look: core.system_look.lock().clone(),
+        wallpaper: crate::wallpaper::current(),
         autostart: astra_platform::autostart::autostart_command(AUTOSTART_NAME).is_some(),
         device: crate::power::status(core),
         platform: platform(),
@@ -766,11 +792,21 @@ pub(crate) fn general_applied(app: &AppHandle, core: &Arc<AppCore>, previous: &G
     }
 }
 
-/// Mica (and the title bar) follow the chosen theme, not only Windows'.
+/// Mica (and the title bar) follow the chosen theme, not only Windows'; the
+/// glass swaps Mica for Acrylic in the open windows (Settings, the setup); the wallpaper is
+/// followed while the glass or its accent wants it.
 pub(crate) fn appearance_applied(app: &AppHandle, next: &AppearanceConfig) {
     if let Some(w) = app.get_webview_window(LABEL) {
         let _ = w.set_theme(window_theme(next.theme));
     }
+    if astra_platform::os::mica() {
+        for label in [LABEL, crate::setup::LABEL] {
+            if let Some(w) = app.get_webview_window(label) {
+                let _ = w.set_effects(EffectsBuilder::new().effect(backdrop(next.glass)).build());
+            }
+        }
+    }
+    crate::wallpaper::apply(app, next);
 }
 
 /// Windows' display language or regional formats changed: "Automatic" follows

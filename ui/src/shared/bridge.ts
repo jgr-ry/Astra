@@ -39,14 +39,24 @@ export type ThemePref = "system" | "dark" | "light";
 export type MotionPreset = "full" | "balanced" | "minimal" | "reduced";
 /** The drop's own colour: black, white, or white with the light theme. */
 export type DropTone = "dark" | "light" | "system";
-/** Where the accent colour comes from: Windows' own, or ASTRA's blue. */
-export type AccentSource = "windows" | "astra";
+/** Where the accent colour comes from: Windows' own, ASTRA's blue, or the wallpaper's. */
+export type AccentSource = "windows" | "astra" | "wallpaper";
 export type TextSize = "system" | "normal" | "large" | "larger" | "largest";
 
 export interface AppearanceConfig {
   theme: ThemePref;
   dropTone: DropTone;
   accent: AccentSource;
+  /** «Liquid Glass»: the island, the drop, the panel and Settings as tinted glass (off: solid). */
+  glass: boolean;
+}
+
+/** The wallpaper's colour and brightness (crates/astra-app/src/wallpaper.rs), while wanted. */
+export interface WallpaperInfo {
+  /** `#rrggbb`; null for a wallpaper without colour. */
+  accent: string | null;
+  /** 0 (black) – 1 (white): the top fifth, behind the island. */
+  topLuminance: number;
 }
 
 /** Settings › Accessibility (crates/astra-core/src/config/domains.rs). */
@@ -715,6 +725,8 @@ export interface PlatformInfo {
   capture: "exclude" | "hide" | null;
   /** Windows 11's Mica behind Settings and the setup (Windows 10, Linux: an opaque page). */
   mica?: boolean;
+  /** Acrylic behind Settings with the glass (Windows 11 22H2): a real blur of what is behind. */
+  acrylic?: boolean;
   /** Each app's volume and the microphone (the Sound page). */
   sound?: boolean;
   /** The resting notch can be drawn on other screens too (Windows). */
@@ -939,6 +951,8 @@ export interface SettingsSnapshot {
   regionLocale: string;
   systemReducedMotion: boolean;
   systemLook: SystemLook;
+  /** The wallpaper's colour and brightness, while the glass or the «Wallpaper» accent wants them. */
+  wallpaper?: WallpaperInfo | null;
   autostart: boolean;
   device: DeviceStatus;
   /** What this system lets ASTRA do (Linux is a beta). */

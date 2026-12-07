@@ -4,8 +4,9 @@
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES } from "../panel/router";
 import { createSignal, type Accessor } from "solid-js";
-import { DEFAULT_HOME, DEFAULT_ICLOUD, DEFAULT_IPHONE, DEFAULT_LIVE, DEFAULT_PERSONALITY, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
+import { DEFAULT_HOME, DEFAULT_ICLOUD, DEFAULT_IPHONE, DEFAULT_LIVE, DEFAULT_PERSONALITY, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type AppearanceConfig, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
 import { Catalog } from "../shared/i18n";
+import { PREVIEW_WALLPAPER_INFO, previewWallpaper } from "../shared/look";
 
 export interface SettingsStore {
   snap: Accessor<SettingsSnapshot | null>;
@@ -248,7 +249,7 @@ export function demoSnapshot(): SettingsSnapshot {
     // `?wayland` shows Settings as Linux on Wayland sees it.
     platform: new URLSearchParams(location.search).has("wayland")
       ? { os: "linux", drop: false, notifications: false, hotkeys: false, clipboard: false, fullscreen: false, terminal: false, capture: null, mica: false, record: false }
-      : { os: "windows", drop: true, notifications: true, hotkeys: true, clipboard: true, fullscreen: true, terminal: true, capture: "exclude", mirrors: true, record: true },
+      : { os: "windows", drop: true, notifications: true, hotkeys: true, clipboard: true, fullscreen: true, terminal: true, capture: "exclude", mirrors: true, record: true, acrylic: true },
     screens: [
       { key: "DELL", name: "DELL U2720Q", primary: true, width: 2560, height: 1440 },
       { key: "LG", name: null, primary: false, width: 1920, height: 1080 },
@@ -257,7 +258,18 @@ export function demoSnapshot(): SettingsSnapshot {
     actions: ["openApp", "openSettings", "openLink", "searchFiles", "openFile", "readFile", "media", "volume", "doNotDisturb", "screenshot", "clipboard"],
     // `?updates` shows the page with a release server set up.
     updates: { current: "0.1.0", configured: new URLSearchParams(location.search).has("updates"), host: "github.com", supported: true },
-    appearance: { theme: "system", dropTone: "dark", accent: "windows" },
+    // `?glass` shows the glass on; `?accent=wallpaper` the wallpaper's colour
+    // (the preview's wallpaper, `?wallpaper=vivid|light|dark`).
+    appearance: {
+      theme: "system",
+      dropTone: "dark",
+      accent: (new URLSearchParams(location.search).get("accent") as AppearanceConfig["accent"] | null) ?? "windows",
+      glass: new URLSearchParams(location.search).has("glass"),
+    },
+    wallpaper: (() => {
+      const w = previewWallpaper();
+      return w ? PREVIEW_WALLPAPER_INFO[w] : null;
+    })(),
     motion: { preset: "full", followSystem: true },
     accessibility: { textSize: "system", increaseContrast: false, followSystemContrast: true, reduceTransparency: false, followSystemTransparency: true },
     developer: { outline: false, verbose: false },

@@ -50,8 +50,11 @@ interface Props {
   contrast?: boolean;
   /** The drop's own colour: black (default) or white. */
   tone?: "dark" | "light";
-  /** The accent colour (`#rrggbb`): Windows' or ASTRA's. */
+  /** The accent colour (`#rrggbb`): Windows', the wallpaper's or ASTRA's. */
   accent?: string;
+  /** «Liquid Glass» (Settings › Appearance), with how much its tint covers
+   *  what is behind (0–1, look.ts `glassTint`); null: the solid drop. */
+  glass?: { tint: number } | null;
   outline: boolean;
   /** What the open panel shows. */
   view: ViewSpec;
@@ -77,6 +80,7 @@ export function Bubble(props: Props): JSX.Element {
   let ripple!: SVGCircleElement;
   let content!: HTMLDivElement;
   let compact!: HTMLDivElement;
+  const glassPaths: SVGPathElement[] = [];
   let mascotSlot: HTMLDivElement | undefined;
   const compactSides: HTMLDivElement[] = [];
   let debug: HTMLDivElement | undefined;
@@ -101,7 +105,7 @@ export function Bubble(props: Props): JSX.Element {
 
   onMount(() => {
     ctl = new BubbleController(
-      { stage, drop, liquid, film, drip, ripple, content, compact, compactSides, mascot: mascotSlot ?? null, debug: debug ?? null },
+      { stage, drop, liquid, film, drip, ripple, content, compact, compactSides, mascot: mascotSlot ?? null, debug: debug ?? null, glass: glassPaths },
       props.placement,
       props.reducedMotion,
     );
@@ -111,6 +115,7 @@ export function Bubble(props: Props): JSX.Element {
       if (p !== "peek" && p !== "hover") setLook(0);
       props.onPresence?.(p);
     };
+    ctl.setGlass(!!props.glass);
     props.bindClose?.(() => ctl.close());
     const tap = (x: number) => {
       if (!ctl.machine.expanded) {
@@ -220,6 +225,14 @@ export function Bubble(props: Props): JSX.Element {
     const k = props.textScale ?? 1;
     if (ctl) ctl.setTextScale(k);
   });
+  // The glass: the layers fade in over the tinted drop (bubble.css), and its
+  // paths follow the outline only while it is on.
+  createEffect(() => {
+    const g = props.glass;
+    stage.toggleAttribute("data-glass", !!g);
+    if (g) stage.style.setProperty("--glass-tint", String(g.tint));
+    ctl?.setGlass(!!g);
+  });
   createEffect(() => {
     stage.toggleAttribute("data-contrast", !!props.contrast);
     stage.dataset.tone = props.tone ?? "dark";
@@ -260,6 +273,28 @@ export function Bubble(props: Props): JSX.Element {
             <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur" />
             <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8.6" />
           </filter>
+          {/* «Liquid Glass» (bubble.css): gradients in the shape's own box,
+              so the light follows it as it grows; drawn once per change of
+              the outline, nothing moves at rest. */}
+          <linearGradient id="glass-sheen" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" class="glass-stop" stop-opacity="0.2" />
+            <stop offset="0.28" class="glass-stop" stop-opacity="0.06" />
+            <stop offset="0.62" class="glass-stop" stop-opacity="0" />
+            <stop offset="1" class="glass-stop" stop-opacity="0.05" />
+          </linearGradient>
+          <linearGradient id="glass-rim" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" class="glass-stop" stop-opacity="0.85" />
+            <stop offset="0.3" class="glass-stop" stop-opacity="0.22" />
+            <stop offset="0.7" class="glass-stop" stop-opacity="0.1" />
+            <stop offset="1" class="glass-stop" stop-opacity="0.5" />
+          </linearGradient>
+          <radialGradient id="glass-glow" cx="0.5" cy="1.05" r="0.75">
+            <stop offset="0" class="glass-accent" stop-opacity="0.3" />
+            <stop offset="1" class="glass-accent" stop-opacity="0" />
+          </radialGradient>
+          <clipPath id="glass-inside">
+            <path ref={(el) => glassPaths.push(el)} />
+          </clipPath>
         </defs>
         <g ref={liquid} class="liquid-g">
           <rect ref={film} class="film" x="0" y="-11" width="0" height="10.4" />
@@ -271,6 +306,12 @@ export function Bubble(props: Props): JSX.Element {
             aria-expanded={expanded()}
             shape-rendering="geometricPrecision"
           />
+        </g>
+        <g class="glass" aria-hidden="true">
+          <path ref={(el) => glassPaths.push(el)} class="glass-glow" />
+          <path ref={(el) => glassPaths.push(el)} class="glass-sheen" />
+          <path ref={(el) => glassPaths.push(el)} class="glass-edge" clip-path="url(#glass-inside)" />
+          <path ref={(el) => glassPaths.push(el)} class="glass-rim" />
         </g>
         <ellipse ref={drip} class="drip" rx="2.5" ry="2.5" />
         <circle ref={ripple} class="ripple" r="10" />

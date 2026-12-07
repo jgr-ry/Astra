@@ -1,3 +1,11 @@
+/* The accent is a colour the browser knows how to blend: a new one (the
+   wallpaper changed, another source chosen) cross-fades (.stage below). */
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0a84ff;
+}
+
 .stage {
   position: fixed;
   inset: 0;
@@ -1218,7 +1226,8 @@
   transition:
     opacity 260ms cubic-bezier(0.4, 0, 0.2, 1),
     transform 260ms cubic-bezier(0.4, 0, 0.2, 1),
-    filter 260ms ease;
+    filter 260ms ease,
+    --accent 700ms ease;
   transform-origin: 50% 0;
 }
 
@@ -1235,4 +1244,154 @@
 .stage[data-reduced][data-fading] {
   transform: none;
   filter: none;
+}
+
+/* ── «Liquid Glass» (Settings › Appearance) ────────────────────────────────
+   What is real and what is drawn: this window is a transparent strip across
+   the top of the screen, and the drop moves inside it. Windows' materials
+   (Mica, Acrylic) fill a window's whole rectangle — they would frost the
+   whole strip, not the shape — and clipping the window to the shape every
+   frame (a window region) is a window update per frame with jagged edges;
+   `backdrop-filter` in WebView2 only blurs the page's own content, not the
+   desktop. So the glass here is drawn, not blurred:
+   - a tint: the drop's own colour at `--glass-tint` (look.ts `glassTint`),
+     the scrim that keeps text readable — stronger over a bright wallpaper;
+   - a sheen from the top (the inner highlight) and a band of light just
+     inside the edge, where real glass bends the light most (the refraction);
+   - a lit rim, bright at the top left with a glint at the bottom right;
+   - a glow of the accent at the bottom, and a soft shadow under it all.
+   The gradients are in the shape's own box, so the light follows it as it
+   grows. All of it is painted only when the outline changes: nothing moves
+   (and nothing costs) at rest.
+   The closed notch stays solid: it stands for the camera cut-out of a
+   notched screen and has to melt into the bezel. It turns to glass as it
+   opens, and back as it closes. */
+.glass {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.glass-stop {
+  stop-color: #fff;
+}
+
+.glass-accent {
+  stop-color: var(--accent);
+}
+
+.glass-glow {
+  fill: url(#glass-glow);
+}
+
+.glass-sheen {
+  fill: url(#glass-sheen);
+}
+
+/* Twice as wide as it shows: the outer half is clipped off (#glass-inside). */
+.glass-edge {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.09);
+  stroke-width: 9px;
+}
+
+.glass-rim {
+  fill: none;
+  stroke: url(#glass-rim);
+  stroke-width: 1.2px;
+  opacity: 0.85;
+  transition: opacity 320ms ease;
+}
+
+.liquid {
+  transition: filter 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Only its opacity: the liquid filter (#goo) switches on and off at once. */
+.liquid-g {
+  transition: opacity 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.drip {
+  transition: fill-opacity 420ms ease;
+}
+
+.stage[data-glass] .glass {
+  opacity: 1;
+}
+
+.stage[data-glass] .liquid-g {
+  opacity: var(--glass-tint, 0.72);
+}
+
+.stage[data-glass] .drip {
+  fill-opacity: var(--glass-tint, 0.72);
+}
+
+.stage[data-glass] .liquid {
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.22));
+}
+
+/* The light catches the rim as the pointer comes to it. */
+.stage[data-glass][data-presence="hover"] .glass-rim,
+.stage[data-glass][data-presence="expanded"] .glass-rim,
+.stage[data-glass][data-presence="interactive"] .glass-rim {
+  opacity: 1;
+}
+
+/* White glass: the light inside is softer, the edge darker so it shows on a
+   light wallpaper (the drop's hairline, under the tint, stays too). */
+.stage[data-glass][data-tone="light"] .glass-edge {
+  stroke: rgb(255 255 255 / 0.4);
+}
+
+.stage[data-glass][data-tone="light"] .glass-rim {
+  stroke: rgb(0 0 0 / 0.14);
+}
+
+/* More contrast (Accessibility): a plain, strong edge all round (the tint is
+   stronger too: look.ts). */
+.stage[data-glass][data-contrast] .glass-rim {
+  stroke: rgb(var(--fg) / 0.55);
+  stroke-width: 1.6px;
+  opacity: 1;
+}
+
+/* The closed notch stays solid (see above). */
+.stage[data-glass][data-mode="notch"]:not([data-presence="expanded"], [data-presence="interactive"]) .liquid-g {
+  opacity: 1;
+}
+
+.stage[data-glass][data-mode="notch"]:not([data-presence="expanded"], [data-presence="interactive"]) .glass {
+  opacity: 0;
+}
+
+.stage[data-glass][data-mode="notch"]:not([data-presence="expanded"], [data-presence="interactive"]) .liquid {
+  filter: none;
+}
+
+/* Reduced motion: the glass and its light change at once, nothing glides. */
+.stage[data-reduced] .glass,
+.stage[data-reduced] .glass-rim,
+.stage[data-reduced] .liquid,
+.stage[data-reduced] .liquid-g,
+.stage[data-reduced] .drip {
+  transition: none;
+}
+
+/* The panel's controls as glassy pills: a lit top edge and a hairline rim. */
+.stage[data-glass] .pill {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.14);
+}
+
+.stage[data-glass] .pill.primary {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    0 2px 8px rgb(0 0 0 / 0.18);
+}
+
+.stage[data-glass] .icon-button:hover {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
 }

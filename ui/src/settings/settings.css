@@ -4,6 +4,15 @@
    line) and inset grouped cards of rows with hairline separators. Colours
    come from the theme variables below; the accent from Appearance. */
 
+/* The accent is a colour the browser can blend: a new one (the wallpaper
+   changed, another source chosen) cross-fades instead of jumping (the
+   transition is set with the glass, at the end). */
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0a84ff;
+}
+
 :root {
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
@@ -1056,6 +1065,20 @@ select {
 
 .home-preview[data-tone="light"] .shape-preview-content rect:not(:first-child):not(:last-child) {
   fill: rgba(0, 0, 0, 0.18);
+}
+
+/* The glass (Appearance): the preview's shape tinted, with a lit rim. */
+.home-preview .shape-preview-shape {
+  transition:
+    fill-opacity 420ms ease,
+    stroke 420ms ease;
+}
+
+.home-preview[data-glass] .shape-preview-shape {
+  fill-opacity: 0.62;
+  stroke: rgba(255, 255, 255, 0.5);
+  stroke-width: 1px;
+  paint-order: normal;
 }
 
 .home-look {
@@ -3295,4 +3318,210 @@ select {
   margin-right: 8px;
   color: #ff9f0a;
   background: rgb(255 159 10 / 0.16);
+}
+
+/* ── «Liquid Glass» (Appearance) ──────────────────────────────────────────
+   Real blur: on Windows 11 22H2 and later the window's own backdrop turns
+   from Mica to Acrylic (settings.rs `backdrop`), and Windows blurs whatever
+   is behind the window — the desktop and other windows. The page then lays
+   glass over it: translucent cards lit from the top, a bright hairline rim,
+   pills for every control, and a scrim (the content's tint) that keeps the
+   text at 4.5:1 whatever shows through. With Mica only (Windows 11 21H2)
+   the same layers sit on Mica; with no system material at all (Windows 10,
+   Linux) the window's background is drawn: a frosted wash of the accent.
+   `backdrop-filter` is not used: in WebView2 it would only blur the page's
+   own (flat) content, at a cost. Nothing here moves at rest. */
+:root:not([data-reduced]) {
+  transition: --accent 700ms ease;
+}
+
+:root[data-reduced] {
+  transition: none;
+}
+
+:root[data-glass][data-theme="dark"] {
+  /* What shows through is anything: the scrim and the text are set so
+     every line reads at 4.5:1 even over a bright, busy wallpaper. */
+  --content: rgba(18, 18, 24, 0.56);
+  --text-2: rgba(255, 255, 255, 0.7);
+  --text-3: rgba(255, 255, 255, 0.72);
+  --group: linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.035));
+  --group-border: rgba(255, 255, 255, 0.13);
+  --group-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 10px 30px rgba(0, 0, 0, 0.2);
+  --separator: rgba(255, 255, 255, 0.08);
+  --field: rgba(255, 255, 255, 0.07);
+  --field-hover: rgba(255, 255, 255, 0.11);
+  --button: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.06));
+  --button-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1));
+  --button-edge: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 1px 4px rgba(0, 0, 0, 0.2);
+  --segment-thumb: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.09));
+  --track: rgba(255, 255, 255, 0.16);
+  --glass-rim: rgba(255, 255, 255, 0.2);
+  --glass-lit: rgba(255, 255, 255, 0.28);
+}
+
+:root[data-glass][data-theme="light"] {
+  --content: rgba(255, 255, 255, 0.4);
+  --text-2: rgba(0, 0, 0, 0.66);
+  --text-3: rgba(0, 0, 0, 0.58);
+  --group: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.6));
+  --group-border: rgba(255, 255, 255, 0.85);
+  --group-shadow: inset 0 1px 0 #fff, 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 10px 30px rgba(30, 40, 80, 0.1);
+  --field: rgba(120, 120, 135, 0.1);
+  --field-hover: rgba(120, 120, 135, 0.15);
+  --button: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.7));
+  --button-hover: linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.85));
+  --button-edge: inset 0 1px 0 #fff, 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(30, 40, 80, 0.1);
+  --segment-thumb: linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.82));
+  --track: rgba(0, 0, 0, 0.12);
+  --glass-rim: rgba(255, 255, 255, 0.9);
+  --glass-lit: #fff;
+}
+
+/* More contrast (Accessibility): a stronger scrim and edges that show. */
+:root[data-glass][data-contrast][data-theme="dark"] {
+  --content: rgba(16, 16, 20, 0.66);
+  --group-border: rgba(255, 255, 255, 0.34);
+  --separator: rgba(255, 255, 255, 0.24);
+  --track: rgba(255, 255, 255, 0.4);
+  --glass-rim: rgba(255, 255, 255, 0.45);
+}
+
+:root[data-glass][data-contrast][data-theme="light"] {
+  --content: rgba(255, 255, 255, 0.7);
+  --group-border: rgba(0, 0, 0, 0.32);
+  --separator: rgba(0, 0, 0, 0.24);
+  --track: rgba(0, 0, 0, 0.4);
+  --glass-rim: rgba(0, 0, 0, 0.3);
+}
+
+/* The content pane: a sheet of glass with a lit top-left rim. */
+:root[data-glass] .content {
+  box-shadow:
+    inset 1px 1px 0 var(--glass-rim),
+    inset 0 18px 40px -30px var(--glass-lit);
+}
+
+/* Cards: the rim is brighter along the top, where the light comes from. */
+:root[data-glass] .group {
+  border-top-color: var(--glass-lit);
+  border-radius: 16px;
+}
+
+/* Every control a pill. */
+:root[data-glass] :is(.button, .select select, .segmented, .search input) {
+  border-radius: 999px;
+}
+
+:root[data-glass] .segmented-thumb,
+:root[data-glass] .segmented button {
+  border-radius: 999px;
+}
+
+:root[data-glass] .segmented-thumb {
+  box-shadow:
+    inset 0 1px 0 var(--glass-lit),
+    0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+:root[data-glass] .segmented,
+:root[data-glass] .search input {
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-rim),
+    inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+:root[data-glass] .toggle {
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-rim),
+    inset 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+:root[data-glass] .toggle[data-on] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.12);
+}
+
+/* The knob: a bead of glass, lit on top. */
+:root[data-glass] .toggle-thumb {
+  background: linear-gradient(180deg, #fff, #ececf0);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 2px 5px rgba(0, 0, 0, 0.25),
+    0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+
+:root[data-glass] .button[data-kind="primary"] {
+  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 86%, #000));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* The chosen page: a pill of the accent, lit on top. */
+:root[data-glass] .cat {
+  border-radius: 10px;
+}
+
+:root[data-glass] .cat[data-on] :is(.cat-home-sub, .cat-hit-page) {
+  opacity: 1;
+  color: var(--on-accent, #fff);
+}
+
+:root[data-glass] .cat[data-on] {
+  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 86%, #000));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 2px 8px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+/* No system material (Windows 10, Linux): the window draws a frosted wash of
+   the accent over the theme's colour instead of a flat one. */
+:root[data-glass]:is([data-os="linux"], [data-mica="false"])[data-theme="dark"] body.settings-body {
+  background:
+    radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%),
+    radial-gradient(80% 70% at 100% 100%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    linear-gradient(160deg, #2b2b33, #1c1c21);
+}
+
+:root[data-glass]:is([data-os="linux"], [data-mica="false"])[data-theme="light"] body.settings-body {
+  background:
+    radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
+    radial-gradient(80% 70% at 100% 100%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+    linear-gradient(160deg, #f4f4f7, #e3e4ea);
+}
+
+/* Switching the glass on or off cross-fades the whole page (look.ts). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Browser preview only (`?glass`, `?wallpaper=`): what Windows puts behind
+   the window, over the preview's wallpaper — Acrylic with the glass (a
+   strong blur and a tint), Mica without it (a stronger blur, near opaque). */
+:root[data-preview-wallpaper] body.settings-body {
+  backdrop-filter: blur(90px) saturate(1.2);
+}
+
+:root[data-preview-wallpaper][data-theme="dark"] body.settings-body {
+  background: rgba(32, 32, 36, 0.86);
+}
+
+:root[data-preview-wallpaper][data-theme="light"] body.settings-body {
+  background: rgba(240, 240, 244, 0.86);
+}
+
+:root[data-preview-wallpaper][data-glass][data-acrylic] body.settings-body {
+  backdrop-filter: blur(40px) saturate(1.8);
+}
+
+:root[data-preview-wallpaper][data-glass][data-acrylic][data-theme="dark"] body.settings-body {
+  background: rgba(36, 36, 40, 0.6);
+}
+
+:root[data-preview-wallpaper][data-glass][data-acrylic][data-theme="light"] body.settings-body {
+  background: rgba(246, 246, 248, 0.6);
 }

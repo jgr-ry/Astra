@@ -56,7 +56,10 @@ export function HomePage(props: { store: SettingsStore }): JSX.Element {
   const [hover, setHover] = createSignal(false);
 
   const systemAccent = () => s().systemLook?.accent ?? null;
-  const swatch = (a: AccentSource) => (a === "astra" ? ASTRA_BLUE : (systemAccent() ?? ASTRA_BLUE));
+  const swatch = (a: AccentSource) => (a === "astra" ? ASTRA_BLUE : a === "wallpaper" ? (s().wallpaper?.accent ?? systemAccent() ?? ASTRA_BLUE) : (systemAccent() ?? ASTRA_BLUE));
+  const accentName = (a: AccentSource) => (a === "astra" ? t("appearance.accentAstra") : a === "wallpaper" ? t("appearance.accentWallpaper") : t("appearance.accentWindows"));
+  // The wallpaper's colour only where it can be read (Windows).
+  const sources = (): AccentSource[] => (s().platform?.os === "linux" ? ["windows", "astra"] : ["windows", "wallpaper", "astra"]);
 
   const value = (sw: HomeSwitch): boolean =>
     sw.domain === "features"
@@ -88,6 +91,7 @@ export function HomePage(props: { store: SettingsStore }): JSX.Element {
             class="home-preview"
             data-tone={tone()}
             data-theme={theme()}
+            data-glass={s().appearance.glass ? "" : undefined}
             style={{ "--preview-accent": accentOf(s()) }}
             aria-label={t("home.preview")}
             title={t("home.preview")}
@@ -150,9 +154,9 @@ export function HomePage(props: { store: SettingsStore }): JSX.Element {
                 {t("home.accent")}
               </span>
               <div class="swatches" role="radiogroup" aria-labelledby="home-accent">
-                <For each={["windows", "astra"] as AccentSource[]}>
+                <For each={sources()}>
                   {(a) => {
-                    const name = () => (a === "astra" ? t("appearance.accentAstra") : t("appearance.accentWindows"));
+                    const name = () => accentName(a);
                     const on = () => (s().appearance.accent ?? "windows") === a;
                     return (
                       <button
@@ -169,7 +173,7 @@ export function HomePage(props: { store: SettingsStore }): JSX.Element {
                     );
                   }}
                 </For>
-                <span class="swatch-name">{(s().appearance.accent ?? "windows") === "astra" ? t("appearance.accentAstra") : t("appearance.accentWindows")}</span>
+                <span class="swatch-name">{accentName(s().appearance.accent ?? "windows")}</span>
               </div>
             </div>
           </div>

@@ -1,6 +1,6 @@
 //! Reacting to Windows: animation effects switched, text size, contrast
-//! theme, transparency or accent colour changed, language or regional formats
-//! changed, sleep and wake, lock and unlock, power changes.
+//! theme, transparency or accent colour changed, the wallpaper changed,
+//! language or regional formats changed, sleep and wake, lock and unlock, power changes.
 //!
 //! The surface window receives the messages (`astra_platform::watch_system`);
 //! this module turns them into state and events for the rest of ASTRA.
@@ -68,6 +68,7 @@ fn handle(app: &AppHandle, core: &Arc<AppCore>, event: SystemEvent) {
                 crate::settings::broadcast(app, core);
             }
         }
+        SystemEvent::Wallpaper => crate::wallpaper::changed(),
         SystemEvent::Locale => {
             // "Automatic" follows Windows' display language; formats follow the region.
             crate::settings::follow_system_language(app, core);
