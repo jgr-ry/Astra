@@ -125,6 +125,11 @@ export const ROWS: Record<PageId | "about", string[]> = {
     "apple.pairedPhone",
     "apple.lockState",
     "apple.lockWindows",
+    "apple.wakeBack",
+    "apple.welcome",
+    "apple.welcomeMin",
+    "apple.welcomeOnlyAway",
+    "apple.welcomeName",
   ],
   smartHome: [
     "smartHome.feature",

@@ -67,6 +67,7 @@ mod uninstall;
 mod updates;
 mod voice;
 mod wallpaper;
+mod welcome;
 mod whatsnew;
 
 use std::path::Path;

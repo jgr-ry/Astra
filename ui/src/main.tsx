@@ -1021,6 +1021,8 @@ async function main() {
       if (!card || card === backFor || !backReady()) return;
       backFor = card;
       suggest("back");
+      // «Hola de nuevo» greets in the island instead: its tap opens the page.
+      if (card.greeted) return;
       // Just started: the drop is placed first (as for the notes of a start).
       if (!dnd())
         window.setTimeout(
@@ -1892,6 +1894,16 @@ async function main() {
           if (on === "dot") {
             setChosen("inUse");
             return;
+          }
+          // «Hola de nuevo» on show: it goes, and the drop opens on what
+          // arrived meanwhile («Mientras no estabas»), if anything did.
+          const greeting = hud.current()?.hud;
+          if (on === null && greeting?.kind === "welcome") {
+            hud.clear();
+            if (!greeting.quiet && (away.card() !== null || away.open(greeting.since, greeting.until))) {
+              setChosen("back");
+              return;
+            }
           }
           // An island's side bubble or a notch segment opens what it shows, and so does the pill
           // while it shows a call, a meeting, the stopwatch, a download, the

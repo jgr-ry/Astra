@@ -1019,6 +1019,21 @@ pub(crate) fn shown() -> Vec<WinNotification> {
     STATE.lock().as_ref().map(|s| s.items.clone()).unwrap_or_default()
 }
 
+/// The ids among `shown()` that tell of a missed call (for «Hola de nuevo»).
+pub(crate) fn missed_calls() -> BTreeSet<u32> {
+    STATE
+        .lock()
+        .as_ref()
+        .map(|s| {
+            calls_of(&s.ledger, &s.items)
+                .into_iter()
+                .filter(|(_, c)| !c.ringing)
+                .map(|(id, _)| id)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// Copies the one-time code of notification `id`: found again here from the
 /// notification (the page never says what to copy), put on the clipboard
 /// marked private (not in ASTRA's history nor Windows'), and taken off it

@@ -76,10 +76,16 @@ export interface BackCard {
   morning: boolean;
   /** What arrived meanwhile (null: nothing, or «Mientras no estabas» is off). */
   summary: AwaySummary | null;
+  /** «Hola de nuevo» greets in the island just now: the drop does not come
+   *  out for this card (the greeting's tap opens it). */
+  greeted?: boolean;
 }
 
 export interface AwayStore {
   card: Accessor<BackCard | null>;
+  /** «Hola de nuevo» tapped: the page with what arrived between `since` and
+   *  `until`, even with «Mientras no estabas» off. False when nothing did. */
+  open(since: number, until: number): boolean;
   dismiss(): void;
   dispose(): void;
 }
@@ -97,7 +103,7 @@ export function createAwayStore(opts: {
     const s = w.away && e.until > e.since ? summarize(opts.sources, e.since, e.until) : null;
     const summary = s && !isEmpty(s) ? s : null;
     if (!morning && !summary) return;
-    const card = { since: e.since, until: e.until, morning, summary };
+    const card = { since: e.since, until: e.until, morning, summary, greeted: e.greeted ?? false };
     setCard(card);
     opts.onCard(card);
   };
@@ -126,6 +132,12 @@ export function createAwayStore(opts: {
   }
   return {
     card,
+    open(since, until) {
+      const s = summarize(opts.sources, since, until);
+      if (isEmpty(s)) return false;
+      setCard({ since, until, morning: false, summary: s, greeted: true });
+      return true;
+    },
     dismiss: () => setCard(null),
     dispose: () => void unlisten.then((f) => f()),
   };

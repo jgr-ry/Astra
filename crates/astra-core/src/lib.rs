@@ -68,6 +68,7 @@ pub mod tokens;
 pub mod voice;
 pub mod wallpaper;
 pub mod weather;
+pub mod welcome;
 pub mod whatsnew;
 pub mod x509;
 

@@ -451,6 +451,20 @@ pub struct GeneralConfig {
     /// The paired phone it follows: its Bluetooth address, 12 hexadecimal
     /// digits (`D0D2B0123456`); empty: none chosen yet.
     pub lock_phone: String,
+    /// «Encender la pantalla al volver»: after ASTRA locked the PC for the
+    /// phone, the screen comes on when it is back near (`crate::welcome`;
+    /// never unlocks). Off by default.
+    pub wake_back: bool,
+    /// «Hola de nuevo»: after unlocking, a greeting in the island with how
+    /// long the PC was locked and what arrived meanwhile. Off by default.
+    pub welcome_back: bool,
+    /// At least this many minutes locked for the greeting.
+    pub welcome_min_minutes: u16,
+    /// «Solo si se bloqueó al alejarte»: not after a lock of the user's own
+    /// (Win+L, the lid). On by default.
+    pub welcome_only_away: bool,
+    /// The name it greets; empty: the Windows account's first name.
+    pub welcome_name: String,
     /// AirPods ear detection (Settings › iPhone): taking the user's AirPods
     /// out of an ear pauses what plays; put back within a few minutes it
     /// plays on, if ASTRA paused it (`crate::airpods_ear`). Off by default.
@@ -738,6 +752,16 @@ impl GeneralConfig {
         self.lock_phone = crate::proximity::parse_address(&self.lock_phone)
             .map(crate::proximity::format_address)
             .unwrap_or_default();
+        let minutes = &crate::welcome::MIN_MINUTES_RANGE;
+        self.welcome_min_minutes = self.welcome_min_minutes.clamp(*minutes.start(), *minutes.end());
+        self.welcome_name = self
+            .welcome_name
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(crate::welcome::MAX_NAME)
+            .collect::<String>()
+            .trim()
+            .to_string();
         // An endpoint id is a few dozen characters, all printable.
         if self.record_mic_id.len() > 512 || self.record_mic_id.chars().any(char::is_control) {
             self.record_mic_id.clear();
@@ -788,6 +812,11 @@ impl Default for GeneralConfig {
             remote_https: false,
             lock_away: false,
             lock_phone: String::new(),
+            wake_back: false,
+            welcome_back: false,
+            welcome_min_minutes: crate::welcome::DEFAULT_MIN_MINUTES,
+            welcome_only_away: true,
+            welcome_name: String::new(),
             airpods_ear: false,
             airpods_ear_when: crate::airpods_ear::PauseWhen::OneOut,
             airpods_pill: false,
@@ -1424,6 +1453,32 @@ mod tests {
         // Older settings without the fields read as off.
         let old: GeneralConfig = serde_json::from_str(r#"{"phoneName":"PC"}"#).unwrap();
         assert!(!old.lock_away && old.lock_phone.is_empty());
+    }
+
+    #[test]
+    fn welcome_back_is_off_and_greets_only_after_a_lock_for_the_phone() {
+        let g = GeneralConfig::default();
+        assert!(!g.wake_back && !g.welcome_back && g.welcome_only_away);
+        assert_eq!(g.welcome_min_minutes, 5);
+        assert!(g.welcome_name.is_empty());
+        let fixed = GeneralConfig {
+            welcome_min_minutes: 0,
+            welcome_name: format!("  Jose\u{7}{}", "x".repeat(60)),
+            ..GeneralConfig::default()
+        }
+        .sanitized();
+        assert_eq!(fixed.welcome_min_minutes, 1);
+        assert!(fixed.welcome_name.starts_with("Jose") && fixed.welcome_name.chars().count() <= 40);
+        let long = GeneralConfig {
+            welcome_min_minutes: 9_999,
+            ..GeneralConfig::default()
+        }
+        .sanitized();
+        assert_eq!(long.welcome_min_minutes, 240);
+        // Older settings without the fields: off, five minutes, only for the phone.
+        let old: GeneralConfig = serde_json::from_str(r#"{"lockAway":true}"#).unwrap();
+        assert!(old.lock_away && !old.wake_back && !old.welcome_back && old.welcome_only_away);
+        assert_eq!(old.welcome_min_minutes, 5);
     }
 
     #[test]

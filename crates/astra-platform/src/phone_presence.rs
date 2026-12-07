@@ -15,6 +15,24 @@
 //! An unpaired iPhone cannot be followed: its Bluetooth LE advertisements
 //! carry no stable identifier (the address rotates every few minutes).
 //!
+//! **Waking the screen** («Encender la pantalla al volver», `wake_display`):
+//! the screen turned off by the power plan comes back on with user input.
+//! ASTRA resets the display's idle timer (`SetThreadExecutionState` with
+//! `ES_DISPLAY_REQUIRED`, which Microsoft documents as "Forces the display
+//! to be on by resetting the display idle timer") and sends a mouse movement
+//! of zero pixels (`SendInput`): no key, no click, the pointer does not move,
+//! nothing is typed into the lock screen. The first alone does not turn on a
+//! screen that is already off on every PC (it is meant to keep one on); the
+//! second is input as the mouse gives it. While the PC is locked the input
+//! desktop is Windows' sign-in desktop, where input sent from the user's
+//! desktop may be ignored without an error (Microsoft's support blog,
+//! "SendInput doesn't work but it doesn't return an error"): what works is
+//! to be checked on each PC. Never unlocks: Windows does not let an app
+//! sign the user in (only a credential provider, a sign-in component Windows
+//! loads itself, takes part in signing in), and ASTRA touches no PIN or
+//! password. On PCs with Modern Standby the system may sleep when the screen
+//! turns off, and then ASTRA does not run until something wakes it.
+//!
 //! Elsewhere: `Unknown` (not done), and no lock.
 
 use std::time::Duration;
@@ -35,6 +53,12 @@ pub fn supported() -> bool {
 /// Locks the session now (Win+L). Fails off Windows.
 pub fn lock_session() -> Result<(), String> {
     imp::lock_session()
+}
+
+/// Turns the screen on if it went off (see the module's notes): never a
+/// key, never a click, never unlocks. Fails off Windows.
+pub fn wake_display() -> Result<(), String> {
+    imp::wake_display()
 }
 
 #[cfg(windows)]
@@ -87,6 +111,34 @@ mod imp {
         // SAFETY: no arguments; asks Windows to show the lock screen.
         unsafe { LockWorkStation() }.map_err(|e| e.message())
     }
+
+    pub fn wake_display() -> Result<(), String> {
+        use windows::Win32::System::Power::{SetThreadExecutionState, ES_DISPLAY_REQUIRED};
+        use windows::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT, INPUT_0, INPUT_MOUSE, MOUSEEVENTF_MOVE, MOUSEINPUT};
+        // SAFETY: a flag only; without ES_CONTINUOUS it resets the display's
+        // idle timer once and keeps nothing on.
+        let timer = unsafe { SetThreadExecutionState(ES_DISPLAY_REQUIRED) };
+        // A movement of zero pixels: input, with nothing moved or pressed.
+        let still = INPUT {
+            r#type: INPUT_MOUSE,
+            Anonymous: INPUT_0 {
+                mi: MOUSEINPUT {
+                    dx: 0,
+                    dy: 0,
+                    mouseData: 0,
+                    dwFlags: MOUSEEVENTF_MOVE,
+                    time: 0,
+                    dwExtraInfo: 0,
+                },
+            },
+        };
+        // SAFETY: one well-formed INPUT, its size as Windows asks.
+        let sent = unsafe { SendInput(&[still], std::mem::size_of::<INPUT>() as i32) };
+        if timer.0 == 0 && sent == 0 {
+            return Err(windows::core::Error::from_thread().message());
+        }
+        Ok(())
+    }
 }
 
 #[cfg(not(windows))]
@@ -100,6 +152,10 @@ mod imp {
     }
 
     pub fn lock_session() -> Result<(), String> {
+        Err("unsupported".into())
+    }
+
+    pub fn wake_display() -> Result<(), String> {
         Err("unsupported".into())
     }
 }

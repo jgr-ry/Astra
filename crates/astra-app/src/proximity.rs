@@ -11,12 +11,19 @@
 //! 45 s away, nobody typing, once per absence, never before the phone has
 //! been seen). Paused while the session is locked or the PC asleep. Never
 //! unlocks. Logs say when it locked, never the phone's address.
+//!
+//! «Encender la pantalla al volver» (`general.wake_back`): after a lock of
+//! its own, it keeps looking while the PC is locked, every 5 s, and turns
+//! the screen on once the phone is back near for two looks in a row
+//! (astra-core `welcome::Return`; platform `phone_presence::wake_display`).
+//! The PIN or password is still asked: Windows lets no app unlock.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
 use astra_core::proximity::{self, State, Tracker, Verdict};
+use astra_core::welcome::{self, Return, Wake};
 use astra_platform::idle::IdleClock;
 use astra_platform::phone_presence;
 use parking_lot::Mutex;
@@ -64,8 +71,10 @@ pub struct LockStatus {
 }
 
 enum Msg {
-    /// Unlocked or awake: look now, and no lock for a while.
+    /// Awake: look now, and no lock for a while.
     Rest,
+    /// Unlocked: the same, and no more looking for the phone's return.
+    Unlocked,
     Stop,
 }
 
@@ -80,6 +89,8 @@ static STATE: Mutex<LockState> = Mutex::new(LockState::Off);
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 /// The session is locked: nothing is looked for, nothing locked.
 static LOCKED: AtomicBool = AtomicBool::new(false);
+/// «Encender la pantalla al volver» is on.
+static WAKE_BACK: AtomicBool = AtomicBool::new(false);
 
 fn set_state(generation: u64, state: LockState) {
     let mut s = STATE.lock();
@@ -96,8 +107,9 @@ fn wanted(core: &AppCore) -> Option<Option<u64>> {
 }
 
 /// Starts, stops or restarts it as the settings say (at start, and when
-/// `lock_away` or `lock_phone` change).
+/// `lock_away`, `lock_phone` or `wake_back` change).
 pub fn apply(core: &AppCore) {
+    WAKE_BACK.store(core.general.lock().wake_back, Ordering::Relaxed);
     let wanted = wanted(core);
     let mut run = RUN.lock();
     let address = wanted.flatten().filter(|_| phone_presence::supported());
@@ -135,8 +147,27 @@ fn watch(address: u64, generation: u64, rx: &mpsc::Receiver<Msg>) {
     let mut tracker = Tracker::new(now());
     let mut clock = IdleClock::new();
     let every = Duration::from_millis(proximity::CHECK_EVERY_MS);
+    // Locked by ASTRA for the phone: its return is looked for.
+    let mut back: Option<Return> = None;
     loop {
-        if !paused() {
+        let mut wait = every;
+        let watching_return = back.is_some() && LOCKED.load(Ordering::Relaxed) && WAKE_BACK.load(Ordering::Relaxed);
+        if watching_return && !crate::system::suspended() {
+            let seen = phone_presence::check(address, LIMIT);
+            if GENERATION.load(Ordering::SeqCst) != generation {
+                break;
+            }
+            let still = LOCKED.load(Ordering::Relaxed) && WAKE_BACK.load(Ordering::Relaxed);
+            if let Some(r) = back.as_mut().filter(|_| still) {
+                if r.check(seen, now()) == Wake::Screen {
+                    match phone_presence::wake_display() {
+                        Ok(()) => tracing::info!(target: "apple", "screen on: the iPhone is back"),
+                        Err(e) => tracing::warn!(target: "apple", error = %e, "could not turn the screen on"),
+                    }
+                }
+            }
+            wait = Duration::from_millis(welcome::LOCKED_CHECK_MS);
+        } else if !paused() {
             let seen = phone_presence::check(address, LIMIT);
             // Switched off, the session locked or the PC asleep meanwhile.
             if GENERATION.load(Ordering::SeqCst) != generation {
@@ -145,17 +176,31 @@ fn watch(address: u64, generation: u64, rx: &mpsc::Receiver<Msg>) {
             if !paused() {
                 let idle = clock.idle().map(|d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
                 if tracker.check(seen, idle, now()) == Verdict::Lock {
+                    // Told first: Windows reports the lock right after.
+                    crate::welcome::phone_locked();
                     match phone_presence::lock_session() {
-                        Ok(()) => tracing::info!(target: "apple", "PC locked: the iPhone went away"),
+                        Ok(()) => {
+                            tracing::info!(target: "apple", "PC locked: the iPhone went away");
+                            back = Some(Return::new());
+                        }
                         Err(e) => tracing::warn!(target: "apple", error = %e, "could not lock the PC"),
                     }
                 }
                 set_state(generation, tracker.state().into());
             }
         }
-        match rx.recv_timeout(every) {
+        match rx.recv_timeout(wait) {
             Ok(Msg::Stop) | Err(RecvTimeoutError::Disconnected) => break,
-            Ok(Msg::Rest) => tracker.rest(now()),
+            Ok(Msg::Rest) => {
+                tracker.rest(now());
+                if let Some(r) = back.as_mut() {
+                    r.rest();
+                }
+            }
+            Ok(Msg::Unlocked) => {
+                tracker.rest(now());
+                back = None;
+            }
             Err(RecvTimeoutError::Timeout) => {}
         }
     }
@@ -169,7 +214,9 @@ fn paused() -> bool {
 pub fn session_locked(locked: bool) {
     LOCKED.store(locked, Ordering::Relaxed);
     if !locked {
-        rest();
+        if let Some(r) = RUN.lock().as_ref() {
+            let _ = r.tx.send(Msg::Unlocked);
+        }
     }
 }
 

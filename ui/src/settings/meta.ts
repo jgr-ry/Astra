@@ -240,3 +240,9 @@ export const BACKUP_ERRORS = ["invalid", "disk", "tooLarge", "notABackup", "from
 
 /** What Settings › Updates can be told went wrong (crates/astra-app/src/updates.rs). */
 export const UPDATE_ERRORS = ["network", "server", "noBuild", "signature", "install", "busy", "notConfigured", "unsupported", "noUpdate"];
+
+/** «Hola de nuevo»'s minimum time away: the choices, with a hand-edited value kept among them. */
+export function welcomeMinutes(current: number): number[] {
+  const base = [1, 2, 5, 10, 15, 30, 60];
+  return base.includes(current) ? base : [...base, current].sort((a, b) => a - b);
+}
