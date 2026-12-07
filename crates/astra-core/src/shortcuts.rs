@@ -97,6 +97,17 @@ impl Reject {
             Reject::TooMany => "too many requests, wait a minute",
         }
     }
+
+    /// The word for a request to `endpoint`: a bad body says what that one takes.
+    pub fn word_for(self, endpoint: Endpoint) -> &'static str {
+        match (self, endpoint) {
+            (Reject::BadRequest, Endpoint::Focus) => "send {\"focus\":\"Trabajo\",\"on\":true}",
+            (Reject::BadRequest, Endpoint::Open) => "send {\"value\":\"https://… or text\"}",
+            (Reject::BadRequest, Endpoint::Battery) => "send {\"level\":45,\"charging\":false}",
+            (Reject::TooLarge, Endpoint::Focus | Endpoint::Battery) => "too large",
+            _ => self.word(),
+        }
+    }
 }
 
 /// An address of the home network: private IPv4 (10/8, 172.16/12,
@@ -155,13 +166,58 @@ pub struct Head<'a> {
     pub content_length: Option<u64>,
 }
 
-/// The checks that need no body: the path, the method, the token, the size.
-pub fn check_head(head: &Head, token: &str) -> Result<(), Reject> {
-    // The path without a query string; a trailing slash is the same.
-    let path = head.path.split('?').next().unwrap_or("");
-    if path.trim_end_matches('/') != PATH {
-        return Err(Reject::NotFound);
+/// What a Shortcut may post to, each with its own switch: `/push` (a note,
+/// a link or the clipboard), and the iPhone's own (`crate::iphone`): its
+/// Focus, «Abrir en el PC» and its battery.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Endpoint {
+    Push,
+    Focus,
+    Open,
+    Battery,
+}
+
+impl Endpoint {
+    pub const ALL: [Endpoint; 4] = [Endpoint::Push, Endpoint::Focus, Endpoint::Open, Endpoint::Battery];
+
+    pub fn path(self) -> &'static str {
+        match self {
+            Endpoint::Push => PATH,
+            Endpoint::Focus => crate::iphone::PATH_FOCUS,
+            Endpoint::Open => crate::iphone::PATH_OPEN,
+            Endpoint::Battery => crate::iphone::PATH_BATTERY,
+        }
     }
+
+    /// The endpoint a request's path names (no query string; a trailing
+    /// slash is the same), if any.
+    pub fn of_path(path: &str) -> Option<Endpoint> {
+        let path = path.split('?').next().unwrap_or("").trim_end_matches('/');
+        Endpoint::ALL.into_iter().find(|e| e.path() == path)
+    }
+
+    /// The longest body taken: a Focus or a battery level is a few words.
+    pub fn max_body(self) -> usize {
+        match self {
+            Endpoint::Push | Endpoint::Open => MAX_BODY,
+            Endpoint::Focus | Endpoint::Battery => crate::iphone::MAX_SMALL_BODY,
+        }
+    }
+}
+
+/// The checks that need no body: the path, the method, the token, the size.
+/// Only `/push` (the iPhone's own: `check_head_for`).
+pub fn check_head(head: &Head, token: &str) -> Result<(), Reject> {
+    match check_head_for(head, token)? {
+        Endpoint::Push => Ok(()),
+        _ => Err(Reject::NotFound),
+    }
+}
+
+/// The checks that need no body for any endpoint: which one, the method, the
+/// token, the size (each endpoint's own).
+pub fn check_head_for(head: &Head, token: &str) -> Result<Endpoint, Reject> {
+    let endpoint = Endpoint::of_path(head.path).ok_or(Reject::NotFound)?;
     if !head.method.eq_ignore_ascii_case("POST") {
         return Err(Reject::Method);
     }
@@ -169,10 +225,10 @@ pub fn check_head(head: &Head, token: &str) -> Result<(), Reject> {
         Some(t) if valid_token(token) && same_secret(t, token) => {}
         _ => return Err(Reject::Unauthorized),
     }
-    if head.content_length.is_some_and(|n| n > MAX_BODY as u64) {
+    if head.content_length.is_some_and(|n| n > endpoint.max_body() as u64) {
         return Err(Reject::TooLarge);
     }
-    Ok(())
+    Ok(endpoint)
 }
 
 #[derive(Deserialize)]
@@ -422,6 +478,50 @@ mod tests {
             check_head(&head("POST", "/push", Some(&auth), Some(MAX_BODY as u64 + 1)), TOKEN),
             Err(Reject::TooLarge)
         );
+    }
+
+    #[test]
+    fn each_endpoint_by_its_path_with_its_own_size() {
+        let auth = format!("Bearer {TOKEN}");
+        for (path, e) in [
+            ("/push", Endpoint::Push),
+            ("/focus", Endpoint::Focus),
+            ("/open/", Endpoint::Open),
+            ("/battery?x=1", Endpoint::Battery),
+        ] {
+            assert_eq!(
+                check_head_for(&head("POST", path, Some(&auth), Some(10)), TOKEN),
+                Ok(e),
+                "{path}"
+            );
+        }
+        assert_eq!(
+            check_head_for(&head("POST", "/focus", Some(&auth), Some(2_000)), TOKEN),
+            Err(Reject::TooLarge)
+        );
+        assert_eq!(
+            check_head_for(&head("POST", "/open", Some(&auth), Some(2_000)), TOKEN),
+            Ok(Endpoint::Open)
+        );
+        assert_eq!(
+            check_head_for(&head("POST", "/battery", Some("Bearer nope"), None), TOKEN),
+            Err(Reject::Unauthorized)
+        );
+        assert_eq!(
+            check_head_for(&head("GET", "/battery", Some(&auth), None), TOKEN),
+            Err(Reject::Method)
+        );
+        assert_eq!(
+            check_head_for(&head("POST", "/focuss", Some(&auth), None), TOKEN),
+            Err(Reject::NotFound)
+        );
+        // `check_head` is still `/push` alone.
+        assert_eq!(
+            check_head(&head("POST", "/focus", Some(&auth), None), TOKEN),
+            Err(Reject::NotFound)
+        );
+        assert!(Reject::BadRequest.word_for(Endpoint::Focus).contains("focus"));
+        assert_eq!(Reject::TooMany.word_for(Endpoint::Open), Reject::TooMany.word());
     }
 
     #[test]

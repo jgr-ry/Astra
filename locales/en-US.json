@@ -71,7 +71,18 @@
       },
       "modeOn": "On",
       "modeBack": "All as before",
-      "achievement": "Achievement!"
+      "achievement": "Achievement!",
+      "iphoneFocusOn": "{focus} on the iPhone",
+      "iphoneFocusOff": "{focus} off",
+      "iphoneFocusOffAny": "Focus off",
+      "iphoneDid": {
+        "dnd": "Do not disturb",
+        "work": "Work mode",
+        "game": "Game mode",
+        "night": "Night mode"
+      },
+      "iphoneLow": "iPhone battery low",
+      "iphoneCharging": "iPhone charging"
     },
     "live": {
       "deploy": {
@@ -2010,7 +2021,7 @@
     },
     "apple": {
       "title": "iPhone and AirPods",
-      "keywords": "iphone airpods beats apple watch battery case shortcuts dynamic lock lock away phone link localsend whatsapp messages imessage calls codes sms notifications app icloud calendar photos",
+      "keywords": "iphone airpods beats apple watch battery case shortcuts dynamic lock away phone link localsend whatsapp messages imessage calls codes sms notifications app icloud calendar photos focus do not disturb sleep work open on the pc handoff share charging",
       "subtitle": "Your AirPods, your iPhone and this PC. Each with its own switch.",
       "windowsOnly": "Windows only for now.",
       "open": "Open",
@@ -2032,7 +2043,7 @@
       "filesHint": "With LocalSend on the iPhone: drag a file onto the island and drop it on your iPhone.",
       "filesInfo": "On the iPhone, keep LocalSend open while sending or receiving: iOS doesn't let it listen in the background.",
       "scTitle": "iPhone Shortcuts",
-      "scNote": "It uses HTTP on your Wi-Fi (shortcuts don't accept self-made certificates): someone on your network could see the token. With it they can only show a note on the island. If in doubt, make a new one.",
+      "scNote": "It uses HTTP on your Wi-Fi (shortcuts don't accept self-made certificates): someone on your network could see the token. With it they can only show something on the island and, with «From the iPhone to the PC», change Do not disturb or the mode and the battery shown. If in doubt, make a new one.",
       "shortcuts": "Receive from Shortcuts",
       "shortcutsHint": "An iPhone shortcut sends the island a note, a link or text for the PC's clipboard.",
       "shortcutsInfo": "Off, no port is open. On, it listens only on your home network's addresses, on a random port, and asks for the token every time. Text only (64 KB at most), never files, never runs anything; links (http and https only) open when you click Open. Too many tries or wrong tokens and that address waits.",
@@ -2170,7 +2181,58 @@
       "photosAuto": "Find it by itself",
       "photosPickTitle": "The folder where iCloud for Windows keeps your photos",
       "photosAlert": "Alert for each new photo",
-      "photosAlertHint": "The island opens with “New photo from the iPhone”. Off: it only appears in Files."
+      "photosAlertHint": "The island opens with “New photo from the iPhone”. Off: it only appears in Files.",
+      "iphTitle": "From the iPhone to the PC",
+      "iphNote": "They use the URL and token of «iPhone Shortcuts». Each one turns on separately; off, it does not exist.",
+      "iphUrl": "This shortcut's URL",
+      "iphCopyUrl": "Copy URL",
+      "iphNoUrl": "Waiting for the network…",
+      "iphHow": "How to make the shortcut",
+      "iphFocus": "iPhone Focus",
+      "iphFocusHint": "Turn on a Focus on the iPhone and the PC follows: Do not disturb or an ASTRA mode.",
+      "iphFocusInfo": "When it turns off on the iPhone, ASTRA undoes only what it did: if Do not disturb was already on, or you change mode meanwhile, it leaves it. It remembers even if you restart the PC.",
+      "iphFocusMap": "What each Focus does",
+      "iphFocusMapHint": "By its name on the iPhone, ignoring case and accents. Those not listed do nothing.",
+      "iphFocusName": "Focus name",
+      "iphFocusAdd": "Add",
+      "iphFocusRemove": "Remove {name}",
+      "iphFocusNow": "Following now: {focus}",
+      "iphModesOff": "ASTRA's modes are off (Personality): only Do not disturb will do anything.",
+      "iphAction": {
+        "nothing": "Nothing",
+        "dnd": "Do not disturb",
+        "work": "Work mode",
+        "game": "Game mode",
+        "night": "Night mode"
+      },
+      "iphFocusStep1": "1. In Shortcuts › Automation, tap + and choose «Focus». Pick the Focus (for example, Work), tick «When Turning On» and «Run Immediately».",
+      "iphFocusStep2": "2. Add the «Get Contents of URL» action and paste this shortcut's URL.",
+      "iphFocusStep3": "3. Expand it: Method POST. Under Headers, «Authorization» with «Bearer », a space and the token.",
+      "iphFocusStep4": "4. Request Body: JSON. Add «focus» (Text) with the Focus name and «on» (Boolean) set to True.",
+      "iphFocusStep5": "5. Repeat with «When Turning Off» and «on» set to False. One pair for each Focus to follow.",
+      "iphOpen": "Open on the PC",
+      "iphOpenHint": "From Share on the iPhone: a link or text reaches the island, with Open or Copy.",
+      "iphOpenInfo": "Nothing ever opens by itself: links (http and https only) wait for you to press Open and show their domain. Anything else is text to copy, cut at 4000 characters.",
+      "iphOpenStep1": "1. In Shortcuts, make a new shortcut. In its details (ⓘ), turn on «Show in Share Sheet» with URLs and text.",
+      "iphOpenStep2": "2. Add «Get Contents of URL» and paste this shortcut's URL.",
+      "iphOpenStep3": "3. Expand it: Method POST. Under Headers, «Authorization» with «Bearer », a space and the token.",
+      "iphOpenStep4": "4. Request Body: JSON. Add «value» (Text) and choose «Shortcut Input».",
+      "iphOpenStep5": "5. In Safari or any app: Share › your shortcut. It shows on the PC's island.",
+      "iphBattery": "iPhone battery",
+      "iphBatteryHint": "Next to the PC's on the island, and an alert when it runs low.",
+      "iphBatteryInfo": "The iPhone only sends it when an automation runs (a level, the charger), not all the time: the island shows when it arrived. Turned off, ASTRA forgets it.",
+      "iphLow": "Alert below",
+      "iphLowHint": "An alert on the island when it reaches this level while not charging.",
+      "iphLast": "Last reading",
+      "iphLastNone": "None has arrived yet.",
+      "iphLastText": "{level} · {ago}",
+      "iphLastCharging": "{level}, charging · {ago}",
+      "iphBatteryStep1": "1. In Shortcuts › Automation, tap + and choose «Battery Level» («Falls Below» 20 %) or «Charger». Tick «Run Immediately».",
+      "iphBatteryStep2": "2. Add «Get Battery Level», then «Get Contents of URL» with this shortcut's URL.",
+      "iphBatteryStep3": "3. Expand it: Method POST. Under Headers, «Authorization» with «Bearer », a space and the token.",
+      "iphBatteryStep4": "4. Request Body: JSON. Add «level» (Number) with «Battery Level» and «charging» (Boolean): True for «Charger connected», otherwise False.",
+      "iphBatteryStep5": "5. Make as many as you like: below 50 %, below 20 %, charger connected and disconnected.",
+      "iphCopied": "URL copied."
     },
     "smartHome": {
       "title": "Home",
@@ -2843,7 +2905,8 @@
     "battery": "Battery",
     "of": "{a} of {b}",
     "free": "{a} free",
-    "batteryCharging": "{level}, charging"
+    "batteryCharging": "{level}, charging",
+    "iphone": "iPhone"
   },
   "notifications": {
     "title": "Notifications",
@@ -3746,7 +3809,10 @@
     "copyFailed": "Couldn't copy",
     "open": "Open",
     "openFailed": "Couldn't open the link",
-    "close": "Close"
+    "close": "Close",
+    "titleHandoff": "From the iPhone, to open here",
+    "titleHandoffText": "Text from the iPhone",
+    "cut": "Shortened"
   },
   "dropSend": {
     "files": {

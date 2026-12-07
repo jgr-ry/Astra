@@ -1,10 +1,12 @@
-// The machine at a glance: CPU (with its last minute), memory, battery, disk.
+// The machine at a glance: CPU (with its last minute), memory, battery, disk,
+// and the iPhone's battery when its Shortcut tells it (state/iphone.ts).
 // Sampled once a second (every 3 s while saving battery), only while this view
 // is on screen. The CPU line outlives the page (it is built again each time it
 // opens): back within a minute, it goes on from where it was.
 
 import { createEffect, createSignal, For, onCleanup, Show, untrack, type Accessor, type JSX } from "solid-js";
-import { IS_TAURI, systemBridge, type SystemSample } from "../../shared/bridge";
+import { IS_TAURI, systemBridge, type IphoneBattery, type SystemSample } from "../../shared/bridge";
+import { SAY_AGE_MS } from "../../state/iphone";
 import type { Catalog } from "../../shared/i18n";
 import type { ViewSpec } from "../Panel";
 import "./system.css";
@@ -26,13 +28,16 @@ interface CpuLine {
   at: number;
 }
 
-export function systemView(catalog: Catalog, open: Accessor<boolean>, saving: Accessor<boolean>): ViewSpec {
+export function systemView(catalog: Catalog, open: Accessor<boolean>, saving: Accessor<boolean>, iphone: Accessor<IphoneBattery | null> = () => null): ViewSpec {
   const [values, set] = createSignal<number[]>([]);
   const line: CpuLine = { values, set, at: 0 };
   return {
     id: "system",
-    size: { width: 440, height: 150 },
-    render: () => <SystemPanel catalog={catalog} open={open} saving={saving} line={line} />,
+    // One more row for the iPhone's battery, when there is one.
+    get size() {
+      return { width: 440, height: iphone() ? 192 : 150 };
+    },
+    render: () => <SystemPanel catalog={catalog} open={open} saving={saving} line={line} iphone={iphone} />,
   };
 }
 
@@ -41,7 +46,7 @@ function demo(prev: SystemSample | null): SystemSample {
   return { cpu, memoryUsed: 11.2 * 1024 ** 3, memoryTotal: 32 * 1024 ** 3, battery: 76, charging: true, diskFree: 312 * 1024 ** 3, diskTotal: 931 * 1024 ** 3 };
 }
 
-function SystemPanel(props: { catalog: Catalog; open: Accessor<boolean>; saving: Accessor<boolean>; line: CpuLine }): JSX.Element {
+function SystemPanel(props: { catalog: Catalog; open: Accessor<boolean>; saving: Accessor<boolean>; line: CpuLine; iphone: Accessor<IphoneBattery | null> }): JSX.Element {
   const c = props.catalog;
   const t = (k: string, a?: Record<string, string>) => c.t(`system.${k}`, a);
   const [sample, setSample] = createSignal<SystemSample | null>(null);
@@ -125,6 +130,24 @@ function SystemPanel(props: { catalog: Catalog; open: Accessor<boolean>; saving:
               <div style={{ transform: `scaleX(${sample()!.battery! / 100})` }} />
             </div>
           </div>
+        </Show>
+        <Show when={props.iphone()}>
+          {(b) => (
+            <div class="sys-row sys-iphone">
+              <div class="sys-row-head">
+                <span class="sys-label">{t("iphone")}</span>
+                <span class="sys-value">
+                  {b().charging ? t("batteryCharging", { level: c.percent(b().percent) }) : c.percent(b().percent)}
+                  <Show when={Date.now() - b().at > SAY_AGE_MS}>
+                    <span class="sys-ago"> · {c.ago(b().at, Date.now(), "short")}</span>
+                  </Show>
+                </span>
+              </div>
+              <div class="sys-bar" data-low={b().percent < 20 && !b().charging ? "" : undefined} data-charging={b().charging ? "" : undefined}>
+                <div style={{ transform: `scaleX(${b().percent / 100})` }} />
+              </div>
+            </div>
+          )}
         </Show>
       </div>
     </div>

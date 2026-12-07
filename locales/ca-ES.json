@@ -71,7 +71,18 @@
       },
       "modeOn": "Activat",
       "modeBack": "Tot com abans",
-      "achievement": "Assoliment!"
+      "achievement": "Assoliment!",
+      "iphoneFocusOn": "{focus} a l'iPhone",
+      "iphoneFocusOff": "{focus} desactivat",
+      "iphoneFocusOffAny": "Concentració desactivada",
+      "iphoneDid": {
+        "dnd": "No molestis",
+        "work": "Mode Feina",
+        "game": "Mode Joc",
+        "night": "Mode Nit"
+      },
+      "iphoneLow": "Bateria baixa de l'iPhone",
+      "iphoneCharging": "iPhone carregant"
     },
     "live": {
       "deploy": {
@@ -2010,7 +2021,7 @@
     },
     "apple": {
       "title": "iPhone i AirPods",
-      "keywords": "iphone airpods beats apple watch rellotge bateria estoig dreceres shortcuts bloqueig dinamic dinàmic bloquejar allunyar enllaç mobil mòbil phone link localsend whatsapp missatges imessage trucades codis sms avisos app icloud calendari fotos",
+      "keywords": "iphone airpods beats apple watch rellotge bateria estoig dreceres shortcuts bloqueig dinamic dinàmic bloquejar allunyar enllaç mobil mòbil phone link localsend whatsapp missatges imessage trucades codis sms avisos app icloud calendari fotos concentracio concentració focus no molestis dormir feina obrir al pc handoff compartir de l'iphone carrega",
       "subtitle": "Els teus AirPods, el teu iPhone i aquest PC. Cada cosa amb el seu interruptor.",
       "windowsOnly": "De moment, només a Windows.",
       "open": "Obre",
@@ -2032,7 +2043,7 @@
       "filesHint": "Amb LocalSend a l'iPhone: arrossega un fitxer a l'illa i deixa'l anar sobre el teu iPhone.",
       "filesInfo": "A l'iPhone, tingues LocalSend obert mentre envies o reps: iOS no el deixa escoltant en segon pla.",
       "scTitle": "Dreceres de l'iPhone",
-      "scNote": "Va per HTTP a la teva wifi (les dreceres no accepten certificats propis): algú de la mateixa xarxa podria veure el testimoni. Amb ell només es pot mostrar una nota a l'illa. Si en sospites, demana'n un de nou.",
+      "scNote": "Va per HTTP a la teva wifi (les dreceres no accepten certificats propis): algú de la mateixa xarxa podria veure el testimoni. Amb ell només es pot mostrar alguna cosa a l'illa i, amb «De l'iPhone al PC», canviar No molestis o el mode i la bateria que es veu. Si en sospites, demana'n un de nou.",
       "shortcuts": "Rebre des de Dreceres",
       "shortcutsHint": "Una drecera de l'iPhone envia a l'illa una nota, un enllaç o text per al porta-retalls del PC.",
       "shortcutsInfo": "Desactivat, no hi ha cap port obert. Activat, escolta només a les adreces de la xarxa de casa, en un port a l'atzar, i demana el testimoni a cada enviament. Només text (64 KB com a màxim), mai fitxers, mai no executa res; els enllaços (només http i https) s'obren quan prems Obre. Massa intents o testimonis erronis i aquella adreça s'espera.",
@@ -2170,7 +2181,58 @@
       "photosAuto": "Buscar-la sola",
       "photosPickTitle": "La carpeta on l'iCloud per al Windows desa les teves fotos",
       "photosAlert": "Avisar de cada foto nova",
-      "photosAlertHint": "S'obre l'illa amb «Foto nova de l'iPhone». Apagat: només apareix a Fitxers."
+      "photosAlertHint": "S'obre l'illa amb «Foto nova de l'iPhone». Apagat: només apareix a Fitxers.",
+      "iphTitle": "De l'iPhone al PC",
+      "iphNote": "Fan servir l'URL i el testimoni de «Dreceres de l'iPhone». Cadascun s'activa per separat; desactivat, no existeix.",
+      "iphUrl": "URL d'aquesta drecera",
+      "iphCopyUrl": "Copiar l'URL",
+      "iphNoUrl": "Esperant la xarxa…",
+      "iphHow": "Com crear la drecera",
+      "iphFocus": "Concentració de l'iPhone",
+      "iphFocusHint": "En activar un mode de concentració a l'iPhone, el PC el segueix: No molestis o un mode d'ASTRA.",
+      "iphFocusInfo": "En desactivar-lo a l'iPhone, ASTRA desfà només el que va fer: si No molestis ja hi era, o canvies de mode mentrestant, ho deixa com està. Ho recorda encara que reiniciïs el PC.",
+      "iphFocusMap": "Què fa cada mode",
+      "iphFocusMapHint": "Pel seu nom a l'iPhone, sense importar majúscules ni accents. Els que no hi són no fan res.",
+      "iphFocusName": "Nom del mode",
+      "iphFocusAdd": "Afegir",
+      "iphFocusRemove": "Treure {name}",
+      "iphFocusNow": "Ara segueix: {focus}",
+      "iphModesOff": "Els modes d'ASTRA estan desactivats (Personalitat): només No molestis farà alguna cosa.",
+      "iphAction": {
+        "nothing": "Res",
+        "dnd": "No molestis",
+        "work": "Mode Feina",
+        "game": "Mode Joc",
+        "night": "Mode Nit"
+      },
+      "iphFocusStep1": "1. A Dreceres › Automatització, toca + i tria «Mode de concentració». Escull el mode (per exemple, Feina), marca «En activar-se» i «Executar immediatament».",
+      "iphFocusStep2": "2. Afegeix l'acció «Obtenir el contingut de l'URL» i enganxa l'URL d'aquesta drecera.",
+      "iphFocusStep3": "3. Desplega-la: Mètode POST. A Capçaleres, «Authorization» amb «Bearer », un espai i el testimoni.",
+      "iphFocusStep4": "4. Cos de la sol·licitud: JSON. Afegeix «focus» (Text) amb el nom del mode i «on» (Booleà) a Cert.",
+      "iphFocusStep5": "5. Repeteix amb «En desactivar-se» i «on» a Fals. Una parella per cada mode que vulguis seguir.",
+      "iphOpen": "Obrir al PC",
+      "iphOpenHint": "Des de Compartir a l'iPhone: un enllaç o un text arriba a l'illa, amb Obrir o Copiar.",
+      "iphOpenInfo": "Mai no s'obre res sol: els enllaços (només http i https) esperen que premis Obrir i es veuen amb el seu domini. Qualsevol altra cosa és text per copiar, retallat a 4000 caràcters.",
+      "iphOpenStep1": "1. A Dreceres, crea una drecera nova. Als seus detalls (ⓘ), activa «Mostrar al full Compartir» amb URL i text.",
+      "iphOpenStep2": "2. Afegeix «Obtenir el contingut de l'URL» i enganxa l'URL d'aquesta drecera.",
+      "iphOpenStep3": "3. Desplega-la: Mètode POST. A Capçaleres, «Authorization» amb «Bearer », un espai i el testimoni.",
+      "iphOpenStep4": "4. Cos de la sol·licitud: JSON. Afegeix «value» (Text) i tria «Entrada de la drecera».",
+      "iphOpenStep5": "5. A Safari o qualsevol app: Compartir › la teva drecera. Surt a l'illa del PC.",
+      "iphBattery": "Bateria de l'iPhone",
+      "iphBatteryHint": "Al costat de la del PC a l'illa, i un avís quan en queda poca.",
+      "iphBatteryInfo": "L'iPhone només l'envia quan salta una automatització (un nivell, el carregador), no contínuament: l'illa mostra quan va arribar. En desactivar-ho, ASTRA l'oblida.",
+      "iphLow": "Avisar per sota de",
+      "iphLowHint": "Un avís a l'illa en arribar a aquest nivell sense carregar.",
+      "iphLast": "Última lectura",
+      "iphLastNone": "Encara no n'ha arribat cap.",
+      "iphLastText": "{level} · {ago}",
+      "iphLastCharging": "{level}, carregant · {ago}",
+      "iphBatteryStep1": "1. A Dreceres › Automatització, toca + i tria «Nivell de bateria» («Baixa per sota de» 20 %) o «Carregador». Marca «Executar immediatament».",
+      "iphBatteryStep2": "2. Afegeix «Obtenir el nivell de bateria» i, després, «Obtenir el contingut de l'URL» amb l'URL d'aquesta drecera.",
+      "iphBatteryStep3": "3. Desplega-la: Mètode POST. A Capçaleres, «Authorization» amb «Bearer », un espai i el testimoni.",
+      "iphBatteryStep4": "4. Cos de la sol·licitud: JSON. Afegeix «level» (Número) amb «Nivell de bateria» i «charging» (Booleà): Cert si és «Carregador connectat», si no Fals.",
+      "iphBatteryStep5": "5. Crea les que vulguis: en baixar del 50 %, del 20 %, en connectar i desconnectar el carregador.",
+      "iphCopied": "URL copiada."
     },
     "smartHome": {
       "title": "Casa",
@@ -2843,7 +2905,8 @@
     "battery": "Bateria",
     "of": "{a} de {b}",
     "free": "{a} lliures",
-    "batteryCharging": "{level}, carregant"
+    "batteryCharging": "{level}, carregant",
+    "iphone": "iPhone"
   },
   "notifications": {
     "title": "Notificacions",
@@ -3746,7 +3809,10 @@
     "copyFailed": "No s'ha pogut copiar",
     "open": "Obre",
     "openFailed": "No s'ha pogut obrir l'enllaç",
-    "close": "Tanca"
+    "close": "Tanca",
+    "titleHandoff": "De l'iPhone, per obrir aquí",
+    "titleHandoffText": "Text des de l'iPhone",
+    "cut": "Retallat"
   },
   "dropSend": {
     "files": {

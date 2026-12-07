@@ -126,6 +126,7 @@
     "allow-shortcuts-copy",
     "allow-remote-send-clipboard",
     "allow-shortcuts-open",
+    "allow-iphone-status",
     "allow-home-status",
     "allow-home-act",
     "allow-home-snapshot",

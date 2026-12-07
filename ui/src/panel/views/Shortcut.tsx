@@ -1,6 +1,8 @@
 // Something an iPhone Shortcut sent (crates/astra-app/src/shortcuts.rs): a
 // note with Copy, a link with Open (opened only on that click, http/https
-// only), or text that is already on the PC's clipboard. Shown once.
+// only), or text that is already on the PC's clipboard. Shown once. The same
+// card for «Abrir en el PC» (crates/astra-app/src/iphone.rs, `handoff`): a
+// link with Abrir (its domain large) or text with Copiar, cut if long.
 
 import { createSignal, Match, Show, Switch, type JSX } from "solid-js";
 import type { Catalog } from "../../shared/i18n";
@@ -41,7 +43,12 @@ function Shortcut(props: { catalog: Catalog; store: ShortcutStore; close: () => 
               </svg>
             </span>
             <div class="sc-body">
-              <span class="sc-title">{note() ?? t(p().kind === "link" ? "titleLink" : p().kind === "clipboard" ? "titleClipboard" : "titleText")}</span>
+              <span class="sc-title">
+                {note() ?? t(p().handoff ? (p().kind === "link" ? "titleHandoff" : "titleHandoffText") : p().kind === "link" ? "titleLink" : p().kind === "clipboard" ? "titleClipboard" : "titleText")}
+                <Show when={p().cut && !note()}>
+                  <span class="sc-cut"> · {t("cut")}</span>
+                </Show>
+              </span>
               <Switch>
                 <Match when={p().kind === "link"}>
                   <span class="sc-host">{hostOf(p().value)}</span>

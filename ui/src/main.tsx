@@ -105,6 +105,7 @@ import { createHudStore, sampleHud, type Hud } from "./state/hud";
 import { createMascotStore, previewPose } from "./state/mascot";
 import { createDownloadingStore } from "./state/downloading";
 import { createDeviceBatteryStore } from "./state/deviceBattery";
+import { createIphoneStore, iphoneLow, lowest } from "./state/iphone";
 import physics from "./shared/tokens/physics.json";
 import {
   bridge,
@@ -682,6 +683,8 @@ async function main() {
     // A browser download going on, and Bluetooth devices low on battery (M-5).
     const downloading = createDownloadingStore();
     const deviceBattery = createDeviceBatteryStore();
+    // The iPhone's battery, from its Shortcut (Settings › iPhone): beside them.
+    const iphone = createIphoneStore();
     const reminders = createRemindersStore();
     const [reminderDraft, setReminderDraft] =
       createSignal<ReminderDraftText | null>(null);
@@ -1462,7 +1465,14 @@ async function main() {
             };
           })(),
           deviceBattery: (() => {
-            const d = deviceBattery.low()[0];
+            const d = lowest([
+              deviceBattery.low()[0],
+              iphoneLow(
+                iphone.battery(),
+                snap()?.general.iphone?.lowBattery ?? 20,
+                Math.max(minute(), Date.now()),
+              ),
+            ]);
             return d
               ? {
                   name: d.name,
@@ -1657,7 +1667,7 @@ async function main() {
         void whatsNewBridge.seen();
         closePanel();
       }),
-      system: systemView(catalog, open, saving),
+      system: systemView(catalog, open, saving, iphone.battery),
       back: backView(catalog, away, today, reminders.list, {
         go: (view) => {
           away.dismiss();

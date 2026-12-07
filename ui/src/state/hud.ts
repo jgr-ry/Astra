@@ -1,14 +1,16 @@
 // Quick alerts (M-6): a second or two in the closed notch or island — the
 // volume, the microphone, a Bluetooth device, the sound moving to another
 // output, Caps Lock or Num Lock, Do not disturb on or off, a screenshot gone
-// to Files, "Copied", the internet gone or back, a VPN up or down — then
+// to Files, "Copied", the internet gone or back, a VPN up or down, a Focus
+// on the iPhone (and what the PC did for it), the iPhone's battery low or
+// charging — then
 // back to whatever was showing. The newest one
 // replaces the one on show. Rust decides what may show
 // (crates/astra-app quick.rs: each alert's switch, Do not disturb, full
 // screen); the drop leaves them out while its panel is open.
 
 import { createSignal, onCleanup, type Accessor } from "solid-js";
-import { on, type AstraMode, type HudEvent } from "../shared/bridge";
+import { on, type AstraMode, type FocusDid, type HudEvent } from "../shared/bridge";
 import type { PillWidth } from "../bodies/bubble/layout";
 
 export type Hud =
@@ -31,7 +33,12 @@ export type Hud =
   /** A mode switched with one touch (Trabajo, Juego, Noche, Normal). */
   | { kind: "mode"; mode: AstraMode }
   /** An achievement just earned: a trophy, confetti and its name. */
-  | { kind: "achievement"; id: string };
+  | { kind: "achievement"; id: string }
+  /** A Focus came on or went off on the iPhone (`focus` empty: whichever),
+   *  and what the PC did («Trabajo en el iPhone → Modo Trabajo»). */
+  | { kind: "iphoneFocus"; focus: string; on: boolean; did: FocusDid }
+  /** The iPhone's battery: low (red), or it started charging (green). */
+  | { kind: "iphoneBattery"; percent: number; charging: boolean; low: boolean };
 
 /** One alert on show: `seq` changes only for a new one (it slides in); the
  *  same kind again (the volume still moving) updates it in place. */
@@ -57,6 +64,8 @@ export const HUD_MS: Record<Hud["kind"], number> = {
   vpn: 1800,
   mode: 1900,
   achievement: 3400,
+  iphoneFocus: 2600,
+  iphoneBattery: 2600,
 };
 
 /** The same alert again (updated in place, no new entrance): the same kind,
@@ -83,6 +92,8 @@ export function hudWidth(h: Hud): PillWidth {
   if (h.kind === "online") return h.wifi ? "lyric" : "label";
   if (h.kind === "vpn") return h.name ? "lyric" : "label";
   if (h.kind === "achievement") return "lyric";
+  if (h.kind === "iphoneFocus") return h.did === "nothing" ? "label" : "lyric";
+  if (h.kind === "iphoneBattery") return "label";
   if (h.kind === "mode") return "label";
   return h.kind === "copied" || h.kind === "screenshot" ? "activity" : "label";
 }
@@ -93,7 +104,8 @@ export function hudOf(e: HudEvent, thumb: (path: string) => string | null): Hud 
 }
 
 /** A sample of each, for the browser preview
- *  (`?hud=volume|mute|mic|bt|output|caps|num|dnd|shot|copied|offline|online|vpn|vpnoff`). */
+ *  (`?hud=volume|mute|mic|bt|output|caps|num|dnd|shot|copied|offline|online|vpn|vpnoff`,
+ *  and the iPhone's: `focus|focusdnd|focusoff|iphonelow|iphonecharging`). */
 export function sampleHud(name: string | null, thumb: string | null = null): Hud | null {
   switch (name) {
     case "volume":
@@ -124,6 +136,16 @@ export function sampleHud(name: string | null, thumb: string | null = null): Hud
       return { kind: "vpn", on: true, name: "Trabajo" };
     case "vpnoff":
       return { kind: "vpn", on: false, name: "Trabajo" };
+    case "focus":
+      return { kind: "iphoneFocus", focus: "Trabajo", on: true, did: "work" };
+    case "focusdnd":
+      return { kind: "iphoneFocus", focus: "Dormir", on: true, did: "dnd" };
+    case "focusoff":
+      return { kind: "iphoneFocus", focus: "Trabajo", on: false, did: "back" };
+    case "iphonelow":
+      return { kind: "iphoneBattery", percent: 18, charging: false, low: true };
+    case "iphonecharging":
+      return { kind: "iphoneBattery", percent: 46, charging: true, low: false };
     default:
       return null;
   }

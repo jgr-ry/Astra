@@ -109,7 +109,23 @@
   gap: 6px;
 }
 
-:root[data-reduced] .sc,
+/* Reduced motion: a short fade, no bounce. */
+:root[data-reduced] .sc {
+  animation: sc-fade 160ms linear both;
+}
+
 :root[data-reduced] .sc-icon {
   animation: none;
+}
+
+@keyframes sc-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* «Abrir en el PC»: text that was cut says so after the title. */
+.sc-cut {
+  color: #ff9f0a;
+  font-weight: 600;
 }

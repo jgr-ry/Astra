@@ -32,6 +32,7 @@ pub mod geometry;
 pub mod i18n;
 pub mod icloud;
 pub mod integrations;
+pub mod iphone;
 pub mod live;
 pub mod lyrics;
 pub mod media;

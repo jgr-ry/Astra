@@ -4,7 +4,7 @@
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES } from "../panel/router";
 import { createSignal, type Accessor } from "solid-js";
-import { DEFAULT_HOME, DEFAULT_ICLOUD, DEFAULT_LIVE, DEFAULT_PERSONALITY, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
+import { DEFAULT_HOME, DEFAULT_ICLOUD, DEFAULT_IPHONE, DEFAULT_LIVE, DEFAULT_PERSONALITY, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
 import { Catalog } from "../shared/i18n";
 
 export interface SettingsStore {
@@ -193,6 +193,8 @@ export function demoSnapshot(): SettingsSnapshot {
       iphonePhotos: new URLSearchParams(location.search).has("icloud"),
       iphonePhotosFolder: "",
       iphonePhotosAlert: false,
+      // `?shortcut` (Settings preview): the iPhone's own switches on, to see the page whole.
+      iphone: new URLSearchParams(location.search).has("shortcut") ? { ...DEFAULT_IPHONE, focus: true, openOnPc: true, battery: true } : { ...DEFAULT_IPHONE },
     },
     features: {
       media: true,

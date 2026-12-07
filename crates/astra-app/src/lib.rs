@@ -23,6 +23,7 @@ mod icloud;
 mod in_use;
 mod input;
 mod integrations;
+mod iphone;
 mod live;
 mod logging;
 mod lyrics;
@@ -576,6 +577,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             shortcuts::shortcuts_copy_setup,
             shortcuts::shortcuts_copy,
             shortcuts::shortcuts_open,
+            iphone::iphone_status,
             remote::remote_setup,
             remote::remote_new_secret,
             remote::remote_copy_link,

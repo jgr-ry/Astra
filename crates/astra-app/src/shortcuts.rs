@@ -12,7 +12,9 @@
 //! nothing is ever run, no file is taken, links wait for a click.
 //!
 //! The same listener serves the island on the phone (`remote`, under
-//! `/r`, with its own secret) while that is on: it runs while either is.
+//! `/r`, with its own secret) while that is on, and the iPhone's own
+//! endpoints (`crate::iphone`: its Focus, «Abrir en el PC», its battery —
+//! each with its own switch, with this token): it runs while any is on.
 //!
 //! Off means off: no socket is open.
 
@@ -24,7 +26,7 @@ use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use astra_core::qr;
-use astra_core::shortcuts::{self, Head, Limiter, Push, Reject};
+use astra_core::shortcuts::{self, Endpoint, Head, Limiter, Push, Reject};
 use bytes::Bytes;
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::Incoming;
@@ -50,6 +52,12 @@ pub struct Pushed {
     pub id: String,
     #[serde(flatten)]
     pub push: Push,
+    /// From «Abrir en el PC» (the iPhone's share sheet), not `/push`.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub handoff: bool,
+    /// The text was longer and was cut (`iphone::MAX_TEXT`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub cut: bool,
 }
 
 /// How the listener stands, for Settings.
@@ -69,6 +77,8 @@ pub struct ShortcutsStatus {
 #[serde(rename_all = "camelCase")]
 pub struct ShortcutsSetup {
     pub url: Option<String>,
+    /// `http://<address>:<port>`, for the iPhone's own paths (`/focus`…).
+    pub base: Option<String>,
     pub token: Option<String>,
     pub url_qr: Option<QrView>,
     pub token_qr: Option<QrView>,
@@ -166,6 +176,12 @@ pub(crate) fn bases() -> Vec<String> {
         .collect()
 }
 
+/// Whether the Shortcuts token is needed: `/push` or any of the iPhone's own.
+fn wants_token(core: &AppCore) -> bool {
+    let push = core.features.lock().shortcuts;
+    push || core.general.lock().iphone.any()
+}
+
 /// The PC's home-network addresses (IPv4 private ranges).
 fn home_addresses() -> BTreeSet<IpAddr> {
     if_addrs::get_if_addrs()
@@ -179,10 +195,8 @@ fn home_addresses() -> BTreeSet<IpAddr> {
 /// Starts or stops listening, as Settings asks (Shortcuts or the island on
 /// the phone: either keeps it open).
 pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
-    let (sc_on, remote_on) = {
-        let f = core.features.lock();
-        (f.shortcuts, f.remote)
-    };
+    let sc_on = wants_token(core);
+    let remote_on = core.features.lock().remote;
     let on = sc_on || remote_on;
     let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     if let Some(stop) = RUN.lock().take() {
@@ -329,6 +343,10 @@ pub(crate) fn refuse(r: Reject) -> Response<Body> {
     reply(r.status(), serde_json::json!({ "ok": false, "error": r.word() }))
 }
 
+fn refuse_for(r: Reject, endpoint: Endpoint) -> Response<Body> {
+    reply(r.status(), serde_json::json!({ "ok": false, "error": r.word_for(endpoint) }))
+}
+
 async fn serve(
     app: AppHandle,
     core: Arc<AppCore>,
@@ -409,9 +427,10 @@ async fn route(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, req: Request<In
     if path == astra_core::remote::PREFIX || path.starts_with(&format!("{}/", astra_core::remote::PREFIX)) {
         return crate::remote::handle(app, core, ip, req, secure).await;
     }
-    if !core.features.lock().shortcuts {
+    // Each endpoint has its own switch: one that is off does not exist.
+    let Some(endpoint) = Endpoint::of_path(path).filter(|e| crate::iphone::enabled(core, *e)) else {
         return refuse(Reject::NotFound);
-    }
+    };
     let allowed = LIMITER.lock().as_mut().is_some_and(|l| l.allow(ip, now_ms()));
     if !allowed {
         return refuse(Reject::TooMany);
@@ -424,25 +443,31 @@ async fn route(app: &AppHandle, core: &Arc<AppCore>, ip: IpAddr, req: Request<In
         authorization: header(hyper::header::AUTHORIZATION),
         content_length: header(hyper::header::CONTENT_LENGTH).and_then(|v| v.trim().parse().ok()),
     };
-    if let Err(r) = shortcuts::check_head(&head, &token) {
+    if let Err(r) = shortcuts::check_head_for(&head, &token) {
         if r == Reject::Unauthorized {
             if let Some(l) = LIMITER.lock().as_mut() {
                 l.failed(ip, now_ms());
             }
             tracing::info!(target: "phone", "shortcuts: a request with a wrong token");
         }
-        return refuse(r);
+        return refuse_for(r, endpoint);
     }
     let body = match tokio::time::timeout(
         Duration::from_secs(10),
-        Limited::new(req.into_body(), shortcuts::MAX_BODY).collect(),
+        Limited::new(req.into_body(), endpoint.max_body()).collect(),
     )
     .await
     {
         Ok(Ok(b)) => b.to_bytes(),
-        Ok(Err(_)) => return refuse(Reject::TooLarge),
-        Err(_) => return refuse(Reject::BadRequest),
+        Ok(Err(_)) => return refuse_for(Reject::TooLarge, endpoint),
+        Err(_) => return refuse_for(Reject::BadRequest, endpoint),
     };
+    if endpoint != Endpoint::Push {
+        return match crate::iphone::take(app, core, endpoint, &body).await {
+            Ok(answer) => reply(200, answer),
+            Err(r) => refuse_for(r, endpoint),
+        };
+    }
     let push = match shortcuts::parse_body(&body) {
         Ok(p) => p,
         Err(r) => return refuse(r),
@@ -461,6 +486,12 @@ fn random_id() -> String {
 
 /// What came: on the clipboard (then said), or shown in the island.
 pub(crate) async fn take(app: &AppHandle, core: &Arc<AppCore>, push: Push) -> Result<(), String> {
+    show(app, core, push, false, false).await
+}
+
+/// What came, from `/push` or (`handoff`) «Abrir en el PC»; `cut`: text
+/// that was cut to fit.
+pub(crate) async fn show(app: &AppHandle, core: &Arc<AppCore>, push: Push, handoff: bool, cut: bool) -> Result<(), String> {
     if let Push::Clipboard(text) = &push {
         if !crate::input::write_text(app, text.clone()).await? {
             return Err("clipboard".into());
@@ -473,7 +504,12 @@ pub(crate) async fn take(app: &AppHandle, core: &Arc<AppCore>, push: Push) -> Re
     };
     // What arrived is never logged, only its kind.
     tracing::info!(target: "phone", kind, "shortcuts: received");
-    let pushed = Pushed { id: random_id(), push };
+    let pushed = Pushed {
+        id: random_id(),
+        push,
+        handoff,
+        cut,
+    };
     *LAST.lock() = Some(pushed.clone());
     let _ = app.emit_to(surface::LABEL, "astra://shortcut", &pushed);
     if !crate::notifications::quiet(core) && !surface::fullscreen_in_front() {
@@ -506,6 +542,7 @@ pub fn shortcuts_setup() -> ShortcutsSetup {
     ShortcutsSetup {
         url_qr: url.as_deref().and_then(qr_of),
         token_qr: token.as_deref().and_then(qr_of),
+        base: bases().into_iter().next(),
         url,
         token,
     }
@@ -515,7 +552,7 @@ pub fn shortcuts_setup() -> ShortcutsSetup {
 #[tauri::command]
 pub async fn shortcuts_new_token(app: AppHandle) -> Result<(), String> {
     let core = app.state::<Arc<AppCore>>().inner().clone();
-    if !core.features.lock().shortcuts {
+    if !wants_token(&core) {
         return Err("off".into());
     }
     let t = tauri::async_runtime::spawn_blocking(|| renew_token(TOKEN_SECRET))
@@ -527,12 +564,17 @@ pub async fn shortcuts_new_token(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Copies the URL or the token (Settings; the page never writes the clipboard).
+/// Copies the URL, the token or (`focus`, `open`, `battery`) the URL of one
+/// of the iPhone's own (Settings; the page never writes the clipboard).
 #[tauri::command]
 pub async fn shortcuts_copy_setup(app: AppHandle, what: String) -> Result<(), String> {
+    let own = |e: Endpoint| bases().into_iter().next().map(|b| format!("{b}{}", e.path()));
     let text = match what.as_str() {
         "url" => status().urls.first().cloned(),
         "token" => TOKEN.lock().clone(),
+        "focus" => own(Endpoint::Focus),
+        "open" => own(Endpoint::Open),
+        "battery" => own(Endpoint::Battery),
         _ => None,
     }
     .ok_or("gone")?;
@@ -565,6 +607,7 @@ pub fn shortcuts_open(id: String) -> Result<(), String> {
         Some(Pushed {
             id: pid,
             push: Push::Link(l),
+            ..
         }) if *pid == id => l.clone(),
         _ => return Err("gone".into()),
     };
