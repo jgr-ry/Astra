@@ -12,7 +12,10 @@
 //!   to this PC (the sound goes out through them);
 //! - **noise control** (`general.airpods_noise`, experimental): the listening
 //!   mode over AAP (`astra_core::aap`) where the platform can open the link
-//!   (`astra_platform::aap`: Linux; Windows has no L2CAP for apps).
+//!   (`astra_platform::aap`: Linux; Windows has no L2CAP for apps);
+//! - **smarter** (airpods_smart.rs): «Cambiar solos al PC», «Aviso de volumen
+//!   alto» and «Olvidaste los AirPods», which hear the AirPods through this
+//!   scan too (the volume warning needs no scan: only the output's meter).
 //!
 //! The first three listen to Apple's Bluetooth LE advertisements (astra-platform
 //! `ble`, passive: nothing is sent), read with `astra_core::airpods` and
@@ -54,24 +57,44 @@ pub struct AirPodsCard {
     pub seen: Seen,
 }
 
-/// What is on, of the four.
+/// What is on, of the four (and the smarter three).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Wants {
     card: bool,
     pill: bool,
     ear: bool,
     noise: bool,
+    smart: crate::airpods_smart::SmartWants,
 }
 
 fn wants(core: &AppCore) -> Wants {
     let card = core.features.lock().airpods;
+    let smart = crate::airpods_smart::wants(core);
     let g = core.general.lock();
     Wants {
         card,
         pill: g.airpods_pill,
         ear: g.airpods_ear,
         noise: g.airpods_noise,
+        smart,
     }
+}
+
+impl Wants {
+    /// The Bluetooth LE scan is needed.
+    fn ble(self) -> bool {
+        self.card || self.pill || self.ear || self.smart.ble()
+    }
+}
+
+/// The app, once `apply` ran (airpods_smart.rs).
+pub(crate) fn app() -> Option<&'static AppHandle> {
+    APP.get()
+}
+
+/// The name of the output the sound goes out through, as last read.
+pub(crate) fn output_name() -> Option<String> {
+    OUTPUT.lock().clone()
 }
 
 struct Running {
@@ -200,8 +223,9 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
             (false, _) => *ear = None,
         }
     }
+    crate::airpods_smart::apply(core);
     apply_noise(app, w);
-    let on = w.card || w.pill || w.ear;
+    let on = w.ble() || w.smart.any();
     let mut run = RUN.lock();
     if on == run.is_some() {
         return;
@@ -232,7 +256,15 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
                     .collect();
                 paired_at = Some(Instant::now());
             }
-            if running.watch.lock().is_none() && tried_at.is_none_or(|t| t.elapsed() >= RETRY_EVERY) {
+            let now = APP.get().map(|a| {
+                let core = a.state::<Arc<AppCore>>().inner().clone();
+                (wants(&core), core)
+            });
+            let ble = now.as_ref().is_some_and(|(w, _)| w.ble());
+            if !ble {
+                // Only the volume warning is on: no scan.
+                running.watch.lock().take();
+            } else if running.watch.lock().is_none() && tried_at.is_none_or(|t| t.elapsed() >= RETRY_EVERY) {
                 tried_at = Some(Instant::now());
                 let w = ble::watch_apple(on_ad);
                 // Switched off while it started: it goes with this.
@@ -240,12 +272,16 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
                     *running.watch.lock() = w;
                 }
             }
-            if EAR.lock().is_some() {
+            let loud = now.as_ref().is_some_and(|(w, _)| w.smart.loud);
+            if EAR.lock().is_some() || loud {
                 if output_at.is_none_or(|t| t.elapsed() >= OUTPUT_EVERY) {
                     read_output();
                     output_at = Some(Instant::now());
                 }
                 ear_tick();
+            }
+            if let Some((_, core)) = &now {
+                crate::airpods_smart::tick(core);
             }
             std::thread::sleep(Duration::from_millis(500));
         }
@@ -257,6 +293,9 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>) {
 
 /// ASTRA is quitting: the scan and the link stop.
 pub fn stop() {
+    if let Some(app) = APP.get() {
+        crate::airpods_smart::stop(&app.state::<Arc<AppCore>>());
+    }
     if let Some(r) = RUN.lock().take() {
         r.stop.store(true, Ordering::Relaxed);
         r.watch.lock().take();
@@ -294,6 +333,9 @@ fn on_ad(ad: ble::AppleAd) {
     // Ear detection: the user's AirPods, connected here and in use.
     if let Some(s) = own {
         let r = s.reading;
+        // The smarter ones (the switch, left by the PC) take what this very
+        // message says, not the batteries filled in from earlier ones.
+        crate::airpods_smart::heard_own(&reading);
         if r.model.shape.has_case() && r.linked && in_use_here(&r.model) {
             let (l, rt) = (r.left.is_some_and(|b| b.in_ear), r.right.is_some_and(|b| b.in_ear));
             ear_observe(Worn { left: l, right: rt });
@@ -347,8 +389,9 @@ fn emit_card(app: &AppHandle, core: &AppCore, seen: Seen, update: bool) {
 /// "Connected" alert is left out.
 pub fn instead_of_connected(app: &AppHandle, core: &AppCore, name: &str) -> bool {
     let w = wants(core);
-    // Ear detection follows where the sound goes: read it again soon.
-    if w.ear {
+    // Ear detection (and the volume warning) follow where the sound goes:
+    // read it again soon.
+    if w.ear || w.smart.loud {
         std::thread::spawn(|| {
             std::thread::sleep(Duration::from_secs(2));
             read_output();
@@ -439,7 +482,7 @@ fn offered(refused: &[NoiseMode]) -> Vec<NoiseMode> {
 /// detection, which then hears the AirPods' own ear notifications), where
 /// the platform has a link at all.
 fn apply_noise(app: &AppHandle, w: Wants) {
-    let wanted = astra_platform::aap::supported() && (w.noise || w.ear);
+    let wanted = astra_platform::aap::supported() && (w.noise || w.ear || w.smart.switch);
     let mut run = NOISE.lock();
     if wanted == run.is_some() {
         return;
@@ -523,7 +566,9 @@ fn noise_loop(stop: &AtomicBool, asks: &mpsc::Receiver<NoiseMode>) {
                 if let Packet::Ears { primary, secondary } = p {
                     // Which bud is the primary is not said here: taken as the
                     // right one (only which buds are in counts).
-                    ear_observe(aap::worn(primary, secondary, false));
+                    let worn = aap::worn(primary, secondary, false);
+                    ear_observe(worn);
+                    crate::airpods_smart::ears(worn);
                 }
             }
             Ok(None) => {

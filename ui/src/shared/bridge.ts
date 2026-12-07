@@ -378,7 +378,13 @@ export type HudEvent =
   | { kind: "vpn"; on: boolean; name: string | null }
   | { kind: "iphoneFocus"; focus: string; on: boolean; did: FocusDid }
   | { kind: "iphoneBattery"; percent: number; charging: boolean; low: boolean }
-  | ({ kind: "airpods" } & AirPodsSeen);
+  | ({ kind: "airpods" } & AirPodsSeen)
+  /** «Sonido en tus AirPods»: the sound moved to `name` (a tap undoes it), or back to `name`. */
+  | { kind: "airpodsRoute"; name: string; back: boolean; undo: boolean }
+  /** «Aviso de volumen alto»: the week's estimated dose past the limit, and the volume it was lowered to. */
+  | { kind: "airpodsLoud"; percent: number; lowered: number | null }
+  /** «Olvidaste los AirPods»: back at the PC, the AirPods were heard next to it. */
+  | { kind: "airpodsLeft"; model: string };
 
 export interface GeneralConfig {
   language: { mode: "auto" } | { mode: "manual"; tag: string };
@@ -437,6 +443,18 @@ export interface GeneralConfig {
   airpodsPill?: boolean;
   /** The AirPods' listening mode from the Sound page and the palette (experimental; Linux). */
   airpodsNoise?: boolean;
+  /** «Cambiar solos al PC»: put in, the sound moves to the AirPods connected here. */
+  airpodsSwitch?: boolean;
+  /** Both out for `airpodsSwitchMinutes`, back to the previous output. */
+  airpodsSwitchBack?: boolean;
+  /** 1, 2, 5, 10 or 15. */
+  airpodsSwitchMinutes?: number;
+  /** «Aviso de volumen alto»: the week's estimated dose against the WHO's limit (Windows). */
+  airpodsLoud?: boolean;
+  /** Warned, the volume goes down to a safe level by itself. */
+  airpodsLoudLower?: boolean;
+  /** «Olvidaste los AirPods»: the PC locked and the AirPods still heard next to it (Windows). */
+  airpodsLeft?: boolean;
   /** What a new screenshot does: its thumbnail with actions, or only into Files. */
   shotAfter?: ShotAfter;
   /** The user's own sounds: event → the file kept in ASTRA's `sounds` folder. */
@@ -1794,6 +1812,8 @@ export interface BackEvent {
   until: number;
   /** The first time back this morning (from 5:00, once a day). */
   morning: boolean;
+  /** «Olvidaste los AirPods»: the model of the AirPods heard next to the PC meanwhile. */
+  airpodsLeft?: string | null;
 }
 
 export const awayBridge = {
@@ -2146,7 +2166,20 @@ export interface NoiseStatus {
   /** The modes they take (empty until they said theirs). */
   modes: NoiseMode[];
 }
+/** «Aviso de volumen alto» as the week stands (crates/astra-app airpods_smart.rs). */
+export interface HearingStatus {
+  /** The output's level can be read here (Windows). */
+  supported: boolean;
+  on: boolean;
+  /** The last seven days as a share of the WHO's weekly limit, estimated. */
+  percent: number;
+  /** The last minute's estimated level through the AirPods, while they play. */
+  nowDb: number | null;
+}
 export const airpodsBridge = {
+  /** «Deshacer» on «Sonido en tus AirPods»: true when it went back. */
+  undoRoute: () => call<boolean>("airpods_route_undo"),
+  hearing: () => call<HearingStatus>("airpods_hearing"),
   noise: () => call<NoiseStatus>("airpods_noise"),
   setNoise: (mode: NoiseMode) => attempt<NoiseStatus>("airpods_noise_set", { mode }),
 };

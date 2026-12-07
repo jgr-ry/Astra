@@ -92,6 +92,7 @@
     "allow-sound-outputs",
     "allow-sound-set-output",
     "allow-airpods-noise",
+    "allow-airpods-route-undo",
     "allow-airpods-noise-set",
     "allow-files-list",
     "allow-files-open",

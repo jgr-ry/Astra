@@ -1309,6 +1309,11 @@
           "what": "El certificado de la autoridad de la isla en el móvil (HTTPS)",
           "where": "…\\state\\remote-ca.der",
           "howLong": "Hasta que borres los datos"
+        },
+        "21": {
+          "what": "La exposición al sonido de cada día por los AirPods (un número por día, estimado)",
+          "where": "…\\state\\hearing.json",
+          "howLong": "Siete días, solo con «Aviso de volumen alto»"
         }
       },
       "openData": "Abrir carpeta de datos",
@@ -2266,7 +2271,30 @@
         "iphone": "iPhone",
         "icloud": "iCloud",
         "shortcuts": "Atajos"
-      }
+      },
+      "smartTitle": "Más listos",
+      "smartNote": "Cada uno con su interruptor. Nada sale de tu PC.",
+      "autoSwitch": "Cambiar solos al PC",
+      "autoSwitchHint": "Al ponerte los AirPods, si están conectados a este PC, el sonido pasa a ellos. Con «Deshacer».",
+      "autoSwitchInfo": "Solo cuando te los pones (no si ya los llevabas puestos al abrir ASTRA) y solo si están conectados a este PC: los AirPods no se conectan solos a Windows como a un Mac, así que antes tienen que estar conectados. Si en los últimos 3 minutos elegiste tú otra salida, no cambia nada. «Sonido en tus AirPods» aparece unos segundos en la isla o la muesca: tócala para deshacer. Usa la detección de oído por Bluetooth (en Linux, la conexión directa).",
+      "autoBack": "Volver a la salida de antes",
+      "autoBackHint": "Al quitarte los dos AirPods un rato, el sonido vuelve adonde iba.",
+      "autoBackMin": "Volver tras",
+      "autoBackMinHint": "Minutos con los dos fuera (o en el estuche) antes de volver.",
+      "autoBackMinutes": "{count} min",
+      "loud": "Aviso de volumen alto",
+      "loudHint": "Como en el iPhone: avisa si esta semana pasas del límite de la OMS (80 dB durante 40 h).",
+      "loudInfo": "Es una estimación, no una medida. El iPhone usa perfiles calibrados de cada AirPods; Windows no los tiene, así que ASTRA calcula el nivel con el volumen de Windows y el medidor de pico de la salida (como si a todo volumen sonaran a unos 100 dB) y suma la exposición de los últimos 7 días con la regla de la OMS (3 dB más, la mitad de tiempo). No sabe cómo te ajustan las almohadillas ni si llevas la cancelación de ruido. Solo mientras suena por AirPods; solo se guardan los totales de cada día en tu PC. Solo en Windows.",
+      "loudLower": "Bajar el volumen solo",
+      "loudLowerHint": "Al avisar, baja el volumen a un nivel seguro (unos 80 dB). Puedes volver a subirlo.",
+      "loudWeek": "Esta semana",
+      "loudWeekText": "{percent} % del límite semanal (estimado)",
+      "loudWeekNow": "{percent} % del límite semanal · ahora unos {db} dB (estimado)",
+      "loudOver": "Por encima",
+      "loudUnder": "Bien",
+      "leftBehind": "Olvidaste los AirPods",
+      "leftBehindHint": "Si el PC se bloquea y tus AirPods se siguen oyendo junto a él, te lo dice al volver.",
+      "leftBehindInfo": "Al bloquearse el PC (tú, Windows o «Bloquear al alejarte»), ASTRA escucha si tus AirPods siguen a un metro o dos y fuera de los oídos pasado un minuto. Al desbloquear, «Tus AirPods se quedaron junto al PC» en la isla y una línea en «Mientras no estabas». Solo sabe lo que oye por Bluetooth: no sabe dónde estás tú, y en el estuche cerrado los AirPods casi no emiten, así que puede no avisar. No envía nada al iPhone: eso lo hace Buscar del iPhone («Avisar si me lo dejo»). Solo en Windows."
     },
     "smartHome": {
       "title": "Casa",
@@ -2937,7 +2965,8 @@
       }
     },
     "chat": "La IA te ha respondido",
-    "ok": "Entendido"
+    "ok": "Entendido",
+    "airpodsLeft": "Tus {model} se quedaron junto al PC"
   },
   "system": {
     "cpu": "Procesador",
@@ -3596,7 +3625,8 @@
         "16": "Los archivos de Steam en tu PC (qué descarga, si un juego está listo y cuánto juegas), para la isla y el tiempo de juego de la semana. Sin tu cuenta ni internet.",
         "17": "En el texto de tus notificaciones busca, en tu PC, llamadas, códigos de verificación y envíos de paquetes, para enseñarlos mejor. Un código copiado no entra en el historial y se borra a los 2 minutos.",
         "18": "Solo si está encendido el modo presentación: las ventanas abiertas (su clase y título, en tu PC) para saber si compartes pantalla o presentas; nunca su contenido.",
-        "19": "Solo si enciendes «Fotos del iPhone»: qué fotos nuevas aparecen en la carpeta de iCloud para Windows (su nombre, tamaño y una miniatura), para tenerlas en Archivos. No las abre ni las envía."
+        "19": "Solo si enciendes «Fotos del iPhone»: qué fotos nuevas aparecen en la carpeta de iCloud para Windows (su nombre, tamaño y una miniatura), para tenerlas en Archivos. No las abre ni las envía.",
+        "20": "Solo si enciendes «Aviso de volumen alto»: mientras suena por tus AirPods, el volumen y el medidor de pico de la salida de Windows una vez por segundo (un número, nunca el sonido), para estimar cuánto sonido llega a tus oídos esta semana."
       },
       "keepsTitle": "Qué guarda y dónde",
       "keeps": {
@@ -3852,7 +3882,17 @@
     "leftShort": "I",
     "rightShort": "D",
     "caseShort": "E",
-    "singleShort": "%"
+    "singleShort": "%",
+    "route": "Sonido en tus AirPods",
+    "routeBack": "Sonido de vuelta en",
+    "routeBackSomewhere": "la salida de antes",
+    "undo": "Deshacer",
+    "undoHint": "Toca la isla para deshacerlo",
+    "loud": "Volumen alto",
+    "loudWeek": "{percent} % del límite semanal",
+    "loudEstimate": "Estimado: Windows no conoce el calibrado de los AirPods",
+    "loudLowered": "Bajado al {volume}",
+    "leftBehind": "Tus AirPods se quedaron junto al PC"
   },
   "shortcut": {
     "titleText": "Desde el iPhone",

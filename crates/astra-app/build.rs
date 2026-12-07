@@ -185,6 +185,8 @@ const COMMANDS: &[&str] = &[
     "icloud_photos_pick",
     "airpods_noise",
     "airpods_noise_set",
+    "airpods_route_undo",
+    "airpods_hearing",
     "whats_new",
     "whats_new_seen",
     // Both windows.

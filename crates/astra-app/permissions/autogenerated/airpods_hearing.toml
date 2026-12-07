@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-airpods-hearing"
+description = "Enables the airpods_hearing command without any pre-configured scope."
+commands.allow = ["airpods_hearing"]
+
+[[permission]]
+identifier = "deny-airpods-hearing"
+description = "Denies the airpods_hearing command without any pre-configured scope."
+commands.deny = ["airpods_hearing"]

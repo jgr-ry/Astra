@@ -66,6 +66,8 @@ const ICON = {
   files: "M12 4v11M7 10l5 5 5-5M5 20h14",
   chat: "M5 5h14v10H9l-4 4Z",
   note: "M13 3 5 13.5h6L10 21l8-10.5h-6Z",
+  /** Headphones (the AirPods left by the PC). */
+  pods: "M5 15v-3a7 7 0 0 1 14 0v3M5 14.5h2.4v5H5.8A.8.8 0 0 1 5 18.7ZM19 14.5h-2.4v5h1.6a.8.8 0 0 0 .8-.8Z",
 };
 
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
@@ -112,6 +114,8 @@ function summaryLines(c: Catalog, s: AwaySummary, appIcon?: (appId: string) => s
   ].filter(Boolean);
   if (files.length > 0) out.push({ icon: ICON.files, text: files.join(" · "), view: "files" });
   if (s.chat) out.push({ icon: ICON.chat, text: t("chat"), view: "chat" });
+  // Said first: they may still be on the desk as the user walks off again.
+  if (s.airpods) out.unshift({ icon: ICON.pods, text: t("airpodsLeft", { model: s.airpods }) });
   return out;
 }
 

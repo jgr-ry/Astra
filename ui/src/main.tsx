@@ -102,13 +102,14 @@ import { createDigestStore } from "./state/digest";
 import type { NotificationsAi } from "./panel/views/Notifications";
 import { clock as timerClock, createTimerStore } from "./state/timer";
 import { createStopwatchStore } from "./state/stopwatch";
-import { createHudStore, sampleHud, type Hud } from "./state/hud";
+import { createHudStore, sampleHud, undoableRoute, type Hud } from "./state/hud";
 import { createMascotStore, previewPose } from "./state/mascot";
 import { createDownloadingStore } from "./state/downloading";
 import { createDeviceBatteryStore } from "./state/deviceBattery";
 import { createIphoneStore, iphoneLow, lowest } from "./state/iphone";
 import physics from "./shared/tokens/physics.json";
 import {
+  airpodsBridge,
   bridge,
   DEFAULT_PERSONALITY,
   phoneBridge,
@@ -1888,6 +1889,12 @@ async function main() {
         bindClose={(close) => (closePanel = close)}
         bindReveal={(reveal) => (revealPanel = reveal)}
         onTap={(on, slot) => {
+          // «Sonido en tus AirPods» on show: a tap on the pill is its
+          // «Deshacer» (Rust moves the sound back and says so).
+          if (on === null && undoableRoute(hud.current(), Date.now())) {
+            void airpodsBridge.undoRoute();
+            return true;
+          }
           // The camera and microphone dot says which apps use them.
           if (on === "dot") {
             setChosen("inUse");

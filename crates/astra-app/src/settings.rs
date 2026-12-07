@@ -770,6 +770,12 @@ pub(crate) fn general_applied(app: &AppHandle, core: &Arc<AppCore>, previous: &G
         || previous.airpods_ear_when != next.airpods_ear_when
         || previous.airpods_pill != next.airpods_pill
         || previous.airpods_noise != next.airpods_noise
+        || previous.airpods_switch != next.airpods_switch
+        || previous.airpods_switch_back != next.airpods_switch_back
+        || previous.airpods_switch_minutes != next.airpods_switch_minutes
+        || previous.airpods_loud != next.airpods_loud
+        || previous.airpods_loud_lower != next.airpods_loud_lower
+        || previous.airpods_left != next.airpods_left
     {
         crate::airpods::apply(app, core);
     }

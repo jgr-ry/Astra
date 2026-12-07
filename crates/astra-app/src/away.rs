@@ -43,6 +43,9 @@ pub struct Back {
     pub until: i64,
     /// The first time back this morning: the greeting with the day ahead.
     pub morning: bool,
+    /// «Olvidaste los AirPods»: the model of the AirPods heard next to the
+    /// PC meanwhile (airpods_smart.rs), if they were.
+    pub airpods_left: Option<String>,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -104,7 +107,17 @@ fn back(app: &AppHandle, core: &AppCore, since: i64, until: i64) {
         return;
     }
     tracing::info!(target: "core", minutes = (until - since) / 60_000, morning, "back");
-    let _ = app.emit_to(surface::LABEL, "astra://back", Back { since, until, morning });
+    let airpods_left = crate::airpods_smart::left_during(since, until);
+    let _ = app.emit_to(
+        surface::LABEL,
+        "astra://back",
+        Back {
+            since,
+            until,
+            morning,
+            airpods_left,
+        },
+    );
 }
 
 /// Starts looking (Settings › Features: «Mientras no estabas» or «Buenos días» on).
@@ -182,5 +195,6 @@ pub fn away_boot(app: AppHandle) -> Option<Back> {
         since: now,
         until: now,
         morning: true,
+        airpods_left: None,
     })
 }

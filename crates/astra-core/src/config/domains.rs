@@ -465,6 +465,24 @@ pub struct GeneralConfig {
     /// the Sound page and the palette, where a link to them can be opened
     /// (`crate::aap`; experimental). Off by default.
     pub airpods_noise: bool,
+    /// «Cambiar solos al PC»: the user's AirPods put in an ear while
+    /// connected here but the sound goes elsewhere, the sound moves to them
+    /// (`crate::airpods_switch`). Off by default.
+    pub airpods_switch: bool,
+    /// Both out for `airpods_switch_minutes`, back to the previous output.
+    pub airpods_switch_back: bool,
+    /// How long out before going back (one of `airpods_switch::BACK_MINUTES`).
+    #[serde(deserialize_with = "lenient::back_minutes")]
+    pub airpods_switch_minutes: u8,
+    /// «Aviso de volumen alto»: the week's estimated exposure through the
+    /// AirPods against the WHO's limit (`crate::hearing`). Off by default.
+    pub airpods_loud: bool,
+    /// Warned, the volume is lowered to a safe level by itself.
+    pub airpods_loud_lower: bool,
+    /// «Olvidaste los AirPods»: the PC locked and the AirPods still heard
+    /// next to it, said when the user is back (`crate::airpods_left`). Off
+    /// by default.
+    pub airpods_left: bool,
     /// The monitors the notch is on (`NotchScreen::Chosen`), by `monitor_key`.
     pub notch_monitors: Vec<String>,
     /// Quick alerts in the closed notch or island (M-6), each on its own switch.
@@ -792,6 +810,12 @@ impl Default for GeneralConfig {
             airpods_ear_when: crate::airpods_ear::PauseWhen::OneOut,
             airpods_pill: false,
             airpods_noise: false,
+            airpods_switch: false,
+            airpods_switch_back: false,
+            airpods_switch_minutes: crate::airpods_switch::BACK_DEFAULT_MINUTES,
+            airpods_loud: false,
+            airpods_loud_lower: false,
+            airpods_left: false,
             notch_monitors: Vec::new(),
             quick: QuickAlerts::default(),
             shot_after: ShotAfter::Actions,
@@ -1091,6 +1115,13 @@ mod lenient {
             }
         }
         Ok(v)
+    }
+
+    /// Minutes before the sound goes back off the AirPods: one of the
+    /// choices, anything else the default.
+    pub fn back_minutes<'de, D: Deserializer<'de>>(d: D) -> Result<u8, D::Error> {
+        let n = Value::deserialize(d)?.as_u64().map_or(0, |n| n.min(255) as u8);
+        Ok(crate::airpods_switch::back_minutes(n))
     }
 
     /// When AirPods out of the ears pause: anything unknown is the default.
@@ -1490,6 +1521,27 @@ mod tests {
             serde_json::from_str(r#"{"airpodsEar":true,"airpodsEarWhen":"bothOut","airpodsPill":true}"#).unwrap();
         assert!(on.airpods_ear && on.airpods_pill && !on.airpods_noise);
         assert_eq!(on.airpods_ear_when, crate::airpods_ear::PauseWhen::BothOut);
+    }
+
+    #[test]
+    fn smarter_airpods_are_off_and_read_leniently() {
+        let g = GeneralConfig::default();
+        assert!(!g.airpods_switch && !g.airpods_switch_back && !g.airpods_loud && !g.airpods_loud_lower && !g.airpods_left);
+        assert_eq!(g.airpods_switch_minutes, 5);
+        let old: GeneralConfig = serde_json::from_str(r#"{"phoneName":"PC"}"#).unwrap();
+        assert!(!old.airpods_switch && !old.airpods_loud && !old.airpods_left);
+        assert_eq!(old.airpods_switch_minutes, 5);
+        let odd: GeneralConfig = serde_json::from_str(r#"{"airpodsSwitch":true,"airpodsSwitchMinutes":7}"#).unwrap();
+        assert!(odd.airpods_switch);
+        assert_eq!(odd.airpods_switch_minutes, 5);
+        let bad: GeneralConfig = serde_json::from_str(r#"{"airpodsSwitchMinutes":"diez"}"#).unwrap();
+        assert_eq!(bad.airpods_switch_minutes, 5);
+        let on: GeneralConfig = serde_json::from_str(
+            r#"{"airpodsSwitch":true,"airpodsSwitchBack":true,"airpodsSwitchMinutes":10,"airpodsLoud":true,"airpodsLoudLower":true,"airpodsLeft":true}"#,
+        )
+        .unwrap();
+        assert!(on.airpods_switch && on.airpods_switch_back && on.airpods_loud && on.airpods_loud_lower && on.airpods_left);
+        assert_eq!(on.airpods_switch_minutes, 10);
     }
 
     #[test]

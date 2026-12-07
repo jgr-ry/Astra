@@ -27,6 +27,8 @@ export interface AwaySummary {
   notices: { id: string; title: string; text: string }[];
   files: { screenshot: number; download: number; phone: number };
   chat: boolean;
+  /** «Olvidaste los AirPods»: the model heard next to the PC meanwhile (Rust says it). */
+  airpods?: string | null;
 }
 
 /** What an agent can have done meanwhile that is worth saying. */
@@ -67,7 +69,14 @@ export function summarize(src: AwaySources, since: number, until: number): AwayS
 }
 
 export function isEmpty(s: AwaySummary): boolean {
-  return s.notifications.count === 0 && s.agents.length === 0 && s.notices.length === 0 && s.files.screenshot + s.files.download + s.files.phone === 0 && !s.chat;
+  return (
+    s.notifications.count === 0 &&
+    s.agents.length === 0 &&
+    s.notices.length === 0 &&
+    s.files.screenshot + s.files.download + s.files.phone === 0 &&
+    !s.chat &&
+    !s.airpods
+  );
 }
 
 export interface BackCard {
@@ -94,7 +103,7 @@ export function createAwayStore(opts: {
   const take = (e: BackEvent) => {
     const w = opts.wanted();
     const morning = e.morning && w.morning;
-    const s = w.away && e.until > e.since ? summarize(opts.sources, e.since, e.until) : null;
+    const s = w.away && e.until > e.since ? { ...summarize(opts.sources, e.since, e.until), airpods: e.airpodsLeft ?? null } : null;
     const summary = s && !isEmpty(s) ? s : null;
     if (!morning && !summary) return;
     const card = { since: e.since, until: e.until, morning, summary };
@@ -118,6 +127,7 @@ export function createAwayStore(opts: {
           notices: [{ id: "reminder-1", title: "Recordatorio", text: "Llamar a Ana" }],
           files: { screenshot: 1, download: 2, phone: 0 },
           chat: false,
+          airpods: q.has("airpodsLeft") ? "AirPods Pro 2" : null,
         },
       };
       setCard(card);

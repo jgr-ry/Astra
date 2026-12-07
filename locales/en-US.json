@@ -1309,6 +1309,11 @@
           "what": "The certificate of the island's authority (HTTPS)",
           "where": "…\\state\\remote-ca.der",
           "howLong": "Until you delete the data"
+        },
+        "21": {
+          "what": "Each day's sound exposure through the AirPods (one number a day, estimated)",
+          "where": "…\\state\\hearing.json",
+          "howLong": "Seven days, only with «Loud audio warning»"
         }
       },
       "openData": "Open data folder",
@@ -2266,7 +2271,30 @@
         "iphone": "iPhone",
         "icloud": "iCloud",
         "shortcuts": "Shortcuts"
-      }
+      },
+      "smartTitle": "Smarter",
+      "smartNote": "Each on its own switch. Nothing leaves your PC.",
+      "autoSwitch": "Switch to the PC automatically",
+      "autoSwitchHint": "Put your AirPods in and, if they're connected to this PC, the sound moves to them. With «Undo».",
+      "autoSwitchInfo": "Only when you put them in (not if you were already wearing them when ASTRA started) and only if they're connected to this PC: AirPods don't hop to Windows by themselves as they do to a Mac, so they must already be connected. If you picked another output yourself in the last 3 minutes, nothing changes. «Sound on your AirPods» shows for a few seconds in the island or notch: tap it to undo. Uses ear detection over Bluetooth (on Linux, the direct link).",
+      "autoBack": "Go back to the previous output",
+      "autoBackHint": "Take both AirPods out for a while and the sound goes back where it was.",
+      "autoBackMin": "Go back after",
+      "autoBackMinHint": "Minutes with both out (or in the case) before going back.",
+      "autoBackMinutes": "{count} min",
+      "loud": "Loud audio warning",
+      "loudHint": "As on the iPhone: warns if this week you go past the WHO limit (80 dB for 40 h).",
+      "loudInfo": "It's an estimate, not a measurement. The iPhone uses each AirPods model's calibrated profile; Windows has none, so ASTRA works out the level from Windows' volume and the output's peak meter (as if full volume played at about 100 dB) and adds up the last 7 days with the WHO's rule (3 dB more, half the time). It can't know how the tips fit or whether noise cancellation is on. Only while sound plays through AirPods; only each day's total is kept, on your PC. Windows only.",
+      "loudLower": "Lower the volume automatically",
+      "loudLowerHint": "When it warns, it lowers the volume to a safe level (about 80 dB). You can turn it back up.",
+      "loudWeek": "This week",
+      "loudWeekText": "{percent}% of the weekly limit (estimated)",
+      "loudWeekNow": "{percent}% of the weekly limit · about {db} dB now (estimated)",
+      "loudOver": "Over",
+      "loudUnder": "Fine",
+      "leftBehind": "Forgot your AirPods",
+      "leftBehindHint": "If the PC locks and your AirPods are still heard next to it, it tells you when you're back.",
+      "leftBehindInfo": "When the PC locks (by you, Windows or «Lock when you walk away»), ASTRA listens for your AirPods still within a metre or two and out of your ears after a minute. On unlock, «Your AirPods were left by the PC» in the island and a line in «While you were away». It only knows what it hears over Bluetooth: it can't know where you are, and in a closed case AirPods barely broadcast, so it may not warn. Nothing is sent to the iPhone: Find My on the iPhone does that («Notify When Left Behind»). Windows only."
     },
     "smartHome": {
       "title": "Home",
@@ -2937,7 +2965,8 @@
       }
     },
     "chat": "The AI answered you",
-    "ok": "Got it"
+    "ok": "Got it",
+    "airpodsLeft": "Your {model} were left by the PC"
   },
   "system": {
     "cpu": "Processor",
@@ -3596,7 +3625,8 @@
         "16": "Steam's files on your PC (what it downloads, whether a game is ready and how long you play), for the island and the week's play time. No account, no internet.",
         "17": "In your notifications' text it looks, on your PC, for calls, verification codes and parcel deliveries, to show them better. A copied code stays out of the clipboard history and is cleared after 2 minutes.",
         "18": "Only if presentation mode is on: the open windows (their class and title, on your PC) to tell whether you are sharing your screen or presenting; never what is in them.",
-        "19": "Only if you turn on “iPhone photos”: which new photos appear in iCloud for Windows' folder (their name, size and a thumbnail), to have them in Files. It does not open or send them."
+        "19": "Only if you turn on “iPhone photos”: which new photos appear in iCloud for Windows' folder (their name, size and a thumbnail), to have them in Files. It does not open or send them.",
+        "20": "Only if you turn on «Loud audio warning»: while sound plays through your AirPods, the volume and the peak meter of Windows' output once a second (a number, never the sound), to estimate how much sound reaches your ears this week."
       },
       "keepsTitle": "What it keeps, and where",
       "keeps": {
@@ -3852,7 +3882,17 @@
     "leftShort": "L",
     "rightShort": "R",
     "caseShort": "C",
-    "singleShort": "%"
+    "singleShort": "%",
+    "route": "Sound on your AirPods",
+    "routeBack": "Sound back on",
+    "routeBackSomewhere": "the previous output",
+    "undo": "Undo",
+    "undoHint": "Tap the island to undo it",
+    "loud": "Loud audio",
+    "loudWeek": "{percent}% of the weekly limit",
+    "loudEstimate": "Estimated: Windows doesn't know the AirPods' calibration",
+    "loudLowered": "Lowered to {volume}",
+    "leftBehind": "Your AirPods were left by the PC"
   },
   "shortcut": {
     "titleText": "From your iPhone",

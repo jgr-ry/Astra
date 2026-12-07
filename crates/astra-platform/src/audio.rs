@@ -17,6 +17,12 @@
 //!   the same since Windows 7, as EarTrumpet and SoundSwitch call it), for
 //!   all three roles (console, multimedia, communications).
 //! - **Linux**: `pactl list sinks` and `pactl set-default-sink`.
+//!
+//! And how loud it plays (`output_level`, Windows only): the default
+//! output's volume in dB (`IAudioEndpointVolume`) and its peak meter
+//! (`IAudioMeterInformation::GetPeakValue`, the loudest sample of the last
+//! metering period), read once a second while «Aviso de volumen alto» is on
+//! and the AirPods are the output. No sound is recorded: only that number.
 
 use serde::Serialize;
 
@@ -118,6 +124,59 @@ pub fn set_output(id: &str) -> Result<(), String> {
     imp::set_output(id)
 }
 
+/// The default output's volume and the loudest it played lately, for the
+/// estimate of «Aviso de volumen alto» (`astra_core::hearing`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct OutputLevel {
+    /// The volume in dB (0 at full, negative below), as Windows sets it.
+    pub volume_db: f32,
+    /// The lowest the volume goes, dB.
+    pub min_db: f32,
+    /// The volume as Windows' slider shows it, 0–100.
+    pub volume: u8,
+    pub muted: bool,
+    /// The peak meter: the loudest sample sent to the device in the last
+    /// metering period, 0–1 of full scale.
+    pub peak: f32,
+    /// The device does its own volume (a Bluetooth headset with absolute
+    /// volume): the samples are metered before it.
+    pub hardware_volume: bool,
+}
+
+/// The output's level can be read here (Windows' Core Audio meter; Linux's
+/// sound server has no endpoint meter to ask without recording the sound).
+pub fn meter_available() -> bool {
+    cfg!(windows)
+}
+
+/// The default output's volume and peak meter now (Windows).
+pub fn output_level() -> Result<OutputLevel, String> {
+    #[cfg(windows)]
+    {
+        imp::output_level()
+    }
+    #[cfg(not(windows))]
+    {
+        Err("unsupported".into())
+    }
+}
+
+/// Sets the default output's volume in dB (kept within its range); the
+/// volume after, 0–100 as Windows' slider shows it (Windows).
+pub fn set_output_volume_db(db: f32) -> Result<u8, String> {
+    if !db.is_finite() {
+        return Err("invalid".into());
+    }
+    #[cfg(windows)]
+    {
+        imp::set_output_volume_db(db)
+    }
+    #[cfg(not(windows))]
+    {
+        Err("unsupported".into())
+    }
+}
+
 /// Each app's volume can be read and changed here.
 pub fn available() -> bool {
     imp::available()
@@ -197,12 +256,12 @@ mod imp {
         PKEY_DeviceInterface_FriendlyName, PKEY_Device_EnumeratorName, PKEY_Device_FriendlyName,
     };
     use windows::Win32::Foundation::{CloseHandle, PROPERTYKEY, S_OK};
-    use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
+    use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioMeterInformation};
     use windows::Win32::Media::Audio::{
         eCapture, eCommunications, eConsole, eMultimedia, eRender, AudioSessionStateActive, AudioSessionStateExpired,
         DigitalAudioDisplayDevice, EndpointFormFactor, Handset, Headphones, Headset, IAudioSessionControl, IAudioSessionControl2,
         IAudioSessionManager2, IMMDevice, IMMDeviceEnumerator, ISimpleAudioVolume, MMDeviceEnumerator,
-        PKEY_AudioEndpoint_FormFactor, Speakers, DEVICE_STATE_ACTIVE,
+        PKEY_AudioEndpoint_FormFactor, Speakers, DEVICE_STATE_ACTIVE, ENDPOINT_HARDWARE_SUPPORT_VOLUME,
     };
     use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
     use windows::Win32::System::Com::StructuredStorage::{PropVariantClear, PropVariantToStringAlloc, PropVariantToUInt32};
@@ -641,6 +700,49 @@ mod imp {
                 });
             }
             Ok(out)
+        })
+    }
+
+    // ── How loud (the default output's meter) ──────────────────────────────
+
+    unsafe fn render_device() -> Result<IMMDevice, String> {
+        unsafe { enumerator()?.GetDefaultAudioEndpoint(eRender, eConsole).map_err(no_audio) }
+    }
+
+    pub fn output_level() -> Result<super::OutputLevel, String> {
+        com(|| unsafe {
+            let device = render_device()?;
+            let volume: IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None).map_err(no_audio)?;
+            let meter: IAudioMeterInformation = device.Activate(CLSCTX_ALL, None).map_err(no_audio)?;
+            let (mut min_db, mut max_db, mut step) = (0f32, 0f32, 0f32);
+            let _ = volume.GetVolumeRange(&mut min_db, &mut max_db, &mut step);
+            // Relative to the top of the range (some devices top out above 0 dB).
+            let level = volume.GetMasterVolumeLevel().map_err(no_audio)?;
+            let volume_db = (level - max_db).min(0.0);
+            let hardware = volume.QueryHardwareSupport().unwrap_or(0) & ENDPOINT_HARDWARE_SUPPORT_VOLUME != 0;
+            Ok(super::OutputLevel {
+                volume_db,
+                min_db: (min_db - max_db).min(0.0),
+                volume: (volume.GetMasterVolumeLevelScalar().unwrap_or(0.0) * 100.0)
+                    .round()
+                    .clamp(0.0, 100.0) as u8,
+                muted: volume.GetMute().map(|b| b.as_bool()).unwrap_or(false),
+                peak: meter.GetPeakValue().unwrap_or(0.0).clamp(0.0, 1.0),
+                hardware_volume: hardware,
+            })
+        })
+    }
+
+    pub fn set_output_volume_db(db: f32) -> Result<u8, String> {
+        com(move || unsafe {
+            let volume: IAudioEndpointVolume = render_device()?.Activate(CLSCTX_ALL, None).map_err(no_audio)?;
+            let (mut min_db, mut max_db, mut step) = (0f32, 0f32, 0f32);
+            volume.GetVolumeRange(&mut min_db, &mut max_db, &mut step).map_err(no_audio)?;
+            let target = (max_db + db).clamp(min_db, max_db);
+            volume.SetMasterVolumeLevel(target, std::ptr::null()).map_err(no_audio)?;
+            Ok((volume.GetMasterVolumeLevelScalar().unwrap_or(0.0) * 100.0)
+                .round()
+                .clamp(0.0, 100.0) as u8)
         })
     }
 

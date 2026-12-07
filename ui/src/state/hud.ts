@@ -40,7 +40,14 @@ export type Hud =
   /** The iPhone's battery: low (red), or it started charging (green). */
   | { kind: "iphoneBattery"; percent: number; charging: boolean; low: boolean }
   /** «AirPods conectados»: the model and each bud's and the case's battery. */
-  | ({ kind: "airpods" } & AirPodsSeen);
+  | ({ kind: "airpods" } & AirPodsSeen)
+  /** «Sonido en tus AirPods»: the sound moved to the AirPods (`undo`: a tap
+   *  on the island undoes it), or back to `name` (`back`). */
+  | { kind: "airpodsRoute"; name: string; back: boolean; undo: boolean }
+  /** «Aviso de volumen alto»: the week's estimated dose past the WHO's limit. */
+  | { kind: "airpodsLoud"; percent: number; lowered: number | null }
+  /** «Olvidaste los AirPods»: back at the PC, they were heard next to it. */
+  | { kind: "airpodsLeft"; model: string };
 
 /** One alert on show: `seq` changes only for a new one (it slides in); the
  *  same kind again (the volume still moving) updates it in place. */
@@ -50,6 +57,10 @@ export interface ShownHud {
   /** When it goes (ms). */
   until: number;
 }
+
+/** «Sonido en tus AirPods» stays this long: its «Deshacer» is taken until
+ *  then (Rust takes it a little longer: airpods_switch.rs `UNDO_MS`). */
+export const ROUTE_MS = 6000;
 
 /** How long each one stays (ms): a little longer for what has words to read. */
 export const HUD_MS: Record<Hud["kind"], number> = {
@@ -69,6 +80,9 @@ export const HUD_MS: Record<Hud["kind"], number> = {
   iphoneFocus: 2600,
   iphoneBattery: 2600,
   airpods: 3800,
+  airpodsRoute: ROUTE_MS,
+  airpodsLoud: 5200,
+  airpodsLeft: 4600,
 };
 
 /** How long an alert takes to leave before its time is up (the AirPods pill
@@ -83,6 +97,7 @@ function sameAlert(a: Hud, b: Hud): boolean {
   if (a.kind === "output" && b.kind === "output") return a.name === b.name;
   if (a.kind === "lockKey" && b.kind === "lockKey") return a.key === b.key;
   if (a.kind === "airpods" && b.kind === "airpods") return a.model.id === b.model.id;
+  if (a.kind === "airpodsRoute" && b.kind === "airpodsRoute") return a.name === b.name && a.back === b.back;
   return a.kind === b.kind;
 }
 
@@ -99,7 +114,7 @@ export function hudWidth(h: Hud): PillWidth {
   if (h.kind === "output" || h.kind === "offline") return "lyric";
   if (h.kind === "online") return h.wifi ? "lyric" : "label";
   if (h.kind === "vpn") return h.name ? "lyric" : "label";
-  if (h.kind === "achievement" || h.kind === "airpods") return "lyric";
+  if (h.kind === "achievement" || h.kind === "airpods" || h.kind === "airpodsRoute" || h.kind === "airpodsLoud" || h.kind === "airpodsLeft") return "lyric";
   if (h.kind === "iphoneFocus") return h.did === "nothing" ? "label" : "lyric";
   if (h.kind === "iphoneBattery") return "label";
   if (h.kind === "mode") return "label";
@@ -133,9 +148,16 @@ export function sampleAirPodsHud(kind: string): Hud {
   return base;
 }
 
+/** «Sonido en tus AirPods» on show and still undoable at `at` (a tap on
+ *  the island then undoes instead of opening the panel). */
+export function undoableRoute(shown: ShownHud | null, at: number): boolean {
+  return !!shown && shown.hud.kind === "airpodsRoute" && shown.hud.undo && shown.until > at;
+}
+
 /** A sample of each, for the browser preview
  *  (`?hud=volume|mute|mic|bt|output|caps|num|dnd|shot|copied|offline|online|vpn|vpnoff|airpods`,
- *  and the iPhone's: `focus|focusdnd|focusoff|iphonelow|iphonecharging`). */
+ *  the iPhone's: `focus|focusdnd|focusoff|iphonelow|iphonecharging`, and the
+ *  smarter AirPods': `route|routeback|loud|loudlow|left`). */
 export function sampleHud(name: string | null, thumb: string | null = null): Hud | null {
   switch (name) {
     case "volume":
@@ -176,6 +198,16 @@ export function sampleHud(name: string | null, thumb: string | null = null): Hud
       return { kind: "iphoneBattery", percent: 18, charging: false, low: true };
     case "iphonecharging":
       return { kind: "iphoneBattery", percent: 46, charging: true, low: false };
+    case "route":
+      return { kind: "airpodsRoute", name: "AirPods Pro de Jose", back: false, undo: true };
+    case "routeback":
+      return { kind: "airpodsRoute", name: "Altavoces (Realtek(R) Audio)", back: true, undo: false };
+    case "loud":
+      return { kind: "airpodsLoud", percent: 104, lowered: null };
+    case "loudlow":
+      return { kind: "airpodsLoud", percent: 104, lowered: 38 };
+    case "left":
+      return { kind: "airpodsLeft", model: "AirPods Pro 2" };
     case "airpods":
     case "airpods-max":
     case "airpods-old":
