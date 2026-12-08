@@ -2548,7 +2548,8 @@
       "musicNote": "Windows no tiene un «me gusta» para la música: ASTRA pulsa el botón Favorito de la propia app de Apple Music, sin ponerla delante ni quitarte el foco.",
       "musicFavorite": "Favorito en Apple Music",
       "musicFavoriteHint": "Un ♥ en Música, mientras suena Apple Music para Windows, para marcar la canción como favorita.",
-      "musicFavoriteInfo": "ASTRA busca el botón Favorito en la barra de reproducción de Apple Music con la Automatización de la interfaz de Windows (la que usan los lectores de pantalla) y lo pulsa cuando tú pulsas el ♥. Apple Music no tiene atajo de teclado ni otra forma de hacerlo. Si la ventana de Apple Music está cerrada (solo en la bandeja) o una versión nueva cambia ese botón, el ♥ no aparece."
+      "musicFavoriteInfo": "ASTRA busca el botón Favorito en la barra de reproducción de Apple Music con la Automatización de la interfaz de Windows (la que usan los lectores de pantalla) y lo pulsa cuando tú pulsas el ♥. Apple Music no tiene atajo de teclado ni otra forma de hacerlo. Si la ventana de Apple Music está cerrada (solo en la bandeja) o una versión nueva cambia ese botón, el ♥ no aparece.",
+      "sirActionsList": "Acciones: {on} de {all} encendidas"
     },
     "smartHome": {
       "title": "Casa",

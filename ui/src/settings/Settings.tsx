@@ -155,6 +155,9 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
         if (tries > 0) setTimeout(() => find(tries - 1), 80);
         return;
       }
+      // Inside a folded list («Acciones», «Cómo crear el atajo»): open it.
+      const fold = hit.closest<HTMLDetailsElement>("details");
+      if (fold && !fold.open) fold.open = true;
       // In a tab not shown (Settings › iPhone): that tab first, then here.
       const panel = hit.closest<HTMLElement>("[data-tabpanel]");
       if (panel?.hidden) {

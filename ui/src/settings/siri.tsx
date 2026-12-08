@@ -129,32 +129,30 @@ export function SiriSection(props: { store: SettingsStore; base: () => string | 
       <Show when={iph().siri}>
         <Group title={t("sirSiri")}>
           <UrlRow path="do" />
-          <div class="row iph-map-head">
-            <div class="row-text">
-              <div class="row-label">{t("sirActions")}</div>
-              <div class="row-description">{t("sirActionsHint")}</div>
-            </div>
-          </div>
-          <For each={[...SIRI_ACTIONS]}>
-            {(a, i) => (
-              <div class="row sir-action" style={{ "--i": String(i()) }} data-off={iph().siriActions.includes(a) ? undefined : ""}>
-                <div class="row-text">
-                  <div class="row-label">{c().t(`siri.action.${a}`)}</div>
-                  <div class="row-description">
-                    <span class="sir-phrase">«{c().t(`siri.phrase.${a}`)}»</span> <code class="sir-body">{bodyOf(a)}</code>
-                  </div>
-                  <Show when={note()?.which === `body:${a}`}>
-                    <div class="row-description sir-copied">{note()!.text}</div>
-                  </Show>
-                </div>
-                <Button onClick={() => void copy(`body:${a}`, `body:${a}`, t("sirBodyCopied"))} label={t("sirCopyBodyOf", { action: c().t(`siri.action.${a}`) })}>
-                  {t("sirCopyBody")}
-                </Button>
-                <Toggle label={c().t(`siri.action.${a}`)} checked={iph().siriActions.includes(a)} onChange={(v) => toggleAction(a, v)} />
-              </div>
-            )}
-          </For>
+          <Row label={t("sirActions")} description={t("sirActionsHint")} />
         </Group>
+        {/* 22 actions with their bodies: folded, so the tab stays short. */}
+        <HowTo title={t("sirActionsList", { on: String(iph().siriActions.length), all: String(SIRI_ACTIONS.length) })}>
+            <For each={[...SIRI_ACTIONS]}>
+              {(a, i) => (
+                <div class="row sir-action" style={{ "--i": String(i()) }} data-off={iph().siriActions.includes(a) ? undefined : ""}>
+                  <div class="row-text">
+                    <div class="row-label">{c().t(`siri.action.${a}`)}</div>
+                    <div class="row-description">
+                      <span class="sir-phrase">«{c().t(`siri.phrase.${a}`)}»</span> <code class="sir-body">{bodyOf(a)}</code>
+                    </div>
+                    <Show when={note()?.which === `body:${a}`}>
+                      <div class="row-description sir-copied">{note()!.text}</div>
+                    </Show>
+                  </div>
+                  <Button onClick={() => void copy(`body:${a}`, `body:${a}`, t("sirBodyCopied"))} label={t("sirCopyBodyOf", { action: c().t(`siri.action.${a}`) })}>
+                    {t("sirCopyBody")}
+                  </Button>
+                  <Toggle label={c().t(`siri.action.${a}`)} checked={iph().siriActions.includes(a)} onChange={(v) => toggleAction(a, v)} />
+                </div>
+              )}
+            </For>
+        </HowTo>
         <Steps which="Siri" />
       </Show>
 

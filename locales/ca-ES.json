@@ -2548,7 +2548,8 @@
       "musicNote": "Windows no té un «m’agrada» per a la música: ASTRA prem el botó Preferit de la mateixa app d’Apple Music, sense posar-la al davant ni treure’t el focus.",
       "musicFavorite": "Preferit a Apple Music",
       "musicFavoriteHint": "Un ♥ a Música, mentre sona Apple Music per a Windows, per marcar la cançó com a preferida.",
-      "musicFavoriteInfo": "ASTRA busca el botó Preferit a la barra de reproducció d’Apple Music amb l’Automatització de la interfície de Windows (la que fan servir els lectors de pantalla) i el prem quan tu prems el ♥. Apple Music no té drecera de teclat ni cap altra manera de fer-ho. Si la finestra d’Apple Music està tancada (només a la safata) o una versió nova canvia aquest botó, el ♥ no apareix."
+      "musicFavoriteInfo": "ASTRA busca el botó Preferit a la barra de reproducció d’Apple Music amb l’Automatització de la interfície de Windows (la que fan servir els lectors de pantalla) i el prem quan tu prems el ♥. Apple Music no té drecera de teclat ni cap altra manera de fer-ho. Si la finestra d’Apple Music està tancada (només a la safata) o una versió nova canvia aquest botó, el ♥ no apareix.",
+      "sirActionsList": "Accions: {on} de {all} enceses"
     },
     "smartHome": {
       "title": "Casa",
