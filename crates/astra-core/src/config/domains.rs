@@ -2351,6 +2351,34 @@ mod tests {
     }
 
     #[test]
+    fn each_iphone_switch_alone_needs_the_listener() {
+        // Every endpoint's switch (crates/astra-app iphone.rs `enabled`) must
+        // open the listener and its token by itself.
+        let off = IphoneSettings::default();
+        let each: [fn(&mut IphoneSettings); 8] = [
+            |s| s.focus = true,
+            |s| s.open_on_pc = true,
+            |s| s.battery = true,
+            |s| s.siri = true,
+            |s| s.clipboard = true,
+            |s| s.reminders = true,
+            |s| s.notes = true,
+            |s| s.send_to_pc = true,
+        ];
+        for (i, on) in each.iter().enumerate() {
+            let mut s = off.clone();
+            on(&mut s);
+            assert!(s.any(), "switch {i}");
+            // Read back from the file as written.
+            let back: GeneralConfig = serde_json::from_value(serde_json::json!({
+                "iphone": serde_json::to_value(&s).unwrap()
+            }))
+            .unwrap();
+            assert_eq!(back.iphone, s, "switch {i}");
+        }
+    }
+
+    #[test]
     fn network_and_vpn_alerts_come_on_for_old_files() {
         let old: GeneralConfig = serde_json::from_str(r#"{"quick":{"sound":true,"lockKeys":false}}"#).unwrap();
         let q = old.sanitized().quick;

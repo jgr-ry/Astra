@@ -58,6 +58,19 @@ const ROUTE_ALERT: Duration = Duration::from_millis(6_500);
 const RECENT: usize = 60;
 /// After the unlock, the island has settled before it says something.
 const AFTER_UNLOCK: Duration = Duration::from_millis(1_500);
+/// «Hola de nuevo» greets at the same unlock (welcome.rs): its card is on
+/// show 6.5 s and takes a moment to leave (ui/src/state/hud.ts); said
+/// sooner, this alert would take its place before it is read.
+const AFTER_GREETING: Duration = Duration::from_millis(7_000);
+
+/// How long after the unlock «Olvidaste los AirPods» is said.
+fn left_alert_after(greeted: bool) -> Duration {
+    if greeted {
+        AFTER_GREETING
+    } else {
+        AFTER_UNLOCK
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) struct SmartWants {
@@ -466,8 +479,10 @@ pub fn session_locked(locked: bool) {
         minutes = f.back_at.saturating_sub(f.left_at) / 60_000,
         "AirPods left by the PC while away"
     );
+    // system.rs decides the greeting first, at the same unlock.
+    let wait = left_alert_after(crate::welcome::greeted_recently());
     let spawned = std::thread::Builder::new().name("astra-airpods-left".into()).spawn(move || {
-        std::thread::sleep(AFTER_UNLOCK);
+        std::thread::sleep(wait);
         let Some(app) = app() else { return };
         let core = app.state::<Arc<AppCore>>();
         quick::show_if(
@@ -610,6 +625,15 @@ mod tests {
         assert!(is_airpods(&out("AirPods de Ana", OutputKind::Headphones), None));
         assert!(is_airpods(&out("Beats Studio Pro", OutputKind::Other), None));
         assert!(!is_airpods(&out("AirPods Display", OutputKind::Display), None));
+    }
+
+    #[test]
+    fn the_forgotten_airpods_wait_for_the_greeting_to_be_read() {
+        // «Hola de nuevo» shows 6.5 s (ui/src/state/hud.ts `HUD_MS.welcome`)
+        // and takes 0.32 s to leave (`HUD_LEAVE_MS`): the AirPods' alert
+        // would replace it if it came sooner.
+        assert!(left_alert_after(true) >= Duration::from_millis(6_500 + 320));
+        assert_eq!(left_alert_after(false), AFTER_UNLOCK);
     }
 
     #[test]
