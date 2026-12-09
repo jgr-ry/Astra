@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HUD_MS, hudOf, hudWidth, nextHud, ROUTE_MS, sampleHud, undoableRoute } from "./hud";
+import { HUD_LEAVE_MS, HUD_MS, hudOf, hudWidth, nextHud, ROUTE_MS, sampleHud, undoableRoute } from "./hud";
 
 describe("quick alerts", () => {
   it("a new one slides in; the same kind again updates in place and stays longer", () => {
@@ -72,6 +72,12 @@ describe("quick alerts", () => {
 
   it("every preview flag has a sample", () => {
     for (const n of ["volume", "mute", "mic", "bt", "output", "caps", "num", "dnd", "shot", "copied", "offline", "online", "vpn", "vpnoff"]) expect(sampleHud(n)).not.toBeNull();
+    // Every flag the hand-merged list documents (the iPhone's, the AirPods', «Hola de nuevo»).
+    for (const n of ["airpods", "airpods-max", "airpods-old", "airpods-low", "focus", "focusdnd", "focusoff", "iphonelow", "iphonecharging", "siri", "sirivolume", "iphoneclip", "iphoneclipimage", "iphonenote", "route", "routeback", "loud", "loudlow", "left", "welcome", "welcome-quiet", "welcome-noname"]) {
+      const h = sampleHud(n);
+      expect(h, n).not.toBeNull();
+      expect(HUD_MS[h!.kind], n).toBeGreaterThan(0);
+    }
     expect(sampleHud("nope")).toBeNull();
     expect(sampleHud(null)).toBeNull();
   });
@@ -99,5 +105,20 @@ describe("quick alerts", () => {
       expect(HUD_MS[h.kind]).toBeGreaterThanOrEqual(4000);
     }
     expect(sampleHud("loudlow")).toEqual({ kind: "airpodsLoud", percent: 104, lowered: 38 });
+  });
+
+  it("an update while a pill is already leaving comes in again, instead of snapping back", () => {
+    // «AirPods conectados» (and «Hola de nuevo», the smarter AirPods') leave
+    // the way they came HUD_LEAVE_MS before their time: an update in that
+    // moment would drop `data-leaving` and pop the half-gone pill back.
+    const pods = sampleHud("airpods")!;
+    const a = nextHud(null, pods, 0);
+    expect(nextHud(a, pods, a.until - HUD_LEAVE_MS - 1).seq).toBe(a.seq);
+    expect(nextHud(a, pods, a.until - HUD_LEAVE_MS).seq).toBe(a.seq + 1);
+    const route = nextHud(null, sampleHud("route")!, 0);
+    expect(nextHud(route, sampleHud("route")!, route.until - 10).seq).toBe(route.seq + 1);
+    // The volume has no leave of its own: still the same alert to the end.
+    const v = nextHud(null, { kind: "volume", volume: 10, muted: false }, 0);
+    expect(nextHud(v, { kind: "volume", volume: 12, muted: false }, v.until - 10).seq).toBe(v.seq);
   });
 });

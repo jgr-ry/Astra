@@ -78,7 +78,7 @@ export function AirPodsAlert(props: { hud: Smart; until?: number; catalog: Catal
               </span>
               <Show when={r().undo}>
                 <span class="qk-smart-undo" title={t("undoHint")} aria-label={t("undoHint")}>
-                  <i class="qk-smart-fuse" style={{ "--fuse": `${fuseMs()}ms` }} aria-hidden="true" />
+                  <i class="qk-smart-fuse" style={{ "--fuse": `${fuseMs()}ms` }} data-held={props.until && Number.isFinite(props.until) ? undefined : ""} aria-hidden="true" />
                   <b>{t("undo")}</b>
                 </span>
               </Show>
