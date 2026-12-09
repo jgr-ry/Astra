@@ -2557,7 +2557,7 @@
       "sirActionsList": "Actions: {on} of {all} on"
     },
     "smartHome": {
-      "title": "Home",
+      "title": "Smart home",
       "keywords": "smart home home assistant automation lights light plug switch scene script blind thermostat heating camera doorbell door sensor google home alexa",
       "subtitle": "Your Home Assistant on the island: lights, plugs, scenes, blinds, the thermostat, cameras and alerts.",
       "feature": "Smart home",

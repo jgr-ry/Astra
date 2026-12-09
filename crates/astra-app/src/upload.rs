@@ -79,6 +79,15 @@ static CARD: Mutex<Option<Card>> = Mutex::new(None);
 /// Names being placed right now (two uploads at once never take the same).
 static RESERVED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 
+/// The same file name, as Windows (and macOS) see it: case does not count.
+fn same_name(a: &Path, b: &Path) -> bool {
+    a.parent() == b.parent()
+        && match (a.file_name(), b.file_name()) {
+            (Some(x), Some(y)) => x.to_string_lossy().to_lowercase() == y.to_string_lossy().to_lowercase(),
+            _ => false,
+        }
+}
+
 fn unix_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -182,7 +191,8 @@ async fn place(dir: &Path, mut part: Part) -> Option<(PathBuf, u64)> {
         let mut reserved = RESERVED.lock();
         let free = upload::free_name(&name, |n| {
             let p = dir.join(n);
-            p.exists() || reserved.contains(&p)
+            // Windows' names don't tell case apart: neither does the reservation.
+            p.exists() || reserved.iter().any(|r| same_name(r, &p))
         });
         let target = dir.join(free);
         reserved.push(target.clone());
@@ -473,6 +483,14 @@ mod tests {
         let d = std::env::temp_dir().join(format!("astra-upload-{name}-{}", random_id()));
         std::fs::create_dir_all(&d).unwrap();
         d
+    }
+
+    #[test]
+    fn names_that_differ_only_in_case_are_the_same_file() {
+        let dir = Path::new("/tmp/astra-upload");
+        assert!(same_name(&dir.join("IMG_1.HEIC"), &dir.join("img_1.heic")));
+        assert!(!same_name(&dir.join("IMG_1.HEIC"), &dir.join("IMG_2.HEIC")));
+        assert!(!same_name(&dir.join("a.txt"), &Path::new("/tmp/other").join("a.txt")));
     }
 
     #[test]
