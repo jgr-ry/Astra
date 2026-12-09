@@ -341,6 +341,23 @@ fn repeats_bluetooth(last: Option<&(String, Instant)>, output: &str, now: Instan
         && (a.contains(&b) || b.contains(&a))
 }
 
+/// When the iPhone last put text on the PC's clipboard (iphone_sync.rs):
+/// the clipboard history hears ASTRA's own write a moment later, and its
+/// plain «Copiado» would replace «Copiado del iPhone» (`repeats_iphone_clipboard`).
+static LAST_IPHONE_CLIPBOARD: Mutex<Option<Instant>> = Mutex::new(None);
+/// «Copiado del iPhone» on show (1.8 s), and some slack.
+const IPHONE_CLIPBOARD_THEN_COPIED: Duration = Duration::from_secs(3);
+
+/// The iPhone's text is about to go on the clipboard (before it is written).
+pub fn iphone_clipboard_coming() {
+    *LAST_IPHONE_CLIPBOARD.lock() = Some(Instant::now());
+}
+
+/// «Copiado» right after the iPhone's text landed: the same copy, said already.
+fn repeats_iphone_clipboard(last: Option<Instant>, now: Instant) -> bool {
+    last.is_some_and(|at| now.saturating_duration_since(at) < IPHONE_CLIPBOARD_THEN_COPIED)
+}
+
 /// Shows `hud` for a moment, when it may.
 pub fn show(app: &AppHandle, core: &AppCore, hud: Hud) {
     // AirPods that connect get their card (battery of each bud and the
@@ -360,6 +377,8 @@ pub fn show(app: &AppHandle, core: &AppCore, hud: Hud) {
         Hud::Output { name } if repeats_bluetooth(LAST_BLUETOOTH.lock().as_ref(), name, Instant::now()) => return,
         // ASTRA moved it (to the AirPods, or back): its own alert says so.
         Hud::Output { name } if crate::airpods_smart::said_output(name) => return,
+        // The iPhone's text: «Copiado del iPhone» says it.
+        Hud::Copied if repeats_iphone_clipboard(*LAST_IPHONE_CLIPBOARD.lock(), Instant::now()) => return,
         _ => {}
     }
     if hud.weight() == Weight::Answer {
@@ -866,6 +885,69 @@ mod tests {
         assert!(!repeats_bluetooth(Some(&last), "AirPods Pro", t + Duration::from_secs(30)));
         assert!(!repeats_bluetooth(None, "AirPods Pro", t));
         assert!(!repeats_bluetooth(Some(&(" ".into(), t)), "AirPods Pro", t));
+    }
+
+    #[test]
+    fn copied_is_not_said_over_copied_from_the_iphone() {
+        // The iPhone's text lands on the clipboard: the clipboard history
+        // hears ASTRA's own write a moment later and would say «Copiado»
+        // over «Copiado del iPhone».
+        let t = Instant::now();
+        assert!(repeats_iphone_clipboard(Some(t), t + Duration::from_millis(300)));
+        assert!(repeats_iphone_clipboard(Some(t), t + Duration::from_millis(1500)));
+        // Something the user copies later, or no iPhone text at all: said.
+        assert!(!repeats_iphone_clipboard(Some(t), t + Duration::from_secs(10)));
+        assert!(!repeats_iphone_clipboard(None, t));
+    }
+
+    #[test]
+    fn the_iphones_alerts_reach_the_drop_as_hud_ts_reads_them() {
+        assert_eq!(
+            serde_json::to_value(Hud::IphoneFocus {
+                focus: "Trabajo".into(),
+                on: true,
+                did: "work"
+            })
+            .unwrap(),
+            serde_json::json!({ "kind": "iphoneFocus", "focus": "Trabajo", "on": true, "did": "work" })
+        );
+        assert_eq!(
+            serde_json::to_value(Hud::IphoneBattery {
+                percent: 18,
+                charging: false,
+                low: true
+            })
+            .unwrap(),
+            serde_json::json!({ "kind": "iphoneBattery", "percent": 18, "charging": false, "low": true })
+        );
+        assert_eq!(
+            serde_json::to_value(Hud::Siri {
+                action: "volumeSet",
+                value: Some(40)
+            })
+            .unwrap(),
+            serde_json::json!({ "kind": "siri", "action": "volumeSet", "value": 40 })
+        );
+        assert_eq!(
+            serde_json::to_value(Hud::IphoneClipboard { image: true }).unwrap(),
+            serde_json::json!({ "kind": "iphoneClipboard", "image": true })
+        );
+        assert_eq!(
+            serde_json::to_value(Hud::IphoneNote { pending: 2 }).unwrap(),
+            serde_json::json!({ "kind": "iphoneNote", "pending": 2 })
+        );
+        let welcome = serde_json::to_value(Hud::Welcome(WelcomeCard {
+            name: None,
+            since: 1,
+            until: 2,
+            summary: astra_core::welcome::Summary::default(),
+            quiet: true,
+        }))
+        .unwrap();
+        assert_eq!(welcome["kind"], "welcome");
+        assert_eq!(welcome["name"], serde_json::Value::Null);
+        assert_eq!(welcome["summary"]["missedCalls"], 0);
+        assert_eq!(welcome["quiet"], true);
     }
 
     #[test]

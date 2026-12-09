@@ -397,6 +397,8 @@ pub async fn icloud_photos_pick(app: AppHandle) -> Result<Option<String>, String
     let chosen = dir.display().to_string();
     let kept = chosen.clone();
     crate::settings::change_general(&app, &core, move |g| g.iphone_photos_folder = kept)?;
+    // `change_general` runs no apply hook: the watch moves to the new folder now.
+    crate::recent::apply_iphone(&app, &core);
     tracing::info!(target: "core", "iPhone photos folder chosen");
     Ok(Some(chosen))
 }

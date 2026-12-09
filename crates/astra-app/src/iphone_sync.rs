@@ -145,6 +145,8 @@ async fn clipboard_in(app: &AppHandle, core: &Arc<AppCore>, clip: ClipIn) -> Res
     let image = matches!(clip, ClipIn::Png(_));
     match clip {
         ClipIn::Text(text) => {
+            // The clipboard history hears this write too: no «Copiado» over ours.
+            quick::iphone_clipboard_coming();
             if !crate::input::write_text(app, text).await.unwrap_or(false) {
                 return Err(Reject::Cannot("could not write the PC's clipboard"));
             }
