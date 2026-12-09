@@ -603,6 +603,7 @@ select {
 
 /* Found by the search: lit for a moment. */
 .row[data-found],
+.live-repos[data-found],
 .group[data-found] {
   animation: found 1.8s var(--ease) both;
 }

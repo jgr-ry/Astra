@@ -111,6 +111,10 @@ export function hudMs(h: Hud): number {
  *  goes the way it came: the reverse of its entrance). */
 export const HUD_LEAVE_MS = 320;
 
+/** The ones that leave on their own (`data-leaving`, HUD_LEAVE_MS before
+ *  their time): AirPodsPill.tsx, WelcomePill.tsx, AirPodsAlerts.tsx. */
+const LEAVES = new Set<Hud["kind"]>(["airpods", "welcome", "airpodsRoute", "airpodsLoud", "airpodsLeft"]);
+
 /** The same alert again (updated in place, no new entrance): the same kind,
  *  and for a device or a lock key the same one — another device, or Num Lock
  *  after Caps Lock, is another alert. */
@@ -126,7 +130,10 @@ function sameAlert(a: Hud, b: Hud): boolean {
 /** What shows once `incoming` arrives at `at`, with `current` on show. */
 export function nextHud(current: ShownHud | null, incoming: Hud, at: number): ShownHud {
   const live = current && current.until > at ? current : null;
-  const same = live !== null && sameAlert(live.hud, incoming);
+  // A pill that leaves the way it came is already on its way out in its
+  // last moment: the update comes in anew rather than popping it back.
+  const leaving = live !== null && LEAVES.has(live.hud.kind) && at >= live.until - HUD_LEAVE_MS;
+  const same = live !== null && !leaving && sameAlert(live.hud, incoming);
   // The volume keeps changing: the same alert, its time starting again.
   return { hud: incoming, seq: same ? live.seq : (current?.seq ?? 0) + 1, until: at + hudMs(incoming) };
 }

@@ -149,7 +149,9 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
     setPicked(`${e.page}:${e.key}`);
     setCurrent(e.page);
     const find = (tries: number) => {
-      const targets = [...content.querySelectorAll<HTMLElement>(".row-label, .group-title, .howto-summary span, .button")];
+      // A row's label, a group's title, a fold's title, a button, and a
+      // checklist's head («Qué avisos», «Qué cambia cada modo»).
+      const targets = [...content.querySelectorAll<HTMLElement>(".row-label, .group-title, .howto-summary span, .button, .live-repos-head > span, .knob-head > .knob-name")];
       const hit = targets.find((el) => el.textContent?.trim() === e.label);
       if (!hit) {
         if (tries > 0) setTimeout(() => find(tries - 1), 80);
@@ -165,7 +167,7 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
         if (tries > 0) setTimeout(() => find(tries - 1), 80);
         return;
       }
-      const box = hit.closest<HTMLElement>(".row") ?? hit.closest<HTMLElement>(".group-wrap")?.querySelector<HTMLElement>(".group") ?? hit;
+      const box = hit.closest<HTMLElement>(".row, .live-repos") ?? hit.closest<HTMLElement>(".group-wrap")?.querySelector<HTMLElement>(".group") ?? hit;
       box.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
       box.removeAttribute("data-found");
       void box.offsetWidth;

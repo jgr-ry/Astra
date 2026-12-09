@@ -29,6 +29,10 @@ export function ShapeChooser(props: {
         {(m) => {
           const disabled = () => m === "bubble" && !props.dropAvailable;
           const on = () => props.value === m;
+          // A plain accessor, not an expression: ShapePreview reads it in its
+          // animation frames, outside any root, where Solid's memo wrapper
+          // for `a && b` would leak a computation per frame.
+          const hover = () => hovered() === m && !disabled();
           return (
             <button
               type="button"
@@ -43,7 +47,7 @@ export function ShapeChooser(props: {
               onFocus={() => setHovered(m)}
               onBlur={() => setHovered((h) => (h === m ? null : h))}
             >
-              <ShapePreview mode={m} open={on()} hover={hovered() === m && !disabled()} reduced={props.reduced} floating={props.floating} />
+              <ShapePreview mode={m} open={on()} hover={hover()} reduced={props.reduced} floating={props.floating} />
               <span class="shape-card-name">{props.name(m)}</span>
               <span class="shape-card-text">{props.text(m)}</span>
             </button>
