@@ -184,7 +184,9 @@ const ALL_ON: FeaturesConfig = {
   palette: true,
   system: true,
   automations: true,
-  notifications: true,
+  // Off until asked for (Rust's default; it needs Windows' permission too); on
+  // in the browser preview, to see it.
+  notifications: !IS_TAURI,
   screenshots: true,
   downloads: true,
   // Off until asked for; on in the browser preview, to see it.

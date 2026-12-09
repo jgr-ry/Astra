@@ -1315,7 +1315,7 @@
           "howLong": "Las 12 últimas"
         },
         "7": {
-          "what": "Claves de IA e integraciones, enlaces de calendarios, la contraseña de app de iCloud, PIN y clave del móvil, token de Home Assistant, claves de Atajos y de la isla en el móvil (y la de su autoridad)",
+          "what": "Claves de IA e integraciones, enlaces de calendarios, la contraseña de app de iCloud, PIN y clave del móvil, token de Home Assistant, claves de Atajos y de la isla en el móvil (y la de su autoridad), y la clave de los avisos al iPhone con la suscripción de cada iPhone",
           "where": "Administrador de credenciales de Windows (ASTRA/…)",
           "howLong": "Hasta que las quitas o desinstalas borrando los datos"
         },
@@ -1403,6 +1403,11 @@
           "what": "Tus contactos de iCloud (nombre, teléfonos y una foto pequeña), si enciendes «Fotos de los contactos»",
           "where": "…\\state\\contacts.json",
           "howLong": "Hasta que lo apagas o desconectas iCloud (nunca en las copias de seguridad)"
+        },
+        "25": {
+          "what": "El último nivel de batería del iPhone y la concentración que sigue el PC (para deshacer solo lo que hizo ASTRA)",
+          "where": "…\\state\\iphone-battery.json, iphone-focus.json",
+          "howLong": "Hasta que apagues su interruptor; la concentración, hasta que termine"
         }
       },
       "openData": "Abrir carpeta de datos",

@@ -81,6 +81,36 @@ describe.each([
     expect(has(`whatsNew.v${version}.1`), version).toBe(true);
   });
 
+  // Settings › Privacy and the setup's notice read these as `base.1`, `base.2`…
+  // up to the first gap (shared/lines.ts, rowsOf in pages.tsx): a list
+  // renumbered by hand must stay 1…N, each table row with every column, and
+  // no two entries saying the same.
+  it("every numbered list whole: 1…N, no gaps, every column, no repeats", () => {
+    const lists: [string, string[] | null][] = [
+      ["settings.privacy.leaves", ["what", "to", "sent", "when"]],
+      ["settings.privacy.keeps", ["what", "where", "howLong"]],
+      ["settings.privacy.security", null],
+      ["settings.privacy.delete", null],
+      ["setup.consent.does", null],
+      ["setup.consent.leaves", null],
+      ["setup.consent.keeps", null],
+      ["setup.consent.never", null],
+    ];
+    for (const [base, cols] of lists) {
+      const node = base.split(".").reduce<unknown>((d, k) => (d as T)[k], catalogue) as T;
+      const ids = Object.keys(node);
+      expect(ids.length, base).toBeGreaterThan(0);
+      expect(ids, base).toEqual(ids.map((_, i) => String(i + 1)));
+      const texts = ids.map((id) => {
+        const entry = node[id];
+        if (!cols) return entry as string;
+        expect(Object.keys(entry as T).sort(), `${base}.${id}`).toEqual([...cols].sort());
+        return cols.map((c) => (entry as T)[c]).join(" | ");
+      });
+      expect(new Set(texts).size, `${base} repeats an entry`).toBe(texts.length);
+    }
+  });
+
   it("every view of the drop (page dots)", () => {
     for (const v of VIEWS) expect(has(`panel.view.${v}`), v).toBe(true);
   });
