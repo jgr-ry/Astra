@@ -2754,11 +2754,12 @@ export function BackupsPage(props: P): JSX.Element {
   );
 }
 
-/** Rows of a privacy table from the catalogue: `base.1.<col>`, `base.2.<col>`… */
+/** Rows of a privacy table from the catalogue: `base.1.<col>`, `base.2.<col>`…
+ *  as many as there are (no cap; keys.test.ts checks there is no gap). */
 function rowsOf(props: P, base: string, cols: string[]): string[][] {
   const c = props.store.catalog();
   const out: string[][] = [];
-  for (let i = 1; i <= 30 && c.has(`${base}.${i}.${cols[0]}`); i++) out.push(cols.map((col) => c.t(`${base}.${i}.${col}`)));
+  for (let i = 1; c.has(`${base}.${i}.${cols[0]}`); i++) out.push(cols.map((col) => c.t(`${base}.${i}.${col}`)));
   return out;
 }
 

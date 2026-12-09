@@ -149,7 +149,7 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
     setPicked(`${e.page}:${e.key}`);
     setCurrent(e.page);
     const find = (tries: number) => {
-      const targets = [...content.querySelectorAll<HTMLElement>(".row-label, .group-title, .howto-summary span, .button")];
+      const targets = [...content.querySelectorAll<HTMLElement>(".row-label, .group-title, .howto-summary span, .live-repos-head > span, .button")];
       const hit = targets.find((el) => el.textContent?.trim() === e.label);
       if (!hit) {
         if (tries > 0) setTimeout(() => find(tries - 1), 80);

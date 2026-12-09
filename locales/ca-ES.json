@@ -1315,7 +1315,7 @@
           "howLong": "Les 12 últimes"
         },
         "7": {
-          "what": "Claus d'IA i integracions, enllaços de calendaris, la contrasenya d'app de l'iCloud, PIN i clau del mòbil, token de Home Assistant, claus de les Dreceres i de l'illa al mòbil (i la de la seva autoritat)",
+          "what": "Claus d'IA i integracions, enllaços de calendaris, la contrasenya d'app de l'iCloud, PIN i clau del mòbil, token de Home Assistant, claus de les Dreceres i de l'illa al mòbil (i la de la seva autoritat), i la clau dels avisos a l'iPhone amb la subscripció de cada iPhone",
           "where": "Administrador de credencials del Windows (ASTRA/…)",
           "howLong": "Fins que les treus o desinstal·les esborrant les dades"
         },
@@ -1403,6 +1403,11 @@
           "what": "Els teus contactes d’iCloud (nom, telèfons i una foto petita), si encens «Fotos dels contactes»",
           "where": "…\\state\\contacts.json",
           "howLong": "Fins que ho apagues o desconnectes iCloud (mai a les còpies de seguretat)"
+        },
+        "25": {
+          "what": "L'últim nivell de bateria de l'iPhone i la concentració que segueix el PC (per desfer només el que ha fet l'ASTRA)",
+          "where": "…\\state\\iphone-battery.json, iphone-focus.json",
+          "howLong": "Fins que n'apaguis l'interruptor; la concentració, fins que acabi"
         }
       },
       "openData": "Obre la carpeta de dades",
