@@ -114,7 +114,8 @@
         "recordStop": "Parar grabación",
         "screenshot": "Captura",
         "palette": "Paleta"
-      }
+      },
+      "watching": "Te quedaste en"
     },
     "live": {
       "deploy": {
@@ -555,8 +556,20 @@
     "panel": {
       "title": "Panel",
       "subtitle": "Qué se abre al pulsar, cuándo se cierra y sus páginas.",
-      "keywords": "panel abrir pulsar clic cerrar sola segundos páginas orden ocultar música agentes reloj chat",
-      "openTitle": "Abrir y cerrar"
+      "keywords": "panel abrir pulsar clic cerrar sola segundos páginas orden ocultar música agentes reloj chat te quedaste en seguir viendo series películas historial youtube",
+      "openTitle": "Abrir y cerrar",
+      "watchingTitle": "Te quedaste en…",
+      "watchingNote": "Solo en este PC: nunca sale de él ni va en las copias de seguridad. Las ventanas privadas de Chrome y Firefox no dicen a Windows qué se ve, así que no se apuntan; en otros navegadores ASTRA no las distingue de las normales.",
+      "watching": "Apuntar dónde lo dejo",
+      "watchingHint": "«Seguir viendo» en Música cuando no suena nada, y un aviso si vuelves a la misma serie desde antes.",
+      "watchingInfo": "Cuenta tras 2 minutos viéndolo (no los avances) y se actualiza cada 30 segundos. Pasado el 90 %, un episodio se da por visto y propone el siguiente. Guarda 50 títulos como mucho. Netflix en el navegador no siempre dice la serie: si no la dice, no se apunta.",
+      "watchingYoutube": "También vídeos de YouTube",
+      "watchingYoutubeHint": "Vídeos largos de YouTube (no directos ni shorts), con su canal.",
+      "watchingClear": "Borrar historial",
+      "watchingClearHint": "Olvida todas las series y películas apuntadas.",
+      "watchingClearButton": "Borrar",
+      "watchingClearSure": "¿Seguro? Pulsa otra vez",
+      "watchingCleared": "Borrado."
     },
     "notifications": {
       "title": "Avisos y silencio",
@@ -1408,6 +1421,11 @@
           "what": "El último nivel de batería del iPhone y la concentración que sigue el PC (para deshacer solo lo que hizo ASTRA)",
           "where": "…\\state\\iphone-battery.json, iphone-focus.json",
           "howLong": "Hasta que apagues su interruptor; la concentración, hasta que termine"
+        },
+        "26": {
+          "what": "Dónde dejaste cada serie y película (nombre, episodio, servicio y minuto)",
+          "where": "…\\state\\watching.json",
+          "howLong": "50 títulos como mucho, solo con «Te quedaste en…», hasta que los quitas o borras el historial"
         }
       },
       "openData": "Abrir carpeta de datos",
@@ -1784,7 +1802,7 @@
       "systemHint": "Procesador, memoria, disco y batería en la gota, y el modo juego.",
       "automations": "Automatizaciones",
       "automationsHint": "Tus reglas «cuando… entonces…».",
-      "keywords": "funciones activar desactivar apagar módulos encender música multimedia spotify portapapeles sistema chat agentes integraciones paleta automatizaciones notificaciones",
+      "keywords": "funciones activar desactivar apagar módulos encender música multimedia spotify portapapeles sistema chat agentes integraciones paleta automatizaciones notificaciones series películas seguir viendo netflix prime disney max crunchyroll vlc episodio temporada",
       "screenshots": "Capturas",
       "screenshotsHint": "Tus capturas, a mano en la gota.",
       "downloads": "Descargas",
@@ -1856,7 +1874,11 @@
         "alerts": "Avisos",
         "connect": "Conexiones",
         "desk": "Escritorio"
-      }
+      },
+      "watching": "Te quedaste en…",
+      "watchingHint": "Dónde dejaste cada serie y película, para seguir.",
+      "watchingInfo": "Lee lo que Windows dice que suena (Netflix, Prime Video, Disney+, Max, Crunchyroll, VLC…): nombre, temporada y episodio, y por dónde vas. Se guarda solo en tu PC, nunca sale de él ni va en las copias.",
+      "watchingNeedsMedia": "Necesita Música encendida."
     },
     "platform": {
       "unavailable": "Aún no está disponible en Linux (beta).",
@@ -3901,7 +3923,8 @@
         "19": "Solo si enciendes «Fotos del iPhone»: qué fotos nuevas aparecen en la carpeta de iCloud para Windows (su nombre, tamaño y una miniatura), para tenerlas en Archivos. No las abre ni las envía.",
         "20": "Solo si enciendes «Hola de nuevo»: el nombre de tu cuenta de Windows (si no escribes otro en Ajustes), para saludarte al desbloquear. Con «Encender la pantalla al volver», mientras ASTRA tiene el PC bloqueado porque te fuiste, pregunta cada 5 segundos si tu iPhone emparejado vuelve a estar al alcance. Nada de esto sale de tu PC.",
         "21": "Solo si enciendes «Aviso de volumen alto»: mientras suena por tus AirPods, el volumen y el medidor de pico de la salida de Windows una vez por segundo (un número, nunca el sonido), para estimar cuánto sonido llega a tus oídos esta semana.",
-        "22": "Solo si enciendes «Favorito en Apple Music»: mira los botones de la barra de reproducción de Apple Music (con la Automatización de la interfaz de Windows) y pulsa su Favorito cuando tú pulsas el ♥. No lee nada más de la ventana."
+        "22": "Solo si enciendes «Favorito en Apple Music»: mira los botones de la barra de reproducción de Apple Music (con la Automatización de la interfaz de Windows) y pulsa su Favorito cuando tú pulsas el ♥. No lee nada más de la ventana.",
+        "23": "Solo si enciendes «Te quedaste en…»: lo que Windows dice que suena en vídeo (título, duración y por dónde va) y, si es un navegador, el título de sus ventanas, para saber qué serie o película ves y en qué servicio. Si es un archivo de VLC, su lista de recientes para volver a abrirlo. Nada sale de tu PC."
       },
       "keepsTitle": "Qué guarda y dónde",
       "keeps": {
@@ -4606,5 +4629,26 @@
       "other": "Apple no lo aceptó ({why}). Prueba «Abrir Buscar»."
     },
     "openFind": "Abrir Buscar"
+  },
+  "watching": {
+    "title": "Seguir viendo",
+    "seasonEpisode": "T{season} · E{episode}",
+    "seasonEpisodeShort": "T{season}E{episode}",
+    "season": "Temporada {season}",
+    "episode": "Episodio {episode}",
+    "minutes": "{minutes} min",
+    "hours": "{hours} h {minutes} min",
+    "left": {
+      "one": "queda {time}",
+      "other": "quedan {time}"
+    },
+    "next": "Siguiente: {episode}",
+    "film": "Película",
+    "resume": "Seguir",
+    "resumeOn": "Seguir en {where}",
+    "resumeYourself": "Ábrelo en {player}: ASTRA no sabe en qué carpeta está",
+    "remove": "Quitar {show} de la lista",
+    "removeShort": "Quitar",
+    "openFailed": "No se pudo abrir"
   }
 }

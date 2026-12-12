@@ -121,4 +121,13 @@ describe("quick alerts", () => {
     const v = nextHud(null, { kind: "volume", volume: 10, muted: false }, 0);
     expect(nextHud(v, { kind: "volume", volume: 12, muted: false }, v.until - 10).seq).toBe(v.seq);
   });
+
+  it("«Te quedaste en» is wide, stays long enough to read, and has samples", () => {
+    const w = sampleHud("watching")!;
+    expect(w.kind).toBe("watching");
+    expect(hudWidth(w)).toBe("lyric");
+    expect(HUD_MS.watching).toBeGreaterThanOrEqual(3500);
+    const film = sampleHud("watching-film")!;
+    expect(film.kind === "watching" && film.season).toBeNull();
+  });
 });

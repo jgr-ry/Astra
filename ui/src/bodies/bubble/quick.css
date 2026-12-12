@@ -1459,3 +1459,53 @@
     animation: none;
   }
 }
+
+/* «Te quedaste en T2E5 · 31:20»: a screen pops in, a bar runs across it to
+   where the user stopped, and the place slides in after the words. */
+.qk[data-kind="watching"] {
+  animation: qk-spring 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.qk-resume-bar {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: qk-resume-run 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 260ms forwards;
+}
+
+@keyframes qk-resume-run {
+  to {
+    stroke-dashoffset: 0.35;
+  }
+}
+
+.qk-resume-label {
+  white-space: nowrap;
+}
+
+.qk-resume-at {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  animation: qk-name-in 460ms cubic-bezier(0.34, 1.56, 0.64, 1) 180ms both;
+}
+
+.stage[data-reduced] .qk[data-kind="watching"],
+.stage[data-reduced] .qk-resume-at {
+  animation: qk-fade 160ms linear both;
+}
+
+.stage[data-reduced] .qk-resume-bar {
+  animation: none;
+  stroke-dashoffset: 0.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qk[data-kind="watching"],
+  .qk-resume-at {
+    animation: qk-fade 160ms linear both;
+  }
+  .qk-resume-bar {
+    animation: none;
+    stroke-dashoffset: 0.35;
+  }
+}

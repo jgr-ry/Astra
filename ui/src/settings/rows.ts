@@ -40,7 +40,16 @@ export const ROWS: Record<PageId | "about", string[]> = {
     "drop.quickCopied",
     "drop.callControls",
   ],
-  panel: ["drop.tapOpens", "drop.autoClose", "drop.pagesTitle", ...DEFAULT_PAGES.map((p) => `drop.page.${p.id}`)],
+  panel: [
+    "drop.tapOpens",
+    "drop.autoClose",
+    "drop.pagesTitle",
+    ...DEFAULT_PAGES.map((p) => `drop.page.${p.id}`),
+    "panel.watchingTitle",
+    "panel.watching",
+    "panel.watchingYoutube",
+    "panel.watchingClear",
+  ],
   today: ["today.city", "today.units", "today.calendars", "today.addCalendar", "today.icloud", "today.remind", "today.countdownTitle"],
   appearance: ["appearance.theme", "appearance.tone", "appearance.accent", "appearance.glass"],
   personality: [

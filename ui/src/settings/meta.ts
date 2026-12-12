@@ -87,13 +87,13 @@ export function pagePick(page: string | null | undefined): PageId | "about" {
 }
 
 /** What can be switched off entirely, in the order Features lists it. */
-export const FEATURES: FeatureId[] = ["media", "lyrics", "agents", "chat", "dictation", "wakeWord", "screenLook", "integrations", "inUse", "presentation", "away", "morning", "steam", "printer", "output", "screenTime", "notifications", "screenshots", "record", "downloads", "phone", "airpods", "shortcuts", "remote", "smartHome", "clipboard", "palette", "selection", "system", "automations"];
+export const FEATURES: FeatureId[] = ["media", "lyrics", "watching", "agents", "chat", "dictation", "wakeWord", "screenLook", "integrations", "inUse", "presentation", "away", "morning", "steam", "printer", "output", "screenTime", "notifications", "screenshots", "record", "downloads", "phone", "airpods", "shortcuts", "remote", "smartHome", "clipboard", "palette", "selection", "system", "automations"];
 
 /** Features → Funciones, in themed groups (every feature in exactly one;
  *  tested): what you hear and see, AI and voice, what tells you things, what
  *  ASTRA connects to, and the desk tools. */
 export const FEATURE_GROUPS: { id: string; items: FeatureId[] }[] = [
-  { id: "media", items: ["media", "lyrics", "output", "screenshots", "record"] },
+  { id: "media", items: ["media", "lyrics", "watching", "output", "screenshots", "record"] },
   { id: "ai", items: ["chat", "dictation", "wakeWord", "screenLook", "selection", "agents", "automations"] },
   { id: "alerts", items: ["notifications", "inUse", "presentation", "away", "morning", "downloads", "printer"] },
   { id: "connect", items: ["integrations", "phone", "remote", "airpods", "smartHome", "steam"] },

@@ -552,6 +552,9 @@ pub struct GeneralConfig {
     /// plays, pressing the app's own Favorite button (`crate::apple_music`).
     /// Off by default.
     pub apple_music_favorite: bool,
+    /// «Te quedaste en…» (`FeaturesConfig::watching`) also keeps YouTube
+    /// videos (not series: their own switch, Settings › Panel). Off by default.
+    pub watching_youtube: bool,
     /// «Avisos del PC en el iPhone» and «Buscar mi iPhone» (Settings ›
     /// iPhone): Web Push to the island on the phone (`crate::webpush`),
     /// each off until switched on.
@@ -1021,6 +1024,7 @@ impl Default for GeneralConfig {
             contact_photos: false,
             apple_music_favorite: false,
             dev: DevSettings::default(),
+            watching_youtube: false,
         }
     }
 }
@@ -1734,6 +1738,16 @@ mod tests {
         let old: GeneralConfig = serde_json::from_str(r#"{"lockAway":true}"#).unwrap();
         assert!(old.lock_away && !old.wake_back && !old.welcome_back && old.welcome_only_away);
         assert_eq!(old.welcome_min_minutes, 5);
+    }
+
+    #[test]
+    fn watching_and_its_youtube_switch_start_off() {
+        assert!(!FeaturesConfig::default().watching);
+        assert!(!GeneralConfig::default().watching_youtube);
+        let old: FeaturesConfig = serde_json::from_str(r#"{"media":true}"#).unwrap();
+        assert!(!old.watching && old.media);
+        let old: GeneralConfig = serde_json::from_str("{}").unwrap();
+        assert!(!old.watching_youtube);
     }
 
     #[test]
@@ -2554,6 +2568,12 @@ pub struct FeaturesConfig {
     /// the island's Sound page and in the palette, to switch in one touch.
     /// Read only when asked; nothing runs in the background.
     pub output: bool,
+    /// «Te quedaste en…»: where each series and film was left, from Windows'
+    /// media sessions (needs Media), kept on this PC only
+    /// (`state/watching.json`, never in backups); «Seguir viendo» in Music
+    /// and «Te quedaste en T2E5» when the same show starts again. Off until
+    /// asked for.
+    pub watching: bool,
 }
 
 impl Default for FeaturesConfig {
@@ -2589,6 +2609,7 @@ impl Default for FeaturesConfig {
             remote: false,
             presentation: true,
             output: true,
+            watching: false,
         }
     }
 }

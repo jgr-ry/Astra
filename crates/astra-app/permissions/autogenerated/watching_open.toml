@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-watching-open"
+description = "Enables the watching_open command without any pre-configured scope."
+commands.allow = ["watching_open"]
+
+[[permission]]
+identifier = "deny-watching-open"
+description = "Denies the watching_open command without any pre-configured scope."
+commands.deny = ["watching_open"]

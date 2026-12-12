@@ -88,6 +88,7 @@ import { createChatStore } from "./state/chat";
 import { createIntegrationsStore } from "./state/integrations";
 import { createLiveStore, liveWords } from "./state/live";
 import { createLyricsStore } from "./state/lyrics";
+import { createWatchingStore } from "./state/watching";
 import { createDictationStore } from "./state/dictation";
 import { createInUseStore } from "./state/inUse";
 import { createSelectionStore } from "./state/selection";
@@ -208,6 +209,8 @@ const ALL_ON: FeaturesConfig = {
   remote: !IS_TAURI,
   presentation: true,
   output: true,
+  // Off until asked for; on in the browser preview, to see «Seguir viendo».
+  watching: !IS_TAURI,
 };
 
 /** The lyrics switch in the browser preview (no settings there): `?lyrics=on`
@@ -422,6 +425,9 @@ async function main() {
     // «Favorito en Apple Music» (Settings › iPhone › iCloud); the preview: `?media&applemusic`.
     const musicFavorite = createFavoriteStore(media, () => (IS_TAURI ? (snap()?.general.appleMusicFavorite ?? false) : query.has("applemusic")));
     const lyrics = createLyricsStore(media);
+    // «Te quedaste en…» (needs Music): «Seguir viendo» when nothing plays.
+    // The preview: `?island&watching`.
+    const watching = createWatchingStore(() => features().media && features().watching && (IS_TAURI || query.has("watching")));
     // Astro: asleep when nothing happens (and at night), bobbing to the music,
     // cheering and worrying with what happens. `?island&mascot=sleep` (idle,
     // cheer, music, worried, stretch) keeps one pose in a plain browser.
@@ -1206,7 +1212,7 @@ async function main() {
           approval: features().agents && agents.approval() !== null,
           question: features().agents && agents.question() !== null,
           agent: features().agents && agents.active(),
-          media: features().media && media.info() !== null,
+          media: features().media && (media.info() !== null || watching.items().length > 0),
           integrations: features().integrations && integrations.any(),
           smartHome: features().smartHome && home.tiles().length > 0,
           notice: notices().length > 0,
@@ -1710,7 +1716,7 @@ async function main() {
           if (s)
             void settingsBridge.set("features", { ...s.features, lyrics: on });
         },
-      }, musicFavorite),
+      }, musicFavorite, watching),
       integrations: integrationsView(catalog, integrations),
       clock: clockView(
         catalog,

@@ -35,6 +35,7 @@ const ALL: FeaturesConfig = {
   remote: false,
   presentation: true,
   output: true,
+  watching: false,
 };
 const c = new Catalog("en-US");
 const ids = (over: Partial<Parameters<typeof buildActions>[1]> = {}) =>

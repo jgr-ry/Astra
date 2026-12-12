@@ -9,7 +9,8 @@
 // the user's AirPods connected (AirPodsPill.tsx), «Hola de nuevo» after
 // unlocking (WelcomePill.tsx), and the smarter AirPods' three: the sound moved
 // to them (with «Deshacer»), loud audio past the week's limit, AirPods left by
-// the PC (AirPodsAlerts.tsx). The pill swells for it on its spring
+// the PC (AirPodsAlerts.tsx), and «Te quedaste en T2E5 · 31:20» (the same
+// show started again, the player behind). The pill swells for it on its spring
 // (Bubble.tsx), the content springs in with a little overshoot, and the pill
 // settles back to what it showed once it goes (state/hud.ts). Still with
 // reduced motion: no slide, no bounce, no flight.
@@ -17,6 +18,8 @@
 import { Match, Show, Switch, type JSX } from "solid-js";
 import type { Catalog } from "../../shared/i18n";
 import type { Hud } from "../../state/hud";
+import { formatTime } from "../../state/mediaTime";
+import { episodeShort } from "../../state/watching";
 import { AirPodsAlert } from "./AirPodsAlerts";
 import { AirPodsPill } from "./AirPodsPill";
 import { WelcomePill } from "./WelcomePill";
@@ -55,6 +58,9 @@ const BOLT = "M11.6 8.9 8.9 12.4h2.6l-.9 2.8 2.9-3.7h-2.6Z";
 const CLIP_SHEET = "M6 3.5h8l4 4v13H6ZM9 11h6M9 14h6M9 17h4";
 const PICTURE = "M4 5h16v14H4ZM4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17.5M15.5 9.2a1.3 1.3 0 1 0 0 .1";
 const NOTE_SHEET = "M6 3.5h12v17H6ZM6 7.5h12M9 11.5h6M9 15h6";
+/** A screen with a mark where the user stopped («Te quedaste en»). */
+const SCREEN = "M4.5 5.5h15A1.5 1.5 0 0 1 21 7v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16V7a1.5 1.5 0 0 1 1.5-1.5ZM9 20.5h6";
+const SCREEN_BAR = "M6.5 14h11";
 const HEADPHONES = "M4.5 15v-2.5a7.5 7.5 0 0 1 15 0V15M4.5 14.5h2.2a.8.8 0 0 1 .8.8v3.4a.8.8 0 0 1-.8.8H5.5a1 1 0 0 1-1-1ZM19.5 14.5h-2.2a.8.8 0 0 0-.8.8v3.4a.8.8 0 0 0 .8.8h1.2a1 1 0 0 0 1-1Z";
 
 function SpeakerGlyph(props: { level: number; muted: boolean }): JSX.Element {
@@ -384,6 +390,24 @@ export function QuickAlert(props: { hud: Hud; catalog: Catalog; until?: number }
         </Match>
         <Match when={(h().kind === "airpodsRoute" || h().kind === "airpodsLoud" || h().kind === "airpodsLeft") && (h() as Extract<Hud, { kind: "airpodsRoute" | "airpodsLoud" | "airpodsLeft" }>)}>
           {(a) => <AirPodsAlert hud={a()} until={props.until} catalog={props.catalog} />}
+        </Match>
+        <Match when={h().kind === "watching" && (h() as Extract<Hud, { kind: "watching" }>)}>
+          {(w) => (
+            <>
+              <span class="qk-slot qk-pop">
+                <svg class="qk-glyph qk-resume" viewBox="0 0 24 24" aria-hidden="true">
+                  <path class="qk-stroke" d={SCREEN} />
+                  <path class="qk-stroke qk-resume-bar" d={SCREEN_BAR} pathLength="1" />
+                </svg>
+              </span>
+              <span class="qk-label qk-soft qk-resume-label" title={w().show}>
+                {t("watching")}
+              </span>
+              <span class="qk-value qk-resume-at">
+                {[episodeShort(props.catalog, w().season, w().episode), formatTime(w().positionMs)].filter(Boolean).join(" · ")}
+              </span>
+            </>
+          )}
         </Match>
         <Match when={h().kind === "copied"}>
           <span class="qk-slot">

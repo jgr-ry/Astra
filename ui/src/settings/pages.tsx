@@ -9,6 +9,7 @@ import {
   steamBridge,
   customSoundBridge,
   screenTimeBridge,
+  watchingBridge,
   type ScreenTimeView,
   type SoundEvent,
   isFixedMode,
@@ -82,6 +83,7 @@ import { ACTION_KINDS, FEATURE_GROUPS, PHONE_ERRORS, SOUND_EVENTS, TODAY_ERRORS,
 import type { SettingsStore } from "./store";
 import logoUrl from "../assets/astra-logo.svg";
 import { Button, Chevron, Group, HowTo, keepingFocus, Page, Row, SecretField, Segmented, Select, Slider, Toggle } from "./controls";
+import { Reveal } from "./apple";
 import { IcloudTodayRow } from "./icloud";
 import { LiveGroups } from "./live";
 import { ConnectRow, FoundOnThisPc, importFound, useFound, type FoundItem } from "./connect";
@@ -156,6 +158,7 @@ const FEATURE_HOME: Partial<Record<FeatureId, SettingsPageId>> = {
   remote: "apple",
   smartHome: "smartHome",
   steam: "system",
+  watching: "panel",
 };
 
 export function FeaturesPage(props: P): JSX.Element {
@@ -178,7 +181,7 @@ export function FeaturesPage(props: P): JSX.Element {
                 // Clipboard history needs what this system cannot give yet; the
                 // song's words need Music on.
                 const unavailable = () => (id === "clipboard" && !can(s(), "clipboard")) || (id === "record" && !can(s(), "record"));
-                const needsMedia = () => id === "lyrics" && !s().features.media;
+                const needsMedia = () => (id === "lyrics" || id === "watching") && !s().features.media;
                 // Acting on the selected text needs the palette (to choose) and the chat (to answer).
                 const needsChat = () => id === "selection" && (!s().features.chat || !s().features.palette);
                 const off = () => unavailable() || needsMedia() || needsChat();
@@ -186,7 +189,7 @@ export function FeaturesPage(props: P): JSX.Element {
                   unavailable()
                     ? t("platform.unavailable")
                     : needsMedia()
-                      ? t("features.lyricsNeedsMedia")
+                      ? t(id === "watching" ? "features.watchingNeedsMedia" : "features.lyricsNeedsMedia")
                       : needsChat()
                         ? t("features.selectionNeedsChat")
                         : t(`features.${id}Hint`);
@@ -823,7 +826,47 @@ export function PanelPage(props: P): JSX.Element {
           onChange={(pages) => void props.store.update("general", { pages })}
         />
       </Group>
+      <WatchingGroup store={props.store} />
     </Page>
+  );
+}
+
+/** «Te quedaste en…» (Panel): the switch (the same as in Funciones), YouTube
+ *  videos or not, and «Borrar historial». Kept on this PC only
+ *  (crates/astra-app/src/watching.rs). */
+function WatchingGroup(props: { store: P["store"] }): JSX.Element {
+  const c = () => props.store.catalog();
+  const t = (k: string, a?: Args) => c().t(`settings.panel.${k}`, a);
+  const s = () => props.store.snap()!;
+  const needsMedia = () => !s().features.media;
+  const on = () => s().features.watching && !needsMedia();
+  const [confirm, setConfirm] = createSignal(false);
+  const [cleared, setCleared] = createSignal(false);
+  const clear = async () => {
+    if (!confirm()) {
+      setConfirm(true);
+      return;
+    }
+    setConfirm(false);
+    const r = await watchingBridge.clear();
+    if (r.ok || !IS_TAURI) setCleared(true);
+  };
+  return (
+    <Group title={t("watchingTitle")} note={t("watchingNote")}>
+      <Row label={t("watching")} description={needsMedia() ? c().t("settings.features.watchingNeedsMedia") : t("watchingHint")} info={needsMedia() ? undefined : t("watchingInfo")} disabled={needsMedia()}>
+        <Toggle label={t("watching")} checked={on()} disabled={needsMedia()} onChange={(v) => void props.store.update("features", { watching: v })} />
+      </Row>
+      <Reveal when={on()}>
+        <Row label={t("watchingYoutube")} description={t("watchingYoutubeHint")}>
+          <Toggle label={t("watchingYoutube")} checked={s().general.watchingYoutube ?? false} onChange={(v) => void props.store.update("general", { watchingYoutube: v })} />
+        </Row>
+        <Row label={t("watchingClear")} description={cleared() ? t("watchingCleared") : t("watchingClearHint")}>
+          <Button kind="danger" onClick={() => void clear()}>
+            {confirm() ? t("watchingClearSure") : t("watchingClearButton")}
+          </Button>
+        </Row>
+      </Reveal>
+    </Group>
   );
 }
 

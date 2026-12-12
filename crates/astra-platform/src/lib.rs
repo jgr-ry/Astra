@@ -48,6 +48,7 @@ pub mod steam;
 pub mod system;
 pub mod volume_keys;
 pub mod wallpaper;
+pub mod window_titles;
 
 /// A raw window handle passed between threads (`HWND` as an integer; unused on Linux).
 pub type RawWindow = isize;

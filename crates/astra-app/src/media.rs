@@ -116,6 +116,7 @@ fn changed(
         serde_json::to_value(&info).unwrap_or_default(),
     );
     crate::lyrics::track_changed(handle, core, info.as_ref());
+    crate::watching::observe(handle, core, info.as_ref());
     let _ = handle.emit_to(surface::LABEL, "astra://media", MediaPayload { info, artwork: fresh });
 }
 
