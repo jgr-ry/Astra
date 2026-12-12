@@ -388,7 +388,9 @@ export type HudEvent =
   | { kind: "airpodsLoud"; percent: number; lowered: number | null }
   /** «Olvidaste los AirPods»: back at the PC, the AirPods were heard next to it. */
   | { kind: "airpodsLeft"; model: string }
-  | ({ kind: "welcome" } & WelcomeCard);
+  | ({ kind: "welcome" } & WelcomeCard)
+  /** «Te quedaste en T2E5 · 31:20»: the same show started again, the player behind. */
+  | { kind: "watching"; show: string; season: number | null; episode: number | null; positionMs: number };
 
 /** «Hola de nuevo» (crates/astra-app/src/welcome.rs, crates/astra-core/src/welcome.rs). */
 export interface WelcomeCard {
@@ -522,6 +524,8 @@ export interface GeneralConfig {
   contactPhotos?: boolean;
   /** «Favorito en Apple Music»: a ♥ in Music that presses Apple Music's own Favorite button. Off by default. */
   appleMusicFavorite?: boolean;
+  /** «Te quedaste en…» also keeps YouTube videos. Off by default. */
+  watchingYoutube?: boolean;
 }
 
 /** What the PC tells the iPhone by Web Push (crates/astra-core/src/config/domains.rs `PhonePush`). */
@@ -685,6 +689,8 @@ export interface FeaturesConfig {
   presentation: boolean;
   /** "Salida de sonido": switch speakers, headphones, AirPods from the Sound page and the palette. */
   output: boolean;
+  /** «Te quedaste en…»: where each series and film was left (needs Media; kept on this PC only). Off until asked for. */
+  watching: boolean;
 }
 export type FeatureId = keyof FeaturesConfig;
 
@@ -1659,6 +1665,61 @@ export interface ScreenTimeView {
   /** App name → icon (data URL). */
   icons: Record<string, string>;
 }
+
+/** Where a series or film plays (crates/astra-core/src/watching.rs `Service`). */
+export type WatchService =
+  | "netflix"
+  | "primeVideo"
+  | "disneyPlus"
+  | "max"
+  | "appleTv"
+  | "crunchyroll"
+  | "movistarPlus"
+  | "filmin"
+  | "skyShowtime"
+  | "youTube"
+  | "twitch"
+  | "local";
+
+/** One title of «Seguir viendo» (crates/astra-app/src/watching.rs `WatchingItem`). */
+export interface WatchingItem {
+  key: string;
+  kind: "series" | "film" | "video" | "other";
+  show: string;
+  season: number | null;
+  episode: number | null;
+  episodeTitle: string | null;
+  /** YouTube: the channel. */
+  channel: string | null;
+  service: WatchService;
+  /** The player's short name («VLC», «Chrome»). */
+  player: string;
+  file: string | null;
+  path: string | null;
+  positionMs: number;
+  durationMs: number;
+  /** When it was last watched (Unix ms). */
+  updatedMs: number;
+  finished: boolean;
+  /** The episode that probably comes next: [season, episode]. */
+  next: [number | null, number] | null;
+  /** «Seguir» opens something. */
+  resumable: boolean;
+}
+
+export interface WatchingPayload {
+  items: WatchingItem[];
+  /** What is being watched now (its key). */
+  current: string | null;
+}
+
+/** «Te quedaste en…» (crates/astra-app/src/watching.rs). */
+export const watchingBridge = {
+  list: () => call<WatchingPayload>("watching_list"),
+  remove: (key: string) => attempt<void>("watching_remove", { key }),
+  open: (key: string) => attempt<void>("watching_open", { key }),
+  clear: () => attempt<void>("watching_clear"),
+};
 
 export const screenTimeBridge = {
   summary: (range: "today" | "week") => call<ScreenTimeView>("screen_time_summary", { range }),
@@ -2753,6 +2814,7 @@ export type EventName =
   | "astra://fade"
   | "astra://media"
   | "astra://lyrics"
+  | "astra://watching"
   | "astra://agents"
   | "astra://settings-changed"
   | "astra://settings-page"

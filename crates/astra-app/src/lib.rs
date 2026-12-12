@@ -73,6 +73,7 @@ mod updates;
 mod upload;
 mod voice;
 mod wallpaper;
+mod watching;
 mod welcome;
 mod whatsnew;
 
@@ -547,6 +548,10 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             printer::printer_queue,
             screen_time::screen_time_summary,
             screen_time::screen_time_clear,
+            watching::watching_list,
+            watching::watching_remove,
+            watching::watching_clear,
+            watching::watching_open,
             sound::sound_custom_pick,
             sound::sound_custom_reset,
             sound::sound_custom_read,
@@ -664,6 +669,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             // The wallpaper's colour, only while the glass or that accent wants it.
             wallpaper::apply(&handle, &setup_core.appearance.lock().clone());
             media::start(&handle, setup_core.clone());
+            watching::apply(&handle, &setup_core);
             agents::start(&handle, setup_core.clone());
             integrations::start(&handle, setup_core.clone());
             shots::init(&handle);
@@ -738,6 +744,8 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
                     notifications::restore_banners(app, &core);
                     // Do not disturb that a presentation turned on does not outlive ASTRA.
                     presentation::at_exit(&core);
+                    // What is being watched is kept where it is.
+                    watching::at_exit(&core);
                 }
             }
             tauri::RunEvent::Exit => {

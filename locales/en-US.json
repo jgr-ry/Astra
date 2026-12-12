@@ -114,7 +114,8 @@
         "recordStop": "Stop recording",
         "screenshot": "Screenshot",
         "palette": "Palette"
-      }
+      },
+      "watching": "You left off at"
     },
     "live": {
       "deploy": {
@@ -555,8 +556,20 @@
     "panel": {
       "title": "Panel",
       "subtitle": "What a click opens, when it closes and its pages.",
-      "keywords": "panel open click tap close seconds pages order hide music agents clock chat",
-      "openTitle": "Opening and closing"
+      "keywords": "panel open click tap close seconds pages order hide music agents clock chat where you left off continue watching series films history youtube",
+      "openTitle": "Opening and closing",
+      "watchingTitle": "Where you left off",
+      "watchingNote": "On this PC only: it never leaves it and never goes into backups. Private windows in Chrome and Firefox don't tell Windows what's playing, so they aren't noted; in other browsers ASTRA can't tell them from normal ones.",
+      "watching": "Note where I leave off",
+      "watchingHint": "«Continue watching» in Music when nothing plays, and a hint if you start the same series from earlier.",
+      "watchingInfo": "Counts after 2 minutes watched (not trailers) and is updated every 30 seconds. Past 90 %, an episode counts as watched and the next one is suggested. Keeps 50 titles at most. Netflix in a browser doesn't always say the series: when it doesn't, nothing is noted.",
+      "watchingYoutube": "YouTube videos too",
+      "watchingYoutubeHint": "Long YouTube videos (not live streams or Shorts), with their channel.",
+      "watchingClear": "Clear history",
+      "watchingClearHint": "Forgets every series and film noted.",
+      "watchingClearButton": "Clear",
+      "watchingClearSure": "Sure? Press again",
+      "watchingCleared": "Cleared."
     },
     "notifications": {
       "title": "Alerts and quiet",
@@ -1408,6 +1421,11 @@
           "what": "The iPhone's latest battery level and the Focus the PC is following (to undo only what ASTRA did)",
           "where": "…\\state\\iphone-battery.json, iphone-focus.json",
           "howLong": "Until you switch it off; the Focus, until it ends"
+        },
+        "26": {
+          "what": "Where you left each series and film (name, episode, service and minute)",
+          "where": "…\\state\\watching.json",
+          "howLong": "50 titles at most, only with «Where you left off», until you remove them or clear the history"
         }
       },
       "openData": "Open data folder",
@@ -1784,7 +1802,7 @@
       "systemHint": "Processor, memory, disk and battery in the drop, and game mode.",
       "automations": "Automations",
       "automationsHint": "Your “when… then…” rules.",
-      "keywords": "features enable disable turn off on modules music media spotify clipboard system chat agents integrations palette automations notifications",
+      "keywords": "features enable disable turn off on modules music media spotify clipboard system chat agents integrations palette automations notifications series films movies continue watching netflix prime disney max crunchyroll vlc episode season",
       "screenshots": "Screenshots",
       "screenshotsHint": "Your screenshots, at hand in the drop.",
       "downloads": "Downloads",
@@ -1856,7 +1874,11 @@
         "alerts": "Alerts",
         "connect": "Connections",
         "desk": "Desktop"
-      }
+      },
+      "watching": "Where you left off",
+      "watchingHint": "Where you left each series and film, to pick it up again.",
+      "watchingInfo": "Reads what Windows says is playing (Netflix, Prime Video, Disney+, Max, Crunchyroll, VLC…): the name, season and episode, and how far in you are. Kept on this PC only: it never leaves it and never goes into backups.",
+      "watchingNeedsMedia": "Needs Music on."
     },
     "platform": {
       "unavailable": "Not available on Linux yet (beta).",
@@ -3901,7 +3923,8 @@
         "19": "Only if you turn on “iPhone photos”: which new photos appear in iCloud for Windows' folder (their name, size and a thumbnail), to have them in Files. It does not open or send them.",
         "20": "Only if you turn on “Welcome back”: your Windows account's name (unless you write another in Settings), to greet you when you unlock. With “Turn the screen on when you come back”, while ASTRA has the PC locked because you left, it asks every 5 seconds whether your paired iPhone is in range again. None of this leaves your PC.",
         "21": "Only if you turn on “Loud audio warning”: while sound plays through your AirPods, the volume and the peak meter of Windows' output once a second (a number, never the sound), to estimate how much sound reaches your ears this week.",
-        "22": "Only if you turn on “Favorite in Apple Music”: it looks at the buttons of Apple Music’s playback bar (with Windows UI Automation) and presses its Favorite when you press the ♥. It reads nothing else of the window."
+        "22": "Only if you turn on “Favorite in Apple Music”: it looks at the buttons of Apple Music’s playback bar (with Windows UI Automation) and presses its Favorite when you press the ♥. It reads nothing else of the window.",
+        "23": "Only if you turn on «Where you left off»: what Windows says is playing as video (title, length and how far in) and, for a browser, its windows' titles, to know which series or film you're watching and on which service. For a VLC file, VLC's recent list to open it again. Nothing leaves your PC."
       },
       "keepsTitle": "What it keeps, and where",
       "keeps": {
@@ -4606,5 +4629,26 @@
       "other": "Apple didn't take it ({why}). Try “Open Find My”."
     },
     "openFind": "Open Find My"
+  },
+  "watching": {
+    "title": "Continue watching",
+    "seasonEpisode": "S{season} · E{episode}",
+    "seasonEpisodeShort": "S{season}E{episode}",
+    "season": "Season {season}",
+    "episode": "Episode {episode}",
+    "minutes": "{minutes} min",
+    "hours": "{hours} h {minutes} min",
+    "left": {
+      "one": "{time} left",
+      "other": "{time} left"
+    },
+    "next": "Next: {episode}",
+    "film": "Film",
+    "resume": "Resume",
+    "resumeOn": "Resume on {where}",
+    "resumeYourself": "Open it in {player}: ASTRA doesn't know which folder it's in",
+    "remove": "Remove {show} from the list",
+    "removeShort": "Remove",
+    "openFailed": "Couldn't open it"
   }
 }

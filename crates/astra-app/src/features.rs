@@ -20,6 +20,9 @@ pub fn apply(app: &AppHandle, core: &Arc<AppCore>, previous: &FeaturesConfig, ne
     if previous.lyrics != next.lyrics {
         crate::lyrics::set_enabled(app, core, next.lyrics);
     }
+    if previous.watching != next.watching || previous.media != next.media {
+        crate::watching::apply(app, core);
+    }
     if previous.agents != next.agents {
         crate::agents::set_enabled(next.agents);
     }

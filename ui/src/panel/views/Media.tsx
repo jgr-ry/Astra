@@ -9,6 +9,8 @@
 // While Apple Music for Windows plays, with «Favorito en Apple Music» on, a
 // ♥ at the left presses the app's own Favorite button (state/musicFavorite.ts):
 // it pops and fills; it shows only when that button was found.
+// With nothing playing and «Te quedaste en…» on, the page is «Seguir viendo»
+// instead (Watching.tsx): the series and films left half-watched.
 
 import { createEffect, createSignal, For, on, onCleanup, onMount, Show, type Accessor, type JSX } from "solid-js";
 import type { Catalog } from "../../shared/i18n";
@@ -19,7 +21,9 @@ import type { MediaStore } from "../../state/media";
 import type { FavoriteStore } from "../../state/musicFavorite";
 import { linger } from "../../shared/linger";
 import { formatTime, seekFraction } from "../../state/mediaTime";
+import type { WatchingStore } from "../../state/watching";
 import type { ViewSpec } from "../Panel";
+import { ContinueWatching, watchingHeight } from "./Watching";
 import "./media.css";
 
 export const MEDIA_SIZE = { width: 420, height: 178 };
@@ -43,17 +47,32 @@ export interface LyricsSwitch {
   set: (on: boolean) => void;
 }
 
-export function mediaView(catalog: Catalog, media: MediaStore, lyrics: LyricsStore, open: Accessor<boolean>, lyricsSwitch?: LyricsSwitch, favorite?: FavoriteStore): ViewSpec {
+export function mediaView(
+  catalog: Catalog,
+  media: MediaStore,
+  lyrics: LyricsStore,
+  open: Accessor<boolean>,
+  lyricsSwitch?: LyricsSwitch,
+  favorite?: FavoriteStore,
+  watching?: WatchingStore,
+): ViewSpec {
   const on = () => lyricsSwitch?.on() ?? true;
+  // Nothing plays and there is something to go back to: «Seguir viendo».
+  const list = () => !media.info() && (watching?.items().length ?? 0) > 0;
   return {
     id: "media",
     get size() {
+      if (list()) return { width: MEDIA_SIZE.width, height: watchingHeight(watching!.items().length) };
       if (!on()) return MEDIA_SIZE;
       if (lyrics.block()) return { width: MEDIA_SIZE.width, height: MEDIA_SIZE.height + LYRICS_H };
       if (lyricsNote(lyrics.status(), false)) return { width: MEDIA_SIZE.width, height: MEDIA_SIZE.height + NOTE_H };
       return MEDIA_SIZE;
     },
-    render: () => <NowPlaying catalog={catalog} media={media} lyrics={lyrics} open={open} lyricsSwitch={lyricsSwitch} favorite={favorite} />,
+    render: () => (
+      <Show when={!list()} fallback={<ContinueWatching catalog={catalog} store={watching!} />}>
+        <NowPlaying catalog={catalog} media={media} lyrics={lyrics} open={open} lyricsSwitch={lyricsSwitch} favorite={favorite} />
+      </Show>
+    ),
   };
 }
 

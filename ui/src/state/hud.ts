@@ -4,7 +4,7 @@
 // to Files, "Copied", the internet gone or back, a VPN up or down, a Focus
 // on the iPhone (and what the PC did for it), the iPhone's battery low or
 // charging, «Hola de nuevo» after unlocking (the time away and what
-// arrived meanwhile) — then
+// arrived meanwhile), «Te quedaste en T2E5 · 31:20» — then
 // back to whatever was showing. The newest one
 // replaces the one on show. Rust decides what may show
 // (crates/astra-app quick.rs: each alert's switch, Do not disturb, full
@@ -57,7 +57,9 @@ export type Hud =
   /** «Olvidaste los AirPods»: back at the PC, they were heard next to it. */
   | { kind: "airpodsLeft"; model: string }
   /** «Hola de nuevo»: back after a while locked, with what arrived meanwhile. */
-  | ({ kind: "welcome" } & WelcomeCard);
+  | ({ kind: "welcome" } & WelcomeCard)
+  /** «Te quedaste en T2E5 · 31:20»: the same show started again, the player behind. */
+  | { kind: "watching"; show: string; season: number | null; episode: number | null; positionMs: number };
 
 /** One alert on show: `seq` changes only for a new one (it slides in); the
  *  same kind again (the volume still moving) updates it in place. */
@@ -97,6 +99,7 @@ export const HUD_MS: Record<Hud["kind"], number> = {
   airpodsRoute: ROUTE_MS,
   airpodsLoud: 5200,
   airpodsLeft: 4600,
+  watching: 4200,
 };
 
 /** «Hola de nuevo · todo tranquilo» has less to read. */
@@ -143,6 +146,7 @@ export function hudWidth(h: Hud): PillWidth {
   if (h.kind === "output" || h.kind === "offline") return "lyric";
   if (h.kind === "online") return h.wifi ? "lyric" : "label";
   if (h.kind === "vpn") return h.name ? "lyric" : "label";
+  if (h.kind === "watching") return "lyric";
   if (h.kind === "achievement" || h.kind === "airpods" || h.kind === "airpodsRoute" || h.kind === "airpodsLoud" || h.kind === "airpodsLeft") return "lyric";
   if (h.kind === "welcome") return h.quiet ? "label" : "lyric";
   if (h.kind === "iphoneFocus") return h.did === "nothing" ? "label" : "lyric";
@@ -275,6 +279,11 @@ export function sampleHud(name: string | null, thumb: string | null = null): Hud
     case "welcome-quiet":
     case "welcome-noname":
       return sampleWelcomeHud(name);
+    // «Te quedaste en T2E5 · 31:20»; `watching-film`: a film (no episode).
+    case "watching":
+      return { kind: "watching", show: "Stranger Things", season: 2, episode: 5, positionMs: 31 * 60_000 + 20_000 };
+    case "watching-film":
+      return { kind: "watching", show: "Dune: Parte dos", season: null, episode: null, positionMs: 81 * 60_000 + 4_000 };
     default:
       return null;
   }

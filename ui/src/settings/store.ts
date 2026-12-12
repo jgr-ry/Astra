@@ -211,6 +211,7 @@ export function demoSnapshot(): SettingsSnapshot {
       iphonePhotosAlert: false,
       contactPhotos: new URLSearchParams(location.search).has("contacts"),
       appleMusicFavorite: new URLSearchParams(location.search).has("applemusic"),
+      watchingYoutube: false,
       // `?shortcut` (Settings preview): the iPhone's own switches on, to see the page whole.
       iphone: new URLSearchParams(location.search).has("shortcut") ? { ...DEFAULT_IPHONE, focus: true, openOnPc: true, battery: true, sendToPc: true, siri: true, clipboard: true, reminders: true, notes: true } : { ...DEFAULT_IPHONE },
       // `?push` (Settings preview): the PC's alerts to the iPhone on, to see the group whole.
@@ -252,6 +253,8 @@ export function demoSnapshot(): SettingsSnapshot {
       remote: new URLSearchParams(location.search).has("shortcut") || new URLSearchParams(location.search).has("push"),
       presentation: true,
       output: true,
+      // `?watching` (Settings preview): on, to see its group whole.
+      watching: new URLSearchParams(location.search).has("watching"),
     },
     notifications: { hideWindowsBanners: false, muted: [], keepWindowsBanner: [], arrival: "one", otp: true, otpClear: true, iphoneApps: false },
     // `?mode=game` shows a mode on.

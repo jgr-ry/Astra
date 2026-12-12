@@ -153,6 +153,16 @@ pub enum Hud {
     /// «Hola de nuevo»: just unlocked after a while away (welcome.rs; its
     /// own switch, `general.welcome_back`).
     Welcome(WelcomeCard),
+    /// «Te quedaste en T2E5 · 31:20» (watching.rs; its own switch,
+    /// `features.watching`): the same show started again, the player behind
+    /// where the user left it.
+    #[serde(rename_all = "camelCase")]
+    Watching {
+        show: String,
+        season: Option<u16>,
+        episode: Option<u16>,
+        position_ms: u64,
+    },
 }
 
 /// The greeting: whom, how long, and what arrived meanwhile.
@@ -208,9 +218,12 @@ impl Hud {
             | Hud::IphoneClipboard { .. }
             | Hud::IphoneNote { .. } => true,
             // Asked for on their own switches (checked before they are sent).
-            Hud::AirPods(_) | Hud::Welcome(_) | Hud::AirPodsRoute { .. } | Hud::AirPodsLoud { .. } | Hud::AirPodsLeft { .. } => {
-                true
-            }
+            Hud::AirPods(_)
+            | Hud::Welcome(_)
+            | Hud::AirPodsRoute { .. }
+            | Hud::AirPodsLoud { .. }
+            | Hud::AirPodsLeft { .. }
+            | Hud::Watching { .. } => true,
         }
     }
 

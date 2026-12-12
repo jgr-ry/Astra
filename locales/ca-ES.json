@@ -114,7 +114,8 @@
         "recordStop": "Aturar gravació",
         "screenshot": "Captura",
         "palette": "Paleta"
-      }
+      },
+      "watching": "Et vas quedar a"
     },
     "live": {
       "deploy": {
@@ -555,8 +556,20 @@
     "panel": {
       "title": "Panell",
       "subtitle": "Què s'obre en prémer, quan es tanca i les seves pàgines.",
-      "keywords": "panell obrir prémer clic tancar sola segons pàgines ordre amagar música agents rellotge xat",
-      "openTitle": "Obrir i tancar"
+      "keywords": "panell obrir prémer clic tancar sola segons pàgines ordre amagar música agents rellotge xat et vas quedar a continuar mirant sèries pel·lícules historial youtube",
+      "openTitle": "Obrir i tancar",
+      "watchingTitle": "Et vas quedar a…",
+      "watchingNote": "Només en aquest PC: mai en surt ni va a les còpies de seguretat. Les finestres privades de Chrome i Firefox no diuen a Windows què es mira, així que no s'apunten; en altres navegadors ASTRA no les distingeix de les normals.",
+      "watching": "Apuntar on ho deixo",
+      "watchingHint": "«Continuar mirant» a Música quan no sona res, i un avís si tornes a la mateixa sèrie des d'abans.",
+      "watchingInfo": "Compta després de 2 minuts mirant-ho (no els avançaments) i s'actualitza cada 30 segons. Passat el 90 %, un episodi es dona per vist i en proposa el següent. Desa 50 títols com a màxim. Netflix al navegador no sempre diu la sèrie: si no la diu, no s'apunta.",
+      "watchingYoutube": "També vídeos de YouTube",
+      "watchingYoutubeHint": "Vídeos llargs de YouTube (no directes ni shorts), amb el seu canal.",
+      "watchingClear": "Esborrar l'historial",
+      "watchingClearHint": "Oblida totes les sèries i pel·lícules apuntades.",
+      "watchingClearButton": "Esborrar",
+      "watchingClearSure": "Segur? Prem un altre cop",
+      "watchingCleared": "Esborrat."
     },
     "notifications": {
       "title": "Avisos i silenci",
@@ -1408,6 +1421,11 @@
           "what": "L'últim nivell de bateria de l'iPhone i la concentració que segueix el PC (per desfer només el que ha fet l'ASTRA)",
           "where": "…\\state\\iphone-battery.json, iphone-focus.json",
           "howLong": "Fins que n'apaguis l'interruptor; la concentració, fins que acabi"
+        },
+        "26": {
+          "what": "On vas deixar cada sèrie i pel·lícula (nom, episodi, servei i minut)",
+          "where": "…\\state\\watching.json",
+          "howLong": "50 títols com a màxim, només amb «Et vas quedar a…», fins que els treus o esborres l'historial"
         }
       },
       "openData": "Obre la carpeta de dades",
@@ -1784,7 +1802,7 @@
       "systemHint": "Processador, memòria, disc i bateria a la gota, i el mode joc.",
       "automations": "Automatitzacions",
       "automationsHint": "Les teves regles «quan… aleshores…».",
-      "keywords": "funcions activar desactivar apagar mòduls engegar música multimèdia spotify porta-retalls sistema xat agents integracions paleta automatitzacions notificacions",
+      "keywords": "funcions activar desactivar apagar mòduls engegar música multimèdia spotify porta-retalls sistema xat agents integracions paleta automatitzacions notificacions sèries pel·lícules continuar mirant netflix prime disney max crunchyroll vlc episodi temporada",
       "screenshots": "Captures",
       "screenshotsHint": "Les teves captures, a mà a la gota.",
       "downloads": "Baixades",
@@ -1856,7 +1874,11 @@
         "alerts": "Avisos",
         "connect": "Connexions",
         "desk": "Escriptori"
-      }
+      },
+      "watching": "Et vas quedar a…",
+      "watchingHint": "On vas deixar cada sèrie i pel·lícula, per continuar.",
+      "watchingInfo": "Llegeix el que Windows diu que sona (Netflix, Prime Video, Disney+, Max, Crunchyroll, VLC…): el nom, la temporada i l'episodi, i per on vas. Es desa només al teu PC, mai en surt ni va a les còpies.",
+      "watchingNeedsMedia": "Necessita Música encesa."
     },
     "platform": {
       "unavailable": "Encara no està disponible al Linux (beta).",
@@ -3901,7 +3923,8 @@
         "19": "Només si encens «Fotos de l'iPhone»: quines fotos noves apareixen a la carpeta de l'iCloud per al Windows (el nom, la mida i una miniatura), per tenir-les a Fitxers. No les obre ni les envia.",
         "20": "Només si encens «Hola de nou»: el nom del teu compte de Windows (si no n'escrius un altre a Configuració), per saludar-te en desbloquejar. Amb «Encendre la pantalla en tornar», mentre ASTRA té el PC bloquejat perquè te n'has anat, pregunta cada 5 segons si el teu iPhone emparellat torna a estar a l'abast. Res d'això surt del teu PC.",
         "21": "Només si actives «Avís de volum alt»: mentre sona pels teus AirPods, el volum i el mesurador de pic de la sortida de Windows un cop per segon (un número, mai el so), per estimar quant so t'arriba a les orelles aquesta setmana.",
-        "22": "Només si encens «Preferit a Apple Music»: mira els botons de la barra de reproducció d’Apple Music (amb l’Automatització de la interfície de Windows) i prem el seu Preferit quan tu prems el ♥. No llegeix res més de la finestra."
+        "22": "Només si encens «Preferit a Apple Music»: mira els botons de la barra de reproducció d’Apple Music (amb l’Automatització de la interfície de Windows) i prem el seu Preferit quan tu prems el ♥. No llegeix res més de la finestra.",
+        "23": "Només si encens «Et vas quedar a…»: el que Windows diu que sona en vídeo (títol, durada i per on va) i, si és un navegador, el títol de les seves finestres, per saber quina sèrie o pel·lícula mires i en quin servei. Si és un fitxer de VLC, la seva llista de recents per tornar-lo a obrir. Res surt del teu PC."
       },
       "keepsTitle": "Què desa i on",
       "keeps": {
@@ -4606,5 +4629,26 @@
       "other": "Apple no ho ha acceptat ({why}). Prova «Obrir Cercar»."
     },
     "openFind": "Obrir Cercar"
+  },
+  "watching": {
+    "title": "Continuar mirant",
+    "seasonEpisode": "T{season} · E{episode}",
+    "seasonEpisodeShort": "T{season}E{episode}",
+    "season": "Temporada {season}",
+    "episode": "Episodi {episode}",
+    "minutes": "{minutes} min",
+    "hours": "{hours} h {minutes} min",
+    "left": {
+      "one": "en queda {time}",
+      "other": "en queden {time}"
+    },
+    "next": "Següent: {episode}",
+    "film": "Pel·lícula",
+    "resume": "Continuar",
+    "resumeOn": "Continuar a {where}",
+    "resumeYourself": "Obre-ho a {player}: ASTRA no sap en quina carpeta és",
+    "remove": "Treure {show} de la llista",
+    "removeShort": "Treure",
+    "openFailed": "No s'ha pogut obrir"
   }
 }

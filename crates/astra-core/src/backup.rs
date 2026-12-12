@@ -266,6 +266,12 @@ mod tests {
     }
 
     #[test]
+    fn what_was_watched_never_goes_in_a_backup() {
+        // «Te quedaste en…» lives in state/, not among the settings.
+        assert!(DOMAINS.iter().all(|(f, _)| *f != "watching.json"));
+    }
+
+    #[test]
     fn round_trip_carries_settings_but_never_secrets() {
         let dir = tempfile::tempdir().unwrap();
         config::save(

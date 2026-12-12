@@ -53,7 +53,7 @@ type P = { store: SettingsStore };
 
 /** Rows that come and go with a switch: they unfold in and fold away
  *  (a short fade with reduced motion). */
-function Reveal(props: { when: boolean; children: JSX.Element }): JSX.Element {
+export function Reveal(props: { when: boolean; children: JSX.Element }): JSX.Element {
   const reduced = () => document.documentElement.hasAttribute("data-reduced") || matchMedia("(prefers-reduced-motion: reduce)").matches;
   const l = linger(() => (props.when ? true : null), () => (reduced() ? 120 : 260));
   return (

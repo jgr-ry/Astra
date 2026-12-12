@@ -75,6 +75,7 @@ pub mod tokens;
 pub mod upload;
 pub mod voice;
 pub mod wallpaper;
+pub mod watching;
 pub mod weather;
 pub mod webpush;
 pub mod welcome;
