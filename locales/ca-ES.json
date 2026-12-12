@@ -115,7 +115,13 @@
         "screenshot": "Captura",
         "palette": "Paleta"
       },
-      "watching": "Et vas quedar a"
+      "watching": "Et vas quedar a",
+      "devServerUp": "La teva web és a",
+      "devServerDown": "{name} s’ha aturat",
+      "buildOk": "Fet · {time}",
+      "buildErrors": "{count} errors",
+      "buildFailed": "Ha fallat",
+      "buildEnded": "Acabat · {time}"
     },
     "live": {
       "deploy": {
@@ -225,7 +231,8 @@
       "printer": "Impressora",
       "smartHome": "Casa",
       "homeAlert": "Avís de casa",
-      "voice": "Veu"
+      "voice": "Veu",
+      "dev": "Programació"
     }
   },
   "agent": {
@@ -453,7 +460,9 @@
         "recording": "Enregistrament de pantalla (punt vermell i quant fa; prem-lo per aturar-lo)",
         "integrations": "Integracions en directe (CI, desplegaments, pagaments i reserves)",
         "packages": "Paquets (arriba avui, en repartiment, lliurat)",
-        "printer": "Impressió (document, pàgines i avisos de la impressora)"
+        "printer": "Impressió (document, pàgines i avisos de la impressora)",
+        "builds": "Compilacions (quant tarden i com acaben)",
+        "servers": "Servidors locals (port i si s’aturen)"
       },
       "moveUp": "Puja",
       "moveDown": "Baixa",
@@ -551,7 +560,9 @@
       "mascotHint": "La boleta a l'esquerra de l'illa. Reacciona al que passa.",
       "mascotMore": "Més opcions de la mascota",
       "callControls": "Controls de trucada",
-      "callControlsHint": "Durant una trucada, l’illa et deixa silenciar-te, penjar i obrir l’app."
+      "callControlsHint": "Durant una trucada, l’illa et deixa silenciar-te, penjar i obrir l’app.",
+      "notchItemBuildsOff": "Encén «Compilacions i proves» a Agents de codi per veure-ho.",
+      "notchItemServersOff": "Encén «Els teus servidors» a Agents de codi per veure-ho."
     },
     "panel": {
       "title": "Panell",
@@ -804,7 +815,7 @@
       "how3": "Els permisos i les preguntes esperen la teva resposta a la gota; si no respons a temps, l'agent pregunta al seu terminal.",
       "unreadable": "No es pot llegir la teva configuració de {name}. L'ASTRA no la tocarà fins que es pugui llegir.",
       "writeFailed": "No s'ha pogut escriure la configuració de {name}. No s'ha canviat res.",
-      "keywords": "agents claude code codex cursor hooks ganxos terminal permisos diff preguntes avisar acaba acabat",
+      "keywords": "agents claude code codex cursor hooks ganxos terminal permisos diff preguntes avisar acaba acabat programació servidors servidor localhost port vite next npm cargo compilar compilació build proves errors astra run vscode",
       "tool": {
         "claude": "Claude Code",
         "codex": "Codex",
@@ -2691,7 +2702,30 @@
       "googleInfo": "Si els teus llums són a Google Home, afegeix-los a Home Assistant (gairebé tots tenen integració pròpia) i connecta Home Assistant aquí. Si vols continuar fent servir la veu, la integració Google Assistant de Home Assistant (o Home Assistant Cloud) comparteix aquests dispositius amb Google Home."
     },
     "backTo": "Torna a {page}",
-    "backKeys": "Enrere: Alt+← o el botó «enrere» del ratolí"
+    "backKeys": "Enrere: Alt+← o el botó «enrere» del ratolí",
+    "dev": {
+      "title": "Programació",
+      "note": "Només mira la llista de processos i ports del teu PC; res no en surt ni es desa. Per saber el títol de la teva web demana la pàgina un cop a localhost, mai a la xarxa.",
+      "servers": "Els teus servidors",
+      "serversHint": "«La teva web és a localhost:5173» quan arrenques npm run dev, cargo run…, amb Obrir, Copiar i Aturar.",
+      "serversInfo": "Reconeix Node (vite, next, astro…), Bun, Deno, Python (uvicorn, flask, django…), Ruby, PHP, Java, .NET, Go, Hugo i programes que compila cargo. Si un s’atura sol amb un error, l’illa t’avisa en vermell. «Aturar» pregunta abans i només tanca aquell procés.",
+      "builds": "Compilacions i proves",
+      "buildsHint": "«Compilant · cargo (astra) · 0:42» i després «✓ Fet» o «✗ Ha fallat», amb el resultat real del procés.",
+      "buildsInfo": "Detecta cargo, npm/pnpm/yarn/bun, tsc, vite build, vitest, jest, pytest, dotnet, go, gradle, maven, make, cmake i més. Amb «astra run» al davant també llegeix la sortida: el progrés de cargo i els errors, i en tocar-ne un s’obre VS Code en aquella línia.",
+      "minSecs": "Mostrar compilacions a partir de",
+      "minSecsHint": "Les que tarden menys no surten (les d’«astra run» sempre).",
+      "seconds": "{count} s",
+      "terminal": "«astra» al terminal",
+      "terminalHint": "Afegeix la carpeta d’ASTRA al teu PATH d’usuari per escriure «astra run…» a qualsevol terminal nou.",
+      "terminalAdd": "Afegir al terminal",
+      "terminalOn": "Fet",
+      "terminalReady": "Al teu PATH ({folder}). Obre un terminal nou.",
+      "terminalFailed": "No s’ha pogut canviar el teu PATH. Pots afegir la carpeta a mà.",
+      "howTitle": "Com fer servir «astra run»",
+      "how1": "Posa «astra run» davant de qualsevol ordre: s’executa igual (mateixos arguments, mateixa sortida, mateix codi de sortida) i ASTRA llegeix com va.",
+      "how2": "Mentre compila, l’illa mostra el progrés; si falla, a Programació surten els errors amb el fitxer i la línia. Toca’n un per obrir VS Code just allà.",
+      "how3": "Amb ASTRA tancat o aquest interruptor apagat, «astra run» executa l’ordre sense més. Només el teu usuari de Windows pot parlar amb ASTRA per aquest canal."
+    }
   },
   "connect": {
     "pageTitle": "ASTRA",
@@ -3924,7 +3958,8 @@
         "20": "Només si encens «Hola de nou»: el nom del teu compte de Windows (si no n'escrius un altre a Configuració), per saludar-te en desbloquejar. Amb «Encendre la pantalla en tornar», mentre ASTRA té el PC bloquejat perquè te n'has anat, pregunta cada 5 segons si el teu iPhone emparellat torna a estar a l'abast. Res d'això surt del teu PC.",
         "21": "Només si actives «Avís de volum alt»: mentre sona pels teus AirPods, el volum i el mesurador de pic de la sortida de Windows un cop per segon (un número, mai el so), per estimar quant so t'arriba a les orelles aquesta setmana.",
         "22": "Només si encens «Preferit a Apple Music»: mira els botons de la barra de reproducció d’Apple Music (amb l’Automatització de la interfície de Windows) i prem el seu Preferit quan tu prems el ♥. No llegeix res més de la finestra.",
-        "23": "Només si encens «Et vas quedar a…»: el que Windows diu que sona en vídeo (títol, durada i per on va) i, si és un navegador, el títol de les seves finestres, per saber quina sèrie o pel·lícula mires i en quin servei. Si és un fitxer de VLC, la seva llista de recents per tornar-lo a obrir. Res surt del teu PC."
+        "23": "Només si encens «Et vas quedar a…»: el que Windows diu que sona en vídeo (títol, durada i per on va) i, si és un navegador, el títol de les seves finestres, per saber quina sèrie o pel·lícula mires i en quin servei. Si és un fitxer de VLC, la seva llista de recents per tornar-lo a obrir. Res surt del teu PC.",
+        "24": "Només si encens «Els teus servidors» o «Compilacions i proves»: la llista de processos i ports oberts del teu PC i la línia d’ordres dels de programació (node, cargo, python…), per saber quin servidor o compilació és; una petició a localhost per al títol de la teva web; i, amb «astra run», la sortida d’aquella ordre per llegir errors. Res no es desa ni surt del teu PC."
       },
       "keepsTitle": "Què desa i on",
       "keeps": {
@@ -4650,5 +4685,36 @@
     "remove": "Treure {show} de la llista",
     "removeShort": "Treure",
     "openFailed": "No s'ha pogut obrir"
+  },
+  "dev": {
+    "title": "Programació",
+    "servers": "Els teus servidors",
+    "builds": "Compilacions i proves",
+    "nothing": "Res en marxa ara mateix.",
+    "open": "Obrir",
+    "copy": "Copiar",
+    "copied": "Copiat",
+    "stop": "Aturar",
+    "stopAsk": "Aturar?",
+    "stopSure": "Prem un altre cop per aturar {name}",
+    "stopFailed": "No s’ha pogut aturar",
+    "network": "visible a la teva xarxa",
+    "running": "{action} · {time}",
+    "runningProgress": "{action} · {done}/{total} · {time}",
+    "ok": "✓ Fet en {time}",
+    "okWarnings": "✓ Fet en {time} · {count} avisos",
+    "failed": "✗ Ha fallat · {time}",
+    "failedErrors": "✗ {count} errors · {time}",
+    "stopped": "Aturat · {time}",
+    "ended": "Acabat · {time}",
+    "runShort": "astra run",
+    "runHint": "Amb «astra run» al davant veuries el progrés i els errors",
+    "openInCode": "Obrir a VS Code",
+    "fileGone": "No trobo el fitxer",
+    "action": {
+      "build": "Compilant",
+      "test": "Provant",
+      "lint": "Revisant"
+    }
   }
 }

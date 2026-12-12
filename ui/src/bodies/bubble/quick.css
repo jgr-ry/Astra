@@ -1509,3 +1509,140 @@
     stroke-dashoffset: 0.35;
   }
 }
+
+/* «Para programar»: a browser window whose green dot pops in («Tu web está en
+   localhost:5173»), the same in red when a server stopped by itself, and a
+   build's ring that closes into ✓ (green), ✗ (red) or — . */
+.qk[data-kind="devServer"],
+.qk[data-kind="devServerDown"],
+.qk[data-kind="build"] {
+  animation: qk-spring 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.qk-dev-dot {
+  fill: #34c759;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qk-dev-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 220ms both;
+}
+
+.qk-dev-bad {
+  fill: #ff453a;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qk-dev-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 220ms both;
+}
+
+.qk-dev-mark {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  animation: qk-fade 200ms linear 420ms both;
+}
+
+@keyframes qk-dev-pop {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.qk-dev-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qk-dev-label-bad {
+  color: #ff6961;
+}
+
+.qk-dev-at {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  animation: qk-name-in 460ms cubic-bezier(0.34, 1.56, 0.64, 1) 180ms both;
+}
+
+.qk-dev-at[data-state="ok"] {
+  color: #34c759;
+}
+
+.qk-dev-at[data-state="failed"] {
+  color: #ff6961;
+}
+
+.qk-build-ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  opacity: 0.35;
+}
+
+.qk-build[data-state="ok"] .qk-build-ring {
+  stroke: #34c759;
+  opacity: 1;
+}
+
+.qk-build[data-state="failed"] .qk-build-ring {
+  stroke: #ff453a;
+  opacity: 1;
+}
+
+.qk-build-mark {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: qk-fade 220ms linear 240ms both;
+}
+
+.qk-build[data-state="ok"] .qk-build-mark {
+  stroke: #34c759;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: qk-dev-draw 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 240ms forwards;
+}
+
+.qk-build[data-state="failed"] .qk-build-mark {
+  stroke: #ff453a;
+}
+
+@keyframes qk-dev-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.stage[data-reduced] .qk[data-kind="devServer"],
+.stage[data-reduced] .qk[data-kind="devServerDown"],
+.stage[data-reduced] .qk[data-kind="build"],
+.stage[data-reduced] .qk-dev-at,
+.stage[data-reduced] .qk-dev-dot,
+.stage[data-reduced] .qk-dev-bad {
+  animation: qk-fade 160ms linear both;
+}
+
+.stage[data-reduced] .qk-build[data-state="ok"] .qk-build-mark {
+  animation: none;
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qk[data-kind="devServer"],
+  .qk[data-kind="devServerDown"],
+  .qk[data-kind="build"],
+  .qk-dev-at,
+  .qk-dev-dot,
+  .qk-dev-bad {
+    animation: qk-fade 160ms linear both;
+  }
+  .qk-build[data-state="ok"] .qk-build-mark {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

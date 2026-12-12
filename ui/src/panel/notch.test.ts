@@ -166,6 +166,8 @@ describe("closed notch", () => {
       "packages",
       "steam",
       "printer",
+      "builds",
+      "servers",
       "integrations",
       "media",
       "deviceBattery",

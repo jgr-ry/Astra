@@ -149,11 +149,17 @@ pub struct Naming {
 }
 
 fn named(name: impl Into<String>) -> Naming {
-    Naming { name: name.into(), generic: false }
+    Naming {
+        name: name.into(),
+        generic: false,
+    }
 }
 
 fn generic(name: impl Into<String>) -> Naming {
-    Naming { name: name.into(), generic: true }
+    Naming {
+        name: name.into(),
+        generic: true,
+    }
 }
 
 /// npm packages that are servers, and what to call them.
@@ -251,7 +257,11 @@ pub fn name_of(runtime: Runtime, exe: &str, args: &[String]) -> Naming {
                 None => generic("deno"),
             },
             Some("run" | "serve") => {
-                let file = rest.iter().skip_while(|a| *a != "run" && *a != "serve").skip(1).find(|a| !a.starts_with('-'));
+                let file = rest
+                    .iter()
+                    .skip_while(|a| *a != "run" && *a != "serve")
+                    .skip(1)
+                    .find(|a| !a.starts_with('-'));
                 generic(file.map_or_else(|| "deno".to_string(), |f| format!("deno ({})", file_name(f))))
             }
             _ => generic("deno"),
@@ -262,7 +272,9 @@ pub fn name_of(runtime: Runtime, exe: &str, args: &[String]) -> Naming {
                 if let Some(m) = lower.get(i + 1) {
                     return match m.as_str() {
                         "http.server" | "simplehttpserver" => named("python http.server"),
-                        "uvicorn" | "gunicorn" | "flask" | "streamlit" | "hypercorn" | "fastapi" | "mkdocs" | "daphne" => named(m.clone()),
+                        "uvicorn" | "gunicorn" | "flask" | "streamlit" | "hypercorn" | "fastapi" | "mkdocs" | "daphne" => {
+                            named(m.clone())
+                        }
                         "django" => named("django"),
                         "jupyter" | "jupyterlab" | "notebook" => named("jupyter"),
                         "sphinx_autobuild" => named("sphinx-autobuild"),
@@ -277,9 +289,8 @@ pub fn name_of(runtime: Runtime, exe: &str, args: &[String]) -> Naming {
             for s in std::iter::once(exe).chain(rest.iter().map(|s| s.as_str())) {
                 let st = stem(s);
                 match st.as_str() {
-                    "uvicorn" | "gunicorn" | "flask" | "streamlit" | "hypercorn" | "fastapi" | "mkdocs" | "daphne" | "waitress-serve" | "sphinx-autobuild" => {
-                        return named(st)
-                    }
+                    "uvicorn" | "gunicorn" | "flask" | "streamlit" | "hypercorn" | "fastapi" | "mkdocs" | "daphne"
+                    | "waitress-serve" | "sphinx-autobuild" => return named(st),
                     "jupyter-lab" | "jupyter-notebook" | "jupyter" => return named("jupyter"),
                     _ => {}
                 }
@@ -292,7 +303,10 @@ pub fn name_of(runtime: Runtime, exe: &str, args: &[String]) -> Naming {
         Runtime::Ruby => {
             for s in std::iter::once(exe).chain(rest.iter().map(|s| s.as_str())) {
                 let st = stem(s);
-                if matches!(st.as_str(), "rails" | "puma" | "rackup" | "jekyll" | "middleman" | "thin" | "falcon") {
+                if matches!(
+                    st.as_str(),
+                    "rails" | "puma" | "rackup" | "jekyll" | "middleman" | "thin" | "falcon"
+                ) {
                     return named(st);
                 }
             }
@@ -371,7 +385,10 @@ pub fn project_of(exe: &str, args: &[String], cwd: Option<&str>) -> Option<Strin
         }
     }
     if let Some(i) = p.iter().rposition(|s| s.eq_ignore_ascii_case("bin")) {
-        if i > 0 && p.get(i + 1).is_some_and(|m| m.eq_ignore_ascii_case("debug") || m.eq_ignore_ascii_case("release")) {
+        if i > 0
+            && p.get(i + 1)
+                .is_some_and(|m| m.eq_ignore_ascii_case("debug") || m.eq_ignore_ascii_case("release"))
+        {
             return Some(p[i - 1].to_string());
         }
     }
@@ -646,7 +663,12 @@ mod tests {
                 "next",
                 Some("blog"),
             ),
-            (r"C:\dev\astra\target\debug\astra.exe", r"target\debug\astra.exe", "cargo «astra»", Some("astra")),
+            (
+                r"C:\dev\astra\target\debug\astra.exe",
+                r"target\debug\astra.exe",
+                "cargo «astra»",
+                Some("astra"),
+            ),
             (
                 r"C:\Users\jose\AppData\Local\Programs\Python\Python312\python.exe",
                 r"python -m http.server 8000",
@@ -662,14 +684,24 @@ mod tests {
             ),
             (r"C:\php\php.exe", r"php -S localhost:8000", "php -S", None),
             (r"C:\php\php.exe", r"php artisan serve", "laravel", None),
-            (r"C:\dev\shop\bin\Debug\net8.0\Shop.exe", r"Shop.exe", "dotnet «Shop»", Some("shop")),
+            (
+                r"C:\dev\shop\bin\Debug\net8.0\Shop.exe",
+                r"Shop.exe",
+                "dotnet «Shop»",
+                Some("shop"),
+            ),
             (
                 r"C:\Users\jose\AppData\Local\Temp\go-build3021\b001\exe\main.exe",
                 r"main.exe",
                 "go «main»",
                 None,
             ),
-            (r"C:\Java\bin\java.exe", r"java -jar target\demo-0.0.1.jar", "java (demo-0.0.1.jar)", None),
+            (
+                r"C:\Java\bin\java.exe",
+                r"java -jar target\demo-0.0.1.jar",
+                "java (demo-0.0.1.jar)",
+                None,
+            ),
             (
                 r"C:\Program Files\nodejs\node.exe",
                 r#""C:\Program Files\nodejs\node.exe" "C:\Users\jose\AppData\Roaming\npm\node_modules\http-server\bin\http-server""#,
@@ -684,12 +716,17 @@ mod tests {
             assert_eq!(project_of(exe, &args, None).as_deref(), *project, "{line}");
         }
         // Linux: /proc/<pid>/cmdline, and its folder.
-        let args: Vec<String> = ["node", "/home/jose/web/node_modules/.bin/astro", "dev"].map(String::from).to_vec();
+        let args: Vec<String> = ["node", "/home/jose/web/node_modules/.bin/astro", "dev"]
+            .map(String::from)
+            .to_vec();
         assert_eq!(name_of(Runtime::Node, "/usr/bin/node", &args).name, "astro");
         let plain: Vec<String> = ["node", "server.js"].map(String::from).to_vec();
         let n = name_of(Runtime::Node, "/usr/bin/node", &plain);
         assert_eq!((n.name.as_str(), n.generic), ("node (server.js)", true));
-        assert_eq!(project_of("/usr/bin/node", &plain, Some("/home/jose/api")).as_deref(), Some("api"));
+        assert_eq!(
+            project_of("/usr/bin/node", &plain, Some("/home/jose/api")).as_deref(),
+            Some("api")
+        );
     }
 
     #[test]
@@ -705,7 +742,10 @@ mod tests {
         ] {
             assert_eq!(runtime_of(exe, &[]), None, "{exe}");
         }
-        assert_eq!(runtime_of(r"C:\dev\x\target\x86_64-pc-windows-msvc\release\x.exe", &[]), Some(Runtime::Rust));
+        assert_eq!(
+            runtime_of(r"C:\dev\x\target\x86_64-pc-windows-msvc\release\x.exe", &[]),
+            Some(Runtime::Rust)
+        );
         // A program under some "target" folder that is not cargo's.
         assert_eq!(runtime_of(r"C:\target\tools\x.exe", &[]), None);
         assert_eq!(runtime_of("/usr/bin/python3.12", &[]), Some(Runtime::Python));
@@ -779,7 +819,13 @@ mod tests {
         assert_eq!(t.servers()[1].since_ms, 5_000);
 
         // vite crashes (exit code 1): told; next exits on Ctrl+C: not told.
-        let news = t.update(9_000, vec![], |pid, _| if pid == 2 { Ended::Exited(1) } else { Ended::Exited(0xC000_013A) });
+        let news = t.update(9_000, vec![], |pid, _| {
+            if pid == 2 {
+                Ended::Exited(1)
+            } else {
+                Ended::Exited(0xC000_013A)
+            }
+        });
         assert!(matches!(&news[..], [ServerNews::Crashed { server, code: 1 }] if server.name == "vite"));
         assert!(t.servers().is_empty());
 

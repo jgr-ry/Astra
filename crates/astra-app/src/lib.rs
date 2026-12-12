@@ -17,6 +17,7 @@ mod chat;
 mod commands;
 mod connect;
 mod contacts;
+mod dev;
 mod device_battery;
 mod dictation;
 mod features;
@@ -548,6 +549,13 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             printer::printer_queue,
             screen_time::screen_time_summary,
             screen_time::screen_time_clear,
+            dev::dev_now,
+            dev::dev_open,
+            dev::dev_copy,
+            dev::dev_stop,
+            dev::dev_open_error,
+            dev::dev_helper_status,
+            dev::dev_helper_add_to_path,
             watching::watching_list,
             watching::watching_remove,
             watching::watching_clear,
@@ -670,6 +678,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             wallpaper::apply(&handle, &setup_core.appearance.lock().clone());
             media::start(&handle, setup_core.clone());
             watching::apply(&handle, &setup_core);
+            dev::apply(&handle, &setup_core);
             agents::start(&handle, setup_core.clone());
             integrations::start(&handle, setup_core.clone());
             shots::init(&handle);

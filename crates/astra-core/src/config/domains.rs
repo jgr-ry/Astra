@@ -1709,7 +1709,10 @@ mod tests {
         assert!(odd.dev.servers && !odd.dev.builds);
         assert_eq!(odd.dev.build_min_secs, 5);
         let v = serde_json::to_value(GeneralConfig::default()).unwrap();
-        assert_eq!(v["dev"], serde_json::json!({"servers": false, "builds": false, "buildMinSecs": 5}));
+        assert_eq!(
+            v["dev"],
+            serde_json::json!({"servers": false, "builds": false, "buildMinSecs": 5})
+        );
         // Both items come on by themselves (they show only while something goes on).
         assert!(NotchItem::Builds.shown_by_default() && NotchItem::Servers.shown_by_default());
     }

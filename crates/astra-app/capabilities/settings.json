@@ -105,6 +105,8 @@
     "allow-steam-week",
     "allow-screen-time-summary",
     "allow-screen-time-clear",
+    "allow-dev-helper-status",
+    "allow-dev-helper-add-to-path",
     "allow-watching-clear",
     "allow-sound-custom-pick",
     "allow-sound-custom-reset",

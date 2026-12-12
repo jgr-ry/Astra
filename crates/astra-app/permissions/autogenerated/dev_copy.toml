@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dev-copy"
+description = "Enables the dev_copy command without any pre-configured scope."
+commands.allow = ["dev_copy"]
+
+[[permission]]
+identifier = "deny-dev-copy"
+description = "Denies the dev_copy command without any pre-configured scope."
+commands.deny = ["dev_copy"]

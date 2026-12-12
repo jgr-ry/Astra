@@ -14,10 +14,10 @@ mod store;
 pub use domains::{custom_sound_file_ok, SOUND_EVENTS};
 pub use domains::{
     AccentSource, AccessibilityConfig, AiConfig, AiProviderSetting, AppearanceConfig, Arrival, BatterySaver, CalendarEntry,
-    DeveloperConfig, DisplayMode, DropTone, FeaturesConfig, GeneralConfig, HomeConfig, IcloudCalendar, IcloudCalendars,
-    IntegrationsConfig, IphoneSettings, LanguagePref, MotionConfig, MotionPreset, NotchItem, NotchScreen, NotificationsConfig,
-    PanelPage, PersonalityConfig, PhonePush, QuickAlerts, ShortcutsConfig, ShotAfter, Shown, TapOpens, TextSize, Theme,
-    TodayConfig, VoiceSettings, SCREEN_SHORTCUT,
+    DevSettings, DeveloperConfig, DisplayMode, DropTone, FeaturesConfig, GeneralConfig, HomeConfig, IcloudCalendar,
+    IcloudCalendars, IntegrationsConfig, IphoneSettings, LanguagePref, MotionConfig, MotionPreset, NotchItem, NotchScreen,
+    NotificationsConfig, PanelPage, PersonalityConfig, PhonePush, QuickAlerts, ShortcutsConfig, ShotAfter, Shown, TapOpens,
+    TextSize, Theme, TodayConfig, VoiceSettings, SCREEN_SHORTCUT,
 };
 pub use store::{check, load, peek, save, ConfigDomain, LoadOutcome, Loaded, MigrationError};
 

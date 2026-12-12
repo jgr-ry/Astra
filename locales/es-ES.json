@@ -115,7 +115,13 @@
         "screenshot": "Captura",
         "palette": "Paleta"
       },
-      "watching": "Te quedaste en"
+      "watching": "Te quedaste en",
+      "devServerUp": "Tu web está en",
+      "devServerDown": "{name} se ha parado",
+      "buildOk": "Listo · {time}",
+      "buildErrors": "{count} errores",
+      "buildFailed": "Falló",
+      "buildEnded": "Terminado · {time}"
     },
     "live": {
       "deploy": {
@@ -225,7 +231,8 @@
       "printer": "Impresora",
       "smartHome": "Casa",
       "homeAlert": "Aviso de casa",
-      "voice": "Voz"
+      "voice": "Voz",
+      "dev": "Programación"
     }
   },
   "agent": {
@@ -453,7 +460,9 @@
         "recording": "Grabación de pantalla (punto rojo y cuánto lleva; púlsala para pararla)",
         "integrations": "Integraciones en vivo (CI, despliegues, pagos y reservas)",
         "packages": "Paquetes (llega hoy, en reparto, entregado)",
-        "printer": "Impresión (documento, páginas y avisos de la impresora)"
+        "printer": "Impresión (documento, páginas y avisos de la impresora)",
+        "builds": "Compilaciones (lo que tarda y cómo acaba)",
+        "servers": "Servidores locales (puerto y si se para)"
       },
       "moveUp": "Subir",
       "moveDown": "Bajar",
@@ -551,7 +560,9 @@
       "mascotHint": "La bolita a la izquierda de la isla. Reacciona a lo que pasa.",
       "mascotMore": "Más opciones de la mascota",
       "callControls": "Controles de llamada",
-      "callControlsHint": "Durante una llamada, la isla te deja silenciarte, colgar y abrir la app."
+      "callControlsHint": "Durante una llamada, la isla te deja silenciarte, colgar y abrir la app.",
+      "notchItemBuildsOff": "Enciende «Compilaciones y tests» en Agentes de código para verlo.",
+      "notchItemServersOff": "Enciende «Tus servidores» en Agentes de código para verlo."
     },
     "panel": {
       "title": "Panel",
@@ -804,7 +815,7 @@
       "how3": "Los permisos y las preguntas esperan tu respuesta en la gota; si no respondes a tiempo, el agente pregunta en su terminal.",
       "unreadable": "No se puede leer tu configuración de {name}. ASTRA no la tocará hasta que se pueda leer.",
       "writeFailed": "No se pudo escribir la configuración de {name}. No se ha cambiado nada.",
-      "keywords": "agentes claude code codex cursor hooks terminal permisos diff preguntas avisar termina terminado",
+      "keywords": "agentes claude code codex cursor hooks terminal permisos diff preguntas avisar termina terminado programación servidores servidor localhost puerto vite next npm cargo compilar compilación build tests errores astra run vscode",
       "tool": {
         "claude": "Claude Code",
         "codex": "Codex",
@@ -2691,7 +2702,30 @@
       "googleInfo": "Si tus luces están en Google Home, añádelas a Home Assistant (casi todas tienen integración propia) y conecta Home Assistant aquí. Si además quieres seguir usando la voz, la integración Google Assistant de Home Assistant (o Home Assistant Cloud) comparte esos dispositivos con Google Home."
     },
     "backTo": "Volver a {page}",
-    "backKeys": "Atrás: Alt+← o el botón «atrás» del ratón"
+    "backKeys": "Atrás: Alt+← o el botón «atrás» del ratón",
+    "dev": {
+      "title": "Programación",
+      "note": "Solo mira la lista de procesos y puertos de tu PC; nada sale de él ni se guarda. Para conocer el título de tu web le pide la página una vez a localhost, nunca a la red.",
+      "servers": "Tus servidores",
+      "serversHint": "«Tu web está en localhost:5173» al arrancar npm run dev, cargo run…, con Abrir, Copiar y Parar.",
+      "serversInfo": "Reconoce Node (vite, next, astro…), Bun, Deno, Python (uvicorn, flask, django…), Ruby, PHP, Java, .NET, Go, Hugo y programas que compila cargo. Si uno se para solo con un error, la isla te avisa en rojo. «Parar» pregunta antes y solo cierra ese proceso.",
+      "builds": "Compilaciones y tests",
+      "buildsHint": "«Compilando · cargo (astra) · 0:42» y luego «✓ Listo» o «✗ Falló», con el resultado real del proceso.",
+      "buildsInfo": "Detecta cargo, npm/pnpm/yarn/bun, tsc, vite build, vitest, jest, pytest, dotnet, go, gradle, maven, make, cmake y más. Con «astra run» delante, además lee la salida: el progreso de cargo y los errores, y al tocar uno se abre VS Code en esa línea.",
+      "minSecs": "Enseñar compilaciones a partir de",
+      "minSecsHint": "Las que tardan menos no aparecen (las de «astra run» siempre).",
+      "seconds": "{count} s",
+      "terminal": "«astra» en la terminal",
+      "terminalHint": "Añade la carpeta de ASTRA a tu PATH de usuario para escribir «astra run…» en cualquier terminal nueva.",
+      "terminalAdd": "Añadir a la terminal",
+      "terminalOn": "Listo",
+      "terminalReady": "En tu PATH ({folder}). Abre una terminal nueva.",
+      "terminalFailed": "No se pudo cambiar tu PATH. Puedes añadir la carpeta a mano.",
+      "howTitle": "Cómo usar «astra run»",
+      "how1": "Pon «astra run» delante de cualquier comando: se ejecuta igual (mismos argumentos, misma salida, mismo código de salida) y ASTRA lee cómo va.",
+      "how2": "Mientras compila, la isla enseña el progreso; si falla, en Programación salen los errores con su archivo y línea. Tócalos para abrir VS Code justo ahí.",
+      "how3": "Con ASTRA cerrado o este interruptor apagado, «astra run» ejecuta el comando sin más. Solo tu usuario de Windows puede hablar con ASTRA por ese canal."
+    }
   },
   "connect": {
     "pageTitle": "ASTRA",
@@ -3924,7 +3958,8 @@
         "20": "Solo si enciendes «Hola de nuevo»: el nombre de tu cuenta de Windows (si no escribes otro en Ajustes), para saludarte al desbloquear. Con «Encender la pantalla al volver», mientras ASTRA tiene el PC bloqueado porque te fuiste, pregunta cada 5 segundos si tu iPhone emparejado vuelve a estar al alcance. Nada de esto sale de tu PC.",
         "21": "Solo si enciendes «Aviso de volumen alto»: mientras suena por tus AirPods, el volumen y el medidor de pico de la salida de Windows una vez por segundo (un número, nunca el sonido), para estimar cuánto sonido llega a tus oídos esta semana.",
         "22": "Solo si enciendes «Favorito en Apple Music»: mira los botones de la barra de reproducción de Apple Music (con la Automatización de la interfaz de Windows) y pulsa su Favorito cuando tú pulsas el ♥. No lee nada más de la ventana.",
-        "23": "Solo si enciendes «Te quedaste en…»: lo que Windows dice que suena en vídeo (título, duración y por dónde va) y, si es un navegador, el título de sus ventanas, para saber qué serie o película ves y en qué servicio. Si es un archivo de VLC, su lista de recientes para volver a abrirlo. Nada sale de tu PC."
+        "23": "Solo si enciendes «Te quedaste en…»: lo que Windows dice que suena en vídeo (título, duración y por dónde va) y, si es un navegador, el título de sus ventanas, para saber qué serie o película ves y en qué servicio. Si es un archivo de VLC, su lista de recientes para volver a abrirlo. Nada sale de tu PC.",
+        "24": "Solo si enciendes «Tus servidores» o «Compilaciones y tests»: la lista de procesos y puertos abiertos de tu PC y la línea de comandos de los de programación (node, cargo, python…), para saber qué servidor o compilación es; una petición a localhost para el título de tu web; y, con «astra run», la salida de ese comando para leer errores. Nada se guarda ni sale de tu PC."
       },
       "keepsTitle": "Qué guarda y dónde",
       "keeps": {
@@ -4650,5 +4685,36 @@
     "remove": "Quitar {show} de la lista",
     "removeShort": "Quitar",
     "openFailed": "No se pudo abrir"
+  },
+  "dev": {
+    "title": "Programación",
+    "servers": "Tus servidores",
+    "builds": "Compilaciones y tests",
+    "nothing": "Nada en marcha ahora mismo.",
+    "open": "Abrir",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "stop": "Parar",
+    "stopAsk": "¿Parar?",
+    "stopSure": "Pulsa otra vez para parar {name}",
+    "stopFailed": "No se pudo parar",
+    "network": "visible en tu red",
+    "running": "{action} · {time}",
+    "runningProgress": "{action} · {done}/{total} · {time}",
+    "ok": "✓ Listo en {time}",
+    "okWarnings": "✓ Listo en {time} · {count} avisos",
+    "failed": "✗ Falló · {time}",
+    "failedErrors": "✗ {count} errores · {time}",
+    "stopped": "Detenido · {time}",
+    "ended": "Terminado · {time}",
+    "runShort": "astra run",
+    "runHint": "Con «astra run» delante verías el progreso y los errores",
+    "openInCode": "Abrir en VS Code",
+    "fileGone": "No encuentro el archivo",
+    "action": {
+      "build": "Compilando",
+      "test": "Probando",
+      "lint": "Revisando"
+    }
   }
 }

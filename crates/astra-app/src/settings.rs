@@ -766,6 +766,9 @@ pub(crate) fn general_applied(app: &AppHandle, core: &Arc<AppCore>, previous: &G
     if previous.contact_photos != next.contact_photos {
         crate::contacts::apply(core);
     }
+    if previous.dev != next.dev {
+        crate::dev::apply(app, core);
+    }
     if previous.watching_youtube != next.watching_youtube {
         crate::watching::apply(app, core);
     }

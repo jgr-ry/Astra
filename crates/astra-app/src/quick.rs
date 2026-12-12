@@ -163,6 +163,28 @@ pub enum Hud {
         episode: Option<u16>,
         position_ms: u64,
     },
+    /// «Tu web está en localhost:5173» (dev.rs; its own switch,
+    /// `general.dev.servers`): a local development server just came up.
+    DevServer {
+        name: String,
+        port: u16,
+        project: Option<String>,
+    },
+    /// «vite se ha parado (:5173)», in red: it ended by itself with an error code.
+    DevServerDown {
+        name: String,
+        port: u16,
+        code: i64,
+    },
+    /// «✓ Listo en 1:12» / «✗ 3 errores» (dev.rs; `general.dev.builds`).
+    #[serde(rename_all = "camelCase")]
+    Build {
+        label: String,
+        state: astra_core::dev::builds::BuildState,
+        elapsed_ms: u64,
+        errors: u32,
+        warnings: u32,
+    },
 }
 
 /// The greeting: whom, how long, and what arrived meanwhile.
@@ -223,7 +245,10 @@ impl Hud {
             | Hud::AirPodsRoute { .. }
             | Hud::AirPodsLoud { .. }
             | Hud::AirPodsLeft { .. }
-            | Hud::Watching { .. } => true,
+            | Hud::Watching { .. }
+            | Hud::DevServer { .. }
+            | Hud::DevServerDown { .. }
+            | Hud::Build { .. } => true,
         }
     }
 

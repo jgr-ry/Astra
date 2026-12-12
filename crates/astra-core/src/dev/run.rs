@@ -25,20 +25,10 @@ pub const MAX_ARG: usize = 4096;
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(tag = "t", rename_all = "lowercase")]
 pub enum RunMessage {
-    Start {
-        argv: Vec<String>,
-        cwd: String,
-        pid: u32,
-    },
-    Out {
-        s: String,
-    },
-    Dropped {
-        n: u64,
-    },
-    End {
-        code: Option<i64>,
-    },
+    Start { argv: Vec<String>, cwd: String, pid: u32 },
+    Out { s: String },
+    Dropped { n: u64 },
+    End { code: Option<i64> },
 }
 
 /// One line from the helper; anything else is nothing.
@@ -83,7 +73,10 @@ mod tests {
                 pid: 1234
             })
         );
-        assert_eq!(read(br#"{"t":"out","s":"error: x\n"}"#), Some(RunMessage::Out { s: "error: x\n".into() }));
+        assert_eq!(
+            read(br#"{"t":"out","s":"error: x\n"}"#),
+            Some(RunMessage::Out { s: "error: x\n".into() })
+        );
         assert_eq!(read(br#"{"t":"dropped","n":3}"#), Some(RunMessage::Dropped { n: 3 }));
         assert_eq!(read(br#"{"t":"end","code":101}"#), Some(RunMessage::End { code: Some(101) }));
         assert_eq!(read(br#"{"t":"end","code":null}"#), Some(RunMessage::End { code: None }));

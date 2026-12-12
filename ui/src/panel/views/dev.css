@@ -1,0 +1,410 @@
+/* «Programación» (Dev.tsx): the local servers and the builds. */
+
+.dv {
+  position: absolute;
+  inset: 0;
+  padding: 16px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dv-head {
+  margin: 0 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
+  animation: dv-head-in 420ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@keyframes dv-head-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+    filter: blur(2px);
+  }
+}
+
+.dv-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.dv-section {
+  margin: 6px 0 4px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgb(var(--fg) / calc(0.42 * var(--ct)));
+}
+
+.dv-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* One server or build: in on a spring, one after another. */
+.dv-row {
+  box-sizing: border-box;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 8px 8px 10px;
+  border-radius: 14px;
+  background: rgb(var(--fg) / calc(0.06 * var(--cl)));
+  animation: dv-row-in 560ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  animation-delay: calc(var(--i, 0) * 55ms + 40ms);
+}
+
+@keyframes dv-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+    filter: blur(4px);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+.dv-build {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.dv-build-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.dv-glyph {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgb(52 199 89 / 0.16);
+}
+
+.dv-glyph svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: #34c759;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dv-live {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34c759;
+  box-shadow: 0 0 0 2px rgb(var(--bg));
+  animation: dv-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes dv-breathe {
+  50% {
+    transform: scale(0.75);
+    opacity: 0.7;
+  }
+}
+
+.dv-glyph-build {
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
+}
+
+.dv-glyph-build svg {
+  stroke: rgb(var(--fg) / 0.85);
+}
+
+.dv-track {
+  stroke: rgb(var(--fg) / 0.14);
+  stroke-width: 2;
+}
+
+.dv-ring {
+  stroke: #34c759;
+  stroke-width: 2;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dashoffset 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dv-ring[data-unknown] {
+  animation: dv-turn 1.1s linear infinite;
+}
+
+@keyframes dv-turn {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}
+
+.dv-code {
+  stroke-width: 1.5;
+}
+
+.dv-mark {
+  stroke-width: 2;
+  animation: dv-pop 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+@keyframes dv-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+.dv-build[data-state="ok"] .dv-glyph-build {
+  background: rgb(52 199 89 / 0.16);
+}
+
+.dv-build[data-state="ok"] .dv-glyph-build svg {
+  stroke: #34c759;
+}
+
+.dv-build[data-state="failed"] .dv-glyph-build {
+  background: rgb(255 69 58 / 0.16);
+}
+
+.dv-build[data-state="failed"] .dv-glyph-build svg,
+.dv-build[data-state="failed"] .dv-track {
+  stroke: #ff453a;
+}
+
+.dv-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dv-title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dv-line {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dv-build[data-state="failed"] .dv-line {
+  color: #ff6961;
+}
+
+.dv-line[data-error] {
+  color: #ff9f0a;
+  animation: dv-shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes dv-shake {
+  20%,
+  60% {
+    transform: translateX(-3px);
+  }
+  40%,
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+.dv-actions {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+
+.dv-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+  color: rgb(var(--fg));
+  cursor: pointer;
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 200ms ease,
+    color 200ms ease;
+}
+
+.dv-btn:hover,
+.dv-btn:focus-visible {
+  transform: scale(1.05);
+  background: rgb(var(--fg) / calc(0.16 * var(--cl)));
+}
+
+.dv-btn:active {
+  transform: scale(0.95);
+}
+
+.dv-btn:focus-visible {
+  outline: 2px solid #0a84ff;
+  outline-offset: 2px;
+}
+
+.dv-btn[data-done] {
+  color: #34c759;
+}
+
+.dv-stop {
+  color: #ff6961;
+}
+
+/* «¿Parar?»: the button turns red and swells — a second tap stops it. */
+.dv-stop[data-sure] {
+  background: #ff453a;
+  color: #fff;
+  animation: dv-sure 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes dv-sure {
+  from {
+    transform: scale(0.85);
+  }
+}
+
+.dv-hint {
+  flex: none;
+  font-size: 11px;
+  color: rgb(var(--fg) / calc(0.42 * var(--ct)));
+}
+
+.dv-errors {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 45px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 120px;
+}
+
+.dv-errors[data-scroll] {
+  overflow-y: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, #000 85%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 85%, transparent);
+}
+
+.dv-error {
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.dv-error:hover,
+.dv-error:focus-visible {
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
+}
+
+.dv-where {
+  flex: none;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 11px;
+  color: #ff6961;
+}
+
+.dv-error[data-severity="warning"] .dv-where {
+  color: #ff9f0a;
+}
+
+.dv-msg {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgb(var(--fg) / calc(0.7 * var(--ct)));
+}
+
+.dv-empty {
+  margin: 24px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
+}
+
+/* Reduced motion: a short fade, nothing moves. */
+:root[data-reduced] .dv-head,
+:root[data-reduced] .dv-row {
+  animation: dv-fade 160ms ease both;
+  animation-delay: 0ms;
+}
+
+:root[data-reduced] .dv-ring[data-unknown],
+:root[data-reduced] .dv-live,
+:root[data-reduced] .dv-mark,
+:root[data-reduced] .dv-stop[data-sure],
+:root[data-reduced] .dv-line[data-error] {
+  animation: none;
+}
+
+@keyframes dv-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv-head,
+  .dv-row {
+    animation: dv-fade 160ms ease both;
+    animation-delay: 0ms;
+  }
+  .dv-ring[data-unknown],
+  .dv-live,
+  .dv-mark,
+  .dv-stop[data-sure],
+  .dv-line[data-error] {
+    animation: none;
+  }
+}

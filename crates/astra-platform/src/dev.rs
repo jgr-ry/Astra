@@ -70,12 +70,16 @@ mod imp {
     use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
     use windows::core::{PCWSTR, PWSTR};
     use windows::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, LPARAM, WAIT_OBJECT_0, WPARAM};
-    use windows::Win32::NetworkManagement::IpHelper::{GetExtendedTcpTable, MIB_TCP6ROW_OWNER_PID, MIB_TCPROW_OWNER_PID, TCP_TABLE_OWNER_PID_LISTENER};
-    use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
+    use windows::Win32::NetworkManagement::IpHelper::{
+        GetExtendedTcpTable, MIB_TCP6ROW_OWNER_PID, MIB_TCPROW_OWNER_PID, TCP_TABLE_OWNER_PID_LISTENER,
+    };
+    use windows::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
+    };
     use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
     use windows::Win32::System::Threading::{
-        GetCurrentProcessId, GetExitCodeProcess, GetProcessTimes, OpenProcess, QueryFullProcessImageNameW, TerminateProcess, WaitForSingleObject,
-        PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+        GetCurrentProcessId, GetExitCodeProcess, GetProcessTimes, OpenProcess, QueryFullProcessImageNameW, TerminateProcess,
+        WaitForSingleObject, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
     };
 
     /// A process handle, closed when dropped.
@@ -98,7 +102,12 @@ mod imp {
     }
 
     fn created(h: &Owned) -> Option<u64> {
-        let (mut c, mut e, mut k, mut u) = (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+        let (mut c, mut e, mut k, mut u) = (
+            FILETIME::default(),
+            FILETIME::default(),
+            FILETIME::default(),
+            FILETIME::default(),
+        );
         // SAFETY: valid handle and out-params.
         unsafe { GetProcessTimes(h.0, &mut c, &mut e, &mut k, &mut u) }.ok()?;
         Some((u64::from(c.dwHighDateTime) << 32) | u64::from(c.dwLowDateTime))
@@ -160,7 +169,15 @@ mod imp {
             let mut buf = vec![0u64; (size as usize).div_ceil(8)];
             let mut needed = 0u32;
             // SAFETY: the buffer is `size` bytes and ours.
-            let status = unsafe { NtQueryInformationProcess(h.0, PROCESS_COMMAND_LINE_INFORMATION, buf.as_mut_ptr().cast(), size, &mut needed) };
+            let status = unsafe {
+                NtQueryInformationProcess(
+                    h.0,
+                    PROCESS_COMMAND_LINE_INFORMATION,
+                    buf.as_mut_ptr().cast(),
+                    size,
+                    &mut needed,
+                )
+            };
             if status == STATUS_INFO_LENGTH_MISMATCH && needed > size && needed < 1 << 20 {
                 size = needed;
                 continue;
@@ -203,7 +220,9 @@ mod imp {
         }
         let h = open(pid, PROCESS_QUERY_LIMITED_INFORMATION)?;
         let exe = image(&h)?;
-        let args = command_line(&h).map(|l| astra_core::dev::cmdline::split_windows(&l)).unwrap_or_default();
+        let args = command_line(&h)
+            .map(|l| astra_core::dev::cmdline::split_windows(&l))
+            .unwrap_or_default();
         let started = created(&h)?;
         Some(Detail {
             exe,
@@ -227,7 +246,16 @@ mod imp {
             size += 4096;
             let mut buf = vec![0u32; (size as usize).div_ceil(4)];
             // SAFETY: the buffer is `size` bytes, u32-aligned like the table.
-            let r = unsafe { GetExtendedTcpTable(Some(buf.as_mut_ptr().cast()), &mut size, false, family, TCP_TABLE_OWNER_PID_LISTENER, 0) };
+            let r = unsafe {
+                GetExtendedTcpTable(
+                    Some(buf.as_mut_ptr().cast()),
+                    &mut size,
+                    false,
+                    family,
+                    TCP_TABLE_OWNER_PID_LISTENER,
+                    0,
+                )
+            };
             if r != 0 {
                 continue;
             }
@@ -299,7 +327,9 @@ mod imp {
     /// Ends the process `pid` started at `started` (never another that got
     /// its pid since), as Task Manager's "End task" does.
     pub fn terminate(pid: u32, started: u64) -> bool {
-        let Some(h) = open(pid, PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION) else { return false };
+        let Some(h) = open(pid, PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION) else {
+            return false;
+        };
         if created(&h) != Some(started) {
             return false;
         }
@@ -317,14 +347,26 @@ mod imp {
     /// The user's own PATH (`HKCU\Environment\Path`) and whether it is a
     /// REG_EXPAND_SZ; None when there is none, Err when it cannot be read.
     fn read_user_path() -> Result<Option<(String, bool)>, String> {
-        use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, REG_EXPAND_SZ, REG_VALUE_TYPE, RRF_NOEXPAND, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ};
+        use windows::Win32::System::Registry::{
+            RegGetValueW, HKEY_CURRENT_USER, REG_EXPAND_SZ, REG_VALUE_TYPE, RRF_NOEXPAND, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ,
+        };
         let key = wide(ENV_KEY);
         let name = wide(PATH_VALUE);
         let mut kind = REG_VALUE_TYPE::default();
         let mut size = 0u32;
         let flags = RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ | RRF_NOEXPAND;
         // SAFETY: sizing call.
-        let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, PCWSTR(key.as_ptr()), PCWSTR(name.as_ptr()), flags, Some(&mut kind), None, Some(&mut size)) };
+        let r = unsafe {
+            RegGetValueW(
+                HKEY_CURRENT_USER,
+                PCWSTR(key.as_ptr()),
+                PCWSTR(name.as_ptr()),
+                flags,
+                Some(&mut kind),
+                None,
+                Some(&mut size),
+            )
+        };
         if r.0 == 2 {
             return Ok(None);
         }
@@ -334,7 +376,17 @@ mod imp {
         let mut buf = vec![0u16; (size as usize).div_ceil(2) + 1];
         let mut size = (buf.len() * 2) as u32;
         // SAFETY: the buffer is `size` bytes.
-        let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, PCWSTR(key.as_ptr()), PCWSTR(name.as_ptr()), flags, Some(&mut kind), Some(buf.as_mut_ptr().cast()), Some(&mut size)) };
+        let r = unsafe {
+            RegGetValueW(
+                HKEY_CURRENT_USER,
+                PCWSTR(key.as_ptr()),
+                PCWSTR(name.as_ptr()),
+                flags,
+                Some(&mut kind),
+                Some(buf.as_mut_ptr().cast()),
+                Some(&mut size),
+            )
+        };
         if r.0 != 0 {
             return Err("read".into());
         }
@@ -357,21 +409,42 @@ mod imp {
         use windows::Win32::UI::WindowsAndMessaging::{SendMessageTimeoutW, HWND_BROADCAST, SMTO_ABORTIFHUNG, WM_SETTINGCHANGE};
         let (current, expand) = read_user_path()?.unwrap_or((String::new(), true));
         let Some(next) = astra_core::dev::path_env::with_dir(&current, dir) else {
-            return if astra_core::dev::path_env::contains(&current, dir) { Ok(false) } else { Err("unsafe".into()) };
+            return if astra_core::dev::path_env::contains(&current, dir) {
+                Ok(false)
+            } else {
+                Err("unsafe".into())
+            };
         };
         let key = wide(ENV_KEY);
         let name = wide(PATH_VALUE);
         let data = wide(&next);
         let kind = if expand { REG_EXPAND_SZ } else { REG_SZ };
         // SAFETY: the data is ours, its size in bytes with the final NUL.
-        let r = unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, PCWSTR(key.as_ptr()), PCWSTR(name.as_ptr()), kind.0, Some(data.as_ptr().cast()), (data.len() * 2) as u32) };
+        let r = unsafe {
+            RegSetKeyValueW(
+                HKEY_CURRENT_USER,
+                PCWSTR(key.as_ptr()),
+                PCWSTR(name.as_ptr()),
+                kind.0,
+                Some(data.as_ptr().cast()),
+                (data.len() * 2) as u32,
+            )
+        };
         if r.0 != 0 {
             return Err("write".into());
         }
         let env = wide("Environment");
         // SAFETY: a broadcast with a timeout; nothing is kept.
         unsafe {
-            SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, WPARAM(0), LPARAM(env.as_ptr() as isize), SMTO_ABORTIFHUNG, 3000, None);
+            SendMessageTimeoutW(
+                HWND_BROADCAST,
+                WM_SETTINGCHANGE,
+                WPARAM(0),
+                LPARAM(env.as_ptr() as isize),
+                SMTO_ABORTIFHUNG,
+                3000,
+                None,
+            );
         }
         Ok(true)
     }
@@ -413,12 +486,18 @@ mod imp {
     }
 
     pub fn processes() -> Vec<Proc> {
-        let Ok(dir) = std::fs::read_dir("/proc") else { return Vec::new() };
+        let Ok(dir) = std::fs::read_dir("/proc") else {
+            return Vec::new();
+        };
         dir.flatten()
             .filter_map(|e| e.file_name().to_str()?.parse::<u32>().ok())
             .filter_map(|pid| {
                 let (comm, _, ppid, _) = stat(pid)?;
-                Some(Proc { pid, ppid, name: comm.to_ascii_lowercase() })
+                Some(Proc {
+                    pid,
+                    ppid,
+                    name: comm.to_ascii_lowercase(),
+                })
             })
             .collect()
     }
@@ -444,12 +523,28 @@ mod imp {
             return None;
         }
         let (_, _, _, started) = stat(pid)?;
-        let exe = std::fs::read_link(format!("/proc/{pid}/exe")).ok()?.to_string_lossy().trim_end_matches(" (deleted)").to_string();
+        let exe = std::fs::read_link(format!("/proc/{pid}/exe"))
+            .ok()?
+            .to_string_lossy()
+            .trim_end_matches(" (deleted)")
+            .to_string();
         let raw = std::fs::read(format!("/proc/{pid}/cmdline")).ok()?;
-        let args = raw.split(|b| *b == 0).filter(|a| !a.is_empty()).map(|a| String::from_utf8_lossy(a).to_string()).collect();
-        let cwd = std::fs::read_link(format!("/proc/{pid}/cwd")).ok().map(|p| p.to_string_lossy().to_string());
+        let args = raw
+            .split(|b| *b == 0)
+            .filter(|a| !a.is_empty())
+            .map(|a| String::from_utf8_lossy(a).to_string())
+            .collect();
+        let cwd = std::fs::read_link(format!("/proc/{pid}/cwd"))
+            .ok()
+            .map(|p| p.to_string_lossy().to_string());
         let started_ms = boot_ms().unwrap_or(0) + started * 1000 / ticks();
-        Some(Detail { exe, args, cwd, started, started_ms })
+        Some(Detail {
+            exe,
+            args,
+            cwd,
+            started,
+            started_ms,
+        })
     }
 
     /// One row of /proc/net/tcp{,6} in LISTEN state (0A): its address, port
@@ -495,14 +590,25 @@ mod imp {
             if !mine(pid) {
                 continue;
             }
-            let Ok(fds) = std::fs::read_dir(format!("/proc/{pid}/fd")) else { continue };
+            let Ok(fds) = std::fs::read_dir(format!("/proc/{pid}/fd")) else {
+                continue;
+            };
             for fd in fds.flatten() {
                 let Ok(target) = std::fs::read_link(fd.path()) else { continue };
-                let Some(inode) = target.to_str().and_then(|t| t.strip_prefix("socket:[")).and_then(|t| t.strip_suffix(']')).and_then(|t| t.parse::<u64>().ok()) else {
+                let Some(inode) = target
+                    .to_str()
+                    .and_then(|t| t.strip_prefix("socket:["))
+                    .and_then(|t| t.strip_suffix(']'))
+                    .and_then(|t| t.parse::<u64>().ok())
+                else {
                     continue;
                 };
                 for (ip, port, _) in sockets.iter().filter(|(_, _, i)| *i == inode) {
-                    out.push(Listener { pid, port: *port, bind: bind_of(*ip) });
+                    out.push(Listener {
+                        pid,
+                        port: *port,
+                        bind: bind_of(*ip),
+                    });
                 }
             }
         }
@@ -549,7 +655,9 @@ mod imp {
 
     /// Linux: no button (a shell's own files decide PATH); `None`: unknown.
     pub fn user_path_has(dir: &str) -> Option<bool> {
-        std::env::var("PATH").ok().map(|p| p.split(':').any(|d| d.trim_end_matches('/') == dir.trim_end_matches('/')))
+        std::env::var("PATH")
+            .ok()
+            .map(|p| p.split(':').any(|d| d.trim_end_matches('/') == dir.trim_end_matches('/')))
     }
 
     pub fn add_to_user_path(_dir: &str) -> Result<bool, String> {
@@ -568,9 +676,11 @@ mod imp {
             // /proc/net/tcp: 127.0.0.1:5173 and 0.0.0.0:3000 listening; one established.
             let l = "   0: 0100007F:1435 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 123456 1 0000000000000000 100 0 0 10 0";
             assert_eq!(parse_tcp_line(l), Some((IpAddr::V4(Ipv4Addr::LOCALHOST), 5173, 123456)));
-            let any = "   1: 00000000:0BB8 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 99 1 0 100 0 0 10 0";
+            let any =
+                "   1: 00000000:0BB8 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 99 1 0 100 0 0 10 0";
             assert_eq!(parse_tcp_line(any).map(|x| (bind_of(x.0), x.1)), Some((Bind::Any, 3000)));
-            let est = "   2: 0100007F:1435 0100007F:D4F2 01 00000000:00000000 00:00000000 00000000  1000        0 77 1 0 100 0 0 10 0";
+            let est =
+                "   2: 0100007F:1435 0100007F:D4F2 01 00000000:00000000 00:00000000 00000000  1000        0 77 1 0 100 0 0 10 0";
             assert_eq!(parse_tcp_line(est), None);
             // /proc/net/tcp6: ::1 port 5173.
             let v6 = "   0: 00000000000000000000000001000000:1435 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 555 1 0 100 0 0 10 0";

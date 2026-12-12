@@ -11,7 +11,7 @@
 // screen); the drop leaves them out while its panel is open.
 
 import { createSignal, onCleanup, type Accessor } from "solid-js";
-import { on, type AirPodsSeen, type AstraMode, type FocusDid, type HudEvent, type SiriActionId, type WelcomeCard } from "../shared/bridge";
+import { on, type AirPodsSeen, type AstraMode, type DevBuildState, type FocusDid, type HudEvent, type SiriActionId, type WelcomeCard } from "../shared/bridge";
 import type { PillWidth } from "../bodies/bubble/layout";
 
 export type Hud =
@@ -59,7 +59,13 @@ export type Hud =
   /** «Hola de nuevo»: back after a while locked, with what arrived meanwhile. */
   | ({ kind: "welcome" } & WelcomeCard)
   /** «Te quedaste en T2E5 · 31:20»: the same show started again, the player behind. */
-  | { kind: "watching"; show: string; season: number | null; episode: number | null; positionMs: number };
+  | { kind: "watching"; show: string; season: number | null; episode: number | null; positionMs: number }
+  /** «Tu web está en localhost:5173»: a local development server came up. */
+  | { kind: "devServer"; name: string; port: number; project: string | null }
+  /** A development server stopped by itself (red). */
+  | { kind: "devServerDown"; name: string; port: number; code: number }
+  /** A build or test run ended: «✓ Listo en 1:12», «✗ 3 errores». */
+  | { kind: "build"; label: string; state: DevBuildState; elapsedMs: number; errors: number; warnings: number };
 
 /** One alert on show: `seq` changes only for a new one (it slides in); the
  *  same kind again (the volume still moving) updates it in place. */
@@ -100,6 +106,9 @@ export const HUD_MS: Record<Hud["kind"], number> = {
   airpodsLoud: 5200,
   airpodsLeft: 4600,
   watching: 4200,
+  devServer: 4200,
+  devServerDown: 5200,
+  build: 4200,
 };
 
 /** «Hola de nuevo · todo tranquilo» has less to read. */
@@ -146,7 +155,7 @@ export function hudWidth(h: Hud): PillWidth {
   if (h.kind === "output" || h.kind === "offline") return "lyric";
   if (h.kind === "online") return h.wifi ? "lyric" : "label";
   if (h.kind === "vpn") return h.name ? "lyric" : "label";
-  if (h.kind === "watching") return "lyric";
+  if (h.kind === "watching" || h.kind === "devServer" || h.kind === "devServerDown" || h.kind === "build") return "lyric";
   if (h.kind === "achievement" || h.kind === "airpods" || h.kind === "airpodsRoute" || h.kind === "airpodsLoud" || h.kind === "airpodsLeft") return "lyric";
   if (h.kind === "welcome") return h.quiet ? "label" : "lyric";
   if (h.kind === "iphoneFocus") return h.did === "nothing" ? "label" : "lyric";
@@ -284,6 +293,17 @@ export function sampleHud(name: string | null, thumb: string | null = null): Hud
       return { kind: "watching", show: "Stranger Things", season: 2, episode: 5, positionMs: 31 * 60_000 + 20_000 };
     case "watching-film":
       return { kind: "watching", show: "Dune: Parte dos", season: null, episode: null, positionMs: 81 * 60_000 + 4_000 };
+    // «Para programar»: a server up or down, a build that ended.
+    case "dev-server":
+      return { kind: "devServer", name: "vite", port: 5173, project: "tienda" };
+    case "dev-down":
+      return { kind: "devServerDown", name: "next", port: 3000, code: 1 };
+    case "build-ok":
+      return { kind: "build", label: "cargo (astra)", state: "ok", elapsedMs: 72_000, errors: 0, warnings: 2 };
+    case "build-failed":
+      return { kind: "build", label: "cargo (astra)", state: "failed", elapsedMs: 41_000, errors: 3, warnings: 0 };
+    case "build-ended":
+      return { kind: "build", label: "npm run build", state: "ended", elapsedMs: 18_000, errors: 0, warnings: 0 };
     default:
       return null;
   }

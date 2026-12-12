@@ -25,7 +25,11 @@ pub fn with_dir(path: &str, dir: &str) -> Option<String> {
         return None;
     }
     let trimmed = path.trim_end_matches(';');
-    Some(if trimmed.is_empty() { dir.to_string() } else { format!("{trimmed};{dir}") })
+    Some(if trimmed.is_empty() {
+        dir.to_string()
+    } else {
+        format!("{trimmed};{dir}")
+    })
 }
 
 #[cfg(test)]
@@ -36,7 +40,10 @@ mod tests {
     fn the_folder_is_appended_once() {
         let dir = r"C:\Users\jose\AppData\Local\ASTRA\bin";
         let path = r"%USERPROFILE%\.cargo\bin;C:\Users\jose\AppData\Local\Microsoft\WindowsApps;";
-        assert_eq!(with_dir(path, dir).unwrap(), format!(r"%USERPROFILE%\.cargo\bin;C:\Users\jose\AppData\Local\Microsoft\WindowsApps;{dir}"));
+        assert_eq!(
+            with_dir(path, dir).unwrap(),
+            format!(r"%USERPROFILE%\.cargo\bin;C:\Users\jose\AppData\Local\Microsoft\WindowsApps;{dir}")
+        );
         assert_eq!(with_dir("", dir).unwrap(), dir);
         // Already there (another case, a trailing backslash, quotes).
         assert!(with_dir(r#"C:\x;"c:\users\jose\appdata\local\astra\bin\""#, dir).is_none());

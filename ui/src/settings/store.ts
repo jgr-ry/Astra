@@ -212,6 +212,8 @@ export function demoSnapshot(): SettingsSnapshot {
       contactPhotos: new URLSearchParams(location.search).has("contacts"),
       appleMusicFavorite: new URLSearchParams(location.search).has("applemusic"),
       watchingYoutube: false,
+      // `?dev` (Settings preview): both on, to see the group whole.
+      dev: new URLSearchParams(location.search).has("dev") ? { servers: true, builds: true, buildMinSecs: 5 } : { servers: false, builds: false, buildMinSecs: 5 },
       // `?shortcut` (Settings preview): the iPhone's own switches on, to see the page whole.
       iphone: new URLSearchParams(location.search).has("shortcut") ? { ...DEFAULT_IPHONE, focus: true, openOnPc: true, battery: true, sendToPc: true, siri: true, clipboard: true, reminders: true, notes: true } : { ...DEFAULT_IPHONE },
       // `?push` (Settings preview): the PC's alerts to the iPhone on, to see the group whole.

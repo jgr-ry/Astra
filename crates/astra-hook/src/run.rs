@@ -86,9 +86,20 @@ pub fn main(args: Vec<OsString>) -> ! {
         std::process::exit(code.unwrap_or(1) as i32);
     };
 
-    let cwd = std::env::current_dir().map(|d| d.to_string_lossy().to_string()).unwrap_or_default();
-    if channel.write_all(start_line(&args, &cwd, std::process::id()).as_bytes()).is_err() {
-        std::process::exit(sys::code(cmd.status().unwrap_or_else(|e| std::process::exit(cannot_start(&args[0], &e).unwrap_or(1) as i32))).unwrap_or(1) as i32);
+    let cwd = std::env::current_dir()
+        .map(|d| d.to_string_lossy().to_string())
+        .unwrap_or_default();
+    if channel
+        .write_all(start_line(&args, &cwd, std::process::id()).as_bytes())
+        .is_err()
+    {
+        std::process::exit(
+            sys::code(
+                cmd.status()
+                    .unwrap_or_else(|e| std::process::exit(cannot_start(&args[0], &e).unwrap_or(1) as i32)),
+            )
+            .unwrap_or(1) as i32,
+        );
     }
     let out_tty = std::io::stdout().is_terminal();
     let err_tty = std::io::stderr().is_terminal();
@@ -140,7 +151,11 @@ pub fn main(args: Vec<OsString>) -> ! {
 fn cannot_start(program: &OsString, err: &std::io::Error) -> Option<i64> {
     eprintln!("astra run: {}: {err}", program.to_string_lossy());
     // The shells' "command not found".
-    Some(if err.kind() == std::io::ErrorKind::NotFound { 127 } else { 126 })
+    Some(if err.kind() == std::io::ErrorKind::NotFound {
+        127
+    } else {
+        126
+    })
 }
 
 /// The usual ways of asking a program for colours when it writes to a pipe;
@@ -259,7 +274,10 @@ mod sys {
 
     /// Windows' consoles show colour codes once asked to.
     pub fn enable_colours() {
-        use windows::Win32::System::Console::{GetConsoleMode, GetStdHandle, SetConsoleMode, CONSOLE_MODE, ENABLE_VIRTUAL_TERMINAL_PROCESSING, STD_ERROR_HANDLE, STD_OUTPUT_HANDLE};
+        use windows::Win32::System::Console::{
+            GetConsoleMode, GetStdHandle, SetConsoleMode, CONSOLE_MODE, ENABLE_VIRTUAL_TERMINAL_PROCESSING, STD_ERROR_HANDLE,
+            STD_OUTPUT_HANDLE,
+        };
         for which in [STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
             // SAFETY: our own standard handles; the mode only gains a flag.
             unsafe {
@@ -273,7 +291,9 @@ mod sys {
     }
 
     pub fn width() -> Option<u16> {
-        use windows::Win32::System::Console::{GetConsoleScreenBufferInfo, GetStdHandle, CONSOLE_SCREEN_BUFFER_INFO, STD_ERROR_HANDLE};
+        use windows::Win32::System::Console::{
+            GetConsoleScreenBufferInfo, GetStdHandle, CONSOLE_SCREEN_BUFFER_INFO, STD_ERROR_HANDLE,
+        };
         // SAFETY: our own handle and out-param.
         unsafe {
             let h = GetStdHandle(STD_ERROR_HANDLE).ok()?;
@@ -297,7 +317,9 @@ mod sys {
             .filter(|e| !e.is_empty())
             .map(str::to_string)
             .collect();
-        let dirs: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
+        let dirs: Vec<PathBuf> = std::env::var_os("PATH")
+            .map(|p| std::env::split_paths(&p).collect())
+            .unwrap_or_default();
         for dir in dirs {
             for ext in &exts {
                 let mut name = program.to_os_string();
@@ -355,7 +377,10 @@ mod sys {
     /// The command's code, or a shell's 128 + the signal that ended it.
     pub fn code(status: std::process::ExitStatus) -> Option<i64> {
         use std::os::unix::process::ExitStatusExt;
-        status.code().map(i64::from).or_else(|| status.signal().map(|s| 128 + i64::from(s)))
+        status
+            .code()
+            .map(i64::from)
+            .or_else(|| status.signal().map(|s| 128 + i64::from(s)))
     }
 }
 
@@ -370,7 +395,10 @@ mod tests {
             start_line(&["cargo".into(), "build".into()], r"C:\dev\astra", 1234),
             "{\"t\":\"start\",\"argv\":[\"cargo\",\"build\"],\"cwd\":\"C:\\\\dev\\\\astra\",\"pid\":1234}\n"
         );
-        assert_eq!(json_line(&Message::Out("error: x\n".into())), "{\"t\":\"out\",\"s\":\"error: x\\n\"}\n");
+        assert_eq!(
+            json_line(&Message::Out("error: x\n".into())),
+            "{\"t\":\"out\",\"s\":\"error: x\\n\"}\n"
+        );
         assert_eq!(json_line(&Message::Dropped(3)), "{\"t\":\"dropped\",\"n\":3}\n");
         assert_eq!(json_line(&Message::End(Some(101))), "{\"t\":\"end\",\"code\":101}\n");
         assert_eq!(json_line(&Message::End(None)), "{\"t\":\"end\",\"code\":null}\n");
@@ -392,7 +420,9 @@ mod tests {
         let env = colour_env(Some(120), true);
         assert!(env.contains(&("CARGO_TERM_COLOR", "always".to_string())));
         assert!(env.contains(&("CARGO_TERM_PROGRESS_WIDTH", "120".to_string())));
-        assert!(!colour_env(None, false).iter().any(|(k, _)| k.starts_with("CARGO_TERM_PROGRESS")));
+        assert!(!colour_env(None, false)
+            .iter()
+            .any(|(k, _)| k.starts_with("CARGO_TERM_PROGRESS")));
     }
 
     #[test]
@@ -401,7 +431,10 @@ mod tests {
         let mut terminal = Vec::new();
         pump(&b"   Compiling a v0.1.0\nerror[E0425]: x\n"[..], &mut terminal, tx);
         assert_eq!(terminal, b"   Compiling a v0.1.0\nerror[E0425]: x\n");
-        let sent: Vec<String> = rx.iter().filter_map(|m| if let Message::Out(s) = m { Some(s) } else { None }).collect();
+        let sent: Vec<String> = rx
+            .iter()
+            .filter_map(|m| if let Message::Out(s) = m { Some(s) } else { None })
+            .collect();
         assert_eq!(sent.concat(), "   Compiling a v0.1.0\nerror[E0425]: x\n");
     }
 

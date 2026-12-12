@@ -134,7 +134,10 @@ mod tests {
                 "build"
             ]
         );
-        assert_eq!(split_windows(r"cargo.exe  build --release"), vec!["cargo.exe", "build", "--release"]);
+        assert_eq!(
+            split_windows(r"cargo.exe  build --release"),
+            vec!["cargo.exe", "build", "--release"]
+        );
         // The documented examples (Microsoft's table).
         assert_eq!(split_windows(r#"x "a b c" d e"#), vec!["x", "a b c", "d", "e"]);
         assert_eq!(split_windows(r#"x "ab\"c" "\\" d"#), vec!["x", "ab\"c", "\\", "d"]);

@@ -85,6 +85,7 @@ import logoUrl from "../assets/astra-logo.svg";
 import { Button, Chevron, Group, HowTo, keepingFocus, Page, Row, SecretField, Segmented, Select, Slider, Toggle } from "./controls";
 import { Reveal } from "./apple";
 import { IcloudTodayRow } from "./icloud";
+import { DevGroup } from "./dev";
 import { LiveGroups } from "./live";
 import { ConnectRow, FoundOnThisPc, importFound, useFound, type FoundItem } from "./connect";
 import { linesOf } from "../shared/lines";
@@ -614,6 +615,8 @@ export function DropPage(props: P): JSX.Element {
             if (id === "phone" && !s().features.phone) return t("drop.notchItemPhoneOff");
             if (id === "steam" && !s().features.steam) return t("drop.notchItemSteamOff");
             if (id === "printer" && !s().features.printer) return t("drop.notchItemPrinterOff");
+            if (id === "builds" && !s().general.dev?.builds) return t("drop.notchItemBuildsOff");
+            if (id === "servers" && !s().general.dev?.servers) return t("drop.notchItemServersOff");
             if ((id === "meeting" || id === "event") && !(s().general.today?.calendars.length ?? 0)) return t("drop.notchItemMeetingOff");
             return undefined;
           }}
@@ -1425,6 +1428,7 @@ export function ClaudeCodePage(props: P): JSX.Element {
           />
         </Row>
       </Group>
+      <DevGroup store={props.store} />
       <HowTo title={t("claude.howTitle")}>
         <div class="howto">
           <p>{t("claude.how1")}</p>

@@ -80,6 +80,8 @@ import { dropDestination, zoneAt, type DropZone } from "./state/dropSend";
 import { createSteamStore } from "./state/steam";
 import { createPrinterStore, printerActivity } from "./state/printer";
 import { printerView } from "./panel/views/Printer";
+import { buildActivity, createDevStore, runningBuild, serverActivity } from "./state/dev";
+import { devView } from "./panel/views/Dev";
 import { nearest } from "./shared/countdown";
 import { questionView } from "./panel/views/Question";
 import type { ViewSpec } from "./panel/Panel";
@@ -644,6 +646,9 @@ async function main() {
         window.setTimeout(() => revealPanel(window.innerWidth / 2), 300);
     };
     // A printer that needs a hand (no paper, a jam…): its card, with "Ver cola" (Rust opens the drop).
+    // «Para programar» (Settings › Agentes de código): Rust sends nothing
+    // while both switches are off. The preview: `?island&dev`.
+    const dev = createDevStore();
     const printer = createPrinterStore(() => {
       if (!features().printer) return;
       suggest("printer");
@@ -1213,6 +1218,7 @@ async function main() {
           question: features().agents && agents.question() !== null,
           agent: features().agents && agents.active(),
           media: features().media && (media.info() !== null || watching.items().length > 0),
+          dev: dev.now().servers.length > 0 || dev.now().builds.length > 0,
           integrations: features().integrations && integrations.any(),
           smartHome: features().smartHome && home.tiles().length > 0,
           notice: notices().length > 0,
@@ -1517,6 +1523,8 @@ async function main() {
           printer: f.printer
             ? printerActivity(printer.now(), (k, a) => catalog.t(k, a))
             : null,
+          build: buildActivity(runningBuild(dev.now().builds), dev.clock()),
+          server: serverActivity(dev.now().servers),
           live: (() => {
             const n = live.shown();
             if (!n) return null;
@@ -1681,6 +1689,7 @@ async function main() {
       incoming: incomingView(catalog, notifications, () => closePanel()),
       game: gameView(catalog, steam, () => closePanel()),
       printer: printerView(catalog, printer, () => closePanel()),
+      dev: devView(catalog, dev),
       airpods: airpodsView(catalog, airpods),
       shortcut: shortcutView(catalog, shortcut, () => closePanel()),
       smartHome: smartHomeView(catalog, home),
@@ -1991,11 +2000,17 @@ async function main() {
                     "live",
                     "parcel",
                     "printer",
+                    "dev",
                   ].includes(first.kind)
                 ? first
                 : null;
           if (tapped?.kind === "countdown") {
             setChosen("clock");
+            return;
+          }
+          // A build or the servers: «Programación».
+          if (tapped?.kind === "dev") {
+            setChosen("dev");
             return;
           }
           // Printing: its card (the document, its pages, "Ver cola").

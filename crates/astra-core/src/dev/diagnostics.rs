@@ -107,7 +107,11 @@ fn path_line_col(s: &str) -> Option<(String, u32, Option<u32>)> {
 /// Looks like a file path: no spaces at its ends, something with a dot or a
 /// separator in it, and not a URL.
 fn valid_path(p: &str) -> bool {
-    !p.is_empty() && p.trim() == p && !p.contains("://") && (p.contains('.') || p.contains('/') || p.contains('\\')) && p.len() < 1024
+    !p.is_empty()
+        && p.trim() == p
+        && !p.contains("://")
+        && (p.contains('.') || p.contains('/') || p.contains('\\'))
+        && p.len() < 1024
 }
 
 fn clip(s: &str) -> String {
@@ -152,7 +156,12 @@ impl Parser {
 
     /// The errors first, then the warnings, in the order they came.
     pub fn sorted(&self) -> Vec<Diagnostic> {
-        let mut out: Vec<Diagnostic> = self.diagnostics.iter().filter(|d| d.severity == Severity::Error).cloned().collect();
+        let mut out: Vec<Diagnostic> = self
+            .diagnostics
+            .iter()
+            .filter(|d| d.severity == Severity::Error)
+            .cloned()
+            .collect();
         out.extend(self.diagnostics.iter().filter(|d| d.severity == Severity::Warning).cloned());
         out
     }
@@ -161,7 +170,10 @@ impl Parser {
         if self.diagnostics.len() >= MAX_KEPT {
             return;
         }
-        let same = self.diagnostics.iter().any(|x| x.file == d.file && x.line == d.line && x.col == d.col && x.message == d.message);
+        let same = self
+            .diagnostics
+            .iter()
+            .any(|x| x.file == d.file && x.line == d.line && x.col == d.col && x.message == d.message);
         if !same {
             self.diagnostics.push(d);
         }
@@ -218,7 +230,11 @@ impl Parser {
             }
             return true;
         }
-        if let Some(at) = t.strip_prefix("thread '").and_then(|r| r.split_once("' panicked at ")).map(|(_, at)| at) {
+        if let Some(at) = t
+            .strip_prefix("thread '")
+            .and_then(|r| r.split_once("' panicked at "))
+            .map(|(_, at)| at)
+        {
             // Rust 1.73+: "panicked at src/lib.rs:10:5:", the message on the next line.
             self.panic_at = path_line_col(at.trim_end_matches(':')).map(|(f, l, c)| (f, Some(l), c));
             return true;
@@ -290,7 +306,9 @@ impl Parser {
         }
         // "==== 2 failed, 1 passed in 0.04s ====" and "1 error".
         if t.starts_with('=') && t.ends_with('=') && (t.contains(" failed") || t.contains(" error")) && t.contains(" in ") {
-            self.summary_errors = self.summary_errors.max(count_before(t, " failed").unwrap_or(0) + count_before(t, " error").unwrap_or(0));
+            self.summary_errors = self
+                .summary_errors
+                .max(count_before(t, " failed").unwrap_or(0) + count_before(t, " error").unwrap_or(0));
             return true;
         }
         false
@@ -311,7 +329,11 @@ impl Parser {
             }
         }
         // tsc and MSBuild: "file(line,col): error CODE: msg [project]".
-        for (word, sev) in [("): error ", Severity::Error), ("): warning ", Severity::Warning), ("): fatal error ", Severity::Error)] {
+        for (word, sev) in [
+            ("): error ", Severity::Error),
+            ("): warning ", Severity::Warning),
+            ("): fatal error ", Severity::Error),
+        ] {
             if let Some((place, rest)) = line.split_once(word) {
                 let Some((file, pos)) = place.rsplit_once('(') else { continue };
                 let mut nums = pos.split(',').map(|n| n.trim().parse::<u32>().ok());
@@ -357,7 +379,10 @@ impl Parser {
                 None if valid_path(place) => (place.to_string(), None, None),
                 None => return false,
             };
-            let known = self.diagnostics.iter().any(|d| d.file == file && (l.is_none() || d.line == l));
+            let known = self
+                .diagnostics
+                .iter()
+                .any(|d| d.file == file && (l.is_none() || d.line == l));
             if !known {
                 let msg = self.last_text.clone().unwrap_or_else(|| "Error".to_string());
                 self.diag(&file, l, c, Severity::Error, None, &msg);
@@ -365,7 +390,11 @@ impl Parser {
             return true;
         }
         // gcc / clang: "c.c:1:21: error: msg" (notes are not errors).
-        for (word, sev) in [(": error: ", Severity::Error), (": fatal error: ", Severity::Error), (": warning: ", Severity::Warning)] {
+        for (word, sev) in [
+            (": error: ", Severity::Error),
+            (": fatal error: ", Severity::Error),
+            (": warning: ", Severity::Warning),
+        ] {
             if let Some((place, msg)) = t.split_once(word) {
                 if let Some((file, l, c)) = path_line_col(place) {
                     self.diag(&file, Some(l), c, sev, None, msg);
@@ -391,7 +420,9 @@ impl Parser {
     fn eslint(&mut self, line: &str, t: &str) -> bool {
         let starts_blank = line.starts_with(' ') || line.starts_with('\t');
         if !starts_blank {
-            let source = [".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts", ".vue", ".svelte", ".astro", ".json", ".md"];
+            let source = [
+                ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts", ".vue", ".svelte", ".astro", ".json", ".md",
+            ];
             if (t.contains('/') || t.contains('\\')) && source.iter().any(|e| t.ends_with(e)) && !t.contains(": ") {
                 self.eslint_file = Some(t.to_string());
                 return true;
@@ -400,9 +431,13 @@ impl Parser {
         }
         let Some(file) = self.eslint_file.clone() else { return false };
         let mut cols = t.splitn(2, char::is_whitespace);
-        let (Some(pos), Some(rest)) = (cols.next(), cols.next()) else { return false };
+        let (Some(pos), Some(rest)) = (cols.next(), cols.next()) else {
+            return false;
+        };
         let Some((l, c)) = pos.split_once(':') else { return false };
-        let (Ok(l), Ok(c)) = (l.parse::<u32>(), c.parse::<u32>()) else { return false };
+        let (Ok(l), Ok(c)) = (l.parse::<u32>(), c.parse::<u32>()) else {
+            return false;
+        };
         let rest = rest.trim_start();
         let (sev, rest) = if let Some(r) = rest.strip_prefix("error") {
             (Severity::Error, r)
@@ -501,11 +536,20 @@ mod tests {
 
     #[test]
     fn cargo_errors_with_and_without_colours() {
-        for sample in [include_str!("../../fixtures/dev/cargo.txt"), include_str!("../../fixtures/dev/cargo-color.txt")] {
+        for sample in [
+            include_str!("../../fixtures/dev/cargo.txt"),
+            include_str!("../../fixtures/dev/cargo-color.txt"),
+        ] {
             let p = parse("cargo", sample);
-            assert_eq!(places(&p), vec![at("src/main.rs", 3, Some(20)), at("src/main.rs", 2, Some(18))]);
+            assert_eq!(
+                places(&p),
+                vec![at("src/main.rs", 3, Some(20)), at("src/main.rs", 2, Some(18))]
+            );
             let d = &p.diagnostics()[0];
-            assert_eq!((d.code.as_deref(), d.message.as_str()), (Some("E0425"), "cannot find value `y` in this scope"));
+            assert_eq!(
+                (d.code.as_deref(), d.message.as_str()),
+                (Some("E0425"), "cannot find value `y` in this scope")
+            );
             assert_eq!(p.errors(), 2);
         }
         // The coloured run showed the progress bar (0/1).
@@ -526,7 +570,10 @@ mod tests {
 
     #[test]
     fn tsc_plain_and_pretty() {
-        for sample in [include_str!("../../fixtures/dev/tsc.txt"), include_str!("../../fixtures/dev/tsc-pretty.txt")] {
+        for sample in [
+            include_str!("../../fixtures/dev/tsc.txt"),
+            include_str!("../../fixtures/dev/tsc-pretty.txt"),
+        ] {
             let p = parse("tsc", sample);
             assert_eq!(places(&p), vec![at("src/app.ts", 1, Some(7)), at("src/app.ts", 2, Some(34))]);
             assert_eq!(p.diagnostics()[0].code.as_deref(), Some("TS2322"));
@@ -548,7 +595,10 @@ mod tests {
             ]
         );
         let d = &p.diagnostics()[0];
-        assert_eq!((d.message.as_str(), d.code.as_deref()), ("'unused' is assigned a value but never used", Some("no-unused-vars")));
+        assert_eq!(
+            (d.message.as_str(), d.code.as_deref()),
+            ("'unused' is assigned a value but never used", Some("no-unused-vars"))
+        );
         assert_eq!(p.diagnostics()[3].severity, Severity::Warning);
         assert_eq!((p.errors(), p.warnings()), (3, 1));
     }
@@ -560,13 +610,19 @@ mod tests {
         assert_eq!(p.diagnostics()[0].message, "Unexpected \"=\"");
         let p = parse("vite", include_str!("../../fixtures/dev/vite-rollup.txt"));
         assert_eq!(places(&p), vec![("/tmp/devsamples/vt/src/main.ts".to_string(), None, None)]);
-        assert_eq!(p.diagnostics()[0].message, "Could not resolve \"./missing\" from \"src/main.ts\"");
+        assert_eq!(
+            p.diagnostics()[0].message,
+            "Could not resolve \"./missing\" from \"src/main.ts\""
+        );
     }
 
     #[test]
     fn pytest_failures() {
         let p = parse("pytest", include_str!("../../fixtures/dev/pytest.txt"));
-        assert_eq!(places(&p), vec![at("tests/test_calc.py", 4, None), at("tests/test_calc.py", 10, None)]);
+        assert_eq!(
+            places(&p),
+            vec![at("tests/test_calc.py", 4, None), at("tests/test_calc.py", 10, None)]
+        );
         assert_eq!(p.diagnostics()[0].message, "test_add: assert -1 == 3");
         assert_eq!(p.diagnostics()[1].message, "test_boom: ValueError: boom");
         assert_eq!(p.errors(), 2);
@@ -589,20 +645,36 @@ mod tests {
         let p = parse("make", include_str!("../../fixtures/dev/gcc.txt"));
         assert_eq!(places(&p), vec![at("c.c", 1, Some(21)), at("c.c", 1, Some(30))]);
         let p = parse("go", include_str!("../../fixtures/dev/go.txt"));
-        assert_eq!(places(&p), vec![at("./main.go", 4, Some(2)), at("./main.go", 5, Some(2)), at("./main.go", 5, Some(14))]);
+        assert_eq!(
+            places(&p),
+            vec![
+                at("./main.go", 4, Some(2)),
+                at("./main.go", 5, Some(2)),
+                at("./main.go", 5, Some(14))
+            ]
+        );
         assert_eq!(p.diagnostics()[2].message, "undefined: y");
         // Not go: the same shape is not taken for an error.
-        assert!(parse("node", include_str!("../../fixtures/dev/go.txt")).diagnostics().is_empty());
+        assert!(parse("node", include_str!("../../fixtures/dev/go.txt"))
+            .diagnostics()
+            .is_empty());
     }
 
     #[test]
     fn files_are_found_from_the_folder_it_ran_in_or_above() {
         let have = |p: &Path| p == Path::new("/home/jose/astra/crates/astra-core/src/lib.rs") || p == Path::new("/abs/x.rs");
         assert_eq!(
-            locate(Path::new("/home/jose/astra/crates/astra-app"), "crates/astra-core/src/lib.rs", have),
+            locate(
+                Path::new("/home/jose/astra/crates/astra-app"),
+                "crates/astra-core/src/lib.rs",
+                have
+            ),
             Some(PathBuf::from("/home/jose/astra/crates/astra-core/src/lib.rs"))
         );
-        assert_eq!(locate(Path::new("/elsewhere"), "/abs/x.rs", have), Some(PathBuf::from("/abs/x.rs")));
+        assert_eq!(
+            locate(Path::new("/elsewhere"), "/abs/x.rs", have),
+            Some(PathBuf::from("/abs/x.rs"))
+        );
         assert_eq!(locate(Path::new("/elsewhere"), "./missing.rs", have), None);
     }
 }

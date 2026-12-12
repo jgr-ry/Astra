@@ -390,7 +390,13 @@ export type HudEvent =
   | { kind: "airpodsLeft"; model: string }
   | ({ kind: "welcome" } & WelcomeCard)
   /** «Te quedaste en T2E5 · 31:20»: the same show started again, the player behind. */
-  | { kind: "watching"; show: string; season: number | null; episode: number | null; positionMs: number };
+  | { kind: "watching"; show: string; season: number | null; episode: number | null; positionMs: number }
+  /** «Tu web está en localhost:5173»: a local development server just came up. */
+  | { kind: "devServer"; name: string; port: number; project: string | null }
+  /** A development server stopped by itself, with an error code. */
+  | { kind: "devServerDown"; name: string; port: number; code: number }
+  /** A build or test run ended: «✓ Listo en 1:12», «✗ 3 errores». */
+  | { kind: "build"; label: string; state: DevBuildState; elapsedMs: number; errors: number; warnings: number };
 
 /** «Hola de nuevo» (crates/astra-app/src/welcome.rs, crates/astra-core/src/welcome.rs). */
 export interface WelcomeCard {
@@ -526,7 +532,19 @@ export interface GeneralConfig {
   appleMusicFavorite?: boolean;
   /** «Te quedaste en…» also keeps YouTube videos. Off by default. */
   watchingYoutube?: boolean;
+  /** «Programación» (Settings › Agentes de código): servers and builds on the island. */
+  dev?: DevSettings;
 }
+
+/** «Tus servidores» and «Compilaciones y tests» (crates/astra-core/src/config/domains.rs `DevSettings`). */
+export interface DevSettings {
+  servers: boolean;
+  builds: boolean;
+  /** Builds seen starting show once they have run this long (s): 3, 5, 10, 20 or 30. */
+  buildMinSecs: number;
+}
+export const DEFAULT_DEV: DevSettings = { servers: false, builds: false, buildMinSecs: 5 };
+export const DEV_MIN_SECS = [3, 5, 10, 20, 30] as const;
 
 /** What the PC tells the iPhone by Web Push (crates/astra-core/src/config/domains.rs `PhonePush`). */
 export interface PhonePush {
@@ -2835,6 +2853,7 @@ export type EventName =
   | "astra://downloading"
   | "astra://steam"
   | "astra://printer"
+  | "astra://dev"
   | "astra://swipe"
   | "astra://steam-news"
   | "astra://airpods"
@@ -2892,3 +2911,72 @@ export interface SteamNow {
 export type SteamTold =
   | { kind: "ready"; appId: number; name: string; update: boolean; cover: string | null }
   | { kind: "played"; appId: number; name: string; minutes: number; cover: string | null };
+
+/** A local development server (crates/astra-core/src/dev/servers.rs `Server`). */
+export interface DevServer {
+  pid: number;
+  port: number;
+  ports: number[];
+  name: string;
+  runtime: "node" | "bun" | "deno" | "python" | "ruby" | "php" | "java" | "dotnet" | "go" | "rust" | "hugo";
+  project: string | null;
+  /** The page's title, when it answered. */
+  title: string | null;
+  /** Reachable from the network too (bound to every interface). */
+  onNetwork: boolean;
+  sinceMs: number;
+}
+
+export type DevBuildState = "running" | "ok" | "failed" | "stopped" | "ended";
+
+/** One error or warning `astra run` read (crates/astra-core/src/dev/diagnostics.rs). */
+export interface DevDiagnostic {
+  file: string;
+  line: number | null;
+  col: number | null;
+  message: string;
+  code: string | null;
+  severity: "error" | "warning";
+}
+
+/** A build or test run (crates/astra-core/src/dev/builds.rs `Build`). */
+export interface DevBuild {
+  id: string;
+  pid: number;
+  tool: string;
+  action: "build" | "test" | "lint";
+  command: string;
+  project: string | null;
+  startedMs: number;
+  state: DevBuildState;
+  endedMs: number | null;
+  code: number | null;
+  /** Through `astra run`: progress and errors known. */
+  detailed: boolean;
+  progress: [number, number] | null;
+  errors: number;
+  warnings: number;
+  diagnostics: DevDiagnostic[];
+}
+
+export interface DevNow {
+  servers: DevServer[];
+  builds: DevBuild[];
+}
+
+export interface DevHelperStatus {
+  installed: boolean;
+  onPath: boolean | null;
+  folder: string;
+}
+
+/** «Para programar» (crates/astra-app/src/dev.rs). */
+export const codeBridge = {
+  now: () => call<DevNow>("dev_now"),
+  open: (port: number) => attempt<void>("dev_open", { port }),
+  copy: (port: number) => attempt<boolean>("dev_copy", { port }),
+  stop: (pid: number, port: number) => attempt<void>("dev_stop", { pid, port }),
+  openError: (id: string, index: number) => attempt<void>("dev_open_error", { id, index }),
+  helperStatus: () => call<DevHelperStatus>("dev_helper_status"),
+  addToPath: () => attempt<boolean>("dev_helper_add_to_path"),
+};

@@ -115,7 +115,13 @@
         "screenshot": "Screenshot",
         "palette": "Palette"
       },
-      "watching": "You left off at"
+      "watching": "You left off at",
+      "devServerUp": "Your site is at",
+      "devServerDown": "{name} stopped",
+      "buildOk": "Done · {time}",
+      "buildErrors": "{count} errors",
+      "buildFailed": "Failed",
+      "buildEnded": "Ended · {time}"
     },
     "live": {
       "deploy": {
@@ -225,7 +231,8 @@
       "printer": "Printer",
       "smartHome": "Home",
       "homeAlert": "Home alert",
-      "voice": "Voice"
+      "voice": "Voice",
+      "dev": "Programming"
     }
   },
   "agent": {
@@ -453,7 +460,9 @@
         "recording": "Screen recording (red dot and how long; tap it to stop)",
         "integrations": "Live integrations (CI, deploys, payments and bookings)",
         "packages": "Parcels (arriving today, out for delivery, delivered)",
-        "printer": "Printing (document, pages and printer alerts)"
+        "printer": "Printing (document, pages and printer alerts)",
+        "builds": "Builds (how long and how they end)",
+        "servers": "Local servers (port and if one stops)"
       },
       "moveUp": "Move up",
       "moveDown": "Move down",
@@ -551,7 +560,9 @@
       "mascotHint": "The little orb at the left of the island. It reacts to what happens.",
       "mascotMore": "More mascot options",
       "callControls": "Call controls",
-      "callControlsHint": "During a call, the island lets you mute, end the call and open the app."
+      "callControlsHint": "During a call, the island lets you mute, end the call and open the app.",
+      "notchItemBuildsOff": "Turn on “Builds and tests” in Coding agents to see it.",
+      "notchItemServersOff": "Turn on “Your servers” in Coding agents to see it."
     },
     "panel": {
       "title": "Panel",
@@ -804,7 +815,7 @@
       "how3": "Permissions and questions wait for your answer in the drop; if you don't answer in time, the agent asks in its terminal.",
       "unreadable": "Your {name} settings can't be read. ASTRA won't touch them until they can.",
       "writeFailed": "{name}'s settings couldn't be written. Nothing was changed.",
-      "keywords": "agents claude code codex cursor hooks terminal permissions diff questions alert finishes finished",
+      "keywords": "agents claude code codex cursor hooks terminal permissions diff questions alert finishes finished programming servers server localhost port vite next npm cargo build compile tests errors astra run vscode",
       "tool": {
         "claude": "Claude Code",
         "codex": "Codex",
@@ -2691,7 +2702,30 @@
       "googleInfo": "If your lights are in Google Home, add them to Home Assistant (nearly all have their own integration) and connect Home Assistant here. To keep using your voice, Home Assistant's Google Assistant integration (or Home Assistant Cloud) shares those devices with Google Home."
     },
     "backTo": "Back to {page}",
-    "backKeys": "Back: Alt+← or the mouse's back button"
+    "backKeys": "Back: Alt+← or the mouse's back button",
+    "dev": {
+      "title": "Programming",
+      "note": "It only looks at your PC’s list of processes and ports; nothing leaves it or is kept. To learn your site’s title it asks localhost for the page once, never the network.",
+      "servers": "Your servers",
+      "serversHint": "“Your site is at localhost:5173” when you start npm run dev, cargo run…, with Open, Copy and Stop.",
+      "serversInfo": "Recognises Node (vite, next, astro…), Bun, Deno, Python (uvicorn, flask, django…), Ruby, PHP, Java, .NET, Go, Hugo and programs cargo builds. If one stops by itself with an error, the island tells you in red. “Stop” asks first and only ends that process.",
+      "builds": "Builds and tests",
+      "buildsHint": "“Building · cargo (astra) · 0:42”, then “✓ Done” or “✗ Failed”, from the process’s real result.",
+      "buildsInfo": "Detects cargo, npm/pnpm/yarn/bun, tsc, vite build, vitest, jest, pytest, dotnet, go, gradle, maven, make, cmake and more. With “astra run” in front it also reads the output: cargo’s progress and the errors, and tapping one opens VS Code at that line.",
+      "minSecs": "Show builds from",
+      "minSecsHint": "Shorter ones don’t show (“astra run” ones always do).",
+      "seconds": "{count} s",
+      "terminal": "“astra” in the terminal",
+      "terminalHint": "Adds ASTRA’s folder to your user PATH so you can type “astra run…” in any new terminal.",
+      "terminalAdd": "Add to the terminal",
+      "terminalOn": "Ready",
+      "terminalReady": "On your PATH ({folder}). Open a new terminal.",
+      "terminalFailed": "Could not change your PATH. You can add the folder by hand.",
+      "howTitle": "How to use “astra run”",
+      "how1": "Put “astra run” in front of any command: it runs the same (same arguments, same output, same exit code) and ASTRA reads how it goes.",
+      "how2": "While it builds, the island shows the progress; if it fails, Programming lists the errors with their file and line. Tap one to open VS Code right there.",
+      "how3": "With ASTRA closed or this switch off, “astra run” just runs the command. Only your Windows user can talk to ASTRA through that channel."
+    }
   },
   "connect": {
     "pageTitle": "ASTRA",
@@ -3924,7 +3958,8 @@
         "20": "Only if you turn on “Welcome back”: your Windows account's name (unless you write another in Settings), to greet you when you unlock. With “Turn the screen on when you come back”, while ASTRA has the PC locked because you left, it asks every 5 seconds whether your paired iPhone is in range again. None of this leaves your PC.",
         "21": "Only if you turn on “Loud audio warning”: while sound plays through your AirPods, the volume and the peak meter of Windows' output once a second (a number, never the sound), to estimate how much sound reaches your ears this week.",
         "22": "Only if you turn on “Favorite in Apple Music”: it looks at the buttons of Apple Music’s playback bar (with Windows UI Automation) and presses its Favorite when you press the ♥. It reads nothing else of the window.",
-        "23": "Only if you turn on «Where you left off»: what Windows says is playing as video (title, length and how far in) and, for a browser, its windows' titles, to know which series or film you're watching and on which service. For a VLC file, VLC's recent list to open it again. Nothing leaves your PC."
+        "23": "Only if you turn on «Where you left off»: what Windows says is playing as video (title, length and how far in) and, for a browser, its windows' titles, to know which series or film you're watching and on which service. For a VLC file, VLC's recent list to open it again. Nothing leaves your PC.",
+        "24": "Only if you turn on “Your servers” or “Builds and tests”: your PC’s list of processes and open ports and the command line of programming ones (node, cargo, python…), to know which server or build it is; one request to localhost for your site’s title; and, with “astra run”, that command’s output to read errors. Nothing is kept or leaves your PC."
       },
       "keepsTitle": "What it keeps, and where",
       "keeps": {
@@ -4650,5 +4685,36 @@
     "remove": "Remove {show} from the list",
     "removeShort": "Remove",
     "openFailed": "Couldn't open it"
+  },
+  "dev": {
+    "title": "Programming",
+    "servers": "Your servers",
+    "builds": "Builds and tests",
+    "nothing": "Nothing running right now.",
+    "open": "Open",
+    "copy": "Copy",
+    "copied": "Copied",
+    "stop": "Stop",
+    "stopAsk": "Stop?",
+    "stopSure": "Press again to stop {name}",
+    "stopFailed": "Could not stop it",
+    "network": "visible on your network",
+    "running": "{action} · {time}",
+    "runningProgress": "{action} · {done}/{total} · {time}",
+    "ok": "✓ Done in {time}",
+    "okWarnings": "✓ Done in {time} · {count} warnings",
+    "failed": "✗ Failed · {time}",
+    "failedErrors": "✗ {count} errors · {time}",
+    "stopped": "Stopped · {time}",
+    "ended": "Ended · {time}",
+    "runShort": "astra run",
+    "runHint": "With “astra run” in front you would see progress and errors",
+    "openInCode": "Open in VS Code",
+    "fileGone": "Can’t find the file",
+    "action": {
+      "build": "Building",
+      "test": "Testing",
+      "lint": "Checking"
+    }
   }
 }

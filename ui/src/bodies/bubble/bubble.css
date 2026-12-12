@@ -670,6 +670,71 @@
   transition: none;
 }
 
+/* «Para programar»: a build's </> in a ring of how far (green); its tool
+   not saying, the ring turns. The servers: a window with a green dot that
+   breathes while they are up. */
+.act-dev-build circle.act-ring-track,
+.act-dev-build circle.act-ring-done {
+  stroke-width: 2.4;
+}
+
+.act-ring.act-dev-build .act-ring-done {
+  stroke: #34c759;
+  transition: stroke-dashoffset 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.act-ring.act-dev-build[data-unknown] .act-ring-done {
+  animation: act-printer-turn 1.1s linear infinite;
+  transition: none;
+}
+
+.act-ring .act-dev-code {
+  fill: none;
+  stroke: rgb(var(--fg) / 0.9);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.act-dev-server .act-dev-live {
+  fill: #34c759;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: act-dev-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes act-dev-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.78);
+    opacity: 0.7;
+  }
+}
+
+.stage[data-reduced] .act-ring.act-dev-build .act-ring-done,
+.stage[data-reduced] .act-dev-server .act-dev-live {
+  animation: none;
+  transition: none;
+}
+
+.stage[data-presence="expanded"] .act-ring.act-dev-build[data-unknown] .act-ring-done,
+.stage[data-presence="interactive"] .act-ring.act-dev-build[data-unknown] .act-ring-done,
+.stage[data-presence="expanded"] .act-dev-server .act-dev-live,
+.stage[data-presence="interactive"] .act-dev-server .act-dev-live {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .act-ring.act-dev-build[data-unknown] .act-ring-done,
+  .act-dev-server .act-dev-live {
+    animation: none;
+  }
+}
+
 /* Printing: a small printer in a ring of the pages printed (the system's
    blue); pages not known, the ring turns. Done: the green check pops.
    A problem: a red badge that bounces in, the printer's name in red. */

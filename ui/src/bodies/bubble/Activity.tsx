@@ -64,7 +64,11 @@ export type Activity =
   /** Printing: a printer in a ring of how far (0–1; `null` not known: it
    *  turns), the document and "3/12"; `done`: a green check pops, "Impreso";
    *  `problem`: red, the printer's name and what is wrong ("Sin papel"). */
-  | { kind: "printer"; state: "printing" | "done" | "problem"; label: string; text: string; done: number | null };
+  | { kind: "printer"; state: "printing" | "done" | "problem"; label: string; text: string; done: number | null }
+  /** «Para programar»: a build going on (`build`: «cargo (astra)», how long,
+   *  a ring of how far when its tool says, spinning when not), or the local
+   *  servers up (`server`: a green dot that breathes, «tienda», «:5173»). */
+  | { kind: "dev"; what: "build" | "server"; action: "build" | "test" | "lint" | null; label: string; text: string; done: number | null };
 
 /** Each carrier's colour (its brand's), for the box in the pill. */
 export const CARRIER_COLOUR: Record<Carrier, string> = {
@@ -96,6 +100,7 @@ function labelOf(a: Activity): { text: string; accent?: string } | null {
   if (a.kind === "live") return { text: a.label };
   if (a.kind === "parcel") return { text: a.label };
   if (a.kind === "printer") return { text: a.label };
+  if (a.kind === "dev") return { text: a.label };
   return null;
 }
 
@@ -138,6 +143,8 @@ function valueOf(a: Activity): { text: string; low?: boolean; ticks?: boolean } 
       return { text: a.text, low: a.status === "failed" };
     case "printer":
       return a.text ? { text: a.text, low: a.state === "problem" } : null;
+    case "dev":
+      return { text: a.text, ticks: a.what === "build" };
     default:
       return null;
   }
@@ -377,6 +384,26 @@ function Glyph(props: { a: Activity }): JSX.Element {
           </Show>
         )}
       </Match>
+      <Match when={a().kind === "dev" && (a() as Extract<Activity, { kind: "dev" }>)}>
+        {(d) => (
+          <Show
+            when={d().what === "build"}
+            fallback={
+              <svg class="act-glyph act-dev-server" viewBox="0 0 24 24" aria-hidden="true">
+                <path class="act-stroke" d="M4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11A1.5 1.5 0 0 1 4.5 5ZM3 9h18" />
+                <circle class="act-dev-live" cx="17" cy="14.5" r="2.4" />
+              </svg>
+            }
+          >
+            <svg class="act-glyph act-ring act-dev-build" data-unknown={d().done === null ? "" : undefined} viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" class="act-ring-track" />
+              <circle cx="12" cy="12" r="9.5" class="act-ring-done" stroke-dasharray="59.7" stroke-dashoffset={String(d().done === null ? 59.7 * 0.72 : 59.7 * (1 - Math.min(1, Math.max(0, d().done!))))} />
+              {/* </>: code being built. */}
+              <path class="act-dev-code" d="M9.6 9.2 7 12l2.6 2.8M14.4 9.2 17 12l-2.6 2.8M12.9 8.6l-1.8 6.8" />
+            </svg>
+          </Show>
+        )}
+      </Match>
       <Match when={a().kind === "clock"}>
         <svg class="act-glyph" viewBox="0 0 24 24" aria-hidden="true">
           <path class="act-stroke" d="M12 7v5l3 2M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z" />
@@ -419,6 +446,8 @@ function kindOf(a: Activity | null): string | null {
   if (a.kind === "parcel") return `parcel-${a.id}-${a.status}`;
   // Printing → the check → a problem: each pops in on its own.
   if (a.kind === "printer") return `printer-${a.state}`;
+  // A build and the servers each pop in on their own.
+  if (a.kind === "dev") return `dev-${a.what}`;
   return a.kind === "agent" ? `agent-${a.state}` : a.kind;
 }
 

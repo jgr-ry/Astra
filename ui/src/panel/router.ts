@@ -48,7 +48,10 @@ export type ViewId =
   /** Printing: the document and its pages, "Impreso", or what is wrong — and "Ver cola". */
   | "printer"
   /** «Oye ASTRA»: listening, thinking, what was done, or the AI's answer. */
-  | "voice";
+  | "voice"
+  /** «Programación»: the local servers up (Abrir, Copiar, Parar) and the
+   *  builds going on or just ended, with `astra run`'s errors. */
+  | "dev";
 
 export interface Availability {
   /** A coding agent is waiting for a yes or a no. */
@@ -86,6 +89,8 @@ export interface Availability {
   /** Some app uses the camera or the microphone (the dot): its page is there,
    *  last, while it does. */
   inUse?: boolean;
+  /** A local server is up or a build goes on (or just ended): «Programación». */
+  dev?: boolean;
 }
 
 /** The panel's pages the user can show, hide and order (Settings › Drop). */
@@ -164,6 +169,8 @@ export function availableViews(
   if (a.whatsNew) views.push("whatsNew");
   if (a.back) views.push("back");
   if (a.notice) views.push("notice");
+  // «Programación» while there is something on it: before the user's pages.
+  if (a.dev) views.push("dev");
   for (const p of pages) {
     if ((p.visible || p.id === asked) && has[p.id] && !views.includes(p.id))
       views.push(p.id);

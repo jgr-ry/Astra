@@ -61,6 +61,8 @@ const NOTE_SHEET = "M6 3.5h12v17H6ZM6 7.5h12M9 11.5h6M9 15h6";
 /** A screen with a mark where the user stopped («Te quedaste en»). */
 const SCREEN = "M4.5 5.5h15A1.5 1.5 0 0 1 21 7v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16V7a1.5 1.5 0 0 1 1.5-1.5ZM9 20.5h6";
 const SCREEN_BAR = "M6.5 14h11";
+/** A browser window («Tu web está en localhost:5173»). */
+const BROWSER = "M4.5 4.5h15A1.5 1.5 0 0 1 21 6v8.5M3 6a1.5 1.5 0 0 1 1.5-1.5M3 6v11a1.5 1.5 0 0 0 1.5 1.5H13M3 8.5h18";
 const HEADPHONES = "M4.5 15v-2.5a7.5 7.5 0 0 1 15 0V15M4.5 14.5h2.2a.8.8 0 0 1 .8.8v3.4a.8.8 0 0 1-.8.8H5.5a1 1 0 0 1-1-1ZM19.5 14.5h-2.2a.8.8 0 0 0-.8.8v3.4a.8.8 0 0 0 .8.8h1.2a1 1 0 0 0 1-1Z";
 
 function SpeakerGlyph(props: { level: number; muted: boolean }): JSX.Element {
@@ -405,6 +407,70 @@ export function QuickAlert(props: { hud: Hud; catalog: Catalog; until?: number }
               </span>
               <span class="qk-value qk-resume-at">
                 {[episodeShort(props.catalog, w().season, w().episode), formatTime(w().positionMs)].filter(Boolean).join(" · ")}
+              </span>
+            </>
+          )}
+        </Match>
+        <Match when={h().kind === "devServer" && (h() as Extract<Hud, { kind: "devServer" }>)}>
+          {(d) => (
+            <>
+              <span class="qk-slot qk-pop">
+                <svg class="qk-glyph qk-dev-web" viewBox="0 0 24 24" aria-hidden="true">
+                  <path class="qk-stroke" d={BROWSER} />
+                  <circle class="qk-dev-dot" cx="18" cy="17" r="3.2" />
+                </svg>
+              </span>
+              <span class="qk-label qk-soft qk-dev-label" title={d().project ?? d().name}>
+                {t("devServerUp")}
+              </span>
+              <span class="qk-value qk-dev-at">{`localhost:${d().port}`}</span>
+            </>
+          )}
+        </Match>
+        <Match when={h().kind === "devServerDown" && (h() as Extract<Hud, { kind: "devServerDown" }>)}>
+          {(d) => (
+            <>
+              <span class="qk-slot qk-pop">
+                <svg class="qk-glyph qk-dev-down" viewBox="0 0 24 24" aria-hidden="true">
+                  <path class="qk-stroke" d={BROWSER} />
+                  <circle class="qk-dev-bad" cx="18" cy="17" r="3.6" />
+                  <path class="qk-dev-mark" d="M18 15.4v1.9M18 18.7v.05" />
+                </svg>
+              </span>
+              <span class="qk-label qk-dev-label qk-dev-label-bad">{props.catalog.t("bubble.quick.devServerDown", { name: d().name })}</span>
+              <span class="qk-value qk-dev-at">{`:${d().port}`}</span>
+            </>
+          )}
+        </Match>
+        <Match when={h().kind === "build" && (h() as Extract<Hud, { kind: "build" }>)}>
+          {(b) => (
+            <>
+              <span class="qk-slot qk-pop">
+                <svg class="qk-glyph qk-build" data-state={b().state} viewBox="0 0 24 24" aria-hidden="true">
+                  <circle class="qk-build-ring" cx="12" cy="12" r="9" />
+                  <Show
+                    when={b().state === "ok"}
+                    fallback={
+                      <Show when={b().state === "failed"} fallback={<path class="qk-build-mark" d="M8 12h8" />}>
+                        <path class="qk-build-mark" d="M9 9l6 6M15 9l-6 6" />
+                      </Show>
+                    }
+                  >
+                    <path class="qk-build-mark" d="M7.8 12.4l2.8 2.8 5.6-6" pathLength="1" />
+                  </Show>
+                </svg>
+              </span>
+              <span class="qk-label qk-soft qk-dev-label" title={b().label}>
+                {b().label}
+              </span>
+              <span class="qk-value qk-dev-at" data-state={b().state}>
+                {b().state === "ok"
+                  ? props.catalog.t("bubble.quick.buildOk", { time: formatTime(b().elapsedMs) })
+                  : b().state === "failed"
+                    ? b().errors > 0
+                      ? props.catalog.t("bubble.quick.buildErrors", { count: b().errors })
+                      : props.catalog.t("bubble.quick.buildFailed")
+                    : props.catalog.t("bubble.quick.buildEnded", { time: formatTime(b().elapsedMs) })}
               </span>
             </>
           )}
