@@ -17,6 +17,7 @@ pub mod call;
 pub mod capture;
 pub mod certificate;
 pub mod desktop;
+pub mod dev;
 pub mod dynamic_lock;
 pub mod folders;
 pub mod front;

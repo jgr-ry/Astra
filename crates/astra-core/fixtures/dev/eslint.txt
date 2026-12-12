@@ -1,0 +1,11 @@
+
+/tmp/devsamples/es/src/app.js
+  1:7   error  'unused' is assigned a value but never used  no-unused-vars
+  2:23  error  'undefinedThing' is not defined              no-undef
+
+/tmp/devsamples/es/src/b.js
+  1:1  error    'console' is not defined      no-undef
+  1:1  warning  Unexpected console statement  no-console
+
+✖ 4 problems (3 errors, 1 warning)
+

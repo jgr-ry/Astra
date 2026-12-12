@@ -19,6 +19,9 @@
 //!
 //! Usage: `astra-hook [--agent <name>] [--ask] <EventName>` (the event name is
 //! also read from the JSON).
+//!
+//! The same program is `astra run <command…>` (run.rs): ASTRA keeps a copy
+//! named `astra` next to this one, for the user's terminal.
 
 use std::io::{Read, Write};
 use std::sync::mpsc;
@@ -47,16 +50,24 @@ const MAX_STDIN: u64 = 8 * 1024 * 1024;
 /// not hold the relay (agents write the event and close it at once).
 const STDIN_BUDGET: Duration = Duration::from_secs(2);
 
+mod run;
 #[cfg(windows)]
 mod win;
 #[cfg(windows)]
 use win::connect;
 
-/// Linux (and other Unixes): ASTRA's per-user socket, if ASTRA is running —
-/// and only in a private runtime folder of ours (same rule as ASTRA's
-/// `socket_path`): a socket anyone else could have made is never trusted.
 #[cfg(unix)]
 fn connect() -> Option<std::os::unix::net::UnixStream> {
+    let stream = connect_socket("astra.sock")?;
+    let _ = stream.set_write_timeout(Some(CONNECT_TIMEOUT));
+    Some(stream)
+}
+
+/// Linux (and other Unixes): one of ASTRA's per-user sockets, if ASTRA is
+/// running — and only in a private runtime folder of ours (same rule as
+/// ASTRA's `socket_path`): a socket anyone else could have made is never trusted.
+#[cfg(unix)]
+fn connect_socket(name: &str) -> Option<std::os::unix::net::UnixStream> {
     use std::os::unix::fs::MetadataExt;
     // SAFETY: getuid has no preconditions and cannot fail.
     let uid = unsafe { libc::getuid() };
@@ -69,9 +80,7 @@ fn connect() -> Option<std::os::unix::net::UnixStream> {
     if !private {
         return None;
     }
-    let stream = std::os::unix::net::UnixStream::connect(dir.join("astra.sock")).ok()?;
-    let _ = stream.set_write_timeout(Some(CONNECT_TIMEOUT));
-    Some(stream)
+    std::os::unix::net::UnixStream::connect(dir.join(name)).ok()
 }
 
 fn print(line: &str) {
@@ -81,6 +90,19 @@ fn print(line: &str) {
 }
 
 fn main() {
+    let mut argv = std::env::args_os().skip(1);
+    let first = argv.next();
+    if first.as_deref() == Some(std::ffi::OsStr::new("run")) {
+        run::main(argv.collect());
+    }
+    // The copy named `astra` only runs commands.
+    let as_astra = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.file_stem().map(|s| s.eq_ignore_ascii_case("astra")))
+        .unwrap_or(false);
+    if as_astra {
+        run::main(Vec::new());
+    }
     let args = Args::parse(std::env::args().skip(1));
     let Some(ev) = read_stdin().and_then(|raw| read_event(raw, &args)) else {
         // Cursor blocks a prompt whose hook says nothing valid, and an event

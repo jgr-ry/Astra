@@ -266,7 +266,7 @@ fn ensure_hook_exe(app: &AppHandle, core: &AppCore) {
 /// old copy right now (after an update, a session waiting for a permission):
 /// a running program cannot be overwritten, but it can be renamed (Windows)
 /// or replaced by a rename (Linux), so the new relay is in place either way.
-fn install_relay(src: &std::path::Path, dest: &std::path::Path) -> std::io::Result<()> {
+pub(crate) fn install_relay(src: &std::path::Path, dest: &std::path::Path) -> std::io::Result<()> {
     let fresh = dest.with_extension("new");
     let old = dest.with_extension("old");
     // What a previous swap left behind (its hook has finished by now).
@@ -551,7 +551,7 @@ mod server {
 }
 
 #[cfg(unix)]
-mod server {
+pub(crate) mod server {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
     use tokio::net::UnixListener;
@@ -570,13 +570,18 @@ mod server {
     /// `$XDG_RUNTIME_DIR/astra.sock` (or `/run/user/<uid>/astra.sock`), only in
     /// a private folder of ours — never a fallback to a shared place like /tmp.
     pub fn socket_path() -> Option<PathBuf> {
+        socket_named("astra.sock")
+    }
+
+    /// Another of ASTRA's sockets in the same private folder (`astra-run.sock`).
+    pub fn socket_named(name: &str) -> Option<PathBuf> {
         // SAFETY: as above.
         let uid = unsafe { libc::getuid() };
         let dir = std::env::var_os("XDG_RUNTIME_DIR")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .unwrap_or_else(|| PathBuf::from(format!("/run/user/{uid}")));
-        is_private_dir(&dir).then(|| dir.join("astra.sock"))
+        is_private_dir(&dir).then(|| dir.join(name))
     }
 
     pub(super) async fn serve(svc: Arc<Service>) {

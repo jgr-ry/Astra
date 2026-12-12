@@ -7,6 +7,13 @@ pub fn agent_pipe_name() -> String {
     format!(r"\\.\pipe\astra-{key}")
 }
 
+/// `\\.\pipe\astra-run-<sid>`: `astra run`'s channel. Must match `astra-hook`'s
+/// `connect_run()` exactly.
+pub fn run_pipe_name() -> String {
+    let key = imp::current_user_sid().unwrap_or_else(|| std::env::var("USERNAME").unwrap_or_else(|_| "user".into()));
+    format!(r"\\.\pipe\astra-run-{key}")
+}
+
 pub use imp::{focus_terminal, scheme_registered, PipeSecurity};
 
 /// `vscode://file/<path>`: opens a folder in VS Code through its own URL

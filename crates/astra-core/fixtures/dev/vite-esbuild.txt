@@ -1,0 +1,25 @@
+vite v6.4.3 building for production...
+✓ 0 modules transformed.
+✗ Build failed in 57ms
+error during build:
+[vite:build-html] Transform failed with 1 error:
+/tmp/devsamples/vt/src/main.ts:2:10: ERROR: Unexpected "="
+file: /tmp/devsamples/vt/src/main.ts:2:10 (/tmp/devsamples/vt/index.html)
+
+Unexpected "="
+1  |  const a = 1
+2  |  const b = = 2;
+   |            ^
+3  |  console.log(a, b)
+4  |  
+
+    at failureErrorWithLog (/home/claude/wt-devtools/node_modules/esbuild/lib/main.js:1467:15)
+    at /home/claude/wt-devtools/node_modules/esbuild/lib/main.js:736:50
+    at responseCallbacks.<computed> (/home/claude/wt-devtools/node_modules/esbuild/lib/main.js:603:9)
+    at handleIncomingPacket (/home/claude/wt-devtools/node_modules/esbuild/lib/main.js:658:12)
+    at Socket.readFromStdout (/home/claude/wt-devtools/node_modules/esbuild/lib/main.js:581:7)
+    at Socket.emit (node:events:519:28)
+    at addChunk (node:internal/streams/readable:561:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)
+    at Readable.push (node:internal/streams/readable:392:5)
+    at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)

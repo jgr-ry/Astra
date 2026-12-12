@@ -1,0 +1,15 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+C:\src\Hello\Program.cs(9,13): error CS0103: The name 'y' does not exist in the current context [C:\src\Hello\Hello.csproj]
+C:\src\Hello\Program.cs(4,1): warning CS8321: The local function 'Unused' is declared but never used [C:\src\Hello\Hello.csproj]
+C:\src\Hello\Models\Order.cs(22,9): error CS1002: ; expected [C:\src\Hello\Hello.csproj]
+
+Build FAILED.
+
+C:\src\Hello\Program.cs(4,1): warning CS8321: The local function 'Unused' is declared but never used [C:\src\Hello\Hello.csproj]
+C:\src\Hello\Program.cs(9,13): error CS0103: The name 'y' does not exist in the current context [C:\src\Hello\Hello.csproj]
+C:\src\Hello\Models\Order.cs(22,9): error CS1002: ; expected [C:\src\Hello\Hello.csproj]
+    1 Warning(s)
+    2 Error(s)
+
+Time Elapsed 00:00:01.42

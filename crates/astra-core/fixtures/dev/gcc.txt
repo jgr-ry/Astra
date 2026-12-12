@@ -1,0 +1,8 @@
+c.c: In function 'main':
+c.c:1:21: error: expected expression before ';' token
+    1 | int main(){ int x = ; return y; }
+      |                     ^
+c.c:1:30: error: 'y' undeclared (first use in this function)
+    1 | int main(){ int x = ; return y; }
+      |                              ^
+c.c:1:30: note: each undeclared identifier is reported only once for each function it appears in

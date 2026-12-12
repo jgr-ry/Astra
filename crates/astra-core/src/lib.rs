@@ -31,6 +31,7 @@ pub mod config;
 pub mod connect;
 pub mod contacts;
 pub mod dav_xml;
+pub mod dev;
 pub mod device_battery;
 pub mod diff;
 pub mod files;

@@ -35,18 +35,28 @@ const ERROR_PIPE_BUSY: i32 = 231;
 /// `SeImpersonatePrivilege`, while ASTRA is closed) could use our token.
 const SECURITY_IDENTIFICATION: u32 = 0x0001_0000;
 
-/// `\\.\pipe\astra-<sid>`. Must match `astra_platform::agent_pipe_name()`.
-fn pipe_path() -> String {
+/// `\\.\pipe\astra-<sid>` (or `astra-run-<sid>` for `astra run`). Must match
+/// `astra_platform::agent_pipe_name()` / `run_pipe_name()`.
+fn pipe_path(prefix: &str) -> String {
     let key = current_user_sid().unwrap_or_else(|| std::env::var("USERNAME").unwrap_or_else(|_| "user".into()));
-    format!(r"\\.\pipe\astra-{key}")
+    format!(r"\\.\pipe\{prefix}{key}")
 }
 
-/// Opens the pipe. Retries only while the server is busy: any other error means
+/// Opens the relay pipe. Retries only while the server is busy: any other error means
 /// there is nothing to talk to, and waiting would only delay Claude Code.
 pub fn connect() -> Option<std::fs::File> {
+    connect_to("astra-")
+}
+
+/// `astra run`'s pipe (`\\.\pipe\astra-run-<sid>`), with the same checks.
+pub fn connect_run() -> Option<std::fs::File> {
+    connect_to("astra-run-")
+}
+
+fn connect_to(prefix: &str) -> Option<std::fs::File> {
     use std::os::windows::fs::OpenOptionsExt;
     use std::os::windows::io::AsRawHandle;
-    let path = pipe_path();
+    let path = pipe_path(prefix);
     let deadline = Instant::now() + CONNECT_TIMEOUT;
     loop {
         // std adds SECURITY_SQOS_PRESENT when these flags are set.

@@ -1,0 +1,24 @@
+[1m[92m   Compiling[0m rs v0.1.0 (/tmp/devsamples/rs)
+[1m[96m    Building[0m [                             ] 0/1: rs(bin)                     [K[1m[91merror[E0425][0m[1m: cannot find value `y` in this scope[0m
+ [1m[94m--> [0msrc/main.rs:3:20
+  [1m[94m|[0m
+[1m[94m3[0m [1m[94m|[0m     println!("{}", y);
+  [1m[94m|[0m                    [1m[91m^[0m
+  [1m[94m|[0m
+[1m[96mhelp[0m: a local variable with a similar name exists
+  [1m[94m|[0m
+[1m[94m3[0m [91m- [0m    println!("{}", [91my[0m);
+[1m[94m3[0m [92m+ [0m    println!("{}", [92mx[0m);
+  [1m[94m|[0m
+
+[1m[96m    Building[0m [                             ] 0/1: rs(bin)                     [K[1m[91merror[E0308][0m[1m: mismatched types[0m
+ [1m[94m--> [0msrc/main.rs:2:18
+  [1m[94m|[0m
+[1m[94m2[0m [1m[94m|[0m     let x: u32 = "hola";
+  [1m[94m|[0m            [1m[94m---[0m   [1m[91m^^^^^^[0m [1m[91mexpected `u32`, found `&str`[0m
+  [1m[94m|[0m            [1m[94m|[0m
+  [1m[94m|[0m            [1m[94mexpected due to this[0m
+
+[1m[96m    Building[0m [                             ] 0/1: rs(bin)                     [K[1mSome errors have detailed explanations: E0308, E0425.[0m
+[1m[96m    Building[0m [                             ] 0/1: rs(bin)                     [K[1mFor more information about an error, try `rustc --explain E0308`.[0m
+[1m[96m    Building[0m [                             ] 0/1: rs(bin)                     [K[1m[91merror[0m: could not compile `rs` (bin "rs") due to 2 previous errors

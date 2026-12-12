@@ -318,10 +318,16 @@ pub enum NotchItem {
     /// Something printing (the document and its pages), "Impreso" when it is
     /// through, or a printer that needs a hand (no paper, a jam, offline…).
     Printer,
+    /// A build or test run going on («Compilando · cargo (astra) · 0:42»),
+    /// and how it ended («✓ Listo en 1:12», «✗ 3 errores»).
+    Builds,
+    /// A local development server up (a green dot and «:5173»), or one that
+    /// stopped by itself (red).
+    Servers,
 }
 
 impl NotchItem {
-    pub const ALL: [NotchItem; 20] = [
+    pub const ALL: [NotchItem; 22] = [
         NotchItem::Notices,
         NotchItem::Recording,
         NotchItem::Agents,
@@ -335,6 +341,8 @@ impl NotchItem {
         NotchItem::Packages,
         NotchItem::Steam,
         NotchItem::Printer,
+        NotchItem::Builds,
+        NotchItem::Servers,
         NotchItem::Integrations,
         NotchItem::Media,
         NotchItem::DeviceBattery,
@@ -553,6 +561,44 @@ pub struct GeneralConfig {
     /// open, what goes on on the PC (the timer, a download, an agent at
     /// work, a screen recording) at its top. Off by default.
     pub remote_live: bool,
+    /// «Programación» (Settings › Agentes de código): the user's local
+    /// development servers and builds on the island (`crate::dev`), each
+    /// off until switched on.
+    #[serde(deserialize_with = "lenient::dev")]
+    pub dev: DevSettings,
+}
+
+/// «Para programar»: «Tus servidores» and «Compilaciones y tests».
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct DevSettings {
+    /// Local development servers (vite, next, cargo «astra»…): a dot in the
+    /// island, «Tu web está en localhost:5173», a crash said in red.
+    pub servers: bool,
+    /// Builds and tests seen starting, and `astra run`'s errors.
+    pub builds: bool,
+    /// Builds seen starting show once they have run this long (s): one of
+    /// `dev::builds::MIN_SECS_CHOICES`.
+    pub build_min_secs: u8,
+}
+
+impl Default for DevSettings {
+    fn default() -> Self {
+        Self {
+            servers: false,
+            builds: false,
+            build_min_secs: crate::dev::builds::DEFAULT_MIN_SECS,
+        }
+    }
+}
+
+impl DevSettings {
+    pub fn sanitized(mut self) -> Self {
+        if !crate::dev::builds::MIN_SECS_CHOICES.contains(&self.build_min_secs) {
+            self.build_min_secs = crate::dev::builds::DEFAULT_MIN_SECS;
+        }
+        self
+    }
 }
 
 /// What the PC tells the iPhone by Web Push (`crate::webpush`): `on` sends
@@ -899,6 +945,7 @@ impl GeneralConfig {
             self.iphone_photos_folder.clear();
         }
         self.iphone = self.iphone.sanitized();
+        self.dev = self.dev.sanitized();
         self
     }
 }
@@ -973,6 +1020,7 @@ impl Default for GeneralConfig {
             remote_live: false,
             contact_photos: false,
             apple_music_favorite: false,
+            dev: DevSettings::default(),
         }
     }
 }
@@ -1259,6 +1307,18 @@ mod lenient {
             v.find = flag("find", v.find);
         }
         Ok(v)
+    }
+
+    pub fn dev<'de, D: Deserializer<'de>>(d: D) -> Result<super::DevSettings, D::Error> {
+        let mut v = super::DevSettings::default();
+        if let Value::Object(map) = Value::deserialize(d)? {
+            v.servers = map.get("servers").and_then(Value::as_bool).unwrap_or(v.servers);
+            v.builds = map.get("builds").and_then(Value::as_bool).unwrap_or(v.builds);
+            if let Some(n) = map.get("buildMinSecs").and_then(Value::as_u64) {
+                v.build_min_secs = n.min(255) as u8;
+            }
+        }
+        Ok(v.sanitized())
     }
 
     pub fn iphone<'de, D: Deserializer<'de>>(d: D) -> Result<super::IphoneSettings, D::Error> {
@@ -1631,6 +1691,23 @@ mod tests {
         // Older settings without the fields read as off.
         let old: GeneralConfig = serde_json::from_str(r#"{"phoneName":"PC"}"#).unwrap();
         assert!(!old.lock_away && old.lock_phone.is_empty());
+    }
+
+    #[test]
+    fn programming_features_are_off_and_read_leniently() {
+        let g = GeneralConfig::default();
+        assert!(!g.dev.servers && !g.dev.builds);
+        assert_eq!(g.dev.build_min_secs, 5);
+        // An older file has no `dev`; an odd one keeps what it can.
+        let old: GeneralConfig = serde_json::from_str("{}").unwrap();
+        assert_eq!(old.dev, DevSettings::default());
+        let odd: GeneralConfig = serde_json::from_str(r#"{"dev":{"servers":true,"builds":"yes","buildMinSecs":7}}"#).unwrap();
+        assert!(odd.dev.servers && !odd.dev.builds);
+        assert_eq!(odd.dev.build_min_secs, 5);
+        let v = serde_json::to_value(GeneralConfig::default()).unwrap();
+        assert_eq!(v["dev"], serde_json::json!({"servers": false, "builds": false, "buildMinSecs": 5}));
+        // Both items come on by themselves (they show only while something goes on).
+        assert!(NotchItem::Builds.shown_by_default() && NotchItem::Servers.shown_by_default());
     }
 
     #[test]

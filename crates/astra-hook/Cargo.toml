@@ -1,6 +1,6 @@
 [package]
 name = "astra-hook"
-description = "Relays coding-agent hook events to ASTRA over a per-user pipe (Windows) or socket (Linux). Never blocks the agent."
+description = "Relays coding-agent hook events to ASTRA over a per-user pipe (Windows) or socket (Linux), never blocking the agent; also `astra run <command>`, which runs a build and tells ASTRA how it goes."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
