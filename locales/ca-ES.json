@@ -3939,6 +3939,18 @@
       "8": "Configuració: botó «‹ Enrere» (també Alt+← i el botó enrere del ratolí), Funcions en 5 grups i tot es fa amb el teclat.",
       "9": "Menys memòria: l'illa en repòs gasta menys, un sol Whisper per al dictat i «Ei ASTRA», i un procés de WebView2 menys.",
       "10": "Arranjaments: el volum ja surt mentre presentes o comparteixes pantalla (amb l'avís de Windows), i més petits detalls."
+    },
+    "v0_6_0": {
+      "1": "AirPods com a l’iPhone: la bateria de cada auricular i de la capsa ben llegida, si els portes posats, el mode de soroll, el so que hi passa sol (amb Desfer), avís de volum alt i «T’has deixat els AirPods».",
+      "2": "iPhone amb el PC: avisos del PC a l’iPhone (amb l’illa en viu), Troba el meu iPhone, Siri i l’Apple Watch que fan anar ASTRA, porta-retalls en els dos sentits, Recordatoris i Notes, «Enviar al PC» i el Focus de l’iPhone.",
+      "3": "iCloud: el teu calendari a Avui i les teves fotos recents; les fotos dels teus contactes a les trucades i ♥ d’Apple Music.",
+      "4": "«Hola de nou»: en tornar al PC, l’illa et saluda amb el que ha arribat mentre no hi eres.",
+      "5": "«Et vas quedar a…»: ASTRA recorda a quin capítol i minut anaves de cada sèrie i pel·lícula (Netflix, Prime, Disney+, Max, VLC…). «Continua mirant» a Música i un avís en tornar a posar la sèrie. Tot es queda al teu PC.",
+      "6": "Per programar: «La teva web és a localhost:5173» amb Obrir, Copiar i Aturar; les teves compilacions i proves a l’illa amb «✓ Fet» o «✗ Ha fallat»; i «astra run» per veure els errors i obrir VS Code a la línia. Apagat de sèrie, a Agents de codi.",
+      "7": "Prem el que està en marxa i l’illa t’ho mostra: Steam descarregant (portada, velocitat i el que queda), una descàrrega, un desplegament, un paquet o la gravació de pantalla (amb Aturar).",
+      "8": "Cada avís de l’illa té el seu interruptor a Configuració › A dalt, amb ▶ per veure’l al moment.",
+      "9": "Configuració › iPhone i AirPods en quatre pestanyes, i l’estil Liquid Glass que pren el color del teu fons de pantalla.",
+      "10": "Arranjaments: 15 errors de la revisió (avisos que es trepitjaven, cerca a la configuració, animacions que es repetien, fitxers amb el mateix nom…)."
     }
   },
   "setup": {

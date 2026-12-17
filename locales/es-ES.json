@@ -3939,6 +3939,18 @@
       "8": "Ajustes: botón «‹ Atrás» (también Alt+← y el botón atrás del ratón), Funciones en 5 grupos y todo se maneja con el teclado.",
       "9": "Menos memoria: la isla en reposo gasta menos, un solo Whisper para dictado y «Oye ASTRA», y un proceso de WebView2 menos.",
       "10": "Arreglos: el volumen ya sale mientras presentas o compartes pantalla (con el aviso de Windows), y más pequeños detalles."
+    },
+    "v0_6_0": {
+      "1": "AirPods como en el iPhone: la batería de cada auricular y la caja bien leída, si los llevas puestos, el modo de ruido, el sonido que pasa solo a ellos (con Deshacer), aviso de volumen alto y «Olvidaste los AirPods».",
+      "2": "iPhone con el PC: avisos del PC en el iPhone (con la isla en vivo), Buscar mi iPhone, Siri y el Apple Watch que manejan ASTRA, portapapeles en los dos sentidos, Recordatorios y Notas, «Mandar al PC» y el Focus del iPhone.",
+      "3": "iCloud: tu calendario en Hoy y tus fotos recientes; las fotos de tus contactos en las llamadas y ♥ de Apple Music.",
+      "4": "«Hola de nuevo»: al volver al PC, la isla te saluda con lo que llegó mientras no estabas.",
+      "5": "«Te quedaste en…»: ASTRA recuerda en qué capítulo y minuto ibas de cada serie y película (Netflix, Prime, Disney+, Max, VLC…). «Seguir viendo» en Música y un aviso al volver a poner la serie. Todo se queda en tu PC.",
+      "6": "Para programar: «Tu web está en localhost:5173» con Abrir, Copiar y Parar; tus compilaciones y tests en la isla con «✓ Listo» o «✗ Falló»; y «astra run» para ver los errores y abrir VS Code en la línea. Apagado de serie, en Agentes de código.",
+      "7": "Pulsa lo que está en marcha y la isla te lo enseña: Steam descargando (portada, velocidad y lo que queda), una descarga, un despliegue, un paquete o la grabación de pantalla (con Detener).",
+      "8": "Cada aviso de la isla tiene su interruptor en Ajustes › Arriba, con ▶ para verlo al momento.",
+      "9": "Ajustes › iPhone y AirPods en cuatro pestañas, y el estilo Liquid Glass que toma el color de tu fondo de pantalla.",
+      "10": "Arreglos: 15 fallos de la revisión (avisos que se pisaban, búsqueda en Ajustes, animaciones que se repetían, archivos con el mismo nombre…)."
     }
   },
   "setup": {

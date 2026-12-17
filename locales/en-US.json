@@ -3939,6 +3939,18 @@
       "8": "Settings: a “‹ Back” button (also Alt+← and the mouse's back button), Features in 5 groups and everything works with the keyboard.",
       "9": "Less memory: the resting island uses less, one Whisper for dictation and “Hey ASTRA”, and one WebView2 process fewer.",
       "10": "Fixes: the volume now shows while you present or share the screen (with Windows' pop-up), and more small details."
+    },
+    "v0_6_0": {
+      "1": "AirPods like on an iPhone: each bud’s and the case’s battery read right, whether you’re wearing them, the noise mode, sound moving to them by itself (with Undo), a loud volume alert and “You forgot your AirPods”.",
+      "2": "iPhone with the PC: PC alerts on the iPhone (with the live island), Find my iPhone, Siri and the Apple Watch driving ASTRA, the clipboard both ways, Reminders and Notes, “Send to PC” and the iPhone’s Focus.",
+      "3": "iCloud: your calendar on Today and your recent photos; your contacts’ photos in calls and Apple Music’s ♥.",
+      "4": "“Welcome back”: back at the PC, the island greets you with what arrived while you were away.",
+      "5": "“You left off at…”: ASTRA remembers which episode and minute you were at in each series and film (Netflix, Prime, Disney+, Max, VLC…). “Keep watching” in Music and an alert when you start the series again. It all stays on your PC.",
+      "6": "For programming: “Your site is at localhost:5173” with Open, Copy and Stop; your builds and tests in the island with “✓ Done” or “✗ Failed”; and “astra run” to see the errors and open VS Code at the line. Off by default, in Coding agents.",
+      "7": "Tap what is going on and the island shows it: Steam downloading (cover, speed and what is left), a download, a deploy, a parcel or the screen recording (with Stop).",
+      "8": "Every island alert has its own switch in Settings › Top, with ▶ to see it right away.",
+      "9": "Settings › iPhone and AirPods in four tabs, and the Liquid Glass style that takes your wallpaper’s colour.",
+      "10": "Fixes: 15 bugs from the review (alerts stepping on each other, search in Settings, animations repeating, files with the same name…)."
     }
   },
   "setup": {
