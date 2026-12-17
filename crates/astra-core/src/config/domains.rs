@@ -834,6 +834,40 @@ pub struct QuickAlerts {
     pub network: bool,
     /// A VPN came up or went down.
     pub vpn: bool,
+    // The rest of the island's alerts, each also behind its own feature
+    // (Settings › Arriba › «Más avisos de la isla»): both must be on.
+    /// The iPhone's Focus changed (Settings › iPhone › Atajos).
+    pub iphone_focus: bool,
+    /// The iPhone's battery low or charged.
+    pub iphone_battery: bool,
+    /// «Oye Siri» / the Apple Watch asked ASTRA for something: what was done.
+    pub siri: bool,
+    /// «Copiado del iPhone».
+    pub iphone_clipboard: bool,
+    /// A note or a reminder sent from the iPhone.
+    pub iphone_note: bool,
+    /// The AirPods' pill when they connect (model and batteries).
+    pub airpods: bool,
+    /// «Sonido en tus AirPods» (with «Deshacer»).
+    pub airpods_route: bool,
+    /// The AirPods' volume loud for a while.
+    pub airpods_loud: bool,
+    /// «Olvidaste los AirPods».
+    pub airpods_left: bool,
+    /// «Hola de nuevo» on coming back.
+    pub welcome: bool,
+    /// «Te quedaste en T2E5 · 31:20».
+    pub watching: bool,
+    /// «Tu web está en localhost:5173».
+    pub dev_server: bool,
+    /// A dev server stopped by itself.
+    pub dev_server_down: bool,
+    /// A build or test run ended (✓ / ✗).
+    pub build: bool,
+    /// A mode switched (Juego, Trabajo, Noche…): shown by the page.
+    pub mode: bool,
+    /// An achievement earned: shown by the page.
+    pub achievement: bool,
 }
 
 impl Default for QuickAlerts {
@@ -849,6 +883,22 @@ impl Default for QuickAlerts {
             output_device: true,
             network: true,
             vpn: true,
+            iphone_focus: true,
+            iphone_battery: true,
+            siri: true,
+            iphone_clipboard: true,
+            iphone_note: true,
+            airpods: true,
+            airpods_route: true,
+            airpods_loud: true,
+            airpods_left: true,
+            welcome: true,
+            watching: true,
+            dev_server: true,
+            dev_server_down: true,
+            build: true,
+            mode: true,
+            achievement: true,
         }
     }
 }
@@ -1415,6 +1465,22 @@ mod lenient {
             q.output_device = get("outputDevice", q.output_device);
             q.network = get("network", q.network);
             q.vpn = get("vpn", q.vpn);
+            q.iphone_focus = get("iphoneFocus", q.iphone_focus);
+            q.iphone_battery = get("iphoneBattery", q.iphone_battery);
+            q.siri = get("siri", q.siri);
+            q.iphone_clipboard = get("iphoneClipboard", q.iphone_clipboard);
+            q.iphone_note = get("iphoneNote", q.iphone_note);
+            q.airpods = get("airpods", q.airpods);
+            q.airpods_route = get("airpodsRoute", q.airpods_route);
+            q.airpods_loud = get("airpodsLoud", q.airpods_loud);
+            q.airpods_left = get("airpodsLeft", q.airpods_left);
+            q.welcome = get("welcome", q.welcome);
+            q.watching = get("watching", q.watching);
+            q.dev_server = get("devServer", q.dev_server);
+            q.dev_server_down = get("devServerDown", q.dev_server_down);
+            q.build = get("build", q.build);
+            q.mode = get("mode", q.mode);
+            q.achievement = get("achievement", q.achievement);
         }
         Ok(q)
     }
@@ -2064,9 +2130,32 @@ mod tests {
                 "dnd": true,
                 "outputDevice": true,
                 "network": true,
-                "vpn": true
+                "vpn": true,
+                "iphoneFocus": true,
+                "iphoneBattery": true,
+                "siri": true,
+                "iphoneClipboard": true,
+                "iphoneNote": true,
+                "airpods": true,
+                "airpodsRoute": true,
+                "airpodsLoud": true,
+                "airpodsLeft": true,
+                "welcome": true,
+                "watching": true,
+                "devServer": true,
+                "devServerDown": true,
+                "build": true,
+                "mode": true,
+                "achievement": true
             })
         );
+        // Every switch is read back (none forgotten in the lenient reader).
+        let mut all_off = serde_json::to_value(QuickAlerts::default()).unwrap();
+        for (_, v) in all_off.as_object_mut().unwrap().iter_mut() {
+            *v = serde_json::json!(false);
+        }
+        let back: GeneralConfig = serde_json::from_value(serde_json::json!({ "quick": all_off.clone() })).unwrap();
+        assert_eq!(serde_json::to_value(back.quick).unwrap(), all_off);
         let quiet = QuickAlerts {
             sound: false,
             bluetooth: false,

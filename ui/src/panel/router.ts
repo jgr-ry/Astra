@@ -51,7 +51,11 @@ export type ViewId =
   | "voice"
   /** «Programación»: the local servers up (Abrir, Copiar, Parar) and the
    *  builds going on or just ended, with `astra run`'s errors. */
-  | "dev";
+  | "dev"
+  /** «En curso»: the one thing going on that was tapped in the island
+   *  (Steam downloading, a download, a live item, a parcel, the recording,
+   *  a device low on battery), big, live, with what can be done. */
+  | "now";
 
 export interface Availability {
   /** A coding agent is waiting for a yes or a no. */
@@ -91,6 +95,8 @@ export interface Availability {
   inUse?: boolean;
   /** A local server is up or a build goes on (or just ended): «Programación». */
   dev?: boolean;
+  /** Something going on was tapped in the island: «En curso», first. */
+  now?: boolean;
 }
 
 /** The panel's pages the user can show, hide and order (Settings › Drop). */
@@ -169,6 +175,8 @@ export function availableViews(
   if (a.whatsNew) views.push("whatsNew");
   if (a.back) views.push("back");
   if (a.notice) views.push("notice");
+  // «En curso» while the tapped thing's card is open.
+  if (a.now) views.push("now");
   // «Programación» while there is something on it: before the user's pages.
   if (a.dev) views.push("dev");
   for (const p of pages) {
@@ -286,9 +294,12 @@ export function viewOfActivity(
     | "device"
     | "recording"
     | "live"
-    | "parcel",
+    | "parcel"
+    | "steam",
 ): ViewId {
   switch (kind) {
+    case "steam":
+      return "now";
     case "parcel":
       return "notifications";
     case "recording":

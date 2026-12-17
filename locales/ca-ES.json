@@ -232,7 +232,8 @@
       "smartHome": "Casa",
       "homeAlert": "Avís de casa",
       "voice": "Veu",
-      "dev": "Programació"
+      "dev": "Programació",
+      "now": "En curs"
     }
   },
   "agent": {
@@ -562,7 +563,80 @@
       "callControls": "Controls de trucada",
       "callControlsHint": "Durant una trucada, l’illa et deixa silenciar-te, penjar i obrir l’app.",
       "notchItemBuildsOff": "Encén «Compilacions i proves» a Agents de codi per veure-ho.",
-      "notchItemServersOff": "Encén «Els teus servidors» a Agents de codi per veure-ho."
+      "notchItemServersOff": "Encén «Els teus servidors» a Agents de codi per veure-ho.",
+      "alert": {
+        "try": "Veure «{name}» a l’illa",
+        "note": "Cada avís depèn també de la seva funció: si la funció està apagada, no surt encara que aquí estigui encès. ▶ el mostra ara a l’illa.",
+        "group": {
+          "iphone": "Avisos de l’iPhone",
+          "airpods": "Avisos dels AirPods",
+          "more": "Més avisos de l’illa"
+        },
+        "iphoneFocus": {
+          "label": "Mode de concentració",
+          "hint": "Quan canvies el Focus de l’iPhone i què n’ha fet ASTRA."
+        },
+        "iphoneBattery": {
+          "label": "Bateria de l’iPhone",
+          "hint": "Bateria baixa o carregant."
+        },
+        "siri": {
+          "label": "Siri i el Watch",
+          "hint": "Què ha fet ASTRA quan li ho has demanat amb Siri o l’Apple Watch."
+        },
+        "iphoneClipboard": {
+          "label": "Copiat de l’iPhone",
+          "hint": "Text o foto que arriba al porta-retalls del PC."
+        },
+        "iphoneNote": {
+          "label": "Notes i recordatoris",
+          "hint": "Una nota o recordatori enviat des de l’iPhone."
+        },
+        "airpods": {
+          "label": "En connectar els AirPods",
+          "hint": "El model i la bateria de cada auricular i de la capsa."
+        },
+        "airpodsRoute": {
+          "label": "So als teus AirPods",
+          "hint": "Quan el so passa sol als AirPods, amb Desfer."
+        },
+        "airpodsLoud": {
+          "label": "Volum alt",
+          "hint": "Fa estona que escoltes molt fort."
+        },
+        "airpodsLeft": {
+          "label": "T’has deixat els AirPods",
+          "hint": "En tornar, si s’han quedat a prop del PC."
+        },
+        "welcome": {
+          "label": "Hola de nou",
+          "hint": "En tornar al PC, amb el que ha arribat mentre no hi eres."
+        },
+        "watching": {
+          "label": "Et vas quedar a…",
+          "hint": "En tornar a posar una sèrie, on la vas deixar."
+        },
+        "mode": {
+          "label": "Canvi de mode",
+          "hint": "Joc, Feina, Nit…"
+        },
+        "achievement": {
+          "label": "Assoliments",
+          "hint": "Quan aconsegueixes un assoliment."
+        },
+        "devServer": {
+          "label": "Servidor engegat",
+          "hint": "«La teva web és a localhost:5173»."
+        },
+        "devServerDown": {
+          "label": "Servidor aturat",
+          "hint": "Quan un s’atura sol amb un error."
+        },
+        "build": {
+          "label": "Compilació acabada",
+          "hint": "«✓ Fet» o «✗ Ha fallat» en acabar."
+        }
+      }
     },
     "panel": {
       "title": "Panell",
@@ -4715,6 +4789,46 @@
       "build": "Compilant",
       "test": "Provant",
       "lint": "Revisant"
+    }
+  },
+  "now": {
+    "nothing": "Ja no hi ha res en marxa.",
+    "ended": "Acabat",
+    "lessThanMinute": "menys d’1 min",
+    "speed": "Velocitat",
+    "perSecond": "{size}/s",
+    "left": "Queda",
+    "steam": {
+      "done": "Descarregat",
+      "queue": "A la cua",
+      "updating": "Actualitzant · {percent}",
+      "downloading": "Descarregant · {percent}",
+      "open": "Veure a Steam"
+    },
+    "download": {
+      "sofar": "Descarregat",
+      "count": "Descàrregues",
+      "done": "Descàrrega acabada",
+      "going": "Descarregant…",
+      "files": "Veure a Fitxers"
+    },
+    "live": {
+      "open": "Obrir",
+      "going": "En marxa"
+    },
+    "parcel": {
+      "open": "Obrir",
+      "list": "Veure avisos"
+    },
+    "recording": {
+      "title": "Gravant la pantalla",
+      "saving": "Desant el vídeo…",
+      "going": "Gravant · {time}",
+      "stop": "Aturar"
+    },
+    "device": {
+      "low": "Bateria al {percent}",
+      "system": "Veure a Sistema"
     }
   }
 }

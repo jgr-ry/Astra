@@ -549,6 +549,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             printer::printer_queue,
             screen_time::screen_time_summary,
             screen_time::screen_time_clear,
+            quick::quick_try,
             dev::dev_now,
             dev::dev_open,
             dev::dev_copy,

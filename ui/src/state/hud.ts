@@ -302,6 +302,10 @@ export function sampleHud(name: string | null, thumb: string | null = null): Hud
       return { kind: "build", label: "cargo (astra)", state: "ok", elapsedMs: 72_000, errors: 0, warnings: 2 };
     case "build-failed":
       return { kind: "build", label: "cargo (astra)", state: "failed", elapsedMs: 41_000, errors: 3, warnings: 0 };
+    case "mode":
+      return { kind: "mode", mode: "game" };
+    case "achievement":
+      return { kind: "achievement", id: "firstAgent" };
     case "build-ended":
       return { kind: "build", label: "npm run build", state: "ended", elapsedMs: 18_000, errors: 0, warnings: 0 };
     default:

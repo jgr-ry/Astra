@@ -232,7 +232,8 @@
       "smartHome": "Home",
       "homeAlert": "Home alert",
       "voice": "Voice",
-      "dev": "Programming"
+      "dev": "Programming",
+      "now": "In progress"
     }
   },
   "agent": {
@@ -562,7 +563,80 @@
       "callControls": "Call controls",
       "callControlsHint": "During a call, the island lets you mute, end the call and open the app.",
       "notchItemBuildsOff": "Turn on “Builds and tests” in Coding agents to see it.",
-      "notchItemServersOff": "Turn on “Your servers” in Coding agents to see it."
+      "notchItemServersOff": "Turn on “Your servers” in Coding agents to see it.",
+      "alert": {
+        "try": "Show “{name}” in the island",
+        "note": "Each alert also depends on its feature: if the feature is off it won’t show even with this on. ▶ shows it in the island now.",
+        "group": {
+          "iphone": "iPhone alerts",
+          "airpods": "AirPods alerts",
+          "more": "More island alerts"
+        },
+        "iphoneFocus": {
+          "label": "Focus",
+          "hint": "When the iPhone’s Focus changes and what ASTRA did about it."
+        },
+        "iphoneBattery": {
+          "label": "iPhone battery",
+          "hint": "Battery low or charging."
+        },
+        "siri": {
+          "label": "Siri and the Watch",
+          "hint": "What ASTRA did when you asked with Siri or the Apple Watch."
+        },
+        "iphoneClipboard": {
+          "label": "Copied from the iPhone",
+          "hint": "Text or a photo arriving on the PC’s clipboard."
+        },
+        "iphoneNote": {
+          "label": "Notes and reminders",
+          "hint": "A note or reminder sent from the iPhone."
+        },
+        "airpods": {
+          "label": "When the AirPods connect",
+          "hint": "The model and each bud’s and the case’s battery."
+        },
+        "airpodsRoute": {
+          "label": "Sound on your AirPods",
+          "hint": "When the sound moves to the AirPods by itself, with Undo."
+        },
+        "airpodsLoud": {
+          "label": "Loud volume",
+          "hint": "You’ve been listening loud for a while."
+        },
+        "airpodsLeft": {
+          "label": "You forgot your AirPods",
+          "hint": "When you’re back, if they stayed near the PC."
+        },
+        "welcome": {
+          "label": "Welcome back",
+          "hint": "When you’re back at the PC, with what arrived meanwhile."
+        },
+        "watching": {
+          "label": "You left off at…",
+          "hint": "Starting a series again, where you left it."
+        },
+        "mode": {
+          "label": "Mode switched",
+          "hint": "Game, Work, Night…"
+        },
+        "achievement": {
+          "label": "Achievements",
+          "hint": "When you earn an achievement."
+        },
+        "devServer": {
+          "label": "Server started",
+          "hint": "“Your site is at localhost:5173”."
+        },
+        "devServerDown": {
+          "label": "Server stopped",
+          "hint": "When one stops by itself with an error."
+        },
+        "build": {
+          "label": "Build finished",
+          "hint": "“✓ Done” or “✗ Failed” when it ends."
+        }
+      }
     },
     "panel": {
       "title": "Panel",
@@ -4715,6 +4789,46 @@
       "build": "Building",
       "test": "Testing",
       "lint": "Checking"
+    }
+  },
+  "now": {
+    "nothing": "Nothing going on any more.",
+    "ended": "Finished",
+    "lessThanMinute": "under 1 min",
+    "speed": "Speed",
+    "perSecond": "{size}/s",
+    "left": "Left",
+    "steam": {
+      "done": "Downloaded",
+      "queue": "Queued",
+      "updating": "Updating · {percent}",
+      "downloading": "Downloading · {percent}",
+      "open": "View in Steam"
+    },
+    "download": {
+      "sofar": "Downloaded",
+      "count": "Downloads",
+      "done": "Download finished",
+      "going": "Downloading…",
+      "files": "View in Files"
+    },
+    "live": {
+      "open": "Open",
+      "going": "In progress"
+    },
+    "parcel": {
+      "open": "Open",
+      "list": "View notifications"
+    },
+    "recording": {
+      "title": "Recording the screen",
+      "saving": "Saving the video…",
+      "going": "Recording · {time}",
+      "stop": "Stop"
+    },
+    "device": {
+      "low": "Battery at {percent}",
+      "system": "View in System"
     }
   }
 }

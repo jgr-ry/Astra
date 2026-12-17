@@ -4,7 +4,7 @@
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES } from "../panel/router";
 import { createSignal, type Accessor } from "solid-js";
-import { DEFAULT_HOME, DEFAULT_ICLOUD, DEFAULT_IPHONE, DEFAULT_PHONE_PUSH, DEFAULT_LIVE, DEFAULT_PERSONALITY, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type AppearanceConfig, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
+import { DEFAULT_HOME, DEFAULT_QUICK, DEFAULT_ICLOUD, DEFAULT_IPHONE, DEFAULT_PHONE_PUSH, DEFAULT_LIVE, DEFAULT_PERSONALITY, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type AppearanceConfig, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
 import { Catalog } from "../shared/i18n";
 import { PREVIEW_WALLPAPER_INFO, previewWallpaper } from "../shared/look";
 
@@ -198,7 +198,7 @@ export function demoSnapshot(): SettingsSnapshot {
       notchItems: DEFAULT_NOTCH,
       notchMax: 2,
       notchRecentFirst: true,
-      quick: { sound: true, bluetooth: true, screenshot: true, copied: true, replaceWindowsOsd: false, lockKeys: true, dnd: true, outputDevice: true, network: true, vpn: true },
+      quick: { ...DEFAULT_QUICK },
       dropGap: 3,
       grabDepth: 14,
       checkUpdates: true,

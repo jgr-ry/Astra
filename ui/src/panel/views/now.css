@@ -1,0 +1,270 @@
+/* «En curso» (Now.tsx): one thing going on, big. */
+
+.nw {
+  position: absolute;
+  inset: 0;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nw-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  animation: nw-in 520ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+@keyframes nw-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+    filter: blur(4px);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+/* Steam's cover (its 92×43 header), or the thing's glyph in a tile. */
+.nw-cover {
+  flex: none;
+  width: 118px;
+  height: 55px;
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  animation: nw-cover-in 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes nw-cover-in {
+  from {
+    transform: scale(0.7) rotate(-3deg);
+    opacity: 0;
+  }
+}
+
+.nw-glyph {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
+  animation: nw-cover-in 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* The island's own glyph, drawn bigger. */
+.nw-glyph .act-slot {
+  transform: scale(2.3);
+}
+
+.nw-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.nw-title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nw-status {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--fg) / calc(0.6 * var(--ct)));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nw[data-ended] .nw-status {
+  color: #34c759;
+}
+
+/* How far: fills on a spring; nobody saying how far, a sweep that goes on. */
+.nw-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+  animation: nw-fade 360ms ease 120ms both;
+}
+
+.nw-bar > i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent, #0a84ff), color-mix(in srgb, var(--accent, #0a84ff) 70%, #fff));
+  transform-origin: left center;
+  transform: scaleX(var(--done));
+  transition: transform 700ms cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+
+.nw-bar[data-low] > i {
+  background: #ff453a;
+}
+
+.nw[data-ended] .nw-bar > i {
+  background: #34c759;
+}
+
+.nw-bar[data-unknown] > i {
+  transform: none;
+  width: 34%;
+  animation: nw-sweep 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  transition: none;
+}
+
+@keyframes nw-sweep {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(310%);
+  }
+}
+
+.nw-facts {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+}
+
+.nw-fact {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgb(var(--fg) / calc(0.06 * var(--cl)));
+  animation: nw-in 480ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 80ms);
+}
+
+.nw-fact:first-child:not(:only-child) {
+  flex: 1.5;
+}
+
+.nw-fact dt {
+  font-size: 11px;
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
+}
+
+.nw-fact dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nw-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.nw-btn {
+  flex: 1;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--fg));
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+  cursor: pointer;
+  animation: nw-in 480ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 160ms);
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 160ms ease;
+}
+
+.nw-btn[data-tone="primary"] {
+  background: var(--accent, #0a84ff);
+  color: var(--on-accent, #fff);
+}
+
+.nw-btn[data-tone="danger"] {
+  background: #ff453a;
+  color: #fff;
+}
+
+.nw-btn:hover,
+.nw-btn:focus-visible {
+  transform: scale(1.03);
+}
+
+.nw-btn:active {
+  transform: scale(0.96);
+}
+
+.nw-btn:focus-visible {
+  outline: 2px solid #0a84ff;
+  outline-offset: 2px;
+}
+
+.nw-empty {
+  margin: 48px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
+}
+
+@keyframes nw-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: a fade, the bar still, no sweep. */
+:root[data-reduced] .nw-head,
+:root[data-reduced] .nw-cover,
+:root[data-reduced] .nw-glyph,
+:root[data-reduced] .nw-fact,
+:root[data-reduced] .nw-btn {
+  animation: nw-fade 160ms ease both;
+}
+
+:root[data-reduced] .nw-bar > i {
+  transition: none;
+}
+
+:root[data-reduced] .nw-bar[data-unknown] > i {
+  animation: none;
+  width: 100%;
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nw-head,
+  .nw-cover,
+  .nw-glyph,
+  .nw-fact,
+  .nw-btn {
+    animation: nw-fade 160ms ease both;
+  }
+  .nw-bar > i {
+    transition: none;
+  }
+  .nw-bar[data-unknown] > i {
+    animation: none;
+    width: 100%;
+    opacity: 0.45;
+  }
+}

@@ -86,6 +86,7 @@ import { Button, Chevron, Group, HowTo, keepingFocus, Page, Row, SecretField, Se
 import { Reveal } from "./apple";
 import { IcloudTodayRow } from "./icloud";
 import { DevGroup } from "./dev";
+import { IslandAlertsGroups, TryButton } from "./islandAlerts";
 import { LiveGroups } from "./live";
 import { ConnectRow, FoundOnThisPc, importFound, useFound, type FoundItem } from "./connect";
 import { linesOf } from "../shared/lines";
@@ -688,14 +689,18 @@ export function DropPage(props: P): JSX.Element {
         {(() => {
           const quick = (): QuickAlerts => ({ ...DEFAULT_QUICK, ...s().general.quick });
           const set = (patch: Partial<QuickAlerts>) => void props.store.update("general", { quick: { ...quick(), ...patch } });
-          const row = (id: keyof QuickAlerts, label: string, hint: string, off: () => boolean = () => false) => (
+          const tryLabel = (label: string) => t("drop.alert.try", { name: t(label) });
+          const row = (id: keyof QuickAlerts, label: string, hint: string, sample: string, off: () => boolean = () => false) => (
             <Row label={t(label)} description={off() ? t("drop.quickCopiedOff") : t(hint)}>
-              <Toggle label={t(label)} checked={quick()[id] && !off()} disabled={off()} onChange={(v) => set({ [id]: v })} />
+              <span class="try-row">
+                <TryButton sample={sample} label={tryLabel(label)} />
+                <Toggle label={t(label)} checked={quick()[id] && !off()} disabled={off()} onChange={(v) => set({ [id]: v })} />
+              </span>
             </Row>
           );
           return (
             <>
-              {row("sound", "drop.quickSound", "drop.quickSoundHint")}
+              {row("sound", "drop.quickSound", "drop.quickSoundHint", "volume")}
               {/* Windows only: Linux has no volume pop-up of its own to replace. */}
               <Show when={s().platform?.os !== "linux"}>
                 <Row
@@ -711,28 +716,34 @@ export function DropPage(props: P): JSX.Element {
                   />
                 </Row>
               </Show>
-              {row("bluetooth", "drop.quickBluetooth", "drop.quickBluetoothHint")}
-              {row("outputDevice", "drop.quickOutput", "drop.quickOutputHint")}
+              {row("bluetooth", "drop.quickBluetooth", "drop.quickBluetoothHint", "bt")}
+              {row("outputDevice", "drop.quickOutput", "drop.quickOutputHint", "output")}
               {/* The lock lights can't be read on Wayland (no global keyboard state). */}
               <Row label={t("drop.quickLockKeys")} description={s().platform?.drop === false ? t("drop.quickLockKeysOff") : t("drop.quickLockKeysHint")}>
-                <Toggle label={t("drop.quickLockKeys")} checked={quick().lockKeys} onChange={(v) => set({ lockKeys: v })} />
+                <span class="try-row">
+                  <TryButton sample="caps" label={tryLabel("drop.quickLockKeys")} />
+                  <Toggle label={t("drop.quickLockKeys")} checked={quick().lockKeys} onChange={(v) => set({ lockKeys: v })} />
+                </span>
               </Row>
-              {row("dnd", "drop.quickDnd", "drop.quickDndHint")}
-              {row("network", "drop.quickNetwork", "drop.quickNetworkHint")}
-              {row("vpn", "drop.quickVpn", "drop.quickVpnHint")}
+              {row("dnd", "drop.quickDnd", "drop.quickDndHint", "dnd")}
+              {row("network", "drop.quickNetwork", "drop.quickNetworkHint", "offline")}
+              {row("vpn", "drop.quickVpn", "drop.quickVpnHint", "vpn")}
               <Row
                 label={t("drop.quickScreenshot")}
                 description={s().general.shotAfter === "files" ? t("drop.quickScreenshotHint") : t("drop.quickScreenshotActions")}
                 disabled={s().general.shotAfter !== "files"}
               >
-                <Toggle
-                  label={t("drop.quickScreenshot")}
-                  checked={quick().screenshot && s().general.shotAfter === "files"}
-                  disabled={s().general.shotAfter !== "files"}
-                  onChange={(v) => set({ screenshot: v })}
-                />
+                <span class="try-row">
+                  <TryButton sample="shot" label={tryLabel("drop.quickScreenshot")} />
+                  <Toggle
+                    label={t("drop.quickScreenshot")}
+                    checked={quick().screenshot && s().general.shotAfter === "files"}
+                    disabled={s().general.shotAfter !== "files"}
+                    onChange={(v) => set({ screenshot: v })}
+                  />
+                </span>
               </Row>
-              {row("copied", "drop.quickCopied", "drop.quickCopiedHint", () => !s().features.clipboard)}
+              {row("copied", "drop.quickCopied", "drop.quickCopiedHint", "copied", () => !s().features.clipboard)}
               {/* The camera and microphone dot is a feature of its own (Features
                   lists it too); it shows here, with the rest of the top. */}
               <Row label={t("features.inUse")} description={t("features.inUseHint")} info={info("features.inUseInfo")}>
@@ -759,6 +770,7 @@ export function DropPage(props: P): JSX.Element {
           );
         })()}
       </Group>
+      <IslandAlertsGroups store={props.store} />
       <HowTo title={t("drop.howTitle")}>
         <Show
           when={isFixedMode(mode())}

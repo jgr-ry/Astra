@@ -105,6 +105,7 @@
     "allow-steam-week",
     "allow-screen-time-summary",
     "allow-screen-time-clear",
+    "allow-quick-try",
     "allow-dev-helper-status",
     "allow-dev-helper-add-to-path",
     "allow-watching-clear",

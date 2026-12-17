@@ -82,6 +82,8 @@ import { createPrinterStore, printerActivity } from "./state/printer";
 import { printerView } from "./panel/views/Printer";
 import { buildActivity, createDevStore, runningBuild, serverActivity } from "./state/dev";
 import { devView } from "./panel/views/Dev";
+import { nowView, type NowDetail } from "./panel/views/Now";
+import { isNowKind, nowDetailOf, nowKeyOf } from "./panel/nowDetails";
 import { nearest } from "./shared/countdown";
 import { questionView } from "./panel/views/Question";
 import type { ViewSpec } from "./panel/Panel";
@@ -649,6 +651,10 @@ async function main() {
     // «Para programar» (Settings › Agentes de código): Rust sends nothing
     // while both switches are off. The preview: `?island&dev`.
     const dev = createDevStore();
+    // «En curso»: which thing going on was tapped (its card is built below,
+    // once the island's activities are known). Preview:
+    // `?island&steam&now=steam&open=now` (or download, recording, live:<id>…).
+    const [nowKey, setNowKey] = createSignal<string | null>(!IS_TAURI ? query.get("now") : null);
     const printer = createPrinterStore(() => {
       if (!features().printer) return;
       suggest("printer");
@@ -901,14 +907,21 @@ async function main() {
       const r = islandDoes(e.target);
       if (e.target === "palette" && r === "left") revealPanel();
     });
+    // Each also has its own switch among the island's alerts (Settings › Arriba).
+    const quickOn = (k: "mode" | "achievement") => snap()?.general.quick?.[k] !== false;
     void on<{ mode: AstraMode }>("astra://mode", (e) => {
       mascot.poke();
-      hud.show({ kind: "mode", mode: e.mode });
+      if (quickOn("mode")) hud.show({ kind: "mode", mode: e.mode });
     });
     void on<{ id: string }>("astra://achievement", (e) => {
       if (!personality().achievements) return;
       mascot.cheer();
-      hud.show({ kind: "achievement", id: e.id });
+      if (quickOn("achievement")) hud.show({ kind: "achievement", id: e.id });
+    });
+    // Settings' «Probar»: one alert's sample, whatever its switch.
+    void on<string>("astra://hud-try", (name) => {
+      const h = sampleHud(name);
+      if (h) hud.show(h);
     });
     // Browser preview: `?island&mode=juego` (or game, work, night…) and `?island&achievement` (`=firstAgent`…).
     if (!IS_TAURI) {
@@ -1219,6 +1232,7 @@ async function main() {
           agent: features().agents && agents.active(),
           media: features().media && (media.info() !== null || watching.items().length > 0),
           dev: dev.now().servers.length > 0 || dev.now().builds.length > 0,
+          now: nowKey() !== null,
           integrations: features().integrations && integrations.any(),
           smartHome: features().smartHome && home.tiles().length > 0,
           notice: notices().length > 0,
@@ -1626,6 +1640,49 @@ async function main() {
     // The next things going on: bubbles beside the island's pill, segments of
     // the notch's tab. The drop shows nothing closed (it is hidden at rest).
     const others = () => (isFixedMode(mode()) ? activities().others : []);
+    // «En curso»: the thing going on that was tapped (by its key), followed
+    // live; when it ends while on show its last card stays, said as ended,
+    // until the panel closes.
+    let nowLast: NowDetail | null = null;
+    const nowDetail = createMemo<NowDetail | null>(() => {
+      const key = nowKey();
+      if (!key) {
+        nowLast = null;
+        return null;
+      }
+      const all = [activities().primary, ...activities().others].filter((a): a is Activity => a !== null);
+      const d = nowDetailOf(key, {
+        t: (k, a) => catalog.t(k, a),
+        bytes: (n) => catalog.bytes(n),
+        percent: (n) => catalog.percent(n),
+        steam: features().steam ? steam.now() : null,
+        download: features().downloads ? downloading.now() : null,
+        live: [...(live.shown() ? [live.shown()!] : []), ...live.ongoing()],
+        liveWords: (n) => liveWords(n, (k, a) => catalog.t(k, a)),
+        parcel: notifications.parcelNow(),
+        activityOf: (kind, k) => all.find((a) => a.kind === kind && (k === undefined || nowKeyOf(a) === k)) ?? null,
+        act: {
+          steamDownloads: () => void steamBridge.downloads(),
+          files: () => setChosen("files"),
+          openLive: (id) => void liveBridge.open(id),
+          openParcel: () => {
+            const p = notifications.parcelNow();
+            if (p && notifications.openable(p.n.appId))
+              void notifications.open(p.n.id).then((ok) => !ok && setChosen("notifications"));
+            else setChosen("notifications");
+          },
+          notifications: () => setChosen("notifications"),
+          stopRecording: () => {
+            if (recording.busy()) recording.stop();
+            setChosen("shot");
+          },
+          system: () => setChosen("system"),
+        },
+      });
+      if (d) nowLast = d;
+      else if (nowLast && nowLast.key === key) nowLast = { ...nowLast, ended: true, status: catalog.t("now.ended"), progress: nowLast.progress === undefined ? undefined : 1, low: false, actions: nowLast.actions.filter((a) => a.id === "files" || a.id === "steam" || a.id === "list" || a.id === "system") };
+      return d ?? nowLast;
+    });
     // What the Files page does with the chat and the panel.
     const fileHooks: FileHooks = {
       canAsk: () => features().chat,
@@ -1690,6 +1747,7 @@ async function main() {
       game: gameView(catalog, steam, () => closePanel()),
       printer: printerView(catalog, printer, () => closePanel()),
       dev: devView(catalog, dev),
+      now: nowView(catalog, nowDetail),
       airpods: airpodsView(catalog, airpods),
       shortcut: shortcutView(catalog, shortcut, () => closePanel()),
       smartHome: smartHomeView(catalog, home),
@@ -2001,6 +2059,12 @@ async function main() {
                     "parcel",
                     "printer",
                     "dev",
+                    "agent",
+                    "timer",
+                    "countdown",
+                    "event",
+                    "weather",
+                    "battery",
                   ].includes(first.kind)
                 ? first
                 : null;
@@ -2018,33 +2082,16 @@ async function main() {
             setChosen("printer");
             return;
           }
-          // Steam bringing a game in: Steam's own downloads page.
-          if (tapped?.kind === "steam") {
-            void steamBridge.downloads();
-            return;
-          }
-          // The screen being recorded: a tap stops it, and the drop opens on
-          // the recording being saved (then its thumbnail).
-          if (tapped?.kind === "recording") {
-            if (recording.busy()) recording.stop();
-            setChosen("shot");
-            return;
-          }
-          // A live item opens its page (the run, the deploy, the payment, the booking).
-          if (tapped?.kind === "live") {
-            void liveBridge.open(tapped.id);
-            return;
-          }
-          // A parcel: the notification it came from opens its app (as a
-          // notification clicked), or the list where it is.
-          if (tapped?.kind === "parcel") {
-            const n = notifications.items().find((x) => x.id === tapped.id);
-            if (n && notifications.openable(n.appId))
-              void notifications
-                .open(n.id)
-                .then((ok) => !ok && setChosen("notifications"));
-            else setChosen("notifications");
-            return;
+          // Steam downloading, a download, a live item, a parcel, the
+          // recording, a device low on battery: «En curso», its card in the
+          // island (what it is, how it goes, what can be done there).
+          if (tapped && isNowKind(tapped.kind)) {
+            const key = nowKeyOf(tapped);
+            if (key) {
+              setNowKey(key);
+              setChosen("now");
+              return;
+            }
           }
           if (tapped?.kind === "call" && tapped.state === "ringing") {
             setChosen(
@@ -2098,6 +2145,8 @@ async function main() {
             notifications.markRead();
           // What just arrived is shown alone once; afterwards it is in the list.
           if (p === "hidden") {
+            // «En curso» goes with the panel.
+            setNowKey(null);
             notifications.clearArrived();
             files.clearArrived();
             // A capture's thumbnail, once seen, goes with the drop.

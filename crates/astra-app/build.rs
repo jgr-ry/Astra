@@ -124,6 +124,7 @@ const COMMANDS: &[&str] = &[
     "printer_queue",
     "screen_time_summary",
     "screen_time_clear",
+    "quick_try",
     "dev_now",
     "dev_open",
     "dev_copy",

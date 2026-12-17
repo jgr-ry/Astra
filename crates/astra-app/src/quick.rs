@@ -187,6 +187,48 @@ pub enum Hud {
     },
 }
 
+/// The samples Settings' «Probar» may ask the island for (each drawn by the
+/// page from its own samples, ui/src/state/hud.ts `sampleHud`).
+pub const SAMPLES: &[&str] = &[
+    "volume",
+    "mic",
+    "bt",
+    "output",
+    "caps",
+    "dnd",
+    "shot",
+    "copied",
+    "offline",
+    "vpn",
+    "focus",
+    "iphonelow",
+    "siri",
+    "iphoneclip",
+    "iphonenote",
+    "airpods",
+    "route",
+    "loud",
+    "left",
+    "welcome",
+    "watching",
+    "dev-server",
+    "dev-down",
+    "build-ok",
+    "mode",
+    "achievement",
+];
+
+/// Settings' «Probar»: the island shows a sample of one alert, whatever its
+/// switch and the quiet (the user asked to see it). Only the names above.
+#[tauri::command]
+pub fn quick_try(app: AppHandle, sample: String) -> Result<(), String> {
+    if !SAMPLES.contains(&sample.as_str()) {
+        return Err("unknown".into());
+    }
+    app.emit_to(surface::LABEL, "astra://hud-try", sample)
+        .map_err(|_| "emit".to_string())
+}
+
 /// The greeting: whom, how long, and what arrived meanwhile.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -233,22 +275,22 @@ impl Hud {
             Hud::Copied => q.copied,
             Hud::Offline | Hud::Online { .. } => q.network,
             Hud::Vpn { .. } => q.vpn,
-            // Their own switches (Settings › iPhone) decide.
-            Hud::IphoneFocus { .. }
-            | Hud::IphoneBattery { .. }
-            | Hud::Siri { .. }
-            | Hud::IphoneClipboard { .. }
-            | Hud::IphoneNote { .. } => true,
-            // Asked for on their own switches (checked before they are sent).
-            Hud::AirPods(_)
-            | Hud::Welcome(_)
-            | Hud::AirPodsRoute { .. }
-            | Hud::AirPodsLoud { .. }
-            | Hud::AirPodsLeft { .. }
-            | Hud::Watching { .. }
-            | Hud::DevServer { .. }
-            | Hud::DevServerDown { .. }
-            | Hud::Build { .. } => true,
+            // Each is also behind its own feature's switch (checked before
+            // it is sent); this is the island's own switch for it.
+            Hud::IphoneFocus { .. } => q.iphone_focus,
+            Hud::IphoneBattery { .. } => q.iphone_battery,
+            Hud::Siri { .. } => q.siri,
+            Hud::IphoneClipboard { .. } => q.iphone_clipboard,
+            Hud::IphoneNote { .. } => q.iphone_note,
+            Hud::AirPods(_) => q.airpods,
+            Hud::Welcome(_) => q.welcome,
+            Hud::AirPodsRoute { .. } => q.airpods_route,
+            Hud::AirPodsLoud { .. } => q.airpods_loud,
+            Hud::AirPodsLeft { .. } => q.airpods_left,
+            Hud::Watching { .. } => q.watching,
+            Hud::DevServer { .. } => q.dev_server,
+            Hud::DevServerDown { .. } => q.dev_server_down,
+            Hud::Build { .. } => q.build,
         }
     }
 
@@ -728,7 +770,155 @@ mod tests {
         output_device: false,
         network: false,
         vpn: false,
+        iphone_focus: false,
+        iphone_battery: false,
+        siri: false,
+        iphone_clipboard: false,
+        iphone_note: false,
+        airpods: false,
+        airpods_route: false,
+        airpods_loud: false,
+        airpods_left: false,
+        welcome: false,
+        watching: false,
+        dev_server: false,
+        dev_server_down: false,
+        build: false,
+        mode: false,
+        achievement: false,
     };
+
+    /// The alerts asked for by other parts of ASTRA, each with the island's
+    /// own switch that alone lets it through.
+    fn the_others() -> Vec<(Hud, QuickAlerts)> {
+        vec![
+            (
+                Hud::IphoneFocus {
+                    focus: "Trabajo".into(),
+                    on: true,
+                    did: "work",
+                },
+                QuickAlerts {
+                    iphone_focus: true,
+                    ..OFF
+                },
+            ),
+            (
+                Hud::IphoneBattery {
+                    percent: 9,
+                    charging: false,
+                    low: true,
+                },
+                QuickAlerts {
+                    iphone_battery: true,
+                    ..OFF
+                },
+            ),
+            (
+                Hud::Siri {
+                    action: "pause",
+                    value: None,
+                },
+                QuickAlerts { siri: true, ..OFF },
+            ),
+            (
+                Hud::IphoneClipboard { image: false },
+                QuickAlerts {
+                    iphone_clipboard: true,
+                    ..OFF
+                },
+            ),
+            (
+                Hud::IphoneNote { pending: 1 },
+                QuickAlerts {
+                    iphone_note: true,
+                    ..OFF
+                },
+            ),
+            (
+                Hud::AirPodsRoute {
+                    name: "AirPods".into(),
+                    back: false,
+                    undo: true,
+                },
+                QuickAlerts {
+                    airpods_route: true,
+                    ..OFF
+                },
+            ),
+            (
+                Hud::AirPodsLoud {
+                    percent: 120,
+                    lowered: None,
+                },
+                QuickAlerts {
+                    airpods_loud: true,
+                    ..OFF
+                },
+            ),
+            (
+                Hud::AirPodsLeft {
+                    model: "AirPods Pro".into(),
+                },
+                QuickAlerts {
+                    airpods_left: true,
+                    ..OFF
+                },
+            ),
+            (
+                Hud::Watching {
+                    show: "Dark".into(),
+                    season: Some(2),
+                    episode: Some(5),
+                    position_ms: 60_000,
+                },
+                QuickAlerts { watching: true, ..OFF },
+            ),
+            (
+                Hud::DevServer {
+                    name: "vite".into(),
+                    port: 5173,
+                    project: None,
+                },
+                QuickAlerts { dev_server: true, ..OFF },
+            ),
+            (
+                Hud::DevServerDown {
+                    name: "vite".into(),
+                    port: 5173,
+                    code: 1,
+                },
+                QuickAlerts {
+                    dev_server_down: true,
+                    ..OFF
+                },
+            ),
+            (
+                Hud::Build {
+                    label: "cargo".into(),
+                    state: astra_core::dev::builds::BuildState::Ok,
+                    elapsed_ms: 1000,
+                    errors: 0,
+                    warnings: 0,
+                },
+                QuickAlerts { build: true, ..OFF },
+            ),
+        ]
+    }
+
+    #[test]
+    fn every_other_alert_has_its_own_switch_on_the_island_too() {
+        let others = the_others();
+        for (h, only) in &others {
+            assert!(h.wanted(QuickAlerts::default()), "{h:?}");
+            assert!(!h.wanted(OFF), "{h:?}");
+            assert!(h.wanted(*only), "{h:?}");
+            // No other alert's switch lets it through.
+            for (_, other) in others.iter().filter(|(_, o)| o != only) {
+                assert!(!h.wanted(*other), "{h:?}");
+            }
+        }
+    }
 
     fn every_alert() -> Vec<Hud> {
         vec![
@@ -825,8 +1015,11 @@ mod tests {
         let left = Hud::AirPodsLeft {
             model: "AirPods Pro 2".into(),
         };
+        // Asked for on their own switches (Settings › iPhone y AirPods), and
+        // each also has the island's own (Settings › Arriba).
         for h in [&route, &loud, &left] {
-            assert!(h.wanted(OFF), "{h:?}");
+            assert!(h.wanted(QuickAlerts::default()), "{h:?}");
+            assert!(!h.wanted(OFF), "{h:?}");
         }
         // Moving the sound is said like the volume (with its «Deshacer»);
         // the other two wait out quiet like any news.

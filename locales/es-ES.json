@@ -232,7 +232,8 @@
       "smartHome": "Casa",
       "homeAlert": "Aviso de casa",
       "voice": "Voz",
-      "dev": "Programación"
+      "dev": "Programación",
+      "now": "En curso"
     }
   },
   "agent": {
@@ -562,7 +563,80 @@
       "callControls": "Controles de llamada",
       "callControlsHint": "Durante una llamada, la isla te deja silenciarte, colgar y abrir la app.",
       "notchItemBuildsOff": "Enciende «Compilaciones y tests» en Agentes de código para verlo.",
-      "notchItemServersOff": "Enciende «Tus servidores» en Agentes de código para verlo."
+      "notchItemServersOff": "Enciende «Tus servidores» en Agentes de código para verlo.",
+      "alert": {
+        "try": "Ver «{name}» en la isla",
+        "note": "Cada aviso depende también de su función: si la función está apagada, no sale aunque aquí esté encendido. ▶ lo enseña ahora en la isla.",
+        "group": {
+          "iphone": "Avisos del iPhone",
+          "airpods": "Avisos de los AirPods",
+          "more": "Más avisos de la isla"
+        },
+        "iphoneFocus": {
+          "label": "Modo de concentración",
+          "hint": "Cuando cambias el Focus del iPhone y lo que ASTRA hizo con él."
+        },
+        "iphoneBattery": {
+          "label": "Batería del iPhone",
+          "hint": "Batería baja o cargando."
+        },
+        "siri": {
+          "label": "Siri y el Watch",
+          "hint": "Lo que hizo ASTRA cuando se lo pediste con Siri o el Apple Watch."
+        },
+        "iphoneClipboard": {
+          "label": "Copiado del iPhone",
+          "hint": "Texto o foto que llega al portapapeles del PC."
+        },
+        "iphoneNote": {
+          "label": "Notas y recordatorios",
+          "hint": "Una nota o recordatorio mandado desde el iPhone."
+        },
+        "airpods": {
+          "label": "Al conectar los AirPods",
+          "hint": "El modelo y la batería de cada auricular y la caja."
+        },
+        "airpodsRoute": {
+          "label": "Sonido en tus AirPods",
+          "hint": "Cuando el sonido pasa solo a los AirPods, con Deshacer."
+        },
+        "airpodsLoud": {
+          "label": "Volumen alto",
+          "hint": "Llevas un rato a mucho volumen."
+        },
+        "airpodsLeft": {
+          "label": "Olvidaste los AirPods",
+          "hint": "Al volver, si se quedaron cerca del PC."
+        },
+        "welcome": {
+          "label": "Hola de nuevo",
+          "hint": "Al volver al PC, con lo que llegó mientras no estabas."
+        },
+        "watching": {
+          "label": "Te quedaste en…",
+          "hint": "Al volver a poner una serie, dónde la dejaste."
+        },
+        "mode": {
+          "label": "Cambio de modo",
+          "hint": "Juego, Trabajo, Noche…"
+        },
+        "achievement": {
+          "label": "Logros",
+          "hint": "Cuando consigues un logro."
+        },
+        "devServer": {
+          "label": "Servidor arrancado",
+          "hint": "«Tu web está en localhost:5173»."
+        },
+        "devServerDown": {
+          "label": "Servidor parado",
+          "hint": "Cuando uno se para solo con un error."
+        },
+        "build": {
+          "label": "Compilación terminada",
+          "hint": "«✓ Listo» o «✗ Falló» al acabar."
+        }
+      }
     },
     "panel": {
       "title": "Panel",
@@ -4715,6 +4789,46 @@
       "build": "Compilando",
       "test": "Probando",
       "lint": "Revisando"
+    }
+  },
+  "now": {
+    "nothing": "Ya no hay nada en marcha.",
+    "ended": "Terminado",
+    "lessThanMinute": "menos de 1 min",
+    "speed": "Velocidad",
+    "perSecond": "{size}/s",
+    "left": "Queda",
+    "steam": {
+      "done": "Descargado",
+      "queue": "En cola",
+      "updating": "Actualizando · {percent}",
+      "downloading": "Descargando · {percent}",
+      "open": "Ver en Steam"
+    },
+    "download": {
+      "sofar": "Descargado",
+      "count": "Descargas",
+      "done": "Descarga terminada",
+      "going": "Descargando…",
+      "files": "Ver en Archivos"
+    },
+    "live": {
+      "open": "Abrir",
+      "going": "En marcha"
+    },
+    "parcel": {
+      "open": "Abrir",
+      "list": "Ver avisos"
+    },
+    "recording": {
+      "title": "Grabando la pantalla",
+      "saving": "Guardando el vídeo…",
+      "going": "Grabando · {time}",
+      "stop": "Detener"
+    },
+    "device": {
+      "low": "Batería al {percent}",
+      "system": "Ver en Sistema"
     }
   }
 }

@@ -3631,3 +3631,73 @@ select {
     animation: iph-fade 120ms linear both;
   }
 }
+
+/* «▶» beside an island alert's switch: its sample in the island now. */
+.try-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.try-alert {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
+  color: rgb(var(--fg) / 0.8);
+  cursor: pointer;
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 160ms ease;
+}
+
+.try-alert svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+  transform: translateX(1px);
+}
+
+.try-alert:hover:not(:disabled) {
+  transform: scale(1.08);
+  background: rgb(var(--fg) / calc(0.14 * var(--cl)));
+}
+
+.try-alert:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.try-alert:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Pressed: it pops, the way the alert pops in the island. */
+.try-alert[data-shown] {
+  background: var(--accent);
+  color: var(--on-accent);
+  animation: try-alert-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes try-alert-pop {
+  30% {
+    transform: scale(1.22);
+  }
+}
+
+:root[data-reduced] .try-alert,
+:root[data-reduced] .try-alert[data-shown] {
+  transition: none;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .try-alert,
+  .try-alert[data-shown] {
+    transition: none;
+    animation: none;
+  }
+}

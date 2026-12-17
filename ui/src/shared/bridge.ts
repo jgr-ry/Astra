@@ -348,6 +348,25 @@ export interface QuickAlerts {
   network: boolean;
   /** A VPN came up or went down. */
   vpn: boolean;
+  // The rest of the island's alerts, each also behind its own feature: both must be on.
+  iphoneFocus: boolean;
+  iphoneBattery: boolean;
+  siri: boolean;
+  iphoneClipboard: boolean;
+  iphoneNote: boolean;
+  airpods: boolean;
+  airpodsRoute: boolean;
+  airpodsLoud: boolean;
+  airpodsLeft: boolean;
+  welcome: boolean;
+  watching: boolean;
+  devServer: boolean;
+  devServerDown: boolean;
+  build: boolean;
+  /** A mode switched (shown by the page). */
+  mode: boolean;
+  /** An achievement earned (shown by the page). */
+  achievement: boolean;
 }
 
 export const DEFAULT_QUICK: QuickAlerts = {
@@ -361,6 +380,27 @@ export const DEFAULT_QUICK: QuickAlerts = {
   outputDevice: true,
   network: true,
   vpn: true,
+  iphoneFocus: true,
+  iphoneBattery: true,
+  siri: true,
+  iphoneClipboard: true,
+  iphoneNote: true,
+  airpods: true,
+  airpodsRoute: true,
+  airpodsLoud: true,
+  airpodsLeft: true,
+  welcome: true,
+  watching: true,
+  devServer: true,
+  devServerDown: true,
+  build: true,
+  mode: true,
+  achievement: true,
+};
+
+/** Settings' «Probar»: the island shows one alert's sample (state/hud.ts `sampleHud`). */
+export const quickBridge = {
+  try: (sample: string) => attempt<void>("quick_try", { sample }),
 };
 
 /** One quick alert as Rust sends it (`astra://hud`, crates/astra-app quick.rs). */
@@ -2880,6 +2920,7 @@ export type EventName =
   | "astra://in-use"
   | "astra://hud"
   | "astra://mode"
+  | "astra://hud-try"
   | "astra://achievement"
   | "astra://selection"
   | "astra://back";
