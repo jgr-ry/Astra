@@ -4,10 +4,11 @@ name: Release
 # installed ASTRA looks for updates
 # (https://github.com/jgr-ry/Astra/releases/latest/download/latest.json).
 #
-# Push a tag `v<version>` (the version in package.json and Cargo.toml) and
-# this builds the Windows installer and the Linux beta packages on GitHub's
+# Push the branch `release` (or a tag `v<version>`) and, for the version in
+# package.json and Cargo.toml, this builds the Windows installer and the Linux beta packages on GitHub's
 # machines and creates the release with the version's news (locales,
-# whatsNew) in Spanish and English.
+# whatsNew) in Spanish and English, tagged `v<version>` (made here when
+# it does not exist yet).
 #
 # Updates: the installer is signed for ASTRA's updater only when the
 # repository has the secrets TAURI_SIGNING_PRIVATE_KEY and
@@ -22,6 +23,7 @@ name: Release
 # Run by hand (workflow_dispatch) it only builds, as test artifacts.
 on:
   push:
+    branches: [release]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -35,26 +37,35 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      publish: ${{ steps.meta.outputs.publish }}
     env:
       GH_TOKEN: ${{ github.token }}
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
-      - name: The tag is the version
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: The version
+        id: meta
         shell: bash
         run: |
           v=$(node -p "require('./package.json').version")
           c=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "::error::tag $GITHUB_REF_NAME but package.json says $v"; exit 1; }
           [ "$v" = "$c" ] || { echo "::error::package.json $v, Cargo.toml $c"; exit 1; }
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          case "$GITHUB_REF" in
+            refs/tags/*) [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "::error::tag $GITHUB_REF_NAME but the version is $v"; exit 1; }
+                         echo "publish=true" >> "$GITHUB_OUTPUT" ;;
+            refs/heads/release) echo "publish=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "publish=false" >> "$GITHUB_OUTPUT" ;;
+          esac
       - name: Already published from JoseGR's PC?
         id: existing
-        if: startsWith(github.ref, 'refs/tags/')
+        if: steps.meta.outputs.publish == 'true'
         shell: bash
         run: |
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null | grep -q '^latest.json$'; then
+          if gh release view "${{ steps.meta.outputs.tag }}" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null | grep -q '^latest.json$'; then
             echo "done=true" >> "$GITHUB_OUTPUT"; echo "Signed release already there: left as it is."
           else
             echo "done=false" >> "$GITHUB_OUTPUT"
@@ -96,10 +107,12 @@ jobs:
           name: astra-windows
           path: release/
       - name: The release
-        if: startsWith(github.ref, 'refs/tags/') && steps.existing.outputs.done != 'true'
+        if: steps.meta.outputs.publish == 'true' && steps.existing.outputs.done != 'true'
         uses: softprops/action-gh-release@v2
         with:
-          name: ASTRA ${{ github.ref_name }}
+          tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: ASTRA ${{ steps.meta.outputs.tag }}
           body_path: release/NOTES.md
           make_latest: "true"
           files: |
@@ -133,9 +146,10 @@ jobs:
             target/release/bundle/appimage/*.AppImage
             target/release/bundle/deb/*.deb
             target/release/bundle/rpm/*.rpm
-      - if: startsWith(github.ref, 'refs/tags/')
+      - if: needs.windows.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.windows.outputs.tag }}
           files: |
             target/release/bundle/appimage/*.AppImage
             target/release/bundle/deb/*.deb

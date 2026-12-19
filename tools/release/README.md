@@ -36,7 +36,7 @@ Solo instala lo que va firmado con la clave de JoseGR. Se compila, se firma y se
 
 ## Publicar desde GitHub (sin el PC)
 
-También se publica empujando una etiqueta: `git tag v0.6.1 && git push origin v0.6.1` (la versión de `package.json` y `Cargo.toml`). GitHub Actions (`release.yml`) compila en sus máquinas el instalador de Windows y los paquetes de Linux y crea la release con las novedades en español e inglés (`tools/release/notes.mjs`).
+También se publica empujando la rama `release` (`git push origin main:release`) o una etiqueta `v<versión>`: se usa la versión de `package.json` y `Cargo.toml`, y la etiqueta la crea GitHub si no existe. GitHub Actions (`release.yml`) compila en sus máquinas el instalador de Windows y los paquetes de Linux y crea la release con las novedades en español e inglés (`tools/release/notes.mjs`).
 
 - **Con la clave en los secretos del repositorio** (*Settings › Secrets and variables › Actions*: `TAURI_SIGNING_PRIVATE_KEY` con el contenido de `%USERPROFILE%\.tauri\astra-updater.key`, y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` con su contraseña), el instalador sale firmado y con `latest.json`: las copias instaladas se actualizan solas, igual que con `publish.cmd`.
 - **Sin ellos**, la release es para descargarla a mano (sin `latest.json`): ninguna copia instalada se actualiza con ella.
