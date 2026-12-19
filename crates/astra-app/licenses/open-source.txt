@@ -1,7 +1,7 @@
 ASTRA — componentes de código abierto / open-source components
 ================================================================
 
-ASTRA © 2026 JoseGR. Todos los derechos reservados / All rights reserved.
+ASTRA © 2026 JoseGR. Licencia MIT / MIT License (LICENSE).
 ASTRA está hecha con los componentes de código abierto de esta lista. Cada uno
 conserva su licencia, que se reproduce aquí como esas licencias piden.
 ASTRA is built with the open-source components listed below. Each keeps its

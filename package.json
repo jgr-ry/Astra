@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.6.0",
   "author": "JoseGR",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",

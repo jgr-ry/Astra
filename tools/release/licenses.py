@@ -233,7 +233,7 @@ def main():
     w("ASTRA — componentes de código abierto / open-source components")
     w("=" * 64)
     w("")
-    w("ASTRA © 2026 JoseGR. Todos los derechos reservados / All rights reserved.")
+    w("ASTRA © 2026 JoseGR. Licencia MIT / MIT License (LICENSE).")
     w("ASTRA está hecha con los componentes de código abierto de esta lista. Cada uno")
     w("conserva su licencia, que se reproduce aquí como esas licencias piden.")
     w("ASTRA is built with the open-source components listed below. Each keeps its")

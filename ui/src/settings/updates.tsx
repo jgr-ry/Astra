@@ -21,7 +21,7 @@ type State =
 
 const ERRORS = UPDATE_ERRORS;
 /** Where every version is published, with its notes and installer. */
-const RELEASES = "https://github.com/jgr-ry/ASTRA-UPDATES";
+const RELEASES = "https://github.com/jgr-ry/Astra/releases";
 
 // The page's state lives with the window, not the page: a download takes
 // minutes, and the user may look at another page meanwhile and come back to

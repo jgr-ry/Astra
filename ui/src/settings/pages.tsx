@@ -2949,7 +2949,7 @@ export function DeveloperPage(props: P): JSX.Element {
 }
 
 const GITHUB = "https://github.com/jgr-ry";
-const UPDATES_REPO = "https://github.com/jgr-ry/ASTRA-UPDATES";
+const UPDATES_REPO = "https://github.com/jgr-ry/Astra";
 /** The weather's source: its data is CC BY 4.0 and credited here (M-7). */
 const OPEN_METEO = "https://open-meteo.com/";
 

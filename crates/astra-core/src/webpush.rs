@@ -49,7 +49,7 @@ pub const MAX_ENDPOINT: usize = 512;
 /// The JWT's subject: who runs the server, an https URL (Apple refuses
 /// one that is neither a URL nor `mailto:`). ASTRA's project page: no
 /// address of the user's ever goes to Apple.
-pub const SUBJECT: &str = "https://github.com/jgr-ry/ASTRA-UPDATES";
+pub const SUBJECT: &str = "https://github.com/jgr-ry/Astra";
 /// A JWT is made for 12 hours (Apple: at most a day ahead) and used again
 /// until an hour is left (Apple: "Don't refresh your JWT more frequently
 /// than once per hour").

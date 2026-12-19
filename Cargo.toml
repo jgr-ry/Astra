@@ -7,7 +7,7 @@ version = "0.6.0"
 edition = "2021"
 rust-version = "1.90"
 authors = ["JoseGR"]
-license = "LicenseRef-ASTRA"
+license = "MIT"
 homepage = "https://github.com/jgr-ry/ASTRA-UPDATES"
 publish = false
 

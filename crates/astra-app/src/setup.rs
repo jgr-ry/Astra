@@ -26,7 +26,7 @@ pub const LABEL: &str = "setup";
 const FILE: &str = "setup.json";
 const CONSENT_FILE: &str = "consent.json";
 /// Raised when the notice says something new: everyone is asked again.
-pub const CONSENT_VERSION: u32 = 2;
+pub const CONSENT_VERSION: u32 = 3;
 
 /// ASTRA is waiting for the notice to be accepted: only the setup runs.
 static GATED: AtomicBool = AtomicBool::new(false);

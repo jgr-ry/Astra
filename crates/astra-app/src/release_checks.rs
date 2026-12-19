@@ -102,7 +102,7 @@ fn the_update_key_is_the_same_in_both_places() {
     assert_eq!(conf["plugins"]["updater"]["pubkey"], upd["pubkey"]);
     let endpoint = upd["endpoint"].as_str().unwrap_or("");
     assert!(
-        endpoint.is_empty() || endpoint.starts_with("https://raw.githubusercontent.com/jgr-ry/ASTRA-UPDATES/"),
+        endpoint.is_empty() || endpoint == "https://github.com/jgr-ry/Astra/releases/latest/download/latest.json",
         "{endpoint}"
     );
 }
