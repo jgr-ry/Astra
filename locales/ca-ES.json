@@ -2008,7 +2008,9 @@
       "beta": "beta",
       "releases": "Totes les versions",
       "releasesHint": "Les seves novetats i els seus instal·ladors, a github.com/jgr-ry/Astra/releases.",
-      "open": "Obre"
+      "open": "Obre",
+      "autoInstall": "Instal·lar-les soles",
+      "autoInstallHint": "Les descarrega en segon pla i les instal·la quan no facis servir el PC (mai amb un joc a pantalla completa, una trucada o una gravació). ASTRA es reinicia ja actualitzada i et mostra les novetats."
     },
     "section": {
       "look": "La gota",
@@ -3576,7 +3578,8 @@
   },
   "updates": {
     "noticeTitle": "Actualització disponible",
-    "noticeText": "L'ASTRA {version} està a punt per instal·lar."
+    "noticeText": "L'ASTRA {version} està a punt per instal·lar.",
+    "noticeAuto": "ASTRA {version} s’està descarregant i s’instal·larà sola quan no facis servir el PC."
   },
   "timer": {
     "countdown": "Temporitzador",
@@ -4059,7 +4062,7 @@
         "2": "Integracions en directe (GitHub, Vercel, Stripe, Cal.com) → per iniciar sessió, les seves pàgines al teu navegador; després, cada servei amb el teu permís, només mentre estiguin enceses.",
         "3": "Temps → Open-Meteo: només les coordenades de la ciutat que triïs, mai on ets.",
         "4": "Calendaris → els enllaços que afegeixis i, si connectes l'iCloud, Apple (caldav.icloud.com): només les peticions del teu calendari, amb el teu Apple ID i una contrasenya d'app. Cada 15 minuts. Amb «Fotos dels contactes», també contacts.icloud.com un cop al dia, només per llegir els teus contactes.",
-        "5": "Actualitzacions → github.com/jgr-ry/Astra (Releases), en arrencar i cada 6 hores, per veure si hi ha versió nova (ho apagues a Configuració › Actualitzacions).",
+        "5": "Actualitzacions → github.com/jgr-ry/Astra (Releases), en arrencar i cada 6 hores, per veure si hi ha versió nova i, si n’hi ha, descarregar-la i instal·lar-la quan no facis servir el PC (ho canvies a Configuració › Actualitzacions).",
         "6": "Mòbil (LocalSend) → només dins de la teva xarxa de casa, apagat de sèrie, i no entra cap fitxer sense el teu «Accepta».",
         "7": "Lletra de la cançó → LRCLIB (lrclib.net): el títol, l'artista, l'àlbum i la durada del que sona, en començar cada cançó, només si l'encens amb el botó de Música (apagada de sèrie; també a Configuració › Funcions).",
         "8": "Dictat → huggingface.co (la pàgina d'OpenAI): només la primera vegada que el fas servir, la baixada del model de veu. La teva veu es passa a text al teu PC i no en surt mai.",

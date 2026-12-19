@@ -105,7 +105,7 @@ Ajustes al estilo macOS: gota, notch o isla, temas y color, qué sale arriba, so
 > [!NOTE]
 > El instalador aún no está firmado con un certificado, así que Windows SmartScreen puede avisar la primera vez: pulsa **Más información → Ejecutar de todas formas**.
 
-**Se actualiza sola.** ASTRA mira las releases de este repositorio al arrancar y cada 6 horas (`releases/latest/download/latest.json`), te enseña las novedades y solo instala una versión nueva si lleva la firma de actualizaciones de JoseGR. Lo ves o lo apagas en *Ajustes › Actualizaciones*.
+**Se actualiza sola.** ASTRA mira las releases de este repositorio al arrancar y cada 6 horas (`releases/latest/download/latest.json`). Cuando sale una versión nueva, la descarga en segundo plano y la instala sola la próxima vez que no estés usando el PC —nunca con un juego a pantalla completa, una llamada o una grabación—; luego se reinicia ya actualizada y te enseña las novedades. Solo instala versiones con la firma de actualizaciones de JoseGR. En *Ajustes › Actualizaciones* puedes instalarla al momento o apagar cualquiera de las dos cosas.
 
 **Linux (beta):** cada release trae el AppImage, el `.deb` y el `.rpm`. Más abajo, [lo que funciona en Linux](#linux-beta).
 

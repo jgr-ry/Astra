@@ -496,6 +496,8 @@ export interface GeneralConfig {
   grabDepth: number;
   /** Look for a newer ASTRA a little after start (with a release server). */
   checkUpdates: boolean;
+  /** And install it by itself, when the PC is quiet (crates/astra-app/src/updates.rs). */
+  autoUpdate?: boolean;
   /** What makes no sound (`agentNeeds`, `chatReply`…). */
   mutedSounds: SoundEvent[];
   /** What a click on the closed drop or notch opens. */

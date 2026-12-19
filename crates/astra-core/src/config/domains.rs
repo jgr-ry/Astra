@@ -441,6 +441,10 @@ pub struct GeneralConfig {
     pub grab_depth: u8,
     /// Look for a newer ASTRA a little after start (only with a release server).
     pub check_updates: bool,
+    /// And install it by itself: downloaded in the background, installed
+    /// when the PC is quiet (nobody using it, nothing full screen, no call,
+    /// no recording). Off: the island only says there is one.
+    pub auto_update: bool,
     /// What makes no sound (`agentNeeds`, `chatReply`…); the rest sounds.
     pub muted_sounds: Vec<String>,
     /// What a click on the closed drop or notch opens.
@@ -1031,6 +1035,7 @@ impl Default for GeneralConfig {
             drop_gap: 3,
             grab_depth: 14,
             check_updates: true,
+            auto_update: true,
             muted_sounds: Vec::new(),
             tap_opens: TapOpens::Media,
             today: TodayConfig {

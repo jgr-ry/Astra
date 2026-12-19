@@ -2,6 +2,7 @@
 // (crates/astra-app/src/updates.rs). Every package is signed: one whose
 // signature does not match ASTRA's key is never installed.
 
+import { Reveal } from "./apple";
 import { createSignal, Show, type JSX } from "solid-js";
 import { aboutBridge, NOT_IN_ASTRA, on, updateBridge, type UpdateAvailable, type UpdateProgress } from "../shared/bridge";
 import type { Args } from "../shared/i18n";
@@ -152,6 +153,15 @@ export function UpdatesPage(props: P): JSX.Element {
             onChange={(v) => void props.store.update("general", { checkUpdates: v })}
           />
         </Row>
+        <Reveal when={s().general.checkUpdates && info().configured && info().supported}>
+          <Row label={t("autoInstall")} description={t("autoInstallHint")}>
+            <Toggle
+              label={t("autoInstall")}
+              checked={s().general.autoUpdate !== false}
+              onChange={(v) => void props.store.update("general", { autoUpdate: v })}
+            />
+          </Row>
+        </Reveal>
         <Row label={t("releases")} description={t("releasesHint")}>
           <Button onClick={() => void aboutBridge.openUrl(RELEASES)}>{t("open")}</Button>
         </Row>

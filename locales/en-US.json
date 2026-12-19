@@ -2008,7 +2008,9 @@
       "beta": "beta",
       "releases": "Every version",
       "releasesHint": "Their notes and installers, at github.com/jgr-ry/Astra/releases.",
-      "open": "Open"
+      "open": "Open",
+      "autoInstall": "Install by themselves",
+      "autoInstallHint": "Downloaded in the background and installed when you’re not using the PC (never during a full-screen game, a call or a recording). ASTRA restarts on the new version and shows what’s new."
     },
     "section": {
       "look": "The drop",
@@ -3576,7 +3578,8 @@
   },
   "updates": {
     "noticeTitle": "Update available",
-    "noticeText": "ASTRA {version} is ready to install."
+    "noticeText": "ASTRA {version} is ready to install.",
+    "noticeAuto": "ASTRA {version} is downloading and will install itself when you’re not using the PC."
   },
   "timer": {
     "countdown": "Timer",
@@ -4059,7 +4062,7 @@
         "2": "Live integrations (GitHub, Vercel, Stripe, Cal.com) → to sign in, their pages in your browser; then each service with your permission, only while they are on.",
         "3": "Weather → Open-Meteo: only the coordinates of the city you choose, never where you are.",
         "4": "Calendars → the links you add and, if you connect iCloud, Apple (caldav.icloud.com): only your calendar requests, with your Apple ID and an app-specific password. Every 15 minutes. With “Contact photos”, also contacts.icloud.com once a day, only to read your contacts.",
-        "5": "Updates → github.com/jgr-ry/Astra (Releases), at start and every 6 hours, to see whether there is a new version (switch it off in Settings › Updates).",
+        "5": "Updates → github.com/jgr-ry/Astra (Releases), at start and every 6 hours, to see whether there is a new version and, if there is, download it and install it when you’re not using the PC (change it in Settings › Updates).",
         "6": "Phone (LocalSend) → only within your home network, off by default, and no file comes in without your “Accept”.",
         "7": "Lyrics → LRCLIB (lrclib.net): the title, artist, album and length of what's playing, when each song starts, only if you turn them on with the button in Music (off by default; also in Settings › Features).",
         "8": "Dictation → huggingface.co (OpenAI's page): only the first time you use it, the download of the voice model. Your voice is turned into text on your PC and never leaves it.",

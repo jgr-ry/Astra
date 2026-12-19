@@ -203,6 +203,7 @@ export function demoSnapshot(): SettingsSnapshot {
       dropGap: 3,
       grabDepth: 14,
       checkUpdates: true,
+      autoUpdate: true,
       shotAfter: "actions",
       callControls: true,
       recordMic: true,

@@ -215,7 +215,7 @@ export const ROWS: Record<PageId | "about", string[]> = {
   system: ["system.batterySaver", "system.batteryNow", "system.screenTime", "system.screenTimeClear"],
   privacy: ["privacy.neverTitle", "privacy.leavesTitle", "privacy.keepsTitle", "privacy.readsTitle", "privacy.securityTitle", "privacy.deleteTitle"],
   backups: ["backups.create", "backups.export", "backups.import", "backups.local"],
-  updates: ["updates.current", "updates.auto", "updates.releases"],
+  updates: ["updates.current", "updates.auto", "updates.autoInstall", "updates.releases"],
   developer: ["developer.outline", "developer.verbose", "developer.logsTitle", "developer.eventsTitle"],
   about: ["about.madeBy", "about.updates", "about.license", "about.openSource", "about.weatherData"],
 };

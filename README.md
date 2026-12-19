@@ -105,7 +105,7 @@ Settings in the style of macOS: drop, notch or island, themes and accent, what s
 > [!NOTE]
 > The installer is not code-signed yet, so Windows SmartScreen may warn the first time: choose **More info → Run anyway**.
 
-**Updates are automatic.** ASTRA checks this repository's releases at start and every 6 hours (`releases/latest/download/latest.json`), shows what's new, and installs a new version only if it carries JoseGR's update signature. You can check or switch it off in *Settings › Updates*.
+**Updates are automatic.** ASTRA checks this repository's releases at start and every 6 hours (`releases/latest/download/latest.json`). When a new version is out it downloads it in the background and installs it by itself the next time you're not using the PC — never during a full-screen game, a call or a recording — then restarts on it and shows what's new. Only versions carrying JoseGR's update signature are ever installed. *Settings › Updates* lets you install right away, or turn either part off.
 
 **Linux (beta):** the AppImage, `.deb` and `.rpm` are attached to each release. See [Linux support](#linux-beta) below.
 

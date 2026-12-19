@@ -85,6 +85,9 @@ pub struct Available {
 
 /// The update found by the last check, kept for installing.
 static FOUND: Mutex<Option<Update>> = Mutex::new(None);
+/// A version already downloaded (and its signature checked) by the automatic
+/// update, waiting for a quiet moment to be installed.
+static READY: Mutex<Option<(Update, Vec<u8>)>> = Mutex::new(None);
 /// One check or install at a time.
 static BUSY: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 /// A download or install is under way (a manual check is refused meanwhile).
@@ -188,6 +191,12 @@ pub async fn update_install(app: AppHandle) -> Result<(), String> {
     let mut update = FOUND.lock().clone().ok_or_else(|| "noUpdate".to_string())?;
     INSTALLING.store(true, std::sync::atomic::Ordering::Relaxed);
     let _done = Installing;
+    // Already downloaded by the automatic update: installed straight away.
+    let ready = READY.lock().take().filter(|(u, _)| u.version == update.version);
+    if let Some((ready, bytes)) = ready {
+        let _ = app.emit_to(crate::settings::LABEL, "astra://update", Progress::Installing);
+        return install_now(&app, &ready, &bytes);
+    }
     // The download gets its own limit (the check's 30 s would cut it short);
     // a download that stalls longer than this is given up, and can be retried.
     update.timeout = Some(DOWNLOAD_LIMIT);
@@ -241,6 +250,70 @@ pub async fn update_install(app: AppHandle) -> Result<(), String> {
     app.restart();
 }
 
+/// Installs a downloaded version: on Windows ASTRA exits and the installer
+/// starts it again; on Linux the AppImage is replaced and ASTRA restarts.
+fn install_now(app: &AppHandle, update: &Update, bytes: &[u8]) -> Result<(), String> {
+    tracing::info!(target: "updates", version = %update.version, "installing");
+    if let Err(e) = update.install(bytes) {
+        crate::logging::reopen();
+        let core = app.state::<Arc<AppCore>>().inner().clone();
+        crate::notifications::resume(app, &core);
+        if app.tray_by_id(crate::tray::ID).is_none() {
+            let (dnd, catalog) = (core.general.lock().do_not_disturb, core.catalog.lock().clone());
+            if let Err(err) = crate::tray::build(app, &catalog, dnd) {
+                tracing::warn!(target: "updates", %err, "tray icon not back");
+            }
+        }
+        tracing::warn!(target: "updates", "install failed: {e}");
+        return Err("install".into());
+    }
+    tracing::info!(target: "updates", "installed; restarting");
+    app.restart();
+}
+
+/// Nobody has touched the keyboard or the mouse for this long: a quiet
+/// moment to install (with nothing full screen, no call, no recording).
+const QUIET_FOR: Duration = Duration::from_secs(5 * 60);
+
+/// Whether now is a good moment to install by itself: the user is away (or
+/// at least not using the PC), and nothing they would lose is going on.
+fn quiet_moment(idle: &mut astra_platform::idle::IdleClock) -> bool {
+    let away = idle.idle();
+    // The cheap questions first; the camera and microphone only then.
+    if !is_quiet(
+        away,
+        crate::surface::fullscreen_in_front(),
+        crate::record::recording_since().is_some(),
+        false,
+    ) {
+        return false;
+    }
+    let used = astra_platform::inuse::read();
+    is_quiet(away, false, false, !used.camera.is_empty() || !used.microphone.is_empty())
+}
+
+/// The rule itself. Where the system does not say how long the PC has been
+/// idle, never by itself (the island has said there is a new version). A
+/// call or a recording elsewhere shows as the camera or the microphone in use.
+fn is_quiet(away: Option<Duration>, fullscreen: bool, recording: bool, camera_or_mic: bool) -> bool {
+    away.is_some_and(|a| a >= QUIET_FOR) && !fullscreen && !recording && !camera_or_mic
+}
+
+/// Downloads `update` quietly (signature checked against ASTRA's key) for
+/// the automatic update. Kept in memory until it is installed.
+async fn download_quietly(update: Update) -> Result<(), String> {
+    let mut update = update;
+    update.timeout = Some(DOWNLOAD_LIMIT);
+    tracing::info!(target: "updates", version = %update.version, "downloading in the background");
+    let bytes = update.download(|_, _| {}, || {}).await.map_err(|e| {
+        tracing::warn!(target: "updates", "background download failed: {e}");
+        "network".to_string()
+    })?;
+    tracing::info!(target: "updates", version = %update.version, bytes = bytes.len(), "downloaded; waiting for a quiet moment");
+    *READY.lock() = Some((update, bytes));
+    Ok(())
+}
+
 /// How long a download may take in all.
 const DOWNLOAD_LIMIT: Duration = Duration::from_secs(20 * 60);
 /// First look after start, and how often after that while ASTRA runs.
@@ -250,7 +323,10 @@ const EVERY: Duration = Duration::from_secs(6 * 3600);
 /// When the user wants it (Settings › Updates, on by default): a quiet look
 /// for a newer version a little after ASTRA is up and every 6 hours after
 /// that (counted on the wall clock: a PC that slept long looks on waking);
-/// when there is one, the drop says so, once per version.
+/// when there is one, the island says so, once per version. With «Instalar
+/// solas» (on by default) it is also downloaded in the background and
+/// installed at the first quiet moment (`quiet_moment`): ASTRA restarts on
+/// the new version and shows what's new.
 pub fn start(app: &AppHandle, core: &Arc<AppCore>) {
     // Sweeping %TEMP% can take a while on a slow disk: not on the UI thread.
     let sweeper = app.clone();
@@ -265,17 +341,43 @@ pub fn start(app: &AppHandle, core: &Arc<AppCore>) {
         tokio::time::sleep(FIRST_LOOK).await;
         let mut last: Option<std::time::SystemTime> = None;
         let mut told: Option<String> = None;
+        let mut idle = astra_platform::idle::IdleClock::new();
         loop {
+            let (checking, auto) = {
+                let g = core.general.lock();
+                (g.check_updates, g.check_updates && g.auto_update)
+            };
+            // A downloaded version, at the first quiet moment.
+            if auto && READY.lock().is_some() && quiet_moment(&mut idle) {
+                if let Ok(_busy) = BUSY.try_lock() {
+                    let ready = READY.lock().take();
+                    if let Some((update, bytes)) = ready {
+                        INSTALLING.store(true, std::sync::atomic::Ordering::Relaxed);
+                        let _done = Installing;
+                        // On success ASTRA restarts here; a failure keeps the
+                        // version for Settings' «Instalar».
+                        let _ = install_now(&app, &update, &bytes);
+                    }
+                }
+            }
             let due = last.is_none_or(|t| t.elapsed().map_or(true, |e| e >= EVERY));
-            if due && core.general.lock().check_updates {
+            if due && checking {
                 if let Ok(_busy) = BUSY.try_lock() {
                     match check(&app).await {
                         Ok(found) => {
                             last = Some(std::time::SystemTime::now());
                             if let Some(found) = found {
                                 if told.as_deref() != Some(found.version.as_str()) {
-                                    tell(&app, &core, &found);
+                                    tell(&app, &core, &found, auto);
                                     told = Some(found.version.clone());
+                                }
+                                let have = READY.lock().as_ref().map(|(u, _)| u.version.clone());
+                                let update = FOUND.lock().clone();
+                                if let (true, Some(update)) = (auto && have.as_deref() != Some(found.version.as_str()), update) {
+                                    // A failed download is tried again at the next look.
+                                    if download_quietly(update).await.is_err() {
+                                        last = None;
+                                    }
                                 }
                             }
                         }
@@ -289,19 +391,19 @@ pub fn start(app: &AppHandle, core: &Arc<AppCore>) {
                     }
                 }
             }
-            // Short naps: the wall clock decides, so sleep is counted.
-            tokio::time::sleep(Duration::from_secs(10 * 60)).await;
+            // Short naps: the wall clock decides, so sleep is counted; a
+            // version waiting to be installed looks for its moment every minute.
+            let nap = if READY.lock().is_some() { 60 } else { 10 * 60 };
+            tokio::time::sleep(Duration::from_secs(nap)).await;
         }
     });
 }
 
-fn tell(app: &AppHandle, core: &Arc<AppCore>, found: &Available) {
+fn tell(app: &AppHandle, core: &Arc<AppCore>, found: &Available, auto: bool) {
     let (title, text) = {
         let c = core.catalog.lock();
-        (
-            c.t("updates.noticeTitle", &[]),
-            c.t("updates.noticeText", &[("version", &found.version)]),
-        )
+        let text = if auto { "updates.noticeAuto" } else { "updates.noticeText" };
+        (c.t("updates.noticeTitle", &[]), c.t(text, &[("version", &found.version)]))
     };
     crate::surface::notice(
         app,
@@ -327,6 +429,19 @@ fn sweep_old_downloads(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn installs_by_itself_only_when_the_pc_is_quiet() {
+        let away = Some(Duration::from_secs(6 * 60));
+        assert!(is_quiet(away, false, false, false));
+        // Someone is using it, or the system does not say.
+        assert!(!is_quiet(Some(Duration::from_secs(30)), false, false, false));
+        assert!(!is_quiet(None, false, false, false));
+        // A game or a film full screen, ASTRA recording, a call.
+        assert!(!is_quiet(away, true, false, false));
+        assert!(!is_quiet(away, false, true, false));
+        assert!(!is_quiet(away, false, false, true));
+    }
 
     #[test]
     fn hosts_are_read_from_https_addresses_only() {

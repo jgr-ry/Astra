@@ -2008,7 +2008,9 @@
       "beta": "beta",
       "releases": "Todas las versiones",
       "releasesHint": "Sus novedades y sus instaladores, en github.com/jgr-ry/Astra/releases.",
-      "open": "Abrir"
+      "open": "Abrir",
+      "autoInstall": "Instalar solas",
+      "autoInstallHint": "Las descarga en segundo plano y las instala cuando no estés usando el PC (nunca con un juego a pantalla completa, una llamada o una grabación). ASTRA se reinicia ya actualizada y te enseña las novedades."
     },
     "section": {
       "look": "La gota",
@@ -3576,7 +3578,8 @@
   },
   "updates": {
     "noticeTitle": "Actualización disponible",
-    "noticeText": "ASTRA {version} está lista para instalar."
+    "noticeText": "ASTRA {version} está lista para instalar.",
+    "noticeAuto": "ASTRA {version} se está descargando y se instalará sola cuando no estés usando el PC."
   },
   "timer": {
     "countdown": "Temporizador",
@@ -4059,7 +4062,7 @@
         "2": "Integraciones en vivo (GitHub, Vercel, Stripe, Cal.com) → para iniciar sesión, sus páginas en tu navegador; luego, cada servicio con tu permiso, solo mientras estén encendidas.",
         "3": "Tiempo → Open-Meteo: solo las coordenadas de la ciudad que elijas, nunca dónde estás.",
         "4": "Calendarios → los enlaces que añadas y, si conectas iCloud, Apple (caldav.icloud.com): solo las peticiones de tu calendario, con tu Apple ID y una contraseña de app. Cada 15 minutos. Con «Fotos de los contactos», también contacts.icloud.com una vez al día, solo para leer tus contactos.",
-        "5": "Actualizaciones → github.com/jgr-ry/Astra (Releases), al arrancar y cada 6 horas, para ver si hay versión nueva (lo apagas en Ajustes › Actualizaciones).",
+        "5": "Actualizaciones → github.com/jgr-ry/Astra (Releases), al arrancar y cada 6 horas, para ver si hay versión nueva y, si la hay, descargarla e instalarla cuando no uses el PC (lo cambias en Ajustes › Actualizaciones).",
         "6": "Móvil (LocalSend) → solo dentro de tu red de casa, apagado de serie, y no entra ningún archivo sin tu «Aceptar».",
         "7": "Letra de la canción → LRCLIB (lrclib.net): el título, el artista, el álbum y la duración de lo que suena, al empezar cada canción, solo si la enciendes con el botón de Música (apagada de serie; también en Ajustes › Funciones).",
         "8": "Dictado → huggingface.co (la página de OpenAI): solo la primera vez que lo usas, la descarga del modelo de voz. Tu voz se pasa a texto en tu PC y nunca sale de él.",
