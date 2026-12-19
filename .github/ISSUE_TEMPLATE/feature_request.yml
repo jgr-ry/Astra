@@ -1,0 +1,18 @@
+name: ✨ Idea or feature request
+description: Something ASTRA could do
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English, Spanish or Catalan. / Puedes escribir en español.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like ASTRA to do?
+      description: The situation you're in and how the island could help. Mock-ups welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it useful?

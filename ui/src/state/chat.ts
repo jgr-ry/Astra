@@ -549,10 +549,12 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
 
 /** Browser preview: a reply typed out word by word. */
 function demoReply(q: string, push: (t: string) => void, done: () => void): void {
-  const words =
-    `Claro. Sobre **"${q}"**: esto es una respuesta de prueba escrita poco a poco, como llegará la de verdad, para ver el panel crecer con el texto.\n\n- Con *formato*\n- Y \`código\``.split(
-      " ",
-    );
+  // A page that shows the chat (the README's pictures) may set its own answer.
+  const own = (globalThis as { astraDemoReply?: string }).astraDemoReply;
+  const words = (
+    own ??
+    `Claro. Sobre **"${q}"**: esto es una respuesta de prueba escrita poco a poco, como llegará la de verdad, para ver el panel crecer con el texto.\n\n- Con *formato*\n- Y \`código\``
+  ).split(" ");
   let i = 0;
   const timer = window.setInterval(() => {
     if (i >= words.length) {

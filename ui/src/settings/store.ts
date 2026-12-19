@@ -1,6 +1,7 @@
 // Settings state: one snapshot from Rust, edited optimistically and confirmed
 // (or rolled back) by the reply. Every window hears `astra://settings-changed`.
 
+import pkg from "../../../package.json";
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES } from "../panel/router";
 import { createSignal, type Accessor } from "solid-js";
@@ -99,7 +100,7 @@ export function createSettingsStore(initial: SettingsSnapshot | null, fallbackTa
 /** For the browser preview (`npm run dev` → /settings.html). */
 export function demoSnapshot(): SettingsSnapshot {
   return {
-    version: "0.1.0",
+    version: pkg.version,
     ai: {
       model: "claude-opus-5-5",
       webSearch: true,
@@ -278,7 +279,7 @@ export function demoSnapshot(): SettingsSnapshot {
     readOnly: [],
     actions: ["openApp", "openSettings", "openLink", "searchFiles", "openFile", "readFile", "media", "volume", "doNotDisturb", "screenshot", "clipboard"],
     // `?updates` shows the page with a release server set up.
-    updates: { current: "0.1.0", configured: new URLSearchParams(location.search).has("updates"), host: "github.com", supported: true },
+    updates: { current: pkg.version, configured: new URLSearchParams(location.search).has("updates"), host: "github.com", supported: true },
     // `?glass` shows the glass on; `?accent=wallpaper` the wallpaper's colour
     // (the preview's wallpaper, `?wallpaper=vivid|light|dark`).
     appearance: {

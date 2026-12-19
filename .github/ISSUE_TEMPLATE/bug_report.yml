@@ -1,0 +1,49 @@
+name: 🐞 Bug report
+description: Something in ASTRA doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time! / ¡Gracias por avisar! You can write in English, Spanish or Catalan.
+        Security issue? Please use [private reporting](https://github.com/jgr-ry/Astra/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Screenshots or a short video help a lot.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ASTRA version
+      description: Settings › About
+      placeholder: "0.6.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: System
+      options:
+        - Windows 11
+        - Windows 10
+        - Linux (X11)
+        - Linux (Wayland)
+    validations:
+      required: true
+  - type: dropdown
+    id: shape
+    attributes:
+      label: Shape
+      options:
+        - Island
+        - Notch
+        - Drop
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log (optional)
+      description: "%LOCALAPPDATA%\\ASTRA\\logs — read it first and remove anything you'd rather not share."
+      render: text

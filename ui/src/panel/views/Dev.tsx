@@ -17,13 +17,13 @@ import "./dev.css";
 
 const WIDTH = 440;
 /** The heading, a section's title and the padding. */
-const CHROME_H = 44;
+const CHROME_H = 60;
 const SECTION_H = 26;
 const ROW_H = 58;
 const ERROR_H = 30;
 /** Errors on show per build before the list scrolls. */
 const ERRORS_SHOWN = 4;
-const MAX_H = 380;
+const MAX_H = 400;
 
 /** The view's height for what it lists. */
 export function devHeight(servers: number, builds: DevBuild[]): number {

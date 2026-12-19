@@ -3,7 +3,8 @@
 .dv {
   position: absolute;
   inset: 0;
-  padding: 16px 16px 14px;
+  /* Room at the bottom for the page dots: a long list scrolls above them. */
+  padding: 16px 16px 30px;
   display: flex;
   flex-direction: column;
   gap: 6px;
