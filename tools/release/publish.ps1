@@ -10,7 +10,7 @@
 #
 # The release notes are the version's news (locales, whatsNew) in Spanish
 # and English. The GitHub Actions workflow (release.yml) then adds the Linux
-# packages to the same release.
+# packages to the same release (and leaves the signed installer as it is).
 #
 # Needs, once: tools\release\new-update-key.cmd (the key and its password),
 # and the GitHub CLI signed in on this PC (winget install GitHub.cli, then

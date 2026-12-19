@@ -1,45 +1,114 @@
-name: Installers
+name: Release
 
-# Versions are published from JoseGR's PC with tools/release/publish.cmd: it
-# builds the Windows installer, signs it with the update key (which lives
-# only on that PC) and creates the GitHub Release here with latest.json, the
-# manifest every installed ASTRA reads
+# Publishes a version as a GitHub Release of this repository — the place every
+# installed ASTRA looks for updates
 # (https://github.com/jgr-ry/Astra/releases/latest/download/latest.json).
 #
-# When that release is published, this workflow adds the Linux beta packages
-# (AppImage, .deb, .rpm) to it. Run by hand, it builds the Windows installer
-# and the Linux packages as test artifacts (unsigned: they cannot update
-# anyone).
+# Push a tag `v<version>` (the version in package.json and Cargo.toml) and
+# this builds the Windows installer and the Linux beta packages on GitHub's
+# machines and creates the release with the version's news (locales,
+# whatsNew) in Spanish and English.
+#
+# Updates: the installer is signed for ASTRA's updater only when the
+# repository has the secrets TAURI_SIGNING_PRIVATE_KEY and
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD (the key made by
+# tools/release/new-update-key.cmd). Then latest.json is published too and
+# installed copies update themselves. Without them the release is for
+# downloading by hand.
+#
+# A release made from JoseGR's PC (tools/release/publish.cmd, already signed)
+# is left as it is: this only adds the Linux packages to it.
+#
+# Run by hand (workflow_dispatch) it only builds, as test artifacts.
 on:
-  release:
-    types: [published]
+  push:
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   windows:
-    # The release's own installer is the one signed on JoseGR's PC.
-    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+      - name: The tag is the version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          c=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "::error::tag $GITHUB_REF_NAME but package.json says $v"; exit 1; }
+          [ "$v" = "$c" ] || { echo "::error::package.json $v, Cargo.toml $c"; exit 1; }
+      - name: Already published from JoseGR's PC?
+        id: existing
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null | grep -q '^latest.json$'; then
+            echo "done=true" >> "$GITHUB_OUTPUT"; echo "Signed release already there: left as it is."
+          else
+            echo "done=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v4
+        if: steps.existing.outputs.done != 'true'
         with:
           node-version: 22
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
+        if: steps.existing.outputs.done != 'true'
       - uses: Swatinem/rust-cache@v2
+        if: steps.existing.outputs.done != 'true'
       - run: npm ci
-      - name: NSIS installer (unsigned test build)
-        run: npx tauri build --config crates/astra-app/bundle/windows.json
+        if: steps.existing.outputs.done != 'true'
+      - name: NSIS installer
+        if: steps.existing.outputs.done != 'true'
+        shell: bash
+        run: |
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "Signed for ASTRA's updater."
+            npx tauri build --config crates/astra-app/bundle/windows.json --config crates/astra-app/bundle/updater.json
+          else
+            echo "::notice::No update key in this repository's secrets: the installer is for downloading by hand (no latest.json)."
+            npx tauri build --config crates/astra-app/bundle/windows.json
+          fi
+      - name: Notes (and latest.json when signed)
+        if: steps.existing.outputs.done != 'true'
+        shell: bash
+        run: |
+          setup=$(ls target/release/bundle/nsis/*-setup.exe | head -1)
+          node tools/release/notes.mjs --repo "$GITHUB_REPOSITORY" --out release --setup "$setup"
+          cp "$setup" release/
+          [ -f "$setup.sig" ] && cp "$setup.sig" release/ || true
+          ls -la release
       - uses: actions/upload-artifact@v4
+        if: steps.existing.outputs.done != 'true'
         with:
-          name: astra-windows-installer
-          path: target/release/bundle/nsis/*.exe
+          name: astra-windows
+          path: release/
+      - name: The release
+        if: startsWith(github.ref, 'refs/tags/') && steps.existing.outputs.done != 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ASTRA ${{ github.ref_name }}
+          body_path: release/NOTES.md
+          make_latest: "true"
+          files: |
+            release/*-setup.exe
+            release/*-setup.exe.sig
+            release/latest.json
 
   linux:
+    needs: windows
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -55,19 +124,18 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: npm ci
-      - name: AppImage, .deb and .rpm (unsigned test builds)
+      - name: AppImage, .deb and .rpm
         run: npx tauri build --config crates/astra-app/bundle/linux.json
       - uses: actions/upload-artifact@v4
         with:
-          name: astra-linux-packages
+          name: astra-linux
           path: |
             target/release/bundle/appimage/*.AppImage
             target/release/bundle/deb/*.deb
             target/release/bundle/rpm/*.rpm
-      - if: github.event_name == 'release'
+      - if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.release.tag_name }}
           files: |
             target/release/bundle/appimage/*.AppImage
             target/release/bundle/deb/*.deb

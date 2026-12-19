@@ -34,6 +34,11 @@ Solo instala lo que va firmado con la clave de JoseGR. Se compila, se firma y se
 
 `tools\dev\installer-old.cmd` hace el mismo instalador con la versión `0.0.1` (sin firmar: no hace falta). Instálalo y, en Ajustes › Actualizaciones, *Buscar*: debe ofrecer la última publicada, descargarla, comprobar su firma, instalarla y volver a abrir ASTRA ya actualizada.
 
-## Linux y GitHub Actions
+## Publicar desde GitHub (sin el PC)
 
-`publish.cmd` publica el instalador de Windows firmado. `release.yml` añade los paquetes de Linux cuando se publica una release y, lanzado a mano, compila el instalador de Windows y los de Linux como **builds de prueba, sin firmar** (artefactos del workflow: ninguna copia instalada se actualiza con ellos). No le des la clave a GitHub: se publica desde tu PC o no se publica.
+También se publica empujando una etiqueta: `git tag v0.6.1 && git push origin v0.6.1` (la versión de `package.json` y `Cargo.toml`). GitHub Actions (`release.yml`) compila en sus máquinas el instalador de Windows y los paquetes de Linux y crea la release con las novedades en español e inglés (`tools/release/notes.mjs`).
+
+- **Con la clave en los secretos del repositorio** (*Settings › Secrets and variables › Actions*: `TAURI_SIGNING_PRIVATE_KEY` con el contenido de `%USERPROFILE%\.tauri\astra-updater.key`, y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` con su contraseña), el instalador sale firmado y con `latest.json`: las copias instaladas se actualizan solas, igual que con `publish.cmd`.
+- **Sin ellos**, la release es para descargarla a mano (sin `latest.json`): ninguna copia instalada se actualiza con ella.
+
+Una release hecha desde el PC con `publish.cmd` no se toca: el workflow solo le añade los paquetes de Linux.
