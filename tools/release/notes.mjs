@@ -35,6 +35,20 @@ const es = news("es-ES");
 const en = news("en-US");
 
 const setupName = args.setup ? basename(args.setup) : `ASTRA_${version}_x64-setup.exe`;
+// Installed copies are only offered a signed build (latest.json): the notes
+// must not promise it otherwise.
+const signed = Boolean(args.setup) && existsSync(`${args.setup}.sig`);
+const updates = signed
+  ? {
+      es: "Las copias ya instaladas se actualizan solas.",
+      en: "Installed copies update themselves.",
+      end: "\nEvery update is signed: ASTRA only installs packages carrying JoseGR's update signature.\n",
+    }
+  : {
+      es: "Si ya tienes ASTRA, instálalo encima: esta versión no se ofrece sola y tus ajustes se conservan.",
+      en: "If you already have ASTRA, install it on top: this version is not offered automatically and your settings are kept.",
+      end: "",
+    };
 const body = `## Novedades
 
 ${es.join("\n")}
@@ -45,18 +59,16 @@ ${en.join("\n")}
 
 ---
 
-**Windows 10 / 11:** descarga **${setupName}** y ábrelo (no pide administrador). El instalador aún no está firmado con un certificado: si Windows dice *Windows protegió tu PC*, pulsa *Más información* → *Ejecutar de todas formas*. Las copias ya instaladas se actualizan solas.
+**Windows 10 / 11:** descarga **${setupName}** y ábrelo (no pide administrador). El instalador aún no está firmado con un certificado: si Windows dice *Windows protegió tu PC*, pulsa *Más información* → *Ejecutar de todas formas*. ${updates.es}
 
-**Windows 10 / 11:** download **${setupName}** and open it (no admin needed). The installer is not code-signed yet: if Windows says *Windows protected your PC*, choose *More info* → *Run anyway*. Installed copies update themselves.
+**Windows 10 / 11:** download **${setupName}** and open it (no admin needed). The installer is not code-signed yet: if Windows says *Windows protected your PC*, choose *More info* → *Run anyway*. ${updates.en}
 
 **Linux (beta):** AppImage, \`.deb\` and \`.rpm\` below.
-
-Every update is signed: ASTRA only installs packages carrying JoseGR's update signature.
-`;
+${updates.end}`;
 writeFileSync(`${out}/NOTES.md`, body);
 console.log(`NOTES.md for ${tag}`);
 
-if (args.setup && existsSync(`${args.setup}.sig`)) {
+if (signed) {
   const entry = {
     url: `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(setupName)}`,
     signature: readFileSync(`${args.setup}.sig`, "utf8").trim(),
