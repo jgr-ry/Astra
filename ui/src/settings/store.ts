@@ -89,7 +89,8 @@ export function createSettingsStore(initial: SettingsSnapshot | null, fallbackTa
       setSnap({ ...before, autostart: enabled });
       if (!IS_TAURI) return;
       const r = await settingsBridge.autostart(enabled);
-      if (!r.ok) {
+      if (r.ok) setError(null);
+      else {
         setSnap(before);
         setError(r.error);
       }

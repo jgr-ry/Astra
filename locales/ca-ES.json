@@ -2010,14 +2010,26 @@
       "autoInstall": "Instal·lar-les soles",
       "autoInstallHint": "Les descarrega en segon pla i les instal·la quan no facis servir el PC (mai amb un joc a pantalla completa, una trucada o una gravació). ASTRA es reinicia ja actualitzada i et mostra les novetats."
     },
-    "section": {
-      "look": "La gota",
-      "alerts": "Avisos",
-      "pc": "El teu PC",
-      "ai": "IA i agents",
+    "cat": {
+      "home": "Inici",
+      "features": "Funcions",
+      "island": "Illa i panell",
+      "look": "Aspecte",
+      "alerts": "Avisos i sons",
+      "ai": "IA i veu",
+      "phone": "iPhone i mòbil",
       "connect": "Connexions",
-      "input": "Teclat i accessibilitat"
+      "general": "General",
+      "privacy": "Privadesa i còpies",
+      "astra": "Actualitzacions i ASTRA"
     },
+    "tab": {
+      "ai": "Xat i IA"
+    },
+    "back": "Enrere",
+    "forward": "Endavant",
+    "forwardTo": "Ves a {page}",
+    "inUse": "{on} de {total} en ús",
     "connect": {
       "make": "Crea una clau",
       "makeHint": "Copia-la en aquella pàgina i torna aquí: l'ASTRA la reconeix i la deses amb un clic.",
@@ -2776,7 +2788,6 @@
       "googleInfo": "Si els teus llums són a Google Home, afegeix-los a Home Assistant (gairebé tots tenen integració pròpia) i connecta Home Assistant aquí. Si vols continuar fent servir la veu, la integració Google Assistant de Home Assistant (o Home Assistant Cloud) comparteix aquests dispositius amb Google Home."
     },
     "backTo": "Torna a {page}",
-    "backKeys": "Enrere: Alt+← o el botó «enrere» del ratolí",
     "dev": {
       "title": "Programació",
       "note": "Només mira la llista de processos i ports del teu PC; res no en surt ni es desa. Per saber el títol de la teva web demana la pàgina un cop a localhost, mai a la xarxa.",
@@ -3940,6 +3951,12 @@
       "8": "Configuració: botó «‹ Enrere» (també Alt+← i el botó enrere del ratolí), Funcions en 5 grups i tot es fa amb el teclat.",
       "9": "Menys memòria: l'illa en repòs gasta menys, un sol Whisper per al dictat i «Ei ASTRA», i un procés de WebView2 menys.",
       "10": "Arranjaments: el volum ja surt mentre presentes o comparteixes pantalla (amb l'avís de Windows), i més petits detalls."
+    },
+    "v0_6_6": {
+      "1": "Configuració nova i més fàcil: 11 categories al lateral en lloc de 25 pàgines, i les pàgines de cadascuna com a pestanyes a dalt.",
+      "2": "Botons d'enrere i endavant sempre al seu lloc, sense tapar res. Et tornen just on eres, també amb Alt+← i Alt+→ o els botons laterals del ratolí.",
+      "3": "Les llistes llargues surten plegades, amb quantes coses tens en ús. El cercador obre la que toca.",
+      "4": "Si tornes enrere amb el teclat mentre escrius en un ajust, ja no es perd el que has escrit."
     },
     "v0_6_5": {
       "1": "Actualitzacions noves i sense embolics: ASTRA mira l'última versió publicada a github.com/jgr-ry/Astra, la descarrega, comprova que ha arribat sencera i s'actualitza sola. Ja no calen claus ni signatures.",

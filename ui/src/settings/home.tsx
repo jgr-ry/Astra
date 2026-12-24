@@ -1,12 +1,12 @@
 // Settings › Home: where Settings opens. A live preview of the drop, notch
 // or island as it looks now (shape, theme, the drop's colour, the accent),
-// with those four choices beside it, and the most used switches. Every
+// with the main choices beside it, and the most used switches. Every
 // control here is the same setting as on its own page (meta.ts HOME_SWITCHES).
 
 import { createSignal, For, onCleanup, Show, type JSX } from "solid-js";
 import { ShapePreview } from "../shared/ShapePreview";
-import { accentOf, ASTRA_BLUE } from "../shared/look";
-import type { AccentSource, AstraMode, DisplayMode, DropTone, FeaturesConfig, GeneralConfig, PersonalityConfig, ThemePref } from "../shared/bridge";
+import { accentOf } from "../shared/look";
+import type { AstraMode, DisplayMode, FeaturesConfig, GeneralConfig, PersonalityConfig, ThemePref } from "../shared/bridge";
 import { IS_TAURI, notificationsBridge, personalityBridge } from "../shared/bridge";
 import { MODES } from "./personality";
 import { Chevron, Page, Segmented } from "./controls";
@@ -18,11 +18,9 @@ import type { SettingsStore } from "./store";
 /** Each quick switch's glyph (24×24, drawn in white or the text colour). */
 const GLYPH: Record<string, string> = {
   dnd: "M14.5 4.2A8 8 0 1 0 19.8 13a6.3 6.3 0 0 1-5.3-8.8Z",
-  mascot: "M12 7c4.2 0 7.3 2.8 7.3 6.6 0 3.7-3.1 6.4-7.3 6.4s-7.3-2.7-7.3-6.4C4.7 9.8 7.8 7 12 7ZM12 7c0-1.8.6-3.1 1.9-4.1M9.6 12.6v1.2M14.4 12.6v1.2M10.6 16.3a2 2 0 0 0 2.8 0",
   sounds: "M5 9.5h3l4-3.5v12l-4-3.5H5ZM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11",
   gameMode: "M7.5 8h9a4 4 0 0 1 3.9 4.9l-.8 3.4a2 2 0 0 1-3.4.9L14.5 15h-5l-1.7 2.2a2 2 0 0 1-3.4-.9l-.8-3.4A4 4 0 0 1 7.5 8ZM8 10.5v3M6.5 12h3M15.5 11h.01M17 13h.01",
   media: "M9 17.5V6l10-2v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM19 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z",
-  lyrics: "M4 6h11M4 10h11M4 14h7M17 18.5V9l3-1M17 18.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z",
   chat: "M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V16h0a2.5 2.5 0 0 1-2-2.5Z",
   agents: "M5 7l4 5-4 5M11 17h8",
   notifications: "M12 4a5 5 0 0 0-5 5v3.5L5.5 15h13L17 12.5V9a5 5 0 0 0-5-5Zm-2 13a2 2 0 0 0 4 0",
@@ -54,12 +52,6 @@ export function HomePage(props: { store: SettingsStore }): JSX.Element {
   const reduced = () => s().motion.preset === "reduced" || (s().motion.followSystem && s().systemReducedMotion);
   const [open, setOpen] = createSignal(true);
   const [hover, setHover] = createSignal(false);
-
-  const systemAccent = () => s().systemLook?.accent ?? null;
-  const swatch = (a: AccentSource) => (a === "astra" ? ASTRA_BLUE : a === "wallpaper" ? (s().wallpaper?.accent ?? systemAccent() ?? ASTRA_BLUE) : (systemAccent() ?? ASTRA_BLUE));
-  const accentName = (a: AccentSource) => (a === "astra" ? t("appearance.accentAstra") : a === "wallpaper" ? t("appearance.accentWallpaper") : t("appearance.accentWindows"));
-  // The wallpaper's colour only where it can be read (Windows).
-  const sources = (): AccentSource[] => (s().platform?.os === "linux" ? ["windows", "astra"] : ["windows", "wallpaper", "astra"]);
 
   const value = (sw: HomeSwitch): boolean =>
     sw.domain === "features"
@@ -135,46 +127,6 @@ export function HomePage(props: { store: SettingsStore }): JSX.Element {
                 ]}
                 onChange={(v) => void props.store.update("appearance", { theme: v })}
               />
-            </div>
-            <div class="home-field">
-              <span class="home-field-label">{t("appearance.tone")}</span>
-              <Segmented<DropTone>
-                label={t("appearance.tone")}
-                value={s().appearance.dropTone ?? "dark"}
-                options={[
-                  { value: "dark", label: t("appearance.toneDark") },
-                  { value: "light", label: t("appearance.toneLight") },
-                  { value: "system", label: t("appearance.toneSystem") },
-                ]}
-                onChange={(v) => void props.store.update("appearance", { dropTone: v })}
-              />
-            </div>
-            <div class="home-field">
-              <span class="home-field-label" id="home-accent">
-                {t("home.accent")}
-              </span>
-              <div class="swatches" role="radiogroup" aria-labelledby="home-accent">
-                <For each={sources()}>
-                  {(a) => {
-                    const name = () => accentName(a);
-                    const on = () => (s().appearance.accent ?? "windows") === a;
-                    return (
-                      <button
-                        type="button"
-                        class="swatch-button"
-                        role="radio"
-                        aria-checked={on()}
-                        aria-label={name()}
-                        title={name()}
-                        data-on={on() ? "" : undefined}
-                        style={{ "--swatch": swatch(a) }}
-                        onClick={() => void props.store.update("appearance", { accent: a })}
-                      />
-                    );
-                  }}
-                </For>
-                <span class="swatch-name">{accentName(s().appearance.accent ?? "windows")}</span>
-              </div>
             </div>
           </div>
         </div>

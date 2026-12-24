@@ -88,6 +88,10 @@ const PREVIEW_REMOTE: RemoteSetup = {
 };
 const PREVIEW_SHORTCUTS: ShortcutsStatus = { on: true, port: 50123, urls: ["http://192.168.1.20:50123/push"], error: null };
 
+type Tab = "airpods" | "iphone" | "icloud" | "shortcuts";
+/** The tab left open: coming back to the page finds it so. */
+let lastTab: Tab | null = null;
+
 export function ApplePage(props: P): JSX.Element {
   const t = (k: string, a?: Args) => props.store.catalog().t(`settings.apple.${k}`, a);
   const s = () => props.store.snap()!;
@@ -243,10 +247,13 @@ export function ApplePage(props: P): JSX.Element {
   // The page is long: four tabs (AirPods · iPhone · iCloud · Atajos), every
   // one in the page so the search finds its rows; a hit in a hidden one asks
   // for it (`astra-tab`, Settings.tsx `reveal`). `?tab=` in the preview.
-  type Tab = "airpods" | "iphone" | "icloud" | "shortcuts";
   const TABS: Tab[] = ["airpods", "iphone", "icloud", "shortcuts"];
   const first = new URLSearchParams(location.search).get("tab") as Tab | null;
-  const [tab, setTab] = createSignal<Tab>(first && TABS.includes(first) ? first : "airpods");
+  const [tab, setTabNow] = createSignal<Tab>(lastTab ?? (first && TABS.includes(first) ? first : "airpods"));
+  const setTab = (id: Tab) => {
+    lastTab = id;
+    setTabNow(id);
+  };
   let panels!: HTMLDivElement;
   onMount(() => {
     const show = (e: Event) => {

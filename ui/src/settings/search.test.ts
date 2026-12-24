@@ -4,7 +4,7 @@ import es from "../../../locales/es-ES.json";
 import ca from "../../../locales/ca-ES.json";
 import { withCurrent } from "./options";
 import { fold, marks, pageMatches, settingMatches } from "./search";
-import { FEATURES, HOME_SWITCHES, homeSwitches, pagePick, PAGES, SECTION_OF } from "./meta";
+import { FEATURES, HOME_SWITCHES, CATEGORIES, categoryOf, homeSwitches, pagePick, PAGES } from "./meta";
 import { ROWS } from "./rows";
 
 describe("Settings search", () => {
@@ -125,13 +125,17 @@ describe("Settings pages", () => {
     expect(pagePick("nonsense")).toBe("home");
   });
 
-  it("puts every page in a section, Home first and without one", () => {
-    expect(PAGES[0]).toBe("home");
-    expect(SECTION_OF.home).toBeNull();
-    // A section's pages sit together, so its title shows once.
-    const order = PAGES.map((p) => SECTION_OF[p]).filter((s): s is string => s !== null);
-    const runs = order.filter((s, i) => i === 0 || order[i - 1] !== s);
-    expect(new Set(runs).size).toBe(runs.length);
+  it("puts every page in exactly one category, Home first, each named", () => {
+    expect(CATEGORIES[0].id).toBe("home");
+    const placed = CATEGORIES.flatMap((c) => [...c.pages]);
+    expect([...placed].sort()).toEqual([...PAGES, "about"].sort());
+    expect(categoryOf("sounds").id).toBe("alerts");
+    for (const cat of [es, en, ca]) {
+      const names = (cat as { settings: { cat: Record<string, string> } }).settings.cat;
+      for (const c of CATEGORIES) expect(names[c.id], c.id).toBeTruthy();
+    }
+    // Few enough to be seen without scrolling.
+    expect(CATEGORIES.length).toBeLessThanOrEqual(12);
   });
 
   it("indexes each setting on one page only (docs/adr/0011)", () => {

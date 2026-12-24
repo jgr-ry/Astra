@@ -4,7 +4,7 @@
 import type { ActionKind, FeatureId, PlatformInfo, SoundEvent } from "../shared/bridge";
 import type { Cue } from "../shared/sound";
 
-/** Sidebar pages, top to bottom ("about" sits apart, at the bottom). Each
+/** Settings' pages ("about" apart); CATEGORIES says where each one shows. Each
  *  setting has exactly one home (docs/adr/0011); Home only gathers shortcuts
  *  to a few of them (HOME_SWITCHES) and is where Settings opens. */
 export const PAGES = [
@@ -35,37 +35,26 @@ export const PAGES = [
   "developer",
 ] as const;
 
-/** The sidebar's sections: a title shows above the first page of each one.
- *  Home, General and Features first; then the drop (its top, its panel,
- *  Today, how it looks), alerts, AI and agents, connections, keyboard and
- *  accessibility, your PC. */
-export const SECTION_OF: Record<(typeof PAGES)[number], string | null> = {
-  home: null,
-  general: null,
-  features: null,
-  drop: "look",
-  panel: "look",
-  today: "look",
-  appearance: "look",
-  personality: "look",
-  notifications: "alerts",
-  sounds: "alerts",
-  ai: "ai",
-  claude: "ai",
-  dictation: "ai",
-  automations: "ai",
-  integrations: "connect",
-  phone: "connect",
-  apple: "connect",
-  smartHome: "connect",
-  shortcuts: "input",
-  accessibility: "input",
-  system: "pc",
-  privacy: "pc",
-  backups: "pc",
-  updates: "pc",
-  developer: "pc",
-};
+/** The sidebar: a few categories, each with its pages as tabs at the top of
+ *  the window (Settings.tsx; ADR 0025). Every page is in exactly one; a
+ *  category opens on its first page and takes its tile's look. "astra" sits
+ *  apart, at the bottom. */
+export const CATEGORIES: { id: string; pages: readonly [PageId | "about", ...(PageId | "about")[]] }[] = [
+  { id: "home", pages: ["home"] },
+  { id: "features", pages: ["features"] },
+  { id: "island", pages: ["drop", "panel", "today"] },
+  { id: "look", pages: ["appearance", "personality", "accessibility"] },
+  { id: "alerts", pages: ["notifications", "sounds"] },
+  { id: "ai", pages: ["ai", "dictation", "claude", "automations"] },
+  { id: "phone", pages: ["apple", "phone"] },
+  { id: "connect", pages: ["integrations", "smartHome"] },
+  { id: "general", pages: ["general", "shortcuts", "system"] },
+  { id: "privacy", pages: ["privacy", "backups"] },
+  { id: "astra", pages: ["updates", "about", "developer"] },
+];
+
+/** The category a page is in. */
+export const categoryOf = (page: PageId | "about") => CATEGORIES.find((c) => c.pages.includes(page)) ?? CATEGORIES[0];
 
 /** Pages that moved: an old link opens their new home. */
 export const MOVED: Record<string, (typeof PAGES)[number]> = {
@@ -147,11 +136,9 @@ export interface HomeSwitch {
 /** Home's quick switches, in order: the most used ones. */
 export const HOME_SWITCHES: HomeSwitch[] = [
   { id: "dnd", domain: "general", key: "doNotDisturb", page: "notifications" },
-  { id: "mascot", domain: "personality", key: "mascot", page: "personality" },
   { id: "sounds", domain: "general", key: "sounds", page: "sounds" },
   { id: "gameMode", domain: "general", key: "gameMode", page: "notifications", needs: "fullscreen" },
   { id: "media", domain: "features", key: "media", page: "features" },
-  { id: "lyrics", domain: "features", key: "lyrics", page: "features" },
   { id: "chat", domain: "features", key: "chat", page: "ai" },
   { id: "agents", domain: "features", key: "agents", page: "claude" },
   { id: "notifications", domain: "features", key: "notifications", page: "notifications", needs: "notifications" },

@@ -84,7 +84,11 @@ export function IslandAlertsGroups(props: { store: SettingsStore }): JSX.Element
   return (
     <For each={GROUPS}>
       {(g) => (
-        <Group title={t(`group.${g.title}`)} note={g.title === "more" ? t("note") : undefined}>
+        <Group
+          title={t(`group.${g.title}`)}
+          fold="closed"
+          summary={props.store.catalog().t("settings.inUse", { on: String(g.rows.filter((r) => quick()[r.id] !== false).length), total: String(g.rows.length) })}
+          note={g.title === "more" ? t("note") : undefined}>
           <For each={g.rows}>
             {(r) => (
               <Row label={t(`${r.id}.label`)} description={t(`${r.id}.hint`)}>

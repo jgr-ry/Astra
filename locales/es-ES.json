@@ -2010,14 +2010,26 @@
       "autoInstall": "Instalar solas",
       "autoInstallHint": "Las descarga en segundo plano y las instala cuando no estés usando el PC (nunca con un juego a pantalla completa, una llamada o una grabación). ASTRA se reinicia ya actualizada y te enseña las novedades."
     },
-    "section": {
-      "look": "La gota",
-      "alerts": "Avisos",
-      "pc": "Tu PC",
-      "ai": "IA y agentes",
+    "cat": {
+      "home": "Inicio",
+      "features": "Funciones",
+      "island": "Isla y panel",
+      "look": "Aspecto",
+      "alerts": "Avisos y sonidos",
+      "ai": "IA y voz",
+      "phone": "iPhone y móvil",
       "connect": "Conexiones",
-      "input": "Teclado y accesibilidad"
+      "general": "General",
+      "privacy": "Privacidad y copias",
+      "astra": "Actualizaciones y ASTRA"
     },
+    "tab": {
+      "ai": "Chat e IA"
+    },
+    "back": "Atrás",
+    "forward": "Adelante",
+    "forwardTo": "Ir a {page}",
+    "inUse": "{on} de {total} en uso",
     "connect": {
       "make": "Crear clave",
       "makeHint": "Cópiala en esa página y vuelve aquí: ASTRA la reconoce y la guardas con un clic.",
@@ -2776,7 +2788,6 @@
       "googleInfo": "Si tus luces están en Google Home, añádelas a Home Assistant (casi todas tienen integración propia) y conecta Home Assistant aquí. Si además quieres seguir usando la voz, la integración Google Assistant de Home Assistant (o Home Assistant Cloud) comparte esos dispositivos con Google Home."
     },
     "backTo": "Volver a {page}",
-    "backKeys": "Atrás: Alt+← o el botón «atrás» del ratón",
     "dev": {
       "title": "Programación",
       "note": "Solo mira la lista de procesos y puertos de tu PC; nada sale de él ni se guarda. Para conocer el título de tu web le pide la página una vez a localhost, nunca a la red.",
@@ -3940,6 +3951,12 @@
       "8": "Ajustes: botón «‹ Atrás» (también Alt+← y el botón atrás del ratón), Funciones en 5 grupos y todo se maneja con el teclado.",
       "9": "Menos memoria: la isla en reposo gasta menos, un solo Whisper para dictado y «Oye ASTRA», y un proceso de WebView2 menos.",
       "10": "Arreglos: el volumen ya sale mientras presentas o compartes pantalla (con el aviso de Windows), y más pequeños detalles."
+    },
+    "v0_6_6": {
+      "1": "Ajustes nuevos y más fáciles: 11 categorías en el lateral en vez de 25 páginas, y las páginas de cada una como pestañas arriba.",
+      "2": "Botones de atrás y adelante siempre en su sitio, sin tapar nada. Te devuelven justo a donde estabas, también con Alt+← y Alt+→ o los botones laterales del ratón.",
+      "3": "Las listas largas salen plegadas, con cuántas cosas tienes en uso. El buscador abre la que toca.",
+      "4": "Si vuelves atrás con el teclado mientras escribes en un ajuste, ya no se pierde lo escrito."
     },
     "v0_6_5": {
       "1": "Actualizaciones nuevas y sin líos: ASTRA mira la última versión publicada en github.com/jgr-ry/Astra, la descarga, comprueba que ha llegado entera y se actualiza sola. Ya no hacen falta claves ni firmas.",

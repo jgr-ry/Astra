@@ -1,14 +1,16 @@
-// ASTRA Settings: a sidebar of categories (with a search that finds pages and
-// single settings) and the chosen page. Home opens first.
+// ASTRA Settings: a sidebar with a few categories (and a search that finds
+// pages and single settings), a bar at the top with back, forward and the
+// category's pages as tabs, and the chosen page under it. Home opens first.
 
 import { ApplePage } from "./apple";
 import { SmartHomePage } from "./smartHome";
-import { createMemo, createSignal, For, Match, onCleanup, onMount, Show, Switch, type JSX } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Match, onCleanup, onMount, Show, Switch, type JSX } from "solid-js";
 import { on } from "../shared/bridge";
 import logoUrl from "../assets/astra-logo.svg";
 import { AutomationsPage } from "./automations";
 import { UpdatesPage } from "./updates";
-import { pagePick, PAGES, SECTION_OF, type PageId } from "./meta";
+import { emptyTrail, step as stepIn, visit, type Trail } from "./history";
+import { CATEGORIES, categoryOf, pagePick, type PageId } from "./meta";
 import { onGoToPage } from "./nav";
 import { marks, pageMatches, settingMatches, type SettingEntry } from "./search";
 import { ROWS } from "./rows";
@@ -43,7 +45,7 @@ import {
 export { pagePick };
 
 type Id = PageId | "about";
-const ORDER: Id[] = [...PAGES, "about"];
+const ORDER: Id[] = CATEGORIES.flatMap((c) => [...c.pages]);
 
 /** Is the user asking for less motion (ASTRA's own setting or the system's)? */
 const reducedMotion = () => document.documentElement.hasAttribute("data-reduced") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -57,32 +59,50 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
   let content!: HTMLElement;
   let search!: HTMLInputElement;
   let list!: HTMLDivElement;
-  // Where you came from (and how far down it was), for «‹ Atrás»: every
-  // move between pages, from the sidebar, a search result or a row that
-  // sends you elsewhere. The newest last; twenty at most.
-  const [trail, setTrail] = createSignal<{ page: Id; scroll: number }[]>([]);
-  const setCurrent = (page: string, back?: { scroll: number }) => {
+  // Where you have been (and how far down each page was), for the ‹ › at the
+  // top: every move counts, from the sidebar, a tab, a search result or a row
+  // that sends you elsewhere.
+  const [trail, setTrail] = createSignal<Trail<Id>>(emptyTrail<Id>());
+  const [scrolled, setScrolled] = createSignal(false);
+  const here = () => ({ page: current(), scroll: content?.scrollTop ?? 0 });
+  let returning = 0;
+  const show = (next: Id, scroll: number) => {
+    // A field saves when it loses the focus, and one taken off the page never
+    // does: leaving with Alt+← lost what was being typed.
+    const field = document.activeElement;
+    if (field instanceof HTMLElement && content.contains(field)) field.blur();
+    setDir(ORDER.indexOf(next) < ORDER.indexOf(current()) ? "up" : "down");
+    setCurrentRaw(next);
+    content.scrollTop = scroll;
+    cancelAnimationFrame(returning);
+    // Going back: a page whose lists are still arriving is too short at first.
+    const until = performance.now() + 600;
+    const settle = () => {
+      if (Math.abs(content.scrollTop - scroll) < 1 || performance.now() > until) return;
+      content.scrollTop = scroll;
+      returning = requestAnimationFrame(settle);
+    };
+    if (scroll > 0) returning = requestAnimationFrame(settle);
+  };
+  const setCurrent = (page: string) => {
     props.store.clearError();
     const next = pagePick(page);
-    if (next !== current()) {
-      if (!back) setTrail((t) => [...t, { page: current(), scroll: content?.scrollTop ?? 0 }].slice(-20));
-      setDir(ORDER.indexOf(next) < ORDER.indexOf(current()) ? "up" : "down");
-      setCurrentRaw(next);
-      // A page opens at its top, not where the last one was scrolled to;
-      // going back, where it was left.
-      if (content) content.scrollTop = 0;
-      if (back) requestAnimationFrame(() => content && (content.scrollTop = back.scroll));
-    }
+    if (next === current()) return;
+    setTrail((t) => visit(t, here()));
+    // A page opens at its top, not where the last one was scrolled to.
+    show(next, 0);
   };
-  const goBack = () => {
-    const last = trail().at(-1);
-    if (!last) return;
-    setTrail((t) => t.slice(0, -1));
-    setCurrent(last.page, { scroll: last.scroll });
+  const travel = (way: "back" | "forward") => {
+    const s = stepIn(trail(), here(), way);
+    if (!s) return;
+    props.store.clearError();
+    setTrail(s.trail);
+    show(s.to.page, s.to.scroll);
   };
-  const backTitle = () => {
-    const last = trail().at(-1);
-    return last ? t(`${last.page}.title`) : "";
+  const ahead = (way: "back" | "forward") => (way === "back" ? trail().past.at(-1) : trail().future[0]);
+  const travelLabel = (way: "back" | "forward") => {
+    const to = ahead(way);
+    return to ? t(way === "back" ? "backTo" : "forwardTo", { page: t(`${to.page}.title`) }) : t(way);
   };
   const [query, setQuery] = createSignal("");
   const [picked, setPicked] = createSignal<string | null>(null);
@@ -90,49 +110,46 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
   void on<string>("astra://settings-page", (page) => setCurrent(page));
   onCleanup(onGoToPage(setCurrent));
 
-  // Ctrl+F: to the search, as in an app's own settings. Alt+← and the
-  // mouse's back button: back to the page you came from.
+  // Ctrl+F: to the search, as in an app's own settings. Alt+← and Alt+→, and
+  // the mouse's side buttons: back and forward.
   onMount(() => {
     const key = (e: KeyboardEvent) => {
       if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === "f") {
         e.preventDefault();
         search.focus();
         search.select();
-      } else if (e.altKey && !e.ctrlKey && e.key === "ArrowLeft" && trail().length) {
+      } else if (e.altKey && !e.ctrlKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
         e.preventDefault();
-        goBack();
+        travel(e.key === "ArrowLeft" ? "back" : "forward");
       }
     };
     const mouse = (e: MouseEvent) => {
-      if (e.button === 3 && trail().length) {
+      if (e.button === 3 || e.button === 4) {
         e.preventDefault();
-        goBack();
+        travel(e.button === 3 ? "back" : "forward");
       }
     };
     window.addEventListener("keydown", key);
     window.addEventListener("mouseup", mouse);
     onCleanup(() => {
+      cancelAnimationFrame(returning);
       window.removeEventListener("keydown", key);
       window.removeEventListener("mouseup", mouse);
     });
   });
 
-  // Pages this PC has: every PC has Usage and battery (screen time, play
-  // time); its battery saving shows on laptops only.
-  const here = createMemo<Id[]>(() => [...PAGES]);
-
-  // Each page's title plus words people search for, in the current language.
+  // The search's pages: each one's title plus words people search for, in the
+  // current language ("licencia", "versión" find About).
   const pages = createMemo<Id[]>(() => {
     const q = query().trim();
-    if (!q) return here();
-    // About is searched too ("licencia", "versión").
-    return [...here(), "about" as const].filter((id) => pageMatches(`${t(`${id}.title`)} ${has(`${id}.keywords`) ? t(`${id}.keywords`) : ""}`, q));
+    if (!q) return [];
+    return ORDER.filter((id) => pageMatches(`${t(`${id}.title`)} ${has(`${id}.keywords`) ? t(`${id}.keywords`) : ""}`, q));
   });
 
   // Single settings: their label, hint and details.
   const entries = createMemo<SettingEntry[]>(() => {
     const out: SettingEntry[] = [];
-    for (const page of [...here(), "about" as const]) {
+    for (const page of ORDER) {
       for (const key of ROWS[page]) {
         if (!has(key)) continue;
         const extra = [`${key}Hint`, `${key}Info`].filter(has).map((k) => t(k));
@@ -205,12 +222,23 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
     <button class="cat" data-on={current() === id ? "" : undefined} aria-current={current() === id ? "page" : undefined} onClick={() => setCurrent(id)}>
       <Tile look={PAGE_LOOK[id]} />
       <span class="cat-name">
-        <Show when={query().trim()} fallback={t(`${id}.title`)}>
-          <Highlighted text={t(`${id}.title`)} />
-        </Show>
+        <Highlighted text={t(`${id}.title`)} />
       </span>
     </button>
   );
+
+  // A category: lit on any of its pages; it opens on the first.
+  const category = (c: (typeof CATEGORIES)[number]) => {
+    const on = () => categoryOf(current()) === c;
+    return (
+      <button class="cat" data-on={on() ? "" : undefined} aria-current={on() ? "true" : undefined} onClick={() => setCurrent(c.pages[0])}>
+        <Tile look={PAGE_LOOK[c.pages[0]]} />
+        <span class="cat-name">{t(`cat.${c.id}`)}</span>
+      </button>
+    );
+  };
+  const MAIN = CATEGORIES.filter((c) => c.id !== "home" && c.id !== "astra");
+  const ASTRA = CATEGORIES.find((c) => c.id === "astra")!;
 
   // Home: the sidebar's first entry, with ASTRA's mark, as an account card.
   const home = () => (
@@ -224,6 +252,24 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
   );
 
   const look = () => PAGE_LOOK[current()] ?? null;
+  const tabs = () => categoryOf(current()).pages;
+  const tabName = (id: Id) => (has(`tab.${id}`) ? t(`tab.${id}`) : t(`${id}.title`));
+  let tabBar: HTMLElement | undefined;
+  // A narrow window: the chosen tab is always in sight.
+  createEffect(() => {
+    current();
+    queueMicrotask(() => {
+      const el = tabBar?.querySelector<HTMLElement>("[data-on]");
+      if (el && tabBar) tabBar.scrollLeft = el.offsetLeft - (tabBar.clientWidth - el.offsetWidth) / 2;
+    });
+  });
+  const travelButton = (way: "back" | "forward") => (
+    <button type="button" class="travel" disabled={!ahead(way)} onClick={() => travel(way)} aria-label={travelLabel(way)} title={ahead(way) ? `${travelLabel(way)} (${way === "back" ? "Alt+←" : "Alt+→"})` : undefined}>
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d={way === "back" ? "M10 3 5 8l5 5" : "M6 3l5 5-5 5"} />
+      </svg>
+    </button>
+  );
 
   return (
     <ControlWords.Provider value={{ moreInfo: (name) => t("moreInfoAbout", { name }) }}>
@@ -267,22 +313,10 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
             <Show
               when={query().trim()}
               fallback={
-                <For each={here()}>
-                  {(id, i) => {
-                    // A section's title above its first page.
-                    const section = () => {
-                      const mine = SECTION_OF[id as PageId];
-                      const before = i() > 0 ? SECTION_OF[here()[i() - 1] as PageId] : null;
-                      return mine && mine !== before ? mine : null;
-                    };
-                    return (
-                      <>
-                        <Show when={section()}>{(sec) => <div class="cats-section">{t(`section.${sec()}`)}</div>}</Show>
-                        {id === "home" ? home() : item(id)}
-                      </>
-                    );
-                  }}
-                </For>
+                <>
+                  {home()}
+                  <For each={MAIN}>{category}</For>
+                </>
               }
             >
               <Show when={pages().length > 0}>
@@ -317,18 +351,28 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
               </Show>
             </Show>
           </div>
-          <div class="cats cats-bottom">{item("about")}</div>
+          <div class="cats cats-bottom">{category(ASTRA)}</div>
         </nav>
 
-        <main class="content" ref={content} data-dir={dir()}>
-          <Show when={trail().length > 0}>
-            <button class="back" onClick={goBack} aria-label={t("backTo", { page: backTitle() })} title={t("backKeys")}>
-              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-              <span>{backTitle()}</span>
-            </button>
-          </Show>
+        <div class="content" data-dir={dir()} data-scrolled={scrolled() ? "" : undefined}>
+          <div class="topbar">
+            <div class="travels">
+              {travelButton("back")}
+              {travelButton("forward")}
+            </div>
+            <Show when={tabs().length > 1} fallback={<span class="topbar-title" aria-hidden="true">{t(`${current()}.title`)}</span>}>
+              <nav class="page-tabs" ref={tabBar} aria-label={t(`cat.${categoryOf(current()).id}`)}>
+                <For each={tabs()}>
+                  {(id) => (
+                    <button type="button" class="page-tab" data-on={current() === id ? "" : undefined} aria-current={current() === id ? "page" : undefined} onClick={() => setCurrent(id)}>
+                      {tabName(id)}
+                    </button>
+                  )}
+                </For>
+              </nav>
+            </Show>
+          </div>
+          <main class="content-scroll" ref={content} onScroll={() => setScrolled(content.scrollTop > 6)}>
           <Show when={(props.store.snap()?.readOnly.length ?? 0) > 0}>
             <div class="banner" data-kind="info" role="status">
               {t("readOnly", {
@@ -433,7 +477,8 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
               </Switch>
             </Show>
           </PageLookContext.Provider>
-        </main>
+          </main>
+        </div>
       </div>
     </ControlWords.Provider>
   );

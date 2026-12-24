@@ -2010,14 +2010,26 @@
       "autoInstall": "Install by themselves",
       "autoInstallHint": "Downloaded in the background and installed when you’re not using the PC (never during a full-screen game, a call or a recording). ASTRA restarts on the new version and shows what’s new."
     },
-    "section": {
-      "look": "The drop",
-      "alerts": "Alerts",
-      "pc": "Your PC",
-      "ai": "AI and agents",
+    "cat": {
+      "home": "Home",
+      "features": "Features",
+      "island": "Island and panel",
+      "look": "Look",
+      "alerts": "Alerts and sounds",
+      "ai": "AI and voice",
+      "phone": "iPhone and phone",
       "connect": "Connections",
-      "input": "Keyboard and accessibility"
+      "general": "General",
+      "privacy": "Privacy and backups",
+      "astra": "Updates and ASTRA"
     },
+    "tab": {
+      "ai": "Chat and AI"
+    },
+    "back": "Back",
+    "forward": "Forward",
+    "forwardTo": "Go to {page}",
+    "inUse": "{on} of {total} on",
     "connect": {
       "make": "Create a key",
       "makeHint": "Copy it on that page and come back: ASTRA recognises it and you save it with one click.",
@@ -2776,7 +2788,6 @@
       "googleInfo": "If your lights are in Google Home, add them to Home Assistant (nearly all have their own integration) and connect Home Assistant here. To keep using your voice, Home Assistant's Google Assistant integration (or Home Assistant Cloud) shares those devices with Google Home."
     },
     "backTo": "Back to {page}",
-    "backKeys": "Back: Alt+← or the mouse's back button",
     "dev": {
       "title": "Programming",
       "note": "It only looks at your PC’s list of processes and ports; nothing leaves it or is kept. To learn your site’s title it asks localhost for the page once, never the network.",
@@ -3940,6 +3951,12 @@
       "8": "Settings: a “‹ Back” button (also Alt+← and the mouse's back button), Features in 5 groups and everything works with the keyboard.",
       "9": "Less memory: the resting island uses less, one Whisper for dictation and “Hey ASTRA”, and one WebView2 process fewer.",
       "10": "Fixes: the volume now shows while you present or share the screen (with Windows' pop-up), and more small details."
+    },
+    "v0_6_6": {
+      "1": "New, simpler Settings: 11 categories at the side instead of 25 pages, with each one's pages as tabs at the top.",
+      "2": "Back and forward buttons that are always in their place and never cover anything. They take you right back to where you were, also with Alt+← and Alt+→ or the mouse's side buttons.",
+      "3": "Long lists come folded, with how many things you have on. The search opens the right one.",
+      "4": "Going back with the keyboard while typing in a setting no longer loses what you typed."
     },
     "v0_6_5": {
       "1": "New, simpler updates: ASTRA looks at the latest version published at github.com/jgr-ry/Astra, downloads it, checks that it arrived whole and updates itself. No keys or signatures any more.",

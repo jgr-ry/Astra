@@ -176,7 +176,11 @@ export function FeaturesPage(props: P): JSX.Element {
     <Page title={t("features.title")} subtitle={t("features.subtitle")}>
       <For each={FEATURE_GROUPS}>
         {(group, gi) => (
-          <Group title={t(`features.group.${group.id}`)} note={gi() === FEATURE_GROUPS.length - 1 ? t("features.note") : undefined}>
+          <Group
+            title={t(`features.group.${group.id}`)}
+            fold={gi() === 0 ? "open" : "closed"}
+            summary={t("inUse", { on: String(group.items.filter((id) => s().features[id]).length), total: String(group.items.length) })}
+            note={gi() === FEATURE_GROUPS.length - 1 ? t("features.note") : undefined}>
             {/* Presentation mode reads Windows' own windows: not offered elsewhere. */}
             <For each={group.items.filter((id) => (id !== "notifications" || can(s(), "notifications")) && (id !== "presentation" || s().platform?.os !== "linux"))}>
               {(id) => {
@@ -591,6 +595,8 @@ export function DropPage(props: P): JSX.Element {
       </Group>
       <Group
         title={t("drop.notchTitle")}
+        fold="closed"
+        summary={t("inUse", { on: String(s().general.notchItems.filter((i) => i.visible).length), total: String(s().general.notchItems.length) })}
         note={(() => {
           const n = t((s().general.notchRecentFirst ?? true) ? "drop.notchNoteRecent" : "drop.notchNote");
           return isFixedMode(mode()) ? n : `${n} ${t("drop.notchOnly")}`;
@@ -631,7 +637,7 @@ export function DropPage(props: P): JSX.Element {
           />
         </Row>
       </Group>
-      <Group title={t("drop.shotsTitle")}>
+      <Group title={t("drop.shotsTitle")} fold="closed">
         <Row
           label={t("drop.shotAfter")}
           description={s().features.screenshots ? t(`drop.shotAfterHint.${s().general.shotAfter ?? "actions"}`) : t("drop.shotsOff")}
@@ -685,7 +691,7 @@ export function DropPage(props: P): JSX.Element {
           </Row>
         </Show>
       </Group>
-      <Group title={t("drop.quickTitle")} note={isFixedMode(mode()) ? t("drop.quickNote") : `${t("drop.quickNote")} ${t("drop.quickOnlyFixed")}`}>
+      <Group title={t("drop.quickTitle")} fold="closed" note={isFixedMode(mode()) ? t("drop.quickNote") : `${t("drop.quickNote")} ${t("drop.quickOnlyFixed")}`}>
         {(() => {
           const quick = (): QuickAlerts => ({ ...DEFAULT_QUICK, ...s().general.quick });
           const set = (patch: Partial<QuickAlerts>) => void props.store.update("general", { quick: { ...quick(), ...patch } });
@@ -1111,7 +1117,7 @@ export function NotificationsPage(props: P): JSX.Element {
           </Row>
         </Group>
         <Show when={s().notifications.hideWindowsBanners}>
-          <Group title={t("notifications.keepTitle")} note={keepable().length === 0 ? t("notifications.appsNone") : t("notifications.keepNote")}>
+          <Group title={t("notifications.keepTitle")} fold="closed" note={keepable().length === 0 ? t("notifications.appsNone") : t("notifications.keepNote")}>
             <For each={keepable()}>
               {(a) => (
                 <Row label={a.name}>
@@ -1121,7 +1127,7 @@ export function NotificationsPage(props: P): JSX.Element {
             </For>
           </Group>
         </Show>
-        <Group title={t("notifications.appsTitle")} note={apps().length === 0 ? t("notifications.appsNone") : t("notifications.appsNote")}>
+        <Group title={t("notifications.appsTitle")} fold="closed" note={apps().length === 0 ? t("notifications.appsNone") : t("notifications.appsNote")}>
           <For each={apps()}>
             {(a) => (
               <Row label={a.name}>
@@ -1701,7 +1707,7 @@ export function AiPage(props: P): JSX.Element {
       <For each={ids()}>
         {(id, i) => <AiProviderGroup store={props.store} id={id} index={i()} count={ids().length} move={move} found={found} />}
       </For>
-      <Group title={t("ai.sentTitle")}>
+      <Group title={t("ai.sentTitle")} fold="closed">
         <div class="howto">
           <p>{t("ai.sent1")}</p>
           <p>{t("ai.sent2")}</p>
@@ -1725,7 +1731,7 @@ function ActionsGroup(props: P): JSX.Element {
   const always = () => possible().filter((k) => policy(k) === "always");
   return (
     <>
-      <Group title={t("ai.actionsTitle")} note={t("ai.actionsNote")}>
+      <Group title={t("ai.actionsTitle")} fold="closed" note={t("ai.actionsNote")}>
         <Row label={t("ai.actions")} description={t("ai.actionsHint")}>
           <Toggle
             label={t("ai.actions")}
@@ -2859,26 +2865,26 @@ export function PrivacyPage(props: P): JSX.Element {
           <For each={list("setup.consent.never")}>{(l) => <li>{l}</li>}</For>
         </ul>
       </Group>
-      <Group title={t("privacy.leavesTitle")} note={t("privacy.leavesNote")}>
+      <Group title={t("privacy.leavesTitle")} fold="closed" note={t("privacy.leavesNote")}>
         <FactTable head={leaves.map((c) => t(`privacy.leavesCols.${c}`))} rows={rowsOf(props, "settings.privacy.leaves", leaves)} />
       </Group>
-      <Group title={t("privacy.keepsTitle")}>
+      <Group title={t("privacy.keepsTitle")} fold="closed">
         <FactTable head={keeps.map((c) => t(`privacy.keepsCols.${c}`))} rows={rowsOf(props, "settings.privacy.keeps", keeps)} />
         <div class="row row-actions">
           <Button onClick={() => void settingsBridge.openFolder("data")}>{t("privacy.openData")}</Button>
         </div>
       </Group>
-      <Group title={t("privacy.readsTitle")}>
+      <Group title={t("privacy.readsTitle")} fold="closed">
         <ul class="howto facts-list">
           <For each={list("setup.consent.does")}>{(l) => <li>{l}</li>}</For>
         </ul>
       </Group>
-      <Group title={t("privacy.securityTitle")}>
+      <Group title={t("privacy.securityTitle")} fold="closed">
         <ul class="howto facts-list">
           <For each={list("settings.privacy.security")}>{(l) => <li>{l}</li>}</For>
         </ul>
       </Group>
-      <Group title={t("privacy.deleteTitle")}>
+      <Group title={t("privacy.deleteTitle")} fold="closed">
         <ul class="howto facts-list">
           <For each={list("settings.privacy.delete")}>{(l) => <li>{l}</li>}</For>
         </ul>

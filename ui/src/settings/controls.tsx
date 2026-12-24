@@ -45,8 +45,41 @@ export function Page(props: { title: string; subtitle?: string; children: JSX.El
   );
 }
 
-/** Rounded group of rows, with an optional caption above and a note below. */
-export function Group(props: { title?: string; note?: string; children: JSX.Element }): JSX.Element {
+/** Which folding groups the user opened or closed, while Settings is open: a
+ *  page come back to is as it was left. */
+const folds = new Map<string, boolean>();
+
+const FoldArrow = () => (
+  <svg viewBox="0 0 12 12" aria-hidden="true">
+    <path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+);
+
+/** Rounded group of rows, with an optional caption above and a note below.
+ *  `fold` is for a long list: only its title (and `summary`, how it stands)
+ *  shows until it is opened. */
+export function Group(props: { title?: string; note?: string; fold?: "open" | "closed"; summary?: string; children: JSX.Element }): JSX.Element {
+  if (props.fold) {
+    return (
+      <section class="group-wrap group-wrap-fold">
+        <details class="group howto-details" open={folds.get(props.title ?? "") ?? props.fold === "open"} onToggle={(e) => folds.set(props.title ?? "", e.currentTarget.open)}>
+          <summary class="howto-summary">
+            <h2 class="group-title">{props.title}</h2>
+            <Show when={props.summary}>
+              <span class="fold-summary">{props.summary}</span>
+            </Show>
+            <FoldArrow />
+          </summary>
+          <div class="howto-body">
+            {props.children}
+            <Show when={props.note}>
+              <p class="group-note fold-note">{props.note}</p>
+            </Show>
+          </div>
+        </details>
+      </section>
+    );
+  }
   return (
     <section class="group-wrap">
       <Show when={props.title}>
@@ -69,9 +102,7 @@ export function HowTo(props: { title: string; children: JSX.Element }): JSX.Elem
       <details class="group howto-details">
         <summary class="howto-summary">
           <span>{props.title}</span>
-          <svg viewBox="0 0 12 12" aria-hidden="true">
-            <path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
+          <FoldArrow />
         </summary>
         <div class="howto-body">{props.children}</div>
       </details>
