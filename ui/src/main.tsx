@@ -8,6 +8,7 @@ import {
   createSignal,
   on as onChange,
   onCleanup,
+  untrack,
 } from "solid-js";
 import { render } from "solid-js/web";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -70,7 +71,7 @@ import { airpodsView } from "./panel/views/AirPods";
 import { homeAlertView, smartHomeView } from "./panel/views/Home";
 import { shortcutView } from "./panel/views/Shortcut";
 import { voiceView } from "./panel/views/Voice";
-import { createVoiceStore, type ShowOutcome } from "./state/voice";
+import { answerTo, createVoiceStore, type ShowOutcome } from "./state/voice";
 import { dropTargetView } from "./panel/views/DropTarget";
 import { createAirPodsStore } from "./state/airpods";
 import { createNoiseStore } from "./state/noise";
@@ -518,6 +519,13 @@ async function main() {
           }
         }
     };
+    // The question said aloud could not be asked (no picture of the screen, a
+    // file refused): said, rather than «Preguntando…» for ever.
+    const unanswered = () => {
+      const s = voice.state();
+      if (s.phase === "answer" && s.writing && !chat.busy())
+        voice.setAnswer(catalog.t("voice.error.ai"), false, true);
+    };
     const voice = createVoiceStore({
       open: () => {
         setChosen("voice");
@@ -526,8 +534,8 @@ async function main() {
       close: () => {
         if (open() && current() === "voice") closePanel();
       },
-      ask: (q) => void chat.send(q, false, true),
-      screen: (q) => void lookAtScreen(q),
+      ask: (q) => void chat.send(q, false, true).finally(unanswered),
+      screen: (q) => void lookAtScreen(q).finally(unanswered),
       // The offline commands the island does itself.
       show: (target, detail) => islandDoes(target, detail),
       launch: async (app) => (await paletteBridge.launch(app.id)).ok,
@@ -544,11 +552,15 @@ async function main() {
       return null;
     };
     // The chat's answer to the question said aloud, as it is written.
+    // (The answer to the question before it is not this one's.)
+    let askedAfter = 0;
     createEffect(() => {
-      if (voice.state().phase !== "answer") return;
-      const ms = chat.messages();
-      const last = ms[ms.length - 1];
-      if (!last || last.role !== "assistant") return;
+      if (voice.state().phase !== "answer") {
+        askedAfter = untrack(() => chat.messages().at(-1)?.id ?? 0);
+        return;
+      }
+      const last = answerTo(chat.messages(), askedAfter);
+      if (!last) return;
       if (last.status === "error")
         voice.setAnswer(catalog.t("voice.error.ai"), false, true);
       else voice.setAnswer(last.text, last.status === "streaming");

@@ -49,6 +49,18 @@ fn is_own(u: &UsedBy, me: Option<&Path>) -> bool {
     u.package.is_none() && (u.name.eq_ignore_ascii_case(&stem) || u.name.eq_ignore_ascii_case("astra"))
 }
 
+/// Another app is using the camera or the microphone now (a call, a
+/// recording). ASTRA's own ear does not count: «Oye ASTRA» keeps the
+/// microphone open all day.
+pub fn by_another_app() -> bool {
+    let me = std::env::current_exe().ok();
+    any_other(&inuse::read(), me.as_deref())
+}
+
+fn any_other(now: &InUse, me: Option<&Path>) -> bool {
+    now.camera.iter().chain(&now.microphone).any(|u| !is_own(u, me))
+}
+
 fn named(mut now: InUse, names: &mut Option<HashMap<String, String>>, me: Option<&Path>) -> InUse {
     for u in now.camera.iter_mut().chain(now.microphone.iter_mut()) {
         u.own = is_own(u, me);
@@ -131,6 +143,22 @@ mod tests {
             since_ms: None,
             own: false,
         }
+    }
+
+    #[test]
+    fn astras_own_ear_is_not_a_call() {
+        let me = Path::new("/opt/astra/astra");
+        let own = used("astra", Some("/opt/astra/astra"), None);
+        let mut now = InUse::default();
+        assert!(!any_other(&now, Some(me)));
+        now.microphone.push(own);
+        assert!(!any_other(&now, Some(me)));
+        now.microphone.push(used("Discord", Some("/usr/bin/discord"), None));
+        assert!(any_other(&now, Some(me)));
+        now.microphone.clear();
+        now.camera
+            .push(used("WindowsCamera", None, Some("Microsoft.WindowsCamera_8wekyb3d8bbwe")));
+        assert!(any_other(&now, Some(me)));
     }
 
     #[test]

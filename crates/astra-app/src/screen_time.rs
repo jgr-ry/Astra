@@ -66,7 +66,7 @@ fn load(core: &AppCore) -> ScreenTime {
 
 fn save(core: &AppCore, data: &ScreenTime) {
     if let Ok(bytes) = serde_json::to_vec(data) {
-        if let Err(err) = std::fs::write(core.paths.state.join(FILE), bytes) {
+        if let Err(err) = astra_core::backup::write_atomic(&core.paths.state.join(FILE), &bytes) {
             tracing::warn!(target: "core", %err, "cannot keep the screen time");
         }
     }

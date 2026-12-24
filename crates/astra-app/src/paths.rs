@@ -19,6 +19,9 @@ impl Paths {
         // `dirs` asks the shell (SHGetKnownFolderPath) rather than trusting %LOCALAPPDATA%.
         let base = dirs::data_local_dir().unwrap_or_else(|| PathBuf::from("."));
         let root = base.join(if cfg!(windows) { "ASTRA" } else { "astra" });
+        // A development build can be tried without touching the user's own data.
+        #[cfg(debug_assertions)]
+        let root = std::env::var_os("ASTRA_DATA_DIR").map_or(root, PathBuf::from);
         Paths {
             config: root.join("config"),
             state: root.join("state"),

@@ -1064,47 +1064,58 @@ async fn answer(
         let mut done_actions = 0usize;
         let mut round = 0usize;
         let mut use_tools = !specs.is_empty() && !tools_refused(p.id, &model);
+        let described: Vec<Value> = if p.id == AiProvider::Anthropic {
+            acts::anthropic_tools(&specs)
+        } else {
+            acts::function_tools(&specs)
+        };
         let outcome: Result<Finished, Failure> = loop {
-            let tools: Vec<Value> = match (use_tools, p.id) {
-                (false, _) => Vec::new(),
-                (true, AiProvider::Anthropic) => acts::anthropic_tools(&specs),
-                (true, _) => acts::function_tools(&specs),
-            };
-            let mut result = attempt(app, chat, turn, p, &model, Use::new(web_search, &tools, about_selection)).await;
+            let mut tools: &[Value] = if use_tools { &described } else { &[] };
+            let mut result = attempt(app, chat, turn, p, &model, Use::new(web_search, tools, about_selection)).await;
             // Busy for a moment ("high demand", 503/529): once more after a breath,
             // before trying the next AI (or, after an action, before giving up).
             if matches!(&result, Err(f) if !f.streamed && f.code == "overloaded") {
                 tracing::info!(target: "ai", provider = p.id.id(), round, "busy: asking once more");
                 tokio::time::sleep(OVERLOADED_WAIT).await;
-                result = attempt(app, chat, turn, p, &model, Use::new(web_search, &tools, about_selection)).await;
+                result = attempt(app, chat, turn, p, &model, Use::new(web_search, tools, about_selection)).await;
             }
-            if round == 0 {
-                // The model cannot call tools: the same question without them.
-                if matches!(&result, Err(f) if !f.streamed && f.code == "noTools") && use_tools {
+            // Two things put right here, once each and in either order: the
+            // model picked for a provider without one may itself be one that
+            // cannot call tools.
+            let mut picked = false;
+            loop {
+                let (code, hint) = match &result {
+                    Err(f) if round == 0 && !f.streamed => (f.code.clone(), f.hint.clone()),
+                    _ => break,
+                };
+                if code == "noTools" && use_tools {
+                    // The model cannot call tools: the same question without them.
                     tracing::info!(target: "ai", provider = p.id.id(), model, "model cannot use actions");
                     NO_TOOLS.lock().push((p.id, model.clone()));
                     use_tools = false;
                     emit(app, ChatEvent::NoActions { turn });
-                    result = attempt(app, chat, turn, p, &model, Use::new(web_search, &[], about_selection)).await;
+                } else if !picked && p.id != AiProvider::Anthropic && matches!(code.as_str(), "model" | "noModel") {
+                    // No model set, or the one set is retired or not free: pick one from
+                    // the provider's own list (or its suggestion), keep it, and try again.
+                    picked = true;
+                    let Some(next) = resolve_model(app, p, &model, hint.as_deref()).await else {
+                        break;
+                    };
+                    model = next;
+                    use_tools = !specs.is_empty() && !tools_refused(p.id, &model);
+                    emit(
+                        app,
+                        ChatEvent::Provider {
+                            turn,
+                            provider: p.id.id().to_string(),
+                            model: model.clone(),
+                        },
+                    );
+                } else {
+                    break;
                 }
-                // No model set, or the one set is retired or not free: pick one from
-                // the provider's own list (or its suggestion), keep it, and try again.
-                if let Err(f) = &result {
-                    if !f.streamed && p.id != AiProvider::Anthropic && matches!(f.code.as_str(), "model" | "noModel") {
-                        if let Some(next) = resolve_model(app, p, &model, f.hint.as_deref()).await {
-                            model = next;
-                            emit(
-                                app,
-                                ChatEvent::Provider {
-                                    turn,
-                                    provider: p.id.id().to_string(),
-                                    model: model.clone(),
-                                },
-                            );
-                            result = attempt(app, chat, turn, p, &model, Use::new(web_search, &tools, about_selection)).await;
-                        }
-                    }
-                }
+                tools = if use_tools { &described } else { &[] };
+                result = attempt(app, chat, turn, p, &model, Use::new(web_search, tools, about_selection)).await;
             }
             let reply = match result {
                 Ok(reply) => reply,
@@ -1590,17 +1601,30 @@ async fn stream<P: Parser, F: FnMut(Piece<'_>)>(
     }
 }
 
-/// Stops the answer being written.
+/// Stops the answer being written — `turn`'s only, when given: a stop that
+/// arrives late must not take down the answer to the next question.
 #[tauri::command]
-pub fn chat_cancel(app: AppHandle) {
+pub fn chat_cancel(app: AppHandle, turn: Option<u64>) {
     let c = chat();
-    let running = c.task.lock().take();
-    if let Some((_, task)) = running {
+    let running = {
+        let mut slot = c.task.lock();
+        if turn.is_some_and(|t| slot.as_ref().is_some_and(|(running, _)| *running != t)) {
+            return;
+        }
+        slot.take()
+    };
+    if let Some((stopped, task)) = running {
         task.abort();
         crate::actions::cancel_all();
         c.conversation.lock().pop_user();
         tracing::info!(target: "ai", "chat cancelled");
-        emit(&app, ChatEvent::Done { turn: 0, cut: false });
+        emit(
+            &app,
+            ChatEvent::Done {
+                turn: stopped,
+                cut: false,
+            },
+        );
         c.transcript.lock().settle();
         c.last_active.store(now(), Ordering::Relaxed);
         save();

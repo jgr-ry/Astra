@@ -17,7 +17,59 @@ pub const RATE: u32 = 16_000;
 /// Errors: "noMic" (no input device), "denied" (Windows' privacy settings
 /// keep apps away from the microphone), "system".
 pub fn record(stop: &AtomicBool, max: Duration, chunk: &mut dyn FnMut(&[f32]) -> bool) -> Result<(), String> {
+    #[cfg(debug_assertions)]
+    if let Some(path) = std::env::var_os("ASTRA_MIC_FILE") {
+        return from_file(std::path::Path::new(&path), stop, max, chunk);
+    }
     imp::record(stop, max, chunk)
+}
+
+/// Development builds only: a WAV (16 kHz, mono, 16 bits) heard as if it were
+/// the microphone, at its own pace and once, then silence. Tries «Oye ASTRA»
+/// end to end without opening a microphone (docs/dev/performance.md).
+#[cfg(debug_assertions)]
+fn from_file(
+    path: &std::path::Path,
+    stop: &AtomicBool,
+    max: Duration,
+    chunk: &mut dyn FnMut(&[f32]) -> bool,
+) -> Result<(), String> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    /// Where it goes on from when the stream is opened again.
+    static AT: AtomicUsize = AtomicUsize::new(0);
+    const PIECE: usize = RATE as usize / 50;
+    let wav = std::fs::read(path).map_err(|_| "noMic".to_string())?;
+    let data = wav.windows(4).position(|w| w == b"data").ok_or("system")? + 8;
+    let sound: Vec<f32> = wav[data.min(wav.len())..]
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|b| f32::from(i16::from_le_bytes(*b)) / 32768.0)
+        .collect();
+    let started = std::time::Instant::now();
+    while !stop.load(Ordering::SeqCst) && started.elapsed() < max {
+        std::thread::sleep(Duration::from_millis(20));
+        let at = AT.fetch_add(PIECE, Ordering::SeqCst);
+        let mut piece = [0f32; PIECE];
+        for (to, from) in piece.iter_mut().zip(sound.iter().skip(at)) {
+            *to = *from;
+        }
+        if !chunk(&piece) {
+            break;
+        }
+    }
+    Ok(())
+}
+
+/// The default microphone's id, to notice that the user chose another one
+/// (only from inside `record`'s `chunk`, whose thread has COM ready). `None`
+/// when there is none or it cannot be told (Linux: the sound server moves the
+/// recording itself).
+pub fn default_device() -> Option<String> {
+    #[cfg(windows)]
+    return imp::default_device();
+    #[cfg(not(windows))]
+    None
 }
 
 #[cfg(windows)]
@@ -31,7 +83,9 @@ mod imp {
         AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
         AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, WAVEFORMATEX,
     };
-    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED};
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
+    };
 
     use super::RATE;
 
@@ -45,6 +99,18 @@ mod imp {
             "denied".into()
         } else {
             "noMic".into()
+        }
+    }
+
+    pub fn default_device() -> Option<String> {
+        // SAFETY: COM is initialised on this thread (see the caller's note);
+        // the string is WASAPI's own copy, freed here once read.
+        unsafe {
+            let devices: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+            let id = devices.GetDefaultAudioEndpoint(eCapture, eConsole).ok()?.GetId().ok()?;
+            let text = id.to_string().ok();
+            CoTaskMemFree(Some(id.0 as *const _));
+            text
         }
     }
 

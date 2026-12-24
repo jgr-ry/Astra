@@ -18,10 +18,10 @@
 //!    is about a second): as soon as it falls quiet, or once 1.5 s of it have
 //!    been heard (the user said the command in the same breath, or someone
 //!    is just talking); one window per stretch of voice, however long.
-//! 2. The app runs Whisper on that window (well under a second of CPU for
-//!    1.5 s of audio with the small models) and reads the words with
-//!    `astra_core::voice::find_wake`, which forgives the ways Whisper writes
-//!    the phrase. [`Budget`] caps how many windows a minute go to the model
+//! 2. The app asks Whisper how well that window fits the phrase
+//!    ([`crate::Transcriber::wake_score`], about 0.2 s), loading the model for
+//!    it and letting it go right after: at rest no model is in memory. What
+//!    is said meanwhile is kept ([`Trails`]) for the command. [`Budget`] caps how many windows a minute go to the model
 //!    (a meeting, a video with voices): past it, windows are dropped until
 //!    the minute moves on.
 //!
@@ -37,8 +37,9 @@ const FRAME: usize = SAMPLE_RATE / 50;
 pub const WINDOW_MS: u32 = 1_500;
 /// Sound kept from before the voice started (the first syllable's onset).
 const PREROLL_MS: u32 = 200;
-/// Quiet after voice for this long: the stretch is over.
-const END_QUIET_MS: u32 = 350;
+/// Quiet after voice for this long: the stretch is over. (Longer than the
+/// breath some take in "Oye… ASTRA": cut there, neither half is the phrase.)
+const END_QUIET_MS: u32 = 550;
 /// Less voice than this is not the phrase ("oye astra" is ~0.6 s at the fastest).
 const MIN_VOICE_MS: u32 = 300;
 /// The most of one utterance kept (for a command said in the same breath).
@@ -205,6 +206,69 @@ impl Budget {
         self.spent.push_back(now_ms);
         true
     }
+
+    /// The last one taken did not go after all.
+    pub fn give_back(&mut self) {
+        self.spent.pop_back();
+    }
+}
+
+/// A window the model is reading, and what has been heard since.
+struct Trail {
+    id: u64,
+    cut: bool,
+    heard: Vec<f32>,
+}
+
+/// What is said while the model reads a window: the command, should that
+/// window be the phrase ("Oye ASTRA" … "pon música" may be two stretches of
+/// voice, the second one over before the first has been read).
+#[derive(Default)]
+pub struct Trails {
+    next: u64,
+    list: Vec<Trail>,
+}
+
+impl Trails {
+    /// A window went to the model; `so_far`: what of the command is already
+    /// known (a cut window's whole utterance). Returns the window's id.
+    pub fn start(&mut self, cut: bool, so_far: &[f32]) -> u64 {
+        self.next += 1;
+        self.list.push(Trail {
+            id: self.next,
+            cut,
+            heard: so_far.to_vec(),
+        });
+        self.next
+    }
+
+    /// More of the microphone, for every window still being read.
+    pub fn feed(&mut self, samples: &[f32]) {
+        let max = MAX_UTTERANCE_MS as usize * SAMPLE_RATE / 1000;
+        for t in self.list.iter_mut().filter(|t| t.heard.len() < max) {
+            t.heard.extend_from_slice(samples);
+        }
+    }
+
+    /// The window `id` was read. When it was the phrase: whether it was cut
+    /// and what was heard since; the others are forgotten.
+    pub fn read(&mut self, id: u64, phrase: bool) -> Option<(bool, Vec<f32>)> {
+        let at = self.list.iter().position(|t| t.id == id)?;
+        let t = self.list.remove(at);
+        phrase.then(|| {
+            self.list.clear();
+            (t.cut, t.heard)
+        })
+    }
+
+    /// Forgets them all: an answer about one of them says nothing any more.
+    pub fn clear(&mut self) {
+        self.list.clear();
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.list.is_empty()
+    }
 }
 
 #[cfg(test)]
@@ -235,13 +299,24 @@ mod tests {
         let mut g = WakeGate::new(0.012);
         assert!(run(&mut g, &hiss(1_000, 0.002)).is_empty(), "the room alone");
         let mut got = run(&mut g, &voice(900));
-        got.extend(run(&mut g, &hiss(500, 0.002)));
+        got.extend(run(&mut g, &hiss(700, 0.002)));
         assert_eq!(got.len(), 1);
         assert!(!got[0].cut);
         // The voice, the pre-roll before it and the quiet that ended it.
         let ms = got[0].pcm.len() * 1000 / SAMPLE_RATE;
-        assert!((900..=1_500).contains(&ms), "{ms} ms");
+        assert!((900..=1_700).contains(&ms), "{ms} ms");
         assert!(g.utterance().is_empty());
+    }
+
+    #[test]
+    fn a_breath_inside_the_phrase_does_not_split_it() {
+        let mut g = WakeGate::new(0.012);
+        run(&mut g, &hiss(500, 0.002));
+        let mut got = run(&mut g, &voice(260));
+        got.extend(run(&mut g, &hiss(450, 0.002)));
+        got.extend(run(&mut g, &voice(400)));
+        got.extend(run(&mut g, &hiss(700, 0.002)));
+        assert_eq!(got.len(), 1, "«Oye… ASTRA» is one window");
     }
 
     #[test]
@@ -279,7 +354,7 @@ mod tests {
         let mut g = WakeGate::new(0.3);
         run(&mut g, &hiss(500, 0.002));
         let mut got = run(&mut g, &voice(900));
-        got.extend(run(&mut g, &hiss(500, 0.002)));
+        got.extend(run(&mut g, &hiss(700, 0.002)));
         assert!(got.is_empty());
     }
 
@@ -290,5 +365,35 @@ mod tests {
         assert!(!b.take(30_000), "a fourth within the minute");
         assert!(b.take(60_000), "the first one has left the minute");
         assert!(!b.take(60_500));
+        b.give_back();
+        assert!(b.take(60_600), "one that did not go is not counted");
+    }
+
+    #[test]
+    fn a_command_said_while_the_phrase_is_read_is_not_lost() {
+        let mut t = Trails::default();
+        // "Oye ASTRA" goes to the model; "pon música" is over before it answers.
+        let phrase = t.start(false, &[]);
+        t.feed(&[0.1; 100]);
+        let command = t.start(false, &[]);
+        t.feed(&[0.2; 50]);
+        let (cut, heard) = t.read(phrase, true).expect("the phrase");
+        assert!(!cut);
+        assert_eq!(heard.len(), 150, "all that was said since");
+        // The command's own window says nothing any more.
+        assert!(t.is_empty());
+        assert_eq!(t.read(command, true), None);
+    }
+
+    #[test]
+    fn a_window_that_is_not_the_phrase_leaves_the_others() {
+        let mut t = Trails::default();
+        let a = t.start(true, &[0.5; 10]);
+        let b = t.start(true, &[0.5; 20]);
+        assert_eq!(t.read(a, false), None);
+        assert_eq!(t.read(b, true).map(|(cut, h)| (cut, h.len())), Some((true, 20)));
+        t.start(false, &[]);
+        t.clear();
+        assert!(t.is_empty());
     }
 }

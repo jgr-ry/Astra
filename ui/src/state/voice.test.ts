@@ -5,7 +5,7 @@ import en from "../../../locales/en-US.json";
 import es from "../../../locales/es-ES.json";
 import ca from "../../../locales/ca-ES.json";
 import { describe, expect, it } from "vitest";
-import { IDLE_VOICE, nextVoice, VOICE_LEAVE_MS, voiceLinger, waveBars } from "./voice";
+import { answerTo, IDLE_VOICE, nextVoice, VOICE_LEAVE_MS, voiceHolds, voiceLinger, waveBars } from "./voice";
 
 describe("«Oye ASTRA» in the island", () => {
   it("goes from listening to what was done", () => {
@@ -31,6 +31,30 @@ describe("«Oye ASTRA» in the island", () => {
     expect(voiceLinger(s)).toBeGreaterThan(3000);
     // A new phrase starts afresh.
     expect(nextVoice(s, { kind: "listening" })).toMatchObject({ phase: "listening", answer: "", heard: null });
+  });
+
+  it("does not close by itself while it listens, works, writes or reads", () => {
+    const listening = nextVoice(IDLE_VOICE, { kind: "listening" });
+    const thinking = nextVoice(listening, { kind: "thinking", heard: null });
+    const asked = nextVoice(thinking, { kind: "ask", question: "¿Qué tiempo hace?" });
+    for (const s of [listening, thinking, asked]) expect(voiceHolds(s), s.phase).toBe(true);
+    const written = { ...asked, writing: false, answer: "Sol." };
+    expect(voiceHolds(written)).toBe(false);
+    expect(voiceHolds(nextVoice(written, { kind: "speaking", on: true }))).toBe(true);
+    expect(voiceHolds(nextVoice(thinking, { kind: "done", what: "play", detail: null }))).toBe(false);
+    expect(voiceHolds(IDLE_VOICE)).toBe(false);
+  });
+
+  it("the chat's answer to an earlier question is not taken for this one's", () => {
+    const old = [
+      { id: 1, role: "user" },
+      { id: 2, role: "assistant" },
+    ];
+    expect(answerTo(old, 2)).toBeNull();
+    expect(answerTo([...old, { id: 3, role: "user" }], 2)).toBeNull();
+    const next = { id: 4, role: "assistant" };
+    expect(answerTo([...old, { id: 3, role: "user" }, next], 2)).toBe(next);
+    expect(answerTo([], 0)).toBeNull();
   });
 
   it("errors say why", () => {

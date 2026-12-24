@@ -309,8 +309,10 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
     setBusy(false);
   };
   const cancel = () => {
-    void chatBridge.cancel();
+    void chatBridge.cancel(turn);
     settleLast();
+    // What came before the stop is there to be read.
+    answered();
   };
 
   return {
@@ -403,19 +405,24 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
       if (editing() && withAttachments) {
         setEditing(false);
         setMessages((ms) => {
-          const n = ms.length;
-          if (n < 2 || ms[n - 2].role !== "user") return ms;
+          // The question may be the last line: its answer was stopped before
+          // a word came, and left no bubble.
+          const at = ms.map((m) => m.role).lastIndexOf("user");
+          if (at === -1) return ms;
           return [
-            ...ms.slice(0, n - 2),
-            { ...ms[n - 2], text: q },
-            { id: ids++, role: "assistant", text: "", status: "streaming", pasteBack: ms[n - 1].pasteBack },
+            ...ms.slice(0, at),
+            { ...ms[at], text: q },
+            { id: ids++, role: "assistant", text: "", status: "streaming", pasteBack: ms[at + 1]?.pasteBack },
           ];
         });
         setBusy(true);
         const mine = (turn = nextTurn());
         const r = await chatBridge.edit(q, turn);
         // Stopped while the question was being prepared: stop what started.
-        if (r.ok && turn !== mine) void chatBridge.cancel();
+        if (turn !== mine) {
+          if (r.ok) void chatBridge.cancel(mine);
+          return;
+        }
         if (!r.ok) {
           setBusy(false);
           updateLast((m) => ({ ...m, status: "error", error: r.error }));
@@ -449,8 +456,13 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
       const mine = (turn = nextTurn());
       const r = await chatBridge.send(q, files.map((f) => f.path), turn, spoken);
       // Stopped while the files were being read (the answer had not started
-      // yet, so there was nothing to stop): stop it now that it has.
-      if (r.ok && turn !== mine) void chatBridge.cancel();
+      // yet, so there was nothing to stop): stop it now that it has. What
+      // went wrong with it is no news either: the lines on screen may be the
+      // next question's.
+      if (turn !== mine) {
+        if (r.ok) void chatBridge.cancel(mine);
+        return;
+      }
       if (!r.ok) {
         setBusy(false);
         if (FILE_ERRORS.has(r.error)) {
@@ -489,7 +501,10 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
         });
       const mine = (turn = nextTurn());
       const r = await chatBridge.askSelection(id, q, turn);
-      if (r.ok && turn !== mine) void chatBridge.cancel();
+      if (turn !== mine) {
+        if (r.ok) void chatBridge.cancel(mine);
+        return;
+      }
       if (!r.ok) {
         setBusy(false);
         if (r.error === "no-key") setKeyPresent(false);
@@ -502,7 +517,10 @@ export function createChatStore(hooks: ChatHooks = {}): ChatStore {
       setBusy(true);
       const mine = (turn = nextTurn());
       const r = await chatBridge.retry(turn, provider ?? null);
-      if (r.ok && turn !== mine) void chatBridge.cancel();
+      if (turn !== mine) {
+        if (r.ok) void chatBridge.cancel(mine);
+        return;
+      }
       if (!r.ok) {
         setBusy(false);
         updateLast((m) => ({ ...m, status: "error", error: r.error }));

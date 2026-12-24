@@ -222,9 +222,11 @@ pub async fn record_start(app: AppHandle) -> Result<(), String> {
         let rec = astra_platform::record::start(window, &path, sound_of(&core))?;
         let mut m = MACHINE.lock();
         if m.state() == State::Starting {
+            // There before anyone can see it as recording: a stop in between
+            // found nothing to stop, and it went on recording for good.
+            *ACTIVE.lock() = Some(rec);
             m.started(now_ms());
             drop(m);
-            *ACTIVE.lock() = Some(rec);
             hold_out(&app2, true);
             tracing::info!(target: "core", "screen recording started");
             Ok(())
@@ -236,7 +238,8 @@ pub async fn record_start(app: AppHandle) -> Result<(), String> {
         }
     })
     .await
-    .map_err(|_| "encoder".to_string())?;
+    // A fault while starting is a failed start too: the recorder is idle again.
+    .unwrap_or_else(|_| Err("encoder".into()));
     match started {
         Ok(()) => {
             tell(&app, None, None);

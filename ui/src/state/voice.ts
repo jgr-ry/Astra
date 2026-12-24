@@ -95,6 +95,21 @@ export function voiceLinger(s: VoiceState): number | null {
   return null;
 }
 
+/** The island must not close by itself: it is listening, working, writing or
+ *  reading the answer, or waiting for a tap. (Closing drops the command, and
+ *  the pointer is rarely near when one speaks.) */
+export function voiceHolds(s: VoiceState): boolean {
+  if (s.speaking || s.confirm !== null) return true;
+  return s.phase === "listening" || s.phase === "thinking" || s.phase === "choose" || (s.phase === "answer" && s.writing);
+}
+
+/** The chat's last message, if it answers the question said aloud: the one
+ *  there when it was asked (`before`: its id) does not. */
+export function answerTo<M extends { id: number; role: string }>(messages: readonly M[], before: number): M | null {
+  const last = messages[messages.length - 1];
+  return last && last.role === "assistant" && last.id > before ? last : null;
+}
+
 /** The voice's level as the bars of the waveform: `n` bars, each its own
  *  height around the level (a gentle wave across them), 0.12–1. */
 export function waveBars(level: number, n: number, t: number): number[] {
@@ -178,7 +193,8 @@ export function createVoiceStore(hooks: {
     setLeaving(false);
     const was = state().phase;
     if (state().speaking) void voiceBridge.stopSpeaking();
-    if (was === "listening") void voiceBridge.cancel();
+    // Heard but not done yet: closing it means not doing it.
+    if (was === "listening" || was === "thinking") void voiceBridge.cancel();
     else void voiceBridge.done();
     setState(IDLE_VOICE);
     setLevel(0);
@@ -237,9 +253,11 @@ export function createVoiceStore(hooks: {
     choose(app) {
       const s = state();
       if (s.phase !== "choose") return;
-      void (hooks.launch?.(app) ?? Promise.resolve(false)).then((ok) =>
-        set(ok ? { ...state(), phase: "done", what: "open", detail: app.name, choices: [] } : { ...state(), phase: "error", code: "system", detail: null, choices: [] }),
-      );
+      void (hooks.launch?.(app) ?? Promise.resolve(false)).then((ok) => {
+        // Closed meanwhile (or another phrase heard): nothing left to say here.
+        if (state().phase !== "choose") return;
+        set(ok ? { ...state(), phase: "done", what: "open", detail: app.name, choices: [] } : { ...state(), phase: "error", code: "system", detail: null, choices: [] });
+      });
     },
     dismiss,
     stopSpeaking: () => void voiceBridge.stopSpeaking(),

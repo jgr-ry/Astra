@@ -244,7 +244,7 @@ The island appears at the top of the screen and an ASTRA icon in the tray (right
 | Task | Command |
 |---|---|
 | Release build | `npx tauri build --no-bundle` → `target/release/astra(.exe)` |
-| Windows installer (NSIS) | `npm run tauri build -- --config crates/astra-app/bundle/windows.json` |
+| Windows installer (NSIS) | `npm run installer` |
 | Linux packages (AppImage, .deb, .rpm) | `npm run tauri build -- --config crates/astra-app/bundle/linux.json` |
 | UI only, in a browser (no Rust) | `npm run dev` → `http://localhost:1420/?island&media&open=media` |
 | Rust tests | `cargo test --workspace` |

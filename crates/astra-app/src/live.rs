@@ -210,8 +210,14 @@ impl Service {
         }
         if !(200..300).contains(&status) {
             let limited = status == 429 || (status == 403 && header_u64(&r, "x-ratelimit-remaining") == Some(0));
-            let retry_after_s = header_u64(&r, "retry-after")
-                .or_else(|| header_u64(&r, "x-ratelimit-reset").map(|reset| reset.saturating_sub((now_ms() / 1000) as u64)));
+            // GitHub says when its hour ends on every answer: that is how long
+            // to wait only when the hour is used up, not after any hiccup.
+            let retry_after_s = header_u64(&r, "retry-after").or_else(|| {
+                limited
+                    .then(|| header_u64(&r, "x-ratelimit-reset"))
+                    .flatten()
+                    .map(|reset| reset.saturating_sub((now_ms() / 1000) as u64))
+            });
             return Err(Failure {
                 reason: if limited {
                     "rate-limited"
@@ -372,11 +378,24 @@ async fn poll(svc: &Service, s: Source, st: &mut Loop) -> u64 {
             Source::Ci => {
                 let follow = svc.core.integrations.lock().live.follow.clone();
                 let mut runs = Vec::new();
+                let (mut read, mut gone) = (0, None);
                 for repo in core_live::followed_repos(&follow).into_iter().take(10) {
                     let url = format!("https://api.github.com/repos/{repo}/actions/runs?per_page=10");
-                    runs.extend(core_live::github_runs(&svc.get(p, &token, &url).await?, &repo));
+                    match svc.get(p, &token, &url).await {
+                        Ok(list) => {
+                            read += 1;
+                            runs.extend(core_live::github_runs(&list, &repo));
+                        }
+                        // Deleted, renamed or no longer ours to see: the
+                        // others are still followed.
+                        Err(f) if f.reason == "not-found" => gone = Some(f),
+                        Err(f) => return Err(f),
+                    }
                 }
-                Ok(st.ci.update(&runs, &follow, now))
+                match gone {
+                    Some(f) if read == 0 => Err(f),
+                    _ => Ok(st.ci.update(&runs, &follow, now)),
+                }
             }
             Source::Deploy => {
                 let list = svc.get(p, &token, "https://api.vercel.com/v6/deployments?limit=10").await?;

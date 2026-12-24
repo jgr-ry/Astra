@@ -551,7 +551,7 @@ fn learn_ringing_apps(core: &Arc<AppCore>, apps: &[String]) {
             let list: Vec<&String> = learned.iter().collect();
             if let Ok(bytes) = serde_json::to_vec(&list) {
                 let path = core.paths.state.join(RINGING_FILE);
-                if let Err(err) = std::fs::write(&path, bytes) {
+                if let Err(err) = astra_core::backup::write_atomic(&path, &bytes) {
                     tracing::warn!(target: "notification", %err, "cannot keep the apps that ring");
                 }
             }

@@ -288,8 +288,7 @@ fn quiet_moment(idle: &mut astra_platform::idle::IdleClock) -> bool {
     ) {
         return false;
     }
-    let used = astra_platform::inuse::read();
-    is_quiet(away, false, false, !used.camera.is_empty() || !used.microphone.is_empty())
+    is_quiet(away, false, false, crate::in_use::by_another_app())
 }
 
 /// The rule itself. Where the system does not say how long the PC has been

@@ -10,7 +10,7 @@ import { IS_TAURI, voiceBridge } from "../../shared/bridge";
 import type { Catalog } from "../../shared/i18n";
 import { Mascot } from "../../bodies/bubble/Mascot";
 import type { MascotPose } from "../../state/mascot";
-import type { VoiceStore } from "../../state/voice";
+import { voiceHolds, type VoiceStore } from "../../state/voice";
 import type { ViewSpec } from "../Panel";
 import { actionTitle } from "./Chat";
 import "./voice.css";
@@ -27,10 +27,8 @@ export function voiceView(catalog: Catalog, store: VoiceStore): ViewSpec {
       const more = s.phase === "choose" || (s.phase === "error" && s.code === "notUnderstood") ? 46 : 0;
       return { width: WIDTH, height: (s.heard && s.phase !== "listening" ? 132 : 112) + more };
     },
-    // The answer is being read, or a choice waits: no closing by itself under it.
     get pinned() {
-      const s = store.state();
-      return s.speaking || s.phase === "choose" || s.confirm !== null;
+      return voiceHolds(store.state());
     },
     render: () => <Voice catalog={catalog} store={store} />,
   };

@@ -99,7 +99,7 @@ fn save<T: Serialize>(core: &AppCore, name: &str, value: Option<&T>) {
     match value {
         Some(v) => {
             let _ = std::fs::create_dir_all(&core.paths.state);
-            if let Err(err) = std::fs::write(&path, serde_json::to_vec(v).unwrap_or_default()) {
+            if let Err(err) = astra_core::backup::write_atomic(&path, &serde_json::to_vec(v).unwrap_or_default()) {
                 tracing::warn!(target: "phone", %err, file = name, "iphone: cannot save");
             }
         }

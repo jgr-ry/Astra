@@ -1,7 +1,7 @@
 {
   "name": "astra",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.6.4",
   "author": "JoseGR",
   "license": "MIT",
   "type": "module",
@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "installer": "tauri build --config crates/astra-app/bundle/windows.json"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

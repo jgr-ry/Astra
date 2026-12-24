@@ -3943,6 +3943,16 @@
       "9": "Menys memòria: l'illa en repòs gasta menys, un sol Whisper per al dictat i «Ei ASTRA», i un procés de WebView2 menys.",
       "10": "Arranjaments: el volum ja surt mentre presentes o comparteixes pantalla (amb l'avís de Windows), i més petits detalls."
     },
+    "v0_6_4": {
+      "1": "«Ei ASTRA» gasta molt menys: en espera ja no té el model de veu carregat (uns 300 MB). El carrega quan sent alguna cosa que sembla una frase i el deixa anar de seguida.",
+      "2": "T'entén millor: reconeix més vegades la frase d'activació, no perd l'ordre si parles seguit i no confon «puja la brillantor» amb el volum.",
+      "3": "Quan li parles: Esc cancel·la de debò, l'illa no es queda escoltant ni es tanca mentre parles, i s'adona si canvies de micròfon.",
+      "4": "Xat: editar una pregunta que has aturat torna a mostrar la resposta, aturar-ne una ja no talla la següent, i una IA sense model triat respon a la primera.",
+      "5": "La gravació de pantalla s'atura sempre, també si l'atures just en començar.",
+      "6": "Un tall de llum ja no pot esborrar el temps de pantalla, les hores de Steam ni on et vas quedar de cada sèrie.",
+      "7": "Amb la veu activada, les actualitzacions automàtiques ja no esperen per sempre: ASTRA prenia el seu propi micròfon per una trucada.",
+      "8": "GitHub Actions a l'illa: un repositori esborrat ja no deixa sense avisos els altres, i una errada passatgera de GitHub no els atura fins a una hora."
+    },
     "v0_6_0": {
       "1": "ASTRA ja és codi obert (llicència MIT) a github.com/jgr-ry/Astra, i s’actualitza sola des de les versions d’aquest mateix repositori.",
       "2": "AirPods com a l’iPhone: la bateria de cada auricular i de la capsa ben llegida, si els portes posats, el mode de soroll, el so que hi passa sol (amb Desfer), avís de volum alt i «T’has deixat els AirPods».",

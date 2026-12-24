@@ -2835,7 +2835,8 @@ export const chatBridge = {
   send: (text: string, files: string[], turn: number, spoken = false) => attempt<number>("chat_send", { text, files, turn, spoken }),
   /** About text selected in another app (its id): what to do with it, or a question. */
   askSelection: (id: number, instruction: string, turn: number) => attempt<number>("chat_ask_selection", { id, instruction, turn }),
-  cancel: () => call<void>("chat_cancel"),
+  /** Stops `turn`'s answer (never the one to a later question). */
+  cancel: (turn: number) => call<void>("chat_cancel", { turn }),
   reset: () => call<void>("chat_reset"),
   /** The conversation kept so far, and the turn still being answered. */
   history: () => call<{ lines: ChatLine[]; turn: number | null }>("chat_history"),

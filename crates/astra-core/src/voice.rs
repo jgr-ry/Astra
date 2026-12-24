@@ -2,9 +2,11 @@
 //! heard mean, without the microphone or the model. Pure, so every rule is
 //! tested:
 //!
-//! - [`find_wake`]: whether a short transcript is the wake phrase ("Oye
-//!   ASTRA", "Hey ASTRA", "Ei ASTRA" and the ways Whisper writes them), and
-//!   what was said after it in the same breath.
+//! - [`Sensitivity`]: how well a sound must fit the wake phrase ("Oye
+//!   ASTRA", "Hey ASTRA", "Ei ASTRA") to be taken for it.
+//! - [`find_wake`]: the wake phrase in a transcript, in the ways Whisper
+//!   writes it, and what was said after it; [`after_wake`]: the command of a
+//!   recording already known to start with it.
 //! - [`parse`]: what a command asks for, in Spanish, English or Catalan —
 //!   music, a timer, a reminder, a mode, an app, a search, a page of Windows
 //!   Settings or of ASTRA, Do not disturb, the volume, locking the PC, a
@@ -143,6 +145,18 @@ impl Sensitivity {
             Sensitivity::High => 15,
         }
     }
+
+    /// The least `astra_voice::Transcriber::wake_score` taken for the wake
+    /// phrase. Measured with both models on three Spanish voices at three
+    /// speeds (45 times the phrase, 144 other sentences, many close to it):
+    /// the phrase scores −2.7 to −10.7, the rest −10.1 at most.
+    pub fn wake_score(self) -> f32 {
+        match self {
+            Sensitivity::Low => -7.0,
+            Sensitivity::Normal => -9.5,
+            Sensitivity::High => -10.7,
+        }
+    }
 }
 
 /// Greetings before the name, as Whisper writes "Oye", "Hey" and "Ei".
@@ -196,6 +210,33 @@ pub fn find_wake(text: &str, s: Sensitivity) -> Option<Wake> {
         }
     }
     None
+}
+
+/// The command in a transcript of a recording known to start with the wake
+/// phrase, however Whisper wrote it ("O ya extra, abre Spotify" → "abre
+/// Spotify"). Without anything like the name near the start, all of it.
+pub fn after_wake(text: &str) -> String {
+    let ws = words(text);
+    let name = (0..ws.len().min(4)).find_map(|i| {
+        name_at(&ws, i, Sensitivity::High).map(|n| i + n).or_else(|| {
+            let w = ws[i].norm.as_str();
+            (["extra", "estra", "yestra", "oiestra", "ollaestra", "ellaestra"].contains(&w)).then_some(i + 1)
+        })
+    });
+    match name {
+        Some(i) => tail(text, &ws, i),
+        None => text.trim().to_string(),
+    }
+}
+
+/// A command written more than once in a row ("Sube el volumen. Sube el
+/// volumen."), as Whisper sometimes does with a short one: said once.
+fn once(ws: &mut Vec<Word>) {
+    let n = ws.len();
+    let size = (2..=n / 2).find(|&size| n.is_multiple_of(size) && (size..n).all(|i| ws[i].norm == ws[i - size].norm));
+    if let Some(size) = size {
+        ws.truncate(size);
+    }
 }
 
 // --- Commands -----------------------------------------------------------------
@@ -571,8 +612,8 @@ const SETTINGS_SUBJECTS: &[(&str, &[&str])] = &[
 /// Settings pages opened with "abre …" alone ("abre el wifi"): names no app has.
 #[rustfmt::skip]
 const SETTINGS_ALONE: &[&str] = &[
-    "wifi", "wi fi", "bluetooth", "vpn", "modo avion", "airplane mode", "mode avio", "luz nocturna", "night
-    light", "llum nocturna", "windows update",
+    "wifi", "wi fi", "bluetooth", "vpn", "modo avion", "airplane mode", "mode avio", "luz nocturna",
+    "night light", "llum nocturna", "windows update",
 ];
 
 /// ASTRA's own pages in the island, by what they are called: "abre **la
@@ -617,10 +658,20 @@ const STOP: &[&str] = &[
 const BEGIN: &[&str] = &["empieza", "comienza", "inicia", "start", "begin", "comenca", "comencar"];
 const SCREEN: &[&str] = &["pantalla", "screen", "escritorio", "desktop", "escriptori"];
 
+/// What may follow "sube" or "baja" when it is the volume that is meant.
+#[rustfmt::skip]
+const VOLUME_ALONE: &[&str] = &[
+    "lo", "la", "le", "el", "un", "poco", "mas", "mucho", "musica", "sonido", "cancion", "audio", //
+    "it", "the", "a", "bit", "little", "more", "music", "sound", "song", //
+    "una", "mica", "mes", "so", "canco",
+];
+
 /// "¿Qué hora es?" and the ways of asking it.
 const TIME: &[&[&str]] = &[
     &["que", "hora", "es"],
     &["que", "horas", "son"],
+    &["que", "horas"],
+    &["que", "horas", "es"],
     &["dime", "la", "hora"],
     &["la", "hora"],
     &["what", "time", "is", "it"],
@@ -865,6 +916,7 @@ pub fn parse(text: &str) -> Intent {
     };
     let text = text.trim();
     let mut w = words(text);
+    once(&mut w);
     // "Por favor", "please", "si us plau" say nothing.
     while w.len() >= 2
         && ((w[w.len() - 2].norm == "por" && w[w.len() - 1].norm == "favor")
@@ -921,6 +973,12 @@ pub fn parse(text: &str) -> Intent {
     {
         return Intent::Remind { phrase: clean(text) };
     }
+    // "Recuérdame", as Whisper often writes it: "Recuerda me …".
+    if ["recuerda", "acuerda", "avisa"].contains(&first) && is(&w, 1, &["me"]) && w.len() > 2 {
+        return Intent::Remind {
+            phrase: format!("Recuérdame {}", tail(text, &w, 2)),
+        };
+    }
 
     // The timer.
     let timer_word = has(
@@ -972,18 +1030,24 @@ pub fn parse(text: &str) -> Intent {
 
     // The volume.
     let volume = has(&w, &["volumen", "volume", "volum"]);
-    let up = [
-        "sube", "subir", "subele", "aumenta", "raise", "louder", "puja", "apuja", "augmenta",
-    ]
-    .contains(&first)
+    // "Sube el brillo", "baja la persiana" are not about the volume: without
+    // the word, only what can be nothing else ("súbelo un poco", "baja la música").
+    let bare = w[1..].iter().all(|x| VOLUME_ALONE.contains(&x.norm.as_str()));
+    // "Suben el volumen", "subes el volumen": as Whisper hears "sube el volumen".
+    let up = ((volume || bare)
+        && [
+            "sube", "suben", "subes", "subir", "subele", "subelo", "aumenta", "raise", "louder", "puja", "apuja", "augmenta",
+        ]
+        .contains(&first))
         || phrase(&w, &["turn", "it", "up"]).is_some()
         || phrase(&w, &["volume", "up"]).is_some()
         || phrase(&w, &["mas", "alto"]).is_some()
         || phrase(&w, &["mes", "alt"]).is_some();
-    let down = [
-        "baja", "bajar", "bajale", "reduce", "lower", "quieter", "baixa", "abaixa", "redueix",
-    ]
-    .contains(&first)
+    let down = ((volume || bare)
+        && [
+            "baja", "bajan", "bajas", "bajar", "bajale", "bajalo", "reduce", "lower", "quieter", "baixa", "abaixa", "redueix",
+        ]
+        .contains(&first))
         || phrase(&w, &["turn", "it", "down"]).is_some()
         || phrase(&w, &["volume", "down"]).is_some()
         || phrase(&w, &["mas", "bajo"]).is_some()
@@ -1009,7 +1073,10 @@ pub fn parse(text: &str) -> Intent {
 
     // The music.
     let music = has(&w, &["musica", "music", "cancion", "song", "canco", "tema", "track"]);
-    if ["pausa", "pause", "pausar", "deten", "detener"].contains(&first) || (music && OFF.contains(&first)) {
+    if ["pausa", "pause", "pausar", "deten", "detener"].contains(&first)
+        || (music && OFF.contains(&first))
+        || (w.len() == 1 && ["para", "parar", "stop", "atura"].contains(&first))
+    {
         return Intent::Media { verb: MediaVerb::Pause };
     }
     if ["siguiente", "next", "skip", "salta", "seguent", "passa", "pasa"].contains(&first)
@@ -1272,6 +1339,73 @@ mod tests {
         assert!(find_wake("Hoy Astra", Sensitivity::Normal).is_none());
         assert!(find_wake("Hoy, Astra", Sensitivity::High).is_some());
         assert!(Sensitivity::Low.decodes_per_minute() < Sensitivity::High.decodes_per_minute());
+    }
+
+    #[test]
+    fn the_scores_go_from_strict_to_eager() {
+        let [low, normal, high] = [Sensitivity::Low, Sensitivity::Normal, Sensitivity::High].map(Sensitivity::wake_score);
+        assert!(low > normal && normal > high);
+    }
+
+    #[test]
+    fn the_command_after_a_phrase_written_any_way() {
+        for (said, command) in [
+            ("Oye Astra, pon música.", "pon música"),
+            ("O ya extra, abre Spotify.", "abre Spotify"),
+            ("Oye a estra, pon música", "pon música"),
+            ("Oiestra, sube el volumen", "sube el volumen"),
+            ("Ella Astra. ¿Qué hora es?", "Qué hora es"),
+            ("Oye Astra.", ""),
+            // The phrase was cut away: all of it is the command.
+            ("abre Spotify", "abre Spotify"),
+        ] {
+            assert_eq!(after_wake(said), command, "{said}");
+        }
+        // Said again further on, "extra" is a word like any other.
+        assert_eq!(
+            after_wake("pon un temporizador de cinco minutos extra"),
+            "pon un temporizador de cinco minutos extra"
+        );
+    }
+
+    #[test]
+    fn a_command_written_twice_is_done_once() {
+        assert_eq!(
+            parse("Pon un temporizador de 10 minutos. Pon un temporizador de 10 minutos."),
+            Intent::Timer { seconds: 600 }
+        );
+        assert_eq!(
+            parse("Abre Spotify. Abre Spotify. Abre Spotify."),
+            Intent::OpenApp { name: "Spotify".into() }
+        );
+        assert_eq!(parse("¿Qué hora es? ¿Qué hora es?"), Intent::Time);
+        // Not the same twice: as said.
+        assert_eq!(parse("temporizador 1 hora 30 minutos"), Intent::Timer { seconds: 5400 });
+    }
+
+    #[test]
+    fn up_and_down_are_the_volume_only_when_nothing_else_is_named() {
+        let v = |change| Intent::Volume { change };
+        assert_eq!(parse("sube la música"), v(VolumeChange::Up));
+        assert_eq!(parse("súbelo un poco"), v(VolumeChange::Up));
+        assert_eq!(parse("Suben el volumen."), v(VolumeChange::Up));
+        assert_eq!(parse("baja"), v(VolumeChange::Down));
+        for other in ["sube el brillo", "baja la persiana del salón", "reduce este texto"] {
+            assert!(!matches!(parse(other), Intent::Volume { .. }), "{other}");
+        }
+    }
+
+    #[test]
+    fn words_as_whisper_splits_them() {
+        assert_eq!(
+            parse("Recuerda me llamar a Ana a las 5."),
+            Intent::Remind {
+                phrase: "Recuérdame llamar a Ana a las 5".into()
+            }
+        );
+        assert_eq!(parse("para"), media(MediaVerb::Pause));
+        assert_eq!(parse("Stop."), media(MediaVerb::Pause));
+        assert_eq!(parse("open the night light"), page("nightLight"));
     }
 
     #[test]

@@ -3943,6 +3943,16 @@
       "9": "Menos memoria: la isla en reposo gasta menos, un solo Whisper para dictado y «Oye ASTRA», y un proceso de WebView2 menos.",
       "10": "Arreglos: el volumen ya sale mientras presentas o compartes pantalla (con el aviso de Windows), y más pequeños detalles."
     },
+    "v0_6_4": {
+      "1": "«Oye ASTRA» gasta mucho menos: en espera ya no tiene el modelo de voz cargado (unos 300 MB). Lo carga al oír algo que parece una frase y lo suelta enseguida.",
+      "2": "Te entiende mejor: reconoce más veces «Oye ASTRA», no pierde la orden si hablas de seguido y no confunde «sube el brillo» con el volumen.",
+      "3": "Al hablarle: Esc cancela de verdad, la isla no se queda en «Te escucho…» ni se cierra mientras hablas, y se da cuenta si cambias de micrófono.",
+      "4": "Chat: editar una pregunta que paraste vuelve a mostrar su respuesta, parar una ya no corta la siguiente, y una IA sin modelo elegido responde a la primera.",
+      "5": "La grabación de pantalla se detiene siempre, también si la paras nada más empezar.",
+      "6": "Un corte de luz ya no puede borrar el tiempo de pantalla, las horas de Steam ni «Te quedaste en…».",
+      "7": "Con «Oye ASTRA» activado, las actualizaciones automáticas ya no esperan para siempre: ASTRA tomaba su propio micrófono por una llamada.",
+      "8": "GitHub Actions en la isla: un repositorio borrado ya no deja sin avisos a los demás, y un fallo pasajero de GitHub no los para hasta una hora."
+    },
     "v0_6_0": {
       "1": "ASTRA ya es código abierto (licencia MIT) en github.com/jgr-ry/Astra, y se actualiza sola desde las versiones de ese mismo repositorio.",
       "2": "AirPods como en el iPhone: la batería de cada auricular y la caja bien leída, si los llevas puestos, el modo de ruido, el sonido que pasa solo a ellos (con Deshacer), aviso de volumen alto y «Olvidaste los AirPods».",

@@ -149,7 +149,7 @@ fn port(core: &AppCore, fresh: bool) -> u16 {
     }
     let port = random_port();
     let _ = std::fs::create_dir_all(&core.paths.state);
-    let _ = std::fs::write(&path, serde_json::to_vec(&Saved { port }).unwrap_or_default());
+    let _ = astra_core::backup::write_atomic(&path, &serde_json::to_vec(&Saved { port }).unwrap_or_default());
     port
 }
 

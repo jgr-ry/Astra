@@ -675,7 +675,11 @@ async fn serve(
             _ = stop.changed() => break,
             a = listener.accept() => a,
         };
-        let Ok((tcp, from)) = accepted else { continue };
+        let Ok((tcp, from)) = accepted else {
+            // Out of sockets, say: a breath, not a busy loop.
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            continue;
+        };
         // One address cannot take every connection (and keep the phones out).
         let Some(mine) = Taken::new(&per_address, from.ip()) else {
             continue;

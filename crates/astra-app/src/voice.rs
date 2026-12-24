@@ -4,13 +4,14 @@
 //! it hears is looked at here, in memory, and nowhere else: a cheap gate
 //! (`astra_voice::WakeGate`) lets through only short stretches of voice, at
 //! most a few a minute (`astra_voice::Budget`, by sensitivity), and the
-//! dictation model (Whisper, on the CPU) reads each one for the wake phrase
-//! (`astra_core::voice::find_wake`). Nothing is recorded to disk and nothing
-//! leaves the PC before the phrase; after it, the command is written down on
+//! dictation model (Whisper, on the CPU) says how well each fits the wake
+//! phrase (`Transcriber::wake_score`). The model is loaded for that and let go
+//! `KEEP_MODEL` later: with nobody speaking only the gate runs, and no model is
+//! in memory. Nothing is recorded to disk and nothing leaves the PC before the phrase; after it, the command is written down on
 //! the PC as well, and only a question for the AI goes to the AI the user
 //! chose (with the screen too when they ask about it). Listening pauses with
 //! the battery saver and while a full-screen app is in front (both optional),
-//! while dictating, and while ASTRA itself speaks.
+//! (the microphone is closed), while dictating, and while ASTRA itself speaks.
 //!
 //! After the phrase: the island opens on «Te escucho…» with the level of the
 //! voice (and the microphone dot), what is said is heard until a pause (10 s
@@ -25,13 +26,14 @@
 //! at once, the rest ask in the island (`ActionsConfig::asks`).
 
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
-use std::sync::mpsc::{sync_channel, TrySendError};
+use std::sync::mpsc::{channel, sync_channel, Receiver, RecvTimeoutError, Sender, SyncSender, TrySendError};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use astra_core::actions::App;
+use astra_core::config::VoiceSettings;
 use astra_core::voice::{self as words, HomeCommand, Intent, MediaVerb, Sensitivity, VolumeChange};
-use astra_voice::{Budget, Listener, Model, WakeGate};
+use astra_voice::{Budget, Listener, Model, Trails, WakeGate};
 use parking_lot::Mutex;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -48,7 +50,9 @@ const LEVEL_EVERY: Duration = Duration::from_millis(60);
 const STREAM_FOR: Duration = Duration::from_secs(15 * 60);
 /// How often the pauses (battery saver, full screen) are looked at.
 const PAUSE_EVERY: Duration = Duration::from_secs(2);
-/// After the microphone failed: tried again this much later.
+/// The model stays in memory this long after what it last read.
+const KEEP_MODEL: Duration = Duration::from_secs(3);
+/// After the microphone failed: tried again this much later at most.
 const RETRY: Duration = Duration::from_secs(30);
 
 /// What the island is told (`astra://voice`).
@@ -103,7 +107,7 @@ pub enum VoiceEvent {
 #[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VoiceStatus {
-    /// The microphone is open, waiting for the phrase.
+    /// The microphone is open, waiting for the phrase (or paused: `reason`).
     pub listening: bool,
     /// Why not with the switch on: `noModel`, `dictationOff`, `noMic`,
     /// `denied`, `model`, `paused`.
@@ -123,13 +127,11 @@ static SPEAKING: AtomicBool = AtomicBool::new(false);
 static SPEAK_STOP: Mutex<Option<Arc<AtomicBool>>> = Mutex::new(None);
 /// Unix ms until which a command is being handled.
 static BUSY_UNTIL: AtomicU64 = AtomicU64::new(0);
-/// The model found the phrase: 1 (the window was whole), 2 (cut: the
-/// command came in the same breath).
-static HIT: AtomicU8 = AtomicU8::new(0);
 /// Listen for a command now, without the phrase (Settings' "Probar").
 static FORCE: AtomicBool = AtomicBool::new(false);
-/// Drop the command being heard (Esc, a click on the island).
-static CANCEL: AtomicBool = AtomicBool::new(false);
+/// The command being heard or written down, by number: one more (another
+/// phrase, Esc, a click on the island) and that one is dropped.
+static COMMAND: AtomicU64 = AtomicU64::new(0);
 
 /// What the home feature does with "enciende la luz del salón": a short
 /// confirmation, or an error code (`voice.error.<code>`).
@@ -269,8 +271,11 @@ fn min_rms(s: Sensitivity) -> f32 {
 }
 
 enum Job {
-    Wake { pcm: Vec<f32>, cut: bool },
-    Command { pcm: Vec<f32> },
+    /// A stretch of voice that may be the phrase (its id in `Trails`).
+    Wake { id: u64, pcm: Vec<f32> },
+    /// The command number `id` (`COMMAND`); `with_phrase`: the recording
+    /// starts with the wake phrase itself.
+    Command { id: u64, pcm: Vec<f32>, with_phrase: bool },
 }
 
 struct Alive;
@@ -286,206 +291,388 @@ impl Drop for Alive {
     }
 }
 
-fn start(app: AppHandle, core: Arc<AppCore>, model: Model, stop: Arc<AtomicBool>) -> bool {
-    let (jobs, inbox) = sync_channel::<Job>(1);
-    let settings = core.general.lock().voice.clone();
-    let lang = dictation::language(&core);
-    // The model: one window or one command at a time.
-    let (a, c, s) = (app.clone(), core.clone(), stop.clone());
-    let sensitivity = settings.sensitivity;
-    let worker = std::thread::Builder::new().name("astra-wake-model".into()).spawn(move || {
-        let _alive = Alive::new();
+/// The command `id` is still wanted (not cancelled, no other came after).
+fn wanted(id: u64) -> bool {
+    COMMAND.load(Ordering::SeqCst) == id
+}
+
+/// The model's side: reads each window and command. The model is in memory
+/// only around them: loading it takes 0.1–0.2 s, keeping it 150 or 300 MB.
+struct Reader {
+    app: AppHandle,
+    core: Arc<AppCore>,
+    model: Model,
+    sensitivity: Sensitivity,
+    loaded: Option<dictation::SharedModel>,
+    /// What each window was: its id, and whether it was the phrase.
+    read: Sender<(u64, bool)>,
+}
+
+impl Reader {
+    fn model(&mut self) -> Result<dictation::SharedModel, String> {
+        if let Some(m) = &self.loaded {
+            return Ok(m.clone());
+        }
         // The same copy dictation uses (dictation.rs): never two in memory.
-        let model = match dictation::shared_model(&c, model) {
-            Ok(t) => t,
+        let m = dictation::shared_model(&self.core, self.model)?;
+        self.loaded = Some(m.clone());
+        Ok(m)
+    }
+
+    fn let_go(&mut self) {
+        if self.loaded.take().is_some() {
+            // Gone now unless dictation used it a moment ago.
+            dictation::let_go_if_idle();
+        }
+    }
+
+    /// False when the model cannot be loaded: there is no going on.
+    fn job(&mut self, job: Job) -> bool {
+        let model = match self.model() {
+            Ok(m) => m,
             Err(e) => {
                 tracing::warn!(target: "voice", error = %e, "cannot load the model");
-                s.store(true, Ordering::SeqCst);
-                set_reason(&a, Some("model"));
-                return;
-            }
-        };
-        tracing::info!(target: "voice", "waiting for the wake phrase");
-        while let Ok(job) = inbox.recv() {
-            if s.load(Ordering::SeqCst) {
-                break;
-            }
-            match job {
-                Job::Wake { pcm, cut } => {
-                    let started = Instant::now();
-                    let text = model.lock().transcribe(&pcm, &lang).unwrap_or_default();
-                    let hit = words::find_wake(&text, sensitivity).is_some();
-                    tracing::debug!(target: "voice", ms = started.elapsed().as_millis() as u64, hit, "window read");
-                    if hit {
-                        HIT.store(if cut { 2 } else { 1 }, Ordering::SeqCst);
+                if let Job::Command { id, .. } = job {
+                    if wanted(id) {
+                        fail(&self.app, "model", None);
                     }
                 }
-                Job::Command { pcm } => {
-                    emit(&a, VoiceEvent::Thinking { heard: None });
-                    let written = model.lock().transcribe(&pcm, &lang);
-                    match written {
-                        Ok(text) if !text.trim().is_empty() => {
-                            let (app, core) = (a.clone(), c.clone());
-                            tauri::async_runtime::spawn(async move { route(&app, &core, text).await });
-                        }
-                        Ok(_) => fail(&a, "nothing", None),
-                        Err(e) => {
-                            tracing::warn!(target: "voice", error = %e, "cannot write the command down");
-                            fail(&a, "system", None);
-                        }
+                return false;
+            }
+        };
+        let lang = dictation::language(&self.core);
+        match job {
+            Job::Wake { id, pcm } => {
+                let started = Instant::now();
+                let score = model.lock().wake_score(&pcm, &lang).unwrap_or(f32::NEG_INFINITY);
+                let hit = score >= self.sensitivity.wake_score();
+                tracing::debug!(target: "voice", ms = started.elapsed().as_millis() as u64, score, hit, "window read");
+                let _ = self.read.send((id, hit));
+            }
+            Job::Command { id, pcm, with_phrase } => {
+                if !wanted(id) {
+                    return true;
+                }
+                emit(&self.app, VoiceEvent::Thinking { heard: None });
+                let written = if with_phrase {
+                    let text = model.lock().transcribe_after_wake(&pcm, &lang);
+                    text.map(|t| words::after_wake(&t))
+                } else {
+                    model.lock().transcribe(&pcm, &lang)
+                };
+                // Closed while it was being written down: not done.
+                if !wanted(id) {
+                    return true;
+                }
+                match written {
+                    // Only the phrase, said slowly: the command is still to come.
+                    Ok(text) if with_phrase && words::parse(&text) == Intent::Nothing => FORCE.store(true, Ordering::SeqCst),
+                    Ok(text) if !text.trim().is_empty() => {
+                        let (app, core) = (self.app.clone(), self.core.clone());
+                        tauri::async_runtime::spawn(async move { route(&app, &core, text).await });
+                    }
+                    Ok(_) => fail(&self.app, "nothing", None),
+                    Err(e) => {
+                        tracing::warn!(target: "voice", error = %e, "cannot write the command down");
+                        fail(&self.app, "system", None);
                     }
                 }
             }
         }
-        drop(model);
-        // Gone now unless dictation used it in the last minutes.
-        dictation::let_go_if_idle();
-        tracing::info!(target: "voice", "model let go");
+        true
+    }
+
+    /// Reads what comes until the microphone's side is gone, or the model fails.
+    fn run(mut self, inbox: &Receiver<Job>, stop: &AtomicBool) {
+        loop {
+            // Nothing for a moment: the model goes.
+            let wait = if self.loaded.is_some() {
+                KEEP_MODEL
+            } else {
+                Duration::from_secs(3600)
+            };
+            let job = match inbox.recv_timeout(wait) {
+                Ok(job) => job,
+                Err(RecvTimeoutError::Timeout) => {
+                    self.let_go();
+                    continue;
+                }
+                Err(RecvTimeoutError::Disconnected) => break,
+            };
+            if stop.load(Ordering::SeqCst) {
+                break;
+            }
+            let (window, command) = match &job {
+                Job::Wake { id, .. } => (Some(*id), None),
+                Job::Command { id, .. } => (None, Some(*id)),
+            };
+            // A panic in the model costs this one, not «Oye ASTRA» until a restart.
+            match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.job(job))) {
+                Ok(true) => {}
+                Ok(false) => {
+                    stop.store(true, Ordering::SeqCst);
+                    set_reason(&self.app, Some("model"));
+                    break;
+                }
+                Err(_) => {
+                    tracing::error!(target: "voice", "the model panicked");
+                    if let Some(id) = window {
+                        let _ = self.read.send((id, false));
+                    }
+                    if command.is_some_and(wanted) {
+                        fail(&self.app, "system", None);
+                    }
+                }
+            }
+        }
+        self.let_go();
+    }
+}
+
+fn start(app: AppHandle, core: Arc<AppCore>, model: Model, stop: Arc<AtomicBool>) -> bool {
+    let (jobs, inbox) = sync_channel::<Job>(1);
+    let (read, answers) = channel::<(u64, bool)>();
+    let settings = core.general.lock().voice.clone();
+    let reader = Reader {
+        app: app.clone(),
+        core,
+        model,
+        sensitivity: settings.sensitivity,
+        loaded: None,
+        read,
+    };
+    let s = stop.clone();
+    let worker = std::thread::Builder::new().name("astra-wake-model".into()).spawn(move || {
+        let _alive = Alive::new();
+        reader.run(&inbox, &s);
     });
     if worker.is_err() {
         return false;
     }
     let mic = std::thread::Builder::new().name("astra-wake".into()).spawn(move || {
         let _alive = Alive::new();
-        LISTENING.store(true, Ordering::SeqCst);
-        publish(&app);
-        while !stop.load(Ordering::SeqCst) {
-            let r = listen(&app, &settings, &jobs, &stop);
-            if let Err(e) = r {
-                tracing::warn!(target: "voice", error = %e, "the microphone failed");
-                LISTENING.store(false, Ordering::SeqCst);
-                set_reason(&app, Some(if e == "denied" { "denied" } else { "noMic" }));
-                let until = Instant::now() + RETRY;
-                while Instant::now() < until && !stop.load(Ordering::SeqCst) {
-                    std::thread::sleep(Duration::from_millis(200));
-                }
-                LISTENING.store(true, Ordering::SeqCst);
-                set_reason(&app, None);
-            }
-        }
+        tracing::info!(target: "voice", "waiting for the wake phrase");
+        wait_for_phrase(&app, &settings, &jobs, &answers, &stop);
         // The worker ends with its channel.
         drop(jobs);
-        LISTENING.store(false, Ordering::SeqCst);
-        publish(&app);
+        // Started again meanwhile (a setting changed): that one says how it is.
+        let last = RUNNING.lock().as_ref().is_none_or(|(s, _)| Arc::ptr_eq(s, &stop));
+        if last {
+            LISTENING.store(false, Ordering::SeqCst);
+            publish(&app);
+        }
     });
     mic.is_ok()
+}
+
+fn should_pause(settings: &VoiceSettings) -> bool {
+    (settings.pause_on_battery_saver && crate::power::saving())
+        || (settings.pause_in_fullscreen && crate::surface::fullscreen_in_front())
+}
+
+/// Waits up to `time`, less if told to stop or to listen now.
+fn rest(time: Duration, stop: &AtomicBool) {
+    let until = Instant::now() + time;
+    while Instant::now() < until && !stop.load(Ordering::SeqCst) && !FORCE.load(Ordering::SeqCst) {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// The microphone open for as long as it should be: closed while paused,
+/// opened again after a failure (soon at first: a headset unplugged leaves
+/// another microphone), and now and then anyway.
+fn wait_for_phrase(
+    app: &AppHandle,
+    settings: &VoiceSettings,
+    jobs: &SyncSender<Job>,
+    answers: &Receiver<(u64, bool)>,
+    stop: &AtomicBool,
+) {
+    let mut paused = false;
+    let mut failed = 0u32;
+    // (Kept from one stream to the next: a window's number is never used twice.)
+    let mut trails = Trails::default();
+    while !stop.load(Ordering::SeqCst) {
+        let pause = should_pause(settings) && !FORCE.load(Ordering::SeqCst);
+        if pause != paused {
+            paused = pause;
+            tracing::info!(target: "voice", paused, "wake phrase paused");
+        }
+        if paused {
+            LISTENING.store(true, Ordering::SeqCst);
+            set_reason(app, Some("paused"));
+            rest(PAUSE_EVERY, stop);
+            continue;
+        }
+        let mut heard = false;
+        let r = listen(app, settings, jobs, answers, stop, &mut trails, &mut heard);
+        if heard {
+            failed = 0;
+        }
+        let Err(e) = r else { continue };
+        failed += 1;
+        tracing::warn!(target: "voice", error = %e, "the microphone failed");
+        // A device that just changed is back in a second: nothing to say yet.
+        if (failed > 1 || e == "denied") && !stop.load(Ordering::SeqCst) {
+            LISTENING.store(false, Ordering::SeqCst);
+            set_reason(app, Some(if e == "denied" { "denied" } else { "noMic" }));
+        }
+        FORCE.store(false, Ordering::SeqCst);
+        rest(RETRY.min(Duration::from_secs(1 << failed.min(5))), stop);
+    }
 }
 
 enum Mode {
     Waiting,
     Command {
+        /// Its number (`COMMAND`).
+        id: u64,
         pcm: Vec<f32>,
+        /// `pcm` starts with the wake phrase.
+        with_phrase: bool,
         listener: Listener,
         started: Instant,
     },
 }
 
-/// One run of the microphone's stream.
+/// One run of the microphone's stream; `heard`: it gave sound.
 fn listen(
     app: &AppHandle,
-    settings: &astra_core::config::VoiceSettings,
-    jobs: &std::sync::mpsc::SyncSender<Job>,
+    settings: &VoiceSettings,
+    jobs: &SyncSender<Job>,
+    answers: &Receiver<(u64, bool)>,
     stop: &AtomicBool,
+    trails: &mut Trails,
+    heard: &mut bool,
 ) -> Result<(), String> {
     let mut gate = WakeGate::new(min_rms(settings.sensitivity));
     let mut budget = Budget::new(settings.sensitivity.decodes_per_minute());
     let mut mode = Mode::Waiting;
-    // What has been heard since the last window went to the model: the
-    // command, should that window turn out to be the phrase.
-    let mut recent: Option<Vec<f32>> = None;
-    let max_recent = astra_voice::MAX_UTTERANCE_MS as usize * astra_voice::SAMPLE_RATE / 1000;
-    let mut looked = Instant::now() - PAUSE_EVERY;
-    let mut paused = false;
+    // What has been heard since each window went to the model: the command,
+    // should that window turn out to be the phrase.
+    trails.clear();
+    let opened = Instant::now();
+    let mut device: Option<String> = None;
+    let mut looked = Instant::now();
     let mut last_level = Instant::now();
-    astra_platform::mic::record(stop, STREAM_FOR, &mut |samples| {
+    let result = astra_platform::mic::record(stop, Duration::MAX, &mut |samples| {
         if stop.load(Ordering::SeqCst) {
             return false;
         }
+        if !*heard {
+            *heard = true;
+            device = astra_platform::mic::default_device();
+            LISTENING.store(true, Ordering::SeqCst);
+            set_reason(app, None);
+            publish(app);
+        }
         match &mut mode {
             Mode::Waiting => {
-                if looked.elapsed() >= PAUSE_EVERY {
-                    looked = Instant::now();
-                    let now_paused = (settings.pause_on_battery_saver && crate::power::saving())
-                        || (settings.pause_in_fullscreen && crate::surface::fullscreen_in_front());
-                    if now_paused != paused {
-                        paused = now_paused;
-                        set_reason(app, paused.then_some("paused"));
-                        tracing::info!(target: "voice", paused, "wake phrase paused");
-                    }
-                }
                 let forced = FORCE.swap(false, Ordering::SeqCst);
-                let hit = HIT.swap(0, Ordering::SeqCst);
-                if (hit != 0 && !busy() && !paused) || forced {
-                    let seed = recent.take().unwrap_or_default();
+                trails.feed(samples);
+                let mut phrase = None;
+                while let Ok((id, hit)) = answers.try_recv() {
+                    phrase = trails.read(id, hit).or(phrase);
+                }
+                let phrase = phrase.filter(|_| !busy());
+                if forced || phrase.is_some() {
+                    let (with_phrase, seed) = phrase.unwrap_or_default();
                     let mut listener = Listener::new();
                     listener.feed(&seed);
                     gate.reset();
-                    CANCEL.store(false, Ordering::SeqCst);
+                    trails.clear();
                     hold(true);
                     tracing::info!(target: "voice", forced, "wake phrase heard");
+                    let id = COMMAND.fetch_add(1, Ordering::SeqCst) + 1;
                     emit(app, VoiceEvent::Listening);
                     if let Some(s) = surface::surface() {
                         s.reveal();
                     }
                     mode = Mode::Command {
+                        id,
                         pcm: seed,
+                        with_phrase,
                         listener,
                         started: Instant::now(),
                     };
                     return true;
                 }
-                if busy() || paused {
+                if busy() {
                     gate.reset();
-                    recent = None;
+                    trails.clear();
                     return true;
                 }
-                if let Some(r) = recent.as_mut() {
-                    if r.len() < max_recent {
-                        r.extend_from_slice(samples);
+                if looked.elapsed() >= PAUSE_EVERY {
+                    looked = Instant::now();
+                    if should_pause(settings) {
+                        return false;
+                    }
+                    // Another microphone chosen, or long enough: opened anew,
+                    // between two stretches of voice.
+                    let quiet = gate.utterance().is_empty() && trails.is_empty();
+                    if quiet && (opened.elapsed() >= STREAM_FOR || astra_platform::mic::default_device() != device) {
+                        return false;
                     }
                 }
                 if let Some(w) = gate.feed(samples) {
                     if !budget.take(now_ms()) {
                         return true;
                     }
-                    let cut = w.cut;
-                    match jobs.try_send(Job::Wake { pcm: w.pcm, cut }) {
-                        Ok(()) => recent = Some(if cut { gate.utterance().to_vec() } else { Vec::new() }),
-                        Err(TrySendError::Full(_)) => {}
-                        Err(TrySendError::Disconnected(_)) => return false,
+                    let so_far = if w.cut { gate.utterance() } else { &[] };
+                    let id = trails.start(w.cut, so_far);
+                    if let Err(e) = jobs.try_send(Job::Wake { id, pcm: w.pcm }) {
+                        // The model has two waiting already (or is gone).
+                        trails.read(id, false);
+                        budget.give_back();
+                        return !matches!(e, TrySendError::Disconnected(_));
                     }
                 }
                 true
             }
-            Mode::Command { pcm, listener, started } => {
-                if CANCEL.swap(false, Ordering::SeqCst) {
-                    hold(false);
+            Mode::Command {
+                id,
+                pcm,
+                with_phrase,
+                listener,
+                started,
+            } => {
+                FORCE.store(false, Ordering::SeqCst);
+                if !wanted(*id) {
                     mode = Mode::Waiting;
-                    recent = None;
                     return true;
                 }
                 pcm.extend_from_slice(samples);
-                let heard = listener.feed(samples);
+                let now = listener.feed(samples);
                 if last_level.elapsed() >= LEVEL_EVERY {
                     last_level = Instant::now();
-                    emit(app, VoiceEvent::Level { level: heard.level });
+                    emit(app, VoiceEvent::Level { level: now.level });
                 }
-                if heard.done || started.elapsed() >= COMMAND_MAX {
-                    if heard.speech {
-                        let pcm = std::mem::take(pcm);
-                        if jobs.send(Job::Command { pcm }).is_err() {
-                            return false;
-                        }
-                    } else {
-                        fail(app, "nothing", None);
-                    }
+                if now.done || started.elapsed() >= COMMAND_MAX {
+                    let job = Job::Command {
+                        id: *id,
+                        pcm: std::mem::take(pcm),
+                        with_phrase: *with_phrase,
+                    };
                     mode = Mode::Waiting;
-                    recent = None;
+                    if !now.speech {
+                        fail(app, "nothing", None);
+                    } else if jobs.send(job).is_err() {
+                        fail(app, "system", None);
+                        return false;
+                    }
                 }
                 true
             }
         }
-    })
+    });
+    // The stream ended in the middle of a command (the microphone went, a
+    // setting changed): said, rather than «Te escucho…» for ever.
+    if let Mode::Command { id, .. } = mode {
+        if wanted(id) {
+            fail(app, if result.is_err() { "noMic" } else { "nothing" }, None);
+        }
+    }
+    result
 }
 
 /// Said in the island; the phrase may be heard again.
@@ -720,11 +907,13 @@ fn speak(app: &AppHandle, core: &Arc<AppCore>, text: String) -> bool {
             SPEAKING.store(true, Ordering::SeqCst);
             emit(&app, VoiceEvent::Speaking { on: true });
             publish(&app);
-            let _ = astra_platform::speech::speak(&text, &lang, &voice, &stop);
+            // Whatever happens to it, "speaking" ends.
+            let _ = std::panic::catch_unwind(|| astra_platform::speech::speak(&text, &lang, &voice, &stop));
             // Only the latest reading says it has finished.
             let latest = SPEAK_STOP.lock().as_ref().is_some_and(|s| Arc::ptr_eq(s, &stop));
             if latest {
                 SPEAKING.store(false, Ordering::SeqCst);
+                hold(false);
                 emit(&app, VoiceEvent::Speaking { on: false });
                 publish(&app);
             }
@@ -741,9 +930,7 @@ pub fn stop_speaking() {
 
 /// The feature went off: nothing more is heard or said.
 pub fn stop_all(app: &AppHandle, core: &AppCore) {
-    stop_speaking();
-    CANCEL.store(true, Ordering::SeqCst);
-    hold(false);
+    voice_cancel();
     apply(app, core);
 }
 
@@ -762,7 +949,11 @@ pub fn voice_speak(app: AppHandle, core: State<'_, Arc<AppCore>>, text: String) 
         return false;
     }
     hold(true);
-    speak(&app, core.inner(), text)
+    let said = speak(&app, core.inner(), text);
+    if !said {
+        hold(false);
+    }
+    said
 }
 
 #[tauri::command]
@@ -773,15 +964,14 @@ pub fn voice_stop_speaking() {
 /// The island closed (or the chat's answer is done): the phrase may be heard again.
 #[tauri::command]
 pub fn voice_done() {
-    if !SPEAKING.load(Ordering::SeqCst) {
-        hold(false);
-    }
+    // (What is still being read aloud holds the phrase back by itself.)
+    hold(false);
 }
 
 /// Drops the command being heard and stops reading aloud.
 #[tauri::command]
 pub fn voice_cancel() {
-    CANCEL.store(true, Ordering::SeqCst);
+    COMMAND.fetch_add(1, Ordering::SeqCst);
     stop_speaking();
     hold(false);
 }

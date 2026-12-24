@@ -49,12 +49,13 @@ pub fn mel_filters(n_mels: usize) -> Vec<f32> {
 }
 
 /// How many spectrogram frames (10 ms each) the encoder reads for `samples`:
-/// the recording and a margin, never less than 10 s nor more than Whisper's
-/// 30 s window. A short command read in a 10 s window is recognised as well
-/// and three times quicker than in the full 30 s.
+/// the recording and a margin, never less than 15 s nor more than Whisper's
+/// 30 s window. A short command read in a 15 s window is recognised as well
+/// and twice as quick as in the full 30 s; in 10 s the model tends to write it
+/// several times over ("Pon un temporizador de 10 minutos. Pon un…").
 pub fn frames_for(samples: usize) -> usize {
     let frames = samples / (SAMPLE_RATE / 100) + 200;
-    (frames.div_ceil(100) * 100).clamp(1000, 3000)
+    (frames.div_ceil(100) * 100).clamp(1500, 3000)
 }
 
 #[cfg(test)]
@@ -87,11 +88,11 @@ mod tests {
 
     #[test]
     fn the_window_fits_the_recording() {
-        assert_eq!(frames_for(0), 1000);
+        assert_eq!(frames_for(0), 1500);
         // Three seconds: still the shortest window.
-        assert_eq!(frames_for(3 * SAMPLE_RATE), 1000);
-        // Twelve seconds: the recording and a margin, in whole seconds.
-        assert_eq!(frames_for(12 * SAMPLE_RATE), 1400);
+        assert_eq!(frames_for(3 * SAMPLE_RATE), 1500);
+        // Twenty seconds: the recording and a margin, in whole seconds.
+        assert_eq!(frames_for(20 * SAMPLE_RATE), 2200);
         assert_eq!(frames_for(30 * SAMPLE_RATE), 3000);
         assert_eq!(frames_for(60 * SAMPLE_RATE), 3000);
     }

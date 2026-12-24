@@ -7,8 +7,8 @@
 //! OpenAI's page on Hugging Face (pinned to a revision, checked by SHA-256).
 //! Never the voice, never the text.
 //!
-//! The model is loaded on the first dictation and let go two minutes after
-//! the last one (it takes a few hundred MB while loaded). «Oye ASTRA» uses the
+//! The model is loaded for each dictation and let go a few seconds after it (it
+//! takes 150 or 300 MB while loaded, and loading it again takes 0.1–0.2 s). «Oye ASTRA» uses the
 //! same copy (`shared_model`): never two in memory.
 
 use std::path::PathBuf;
@@ -27,7 +27,7 @@ use crate::AppCore;
 /// The longest dictation (Whisper reads 30 s at a time).
 const MAX_RECORDING: Duration = Duration::from_secs(30);
 /// The model is let go this long after the last dictation.
-const KEEP_LOADED: Duration = Duration::from_secs(120);
+const KEEP_LOADED: Duration = Duration::from_secs(15);
 /// How often the meter moves.
 const LEVEL_EVERY: Duration = Duration::from_millis(60);
 /// A download that stalls this long has failed.
@@ -97,8 +97,8 @@ static LOADING: Mutex<()> = Mutex::new(());
 /// loaded before that is not put back.
 static MODELS: AtomicU64 = AtomicU64::new(0);
 
-/// The model in memory, loaded from disk if it has to be (blocking: about a
-/// second), shared with whoever else is using it. It stays loaded while
+/// The model in memory, loaded from disk if it has to be (blocking: 0.1–0.2 s,
+/// a little more the first time), shared with whoever else is using it. It stays loaded while
 /// someone holds it, and for `KEEP_LOADED` after dictation last used it.
 pub(crate) fn shared_model(core: &AppCore, model: Model) -> Result<SharedModel, String> {
     let _one = LOADING.lock();
@@ -269,6 +269,7 @@ async fn download(app: AppHandle, core: Arc<AppCore>, model: Model) -> Result<()
     MODELS.fetch_add(1, Ordering::SeqCst);
     *LOADED.lock() = None;
     let _ = tauri::async_runtime::spawn_blocking(crate::voice::release).await;
+    *LOADED.lock() = None;
     let target = dir.join(model.folder());
     let _ = std::fs::remove_dir_all(&target);
     std::fs::rename(&part, &target).map_err(|_| "disk".to_string())?;
@@ -323,6 +324,8 @@ pub fn dictation_delete(app: AppHandle, core: State<'_, Arc<AppCore>>) {
     MODELS.fetch_add(1, Ordering::SeqCst);
     *LOADED.lock() = None;
     crate::voice::release();
+    // «Oye ASTRA» may have loaded it again on its way out.
+    *LOADED.lock() = None;
     for m in Model::ALL {
         let _ = std::fs::remove_dir_all(models_dir(&core).join(m.folder()));
     }

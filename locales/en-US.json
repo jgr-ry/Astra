@@ -3943,6 +3943,16 @@
       "9": "Less memory: the resting island uses less, one Whisper for dictation and “Hey ASTRA”, and one WebView2 process fewer.",
       "10": "Fixes: the volume now shows while you present or share the screen (with Windows' pop-up), and more small details."
     },
+    "v0_6_4": {
+      "1": "“Hey ASTRA” uses far less memory: while waiting it no longer keeps the voice model loaded (about 300 MB). It loads it when it hears something like a phrase and lets it go right after.",
+      "2": "It understands you better: it catches “Hey ASTRA” more often, keeps the order when you speak without a pause, and no longer takes “turn up the brightness” for the volume.",
+      "3": "While you talk to it: Esc really cancels, the island no longer gets stuck on “Listening…” or closes while you speak, and it notices when you change microphone.",
+      "4": "Chat: editing a question you stopped shows its answer again, stopping one no longer cuts the next, and an AI with no model chosen answers the first time.",
+      "5": "Screen recording always stops, even when you stop it right after starting.",
+      "6": "A power cut can no longer erase your screen time, your Steam hours or “You left off at…”.",
+      "7": "With “Hey ASTRA” on, automatic updates no longer wait for ever: ASTRA took its own microphone for a call.",
+      "8": "GitHub Actions on the island: a deleted repository no longer silences the others, and a passing GitHub error no longer pauses them for up to an hour."
+    },
     "v0_6_0": {
       "1": "ASTRA is now open source (MIT License) at github.com/jgr-ry/Astra, and updates itself from that same repository’s releases.",
       "2": "AirPods like on an iPhone: each bud’s and the case’s battery read right, whether you’re wearing them, the noise mode, sound moving to them by itself (with Undo), a loud volume alert and “You forgot your AirPods”.",

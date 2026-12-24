@@ -160,7 +160,7 @@ fn keep_played(core: &AppCore, p: Played) {
     list.retain(|q| now.saturating_sub(q.ended_ms) <= KEEP_MS);
     list.push(p);
     if let Ok(bytes) = serde_json::to_vec(&list) {
-        if let Err(err) = std::fs::write(core.paths.state.join(PLAYED_FILE), bytes) {
+        if let Err(err) = astra_core::backup::write_atomic(&core.paths.state.join(PLAYED_FILE), &bytes) {
             tracing::warn!(target: "core", %err, "cannot keep the play time");
         }
     }

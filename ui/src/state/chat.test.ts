@@ -10,6 +10,9 @@ const h = vi.hoisted(() => ({
   answered: [] as { id: string; answer: string }[],
   history: { lines: [] as unknown[], turn: null as number | null },
   sendError: null as string | null,
+  /** While set, a question waits for it before Rust answers the call. */
+  sendGate: null as Promise<void> | null,
+  cancelled: [] as (number | undefined)[],
   answerError: null as string | null,
   capture: { ok: true, value: { path: "/state/captures/screenshot 2026-10-05 10.00.00.png", name: "screenshot 2026-10-05 10.00.00.png", preview: "data:image/png;base64,AA" } } as
     | { ok: true; value: { path: string; name: string; preview?: string } }
@@ -26,9 +29,11 @@ vi.mock("../shared/bridge", () => ({
     history: async () => h.history,
     send: async (text: string, files: string[], turn: number) => {
       h.sent.push({ text, files, turn });
-      return h.sendError ? { ok: false, error: h.sendError } : { ok: true, value: turn };
+      const error = h.sendError;
+      if (h.sendGate) await h.sendGate;
+      return error ? { ok: false, error } : { ok: true, value: turn };
     },
-    cancel: async () => {},
+    cancel: async (turn?: number) => void h.cancelled.push(turn),
     reset: async () => {},
     pickFiles: async () => ({ ok: true, value: [{ path: "C:/a.txt", name: "a.txt" }] }),
     capture: async () => h.capture,
@@ -68,6 +73,8 @@ describe("chat store", () => {
     h.answered.length = 0;
     h.history = { lines: [], turn: null };
     h.sendError = null;
+    h.sendGate = null;
+    h.cancelled.length = 0;
     h.answerError = null;
   });
 
@@ -227,6 +234,42 @@ describe("chat store", () => {
     emit({ kind: "delta", turn: h.sent[1].turn, text: "Sí" });
     chat.cancel();
     expect(chat.messages()[chat.messages().length - 1]).toMatchObject({ role: "assistant", text: "Sí", status: "done" });
+  });
+
+  it("a question stopped before a word came can be edited, and its answer shows", async () => {
+    const chat = createChatStore();
+    await chat.send("hola");
+    chat.cancel();
+    expect(h.cancelled).toEqual([h.sent[0].turn]);
+    chat.startEdit();
+    await chat.send("hola, Ana");
+    expect(chat.messages().map((m) => [m.role, m.text])).toEqual([["user", "hola, Ana"], ["assistant", ""]]);
+    emit({ kind: "delta", turn: h.edited[0].turn, text: "¡Hola!" });
+    emit({ kind: "done", turn: h.edited[0].turn });
+    expect(chat.messages()[1]).toMatchObject({ text: "¡Hola!", status: "done" });
+  });
+
+  it("a stopped question that fails late neither erases nor stops the next one", async () => {
+    const chat = createChatStore();
+    let open = () => {};
+    h.sendGate = new Promise<void>((r) => (open = r));
+    h.sendError = "unreadable";
+    const first = chat.send("primera");
+    chat.cancel();
+    h.sendGate = null;
+    h.sendError = null;
+    await chat.send("segunda");
+    const second = h.sent[1].turn;
+    open();
+    await first;
+    expect(chat.messages().map((m) => m.text)).toEqual(["primera", "segunda", ""]);
+    expect(chat.busy()).toBe(true);
+    expect(h.cancelled).not.toContain(second);
+    // The stop's own echo belongs to the first question.
+    emit({ kind: "done", turn: h.sent[0].turn });
+    expect(chat.busy()).toBe(true);
+    emit({ kind: "delta", turn: second, text: "Sí" });
+    expect(chat.messages()[2].text).toBe("Sí");
   });
 
   it("the last answer can be asked again, of another AI too, and the last question edited", async () => {

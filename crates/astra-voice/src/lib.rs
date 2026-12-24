@@ -19,5 +19,5 @@ pub use catalog::{File, Model};
 pub use listen::{Heard, Listener};
 pub use mel::{frames_for, mel_filters, SAMPLE_RATE};
 pub use tokens::Tokens;
-pub use wake::{Budget, WakeGate, Window, MAX_UTTERANCE_MS, WINDOW_MS};
+pub use wake::{Budget, Trails, WakeGate, Window, MAX_UTTERANCE_MS, WINDOW_MS};
 pub use whisper::Transcriber;
