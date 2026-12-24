@@ -61,13 +61,5 @@
     "longDescription": "ASTRA lives at the top edge of your screen: music, coding agents (Claude Code, Codex, Cursor), a chat with the AI you choose and your integrations, one click away and out of the way the rest of the time.",
     "copyright": "© 2026 JoseGR. Todos los derechos reservados.",
     "homepage": "https://github.com/jgr-ry/Astra"
-  },
-  "plugins": {
-    "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQxRjFCQzRCMDM0NjVBRjQKUldUMFdrWURTN3p4MFhSb2oxaEpGZlZwNkh2VjEvZklDY0FtRXprUWlDQXdZQ3FSOEFWZGdUTmcK",
-      "windows": {
-        "installMode": "passive"
-      }
-    }
   }
 }

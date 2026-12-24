@@ -168,7 +168,7 @@ pub fn resolve(base: &str, href: &str) -> Option<String> {
     if href.is_empty() {
         return None;
     }
-    if href.len() >= 8 && href[..8].eq_ignore_ascii_case("https://") {
+    if href.get(..8).is_some_and(|p| p.eq_ignore_ascii_case("https://")) {
         return normalize(href);
     }
     if href.contains("://") {
@@ -604,6 +604,8 @@ mod tests {
 
     #[test]
     fn hrefs_resolve_against_the_url_asked() {
+        // A letter of several bytes across the eighth byte does not stop it.
+        assert!(resolve(ROOT, "/calendñario/").is_some());
         assert_eq!(
             resolve(ROOT, "/1234567890/principal/").as_deref(),
             Some("https://caldav.icloud.com/1234567890/principal/")

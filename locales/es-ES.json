@@ -1287,7 +1287,7 @@
         "8": {
           "what": "Actualizaciones",
           "to": "GitHub (jgr-ry/Astra)",
-          "sent": "Solo la petición de latest.json y, si instalas, la descarga",
+          "sent": "Solo la pregunta de cuál es la última versión y, si se instala, la descarga",
           "when": "Al arrancar y cada 6 h"
         },
         "9": {
@@ -1518,7 +1518,7 @@
       "securityTitle": "Seguridad",
       "security": {
         "1": "Tus claves solo las lee ASTRA por dentro (la parte en Rust), justo antes de usarlas: la ventana nunca las recibe y nunca van a los registros.",
-        "2": "Cada actualización va firmada por JoseGR y ASTRA comprueba la firma antes de instalarla.",
+        "2": "Las actualizaciones solo se descargan de las versiones publicadas en github.com/jgr-ry/Astra, por conexión cifrada, y ASTRA comprueba que el archivo es el mismo que tiene GitHub antes de instalarlo.",
         "3": "El canal con Claude Code, Codex y Cursor solo lo puede abrir tu usuario de Windows.",
         "4": "Móvil: conexión cifrada (TLS) con su certificado comprobado, PIN opcional, y no entra ningún archivo sin «Aceptar». Lo que llega nunca se abre solo y Windows lo marca como descargado de internet.",
         "5": "ASTRA nunca abre programas ni scripts que lleguen (descargas, móvil, chat): solo te enseña su carpeta.",
@@ -1974,12 +1974,11 @@
     "updates": {
       "title": "Actualizaciones",
       "subtitle": "Instala la versión nueva desde aquí.",
-      "keywords": "actualizar actualización versión nueva instalar descargar buscar firma",
+      "keywords": "actualizar actualización versión nueva instalar descargar buscar github",
       "current": "Versión instalada",
       "checkButton": "Buscar actualizaciones",
       "checking": "Buscando…",
       "upToDate": "Tienes la última versión.",
-      "notConfigured": "Esta compilación de ASTRA no tiene servidor de actualizaciones, así que no busca versiones nuevas ni se conecta a nada. Las versiones publicadas lo traen configurado.",
       "unsupported": "Instalaste ASTRA con un paquete .deb o .rpm: instala la versión nueva con ese mismo tipo de paquete. La AppImage se actualiza sola desde aquí.",
       "available": "ASTRA {version} disponible",
       "published": "Publicada el {date}.",
@@ -1989,21 +1988,20 @@
       "downloadingOf": "Descargando… {done} de {total}",
       "installing": "Instalando… ASTRA se reiniciará solo.",
       "windowsNote": "En Windows se abre el instalador en modo pasivo (solo una barra de progreso), ASTRA se cierra mientras tanto y vuelve a abrirse al terminar.",
-      "signedNote": "Cada versión va firmada: si la firma no coincide con la clave de ASTRA, no se instala.",
+      "sourceNote": "Las versiones salen de github.com/jgr-ry/Astra. ASTRA comprueba que cada descarga llega entera antes de instalarla.",
       "auto": "Buscar sola",
-      "autoHint": "Al abrir ASTRA y cada 6 horas pregunta a {host} si hay una versión nueva y, si la hay, te avisa en la gota. No envía nada tuyo.",
-      "autoOff": "Sin servidor de actualizaciones no hay nada que buscar.",
+      "autoHint": "Al abrir ASTRA y cada 6 horas pregunta a GitHub si hay una versión nueva y, si la hay, te avisa en la gota. No envía nada tuyo.",
       "error": {
         "generic": "No se pudo completar la actualización.",
-        "network": "No se pudo conectar con el servidor de actualizaciones. Mira tu conexión.",
-        "signature": "La descarga no lleva una firma válida de ASTRA: no se ha instalado.",
+        "network": "No se pudo conectar con GitHub. Mira tu conexión.",
+        "corrupt": "La descarga ha llegado mal y no se ha instalado. Vuelve a buscar la versión e inténtalo otra vez.",
+        "disk": "No se pudo guardar la descarga. Mira si queda espacio en el disco.",
         "install": "No se pudo instalar la versión nueva.",
         "busy": "Ya hay una búsqueda o instalación en marcha.",
-        "notConfigured": "Esta compilación no tiene servidor de actualizaciones.",
         "unsupported": "Esta instalación no se puede actualizar desde ASTRA.",
         "noUpdate": "Busca antes la versión nueva.",
-        "server": "El servidor de actualizaciones no ha dado una versión válida. Prueba más tarde.",
-        "noBuild": "La versión nueva todavía no está para este sistema."
+        "server": "GitHub no ha dado una versión válida. Prueba más tarde.",
+        "noBuild": "La versión nueva todavía no tiene instalador para este sistema."
       },
       "beta": "beta",
       "releases": "Todas las versiones",
@@ -3943,6 +3941,13 @@
       "9": "Menos memoria: la isla en reposo gasta menos, un solo Whisper para dictado y «Oye ASTRA», y un proceso de WebView2 menos.",
       "10": "Arreglos: el volumen ya sale mientras presentas o compartes pantalla (con el aviso de Windows), y más pequeños detalles."
     },
+    "v0_6_5": {
+      "1": "Actualizaciones nuevas y sin líos: ASTRA mira la última versión publicada en github.com/jgr-ry/Astra, la descarga, comprueba que ha llegado entera y se actualiza sola. Ya no hacen falta claves ni firmas.",
+      "2": "Esta versión se instala a mano una vez; las siguientes llegan solas.",
+      "3": "El aviso del día de una cuenta atrás sale una sola vez, no una y otra vez durante todo el día.",
+      "4": "Contactos de iCloud: un fallo a medias ya no borra los que tenías, y si cambias de cuenta no se mezclan los de la anterior.",
+      "5": "ASTRA ya no falla al leer iconos, contactos o calendarios con tildes o emojis en mal sitio."
+    },
     "v0_6_4": {
       "1": "«Oye ASTRA» gasta mucho menos: en espera ya no tiene el modelo de voz cargado (unos 300 MB). Lo carga al oír algo que parece una frase y lo suelta enseguida.",
       "2": "Te entiende mejor: reconoce más veces «Oye ASTRA», no pierde la orden si hablas de seguido y no confunde «sube el brillo» con el volumen.",
@@ -4087,7 +4092,7 @@
         "1": "No tiene servidor ni cuentas: no te registras en ningún sitio.",
         "2": "No envía nada a JoseGR ni a nadie que no hayas elegido tú.",
         "3": "Sin telemetría, analíticas ni anuncios. No vende ni comparte tus datos.",
-        "4": "No instala ninguna actualización que no venga firmada por JoseGR."
+        "4": "No instala actualizaciones de ningún sitio que no sea la página de ASTRA en GitHub (github.com/jgr-ry/Astra)."
       },
       "betaTitle": "Es una beta",
       "beta": "ASTRA, de JoseGR, es código abierto (licencia MIT, en Ajustes › Acerca de) y está en desarrollo: puede fallar.",

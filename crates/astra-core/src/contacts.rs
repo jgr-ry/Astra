@@ -455,7 +455,7 @@ fn photo(params: &[(String, String)], value: &str) -> Option<Photo> {
         return b64(value).map(Photo::Data);
     }
     let v = value.trim().replace("\\,", ",");
-    if v.len() >= 5 && v[..5].eq_ignore_ascii_case("data:") {
+    if v.get(..5).is_some_and(|p| p.eq_ignore_ascii_case("data:")) {
         let comma = v.find(',')?;
         let meta = v[5..comma].to_ascii_lowercase();
         return meta
@@ -750,6 +750,12 @@ pub fn plan(cached: &[Contact], listed: &[Listed]) -> (Vec<Contact>, Vec<String>
     (keep, fetch)
 }
 
+/// The cards of `urls` as they were kept, for a batch that could not be read
+/// now: with their old ETag, so the next refresh asks for them again.
+pub fn kept_of(cached: &[Contact], urls: &[String]) -> Vec<Contact> {
+    cached.iter().filter(|c| urls.contains(&c.url)).cloned().collect()
+}
+
 /// How a picture `w` × `h` becomes a `side` px square: scaled so its
 /// shorter side is `side` (never grown past it), then the middle cut out.
 /// (scaled width, scaled height, left, top, square side).
@@ -967,6 +973,9 @@ mod tests {
             kept("9", "\"C=1@U=a1\""),
         ];
         let (keep, fetch) = plan(&cached, &listed);
+        // A batch that cannot be read leaves its cards as they were.
+        let old = kept_of(&cached, &fetch);
+        assert_eq!(old.iter().map(|c| c.etag.as_str()).collect::<Vec<_>>(), ["\"C=99@U=a1\""]);
         assert_eq!(keep.len(), 1, "the same ETag: kept; one gone from iCloud: dropped");
         assert_eq!(
             fetch,
@@ -1141,6 +1150,12 @@ mod tests {
         };
         let d = Directory::new(vec![twin("a"), twin("b")]);
         assert!(d.find("Joan Vila", "ES").is_none());
+    }
+
+    #[test]
+    fn a_photo_value_with_accents_is_no_photo() {
+        assert_eq!(photo(&[], "fotoñ de Ana"), None);
+        assert_eq!(photo(&[], "ñññ"), None);
     }
 
     #[test]

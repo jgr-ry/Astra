@@ -50,6 +50,7 @@ pub fn run() {
         &paths.logs,
         &paths.backups,
         &paths.root.join("models"),
+        &paths.root.join("updates"),
     ] {
         let _ = std::fs::remove_dir_all(dir);
     }

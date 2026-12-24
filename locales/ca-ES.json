@@ -1287,7 +1287,7 @@
         "8": {
           "what": "Actualitzacions",
           "to": "GitHub (jgr-ry/Astra)",
-          "sent": "Només la petició de latest.json i, si instal·les, la baixada",
+          "sent": "Només la pregunta de quina és l'última versió i, si s'instal·la, la baixada",
           "when": "En arrencar i cada 6 h"
         },
         "9": {
@@ -1518,7 +1518,7 @@
       "securityTitle": "Seguretat",
       "security": {
         "1": "Les teves claus només les llegeix l'ASTRA per dins (la part en Rust), just abans de fer-les servir: la finestra no les rep mai i mai no van als registres.",
-        "2": "Cada actualització va signada per JoseGR i l'ASTRA comprova la signatura abans d'instal·lar-la.",
+        "2": "Les actualitzacions només es baixen de les versions publicades a github.com/jgr-ry/Astra, per connexió xifrada, i l'ASTRA comprova que el fitxer és el mateix que té GitHub abans d'instal·lar-lo.",
         "3": "El canal amb el Claude Code, el Codex i el Cursor només el pot obrir el teu usuari del Windows.",
         "4": "Mòbil: connexió xifrada (TLS) amb el certificat comprovat, PIN opcional, i no entra cap fitxer sense «Accepta». El que arriba no s'obre mai sol i el Windows ho marca com a baixat d'internet.",
         "5": "L'ASTRA no obre mai programes ni scripts que arribin (baixades, mòbil, xat): només te n'ensenya la carpeta.",
@@ -1974,12 +1974,11 @@
     "updates": {
       "title": "Actualitzacions",
       "subtitle": "Instal·la la versió nova des d'aquí.",
-      "keywords": "actualitzar actualització versió nova instal·lar baixar cercar signatura",
+      "keywords": "actualitzar actualització versió nova instal·lar baixar cercar github",
       "current": "Versió instal·lada",
       "checkButton": "Cerca actualitzacions",
       "checking": "Cercant…",
       "upToDate": "Tens l'última versió.",
-      "notConfigured": "Aquesta compilació de l'ASTRA no té servidor d'actualitzacions, així que no cerca versions noves ni es connecta a res. Les versions publicades el porten configurat.",
       "unsupported": "Vas instal·lar l'ASTRA amb un paquet .deb o .rpm: instal·la la versió nova amb aquest mateix tipus de paquet. L'AppImage s'actualitza sola des d'aquí.",
       "available": "ASTRA {version} disponible",
       "published": "Publicada el {date}.",
@@ -1989,21 +1988,20 @@
       "downloadingOf": "Baixant… {done} de {total}",
       "installing": "Instal·lant… L'ASTRA es reiniciarà sola.",
       "windowsNote": "Al Windows s'obre l'instal·lador en mode passiu (només una barra de progrés), l'ASTRA es tanca mentrestant i es torna a obrir en acabar.",
-      "signedNote": "Cada versió va signada: si la signatura no coincideix amb la clau de l'ASTRA, no s'instal·la.",
+      "sourceNote": "Les versions surten de github.com/jgr-ry/Astra. L'ASTRA comprova que cada baixada arriba sencera abans d'instal·lar-la.",
       "auto": "Cerca sola",
-      "autoHint": "En obrir l'ASTRA i cada 6 hores pregunta a {host} si hi ha una versió nova i, si n'hi ha, t'avisa a la gota. No envia res teu.",
-      "autoOff": "Sense servidor d'actualitzacions no hi ha res a cercar.",
+      "autoHint": "En obrir l'ASTRA i cada 6 hores pregunta a GitHub si hi ha una versió nova i, si n'hi ha, t'avisa a la gota. No envia res teu.",
       "error": {
         "generic": "No s'ha pogut completar l'actualització.",
-        "network": "No s'ha pogut connectar amb el servidor d'actualitzacions. Mira la connexió.",
-        "signature": "La baixada no porta una signatura vàlida de l'ASTRA: no s'ha instal·lat.",
+        "network": "No s'ha pogut connectar amb GitHub. Mira la connexió.",
+        "corrupt": "La baixada ha arribat malament i no s'ha instal·lat. Torna a cercar la versió i prova-ho un altre cop.",
+        "disk": "No s'ha pogut desar la baixada. Mira si queda espai al disc.",
         "install": "No s'ha pogut instal·lar la versió nova.",
         "busy": "Ja hi ha una cerca o una instal·lació en marxa.",
-        "notConfigured": "Aquesta compilació no té servidor d'actualitzacions.",
         "unsupported": "Aquesta instal·lació no es pot actualitzar des de l'ASTRA.",
         "noUpdate": "Cerca abans la versió nova.",
-        "server": "El servidor d'actualitzacions no ha donat una versió vàlida. Prova-ho més tard.",
-        "noBuild": "La versió nova encara no és per a aquest sistema."
+        "server": "GitHub no ha donat una versió vàlida. Prova-ho més tard.",
+        "noBuild": "La versió nova encara no té instal·lador per a aquest sistema."
       },
       "beta": "beta",
       "releases": "Totes les versions",
@@ -3943,6 +3941,13 @@
       "9": "Menys memòria: l'illa en repòs gasta menys, un sol Whisper per al dictat i «Ei ASTRA», i un procés de WebView2 menys.",
       "10": "Arranjaments: el volum ja surt mentre presentes o comparteixes pantalla (amb l'avís de Windows), i més petits detalls."
     },
+    "v0_6_5": {
+      "1": "Actualitzacions noves i sense embolics: ASTRA mira l'última versió publicada a github.com/jgr-ry/Astra, la descarrega, comprova que ha arribat sencera i s'actualitza sola. Ja no calen claus ni signatures.",
+      "2": "Aquesta versió s'instal·la a mà una vegada; les següents arriben soles.",
+      "3": "L'avís del dia d'un compte enrere surt una sola vegada, no una vegada i una altra durant tot el dia.",
+      "4": "Contactes d'iCloud: una fallada a mitges ja no esborra els que tenies, i si canvies de compte no s'hi barregen els de l'anterior.",
+      "5": "ASTRA ja no falla en llegir icones, contactes o calendaris amb accents o emojis en mal lloc."
+    },
     "v0_6_4": {
       "1": "«Ei ASTRA» gasta molt menys: en espera ja no té el model de veu carregat (uns 300 MB). El carrega quan sent alguna cosa que sembla una frase i el deixa anar de seguida.",
       "2": "T'entén millor: reconeix més vegades la frase d'activació, no perd l'ordre si parles seguit i no confon «puja la brillantor» amb el volum.",
@@ -4087,7 +4092,7 @@
         "1": "No té servidor ni comptes: no et registres enlloc.",
         "2": "No envia res a JoseGR ni a ningú que no hagis triat tu.",
         "3": "Sense telemetria, analítiques ni anuncis. No ven ni comparteix les teves dades.",
-        "4": "No instal·la cap actualització que no vingui signada per JoseGR."
+        "4": "No instal·la actualitzacions de cap lloc que no sigui la pàgina de l'ASTRA a GitHub (github.com/jgr-ry/Astra)."
       },
       "betaTitle": "És una beta",
       "beta": "ASTRA, de JoseGR, és codi obert (llicència MIT, a Configuració › Quant a) i està en desenvolupament: pot fallar.",

@@ -274,6 +274,20 @@ fn next_after(fails: u32, every: Duration) -> Duration {
     }
 }
 
+/// How long a notice given is remembered after its event.
+const REMEMBER_MS: i64 = 24 * 3_600_000;
+
+/// What says a countdown's day was told: its noon, in ms like the events'
+/// starts, so `remind` does not forget it before that day is over.
+fn countdown_key(name: &str, day: chrono::NaiveDate) -> (String, i64) {
+    let noon = day.and_hms_opt(12, 0, 0);
+    (format!("countdown#{name}"), noon.and_then(local).unwrap_or_default())
+}
+
+fn long_past(start: i64, now: i64) -> bool {
+    start <= now - REMEMBER_MS
+}
+
 /// The day of a countdown: a notice, once that day (also across a restart).
 fn countdown_day(app: &AppHandle, core: &Arc<AppCore>) {
     let today = chrono::Local::now().date_naive();
@@ -284,10 +298,7 @@ fn countdown_day(app: &AppHandle, core: &Arc<AppCore>) {
         .map(|c| c.name.clone())
         .collect();
     for name in due {
-        let key = (
-            format!("countdown#{name}"),
-            today.and_hms_opt(0, 0, 0).map_or(0, |d| d.and_utc().timestamp()),
-        );
+        let key = countdown_key(&name, today);
         if !REMINDED.lock().insert(key) {
             continue;
         }
@@ -378,7 +389,7 @@ fn remind(app: &AppHandle, core: &Arc<AppCore>) {
     }
     // Forget what is long past.
     let before = REMINDED.lock().len();
-    REMINDED.lock().retain(|(_, start)| *start > now - 24 * 3_600_000);
+    REMINDED.lock().retain(|(_, start)| !long_past(*start, now));
     if given || REMINDED.lock().len() != before {
         save_reminded(core);
     }
@@ -570,6 +581,18 @@ pub async fn today_remove_calendar(app: AppHandle, core: State<'_, Arc<AppCore>>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_countdowns_day_is_told_once_until_it_is_over() {
+        let day = chrono::NaiveDate::from_ymd_opt(2026, 12, 24).unwrap();
+        let (_, at) = countdown_key("Navidad", day);
+        for (h, m) in [(0, 0), (12, 0), (23, 59)] {
+            let now = local(day.and_hms_opt(h, m, 0).unwrap()).unwrap();
+            assert!(!long_past(at, now), "{h}:{m}");
+        }
+        let later = local((day + chrono::Days::new(2)).and_hms_opt(12, 0, 0).unwrap()).unwrap();
+        assert!(long_past(at, later));
+    }
 
     #[test]
     fn calendar_links_are_https_only() {

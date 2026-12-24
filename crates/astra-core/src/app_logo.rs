@@ -374,7 +374,7 @@ fn percent_decode(s: &str) -> Option<String> {
 /// relative path or one that climbs out with "..".
 pub fn local_icon_path(uri: &str) -> Option<String> {
     let uri = uri.trim().trim_matches('"');
-    let path = if uri.len() > 8 && uri[..8].eq_ignore_ascii_case("file:///") {
+    let path = if uri.len() > 8 && uri.get(..8).is_some_and(|p| p.eq_ignore_ascii_case("file:///")) {
         percent_decode(&uri[8..])?.replace('/', "\\")
     } else {
         uri.to_string()
@@ -549,6 +549,9 @@ mod tests {
             Some(r"C:\Users\Jose\AppData\Local\App\My Icon.ico")
         );
         assert_eq!(local_icon_path("\"D:\\Apps\\x.png\"").as_deref(), Some(r"D:\Apps\x.png"));
+        // An accent across the eighth byte is a path like any other.
+        assert_eq!(local_icon_path(r"C:\Jardín\x.png").as_deref(), Some(r"C:\Jardín\x.png"));
+        assert_eq!(local_icon_path("añññññññ"), None);
         for bad in [
             "https://example.com/icon.png",
             "http://example.com/icon.png",

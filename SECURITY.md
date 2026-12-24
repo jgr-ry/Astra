@@ -18,7 +18,7 @@ You'll get an answer as soon as possible. Once a fix is released, the advisory i
 ## What is in scope
 
 - Anything that lets another user, a website, a local network device or a malicious file make ASTRA act on your behalf, read your data or keys, or run code.
-- The update channel: ASTRA only installs packages signed with the project's update key (minisign), from `github.com/jgr-ry/Astra/releases`.
+- The update channel: ASTRA only installs files attached to the latest release of `github.com/jgr-ry/Astra`, over HTTPS, whose size and SHA-256 match what GitHub reports. There is no separate signature: whoever can publish a release in this repository can update every copy.
 - The local servers ASTRA can open when you turn them on (the phone link, iPhone Shortcuts, *astra run*'s pipe): they must only accept what they document.
 
 ## Design notes

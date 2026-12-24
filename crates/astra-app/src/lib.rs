@@ -388,8 +388,6 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             }
         }))
         .plugin(tauri_plugin_dialog::init())
-        // Driven from Rust only (updates.rs): the pages get no updater permission.
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(core.clone())
         .invoke_handler(tauri::generate_handler![
             commands::surface_boot,

@@ -7,13 +7,13 @@ conserva su licencia, que se reproduce aquí como esas licencias piden.
 ASTRA is built with the open-source components listed below. Each keeps its
 own licence, reproduced here as those licences require.
 
-522 componentes / components.
+518 componentes / components.
 
 Datos del tiempo / Weather data: Open-Meteo.com (CC BY 4.0), https://open-meteo.com/
 
 
 ########################################################################
-# MIT (471)
+# MIT (467)
 ########################################################################
 
 - adler2 2.0.1 — https://github.com/oyvindln/adler2
@@ -497,10 +497,6 @@ Datos del tiempo / Weather data: Open-Meteo.com (CC BY 4.0), https://open-meteo.
     Copyright (c) 2017 Gilad Naaman
 - mime 0.3.17 — https://github.com/hyperium/mime
     Copyright (c) 2014 Sean McArthur
-- minisign-verify 0.2.5 — https://github.com/jedisct1/rust-minisign-verify
-    Copyright (c) 2019-2025 Frank Denis
-    Copyright (c) 2006-2009 Graydon Hoare
-    Copyright (c) 2009-2013 Mozilla Foundation
 - miniz_oxide 0.8.9 — https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
     Copyright 2013-2014 RAD Game Tools and Valve Software
     Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
@@ -529,7 +525,7 @@ Datos del tiempo / Weather data: Open-Meteo.com (CC BY 4.0), https://open-meteo.
     Copyright (c) 2023 Notify Contributors
 - npm:@tauri-apps/api 2.12.1 — https://github.com/tauri-apps/tauri.git
     Copyright (c) 2017 - Present Tauri Apps Contributors
-- npm:solid-js 1.9.15 — https://github.com/solidjs/solid
+- npm:solid-js 1.9.21 — https://github.com/solidjs/solid
     Copyright (c) 2016-2025 Ryan Carniato
 - nu-ansi-term 0.50.3 — https://github.com/nushell/nu-ansi-term
     Copyright (c) 2014 Benjamin Sago
@@ -681,8 +677,6 @@ Datos del tiempo / Weather data: Open-Meteo.com (CC BY 4.0), https://open-meteo.
     Copyright (c) 2014 The Rust Project Developers
 - reqwest 0.12.28 — https://github.com/seanmonstar/reqwest
     Copyright (c) 2016-2025 Sean McArthur
-- reqwest 0.13.5 — https://github.com/seanmonstar/reqwest
-    Copyright (c) 2016-2026 Sean McArthur
 - rfc6979 0.4.0 — https://github.com/RustCrypto/signatures/tree/master/rfc6979
     Copyright (c) 2018-2022 RustCrypto Developers
 - rfd 0.16.0 — https://github.com/PolyMeilex/rfd
@@ -821,16 +815,12 @@ Datos del tiempo / Weather data: Open-Meteo.com (CC BY 4.0), https://open-meteo.
     Copyright (c) 2017 - Present Tauri Apps Contributors
 - tauri-plugin-single-instance 2.5.2 — https://github.com/tauri-apps/plugins-workspace
     Copyright (c) 2017 - Present The Tauri Programme in the Commons Conservancy
-- tauri-plugin-updater 2.13.1 — https://github.com/tauri-apps/plugins-workspace
-    Copyright (c) 2017 - Present Tauri Apps Contributors
 - tauri-runtime 2.12.1 — https://github.com/tauri-apps/tauri
     Copyright (c) 2017 - Present Tauri Apps Contributors
 - tauri-runtime-wry 2.12.1 — https://github.com/tauri-apps/tauri
     Copyright (c) 2017 - Present Tauri Apps Contributors
 - tauri-utils 2.10.1 — https://github.com/tauri-apps/tauri
     Copyright (c) 2017 - Present Tauri Apps Contributors
-- tempfile 3.27.0 — https://github.com/Stebalien/tempfile
-    Copyright (c) 2015 Steven Allen
 - tendril 0.5.1 — https://github.com/servo/html5ever
     Copyright (c) 2015 Keegan McAllister
 - thiserror 1.0.69 — https://github.com/dtolnay/thiserror
@@ -2253,7 +2243,6 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 ~ embed-resource 3.0.11
 ~ embed_plist 1.2.2
 ~ enum-as-inner 0.6.1
-~ filetime 0.2.29
 ~ find-msvc-tools 0.1.14
 ~ foreign-types 0.5.0
 ~ foreign-types-macros 0.2.4
@@ -2287,12 +2276,10 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 ~ objc2-exception-helper 0.1.1
 ~ objc2-foundation 0.3.2
 ~ objc2-io-surface 0.3.2
-~ objc2-osa-kit 0.3.2
 ~ objc2-quartz-core 0.3.2
 ~ objc2-ui-kit 0.3.2
 ~ objc2-user-notifications 0.3.2
 ~ objc2-web-kit 0.3.2
-~ osakit 0.3.1
 ~ phf_codegen 0.13.1
 ~ pkg-config 0.3.34
 ~ portable-atomic 1.15.0
@@ -2301,6 +2288,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 ~ r-efi 6.0.0
 ~ redox_syscall 0.5.18
 ~ redox_users 0.5.3
+~ reqwest 0.13.5
 ~ rustc_version 0.4.1
 ~ rustversion 1.0.23
 ~ security-framework 3.7.0
@@ -2315,11 +2303,11 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 ~ system-configuration-sys 0.6.0
 ~ system-deps 6.2.2
 ~ tao-macros 0.1.4
-~ tar 0.4.46
 ~ target-lexicon 0.12.16
 ~ tauri-build 2.7.1
 ~ tauri-plugin 2.7.1
 ~ tauri-winres 0.3.6
+~ tempfile 3.27.0
 ~ toml 0.8.2
 ~ uds_windows 1.2.1
 ~ valuable 0.1.1
@@ -2370,4 +2358,3 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 ~ windows_x86_64_msvc 0.52.6
 ~ winreg 0.55.0
 ~ wit-bindgen 0.57.1
-~ xattr 1.6.1

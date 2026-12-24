@@ -280,7 +280,7 @@ export function demoSnapshot(): SettingsSnapshot {
     readOnly: [],
     actions: ["openApp", "openSettings", "openLink", "searchFiles", "openFile", "readFile", "media", "volume", "doNotDisturb", "screenshot", "clipboard"],
     // `?updates` shows the page with a release server set up.
-    updates: { current: pkg.version, configured: new URLSearchParams(location.search).has("updates"), host: "github.com", supported: true },
+    updates: { current: pkg.version, supported: true },
     // `?glass` shows the glass on; `?accent=wallpaper` the wallpaper's colour
     // (the preview's wallpaper, `?wallpaper=vivid|light|dark`).
     appearance: {

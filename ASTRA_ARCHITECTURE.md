@@ -350,7 +350,7 @@ pub trait AiProvider: Send + Sync {
 | XSS en una WebView | CSP estricta, sin contenido remoto, texto nunca interpretado como HTML. |
 | Secretos en logs/backups | Redacción en `tracing`; backups excluyen secretos salvo cifrado con contraseña explícito. |
 | Automatización que ejecuta comandos | Solo acciones creadas por el usuario; la IA puede *proponer*, no crear-y-ejecutar en silencio; PowerShell/comandos con confirmación la primera vez y auditoría siempre. |
-| Actualización manipulada | `tauri-plugin-updater` con firma (minisign) + instalador firmado con certificado de código. |
+| Actualización manipulada | Solo la última release de `jgr-ry/Astra`, por HTTPS y con el SHA-256 que da GitHub (ADR 0024). Sin firma propia: la confianza es la cuenta de GitHub (con verificación en dos pasos). |
 
 ---
 ## 6. Limitaciones de Windows y APIs reales

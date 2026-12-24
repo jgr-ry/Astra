@@ -29,10 +29,8 @@ tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"
 # Windows' own Open/Save dialogs, for backups.
 tauri-plugin-dialog = "2"
-# Updates: signed packages from the release server, checked and installed from
-# Settings; through the system TLS like the rest (no rustls/ring), and no
-# zip support (the v2 packages are the installer and the AppImage themselves).
-tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy"] }
+# Updates: the release's version against this one (already in the tree).
+semver = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 serde.workspace = true
 serde_json.workspace = true

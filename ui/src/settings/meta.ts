@@ -239,7 +239,7 @@ export const TODAY_ERRORS = [
 export const BACKUP_ERRORS = ["invalid", "disk", "tooLarge", "notABackup", "fromFuture", "badFile", "nothing"];
 
 /** What Settings › Updates can be told went wrong (crates/astra-app/src/updates.rs). */
-export const UPDATE_ERRORS = ["network", "server", "noBuild", "signature", "install", "busy", "notConfigured", "unsupported", "noUpdate"];
+export const UPDATE_ERRORS = ["network", "server", "noBuild", "corrupt", "disk", "install", "busy", "unsupported", "noUpdate"];
 
 /** «Hola de nuevo»'s minimum time away: the choices, with a hand-edited value kept among them. */
 export function welcomeMinutes(current: number): number[] {

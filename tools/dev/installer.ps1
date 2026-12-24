@@ -1,5 +1,5 @@
-﻿# ASTRA - builds the Windows installer on THIS PC as a test build (no update
-# signature: tools\release\publish.cmd makes the real one) and leaves in
+﻿# ASTRA - builds the Windows installer on THIS PC (the one to attach to a
+# GitHub release: tools\release\README.md) and leaves in
 # .astra-dev\installer\ the setup, the NSIS script Tauri generated for it and a
 # copy of the programs it carries (to check what they need from Windows).
 #

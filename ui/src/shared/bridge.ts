@@ -1315,10 +1315,6 @@ export interface BackupSummary {
 /** crates/astra-app/src/updates.rs */
 export interface UpdatesInfo {
   current: string;
-  /** This build has a release server. */
-  configured: boolean;
-  /** Its host ("github.com"), to say who is asked. */
-  host: string | null;
   /** This copy can replace itself (Windows; an AppImage on Linux). */
   supported: boolean;
 }

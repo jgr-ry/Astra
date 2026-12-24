@@ -1,5 +1,5 @@
 @echo off
-rem ASTRA - compila el instalador de Windows en este PC (de prueba: sin firma de actualizaciones).
+rem ASTRA - compila el instalador de Windows en este PC (el que se sube a la release de GitHub).
 rem Informe en .astra-dev\installer.log; el instalador y lo que lleva dentro, en .astra-dev\installer\
 cd /d "%~dp0..\.."
 if not exist .astra-dev mkdir .astra-dev

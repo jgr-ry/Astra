@@ -1,6 +1,6 @@
 // Settings › Updates: this version, a look for a newer one, and installing it
-// (crates/astra-app/src/updates.rs). Every package is signed: one whose
-// signature does not match ASTRA's key is never installed.
+// (crates/astra-app/src/updates.rs). Versions are this project's GitHub
+// releases: nothing to set up.
 
 import { Reveal } from "./apple";
 import { createSignal, Show, type JSX } from "solid-js";
@@ -41,7 +41,7 @@ function listen() {
 export function UpdatesPage(props: P): JSX.Element {
   const t = (k: string, a?: Args) => props.store.catalog().t(`settings.updates.${k}`, a);
   const s = () => props.store.snap()!;
-  const info = () => s().updates ?? { current: s().version, configured: false, host: null, supported: false };
+  const info = () => s().updates ?? { current: s().version, supported: false };
   listen();
 
   const errorText = (code: string) => t(`error.${ERRORS.includes(code) ? code : "generic"}`);
@@ -75,18 +75,15 @@ export function UpdatesPage(props: P): JSX.Element {
 
   return (
     <Page title={t("title")} subtitle={t("subtitle")}>
-      <Group note={info().configured ? t("signedNote") : undefined}>
+      <Group note={t("sourceNote")}>
         <Row label={t("current")} description={info().current.includes("-") ? `ASTRA ${info().current} · ${t("beta")}` : `ASTRA ${info().current}`}>
-          <Show when={info().configured && info().supported}>
+          <Show when={info().supported}>
             <Button kind="primary" disabled={state().kind === "checking" || state().kind === "installing"} onClick={() => void check()}>
               {state().kind === "checking" ? t("checking") : t("checkButton")}
             </Button>
           </Show>
         </Row>
-        <Show when={!info().configured}>
-          <div class="row-message">{t("notConfigured")}</div>
-        </Show>
-        <Show when={info().configured && !info().supported}>
+        <Show when={!info().supported}>
           <div class="row-message">{t("unsupported")}</div>
         </Show>
         <Show when={state().kind === "current"}>
@@ -145,15 +142,15 @@ export function UpdatesPage(props: P): JSX.Element {
       </Show>
 
       <Group>
-        <Row label={t("auto")} description={info().configured ? t("autoHint", { host: info().host ?? "" }) : t("autoOff")} disabled={!info().configured || !info().supported}>
+        <Row label={t("auto")} description={t("autoHint")} disabled={!info().supported}>
           <Toggle
             label={t("auto")}
             checked={s().general.checkUpdates}
-            disabled={!info().configured || !info().supported}
+            disabled={!info().supported}
             onChange={(v) => void props.store.update("general", { checkUpdates: v })}
           />
         </Row>
-        <Reveal when={s().general.checkUpdates && info().configured && info().supported}>
+        <Reveal when={s().general.checkUpdates && info().supported}>
           <Row label={t("autoInstall")} description={t("autoInstallHint")}>
             <Toggle
               label={t("autoInstall")}

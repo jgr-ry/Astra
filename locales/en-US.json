@@ -1287,7 +1287,7 @@
         "8": {
           "what": "Updates",
           "to": "GitHub (jgr-ry/Astra)",
-          "sent": "Only the request for latest.json and, if you install, the download",
+          "sent": "Only the question of which version is the latest and, if it is installed, the download",
           "when": "At start and every 6 h"
         },
         "9": {
@@ -1518,7 +1518,7 @@
       "securityTitle": "Security",
       "security": {
         "1": "Your keys are only read inside ASTRA (its Rust part), just before they are used: the window never receives them and they never go to the logs.",
-        "2": "Every update is signed by JoseGR, and ASTRA checks the signature before installing it.",
+        "2": "Updates are only downloaded from the versions published at github.com/jgr-ry/Astra, over an encrypted connection, and ASTRA checks that the file is the same one GitHub has before installing it.",
         "3": "The channel with Claude Code, Codex and Cursor can only be opened by your Windows user.",
         "4": "Phone: an encrypted connection (TLS) with its certificate checked, an optional PIN, and no file comes in without “Accept”. What arrives is never opened by itself and Windows marks it as downloaded from the internet.",
         "5": "ASTRA never opens programs or scripts that arrive (downloads, phone, chat): it only shows you their folder.",
@@ -1974,12 +1974,11 @@
     "updates": {
       "title": "Updates",
       "subtitle": "Install the new version from here.",
-      "keywords": "update upgrade new version install download check signature",
+      "keywords": "update upgrade new version install download check github",
       "current": "Installed version",
       "checkButton": "Check for updates",
       "checking": "Checking…",
       "upToDate": "You have the latest version.",
-      "notConfigured": "This build of ASTRA has no update server, so it does not look for new versions or connect anywhere. Published versions come with it set up.",
       "unsupported": "You installed ASTRA from a .deb or .rpm package: install the new version with the same kind of package. The AppImage updates itself from here.",
       "available": "ASTRA {version} available",
       "published": "Published on {date}.",
@@ -1989,21 +1988,20 @@
       "downloadingOf": "Downloading… {done} of {total}",
       "installing": "Installing… ASTRA will restart by itself.",
       "windowsNote": "On Windows the installer opens in passive mode (just a progress bar); ASTRA closes meanwhile and opens again when it is done.",
-      "signedNote": "Every version is signed: if the signature does not match ASTRA's key, it is not installed.",
+      "sourceNote": "Versions come from github.com/jgr-ry/Astra. ASTRA checks that each download arrived whole before installing it.",
       "auto": "Look by itself",
-      "autoHint": "When ASTRA opens and every 6 hours it asks {host} whether there is a new version and, if there is, tells you in the drop. Nothing of yours is sent.",
-      "autoOff": "Without an update server there is nothing to check.",
+      "autoHint": "When ASTRA opens and every 6 hours it asks GitHub whether there is a new version and, if there is, tells you in the drop. Nothing of yours is sent.",
       "error": {
         "generic": "The update could not be completed.",
-        "network": "Could not reach the update server. Check your connection.",
-        "signature": "The download does not carry a valid ASTRA signature: it was not installed.",
+        "network": "Could not reach GitHub. Check your connection.",
+        "corrupt": "The download arrived damaged and was not installed. Check for the version again and retry.",
+        "disk": "The download could not be saved. Check that there is space left on the disk.",
         "install": "The new version could not be installed.",
         "busy": "A check or an install is already under way.",
-        "notConfigured": "This build has no update server.",
         "unsupported": "This installation cannot be updated from ASTRA.",
         "noUpdate": "Check for the new version first.",
-        "server": "The update server did not answer with a valid version. Try again later.",
-        "noBuild": "The new version is not available for this system yet."
+        "server": "GitHub did not answer with a valid version. Try again later.",
+        "noBuild": "The new version has no installer for this system yet."
       },
       "beta": "beta",
       "releases": "Every version",
@@ -3943,6 +3941,13 @@
       "9": "Less memory: the resting island uses less, one Whisper for dictation and “Hey ASTRA”, and one WebView2 process fewer.",
       "10": "Fixes: the volume now shows while you present or share the screen (with Windows' pop-up), and more small details."
     },
+    "v0_6_5": {
+      "1": "New, simpler updates: ASTRA looks at the latest version published at github.com/jgr-ry/Astra, downloads it, checks that it arrived whole and updates itself. No keys or signatures any more.",
+      "2": "This version is installed by hand once; the next ones arrive by themselves.",
+      "3": "The notice on a countdown's day shows once, not again and again all day.",
+      "4": "iCloud contacts: a partial failure no longer erases the ones you had, and changing account no longer mixes in the previous one's.",
+      "5": "ASTRA no longer fails when reading icons, contacts or calendars with accents or emoji in awkward places."
+    },
     "v0_6_4": {
       "1": "“Hey ASTRA” uses far less memory: while waiting it no longer keeps the voice model loaded (about 300 MB). It loads it when it hears something like a phrase and lets it go right after.",
       "2": "It understands you better: it catches “Hey ASTRA” more often, keeps the order when you speak without a pause, and no longer takes “turn up the brightness” for the volume.",
@@ -4087,7 +4092,7 @@
         "1": "It has no server and no accounts: you sign up nowhere.",
         "2": "It sends nothing to JoseGR or to anyone you did not choose.",
         "3": "No telemetry, analytics or ads. It does not sell or share your data.",
-        "4": "It installs no update that is not signed by JoseGR."
+        "4": "It installs no update from anywhere other than ASTRA's page on GitHub (github.com/jgr-ry/Astra)."
       },
       "betaTitle": "It is a beta",
       "beta": "ASTRA, by JoseGR, is open source (MIT License, in Settings › About) and still in development: it can fail.",

@@ -1,6 +1,6 @@
 //! What a release must get right that no other test sees: one version
-//! everywhere, the licence the installer shows, the open-source list complete
-//! for what is shipped, and the update key the same in both places.
+//! everywhere, the licence the installer shows and the open-source list complete
+//! for what is shipped.
 
 use std::collections::BTreeSet;
 
@@ -90,19 +90,4 @@ fn the_open_source_list_matches_the_dependencies() {
             "npm:{dep} not in the open-source list"
         );
     }
-}
-
-/// The public key the build checks (tauri.conf.json) is the one updates are
-/// signed for (updater.json): `tauri build` refuses to sign otherwise.
-#[test]
-fn the_update_key_is_the_same_in_both_places() {
-    let conf: serde_json::Value = serde_json::from_str(&read("crates/astra-app/tauri.conf.json")).unwrap();
-    let upd: serde_json::Value =
-        serde_json::from_str(read("crates/astra-app/updater.json").trim_start_matches('\u{feff}')).unwrap();
-    assert_eq!(conf["plugins"]["updater"]["pubkey"], upd["pubkey"]);
-    let endpoint = upd["endpoint"].as_str().unwrap_or("");
-    assert!(
-        endpoint.is_empty() || endpoint == "https://github.com/jgr-ry/Astra/releases/latest/download/latest.json",
-        "{endpoint}"
-    );
 }

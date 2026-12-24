@@ -372,6 +372,9 @@ fn loud_tick(core: &AppCore) {
                 while l.recent.len() > RECENT {
                     l.recent.pop_front();
                 }
+            } else {
+                // Silence: the level shown fades instead of staying as it was.
+                l.recent.pop_front();
             }
             // As the iPhone: past the limit, the next time they are the
             // output the volume starts lower (it can be turned up again).

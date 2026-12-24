@@ -124,7 +124,8 @@ pub fn init(core: &Arc<AppCore>) {
         loop {
             tokio::time::sleep(TICK).await;
             let stale = READ_AT.lock().is_none_or(|at| crate::icloud::now_ms() - at > STALE_MS);
-            if on(&core) && stale && ERROR.lock().as_deref() != Some("icloudAuth") {
+            let refused = matches!(ERROR.lock().as_deref(), Some("icloudAuth" | "icloudNotAppPassword"));
+            if on(&core) && stale && !refused {
                 refresh(&core).await.ok();
             }
         }
@@ -213,12 +214,22 @@ async fn thumbnail(bytes: Vec<u8>) -> Option<String> {
     ))
 }
 
+/// The account changed during a refresh (never shown: it is read again).
+const CHANGED: &str = "accountChanged";
+
 /// Reads the contacts again: only the cards that changed are fetched.
 async fn refresh(core: &Arc<AppCore>) -> Result<usize, String> {
     if BUSY.swap(true, Ordering::SeqCst) {
         return Err("busy".into());
     }
-    let r = refresh_inner(core).await;
+    let mut r = refresh_inner(core).await;
+    // Another account connected while it read the old one's: that one now.
+    if r.as_ref().is_err_and(|e| e == CHANGED) {
+        r = refresh_inner(core).await;
+    }
+    if r.as_ref().is_err_and(|e| e == CHANGED) {
+        r = Err("network".into());
+    }
     BUSY.store(false, Ordering::SeqCst);
     match &r {
         Ok(n) => {
@@ -249,7 +260,8 @@ async fn refresh_inner(core: &Arc<AppCore>) -> Result<usize, String> {
     let before = load(core);
     let books = discover(&http, &account, &password).await.map_err(fail)?;
     let mut out: Vec<Contact> = Vec::new();
-    for book in &books {
+    let mut failed: Option<Failure> = None;
+    'books: for book in &books {
         let listed = listing(&http, book, &account, &password).await.map_err(fail)?;
         let (keep, fetch) = contacts::plan(&before.contacts, &listed);
         out.extend(keep);
@@ -257,10 +269,23 @@ async fn refresh_inner(core: &Arc<AppCore>) -> Result<usize, String> {
             let body = match ask(&http, contacts::multiget_request(book, batch), &account, &password).await {
                 Ok(b) => b,
                 Err(Failure::Auth) => return Err(fail(Failure::Auth)),
-                // A batch that fails (too big, a server hiccup): the others count.
-                Err(_) => continue,
+                // A batch that fails (too big, a server hiccup): the others
+                // count, and its cards stay as they were.
+                Err(f) => {
+                    failed = Some(f);
+                    out.extend(contacts::kept_of(&before.contacts, batch));
+                    continue;
+                }
             };
-            for f in contacts::parse_cards(&body, book).unwrap_or_default() {
+            let cards = match contacts::parse_cards(&body, book) {
+                Ok(cards) => cards,
+                Err(f) => {
+                    failed = Some(f);
+                    out.extend(contacts::kept_of(&before.contacts, batch));
+                    continue;
+                }
+            };
+            for f in cards {
                 let Some(card) = contacts::parse_vcard(&f.vcard) else {
                     continue;
                 };
@@ -275,7 +300,7 @@ async fn refresh_inner(core: &Arc<AppCore>) -> Result<usize, String> {
                 };
                 out.push(contacts::contact(&f.url, &f.etag, &card, &region, photo));
                 if out.len() >= contacts::MAX_CARDS {
-                    break;
+                    break 'books;
                 }
             }
         }
@@ -283,6 +308,13 @@ async fn refresh_inner(core: &Arc<AppCore>) -> Result<usize, String> {
     // Switched off (or disconnected) meanwhile: nothing is kept.
     if !on(core) {
         return Err("icloudNotConnected".into());
+    }
+    if core.general.lock().today.icloud.account != account {
+        return Err(CHANGED.into());
+    }
+    // Nothing could be read at all: that is an error, not an empty book.
+    if let Some(f) = failed.filter(|_| out.is_empty()) {
+        return Err(fail(f));
     }
     let cache = Cache {
         version: contacts::CACHE_VERSION,
