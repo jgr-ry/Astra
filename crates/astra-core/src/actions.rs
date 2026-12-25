@@ -347,6 +347,12 @@ pub fn runs_something(ext: &str) -> bool {
         "mst",
         "cab",
         "xbap",
+        "msixbundle",
+        "msu",
+        "ws",
+        "pyz",
+        "pyzw",
+        "jnlp",
     ];
     RUN.contains(&ext)
 }
@@ -1084,6 +1090,13 @@ mod tests {
             "xll",
             "website",
             "cab",
+            // Installed or run just the same as msix, js or py.
+            "msixbundle",
+            "msu",
+            "ws",
+            "pyz",
+            "pyzw",
+            "jnlp",
         ] {
             assert!(runs_something(ext), "{ext}");
         }
