@@ -93,7 +93,7 @@ dependencies = [
 
 [[package]]
 name = "astra-app"
-version = "0.6.7"
+version = "0.7.0"
 dependencies = [
  "astra-core",
  "astra-platform",
@@ -135,7 +135,7 @@ dependencies = [
 
 [[package]]
 name = "astra-core"
-version = "0.6.7"
+version = "0.7.0"
 dependencies = [
  "aes-gcm",
  "base64 0.22.1",
@@ -159,7 +159,7 @@ dependencies = [
 
 [[package]]
 name = "astra-hook"
-version = "0.6.7"
+version = "0.7.0"
 dependencies = [
  "libc",
  "serde_json",
@@ -170,7 +170,7 @@ dependencies = [
 
 [[package]]
 name = "astra-platform"
-version = "0.6.7"
+version = "0.7.0"
 dependencies = [
  "astra-core",
  "dbus",
@@ -191,7 +191,7 @@ dependencies = [
 
 [[package]]
 name = "astra-voice"
-version = "0.6.7"
+version = "0.7.0"
 dependencies = [
  "candle-core",
  "candle-nn",

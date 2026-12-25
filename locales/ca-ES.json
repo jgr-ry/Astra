@@ -4119,6 +4119,13 @@
       "9": "Menys memòria: l'illa en repòs gasta menys, un sol Whisper per al dictat i «Ei ASTRA», i un procés de WebView2 menys.",
       "10": "Arranjaments: el volum ja surt mentre presentes o comparteixes pantalla (amb l'avís de Windows), i més petits detalls."
     },
+    "v0_7_0": {
+      "1": "Fitxers, refet: deixa anar un fitxer o una carpeta a l'illa i es queda a la safata, també en reiniciar. Després treu-lo on el necessitis, d'un en un o tot junt.",
+      "2": "Una sola llista per dies amb les teves baixades, captures i les carpetes que vulguis afegir, amb filtres, fixats i un cercador: només cal començar a escriure.",
+      "3": "Tot el que es pot fer amb un fitxer, a ⋯ o amb el botó dret: obrir amb, copiar, canviar el nom, moure, comprimir, extreure i a la paperera. Res no se substitueix, i moure, canviar el nom i esborrar es poden desfer.",
+      "4": "En arrossegar alguna cosa a l'illa tries entre la safata, el xat i el mòbil. S'ajusta a Illa i panell › Fitxers.",
+      "5": "L'avís de privadesa es mostra una vegada més: Fitxers ara també ensenya el que ja hi havia a Baixades i Captures, i cerca per nom."
+    },
     "v0_6_7": {
       "1": "Els fitxers de tipus poc comuns que en realitat són programes ja no s'obren des de Fitxers ni des del xat: només es mostren a la seva carpeta.",
       "2": "Manteniment: les eines amb què es compila ASTRA, al dia amb els seus arranjaments de seguretat.",

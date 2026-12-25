@@ -1,7 +1,7 @@
 {
   "name": "astra",
   "private": true,
-  "version": "0.6.7",
+  "version": "0.7.0",
   "author": "JoseGR",
   "license": "MIT",
   "type": "module",

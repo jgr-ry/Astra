@@ -453,14 +453,12 @@ mod imp {
         image(HSTRING::from(path.as_os_str()), size, SIIGBF_ICONONLY)
     }
 
-    pub fn drag_files(window: crate::RawWindow, paths: &[std::path::PathBuf]) -> Result<bool, String> {
-        use windows::Win32::Foundation::HWND;
-        use windows::Win32::System::Com::IDataObject;
-        use windows::Win32::System::Ole::{IDropSource, DROPEFFECT_COPY, DROPEFFECT_LINK, DROPEFFECT_NONE};
+    /// The files as the shell hands them to another app (those still there).
+    fn files_object(paths: &[std::path::PathBuf]) -> Result<windows::Win32::System::Com::IDataObject, String> {
         use windows::Win32::UI::Shell::Common::ITEMIDLIST;
-        use windows::Win32::UI::Shell::{BHID_DataObject, SHCreateShellItemArrayFromIDLists, SHDoDragDrop};
+        use windows::Win32::UI::Shell::{BHID_DataObject, SHCreateShellItemArrayFromIDLists};
+        // SAFETY: COM is set up on the calling thread; every list made here is freed here.
         unsafe {
-            // Those that are still there.
             let ids: Vec<*const ITEMIDLIST> = paths
                 .iter()
                 .map(|p| ILCreateFromPathW(&HSTRING::from(p.as_os_str())) as *const ITEMIDLIST)
@@ -473,9 +471,50 @@ mod imp {
             for id in ids {
                 ILFree(Some(id));
             }
-            let data: IDataObject = items
+            items
                 .and_then(|i| i.BindToHandler(None, &BHID_DataObject))
-                .map_err(|e| format!("drag: {e}"))?;
+                .map_err(|e| format!("drag: {e}"))
+        }
+    }
+
+    /// What another app is given when these are dropped on it (for the tests).
+    #[cfg(test)]
+    pub(super) fn files_given(paths: &[std::path::PathBuf]) -> Result<Vec<std::path::PathBuf>, String> {
+        use windows::Win32::System::Com::{DVASPECT_CONTENT, FORMATETC, TYMED_HGLOBAL};
+        use windows::Win32::System::Ole::{ReleaseStgMedium, CF_HDROP};
+        use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
+        let paths = paths.to_vec();
+        // SAFETY: the medium is read while it is held and released once.
+        shell(move || unsafe {
+            let data = files_object(&paths)?;
+            let how = FORMATETC {
+                cfFormat: CF_HDROP.0,
+                ptd: std::ptr::null_mut(),
+                dwAspect: DVASPECT_CONTENT.0,
+                lindex: -1,
+                tymed: TYMED_HGLOBAL.0 as u32,
+            };
+            let mut medium = data.GetData(&how).map_err(|e| e.to_string())?;
+            let drop = HDROP(medium.u.hGlobal.0);
+            let given = (0..DragQueryFileW(drop, u32::MAX, None))
+                .map(|i| {
+                    let mut name = [0u16; 1024];
+                    let n = DragQueryFileW(drop, i, Some(&mut name));
+                    String::from_utf16_lossy(&name[..n as usize]).into()
+                })
+                .collect();
+            ReleaseStgMedium(&mut medium);
+            Ok(given)
+        })?
+    }
+
+    pub fn drag_files(window: crate::RawWindow, paths: &[std::path::PathBuf]) -> Result<bool, String> {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::System::Ole::{IDropSource, DROPEFFECT_COPY, DROPEFFECT_LINK, DROPEFFECT_NONE};
+        use windows::Win32::UI::Shell::SHDoDragDrop;
+        // SAFETY: COM is set up on the window's thread; the object lives for the drag.
+        unsafe {
+            let data = files_object(paths)?;
             // No drop source of our own: the shell's default one (and its drag image).
             match SHDoDragDrop(
                 Some(HWND(window as *mut c_void)),
@@ -848,5 +887,24 @@ mod tests {
         assert_eq!(next_level(95, None, Some(10)), 100);
         assert_eq!(next_level(40, Some(20), Some(5)), 25);
         assert_eq!(next_level(40, None, None), 40);
+    }
+
+    /// Dragged out together, from different folders: another app gets them all.
+    #[cfg(windows)]
+    #[test]
+    fn every_file_dragged_out_reaches_the_other_app() {
+        let d = std::env::temp_dir().join(format!("astra-drag-{}", std::process::id()));
+        std::fs::create_dir_all(d.join("otra")).unwrap();
+        let files = [d.join("uno ñ.txt"), d.join("otra").join("dos.pdf"), d.join("otra")];
+        std::fs::write(&files[0], b"1").unwrap();
+        std::fs::write(&files[1], b"2").unwrap();
+        let mut asked = files.to_vec();
+        asked.push(d.join("ya no está.txt"));
+        let names = |v: &[std::path::PathBuf]| v.iter().map(|p| p.file_name().unwrap().to_owned()).collect::<Vec<_>>();
+        let given = imp::files_given(&asked).unwrap();
+        assert_eq!(names(&given), names(&files));
+        assert!(given.iter().all(|p| p.exists()));
+        assert_eq!(imp::files_given(&asked[3..]).unwrap_err(), "gone");
+        std::fs::remove_dir_all(&d).unwrap();
     }
 }

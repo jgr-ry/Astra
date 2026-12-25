@@ -4119,6 +4119,13 @@
       "9": "Less memory: the resting island uses less, one Whisper for dictation and “Hey ASTRA”, and one WebView2 process fewer.",
       "10": "Fixes: the volume now shows while you present or share the screen (with Windows' pop-up), and more small details."
     },
+    "v0_7_0": {
+      "1": "Files, rebuilt: drop a file or a folder on the island and it stays in the tray, even after a restart. Then drag it out wherever you need it, one by one or all together.",
+      "2": "One list by day with your downloads, screenshots and any folders you add, with filters, pins and a search: just start typing.",
+      "3": "Everything you can do with a file, in ⋯ or with a right-click: open with, copy, rename, move, compress, extract and Recycle Bin. Nothing is ever replaced, and moving, renaming and deleting can be undone.",
+      "4": "When you drag something to the island you choose the tray, the chat or your phone. Set it in Island and panel › Files.",
+      "5": "The privacy notice is shown once more: Files now also shows what was already in Downloads and Screenshots, and searches by name."
+    },
     "v0_6_7": {
       "1": "Less common kinds of file that are really programs are no longer opened from Files or the chat: they are only shown in their folder.",
       "2": "Maintenance: the tools ASTRA is built with are up to date with their security fixes.",

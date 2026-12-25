@@ -4119,6 +4119,13 @@
       "9": "Menos memoria: la isla en reposo gasta menos, un solo Whisper para dictado y «Oye ASTRA», y un proceso de WebView2 menos.",
       "10": "Arreglos: el volumen ya sale mientras presentas o compartes pantalla (con el aviso de Windows), y más pequeños detalles."
     },
+    "v0_7_0": {
+      "1": "Archivos, rehecho: suelta un archivo o una carpeta en la isla y se queda en la bandeja, también al reiniciar. Luego sácalo donde lo necesites, de uno en uno o todo junto.",
+      "2": "Una sola lista por días con tus descargas, capturas y las carpetas que quieras añadir, con filtros, fijados y un buscador: basta con empezar a escribir.",
+      "3": "Todo lo que se puede hacer con un archivo, en ⋯ o con el botón derecho: abrir con, copiar, cambiar nombre, mover, comprimir, extraer y a la papelera. Nada se reemplaza, y mover, renombrar y borrar se pueden deshacer.",
+      "4": "Al arrastrar algo a la isla eliges entre la bandeja, el chat y el móvil. Se ajusta en Isla y panel › Archivos.",
+      "5": "El aviso de privacidad se muestra una vez más: Archivos ahora enseña también lo que ya había en Descargas y Capturas, y busca por nombre."
+    },
     "v0_6_7": {
       "1": "Los archivos de tipos poco comunes que en realidad son programas ya no se abren desde Archivos ni desde el chat: solo se muestran en su carpeta.",
       "2": "Mantenimiento: las herramientas con las que se compila ASTRA, al día con sus arreglos de seguridad.",
