@@ -3953,8 +3953,9 @@
       "10": "Arreglos: el volumen ya sale mientras presentas o compartes pantalla (con el aviso de Windows), y más pequeños detalles."
     },
     "v0_6_7": {
-      "1": "Mantenimiento: las herramientas con las que se compila ASTRA, al día con sus arreglos de seguridad.",
-      "2": "Todo lo demás funciona igual que en la 0.6.6."
+      "1": "Los archivos de tipos poco comunes que en realidad son programas ya no se abren desde Archivos ni desde el chat: solo se muestran en su carpeta.",
+      "2": "Mantenimiento: las herramientas con las que se compila ASTRA, al día con sus arreglos de seguridad.",
+      "3": "Todo lo demás funciona igual que en la 0.6.6."
     },
     "v0_6_6": {
       "1": "Ajustes nuevos y más fáciles: 11 categorías en el lateral en vez de 25 páginas, y las páginas de cada una como pestañas arriba.",

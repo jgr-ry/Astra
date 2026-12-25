@@ -3953,8 +3953,9 @@
       "10": "Arranjaments: el volum ja surt mentre presentes o comparteixes pantalla (amb l'avís de Windows), i més petits detalls."
     },
     "v0_6_7": {
-      "1": "Manteniment: les eines amb què es compila ASTRA, al dia amb els seus arranjaments de seguretat.",
-      "2": "Tota la resta funciona igual que a la 0.6.6."
+      "1": "Els fitxers de tipus poc comuns que en realitat són programes ja no s'obren des de Fitxers ni des del xat: només es mostren a la seva carpeta.",
+      "2": "Manteniment: les eines amb què es compila ASTRA, al dia amb els seus arranjaments de seguretat.",
+      "3": "Tota la resta funciona igual que a la 0.6.6."
     },
     "v0_6_6": {
       "1": "Configuració nova i més fàcil: 11 categories al lateral en lloc de 25 pàgines, i les pàgines de cadascuna com a pestanyes a dalt.",

@@ -3953,8 +3953,9 @@
       "10": "Fixes: the volume now shows while you present or share the screen (with Windows' pop-up), and more small details."
     },
     "v0_6_7": {
-      "1": "Maintenance: the tools ASTRA is built with are up to date with their security fixes.",
-      "2": "Everything else works just as in 0.6.6."
+      "1": "Less common kinds of file that are really programs are no longer opened from Files or the chat: they are only shown in their folder.",
+      "2": "Maintenance: the tools ASTRA is built with are up to date with their security fixes.",
+      "3": "Everything else works just as in 0.6.6."
     },
     "v0_6_6": {
       "1": "New, simpler Settings: 11 categories at the side instead of 25 pages, with each one's pages as tabs at the top.",
