@@ -169,7 +169,7 @@ pub fn check_offer(offer: &Offer) -> Result<(), Refusal> {
 }
 
 /// Names Windows keeps for devices.
-const RESERVED: &[&str] = &[
+pub(crate) const RESERVED: &[&str] = &[
     "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3",
     "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
 ];
@@ -217,7 +217,7 @@ pub fn safe_name(name: &str) -> String {
 }
 
 /// "photo.jpg" → ("photo", ".jpg"); "README" → ("README", "").
-fn split_ext(name: &str) -> (&str, &str) {
+pub(crate) fn split_ext(name: &str) -> (&str, &str) {
     match name.rfind('.') {
         Some(i) if i > 0 => (&name[..i], &name[i..]),
         _ => (name, ""),

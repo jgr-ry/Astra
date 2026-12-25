@@ -15,6 +15,7 @@ export const PAGE_LOOK: Record<PageId | "about", PageLook> = {
   features: { color: "#30b158", icon: "M8 4.5h8a3.5 3.5 0 0 1 0 7H8a3.5 3.5 0 0 1 0-7ZM16 8h.01M8 12.5h8a3.5 3.5 0 0 1 0 7H8a3.5 3.5 0 0 1 0-7ZM8 16h.01" },
   drop: { color: "#2c2c2e", icon: "M4 5.5h16v13H4ZM8.5 5.5h7v1.8a1.7 1.7 0 0 1-1.7 1.7h-3.6a1.7 1.7 0 0 1-1.7-1.7Z" },
   panel: { color: "#0a84ff", icon: "M5 5.5h14v13H5ZM5 9.5h14M8.5 13h7M8.5 15.5h4" },
+  files: { color: "#3f8cff", icon: "M4 13.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.5h-4.5l-1.5 2h-4l-1.5-2ZM12 4v7M9 8.2l3 3 3-3" },
   today: { color: "#ff9f0a", icon: "M5 6.5h14v13H5ZM5 10.5h14M9 4v4M15 4v4M8.5 14h2M13.5 14h2M8.5 17h2" },
   appearance: { color: "#bf5af2", icon: "M12 3a9 9 0 1 0 0 18V3Z M12 3a9 9 0 0 1 0 18" },
   personality: { color: "#40a8f5", icon: "M12 7c4.2 0 7.3 2.8 7.3 6.6 0 3.7-3.1 6.4-7.3 6.4s-7.3-2.7-7.3-6.4C4.7 9.8 7.8 7 12 7ZM12 7c0-1.8.6-3.1 1.9-4.1M9.6 12.6v1.2M14.4 12.6v1.2M10.6 16.3a2 2 0 0 0 2.8 0" },

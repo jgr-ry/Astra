@@ -24,7 +24,7 @@
 const { chromium } = require("playwright");
 
 const BASE = process.env.ASTRA_DEV_URL || "http://localhost:1420";
-const ALL = ["general", "features", "drop", "panel", "today", "notifications", "sounds", "ai", "claude", "integrations", "phone", "dictation", "automations", "shortcuts", "appearance", "accessibility", "system", "privacy", "backups", "updates", "developer", "about"];
+const ALL = ["general", "features", "drop", "panel", "files", "today", "notifications", "sounds", "ai", "claude", "integrations", "phone", "dictation", "automations", "shortcuts", "appearance", "accessibility", "system", "privacy", "backups", "updates", "developer", "about"];
 const PAGES = process.env.ASTRA_PAGES ? process.env.ASTRA_PAGES.split(",") : ALL;
 // Settings' default size, its minimum (tauri.conf.json) and a smaller screen.
 const SIZES = [

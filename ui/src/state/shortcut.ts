@@ -141,7 +141,7 @@ export function createShortcutStore(onPush: () => void): ShortcutStore {
       return (await filesBridge.open(f.path, reveal || f.program)).ok;
     },
     drag(f) {
-      if (IS_TAURI) void filesBridge.drag(f.path);
+      if (IS_TAURI) void filesBridge.drag([f.path], false);
     },
   };
 }

@@ -1281,6 +1281,32 @@ fn put_on_clipboard(w: RawWindow, text: &str, private: bool) -> bool {
     }
 }
 
+/// Puts files on the clipboard (`data`: a `DROPFILES` with their names), to be
+/// copied where they are pasted, not moved.
+pub(crate) fn write_clipboard_files(w: RawWindow, data: &[u8]) -> bool {
+    use windows::core::w;
+    use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, RegisterClipboardFormatW};
+    use windows::Win32::System::Ole::CF_HDROP;
+    unsafe {
+        if OpenClipboard(Some(hwnd(w))).is_err() {
+            return false;
+        }
+        let ok = (|| {
+            EmptyClipboard().ok()?;
+            set_clipboard_bytes(CF_HDROP.0 as u32, data)?;
+            // DROPEFFECT_COPY: pasted in a folder, the original stays.
+            let effect = RegisterClipboardFormatW(w!("Preferred DropEffect"));
+            if effect != 0 {
+                let _ = set_clipboard_bytes(effect, &1u32.to_le_bytes());
+            }
+            Some(())
+        })()
+        .is_some();
+        let _ = CloseClipboard();
+        ok
+    }
+}
+
 /// Primary-button presses seen so far (raw input, see [`set_button_events`]).
 ///
 /// Unlike polling the button state, this never misses a click that is shorter

@@ -573,6 +573,53 @@ pub struct GeneralConfig {
     /// off until switched on.
     #[serde(deserialize_with = "lenient::dev")]
     pub dev: DevSettings,
+    /// The Files page (Settings › Archivos): the tray and the user's folders.
+    #[serde(deserialize_with = "lenient::files")]
+    pub files: FilesSettings,
+}
+
+/// The Files page (ADR 0026). What lands in Downloads and among the
+/// screenshots has its own switches in Features.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct FilesSettings {
+    /// «Bandeja»: files dropped on the island are kept at hand. On by
+    /// default: it only holds what the user puts there.
+    pub tray: bool,
+    /// Dragged out to another app, they leave the tray.
+    pub tray_empties: bool,
+    /// A finished download opens the island on it (off: only listed).
+    pub open_on_download: bool,
+    /// More folders whose files are listed as recent, chosen by the user.
+    pub folders: Vec<String>,
+}
+
+impl Default for FilesSettings {
+    fn default() -> Self {
+        Self {
+            tray: true,
+            tray_empties: false,
+            open_on_download: true,
+            folders: Vec::new(),
+        }
+    }
+}
+
+impl FilesSettings {
+    pub const MAX_FOLDERS: usize = 12;
+
+    /// Whole paths only, each once, not too many.
+    pub fn sanitized(mut self) -> Self {
+        let mut seen = std::collections::HashSet::new();
+        self.folders.retain(|f| {
+            f.len() <= 1024
+                && !f.chars().any(char::is_control)
+                && std::path::Path::new(f).is_absolute()
+                && seen.insert(crate::library::key(f))
+        });
+        self.folders.truncate(Self::MAX_FOLDERS);
+        self
+    }
 }
 
 /// «Para programar»: «Tus servidores» and «Compilaciones y tests».
@@ -1003,6 +1050,7 @@ impl GeneralConfig {
         }
         self.iphone = self.iphone.sanitized();
         self.dev = self.dev.sanitized();
+        self.files = self.files.sanitized();
         self
     }
 }
@@ -1079,6 +1127,7 @@ impl Default for GeneralConfig {
             contact_photos: false,
             apple_music_favorite: false,
             dev: DevSettings::default(),
+            files: FilesSettings::default(),
             watching_youtube: false,
         }
     }
@@ -1366,6 +1415,22 @@ mod lenient {
             v.find = flag("find", v.find);
         }
         Ok(v)
+    }
+
+    /// Files: what is not an object is the defaults; a field that is not
+    /// readable keeps its default; a folder that is not text is left out.
+    pub fn files<'de, D: Deserializer<'de>>(d: D) -> Result<super::FilesSettings, D::Error> {
+        let mut v = super::FilesSettings::default();
+        if let Value::Object(map) = Value::deserialize(d)? {
+            let flag = |k: &str, dflt: bool| map.get(k).and_then(Value::as_bool).unwrap_or(dflt);
+            v.tray = flag("tray", v.tray);
+            v.tray_empties = flag("trayEmpties", v.tray_empties);
+            v.open_on_download = flag("openOnDownload", v.open_on_download);
+            if let Some(Value::Array(list)) = map.get("folders") {
+                v.folders = list.iter().filter_map(|f| f.as_str().map(str::to_string)).collect();
+            }
+        }
+        Ok(v.sanitized())
     }
 
     pub fn dev<'de, D: Deserializer<'de>>(d: D) -> Result<super::DevSettings, D::Error> {
@@ -2564,6 +2629,25 @@ mod tests {
             .unwrap();
             assert_eq!(back.iphone, s, "switch {i}");
         }
+    }
+
+    #[test]
+    fn files_settings_start_with_the_tray_and_survive_a_bad_file() {
+        let old: GeneralConfig = serde_json::from_str("{}").unwrap();
+        assert_eq!(old.files, FilesSettings::default());
+        assert!(old.files.tray && old.files.open_on_download && old.files.folders.is_empty());
+        let root = if cfg!(windows) { "C:\\\\Trabajo" } else { "/trabajo" };
+        let odd: GeneralConfig = serde_json::from_str(&format!(
+            r#"{{"files":{{"tray":"si","trayEmpties":true,"folders":["{root}","{root}",7,"relativa",""]}}}}"#
+        ))
+        .unwrap();
+        assert!(odd.files.tray && odd.files.tray_empties);
+        assert_eq!(odd.files.folders.len(), 1);
+        let none: GeneralConfig = serde_json::from_str(r#"{"files":3}"#).unwrap();
+        assert_eq!(none.files, FilesSettings::default());
+        // Written and read back the same.
+        let back: GeneralConfig = serde_json::from_value(serde_json::to_value(&odd).unwrap()).unwrap();
+        assert_eq!(back.files, odd.files);
     }
 
     #[test]

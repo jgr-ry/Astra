@@ -568,7 +568,7 @@ async fn perform(
 
 /// The user's own folders, where searches look. Where the system does not
 /// name one (Linux without `user-dirs.dirs`), the usual folder in the home.
-fn search_roots() -> Vec<PathBuf> {
+pub(crate) fn search_roots() -> Vec<PathBuf> {
     let home = dirs::home_dir();
     let mut roots: Vec<PathBuf> = [
         (dirs::desktop_dir(), "Desktop"),

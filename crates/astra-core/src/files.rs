@@ -43,12 +43,28 @@ struct Hit {
     found: Found,
 }
 
+/// Kept only in the cloud (OneDrive's or iCloud's "online-only"): reading its
+/// contents would download it. Its name, size and dates are here.
+pub fn online_only(meta: &std::fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        // FILE_ATTRIBUTE_OFFLINE, _RECALL_ON_OPEN, _RECALL_ON_DATA_ACCESS.
+        meta.file_attributes() & (0x1000 | 0x40000 | 0x400000) != 0
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = meta;
+        false
+    }
+}
+
 fn unix(t: SystemTime) -> u64 {
     t.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
 /// Hidden on Windows (the attribute) or anywhere (a leading dot).
-fn hidden(name: &str, meta: &std::fs::Metadata) -> bool {
+pub fn hidden(name: &str, meta: &std::fs::Metadata) -> bool {
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;

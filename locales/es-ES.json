@@ -434,7 +434,7 @@
         "timer": "Temporizador",
         "note": "Nota rápida",
         "sound": "Sonido (volumen de cada app)",
-        "files": "Archivos (capturas, descargas, del móvil)",
+        "files": "Archivos (bandeja, recientes y fijados)",
         "smartHome": "Casa"
       },
       "pageOff": "Apagada en Funciones",
@@ -655,6 +655,29 @@
       "watchingClearButton": "Borrar",
       "watchingClearSure": "¿Seguro? Pulsa otra vez",
       "watchingCleared": "Borrado."
+    },
+    "files": {
+      "title": "Archivos",
+      "subtitle": "La bandeja de la isla y las carpetas que se ven en Archivos.",
+      "keywords": "archivos bandeja soltar arrastrar carpetas descargas capturas recientes fijados papelera mover comprimir",
+      "trayTitle": "Bandeja",
+      "tray": "Guardar en la isla lo que sueltes",
+      "trayHint": "Suelta archivos o carpetas en la isla y sácalos luego en otra app, uno a uno o todos juntos.",
+      "trayInfo": "No se copian ni se mueven: la bandeja solo recuerda dónde están, también al reiniciar. Si cambias uno de nombre o de carpeta en el mismo disco, lo sigue encontrando. Caben 100.",
+      "trayEmpties": "Quitarlos al sacarlos",
+      "trayEmptiesHint": "Al arrastrarlos a otra app dejan la bandeja. Los archivos no se tocan.",
+      "recentTitle": "Recientes",
+      "recentNote": "Descargas y Capturas se encienden y apagan en Funciones.",
+      "openOnDownload": "Abrir la isla con cada descarga",
+      "openOnDownloadHint": "Apagado, la descarga solo aparece en Archivos.",
+      "folders": "Más carpetas",
+      "foldersHint": "Lo último que haya en ellas aparece en Archivos, junto a tus descargas y capturas.",
+      "foldersInfo": "Solo se mira lo que hay a la vista en la carpeta (nombre, tamaño y fecha), no dentro de sus subcarpetas. Nada se envía. Hasta 12 carpetas.",
+      "addFolder": "Añadir carpeta…",
+      "removeFolder": "Quitar",
+      "removeFolderNamed": "Quitar {name} de Archivos (la carpeta no se toca)",
+      "folderFailed": "No se pudo añadir la carpeta.",
+      "foldersFull": "Ya tienes 12 carpetas: quita una antes."
     },
     "notifications": {
       "title": "Avisos y silencio",
@@ -1398,9 +1421,9 @@
           "howLong": "Hasta que la envías o la descartas"
         },
         "4": {
-          "what": "Tus archivos recientes (nombre y ruta)",
-          "where": "…\\state\\recent.json",
-          "howLong": "Los 30 últimos, hasta que los quitas"
+          "what": "Tus archivos recientes, la bandeja y lo que fijas (nombre y ruta, nunca una copia)",
+          "where": "…\\state\\recent.json y library.json",
+          "howLong": "Los 30 últimos en llegar; la bandeja y lo fijado, hasta que lo quitas"
         },
         "5": {
           "what": "Registros (qué hizo ASTRA y sus errores; nunca tus mensajes ni tus claves)",
@@ -1830,7 +1853,7 @@
       "how3": "3. Deja pasar a ASTRA",
       "how3Hint": "La primera vez, Windows pregunta si ASTRA puede usar la red: marca «Redes privadas» y pulsa Permitir.",
       "how4": "4. Envía",
-      "how4Hint": "Desde el móvil, elige este PC en LocalSend. Desde el PC, el botón del móvil en la página Archivos de la gota.",
+      "how4Hint": "Desde el móvil, elige este PC en LocalSend. Desde el PC, suelta el archivo en la isla o elige «Enviar al móvil» en la página Archivos.",
       "error": {
         "port": "El puerto 53317 está en uso. ¿Tienes LocalSend abierto en este PC? Ciérralo y vuelve a encender Móvil en Funciones.",
         "certificate": "No se pudo crear el certificado de este PC. Los detalles están en el registro (Ajustes › Desarrollador).",
@@ -1839,7 +1862,7 @@
       "send": "Enviar",
       "dropSend": "Soltar en la isla",
       "dropSendHint": "Arrastra un archivo a la isla y suéltalo sobre el móvil.",
-      "dropSendInfo": "Va al último móvil al que enviaste algo, o al único que haya cerca; si no, eliges cuál. Funciona con LocalSend en iPhone y en Android. Con el chat activado, al lado aparece «Preguntar a la IA»."
+      "dropSendInfo": "Va al último móvil al que enviaste algo, o al único que haya cerca; si no, eliges cuál. Funciona con LocalSend en iPhone y en Android. Al lado aparecen la bandeja y el chat, si están encendidos."
     },
     "close": "Cerrar",
     "readOnly": "Algunos ajustes ({list}) no se pueden cambiar en esta sesión: los guardó una versión más nueva de ASTRA o no se pudieron leer al arrancar.",
@@ -1911,7 +1934,7 @@
       "agentsInfo": "Sus sesiones, permisos, preguntas y cambios.",
       "chatInfo": "La IA que elijas, también sobre un archivo que arrastres.",
       "screenshotsInfo": "Win+Mayús+S, Recortes o «Recortar» en Archivos. Copia su texto, pregúntale a la IA o arrástrala a otra app. Solo mira tu carpeta de capturas, en tu PC.",
-      "downloadsInfo": "Ábrela, muéstrala o arrástrala. Los programas descargados solo se muestran en su carpeta, nunca se abren desde aquí.",
+      "downloadsInfo": "Lo último de Descargas también se ve en Archivos. Los programas descargados solo se muestran en su carpeta, nunca se abren desde aquí.",
       "phoneInfo": "Con la app gratuita LocalSend, en los dos sentidos.",
       "dictationInfo": "Un micro en el chat y en la paleta; revisas el texto antes de enviarlo. Se pasa a texto con Whisper, de OpenAI; la primera vez se descarga el modelo (151 o 290 MB).",
       "inUseInfo": "En el notch y la isla: verde para la cámara, amarillo para el micrófono, como en el iPhone; al pulsarlo, qué apps. Se lee de lo que Windows apunta para su propio indicador.",
@@ -3690,21 +3713,16 @@
   },
   "files": {
     "title": "Archivos",
-    "dragHint": "Arrástralos a cualquier app",
+    "dragHint": "Arrástralo a cualquier app",
     "snip": "Recortar",
     "snipHint": "Elige una parte de la pantalla: se guarda con tus capturas y aparece aquí",
-    "empty": "Aquí aparecerán tus capturas, las descargas que terminen y lo que te llegue del móvil.",
-    "copyText": "Copiar texto",
+    "empty": "Aquí verás lo último de Descargas, tus capturas y las carpetas que elijas.",
     "reading": "Leyendo…",
     "copied": {
       "one": "Texto copiado ({count} carácter)",
       "other": "Texto copiado ({count} caracteres)"
     },
-    "ask": "Preguntar a la IA",
-    "open": "Abrir",
-    "reveal": "Mostrar en su carpeta",
     "programHint": "Es un programa: se muestra en su carpeta, no se abre desde aquí",
-    "forget": "Quitar de la lista (el archivo se queda)",
     "seeAll": "Ver todos",
     "source": {
       "screenshot": "Captura",
@@ -3725,13 +3743,162 @@
       "noLanguage": "Falta el reconocimiento de texto de tu idioma: Configuración de Windows › Hora e idioma › Idioma",
       "tooBig": "La imagen es demasiado grande",
       "gone": "El archivo ya no está ahí",
-      "other": "No se pudo hacer"
+      "other": "No se pudo hacer",
+      "locked": "Lo está usando otra app, o no tienes permiso",
+      "noBin": "Ahí no hay papelera y se borraría para siempre: no se ha tocado",
+      "taken": "Ya hay un archivo con ese nombre",
+      "cloud": "Solo está en la nube. Ábrelo una vez para descargarlo",
+      "noSpace": "No hay sitio en el disco",
+      "password": "El archivo pide una contraseña: ábrelo con su app",
+      "broken": "El archivo comprimido está dañado o no es seguro",
+      "busy": "Espera a que termine el anterior",
+      "full": "No caben más",
+      "same": "Ya está en esa carpeta",
+      "unreachable": "La carpeta no responde",
+      "clipboard": "No se pudo copiar. Inténtalo otra vez",
+      "nameEmpty": "Escribe un nombre",
+      "nameCharacter": "Un nombre no puede llevar \\ / : * ? \" < > |",
+      "nameReserved": "Windows se reserva ese nombre",
+      "nameLong": "El nombre es demasiado largo",
+      "tooMany": "Son demasiados a la vez",
+      "binSmall": "No cabe en la papelera y se borraría para siempre: no se ha tocado"
     },
-    "sendPhone": "Enviar al móvil",
     "record": "Grabar",
     "recordHint": "Graba la pantalla donde está ASTRA en un vídeo (Vídeos › ASTRA)",
     "recordStop": "Parar",
-    "recordStopHint": "Para la grabación y guarda el vídeo"
+    "recordStopHint": "Para la grabación y guarda el vídeo",
+    "search": "Buscar en tus archivos",
+    "searchHere": "Buscar en esta carpeta",
+    "clearSearch": "Borrar la búsqueda",
+    "backFrom": "Salir de la carpeta {name}",
+    "filters": "Qué se muestra",
+    "missing": "Ya no está donde estaba",
+    "cloud": "Solo en la nube",
+    "choose": "Elegir {name}",
+    "chooseNone": "No elegir ninguno",
+    "more": "Más acciones para {name}",
+    "moreShort": "Más acciones",
+    "closeSheet": "Cerrar",
+    "far": "En tus otras carpetas",
+    "lookingFar": "Buscando en tus carpetas",
+    "incomplete": "Hay más carpetas de las que da tiempo a mirar. Escribe algo más concreto.",
+    "unreachable": "No responde: {list}",
+    "chooseFolders": "Elegir carpetas",
+    "pinFolder": "Fijar una carpeta",
+    "pickPin": "Elige la carpeta que quieres fijar",
+    "pickFolder": "Elige una carpeta para Archivos",
+    "pickMove": "Elige a dónde mover",
+    "moveWhere": "¿A qué carpeta?",
+    "otherFolder": "Otra carpeta…",
+    "newName": "Nombre nuevo",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "undo": "Deshacer",
+    "undone": "Deshecho",
+    "show": "Mostrar",
+    "zipping": "Comprimiendo…",
+    "unzipping": "Extrayendo…",
+    "zipName": "Archivos",
+    "chosen": {
+      "one": "{count} elegido",
+      "other": "{count} elegidos"
+    },
+    "left": {
+      "one": "{count} se queda",
+      "other": "{count} se quedan"
+    },
+    "none": {
+      "search": "Nada con «{text}».",
+      "folder": "Esta carpeta está vacía.",
+      "pins": "Fija las carpetas y archivos que más usas para tenerlos siempre aquí."
+    },
+    "day": {
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "week": "Esta semana"
+    },
+    "filter": {
+      "all": "Todo",
+      "pins": "Fijados",
+      "image": "Imágenes",
+      "document": "Documentos",
+      "video": "Vídeos",
+      "audio": "Audio",
+      "archive": "Comprimidos",
+      "program": "Programas",
+      "other": "Otros"
+    },
+    "tray": {
+      "title": "Bandeja",
+      "hint": "Suelta archivos en la isla y se quedan aquí, a mano.",
+      "all": {
+        "one": "Sacar 1",
+        "other": "Sacar los {count}"
+      },
+      "allHint": "Arrastra desde aquí para llevártelos todos juntos",
+      "empty": "Vaciar la bandeja (los archivos no se tocan)",
+      "off": "Quitar {name} de la bandeja",
+      "in": "En la bandeja"
+    },
+    "do": {
+      "open": "Abrir",
+      "openWith": "Abrir con…",
+      "reveal": "Mostrar en su carpeta",
+      "tray": "A la bandeja",
+      "untray": "Quitar de la bandeja",
+      "pin": "Fijar",
+      "unpin": "Dejar de fijar",
+      "copy": "Copiar",
+      "copyPath": "Copiar la ruta",
+      "rename": "Cambiar nombre",
+      "move": "Mover a…",
+      "zip": "Comprimir",
+      "unzip": "Extraer aquí",
+      "text": "Copiar su texto",
+      "ask": "Preguntar a la IA",
+      "send": "Enviar al móvil",
+      "trash": "A la papelera"
+    },
+    "did": {
+      "tray": {
+        "one": "En la bandeja: {name}",
+        "other": "{count} archivos en la bandeja"
+      },
+      "untray": {
+        "one": "Fuera de la bandeja: {name}",
+        "other": "{count} fuera de la bandeja"
+      },
+      "pin": {
+        "one": "Fijado: {name}",
+        "other": "{count} fijados"
+      },
+      "unpin": {
+        "one": "Ya no está fijado: {name}",
+        "other": "{count} ya no están fijados"
+      },
+      "copy": {
+        "one": "Copiado: pégalo donde quieras",
+        "other": "{count} copiados: pégalos donde quieras"
+      },
+      "copyPath": {
+        "one": "Ruta copiada",
+        "other": "{count} rutas copiadas"
+      },
+      "rename": {
+        "one": "Ahora se llama {name}",
+        "other": "Ahora se llama {name}"
+      },
+      "move": {
+        "one": "Movido: {name}",
+        "other": "{count} archivos movidos"
+      },
+      "trash": {
+        "one": "A la papelera: {name}",
+        "other": "{count} archivos a la papelera"
+      },
+      "zip": "Comprimido: {name}",
+      "unzip": "Extraído en {name}"
+    }
   },
   "today": {
     "reminderTitle": "Empieza en {count} min",
@@ -4066,10 +4233,10 @@
         "1": "La música que suena (título, artista y portada), para enseñarla en ASTRA.",
         "2": "Tus notificaciones de Windows, solo si lo activas y Windows te da permiso.",
         "3": "Lo que copias, para el historial del portapapeles: solo en memoria, se borra al cerrar ASTRA y nunca va a la IA. Lo que las apps marcan como privado (contraseñas) no entra.",
-        "4": "Las capturas y descargas nuevas (su nombre, tamaño y una miniatura), para tenerlas a mano. Nunca abre programas.",
+        "4": "Lo que hay en tus carpetas de Descargas y de Capturas, y en las que añadas a Archivos (nombre, tamaño, fecha y una miniatura), para tenerlo a mano. Nunca abre programas.",
         "5": "Las sesiones de Claude Code, Codex o Cursor, solo si conectas sus hooks en Ajustes: qué hacen y lo que te preguntan.",
         "6": "Tu pantalla, solo cuando la pides: «Mirar la pantalla» en el chat, «¿Qué hay en pantalla?» (atajo, paleta o voz), si permites que la IA la mire o al hacer un recorte en Archivos. La imagen va a la IA solo al pulsar enviar.",
-        "7": "Tus archivos, solo los que sueltas o eliges, o los que permites que la IA busque o lea (en Escritorio, Documentos, Descargas, Imágenes, Música y Vídeos).",
+        "7": "Tus archivos, solo los que sueltas o eliges, sus nombres cuando los buscas en Archivos, o los que permites que la IA busque o lea (en Escritorio, Documentos, Descargas, Imágenes, Música y Vídeos).",
         "8": "No graba audio salvo mientras dictas, si enciendes «Oye ASTRA» (apagado de serie: entonces escucha en tu PC solo esa frase, sin guardar nada) o mientras grabas la pantalla con el micrófono encendido (se guarda solo en ese vídeo, en tu PC). No lee lo que escribes (solo sus atajos) ni usa la cámara o la ubicación. Del Bluetooth solo lee la batería de tus aparatos y los avisos de batería de los AirPods cercanos, sin conectarse ni enviar nada; y si activas «Bloquear al alejarte», cada 15 segundos comprueba si tu iPhone emparejado está al alcance, sin intercambiar datos.",
         "9": "Qué apps usan la cámara o el micrófono, de lo que Windows apunta para su propio indicador (solo sus nombres), para el punto verde o amarillo del notch y la isla.",
         "10": "Tu voz, solo mientras dictas: se pasa a texto en tu PC, no se guarda y nunca sale de él.",
@@ -4390,7 +4557,13 @@
     "chatHint": "Se adjunta al chat",
     "sendTo": "Suelta para enviar a",
     "yourPhone": "tu móvil",
-    "askTo": "Suelta para preguntar a"
+    "askTo": "Suelta para preguntar a",
+    "keepIn": "Suelta para guardar en",
+    "tray": "la bandeja",
+    "trayHint": {
+      "one": "A mano en la isla",
+      "other": "{count} archivos, a mano"
+    }
   },
   "parcels": {
     "carrier": {

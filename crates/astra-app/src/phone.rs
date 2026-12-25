@@ -1687,7 +1687,7 @@ pub async fn phone_devices() -> Vec<PeerView> {
 
 /// Sends files of the Files page to a device.
 #[tauri::command]
-pub fn phone_send(app: AppHandle, device: String, paths: Vec<String>) -> Result<(), String> {
+pub async fn phone_send(app: AppHandle, device: String, paths: Vec<String>) -> Result<(), String> {
     let me = RUN.lock().as_ref().map(|r| r.me.clone()).ok_or("off")?;
     let peer = PEERS
         .lock()

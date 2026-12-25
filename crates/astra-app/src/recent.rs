@@ -1,7 +1,7 @@
-//! The Files page (ADR 0015): new screenshots and finished downloads, files
-//! from the phone and the iPhone's photos (iCloud for Windows) in the drop,
-//! newest first, with what can be done with each — open it, show it in its
-//! folder, drag it to another app, read its text, ask the AI about it.
+//! What arrives for the Files page (ADR 0015, 0026): new screenshots and
+//! finished downloads, files from the phone and the iPhone's photos (iCloud
+//! for Windows), as they land. What is in the folders, the tray and what can
+//! be done with a file is `library.rs`.
 //!
 //! Watches only the top of the screenshots and Downloads folders (and, with
 //! «Fotos del iPhone» on, iCloud Photos' folder), with the system's own
@@ -18,7 +18,7 @@ use base64::Engine;
 use notify::{EventKind, RecursiveMode, Watcher};
 use parking_lot::Mutex;
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::{surface, AppCore};
 
@@ -89,43 +89,63 @@ pub struct FilesPayload {
     pub ocr: bool,
     /// Files can be dragged out to other apps here.
     pub drag: bool,
+    /// What is in the folders, the tray and the pins.
+    #[serde(flatten)]
+    pub shown: crate::library::Shown,
 }
 
-fn now_ms() -> u64 {
+pub(crate) fn now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_millis() as u64)
 }
 
 pub(crate) fn thumb(path: &str) -> Option<String> {
+    picture_of(path, |p| astra_platform::desktop::thumbnail(p, 160))
+}
+
+/// A file's thumbnail, or its icon when it has none (`icon`: always its icon).
+pub(crate) fn picture(path: &str, icon: bool) -> Option<String> {
+    picture_of(path, |p| {
+        (!icon)
+            .then(|| astra_platform::desktop::thumbnail(p, 160))
+            .flatten()
+            .or_else(|| astra_platform::desktop::file_icon(p, 64))
+    })
+}
+
+fn picture_of(path: &str, draw: impl FnOnce(&Path) -> Option<Vec<u8>>) -> Option<String> {
     let meta = std::fs::metadata(path).ok()?;
     let key: ThumbKey = (path.to_string(), meta.len(), meta.modified().ok());
     if let Some((_, t)) = THUMBS.lock().iter().find(|(k, _)| *k == key) {
         return Some(t.clone());
     }
-    let png = astra_platform::desktop::thumbnail(Path::new(path), 160)?;
+    let png = draw(Path::new(path))?;
     let url = format!(
         "data:image/png;base64,{}",
         base64::engine::general_purpose::STANDARD.encode(png)
     );
     let mut thumbs = THUMBS.lock();
     thumbs.retain(|(k, _)| k.0 != key.0);
-    if thumbs.len() > 60 {
+    if thumbs.len() > 240 {
         thumbs.remove(0);
     }
     thumbs.push((key, url.clone()));
     Some(url)
 }
 
-fn payload(arrived: Option<RecentFile>) -> FilesPayload {
+fn payload(core: &AppCore, arrived: Option<RecentFile>) -> FilesPayload {
     let items = LIST.lock().items.clone();
     let mut thumbs = std::collections::BTreeMap::new();
-    for f in items.iter().filter(|f| f.image).take(12) {
+    // The newest at once (what arrives opens the drop on it); the page asks for
+    // the rest as they come into view.
+    for f in items.iter().filter(|f| f.image).take(3) {
         if let Some(t) = thumb(&f.path) {
             thumbs.insert(f.path.clone(), t);
         }
     }
     FilesPayload {
+        shown: crate::library::shown(core, &items),
         items,
         thumbs,
         arrived,
@@ -149,6 +169,11 @@ fn save(core: &AppCore) {
     }
 }
 
+/// The page's lists changed (the tray, a file moved): sent again.
+pub fn refresh(app: &AppHandle) {
+    emit(app, None, false);
+}
+
 /// Sends the list to the drop; with `alert`, then opens it (only once the
 /// page knows what arrived, so it opens on that and not on another page).
 fn emit(app: &AppHandle, arrived: Option<RecentFile>, alert: bool) {
@@ -161,7 +186,8 @@ fn emit_with(app: &AppHandle, arrived: Option<RecentFile>, alert: bool, hud: Opt
     let app2 = app.clone();
     // Thumbnails come from the shell: off the event's thread.
     tauri::async_runtime::spawn_blocking(move || {
-        let p = payload(arrived);
+        let core = app2.state::<Arc<AppCore>>().inner().clone();
+        let p = payload(&core, arrived);
         let _ = app2.emit_to(surface::LABEL, "astra://files", p);
         if let Some(h) = hud {
             let _ = app2.emit_to(surface::LABEL, "astra://hud", h);
@@ -230,6 +256,10 @@ fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
         tracing::debug!(target: "core", ?source, "not a file to show");
         return;
     }
+    // Renamed, moved, compressed or brought back from the Files page.
+    if crate::library::is_ours(&path) {
+        return;
+    }
 
     if let Ok(meta) = std::fs::metadata(&path) {
         if not_new(&meta, source) {
@@ -257,6 +287,11 @@ fn seen(app: &AppHandle, core: &Arc<AppCore>, path: PathBuf, source: Source) {
             // The iPhone's photos: into Files quietly, unless «Nueva foto
             // del iPhone» is on (then the drop opens on it, as a download).
             if f.source == Source::Iphone && !core.general.lock().iphone_photos_alert {
+                emit(&app, None, false);
+                return;
+            }
+            // «Abrir la isla con cada descarga» off: into the list quietly.
+            if f.source == Source::Download && !core.general.lock().files.open_on_download {
                 emit(&app, None, false);
                 return;
             }
@@ -476,6 +511,9 @@ fn watch(app: &AppHandle, core: &Arc<AppCore>, source: Source, dir: PathBuf) {
                 }
             }
         }
+        if crate::library::listing_changed(&ev.kind) {
+            crate::library::changed(&a);
+        }
         // Created, or renamed to its name (browsers rename .crdownload when done).
         let fresh = matches!(
             ev.kind,
@@ -667,9 +705,43 @@ pub fn add_recording(app: &AppHandle, core: &Arc<AppCore>, path: &Path) {
     }
 }
 
-/// A file on the list (for sending it to the phone).
+/// A file on the page (for sending it to the phone). Blocks for one that did
+/// not just arrive.
 pub fn listed_file(path: &str) -> Option<RecentFile> {
     listed(path).ok()
+}
+
+/// A file that arrived.
+pub fn on_list(path: &str) -> bool {
+    LIST.lock().get(path).is_some()
+}
+
+/// ASTRA gave a file another name or folder: the list follows it.
+pub fn moved(core: &AppCore, from: &str, to: &str) {
+    let changed = {
+        let mut list = LIST.lock();
+        let found = list.items.iter_mut().find(|f| f.path == from);
+        found.map(|f| {
+            f.path = to.to_string();
+            if let Some(n) = Path::new(to).file_name() {
+                f.name = n.to_string_lossy().into_owned();
+            }
+        })
+    };
+    if changed.is_some() {
+        save(core);
+    }
+}
+
+/// Files that went to the Recycle Bin.
+pub fn removed(core: &AppCore, paths: &[String]) {
+    let changed = {
+        let mut list = LIST.lock();
+        paths.iter().filter(|p| list.remove(p)).count() > 0
+    };
+    if changed {
+        save(core);
+    }
 }
 
 /// The list's files that are still there, newest first (for the palette).
@@ -679,16 +751,20 @@ pub fn present() -> Vec<RecentFile> {
     items.into_iter().filter(|f| Path::new(&f.path).is_file()).collect()
 }
 
-/// Only what the list holds can be acted on (never a path the page made up).
+/// Only what the page lists can be acted on (never a path the page made up).
 fn listed(path: &str) -> Result<RecentFile, String> {
-    LIST.lock().get(path).cloned().ok_or_else(|| "gone".to_string())
+    if let Some(f) = LIST.lock().get(path) {
+        return Ok(f.clone());
+    }
+    crate::library::file(path).ok_or_else(|| "gone".to_string())
 }
 
 #[tauri::command]
-pub async fn files_list() -> FilesPayload {
-    tauri::async_runtime::spawn_blocking(|| {
+pub async fn files_list(core: State<'_, Arc<AppCore>>) -> Result<FilesPayload, ()> {
+    let core = core.inner().clone();
+    let list = tauri::async_runtime::spawn_blocking(move || {
         LIST.lock().prune(|p| Path::new(p).is_file());
-        payload(None)
+        payload(&core, None)
     })
     .await
     .unwrap_or_else(|_| FilesPayload {
@@ -697,15 +773,25 @@ pub async fn files_list() -> FilesPayload {
         arrived: None,
         ocr: false,
         drag: false,
-    })
+        shown: Default::default(),
+    });
+    Ok(list)
 }
 
-/// Opens it with its app (a program is only shown in its folder).
+/// Opens it with its app (a program is only shown in its folder; a folder
+/// opens in the file manager).
 #[tauri::command]
 pub async fn files_open(path: String, reveal: bool) -> Result<(), String> {
-    let f = listed(&path)?;
-    let p = PathBuf::from(&f.path);
     tauri::async_runtime::spawn_blocking(move || {
+        let p = PathBuf::from(&path);
+        if crate::library::is_known_folder(&path) {
+            return if reveal {
+                astra_platform::desktop::reveal(&p)
+            } else {
+                astra_platform::desktop::open_path(&p)
+            };
+        }
+        let f = listed(&path)?;
         if reveal || f.program {
             astra_platform::desktop::reveal(&p)
         } else {
@@ -716,23 +802,18 @@ pub async fn files_open(path: String, reveal: bool) -> Result<(), String> {
     .map_err(|_| "system".to_string())?
 }
 
-/// Takes it off the list (the file stays where it is).
-#[tauri::command]
-pub fn files_forget(app: AppHandle, core: State<'_, Arc<AppCore>>, path: String) {
-    if LIST.lock().remove(&path) {
-        save(&core);
-        emit(&app, None, false);
-    }
-}
-
 /// Reads the text in a picture and puts it on the clipboard; returns it.
 #[tauri::command]
 pub async fn files_text(app: AppHandle, path: String) -> Result<String, String> {
-    let f = listed(&path)?;
-    if !f.image {
-        return Err("notImage".into());
-    }
     let text = tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+        let f = listed(&path)?;
+        if !f.image {
+            return Err("notImage".into());
+        }
+        // Reading it would download it.
+        if std::fs::metadata(&f.path).is_ok_and(|m| astra_core::files::online_only(&m)) {
+            return Err("cloud".into());
+        }
         let bytes = std::fs::read(&f.path).map_err(|_| "gone".to_string())?;
         if let Ok((w, h, rgba)) = astra_core::screenshot::decode_png_rgba(&bytes) {
             return Ok(astra_platform::ocr::recognize(&rgba, w, h)?.text);
@@ -760,35 +841,43 @@ pub async fn files_text(app: AppHandle, path: String) -> Result<String, String> 
     Ok(text)
 }
 
-/// Drags it out of the drop to another app (the mouse button is down).
-#[tauri::command]
-pub fn files_drag(app: AppHandle, path: String) -> Result<(), String> {
-    let f = listed(&path)?;
-    drag_path(&app, PathBuf::from(f.path))
-}
-
 /// The system's own drag of a file out of the drop (the button is down).
 pub fn drag_path(app: &AppHandle, path: PathBuf) -> Result<(), String> {
+    drag_paths(app, vec![path], |_| {})
+}
+
+/// Something dragged out was let go on the drop itself: it went nowhere.
+static CAME_BACK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn dropped_on_itself() {
+    CAME_BACK.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The system's own drag of files; `then` knows whether another app took them.
+pub fn drag_paths(app: &AppHandle, paths: Vec<PathBuf>, then: impl FnOnce(bool) + Send + 'static) -> Result<(), String> {
     #[cfg(windows)]
     {
-        use tauri::Manager;
+        use std::sync::atomic::Ordering::Relaxed;
         let window = app.get_webview_window(surface::LABEL).ok_or("system")?;
         let hwnd = window.hwnd().map_err(|_| "system")?.0 as isize;
         let done = app.clone();
         app.run_on_main_thread(move || {
-            DRAGGING_OUT.store(true, std::sync::atomic::Ordering::Relaxed);
-            // Modal: returns when the file is dropped somewhere or the drag is cancelled.
-            if let Err(err) = astra_platform::desktop::drag_file(hwnd, &path) {
+            DRAGGING_OUT.store(true, Relaxed);
+            CAME_BACK.store(false, Relaxed);
+            // Modal: returns when the files are dropped somewhere or the drag is cancelled.
+            let dropped = astra_platform::desktop::drag_files(hwnd, &paths).unwrap_or_else(|err| {
                 tracing::warn!(target: "core", %err, "drag out failed");
-            }
-            DRAGGING_OUT.store(false, std::sync::atomic::Ordering::Relaxed);
+                false
+            });
+            DRAGGING_OUT.store(false, Relaxed);
             let _ = done.emit_to(surface::LABEL, "astra://drag-out", true);
+            then(dropped && !CAME_BACK.load(Relaxed));
         })
         .map_err(|_| "system".to_string())
     }
     #[cfg(not(windows))]
     {
-        let _ = (app, path);
+        let _ = (app, paths, then);
         Err("unsupported".into())
     }
 }

@@ -161,6 +161,7 @@ const FEATURE_HOME: Partial<Record<FeatureId, SettingsPageId>> = {
   smartHome: "smartHome",
   steam: "system",
   watching: "panel",
+  downloads: "files",
 };
 
 export function FeaturesPage(props: P): JSX.Element {

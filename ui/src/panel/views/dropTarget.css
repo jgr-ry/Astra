@@ -1,4 +1,4 @@
-/* Files dragged onto the island: send them to the phone, or ask the AI. */
+/* Files dragged onto the island: keep them, ask the AI, or send them. */
 
 .dt {
   position: absolute;
@@ -26,7 +26,31 @@
 }
 
 .dt-zone + .dt-zone {
-  animation-delay: 70ms;
+  animation-delay: calc(var(--i, 1) * 70ms);
+}
+
+/* Three of them: the icon over the text, so the names fit. */
+.dt[data-many] .dt-zone {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.dt[data-many] .dt-text {
+  max-width: 100%;
+  gap: 1px;
+}
+
+.dt[data-many] .dt-text > span {
+  display: none;
+}
+
+.dt[data-many] .dt-icon {
+  width: 32px;
+  height: 32px;
 }
 
 @keyframes dt-in {
@@ -50,6 +74,10 @@
   border-radius: 12px;
   display: grid;
   place-items: center;
+}
+
+.dt-tray {
+  background: var(--accent);
 }
 
 .dt-phone {

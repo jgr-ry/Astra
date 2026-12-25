@@ -5,7 +5,7 @@ import pkg from "../../../package.json";
 import { DEFAULT_NOTCH } from "../panel/notch";
 import { DEFAULT_PAGES } from "../panel/router";
 import { createSignal, type Accessor } from "solid-js";
-import { DEFAULT_HOME, DEFAULT_QUICK, DEFAULT_ICLOUD, DEFAULT_IPHONE, DEFAULT_PHONE_PUSH, DEFAULT_LIVE, DEFAULT_PERSONALITY, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type AppearanceConfig, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
+import { DEFAULT_FILES, DEFAULT_HOME, DEFAULT_QUICK, DEFAULT_ICLOUD, DEFAULT_IPHONE, DEFAULT_PHONE_PUSH, DEFAULT_LIVE, DEFAULT_PERSONALITY, IS_TAURI, NOT_IN_ASTRA, on, settingsBridge, type AppearanceConfig, type SettingsDomain, type SettingsSnapshot } from "../shared/bridge";
 import { Catalog } from "../shared/i18n";
 import { PREVIEW_WALLPAPER_INFO, previewWallpaper } from "../shared/look";
 
@@ -215,6 +215,7 @@ export function demoSnapshot(): SettingsSnapshot {
       contactPhotos: new URLSearchParams(location.search).has("contacts"),
       appleMusicFavorite: new URLSearchParams(location.search).has("applemusic"),
       watchingYoutube: false,
+      files: { ...DEFAULT_FILES, folders: ["C:\\Users\\me\\Documents\\Proyecto Faro"] },
       // `?dev` (Settings preview): both on, to see the group whole.
       dev: new URLSearchParams(location.search).has("dev") ? { servers: true, builds: true, buildMinSecs: 5 } : { servers: false, builds: false, buildMinSecs: 5 },
       // `?shortcut` (Settings preview): the iPhone's own switches on, to see the page whole.

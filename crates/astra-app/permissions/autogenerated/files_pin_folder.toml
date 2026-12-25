@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-files-pin-folder"
+description = "Enables the files_pin_folder command without any pre-configured scope."
+commands.allow = ["files_pin_folder"]
+
+[[permission]]
+identifier = "deny-files-pin-folder"
+description = "Denies the files_pin_folder command without any pre-configured scope."
+commands.deny = ["files_pin_folder"]

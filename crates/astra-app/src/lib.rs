@@ -28,6 +28,7 @@ mod input;
 mod integrations;
 mod iphone;
 mod iphone_sync;
+mod library;
 mod live;
 mod logging;
 mod lyrics;
@@ -562,9 +563,25 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             sound::sound_custom_pick,
             sound::sound_custom_reset,
             sound::sound_custom_read,
-            recent::files_forget,
+            library::files_thumb,
+            library::files_browse,
+            library::files_search,
+            library::files_keep,
+            library::files_pin_folder,
+            library::files_open_with,
+            library::files_copy,
+            library::files_copy_path,
+            library::files_rename,
+            library::files_move,
+            library::files_trash,
+            library::files_undo,
+            library::files_zip,
+            library::files_unzip,
+            library::files_cancel,
+            library::files_give,
+            library::files_drag,
+            library::files_folder_add,
             recent::files_text,
-            recent::files_drag,
             shots::shot_current,
             shots::shot_copy,
             shots::shot_edit,
@@ -697,6 +714,7 @@ ASTRA needs Microsoft Edge WebView2 and cannot find it on this PC. Run ASTRA's i
             steam::start(&handle, &setup_core);
             printer::start(&handle, &setup_core);
             screen_time::start(&setup_core);
+            library::init(&handle, &setup_core);
             recent::init(&handle, &setup_core);
             contacts::init(&setup_core);
             device_battery::apply(&handle, &setup_core);

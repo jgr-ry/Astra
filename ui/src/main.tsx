@@ -48,7 +48,6 @@ import { timerView, type ReminderDraftText } from "./panel/views/Timer";
 import { soundView } from "./panel/views/Sound";
 import { createOutputStore } from "./state/output";
 import {
-  fileArrivedView,
   filesView,
   type FileHooks,
 } from "./panel/views/Files";
@@ -77,7 +76,7 @@ import { createAirPodsStore } from "./state/airpods";
 import { createNoiseStore } from "./state/noise";
 import { createHomeStore } from "./state/home";
 import { createShortcutStore } from "./state/shortcut";
-import { dropDestination, zoneAt, type DropZone } from "./state/dropSend";
+import { dropDestination, dropZones, zoneAt, type DropZone } from "./state/dropSend";
 import { createSteamStore } from "./state/steam";
 import { createPrinterStore, printerActivity } from "./state/printer";
 import { printerView } from "./panel/views/Printer";
@@ -150,6 +149,7 @@ import {
   type MotionPreset,
   type Placement,
   type SettingsSnapshot,
+  DEFAULT_FILES,
 } from "./shared/bridge";
 import { Catalog } from "./shared/i18n";
 import { Sounds, type Cue } from "./shared/sound";
@@ -1145,16 +1145,28 @@ async function main() {
     let closePanel = () => {};
     let revealPanel: (x?: number) => void = () => {};
     revealOnStart = () => revealPanel();
-    // A file dragged up to the drop opens the chat, ready to ask about it;
-    // with the phone on, the drop first offers to send it to the phone
-    // ("Suelta para enviar a iPhone de Jose") beside asking the AI.
+    // Files dragged up to the drop: the tray keeps them at hand, the chat takes
+    // them to ask about, the phone gets them (ADR 0021, 0026) — each a target
+    // while it is on. With the chat already open they go to the chat, and with
+    // only the chat on it opens for them, ready to ask.
     const [dragging, setDragging] = createSignal(false);
     const phoneReady = () => features().phone && phone.payload().on;
+    const filesPrefs = () => snap()?.general.files ?? DEFAULT_FILES;
     const [dropDevice, setDropDevice] = createSignal<
       PhoneDevice | null | undefined
     >(undefined);
     const [dropZone, setDropZone] = createSignal<DropZone | null>(null);
     const [dropCount, setDropCount] = createSignal(0);
+    const zones = createMemo(() =>
+      dropZones({
+        tray: filesPrefs().tray,
+        chat: features().chat,
+        phone: phoneReady() || (!IS_TAURI && query.has("drop")),
+      }),
+    );
+    /** The targets are shown for this drag (null: it goes to the chat). */
+    let choosing = false;
+    let before: ViewId | null = null;
     /** Files dropped for the phone: straight to the device shown, or the picker. */
     const sendDropped = async (paths: string[]) => {
       const device = dropDevice();
@@ -1168,7 +1180,7 @@ async function main() {
       phone.pick(paths);
       setChosen("phone");
     };
-    // Browser preview: `?drop` (or `?drop=phone|chat`) shows the targets of files dragged in.
+    // Browser preview: `?drop` (or `?drop=tray|phone|chat`) shows the targets of files dragged in.
     if (!IS_TAURI && query.has("drop")) {
       setDropDevice({
         id: "A",
@@ -1178,42 +1190,57 @@ async function main() {
       });
       setDropCount(2);
       const z = query.get("drop");
-      setDropZone(z === "phone" || z === "chat" ? z : null);
+      setDropZone(z === "tray" || z === "phone" || z === "chat" ? z : null);
       setChosen("dropTarget");
       previewOpen();
     }
     if (IS_TAURI) {
       void getCurrentWebview().onDragDropEvent((e) => {
         const p = e.payload;
-        if (phoneReady() && (p.type === "enter" || chosen() === "dropTarget")) {
-          const scale = window.devicePixelRatio || 1;
-          if (p.type === "enter") {
+        if (p.type === "enter") {
+          const inChat = open() && current() === "chat" && features().chat;
+          const only = zones().length === 1 ? zones()[0] : null;
+          choosing = zones().length > 0 && !inChat && only !== "chat";
+          if (choosing) {
+            before = open() ? chosen() : null;
             setDropCount(p.paths.length);
             setDropZone(null);
             setDropDevice(undefined);
-            void phoneBridge.dropTarget().then((d) => setDropDevice(d ?? null));
-            if (features().chat) chat.setDragging(p.paths);
+            if (phoneReady()) void phoneBridge.dropTarget().then((d) => setDropDevice(d ?? null));
             setChosen("dropTarget");
             revealPanel();
+          }
+        }
+        if (choosing) {
+          const scale = window.devicePixelRatio || 1;
+          if (p.type === "enter") {
+            if (features().chat) chat.setDragging(p.paths);
           } else if (p.type === "over") {
             setDropZone(
               zoneAt(p.position.x, p.position.y, scale) ?? dropZone(),
             );
           } else if (p.type === "drop") {
+            choosing = false;
             const to = dropDestination(
               zoneAt(p.position.x, p.position.y, scale),
               dropZone(),
-              features().chat,
-              true,
+              zones(),
             );
             chat.setDragging(null);
-            if (to === "chat") {
+            if (to === "tray") {
+              setChosen("files");
+              void files.keep("tray", p.paths, true).then((r) => {
+                if (!r.ok) filesPage.say(r.error);
+              });
+            } else if (to === "chat") {
               void chat.attachDropped(p.paths);
               setChosen("chat");
-            } else void sendDropped(p.paths);
+            } else if (to === "phone") void sendDropped(p.paths);
+            else setChosen(before);
           } else if (p.type === "leave") {
+            choosing = false;
             chat.setDragging(null);
-            setChosen(null);
+            setChosen(before);
           }
           return;
         }
@@ -1254,7 +1281,11 @@ async function main() {
           chat: features().chat,
           sound: snap()?.platform?.sound ?? !IS_TAURI,
           files:
-            features().screenshots || features().downloads || features().phone,
+            features().screenshots ||
+            features().downloads ||
+            features().phone ||
+            filesPrefs().tray ||
+            filesPrefs().folders.length > 0,
           phone: features().phone && phone.busy(),
           whatsNew: news() !== null,
           back: backReady(),
@@ -1698,23 +1729,27 @@ async function main() {
     // What the Files page does with the chat and the panel.
     const fileHooks: FileHooks = {
       canAsk: () => features().chat,
-      ask: (f) => {
+      ask: (path) => {
         setChosen("chat");
-        void chat.attachFound(f.path);
+        void chat.attachFound(path);
         chat.requestFocus();
       },
       close: () => closePanel(),
       canSend: () => features().phone && phone.payload().on,
-      send: (f) => {
-        phone.pick([f.path]);
+      send: (paths) => {
+        phone.pick(paths);
         setChosen("phone");
       },
+      tray: () => filesPrefs().tray,
+      folders: () => filesPrefs().folders,
+      settings: () => void settingsBridge.open("files"),
       canSnip,
       snip: () => void snip(),
       canRecord,
       recording: () => recording.busy(),
       record: toggleRecord,
     };
+    const filesPage = filesView(catalog, files, fileHooks, open);
     const setDnd = (value: boolean) => {
       const s = snap();
       if (s)
@@ -1779,7 +1814,7 @@ async function main() {
       dropTarget: dropTargetView(catalog, {
         device: dropDevice,
         zone: dropZone,
-        chat: () => features().chat,
+        zones,
         ai: () => AI_NAMES[snap()?.ai?.active ?? "anthropic"],
         count: dropCount,
       }),
@@ -1816,11 +1851,8 @@ async function main() {
       ),
       note: noteView(catalog, note, open, noteFocus, () => setNoteFocus(false), () => (snap()?.general.iphone?.notes ? noteToIphone : null)),
       sound: soundView(catalog, open, () => current() === "sound", outputs, noise),
-      files: filesView(catalog, files, fileHooks),
-      fileArrived: fileArrivedView(catalog, files, {
-        ...fileHooks,
-        seeAll: () => setChosen("files"),
-      }),
+      files: filesPage.page,
+      fileArrived: filesPage.arrived(() => setChosen("files")),
       phone: phoneView(catalog, phone, { seeFiles: () => setChosen("files") }),
       whatsNew: whatsNewView(catalog, news, () => {
         setNews(null);

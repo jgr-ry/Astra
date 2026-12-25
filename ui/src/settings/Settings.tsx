@@ -18,6 +18,7 @@ import { PAGE_LOOK } from "./icons";
 import { ControlWords, PageLookContext, Tile } from "./controls";
 import type { SettingsStore } from "./store";
 import { HomePage } from "./home";
+import { FilesPage } from "./files";
 import { PersonalityPage } from "./personality";
 import {
   AboutPage,
@@ -416,6 +417,9 @@ export function Settings(props: { store: SettingsStore }): JSX.Element {
                 </Match>
                 <Match when={current() === "panel"}>
                   <PanelPage store={props.store} />
+                </Match>
+                <Match when={current() === "files"}>
+                  <FilesPage store={props.store} />
                 </Match>
                 <Match when={current() === "notifications"}>
                   <NotificationsPage store={props.store} />

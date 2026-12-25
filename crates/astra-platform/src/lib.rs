@@ -19,6 +19,7 @@ pub mod certificate;
 pub mod desktop;
 pub mod dev;
 pub mod dynamic_lock;
+pub mod filing;
 pub mod folders;
 pub mod front;
 pub mod idle;

@@ -7,13 +7,13 @@ conserva su licencia, que se reproduce aquí como esas licencias piden.
 ASTRA is built with the open-source components listed below. Each keeps its
 own licence, reproduced here as those licences require.
 
-518 componentes / components.
+520 componentes / components.
 
 Datos del tiempo / Weather data: Open-Meteo.com (CC BY 4.0), https://open-meteo.com/
 
 
 ########################################################################
-# MIT (467)
+# MIT (468)
 ########################################################################
 
 - adler2 2.0.1 — https://github.com/oyvindln/adler2
@@ -91,6 +91,8 @@ Datos del tiempo / Weather data: Open-Meteo.com (CC BY 4.0), https://open-meteo.
     Copyright (c) 2016 Dropbox, Inc.
 - bs58 0.5.1 — https://github.com/Nullus157/bs58-rs
     Copyright (c) 2016 The roaring-rs developers.
+- bumpalo 3.20.3 — https://github.com/fitzgen/bumpalo
+    Copyright (c) 2019 Nick Fitzgerald
 - bytemuck 1.25.2 — https://github.com/Lokathor/bytemuck
     Copyright (c) 2019 Daniel "Lokathor" Gee.
 - bytemuck_derive 1.12.1 — https://github.com/Lokathor/bytemuck
@@ -1053,7 +1055,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ########################################################################
-# Apache-2.0 (9)
+# Apache-2.0 (10)
 ########################################################################
 
 - candle-core 0.9.1 — https://github.com/huggingface/candle
@@ -1083,6 +1085,8 @@ SOFTWARE.
     Copyright (c) Actyx AG
 - tao 0.37.1 — https://github.com/tauri-apps/tao
     Copyright (c) Tauri Programme within The Commons Conservancy, The winit contributors
+- zopfli 0.8.4 — https://github.com/zopfli-rs/zopfli
+    Copyright 2011 Google Inc.
 
 Apache License
                            Version 2.0, January 2004
@@ -2225,7 +2229,6 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 ~ autocfg 1.5.1
 ~ base64 0.21.7
 ~ block2 0.6.2
-~ bumpalo 3.20.3
 ~ cargo_toml 1.0.1
 ~ cc 1.6.0
 ~ cesu8 1.1.0

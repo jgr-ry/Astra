@@ -44,6 +44,7 @@ const PAGES: &[&str] = &[
     "motion",
     "drop",
     "panel",
+    "files",
     "notifications",
     "sounds",
     "today",
@@ -774,6 +775,9 @@ pub(crate) fn general_applied(app: &AppHandle, core: &Arc<AppCore>, previous: &G
     }
     if previous.iphone_photos != next.iphone_photos || previous.iphone_photos_folder != next.iphone_photos_folder {
         crate::recent::apply_iphone(app, core);
+    }
+    if previous.files != next.files {
+        crate::library::apply(app, core);
     }
     if previous.airpods_ear != next.airpods_ear
         || previous.airpods_ear_when != next.airpods_ear_when

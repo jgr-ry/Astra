@@ -434,7 +434,7 @@
         "timer": "Timer",
         "note": "Quick note",
         "sound": "Sound (each app's volume)",
-        "files": "Files (screenshots, downloads, from the phone)",
+        "files": "Files (tray, recent and pinned)",
         "smartHome": "Home"
       },
       "pageOff": "Off in Features",
@@ -655,6 +655,29 @@
       "watchingClearButton": "Clear",
       "watchingClearSure": "Sure? Press again",
       "watchingCleared": "Cleared."
+    },
+    "files": {
+      "title": "Files",
+      "subtitle": "The island's tray and the folders shown in Files.",
+      "keywords": "files tray shelf drop drag folders downloads screenshots recent pinned recycle bin move compress zip",
+      "trayTitle": "Tray",
+      "tray": "Keep what you drop on the island",
+      "trayHint": "Drop files or folders on the island and drag them out later into another app, one by one or all at once.",
+      "trayInfo": "They are not copied or moved: the tray only remembers where they are, also after a restart. If you rename or move one on the same disk, it still finds it. It holds 100.",
+      "trayEmpties": "Take them off once dragged out",
+      "trayEmptiesHint": "Dragged into another app, they leave the tray. The files are not touched.",
+      "recentTitle": "Recent",
+      "recentNote": "Downloads and Screenshots are switched on and off in Features.",
+      "openOnDownload": "Open the island on each download",
+      "openOnDownloadHint": "Off, the download only shows in Files.",
+      "folders": "More folders",
+      "foldersHint": "The latest in them shows in Files, beside your downloads and screenshots.",
+      "foldersInfo": "Only what is right in the folder is looked at (name, size and date), not its subfolders. Nothing is sent. Up to 12 folders.",
+      "addFolder": "Add a folder…",
+      "removeFolder": "Remove",
+      "removeFolderNamed": "Remove {name} from Files (the folder is not touched)",
+      "folderFailed": "The folder could not be added.",
+      "foldersFull": "You already have 12 folders: remove one first."
     },
     "notifications": {
       "title": "Alerts and quiet",
@@ -1398,9 +1421,9 @@
           "howLong": "Until you send or discard it"
         },
         "4": {
-          "what": "Your recent files (name and path)",
-          "where": "…\\state\\recent.json",
-          "howLong": "The last 30, until you remove them"
+          "what": "Your recent files, the tray and what you pin (name and path, never a copy)",
+          "where": "…\\state\\recent.json and library.json",
+          "howLong": "The last 30 to arrive; the tray and what is pinned, until you take it off"
         },
         "5": {
           "what": "Logs (what ASTRA did and its errors; never your messages or keys)",
@@ -1830,7 +1853,7 @@
       "how3": "3. Let ASTRA through",
       "how3Hint": "The first time, Windows asks whether ASTRA may use the network: tick “Private networks” and select Allow.",
       "how4": "4. Send",
-      "how4Hint": "From the phone, pick this PC in LocalSend. From the PC, the phone button on the drop's Files page.",
+      "how4Hint": "From the phone, pick this PC in LocalSend. From the PC, drop the file on the island or choose “Send to phone” on the Files page.",
       "error": {
         "port": "Port 53317 is in use. Is LocalSend open on this PC? Close it and turn Phone back on in Features.",
         "certificate": "Couldn't make this PC's certificate. The details are in the log (Settings › Developer).",
@@ -1839,7 +1862,7 @@
       "send": "Send",
       "dropSend": "Drop on the island",
       "dropSendHint": "Drag a file onto the island and drop it on the phone.",
-      "dropSendInfo": "It goes to the phone you last sent something to, or the only one nearby; otherwise you pick. Works with LocalSend on iPhone and Android. With the chat on, “Ask the AI” appears beside it."
+      "dropSendInfo": "It goes to the phone you last sent something to, or the only one nearby; otherwise you pick. Works with LocalSend on iPhone and Android. The tray and the chat appear beside it, if they are on."
     },
     "close": "Close",
     "readOnly": "Some settings ({list}) can't be changed this session: a newer ASTRA saved them, or they couldn't be read at start.",
@@ -1911,7 +1934,7 @@
       "agentsInfo": "Their sessions, permissions, questions and changes.",
       "chatInfo": "The AI you choose, also about a file you drag onto it.",
       "screenshotsInfo": "Win+Shift+S, Snipping Tool or “Snip” in Files. Copy its text, ask the AI about it or drag it to another app. Only your screenshots folder is watched, on your PC.",
-      "downloadsInfo": "Open, show or drag it. Downloaded programs are only shown in their folder, never opened from here.",
+      "downloadsInfo": "The latest in Downloads also shows in Files. Downloaded programs are only shown in their folder, never opened from here.",
       "phoneInfo": "With the free LocalSend app, both ways.",
       "dictationInfo": "A microphone in the chat and the palette; you check the text before sending it. It is turned into text with OpenAI's Whisper; the model is downloaded the first time (151 or 290 MB).",
       "inUseInfo": "In the notch and the island: green for the camera, yellow for the microphone, as on the iPhone; click it to see which apps. Read from what Windows records for its own indicator.",
@@ -3690,21 +3713,16 @@
   },
   "files": {
     "title": "Files",
-    "dragHint": "Drag them into any app",
+    "dragHint": "Drag it into any app",
     "snip": "Snip",
     "snipHint": "Choose a part of the screen: it is saved with your screenshots and shows here",
-    "empty": "Your screenshots, finished downloads and what the phone sends will show here.",
-    "copyText": "Copy text",
+    "empty": "The latest from Downloads, your screenshots and the folders you choose will show here.",
     "reading": "Reading…",
     "copied": {
       "one": "Text copied ({count} character)",
       "other": "Text copied ({count} characters)"
     },
-    "ask": "Ask the AI",
-    "open": "Open",
-    "reveal": "Show in its folder",
     "programHint": "A program: shown in its folder, never opened from here",
-    "forget": "Remove from the list (the file stays)",
     "seeAll": "See all",
     "source": {
       "screenshot": "Screenshot",
@@ -3725,13 +3743,162 @@
       "noLanguage": "Text recognition for your language is missing: Windows Settings › Time & language › Language",
       "tooBig": "The picture is too big",
       "gone": "The file is no longer there",
-      "other": "That did not work"
+      "other": "That did not work",
+      "locked": "Another app is using it, or you have no permission",
+      "noBin": "There is no Recycle Bin there and it would be gone for good: it was not touched",
+      "taken": "There is already a file with that name",
+      "cloud": "It is only in the cloud. Open it once to download it",
+      "noSpace": "There is no room on the disk",
+      "password": "It asks for a password: open it with its app",
+      "broken": "The archive is damaged or not safe",
+      "busy": "Wait for the previous one to finish",
+      "full": "No room for more",
+      "same": "It is already in that folder",
+      "unreachable": "The folder is not answering",
+      "clipboard": "It could not be copied. Try again",
+      "nameEmpty": "Type a name",
+      "nameCharacter": "A name cannot have \\ / : * ? \" < > |",
+      "nameReserved": "Windows keeps that name for itself",
+      "nameLong": "The name is too long",
+      "tooMany": "Too many at once",
+      "binSmall": "It does not fit in the Recycle Bin and would be gone for good: it was not touched"
     },
-    "sendPhone": "Send to phone",
     "record": "Record",
     "recordHint": "Records the screen ASTRA is on to a video (Videos › ASTRA)",
     "recordStop": "Stop",
-    "recordStopHint": "Stops the recording and saves the video"
+    "recordStopHint": "Stops the recording and saves the video",
+    "search": "Search your files",
+    "searchHere": "Search this folder",
+    "clearSearch": "Clear the search",
+    "backFrom": "Leave the folder {name}",
+    "filters": "What is shown",
+    "missing": "No longer where it was",
+    "cloud": "Cloud only",
+    "choose": "Choose {name}",
+    "chooseNone": "Choose none",
+    "more": "More actions for {name}",
+    "moreShort": "More actions",
+    "closeSheet": "Close",
+    "far": "In your other folders",
+    "lookingFar": "Searching your folders",
+    "incomplete": "There are more folders than there was time for. Try a more exact name.",
+    "unreachable": "Not answering: {list}",
+    "chooseFolders": "Choose folders",
+    "pinFolder": "Pin a folder",
+    "pickPin": "Choose the folder to pin",
+    "pickFolder": "Choose a folder for Files",
+    "pickMove": "Choose where to move",
+    "moveWhere": "To which folder?",
+    "otherFolder": "Another folder…",
+    "newName": "New name",
+    "save": "Save",
+    "cancel": "Cancel",
+    "undo": "Undo",
+    "undone": "Undone",
+    "show": "Show",
+    "zipping": "Compressing…",
+    "unzipping": "Extracting…",
+    "zipName": "Files",
+    "chosen": {
+      "one": "{count} chosen",
+      "other": "{count} chosen"
+    },
+    "left": {
+      "one": "{count} stayed",
+      "other": "{count} stayed"
+    },
+    "none": {
+      "search": "Nothing with “{text}”.",
+      "folder": "This folder is empty.",
+      "pins": "Pin the folders and files you use most to always have them here."
+    },
+    "day": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "week": "This week"
+    },
+    "filter": {
+      "all": "All",
+      "pins": "Pinned",
+      "image": "Images",
+      "document": "Documents",
+      "video": "Videos",
+      "audio": "Audio",
+      "archive": "Archives",
+      "program": "Programs",
+      "other": "Other"
+    },
+    "tray": {
+      "title": "Tray",
+      "hint": "Drop files on the island and they stay here, at hand.",
+      "all": {
+        "one": "Take 1",
+        "other": "Take all {count}"
+      },
+      "allHint": "Drag from here to take them all at once",
+      "empty": "Empty the tray (the files are not touched)",
+      "off": "Take {name} off the tray",
+      "in": "On the tray"
+    },
+    "do": {
+      "open": "Open",
+      "openWith": "Open with…",
+      "reveal": "Show in its folder",
+      "tray": "To the tray",
+      "untray": "Take off the tray",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "copy": "Copy",
+      "copyPath": "Copy the path",
+      "rename": "Rename",
+      "move": "Move to…",
+      "zip": "Compress",
+      "unzip": "Extract here",
+      "text": "Copy its text",
+      "ask": "Ask the AI",
+      "send": "Send to phone",
+      "trash": "To the Recycle Bin"
+    },
+    "did": {
+      "tray": {
+        "one": "On the tray: {name}",
+        "other": "{count} files on the tray"
+      },
+      "untray": {
+        "one": "Off the tray: {name}",
+        "other": "{count} off the tray"
+      },
+      "pin": {
+        "one": "Pinned: {name}",
+        "other": "{count} pinned"
+      },
+      "unpin": {
+        "one": "Unpinned: {name}",
+        "other": "{count} unpinned"
+      },
+      "copy": {
+        "one": "Copied: paste it anywhere",
+        "other": "{count} copied: paste them anywhere"
+      },
+      "copyPath": {
+        "one": "Path copied",
+        "other": "{count} paths copied"
+      },
+      "rename": {
+        "one": "Now called {name}",
+        "other": "Now called {name}"
+      },
+      "move": {
+        "one": "Moved: {name}",
+        "other": "{count} files moved"
+      },
+      "trash": {
+        "one": "In the Recycle Bin: {name}",
+        "other": "{count} files in the Recycle Bin"
+      },
+      "zip": "Compressed: {name}",
+      "unzip": "Extracted to {name}"
+    }
   },
   "today": {
     "reminderTitle": "Starts in {count} min",
@@ -4066,10 +4233,10 @@
         "1": "The music that is playing (title, artist and cover), to show it in ASTRA.",
         "2": "Your Windows notifications, only if you turn them on and Windows gives permission.",
         "3": "What you copy, for the clipboard history: in memory only, gone when ASTRA closes, and never sent to the AI. What apps mark as private (passwords) is left out.",
-        "4": "New screenshots and downloads (their name, size and a thumbnail), to keep them at hand. It never opens programs.",
+        "4": "What is in your Downloads and Screenshots folders, and in the ones you add to Files (name, size, date and a thumbnail), to keep it at hand. It never opens programs.",
         "5": "Your Claude Code, Codex or Cursor sessions, only if you connect their hooks in Settings: what they are doing and what they ask you.",
         "6": "Your screen, only when you ask: “Look at the screen” in the chat, “What's on screen?” (shortcut, palette or voice), if you let the AI look at it, or when you snip in Files. The picture goes to the AI only when you press send.",
-        "7": "Your files, only the ones you drop or pick, or the ones you allow the AI to search for or read (in Desktop, Documents, Downloads, Pictures, Music and Videos).",
+        "7": "Your files, only the ones you drop or pick, their names when you search in Files, or the ones you allow the AI to search for or read (in Desktop, Documents, Downloads, Pictures, Music and Videos).",
         "8": "It doesn't record audio except while you dictate, if you turn on “Hey ASTRA” (off by default: then it listens on your PC for that phrase only, saving nothing) or while you record the screen with the microphone on (kept only in that video, on your PC). It doesn't read what you type (only its shortcuts) or use the camera or your location. From Bluetooth it only reads your devices' battery and nearby AirPods' battery announcements, without connecting or sending anything; and if you turn on “Lock when you walk away”, every 15 seconds it checks whether your paired iPhone is in range, exchanging no data.",
         "9": "Which apps are using the camera or the microphone, from what Windows records for its own indicator (only their names), for the green or yellow dot in the notch and the island.",
         "10": "Your voice, only while you dictate: it is turned into text on your PC, not kept, and never leaves it.",
@@ -4390,7 +4557,13 @@
     "chatHint": "Attached to the chat",
     "sendTo": "Drop to send to",
     "yourPhone": "your phone",
-    "askTo": "Drop to ask"
+    "askTo": "Drop to ask",
+    "keepIn": "Drop to keep on",
+    "tray": "the tray",
+    "trayHint": {
+      "one": "At hand on the island",
+      "other": "{count} files, at hand"
+    }
   },
   "parcels": {
     "carrier": {

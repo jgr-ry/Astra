@@ -369,7 +369,7 @@ function Palette(props: {
       case "app":
         return t("palette.kind.app");
       case "file":
-        return r.file.program ? t("files.reveal") : t(`files.source.${r.file.source}`);
+        return r.file.program ? t("files.do.reveal") : t(`files.source.${r.file.source}`);
       case "setting":
         return t(`palette.kind.${r.setting.where}`);
       default:

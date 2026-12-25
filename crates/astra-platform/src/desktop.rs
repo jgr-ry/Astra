@@ -51,13 +51,30 @@ pub fn drag_available() -> bool {
     cfg!(windows)
 }
 
-/// Starts dragging a file out of ASTRA's window (the button is down): the
-/// shell's own drag (`SHDoDragDrop` with the file's shell data object), so it
-/// lands in any app as if dragged from Explorer. Returns when it is dropped or
-/// cancelled. **Call on the window's UI thread** (OLE).
+/// Starts dragging files out of ASTRA's window (the button is down): the
+/// shell's own drag (`SHDoDragDrop` with the files' shell data object), so they
+/// land in any app as if dragged from Explorer. Returns when they are dropped
+/// (true) or the drag is cancelled. **Call on the window's UI thread** (OLE).
 #[cfg(windows)]
-pub fn drag_file(window: crate::RawWindow, path: &Path) -> Result<(), String> {
-    imp::drag_file(window, path)
+pub fn drag_files(window: crate::RawWindow, paths: &[std::path::PathBuf]) -> Result<bool, String> {
+    imp::drag_files(window, paths)
+}
+
+/// Runs `f` on a thread of its own with COM set up for the shell.
+#[cfg(windows)]
+pub(crate) use imp::shell;
+
+/// Asks with which app to open a file (Windows' own dialog), and opens it.
+pub fn open_with(path: &Path) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        imp::open_with(path)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        Err("unavailable".into())
+    }
 }
 
 /// Opens a link with its handler (`https:`, `ms-settings:`, `spotify:`…).
@@ -201,7 +218,7 @@ mod imp {
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
     /// Runs `f` on a thread of its own with COM set up for the shell.
-    fn shell<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T, String> {
+    pub(crate) fn shell<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T, String> {
         std::thread::Builder::new()
             .name("astra-shell".into())
             .spawn(move || {
@@ -436,15 +453,29 @@ mod imp {
         image(HSTRING::from(path.as_os_str()), size, SIIGBF_ICONONLY)
     }
 
-    pub fn drag_file(window: crate::RawWindow, path: &Path) -> Result<(), String> {
+    pub fn drag_files(window: crate::RawWindow, paths: &[std::path::PathBuf]) -> Result<bool, String> {
         use windows::Win32::Foundation::HWND;
         use windows::Win32::System::Com::IDataObject;
-        use windows::Win32::System::Ole::{IDropSource, DROPEFFECT_COPY, DROPEFFECT_LINK};
-        use windows::Win32::UI::Shell::{BHID_DataObject, SHDoDragDrop};
+        use windows::Win32::System::Ole::{IDropSource, DROPEFFECT_COPY, DROPEFFECT_LINK, DROPEFFECT_NONE};
+        use windows::Win32::UI::Shell::Common::ITEMIDLIST;
+        use windows::Win32::UI::Shell::{BHID_DataObject, SHCreateShellItemArrayFromIDLists, SHDoDragDrop};
         unsafe {
-            let item: IShellItem =
-                SHCreateItemFromParsingName(&HSTRING::from(path.as_os_str()), None).map_err(|_| "gone".to_string())?;
-            let data: IDataObject = item.BindToHandler(None, &BHID_DataObject).map_err(|e| format!("drag: {e}"))?;
+            // Those that are still there.
+            let ids: Vec<*const ITEMIDLIST> = paths
+                .iter()
+                .map(|p| ILCreateFromPathW(&HSTRING::from(p.as_os_str())) as *const ITEMIDLIST)
+                .filter(|p| !p.is_null())
+                .collect();
+            if ids.is_empty() {
+                return Err("gone".into());
+            }
+            let items = SHCreateShellItemArrayFromIDLists(&ids);
+            for id in ids {
+                ILFree(Some(id));
+            }
+            let data: IDataObject = items
+                .and_then(|i| i.BindToHandler(None, &BHID_DataObject))
+                .map_err(|e| format!("drag: {e}"))?;
             // No drop source of our own: the shell's default one (and its drag image).
             match SHDoDragDrop(
                 Some(HWND(window as *mut c_void)),
@@ -452,12 +483,34 @@ mod imp {
                 None::<&IDropSource>,
                 DROPEFFECT_COPY | DROPEFFECT_LINK,
             ) {
-                Ok(_) => Ok(()),
+                Ok(effect) => Ok(effect != DROPEFFECT_NONE),
                 // DRAGDROP_S_CANCEL and DRAGDROP_S_DROP are both fine.
-                Err(e) if e.code().is_ok() => Ok(()),
+                Err(e) if e.code().is_ok() => Ok(false),
                 Err(e) => Err(format!("drag: {e}")),
             }
         }
+    }
+
+    pub fn open_with(path: &Path) -> Result<(), String> {
+        use windows::Win32::UI::Shell::{SHOpenWithDialog, OAIF_EXEC, OAIF_HIDE_REGISTRATION, OPENASINFO};
+        if !path.is_file() {
+            return Err("notFound".into());
+        }
+        let path = HSTRING::from(path.as_os_str());
+        // SAFETY: the string outlives the call, which returns once answered.
+        shell(move || unsafe {
+            let info = OPENASINFO {
+                pcszFile: PCWSTR(path.as_ptr()),
+                pcszClass: PCWSTR::null(),
+                oaifInFlags: OAIF_EXEC | OAIF_HIDE_REGISTRATION,
+            };
+            match SHOpenWithDialog(None, &info) {
+                Ok(()) => Ok(()),
+                // ERROR_CANCELLED: closed without choosing.
+                Err(e) if e.code().0 as u32 == 0x8007_04C7 => Ok(()),
+                Err(_) => Err("system".to_string()),
+            }
+        })?
     }
 
     fn endpoint() -> Result<windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume, String> {

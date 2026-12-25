@@ -434,7 +434,7 @@
         "timer": "Temporitzador",
         "note": "Nota ràpida",
         "sound": "So (volum de cada app)",
-        "files": "Fitxers (captures, baixades, del mòbil)",
+        "files": "Fitxers (safata, recents i fixats)",
         "smartHome": "Casa"
       },
       "pageOff": "Apagada a Funcions",
@@ -655,6 +655,29 @@
       "watchingClearButton": "Esborrar",
       "watchingClearSure": "Segur? Prem un altre cop",
       "watchingCleared": "Esborrat."
+    },
+    "files": {
+      "title": "Fitxers",
+      "subtitle": "La safata de l'illa i les carpetes que es veuen a Fitxers.",
+      "keywords": "fitxers safata deixar arrossegar carpetes baixades captures recents fixats paperera moure comprimir",
+      "trayTitle": "Safata",
+      "tray": "Desa a l'illa el que hi deixis anar",
+      "trayHint": "Deixa anar fitxers o carpetes a l'illa i treu-los després en una altra app, d'un en un o tots junts.",
+      "trayInfo": "No es copien ni es mouen: la safata només recorda on són, també en reiniciar. Si en canvies un de nom o de carpeta al mateix disc, el continua trobant. N'hi caben 100.",
+      "trayEmpties": "Treu-los quan els arrosseguis fora",
+      "trayEmptiesHint": "En arrossegar-los a una altra app deixen la safata. Els fitxers no es toquen.",
+      "recentTitle": "Recents",
+      "recentNote": "Baixades i Captures s'activen i es desactiven a Funcions.",
+      "openOnDownload": "Obre l'illa amb cada baixada",
+      "openOnDownloadHint": "Desactivat, la baixada només apareix a Fitxers.",
+      "folders": "Més carpetes",
+      "foldersHint": "El més recent que hi hagi apareix a Fitxers, al costat de les teves baixades i captures.",
+      "foldersInfo": "Només es mira el que hi ha a la vista a la carpeta (nom, mida i data), no dins de les subcarpetes. No s'envia res. Fins a 12 carpetes.",
+      "addFolder": "Afegeix una carpeta…",
+      "removeFolder": "Treu",
+      "removeFolderNamed": "Treu {name} de Fitxers (la carpeta no es toca)",
+      "folderFailed": "No s'ha pogut afegir la carpeta.",
+      "foldersFull": "Ja tens 12 carpetes: treu-ne una abans."
     },
     "notifications": {
       "title": "Avisos i silenci",
@@ -1398,9 +1421,9 @@
           "howLong": "Fins que l'envies o la descartes"
         },
         "4": {
-          "what": "Els teus fitxers recents (nom i camí)",
-          "where": "…\\state\\recent.json",
-          "howLong": "Els 30 últims, fins que els treus"
+          "what": "Els teus fitxers recents, la safata i el que fixes (nom i camí, mai una còpia)",
+          "where": "…\\state\\recent.json i library.json",
+          "howLong": "Els 30 últims d'arribar; la safata i el que fixes, fins que ho treus"
         },
         "5": {
           "what": "Registres (què ha fet l'ASTRA i els seus errors; mai els teus missatges ni les teves claus)",
@@ -1830,7 +1853,7 @@
       "how3": "3. Deixa passar l'ASTRA",
       "how3Hint": "El primer cop, el Windows pregunta si l'ASTRA pot fer servir la xarxa: marca «Xarxes privades» i prem Permet.",
       "how4": "4. Envia",
-      "how4Hint": "Des del mòbil, tria aquest PC al LocalSend. Des del PC, el botó del mòbil a la pàgina Fitxers de la gota.",
+      "how4Hint": "Des del mòbil, tria aquest PC al LocalSend. Des del PC, deixa anar el fitxer a l'illa o tria «Envia al mòbil» a la pàgina Fitxers.",
       "error": {
         "port": "El port 53317 està en ús. Tens el LocalSend obert en aquest PC? Tanca'l i torna a engegar Mòbil a Funcions.",
         "certificate": "No s'ha pogut crear el certificat d'aquest PC. Els detalls són al registre (Configuració › Desenvolupador).",
@@ -1839,7 +1862,7 @@
       "send": "Enviar",
       "dropSend": "Deixar anar a l'illa",
       "dropSendHint": "Arrossega un fitxer a l'illa i deixa'l anar sobre el mòbil.",
-      "dropSendInfo": "Va a l'últim mòbil a què vas enviar alguna cosa, o a l'únic que hi hagi a prop; si no, tries quin. Funciona amb LocalSend a l'iPhone i a Android. Amb el xat activat, al costat surt «Pregunta a la IA»."
+      "dropSendInfo": "Va a l'últim mòbil a què vas enviar alguna cosa, o a l'únic que hi hagi a prop; si no, tries quin. Funciona amb LocalSend a l'iPhone i a Android. Al costat surten la safata i el xat, si estan activats."
     },
     "close": "Tanca",
     "readOnly": "Alguns ajustos ({list}) no es poden canviar en aquesta sessió: els va desar una versió més nova de l'ASTRA o no s'han pogut llegir en arrencar.",
@@ -1911,7 +1934,7 @@
       "agentsInfo": "Les seves sessions, permisos, preguntes i canvis.",
       "chatInfo": "La IA que triïs, també sobre un fitxer que hi arrosseguis.",
       "screenshotsInfo": "Win+Maj+S, Retalls o «Retalla» a Fitxers. Copia'n el text, pregunta-ho a la IA o arrossega-la a una altra app. Només mira la teva carpeta de captures, al teu PC.",
-      "downloadsInfo": "Obre-la, mostra-la o arrossega-la. Els programes baixats només es mostren a la seva carpeta, mai s'obren des d'aquí.",
+      "downloadsInfo": "El més recent de Baixades també es veu a Fitxers. Els programes baixats només es mostren a la seva carpeta, mai s'obren des d'aquí.",
       "phoneInfo": "Amb l'app gratuïta LocalSend, en els dos sentits.",
       "dictationInfo": "Un micro al xat i a la paleta; revises el text abans d'enviar-lo. Es passa a text amb Whisper, d'OpenAI; la primera vegada es baixa el model (151 o 290 MB).",
       "inUseInfo": "Al notch i a l'illa: verd per a la càmera, groc per al micròfon, com a l'iPhone; en prémer-lo, quines apps. Es llegeix del que Windows anota per al seu propi indicador.",
@@ -3690,21 +3713,16 @@
   },
   "files": {
     "title": "Fitxers",
-    "dragHint": "Arrossega'ls a qualsevol app",
+    "dragHint": "Arrossega'l a qualsevol app",
     "snip": "Retalla",
     "snipHint": "Tria una part de la pantalla: es desa amb les teves captures i apareix aquí",
-    "empty": "Aquí apareixeran les captures, les baixades que acabin i el que t'arribi del mòbil.",
-    "copyText": "Copia el text",
+    "empty": "Aquí veuràs el més recent de Baixades, les teves captures i les carpetes que triïs.",
     "reading": "Llegint…",
     "copied": {
       "one": "Text copiat ({count} caràcter)",
       "other": "Text copiat ({count} caràcters)"
     },
-    "ask": "Pregunta a la IA",
-    "open": "Obre",
-    "reveal": "Mostra a la seva carpeta",
     "programHint": "És un programa: es mostra a la seva carpeta, no s'obre des d'aquí",
-    "forget": "Treu de la llista (el fitxer es queda)",
     "seeAll": "Mostra'ls tots",
     "source": {
       "screenshot": "Captura",
@@ -3725,13 +3743,162 @@
       "noLanguage": "Falta el reconeixement de text del teu idioma: Configuració del Windows › Hora i idioma › Idioma",
       "tooBig": "La imatge és massa gran",
       "gone": "El fitxer ja no hi és",
-      "other": "No s'ha pogut fer"
+      "other": "No s'ha pogut fer",
+      "locked": "El fa servir una altra app, o no tens permís",
+      "noBin": "Allà no hi ha paperera i s'esborraria per sempre: no s'ha tocat",
+      "taken": "Ja hi ha un fitxer amb aquest nom",
+      "cloud": "Només és al núvol. Obre'l un cop per baixar-lo",
+      "noSpace": "No hi ha espai al disc",
+      "password": "El fitxer demana una contrasenya: obre'l amb la seva app",
+      "broken": "El fitxer comprimit està malmès o no és segur",
+      "busy": "Espera que acabi l'anterior",
+      "full": "No n'hi caben més",
+      "same": "Ja és en aquesta carpeta",
+      "unreachable": "La carpeta no respon",
+      "clipboard": "No s'ha pogut copiar. Torna-ho a provar",
+      "nameEmpty": "Escriu un nom",
+      "nameCharacter": "Un nom no pot dur \\ / : * ? \" < > |",
+      "nameReserved": "El Windows es reserva aquest nom",
+      "nameLong": "El nom és massa llarg",
+      "tooMany": "En són massa alhora",
+      "binSmall": "No cap a la paperera i s'esborraria per sempre: no s'ha tocat"
     },
-    "sendPhone": "Envia al mòbil",
     "record": "Enregistra",
     "recordHint": "Enregistra en un vídeo la pantalla on és l'ASTRA (Vídeos › ASTRA)",
     "recordStop": "Atura",
-    "recordStopHint": "Atura l'enregistrament i desa el vídeo"
+    "recordStopHint": "Atura l'enregistrament i desa el vídeo",
+    "search": "Cerca als teus fitxers",
+    "searchHere": "Cerca en aquesta carpeta",
+    "clearSearch": "Esborra la cerca",
+    "backFrom": "Surt de la carpeta {name}",
+    "filters": "Què s'hi mostra",
+    "missing": "Ja no és on era",
+    "cloud": "Només al núvol",
+    "choose": "Tria {name}",
+    "chooseNone": "No en triïs cap",
+    "more": "Més accions per a {name}",
+    "moreShort": "Més accions",
+    "closeSheet": "Tanca",
+    "far": "A les teves altres carpetes",
+    "lookingFar": "Cercant a les teves carpetes",
+    "incomplete": "Hi ha més carpetes de les que hi ha temps de mirar. Escriu una cosa més concreta.",
+    "unreachable": "No respon: {list}",
+    "chooseFolders": "Tria carpetes",
+    "pinFolder": "Fixa una carpeta",
+    "pickPin": "Tria la carpeta que vols fixar",
+    "pickFolder": "Tria una carpeta per a Fitxers",
+    "pickMove": "Tria on ho vols moure",
+    "moveWhere": "A quina carpeta?",
+    "otherFolder": "Una altra carpeta…",
+    "newName": "Nom nou",
+    "save": "Desa",
+    "cancel": "Cancel·la",
+    "undo": "Desfés",
+    "undone": "Desfet",
+    "show": "Mostra",
+    "zipping": "Comprimint…",
+    "unzipping": "Extraient…",
+    "zipName": "Fitxers",
+    "chosen": {
+      "one": "{count} triat",
+      "other": "{count} triats"
+    },
+    "left": {
+      "one": "{count} es queda",
+      "other": "{count} es queden"
+    },
+    "none": {
+      "search": "Res amb «{text}».",
+      "folder": "Aquesta carpeta és buida.",
+      "pins": "Fixa les carpetes i els fitxers que més fas servir per tenir-los sempre aquí."
+    },
+    "day": {
+      "today": "Avui",
+      "yesterday": "Ahir",
+      "week": "Aquesta setmana"
+    },
+    "filter": {
+      "all": "Tot",
+      "pins": "Fixats",
+      "image": "Imatges",
+      "document": "Documents",
+      "video": "Vídeos",
+      "audio": "Àudio",
+      "archive": "Comprimits",
+      "program": "Programes",
+      "other": "Altres"
+    },
+    "tray": {
+      "title": "Safata",
+      "hint": "Deixa anar fitxers a l'illa i es queden aquí, a mà.",
+      "all": {
+        "one": "Treu-ne 1",
+        "other": "Treu els {count}"
+      },
+      "allHint": "Arrossega des d'aquí per endur-te'ls tots junts",
+      "empty": "Buida la safata (els fitxers no es toquen)",
+      "off": "Treu {name} de la safata",
+      "in": "A la safata"
+    },
+    "do": {
+      "open": "Obre",
+      "openWith": "Obre amb…",
+      "reveal": "Mostra a la seva carpeta",
+      "tray": "A la safata",
+      "untray": "Treu de la safata",
+      "pin": "Fixa",
+      "unpin": "Deixa de fixar",
+      "copy": "Copia",
+      "copyPath": "Copia el camí",
+      "rename": "Canvia el nom",
+      "move": "Mou a…",
+      "zip": "Comprimeix",
+      "unzip": "Extreu aquí",
+      "text": "Copia'n el text",
+      "ask": "Pregunta a la IA",
+      "send": "Envia al mòbil",
+      "trash": "A la paperera"
+    },
+    "did": {
+      "tray": {
+        "one": "A la safata: {name}",
+        "other": "{count} fitxers a la safata"
+      },
+      "untray": {
+        "one": "Fora de la safata: {name}",
+        "other": "{count} fora de la safata"
+      },
+      "pin": {
+        "one": "Fixat: {name}",
+        "other": "{count} fixats"
+      },
+      "unpin": {
+        "one": "Ja no està fixat: {name}",
+        "other": "{count} ja no estan fixats"
+      },
+      "copy": {
+        "one": "Copiat: enganxa'l on vulguis",
+        "other": "{count} copiats: enganxa'ls on vulguis"
+      },
+      "copyPath": {
+        "one": "Camí copiat",
+        "other": "{count} camins copiats"
+      },
+      "rename": {
+        "one": "Ara es diu {name}",
+        "other": "Ara es diu {name}"
+      },
+      "move": {
+        "one": "Mogut: {name}",
+        "other": "{count} fitxers moguts"
+      },
+      "trash": {
+        "one": "A la paperera: {name}",
+        "other": "{count} fitxers a la paperera"
+      },
+      "zip": "Comprimit: {name}",
+      "unzip": "Extret a {name}"
+    }
   },
   "today": {
     "reminderTitle": "Comença d'aquí a {count} min",
@@ -4066,10 +4233,10 @@
         "1": "La música que sona (títol, artista i portada), per ensenyar-la a l'ASTRA.",
         "2": "Les teves notificacions del Windows, només si ho actives i el Windows t'hi dona permís.",
         "3": "El que copies, per a l'historial del porta-retalls: només en memòria, s'esborra en tancar l'ASTRA i no va mai a la IA. El que les apps marquen com a privat (contrasenyes) no hi entra.",
-        "4": "Les captures i baixades noves (el nom, la mida i una miniatura), per tenir-les a mà. No obre mai programes.",
+        "4": "El que hi ha a les carpetes de Baixades i de Captures, i a les que afegeixis a Fitxers (nom, mida, data i una miniatura), per tenir-ho a mà. No obre mai programes.",
         "5": "Les sessions del Claude Code, el Codex o el Cursor, només si en connectes els ganxos a la Configuració: què fan i el que et pregunten.",
         "6": "La teva pantalla, només quan la demanes: «Mira la pantalla» al xat, «Què hi ha a la pantalla?» (drecera, paleta o veu), si permets que la IA la miri o en fer un retall a Fitxers. La imatge va a la IA només en prémer enviar.",
-        "7": "Els teus fitxers, només els que hi deixes anar o tries, o els que permets que la IA cerqui o llegeixi (a Escriptori, Documents, Baixades, Imatges, Música i Vídeos).",
+        "7": "Els teus fitxers, només els que hi deixes anar o tries, els seus noms quan els cerques a Fitxers, o els que permets que la IA cerqui o llegeixi (a Escriptori, Documents, Baixades, Imatges, Música i Vídeos).",
         "8": "No grava àudio llevat de mentre dictes, si encens «Ei ASTRA» (apagat de sèrie: llavors escolta al teu PC només aquesta frase, sense desar res) o mentre enregistres la pantalla amb el micròfon encès (es desa només en aquell vídeo, al teu PC). No llegeix el que escrius (només les seves dreceres) ni fa servir la càmera o la ubicació. Del Bluetooth només llegeix la bateria dels teus aparells i els avisos de bateria dels AirPods propers, sense connectar-s'hi ni enviar res; i si actives «Bloquejar en allunyar-te», cada 15 segons comprova si el teu iPhone aparellat és a l'abast, sense intercanviar dades.",
         "9": "Quines apps fan servir la càmera o el micròfon, del que Windows anota per al seu propi indicador (només els seus noms), per al punt verd o groc del notch i l'illa.",
         "10": "La teva veu, només mentre dictes: es passa a text al teu PC, no es desa i no en surt mai.",
@@ -4390,7 +4557,13 @@
     "chatHint": "S'adjunta al xat",
     "sendTo": "Deixa-ho anar per enviar-ho a",
     "yourPhone": "el teu mòbil",
-    "askTo": "Deixa-ho anar per preguntar a"
+    "askTo": "Deixa-ho anar per preguntar a",
+    "keepIn": "Deixa-ho anar per desar a",
+    "tray": "la safata",
+    "trayHint": {
+      "one": "A mà a l'illa",
+      "other": "{count} fitxers, a mà"
+    }
   },
   "parcels": {
     "carrier": {

@@ -434,7 +434,11 @@ pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>) {
     win.on_window_event(move |event| match event {
         // A file being dragged out of the drop (Files page) passes over it: not
         // something arriving for the chat.
-        tauri::WindowEvent::DragDrop(_) if crate::recent::dragging_out() => {}
+        tauri::WindowEvent::DragDrop(e) if crate::recent::dragging_out() => {
+            if matches!(e, tauri::DragDropEvent::Drop { .. }) {
+                crate::recent::dropped_on_itself();
+            }
+        }
         tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Enter { paths, .. }) => {
             crate::chat::preview_drag(&drag_app, paths);
         }
@@ -442,6 +446,7 @@ pub fn start(app: &tauri::AppHandle, core: Arc<AppCore>) {
             tracing::info!(target: "ui", files = paths.len(), "files dropped on the drop");
             crate::chat::allow_files(paths);
             crate::phone::allow_dropped(paths);
+            crate::library::allow_dropped(paths);
         }
         _ => {}
     });

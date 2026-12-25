@@ -576,7 +576,22 @@ export interface GeneralConfig {
   watchingYoutube?: boolean;
   /** «Programación» (Settings › Agentes de código): servers and builds on the island. */
   dev?: DevSettings;
+  /** The Files page (Settings › Archivos). */
+  files?: FilesSettings;
 }
+
+/** The Files page (crates/astra-core/src/config/domains.rs `FilesSettings`). */
+export interface FilesSettings {
+  /** «Bandeja»: files dropped on the island are kept at hand. */
+  tray: boolean;
+  /** Dragged out to another app, they leave the tray. */
+  trayEmpties: boolean;
+  /** A finished download opens the island on it. */
+  openOnDownload: boolean;
+  /** More folders whose files are listed as recent. */
+  folders: string[];
+}
+export const DEFAULT_FILES: FilesSettings = { tray: true, trayEmpties: false, openOnDownload: true, folders: [] };
 
 /** «Tus servidores» and «Compilaciones y tests» (crates/astra-core/src/config/domains.rs `DevSettings`). */
 export interface DevSettings {
@@ -2114,10 +2129,11 @@ export const todayBridge = {
   removeCalendar: (slot: number) => attempt<void>("today_remove_calendar", { slot }),
 };
 
-// ── Files page (crates/astra-app/src/recent.rs) ─────────────────────────────────
+// ── Files page (crates/astra-app/src/library.rs, recent.rs) ─────────────────────
 
 export type FileSource = "screenshot" | "download" | "phone" | "recording" | "iphone";
 
+/** What just arrived. */
 export interface RecentFile {
   path: string;
   name: string;
@@ -2130,9 +2146,32 @@ export interface RecentFile {
   program: boolean;
 }
 
+export type EntryKind = "image" | "document" | "video" | "audio" | "archive" | "program" | "folder" | "other";
+
+/** A file or folder as the page lists it (crates/astra-core/src/library.rs `Entry`). */
+export interface FileEntry {
+  path: string;
+  name: string;
+  /** The folder it is in, by name. */
+  folder: string;
+  dir: boolean;
+  size: number;
+  at: number;
+  kind: EntryKind;
+  source: FileSource | null;
+  /** A picture whose text can be read. */
+  image: boolean;
+  program: boolean;
+  /** Only in the cloud: opening it downloads it. */
+  cloud: boolean;
+  /** On the tray or pinned, but not there now. */
+  missing: boolean;
+}
+
 export interface FilesPayload {
+  /** What arrived while ASTRA watched. */
   items: RecentFile[];
-  /** Path → thumbnail (`data:` URL). */
+  /** Path → thumbnail (`data:` URL), the newest pictures'. */
   thumbs: Record<string, string>;
   /** What just arrived (the drop opens on it). */
   arrived: RecentFile | null;
@@ -2140,18 +2179,66 @@ export interface FilesPayload {
   ocr: boolean;
   /** Files can be dragged out to other apps here. */
   drag: boolean;
+  /** What is recent in the folders followed, newest first. */
+  files: FileEntry[];
+  tray: FileEntry[];
+  pins: FileEntry[];
+  /** Folders that did not answer, by name. */
+  unreachable: string[];
+  /** The tray was used once (its hint is not needed any more). */
+  trayUsed: boolean;
+  canCopy: boolean;
+  canOpenWith: boolean;
 }
+
+/** What an action did (crates/astra-app/src/library.rs `Done`). */
+export interface FileDone {
+  count: number;
+  name: string;
+  path: string;
+  /** Why some (or all) were left as they were. */
+  failed: string | null;
+  left: number;
+  undo: boolean;
+}
+
+export type FilePlace = "tray" | "pins";
 
 export const filesBridge = {
   list: () => call<FilesPayload>("files_list"),
   /** Opens it (or shows it in its folder: always for programs). */
   open: (path: string, reveal: boolean) => attempt<void>("files_open", { path, reveal }),
-  /** Off the list (the file stays). */
-  forget: (path: string) => call<void>("files_forget", { path }),
+  openWith: (path: string) => attempt<void>("files_open_with", { path }),
+  thumb: (path: string) => call<string | null>("files_thumb", { path }),
+  /** What a listed folder holds. */
+  browse: (path: string) => attempt<FileEntry[]>("files_browse", { path }),
+  /** By name, in the user's folders. */
+  search: (text: string) => attempt<{ found: FileEntry[]; complete: boolean }>("files_search", { text }),
+  keep: (place: FilePlace, paths: string[], on: boolean) => attempt<number>("files_keep", { place, paths, on }),
+  /** Pins a folder chosen in the system's dialog. */
+  pinFolder: () => attempt<boolean>("files_pin_folder"),
+  copy: (paths: string[]) => attempt<number>("files_copy", { paths }),
+  copyPath: (paths: string[]) => attempt<void>("files_copy_path", { paths }),
+  rename: (path: string, stem: string) => attempt<FileDone>("files_rename", { path, stem }),
+  /** To a listed folder, or (null) to one chosen in the system's dialog. */
+  move: (paths: string[], to: string | null) => attempt<FileDone>("files_move", { paths, to }),
+  /** To the Recycle Bin, never for good. */
+  trash: (paths: string[]) => attempt<FileDone>("files_trash", { paths }),
+  undo: () => attempt<FileDone>("files_undo"),
+  zip: (paths: string[]) => attempt<FileDone>("files_zip", { paths }),
+  unzip: (path: string) => attempt<FileDone>("files_unzip", { path }),
+  cancel: () => call<void>("files_cancel"),
+  /** The chat may read this one from now on. */
+  give: (path: string) => attempt<void>("files_give", { path }),
   /** Reads the text in a picture onto the clipboard. */
   text: (path: string) => attempt<string>("files_text", { path }),
-  /** Drags it out to another app (call with the button down). */
-  drag: (path: string) => attempt<void>("files_drag", { path }),
+  /** Drags them out to another app (call with the button down). */
+  drag: (paths: string[], tray: boolean) => attempt<void>("files_drag", { paths, tray }),
+};
+
+/** Settings › Archivos: adds a folder chosen in the system's dialog. */
+export const filesSettingsBridge = {
+  addFolder: () => attempt<boolean>("files_folder_add"),
 };
 
 // ── A new capture with its actions (crates/astra-app/src/shots.rs) ──────────────
@@ -2907,6 +2994,7 @@ export type EventName =
   | "astra://low-battery"
   | "astra://reminders"
   | "astra://files"
+  | "astra://files-changed"
   | "astra://shot"
   | "astra://recording"
   | "astra://today"

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { batteriesOf, nextCard, sampleCard } from "./airpods";
 import { hostOf, maskToken, samplePush } from "./shortcut";
-import { dropDestination } from "./dropSend";
+import { dropDestination, dropZones } from "./dropSend";
 import { chooseView } from "../panel/router";
 
 describe("AirPods card", () => {
@@ -90,14 +90,21 @@ describe("Shortcuts", () => {
 
 describe("files dropped on the island", () => {
   it("go where the pointer lets go, among what is on", () => {
-    expect(dropDestination("phone", null, true, true)).toBe("phone");
-    expect(dropDestination("chat", "phone", true, true)).toBe("chat");
-    expect(dropDestination(null, "phone", true, true)).toBe("phone");
-    // Neither under the pointer nor hovered: the chat, as before.
-    expect(dropDestination(null, null, true, true)).toBe("chat");
-    // Without the chat, everything goes to the phone.
-    expect(dropDestination("chat", null, false, true)).toBe("phone");
-    expect(dropDestination(null, null, false, false)).toBe(null);
+    const all = dropZones({ tray: true, chat: true, phone: true });
+    expect(all).toEqual(["tray", "chat", "phone"]);
+    expect(dropDestination("phone", null, all)).toBe("phone");
+    expect(dropDestination("chat", "phone", all)).toBe("chat");
+    // Let go between two: the last one hovered.
+    expect(dropDestination(null, "phone", all)).toBe("phone");
+    // On none: the tray, which only keeps them (nothing leaves the PC).
+    expect(dropDestination(null, null, all)).toBe("tray");
+  });
+  it("never go to something switched off", () => {
+    const noTray = dropZones({ tray: false, chat: true, phone: true });
+    expect(dropDestination(null, null, noTray)).toBe("chat");
+    expect(dropDestination("tray", null, noTray)).toBe("chat");
+    expect(dropDestination("chat", "chat", dropZones({ tray: false, chat: false, phone: true }))).toBe("phone");
+    expect(dropDestination("tray", "chat", dropZones({ tray: false, chat: false, phone: false }))).toBeNull();
   });
 });
 

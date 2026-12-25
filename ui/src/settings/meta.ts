@@ -13,6 +13,7 @@ export const PAGES = [
   "features",
   "drop",
   "panel",
+  "files",
   "today",
   "appearance",
   "personality",
@@ -42,7 +43,7 @@ export const PAGES = [
 export const CATEGORIES: { id: string; pages: readonly [PageId | "about", ...(PageId | "about")[]] }[] = [
   { id: "home", pages: ["home"] },
   { id: "features", pages: ["features"] },
-  { id: "island", pages: ["drop", "panel", "today"] },
+  { id: "island", pages: ["drop", "panel", "files", "today"] },
   { id: "look", pages: ["appearance", "personality", "accessibility"] },
   { id: "alerts", pages: ["notifications", "sounds"] },
   { id: "ai", pages: ["ai", "dictation", "claude", "automations"] },

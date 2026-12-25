@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-files-give"
+description = "Enables the files_give command without any pre-configured scope."
+commands.allow = ["files_give"]
+
+[[permission]]
+identifier = "deny-files-give"
+description = "Denies the files_give command without any pre-configured scope."
+commands.deny = ["files_give"]

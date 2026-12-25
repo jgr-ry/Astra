@@ -1,116 +1,311 @@
+/* The Files page (ADR 0026): the tray, the filters, the list by day, and what
+   comes over it (the sheet, the bar, what just happened). */
+
 .fl {
   position: absolute;
   inset: 0;
-  padding: 16px 14px 22px;
+  padding: 14px 14px 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  outline: none;
 }
 
-.fl-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 0 6px;
-}
-
-.fl-title {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.fl-hint {
-  font-size: 11.5px;
-  color: rgb(var(--fg) / calc(0.45 * var(--ct)));
-}
-
-.fl-tools {
-  margin-left: auto;
-  align-self: center;
-  display: inline-flex;
-  gap: 6px;
-}
-
-/* "Snip": choose a part of the screen (snip.rs). */
-.fl-snip {
-  align-self: center;
+.fl button {
   appearance: none;
   border: none;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px 5px 9px;
-  font: 600 12px/1 var(--astra-font);
-  color: rgb(var(--fg) / 0.92);
-  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
-  transition:
-    background 160ms ease,
-    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  font-family: var(--astra-font);
+  color: inherit;
 }
 
-.fl-snip:hover {
-  background: rgb(var(--fg) / calc(0.16 * var(--cl)));
+.fl :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
-.fl-snip:active {
-  transform: scale(0.95);
+/* A field shows it is being typed in with its whole shape. */
+.fl input:focus-visible {
+  outline: none;
 }
 
-.fl-snip svg {
-  width: 14px;
-  height: 14px;
+.fl-search:focus-within {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+
+.fl-svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-/* "Record": the screen to a video (record.rs); red while it records. */
-.fl-record .fl-record-dot {
-  fill: #ff453a;
-  stroke: none;
+.fl-svg[data-dots] {
+  stroke-width: 2.6;
 }
 
-.fl-record[data-on] {
+/* ── Top: where you are, the search, the captures ─────────────────────────── */
+
+.fl-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fl-search {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 11px;
+  border-radius: 999px;
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
+  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
+  transition: background 160ms ease;
+}
+
+.fl-search:hover,
+.fl-search:focus-within {
+  background: rgb(var(--fg) / calc(0.12 * var(--cl)));
+}
+
+.fl-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font: 500 13px/1.2 var(--astra-font);
+  color: rgb(var(--fg));
+}
+
+.fl-search input::placeholder {
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
+}
+
+.fl-tool,
+.fl-crumb {
+  flex: none;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
+  transition: background 160ms ease;
+}
+
+.fl-tool {
+  width: 34px;
+}
+
+.fl-tool[data-recording] {
   color: #fff;
   background: #ff453a;
 }
 
-.fl-record[data-on]:hover {
-  background: #ff5b52;
+.fl-crumb {
+  max-width: 190px;
+  gap: 4px;
+  padding: 0 13px 0 7px;
+  font-weight: 600;
+  font-size: 13px;
+  animation: fl-in 260ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
 
-.fl-record[data-on] .fl-record-dot {
-  fill: #fff;
-  animation: fl-rec 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
-  transform-origin: 12px 12px;
+.fl-crumb span,
+.fl-tile-name,
+.fl-name,
+.fl-meta,
+.fl-kind {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-@keyframes fl-rec {
-  from {
-    opacity: 0.55;
-  }
-  to {
-    opacity: 1;
-  }
+.fl-tool:hover:not([data-recording]),
+.fl-crumb:hover {
+  background: rgb(var(--fg) / calc(0.15 * var(--cl)));
 }
 
-:root[data-reduced] .fl-record[data-on] .fl-record-dot {
-  animation: none;
+/* ── The tray ─────────────────────────────────────────────────────────────── */
+
+.fl-tray {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 6px 7px 7px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  animation: fl-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
 
-.fl-note,
-.fl-one-note {
+.fl-tray-hint {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  border: 1.5px dashed rgb(var(--fg) / calc(0.2 * var(--cl)));
+  font-size: 12.5px;
+  color: rgb(var(--fg) / calc(0.65 * var(--ct)));
+}
+
+.fl-stack {
+  flex: none;
+  width: 66px;
+  height: 66px;
+  border-radius: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  transition: background 160ms ease;
+}
+
+.fl-stack:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.fl-stack:disabled {
+  opacity: 0.5;
+}
+
+.fl-stack-icon {
+  display: grid;
+}
+
+.fl-stack-icon .fl-svg {
+  width: 21px;
+  height: 21px;
+}
+
+.fl-tiles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+}
+
+.fl-tile {
+  position: relative;
+  flex: none;
+  width: 72px;
+  border-radius: 13px;
+  transition: background 160ms ease;
+  animation: fl-in 280ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.fl-tile:hover,
+.fl-tile:focus-within {
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
+}
+
+.fl-tile .fl-main {
+  width: 100%;
+  height: 66px;
+  padding: 5px 5px 0;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 13px;
+}
+
+.fl-tile-name {
+  width: 100%;
+  font-size: 10.5px;
+  line-height: 1.4;
+  font-weight: 500;
+  text-align: center;
+  color: rgb(var(--fg) / calc(0.8 * var(--ct)));
+}
+
+.fl-off {
+  position: absolute;
+  top: 1px;
+  right: 7px;
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff !important;
+  background: rgb(60 60 66 / 0.92);
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.fl-off .fl-svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 2.6;
+}
+
+.fl-tile:hover .fl-off,
+.fl-off:focus-visible {
+  opacity: 1;
+}
+
+/* ── Filters ──────────────────────────────────────────────────────────────── */
+
+.fl-filters {
+  flex: none;
+  display: flex;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-right: 16px;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent);
+}
+
+.fl-chip {
+  flex: none;
+  padding: 6px 11px;
+  border-radius: 999px;
   font-size: 12px;
-  color: rgb(var(--fg) / calc(0.75 * var(--ct)));
-  animation: fl-in 240ms ease both;
+  font-weight: 600;
+  line-height: 1;
+  background: transparent;
+  color: rgb(var(--fg) / calc(0.62 * var(--ct))) !important;
+  transition:
+    background 160ms ease,
+    color 160ms ease;
 }
 
-.fl-note {
-  margin: 0 6px;
+.fl-chip:hover {
+  background: rgb(var(--fg) / calc(0.08 * var(--cl)));
 }
+
+.fl-chip[aria-pressed="true"] {
+  background: rgb(var(--fg) / calc(0.16 * var(--cl)));
+  color: rgb(var(--fg)) !important;
+}
+
+.fl-away {
+  flex: none;
+  padding: 0 8px;
+  font-size: 11.5px;
+  color: rgb(var(--fg) / calc(0.6 * var(--ct)));
+}
+
+/* ── The list ─────────────────────────────────────────────────────────────── */
 
 .fl-list {
   flex: 1;
@@ -118,59 +313,94 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
+  /* The last rows can be scrolled clear of the bar over them. */
+  padding-bottom: 46px;
+  mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
+}
+
+.fl-day {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
+}
+
+.fl-day::first-letter {
+  text-transform: uppercase;
+}
+
+.fl-day:first-child {
+  padding-top: 2px;
 }
 
 .fl-row {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  height: 52px;
-  padding: 0 8px;
-  border-radius: 14px;
-  transition: background 160ms ease;
-  animation: fl-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
-  animation-delay: calc(min(var(--i, 0), 8) * var(--stagger, 26ms));
+  height: 48px;
+  border-radius: 13px;
+  content-visibility: auto;
+  contain-intrinsic-height: 48px;
+  transition: background 140ms ease;
 }
 
-.fl-row:hover {
+.fl-row:hover,
+.fl-row:focus-within {
   background: rgb(var(--fg) / calc(0.07 * var(--cl)));
 }
 
-.fl-row[draggable="true"] {
+.fl-row[data-picked],
+.fl-tile[data-picked] {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.fl-main {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 8px 0 7px;
+  border-radius: 13px;
+  text-align: left;
+  background: none;
+}
+
+[draggable="true"] > .fl-main {
   cursor: grab;
 }
 
-@keyframes fl-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
+.fl-row:hover .fl-main,
+.fl-row:focus-within .fl-main {
+  padding-right: 72px;
 }
 
-:root[data-reduced] .fl-row,
-:root[data-reduced] .fl-note {
-  animation: none;
+[data-missing] .fl-preview,
+[data-missing] .fl-name,
+[data-missing] .fl-tile-name {
+  opacity: 0.42;
 }
 
 .fl-preview {
+  position: relative;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: 9px;
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+  --tile: rgb(var(--fg) / calc(0.7 * var(--ct)));
+  color: var(--tile);
+  background: rgb(var(--fg) / calc(0.09 * var(--cl)));
 }
 
 .fl-preview img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  animation: fl-fade 220ms ease both;
 }
 
 .fl-preview.fl-big {
@@ -179,30 +409,19 @@
   border-radius: 12px;
 }
 
-.fl-ext {
-  font: 700 10px/1 var(--astra-font);
-  letter-spacing: 0.04em;
-  color: rgb(var(--fg) / calc(0.7 * var(--ct)));
-}
-
-/* A picture with no thumbnail (an iPhone's HEIC without Windows' HEIF
-   extension): a generic photo over its extension. */
-.fl-photo {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  font-size: 8.5px;
-}
-
-.fl-photo svg {
+.fl-preview .fl-svg {
   width: 20px;
   height: 20px;
-  fill: currentColor;
 }
 
-.fl-big .fl-photo svg {
-  width: 30px;
-  height: 30px;
+.fl-preview[data-kind="folder"] {
+  color: #fff;
+  background: #3f8cff;
+}
+
+.fl-ext {
+  font: 700 9.5px/1 var(--astra-font);
+  letter-spacing: 0.03em;
 }
 
 .fl-body {
@@ -210,24 +429,21 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 1px;
 }
 
 .fl-name {
   font-size: 13px;
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.38;
 }
 
 .fl-meta,
 .fl-kind {
   font-size: 11.5px;
-  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-weight: 400;
+  line-height: 1.35;
+  color: rgb(var(--fg) / calc(0.52 * var(--ct)));
 }
 
 .fl-kind {
@@ -235,13 +451,53 @@
   color: rgb(var(--fg) / calc(0.62 * var(--ct)));
 }
 
-/* The row's buttons show on hover (always for the one just arrived). */
-.fl-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+/* Over the picture: chosen or not. */
+.fl-check {
+  position: absolute;
+  left: 7px;
+  top: 6px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.42);
   opacity: 0;
-  transition: opacity 160ms ease;
+  transition: opacity 140ms ease;
+}
+
+.fl-check .fl-svg {
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 50%;
+  color: transparent;
+  stroke-width: 3;
+  box-shadow: inset 0 0 0 1.6px rgb(255 255 255 / 0.9);
+}
+
+.fl-check:hover,
+.fl-check:focus-visible,
+.fl-row[data-picked] .fl-check {
+  opacity: 1;
+}
+
+.fl-row[data-picked] .fl-check .fl-svg {
+  color: #fff;
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.fl-actions {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 140ms ease;
 }
 
 .fl-row:hover .fl-actions,
@@ -249,25 +505,52 @@
   opacity: 1;
 }
 
-/* Hidden, they take no room: the name and its line use the whole row (they
-   were cut to "C…" by buttons nobody could see). Still reachable with Tab,
-   which shows them (focus-within). */
-.fl-row:not(:hover):not(:focus-within) .fl-actions {
-  position: absolute;
-  right: 8px;
-  width: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+.fl-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: rgb(var(--fg) / calc(0.68 * var(--ct)));
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 }
 
-.fl-btn {
+.fl .fl-icon {
+  color: rgb(var(--fg) / calc(0.68 * var(--ct)));
+}
+
+.fl-icon:hover {
+  background: rgb(var(--fg) / calc(0.13 * var(--cl)));
+}
+
+.fl .fl-icon[data-on] {
+  color: var(--accent);
+}
+
+.fl-clear {
+  width: 24px;
+  height: 24px;
+}
+
+.fl-clear .fl-svg {
+  width: 13px;
+  height: 13px;
+}
+
+.fl-btn,
+.fl .fl-btn {
   appearance: none;
   border: none;
   border-radius: 999px;
-  padding: 6px 10px;
+  padding: 8px 13px;
   background: rgb(var(--fg) / calc(0.1 * var(--cl)));
-  color: rgb(var(--fg) / 0.9);
-  font: 600 11.5px/1 var(--astra-font);
+  color: rgb(var(--fg) / 0.92);
+  font: 600 12px/1 var(--astra-font);
   white-space: nowrap;
   transition: background 160ms ease;
 }
@@ -277,42 +560,272 @@
 }
 
 .fl-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
 }
 
-.fl-icon {
-  width: 26px;
-  height: 26px;
-  border: none;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: transparent;
-  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
-  transition:
-    background 160ms ease,
-    color 160ms ease;
+.fl-btn.fl-primary {
+  color: #fff;
+  background: var(--accent);
 }
 
-.fl-icon:hover {
-  background: rgb(var(--fg) / calc(0.12 * var(--cl)));
-  color: rgb(var(--fg));
+.fl-btn.fl-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 86%, #fff);
 }
 
-.fl-icon svg {
-  width: 15px;
-  height: 15px;
-  fill: currentColor;
+.fl-pin-folder {
+  margin: 8px 6px 0;
 }
 
 .fl-empty {
-  padding: 18px 8px;
+  height: 100%;
+  min-height: 110px;
+  padding: 0 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  text-align: center;
+  text-wrap: balance;
   font-size: 12.5px;
-  line-height: 1.4;
-  color: rgb(var(--fg) / calc(0.55 * var(--ct)));
+  line-height: 1.45;
+  color: rgb(var(--fg) / calc(0.6 * var(--ct)));
 }
 
-/* What just arrived, alone. */
+.fl-more-hint {
+  padding: 8px;
+  font-size: 11.5px;
+  color: rgb(var(--fg) / calc(0.5 * var(--ct)));
+}
+
+/* Before the first answer. */
+.fl-ghost {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 7px;
+  animation: fl-ghost 1100ms ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * 110ms);
+}
+
+.fl-ghost i {
+  height: 9px;
+  width: 58%;
+  border-radius: 5px;
+  background: rgb(var(--fg) / calc(0.1 * var(--cl)));
+}
+
+.fl-ghost i + i {
+  width: 34%;
+  margin-top: 7px;
+}
+
+.fl-spin {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid rgb(var(--fg) / calc(0.22 * var(--cl)));
+  border-top-color: currentColor;
+  animation: fl-spin 800ms linear infinite;
+}
+
+/* ── Over the list: what is chosen, what just happened ────────────────────── */
+
+.fl-bar,
+.fl-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  max-width: calc(100% - 28px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 6px 5px 15px;
+  min-height: 40px;
+  border-radius: 999px;
+  color: #fff;
+  background: rgb(46 46 52 / 0.97);
+  box-shadow:
+    0 0 0 0.5px rgb(255 255 255 / 0.14),
+    0 8px 24px rgb(0 0 0 / 0.36);
+  transform: translateX(-50%);
+  animation: fl-rise 260ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.fl-bar-count {
+  margin-right: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fl .fl-bar .fl-icon {
+  color: #fff;
+}
+
+.fl-bar .fl-icon:hover {
+  background: rgb(255 255 255 / 0.16);
+}
+
+.fl .fl-bar .fl-icon[data-red] {
+  color: #ff7a70;
+}
+
+.fl-toast {
+  gap: 10px;
+  padding-right: 15px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.fl-toast-text {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.3;
+}
+
+.fl .fl-link {
+  flex: none;
+  margin-right: -6px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--accent) 55%, #fff);
+  background: none;
+}
+
+.fl .fl-link:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* ── The sheet ────────────────────────────────────────────────────────────── */
+
+.fl-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  padding: 10px 10px 20px;
+  border-radius: inherit;
+  background: rgb(0 0 0 / 0.34);
+  animation: fl-fade 160ms ease both;
+}
+
+.fl-sheet-box {
+  width: 100%;
+  max-height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 10px;
+  border-radius: 22px;
+  color: #fff;
+  /* Its own dark surface: what is inside reads the same over any glass. */
+  --fg: 255 255 255;
+  --ct: 1.15;
+  --cl: 1;
+  background: rgb(40 40 45);
+  box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.13);
+  animation: fl-up 280ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.fl-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 2px 9px 4px;
+}
+
+.fl-dos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.fl-do {
+  min-width: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 11px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  background: rgb(255 255 255 / 0.06);
+  transition: background 140ms ease;
+}
+
+.fl-do:hover {
+  background: rgb(255 255 255 / 0.13);
+}
+
+.fl-do span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fl .fl-do[data-red] {
+  color: #ff7a70;
+}
+
+.fl-rename {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fl-field {
+  display: flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.09);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  font-size: 13px;
+  color: rgb(255 255 255 / 0.6);
+}
+
+.fl-field[data-wrong] {
+  box-shadow: inset 0 0 0 1.5px #ff7a70;
+}
+
+.fl-field input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font: 500 13px/1.2 var(--astra-font);
+  color: #fff;
+}
+
+.fl-wrong {
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #ff8d84;
+}
+
+.fl-rename-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* ── What just arrived, alone ─────────────────────────────────────────────── */
+
 .fl-one {
   position: absolute;
   inset: 0;
@@ -340,6 +853,72 @@
   gap: 6px;
 }
 
-.fl-grow {
+.fl-one-actions .fl-icon {
+  border: none;
+}
+
+.fl-one-note {
   flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: rgb(var(--fg) / calc(0.7 * var(--ct)));
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* ── Motion ───────────────────────────────────────────────────────────────── */
+
+@keyframes fl-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes fl-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fl-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes fl-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+
+@keyframes fl-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes fl-ghost {
+  from {
+    opacity: 0.45;
+  }
+}
+
+:root[data-reduced] .fl *,
+:root[data-reduced] .fl-one {
+  transition: none;
+}
+
+:root[data-reduced] :is(.fl-tray, .fl-tile, .fl-crumb, .fl-bar, .fl-toast, .fl-sheet, .fl-sheet-box, .fl-one) {
+  animation: fl-fade 120ms ease both;
+}
+
+:root[data-reduced] :is(.fl-ghost, .fl-spin) {
+  animation: none;
 }
