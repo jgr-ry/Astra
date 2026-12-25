@@ -3952,6 +3952,10 @@
       "9": "Menys memòria: l'illa en repòs gasta menys, un sol Whisper per al dictat i «Ei ASTRA», i un procés de WebView2 menys.",
       "10": "Arranjaments: el volum ja surt mentre presentes o comparteixes pantalla (amb l'avís de Windows), i més petits detalls."
     },
+    "v0_6_7": {
+      "1": "Manteniment: les eines amb què es compila ASTRA, al dia amb els seus arranjaments de seguretat.",
+      "2": "Tota la resta funciona igual que a la 0.6.6."
+    },
     "v0_6_6": {
       "1": "Configuració nova i més fàcil: 11 categories al lateral en lloc de 25 pàgines, i les pàgines de cadascuna com a pestanyes a dalt.",
       "2": "Botons d'enrere i endavant sempre al seu lloc, sense tapar res. Et tornen just on eres, també amb Alt+← i Alt+→ o els botons laterals del ratolí.",
