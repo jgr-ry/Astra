@@ -131,6 +131,7 @@ pub fn flush() {
 }
 
 /// Logs to the file again after `flush` (the exit did not happen).
+#[cfg(windows)]
 pub fn reopen() {
     if FILE.lock().is_some() {
         return;

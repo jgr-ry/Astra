@@ -1031,6 +1031,7 @@ fn added_and_removed(previous: &[String], next: &[String]) -> (Vec<String>, Vec<
 
 /// The installer could not start after `restore_banners`: ASTRA goes on, so
 /// do its notifications.
+#[cfg(windows)]
 pub fn resume(app: &AppHandle, core: &Arc<AppCore>) {
     QUITTING.store(false, std::sync::atomic::Ordering::Relaxed);
     if core.features.lock().notifications {
